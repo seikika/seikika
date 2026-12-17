@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: a2aaf6c9aa3c
+subjectHash: 2ecfd76b5d90
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
 assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
 contributors:
@@ -12,7 +12,8 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-11
+  - Codex v0.13.0 release assessor
+at: 2026-12-17
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -42,11 +43,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The Rust workspace test job runs reference.rs; the reference-portal job
-      also checks the independent Python outputs. All seven Rust reference
-      tests and all 23 Python fixture assertions passed locally against the
-      release candidate.
+      The rust-workspace job runs reference.rs with cargo test --locked. When
+      selected, the reference-portal job installs hash-pinned Python
+      dependencies and checks the independent outputs. All seven Rust tests
+      and 23 Python fixture assertions passed locally.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 844
+      line: 945
       text: "run: mise run check:reference:outputs"

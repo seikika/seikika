@@ -30,7 +30,7 @@ your default is different. Review which facts the manifest collects before enabl
 
 1. In the repository, open **Settings**, then **Pages**. Set the publishing source to **GitHub Actions**. A repository admin or maintainer can set the source. [GitHub Pages publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 2. Save the workflow as `.github/workflows/seikika-pages.yml`. It pins both Seikika actions to
-   the commit of the [v0.11.0 release](https://github.com/seikika/seikika/releases/tag/v0.11.0).
+   the commit of the [v0.12.1 release](https://github.com/seikika/seikika/releases/tag/v0.12.1).
    To upgrade, change the commit SHA and `seikika-version` together. The setup action installs
    the CLI with the workspace, assessments, federation, runner and tokei connectors. If your
    portal needs other connectors or tools, install them in the build job before scoring.
@@ -53,12 +53,12 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@350ac9741c1005fa3a26d7222e96978cf9cd17c7 # v0.11.0
+      - uses: seikika/seikika/actions/setup@797f23260cbe7b31b0f66e10e905fb09aea90178 # v0.12.1
         with:
-          seikika-version: "0.11.0"
+          seikika-version: "0.12.1"
       - name: Build the portal
         id: portal
-        uses: seikika/seikika/actions/build-portal@350ac9741c1005fa3a26d7222e96978cf9cd17c7 # v0.11.0
+        uses: seikika/seikika/actions/build-portal@797f23260cbe7b31b0f66e10e905fb09aea90178 # v0.12.1
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ steps.portal.outputs.directory }}

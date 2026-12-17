@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: service-inventory
-version: 0.12.1
+version: 0.12.2
 description: Catalog software services declared in a checkout.
 parameters:
   root:

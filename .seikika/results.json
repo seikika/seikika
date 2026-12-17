@@ -2184,6 +2184,11 @@
           "02b3ca8e"
         ]
       },
+      "field:seikika/ProseFile.findings": {
+        "has-shape": [
+          "6da3117c"
+        ]
+      },
       "field:seikika/PythonScript.findings": {
         "described": [
           "2b727099"
@@ -3043,51 +3048,6 @@
           "d7928223"
         ]
       },
-      "rule:seikika/meta-field/described": {
-        "pins-both-outcomes": [
-          "fa9cfa33"
-        ]
-      },
-      "rule:seikika/meta-finding/shows-evidence": {
-        "pins-both-outcomes": [
-          "123b7425"
-        ]
-      },
-      "rule:seikika/meta-kind/described": {
-        "pins-both-outcomes": [
-          "fc9a5565"
-        ]
-      },
-      "rule:seikika/meta-kind/fields-described": {
-        "pins-both-outcomes": [
-          "d315a55b"
-        ]
-      },
-      "rule:seikika/meta-kind/tested": {
-        "pins-both-outcomes": [
-          "d6750aed"
-        ]
-      },
-      "rule:seikika/meta-rule/always-explains": {
-        "pins-both-outcomes": [
-          "851c1562"
-        ]
-      },
-      "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
-        "pins-both-outcomes": [
-          "49528796"
-        ]
-      },
-      "rule:seikika/meta-rule/readable": {
-        "pins-both-outcomes": [
-          "7de5aaf8"
-        ]
-      },
-      "rule:seikika/meta-scorecard/every-rule-tested": {
-        "pins-both-outcomes": [
-          "497c02da"
-        ]
-      },
       "rule:seikika/meta-voice/answered-on-time": {
         "pins-both-outcomes": [
           "0730b51f"
@@ -3096,21 +3056,6 @@
       "rule:seikika/meta-voice/charter-adopted": {
         "pins-both-outcomes": [
           "6a52a2fb"
-        ]
-      },
-      "rule:seikika/meta-waiver/bounded": {
-        "pins-both-outcomes": [
-          "0d838b9d"
-        ]
-      },
-      "rule:seikika/meta-waiver/not-lapsed": {
-        "pins-both-outcomes": [
-          "758ba69d"
-        ]
-      },
-      "rule:seikika/meta-waiver/still-needed": {
-        "pins-both-outcomes": [
-          "11ec2ace"
         ]
       },
       "rule:seikika/operator-cli/args-described": {
@@ -3334,16 +3279,6 @@
       "scorecard:seikika/maintainer-task-runner": {
         "fixtures-reach-every-level": [
           "b2c06f55",
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/meta-rule": {
-        "fixtures-reach-every-level": [
-          "91f7a9f7"
-        ]
-      },
-      "scorecard:seikika/meta-scorecard": {
-        "fixtures-reach-every-level": [
           "d2da8e5e"
         ]
       },
@@ -5481,6 +5416,9 @@
       "doc:docs/design/dashboards.md": {
         "level": "silver"
       },
+      "doc:docs/design/decision-assessors.md": {
+        "level": "silver"
+      },
       "doc:docs/design/decision-citations.md": {
         "level": "silver"
       },
@@ -5512,6 +5450,12 @@
         "level": "silver"
       },
       "doc:docs/design/entity-pages.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/evidence-admission.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/evidence-contract.md": {
         "level": "silver"
       },
       "doc:docs/design/example-standards.md": {
@@ -5775,6 +5719,9 @@
       "doc:docs/design/writing-assessments.md": {
         "level": "silver"
       },
+      "doc:docs/design/writing.md": {
+        "level": "silver"
+      },
       "doc:docs/design/yaml-format.md": {
         "level": "silver"
       },
@@ -5841,6 +5788,9 @@
       "doc:examples/enterprise-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/evidence-replay/README.md": {
+        "level": "silver"
+      },
       "doc:examples/federated-actions/README.md": {
         "level": "silver"
       },
@@ -5872,6 +5822,9 @@
         "level": "silver"
       },
       "doc:examples/port-federation/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/portable-observations/README.md": {
         "level": "silver"
       },
       "doc:examples/reference-portal/README.md": {
@@ -5938,6 +5891,9 @@
         "level": "silver"
       },
       "doc:experiments/durable-schema/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/evidence-contract/README.md": {
         "level": "silver"
       },
       "doc:experiments/federation-load/README.md": {
@@ -6308,6 +6264,9 @@
       "example:examples/enterprise-federation/README.md": {
         "level": "gold"
       },
+      "example:examples/evidence-replay/README.md": {
+        "level": "gold"
+      },
       "example:examples/federated-actions/README.md": {
         "level": "gold"
       },
@@ -6345,6 +6304,9 @@
         "level": "gold"
       },
       "example:examples/port-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/portable-observations/README.md": {
         "level": "gold"
       },
       "example:examples/reference-portal/README.md": {
@@ -6508,6 +6470,18 @@
         "level": "gold"
       },
       "example:experiments/durable-schema/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/alternatives/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/candidate/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/sites/README.md": {
         "level": "gold"
       },
       "example:experiments/federation-load/README.md": {
@@ -7156,10 +7130,7 @@
         "level": "reviewed"
       },
       "language:yaml": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       }
     },
     "maintainer-review-rules": {
@@ -7212,7 +7183,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 879
+          "lines-covered": 875
         },
         "level": "bronze"
       },
@@ -7565,6 +7536,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/observability.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/observations.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/portal.md": {
@@ -8340,6 +8314,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:observations": {
+        "level": "gold"
+      },
       "task:mise:acceptance:port": {
         "failing": {
           "portable": 1
@@ -8556,6 +8533,9 @@
       "task:mise:check:workflow-changes": {
         "level": "gold"
       },
+      "task:mise:check:writing": {
+        "level": "gold"
+      },
       "task:mise:check:writing-draft": {
         "level": "gold"
       },
@@ -8566,6 +8546,24 @@
         "level": "gold"
       },
       "task:mise:docs:release-inventory": {
+        "level": "gold"
+      },
+      "task:mise:evidence:compare": {
+        "level": "gold"
+      },
+      "task:mise:evidence:handoff": {
+        "level": "gold"
+      },
+      "task:mise:evidence:pages": {
+        "level": "gold"
+      },
+      "task:mise:evidence:pin": {
+        "level": "gold"
+      },
+      "task:mise:evidence:rust": {
+        "level": "gold"
+      },
+      "task:mise:evidence:self": {
         "level": "gold"
       },
       "task:mise:friction:audit": {
@@ -8603,6 +8601,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:rehearse:evidence": {
+        "level": "gold"
       },
       "task:mise:rehearse:image:stage": {
         "failing": {
@@ -8724,6 +8725,9 @@
       "task:mise:test:docs-simulators": {
         "level": "gold"
       },
+      "task:mise:test:evidence-contract": {
+        "level": "gold"
+      },
       "task:mise:test:github-connector": {
         "level": "gold"
       },
@@ -8809,6 +8813,12 @@
         "level": "gold"
       },
       "task:mise:test:task-runner": {
+        "level": "gold"
+      },
+      "task:mise:test:writing": {
+        "level": "gold"
+      },
+      "task:mise:test:writing:portal": {
         "level": "gold"
       },
       "task:npm:build": {
@@ -8926,6 +8936,248 @@
       },
       "testing-contract:storybook-review-map": {
         "level": "silver"
+      }
+    },
+    "maintainer-writing": {
+      "maintainer-writing:crates/seikika-connector-backstage/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "c738c534345521e08a6b243adedc343cc7640244a497809a70635531ac70a924"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:crates/seikika-connector-tokei/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:crates/seikika-languages/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:crates/seikika-surface-backstage/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:crates/seikika-surface/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "b291fc114b03d7d95cfdb4c2d5b97912d33f2f8ba5abbdbded974bc1faad5cdd"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/connector-scaffold/README.md": {
+        "failing": {
+          "no-findings": 2
+        },
+        "findingKeys": {
+          "no-findings": [
+            "85d9e45c00185a7f57982d0be96ba9f4910e598671b57f4d898684f3a227b9d5",
+            "f4c5c27349d90a7cd165c4be3ca9a73496a9093c292817023eeccc74d2ff6bd4"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/federated-actions/README.md": {
+        "failing": {
+          "no-findings": 4
+        },
+        "findingKeys": {
+          "no-findings": [
+            "359a6e5464c27b84c61d8f5e05649f7e29fe76b7cad4973065deebbca5dcb549",
+            "5b1b6e47fbbf0ec3162045aac9037cd1a12cbfa95e80914cb48a15e3d4951536",
+            "5ce32646383d83485cddb57aa6bb61a73f873693b49d2950e4a43b5bb26b7cd2",
+            "8ef81b63ff69c4a7ac21a2458e342dbe9d8a88fbfd428163c5e16042a5f4095d"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/mixed-software-inventory/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "98597a0705cce3787926345c1c0e394ee9cfa44cabfe23fc4e4e908a90837201"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/openfga-portal/README.md": {
+        "failing": {
+          "no-findings": 2
+        },
+        "findingKeys": {
+          "no-findings": [
+            "93c2426c8a7907ab582d89e57390ca0acf53423fc11bfb8724e2cd106f33714a",
+            "9e5427beb3199e818fe6609bd6138cf302377e87de6451cc5f22c714695d0aef"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/reference-portal/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "9f6699023d746c773e0d7c843a62896d33f10c32a10edc02b1bcc0d40d96cefd"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/repo-portal-starter/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "4ca4e57e14541d4a7f7061c7399461f455c38679f7d7bbb276aa58334e6986b8"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:examples/secret-vault-gcp/README.md": {
+        "failing": {
+          "no-findings": 2
+        },
+        "findingKeys": {
+          "no-findings": [
+            "5332940fe3be03445b1e3fa9e47b12c004fe9b0aa13f8a614142d795d5f37e99",
+            "cc92c9416cb35007b7f0585017ef787e5347268cb47c52bd0c6b50f59bb1952c"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:npm/design/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "637b1e31fbbe5b69501a37a55ecfc105db252953b0ad949297f7ccb88bce375f"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:npm/ui-kit/README.md": {
+        "failing": {
+          "no-findings": 3
+        },
+        "findingKeys": {
+          "no-findings": [
+            "62fb3d25da8aa518432cec25ef1c30a10af3befd7cfa5cfbf3428d9841e11ca9",
+            "7e4e7367cb298501acee3913d26ae6a6dbd1bb1bd88500641346ba56cc5d9c0d",
+            "b8f8287aa8a3d3624517f5a00f7073b35496157e912d7c0863eca11af6f5d381"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/languages/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/meta-scoring/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "4ea304251b1502b4b6e7bef602ea468a688a80bf02aa96d09b298e5665676490"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/open-code-review/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "4257f8b8c5733ece6454223693a876c9cd04e5332d874fd02569eb9286d702d5"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/openssf-scorecard/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "bc013ba65a99a0b458b9e1faca078d0c588ce7ffc16df7882a8ea20c7dc04ac2"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/package-contract/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/sarif/README.md": {
+        "failing": {
+          "no-findings": 1
+        },
+        "findingKeys": {
+          "no-findings": [
+            "b1e95353f2f1f0bd05309bfe541c60a7f7e0162445f23525e29b387a8fc15606"
+          ]
+        },
+        "level": "none"
+      },
+      "maintainer-writing:packages/task-runner/README.md": {
+        "failing": {
+          "no-findings": 2
+        },
+        "findingKeys": {
+          "no-findings": [
+            "8c02b12b2c582d0c96fd14b42dc37e6492b3380486f20d516b07ee1c0cc158a0",
+            "f785cf8d31a739fa2a31af40db1547a4920676deb30fad493bbafab8d5feeedc"
+          ]
+        },
+        "level": "none"
       }
     },
     "meta-assessment": {
@@ -9058,6 +9310,9 @@
       "assessment:scorecard-quality/scorecard:seikika/cli-skill": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/health-campaign": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-action-deps": {
         "level": "gold"
       },
@@ -9145,7 +9400,13 @@
       "assessment:scorecard-quality/scorecard:seikika/maintainer-testing": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-writing": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/meta-assessment": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-campaign": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-connector": {
@@ -9154,7 +9415,13 @@
       "assessment:scorecard-quality/scorecard:seikika/meta-field": {
         "level": "gold"
       },
+      "assessment:scorecard-quality/scorecard:seikika/meta-finding": {
+        "level": "gold"
+      },
       "assessment:scorecard-quality/scorecard:seikika/meta-kind": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-portal": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-rubric": {
@@ -9164,6 +9431,12 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/meta-scorecard": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-track": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/meta-waiver": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/operator-cli": {
@@ -9503,6 +9776,9 @@
         "level": "gold"
       },
       "connector:seikika/maintainer-task-runner": {
+        "level": "gold"
+      },
+      "connector:seikika/maintainer-writing": {
         "level": "gold"
       },
       "connector:seikika/meta-signals": {
@@ -11118,6 +11394,9 @@
       "field:seikika/Portal.meta.metaLevels": {
         "level": "gold"
       },
+      "field:seikika/Portal.meta.reviewEvidenceGaps": {
+        "level": "gold"
+      },
       "field:seikika/Portal.meta.reviewFailing": {
         "level": "gold"
       },
@@ -11287,6 +11566,21 @@
         "level": "gold"
       },
       "field:seikika/Product.version": {
+        "level": "gold"
+      },
+      "field:seikika/ProseFile.command": {
+        "level": "gold"
+      },
+      "field:seikika/ProseFile.findings": {
+        "failing": {
+          "has-shape": 1
+        },
+        "level": "silver"
+      },
+      "field:seikika/ProseFile.path": {
+        "level": "gold"
+      },
+      "field:seikika/ProseFile.total": {
         "level": "gold"
       },
       "field:seikika/PythonScript.active": {
@@ -12392,6 +12686,9 @@
         },
         "level": "bronze"
       },
+      "kind:seikika/ProseFile": {
+        "level": "gold"
+      },
       "kind:seikika/PythonScript": {
         "failing": {
           "fields-described": 2
@@ -13353,6 +13650,9 @@
       "rule:seikika/maintainer-testing/evidence-resolves": {
         "level": "gold"
       },
+      "rule:seikika/maintainer-writing/no-findings": {
+        "level": "gold"
+      },
       "rule:seikika/meta-assessment/assessor-named": {
         "level": "gold"
       },
@@ -13402,10 +13702,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-field/described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-field/has-shape": {
         "level": "gold"
@@ -13417,22 +13714,13 @@
         "level": "gold"
       },
       "rule:seikika/meta-finding/shows-evidence": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/fields-described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-kind/fields-within-budget": {
         "level": "gold"
@@ -13441,10 +13729,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-kind/tested": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-language/has-standards": {
         "level": "gold"
@@ -13486,16 +13771,10 @@
         "level": "gold"
       },
       "rule:seikika/meta-rule/always-explains": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/decided-on-fixtures": {
         "level": "gold"
@@ -13519,10 +13798,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-rule/readable": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-rule/tested": {
         "level": "gold"
@@ -13537,10 +13813,7 @@
         "level": "gold"
       },
       "rule:seikika/meta-scorecard/every-rule-tested": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-scorecard/explains-why": {
         "level": "gold"
@@ -13588,25 +13861,16 @@
         "level": "gold"
       },
       "rule:seikika/meta-waiver/bounded": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-waiver/mitigated-is-checked": {
         "level": "gold"
       },
       "rule:seikika/meta-waiver/not-lapsed": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-waiver/still-needed": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/operator-cli/args-described": {
         "failing": {
@@ -14163,6 +14427,9 @@
       "scorecard:seikika/maintainer-testing": {
         "level": "gold"
       },
+      "scorecard:seikika/maintainer-writing": {
+        "level": "gold"
+      },
       "scorecard:seikika/meta-assessment": {
         "level": "gold"
       },
@@ -14191,16 +14458,10 @@
         "level": "gold"
       },
       "scorecard:seikika/meta-rule": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/meta-scorecard": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/meta-track": {
         "level": "gold"

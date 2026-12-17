@@ -1,0 +1,1887 @@
+{
+  "format": "seikika.definition-reviews/1",
+  "reviews": [
+    {
+      "kind": "Scorecard",
+      "name": "meta-assessment",
+      "definitionSha256": "d91ba550899aa396c1227da24a5538777ac70f237810fd7b2b2604e659272aab",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A reviewer can tell whether to rely on a recorded verdict from its attribution, repair advice and citations.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "What every assessment must contain to be worth reading: a named assessor, suggestions for findings, quotes that hold, an assessor the rubric's calibration qualifies, and citations that resolve in the repository (D80)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The quote check reports missing text separately from a missing citation. Qualification is conditional on calibration.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]|\\\\p{L}|\\\\p{N}') && !entity.assessorName.matches('(?i)^\\\\s*(tbd|unknown|anonymous|n/a|placeholder)\\\\s*$')"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A plausible but invented assessor name clears the placeholder filter. A real quote can also be irrelevant.",
+          "suggestion": "Check attribution against trusted run records and have the reviewer explain the inference from each quote.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]|\\\\p{L}|\\\\p{N}') && !entity.assessorName.matches('(?i)^\\\\s*(tbd|unknown|anonymous|n/a|placeholder)\\\\s*$')"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Naming the assessor and quoting the source at the failing criterion repairs the reported omissions.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "Set `assessor.name` to the agent harness or person who made the assessment."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A finding needs evidence before someone acts on it. Checking even favorable decisions costs more and belongs last.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "Agents act on assessments and review cards read them, so a malformed one misleads twice: a finding without a suggestion can't be acted on, and a reason without a citation can't be checked. Bronze is the ratcheted floor every new assessment must meet; silver an"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The card covers traceability from author to quoted text. Independent agreement about the conclusion needs a separate reader.",
+          "quotes": [
+            {
+              "path": "fragments/assessments.yaml",
+              "text": "entity.uncited.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-rule",
+      "definitionSha256": "d07c415fcc68b07c7201524e6e218ce09ffadd13028c454b1b5dd87d78ce3947",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "Package author review with a failure-only fixture, a padded fix and a paired repair"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Rule authors can check how they wrote and tested a rule before scoring any live project. Each level concerns the construction of that rule.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Whether each rule is built properly"
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "The CLI counts words separated by whitespace. In the package fixture, explains-fix accepted \u201cPlease do something about this\u201d even though it gives no action or location.",
+          "suggestion": "Describe the five words as a length check and ask a reader to carry out the fix before crediting its usefulness.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.fixWords >= 5"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "On rule:seikika/meta-rule/tested, replacing \u201cfix this\u201d with \u201cPlease do something about this\u201d changed explains-fix from fail to pass. The missing passing assertion stayed missing.",
+          "suggestion": "Pair the padded instruction with a repair that names the failing check and the file to edit. Check whether following it resolves the finding.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Write at least five words naming what to change and where to change it."
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The package fixture for meta-rule/tested pinned only failure. In a scratch copy, adding pass to its observed outcomes turned pins-both-outcomes green. The cited fixture test also checks the missing expectation by name.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "'pass' in entity.testedOutcomes && 'fail' in entity.testedOutcomes"
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A rule can run on fixtures without a test asserting what it should do. Silver asks for both outcomes on fixtures. Gold also catches an implementation that rejects every example by requiring a positive assertion.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "A rule that rejects every example can still pass tests that expect only"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks cover explanations, decisive fixture results, explicit assertions, readable conditions and evidence. The paired assertions close a gap that simply observing both outcomes leaves open.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Assert both outcomes so either regression breaks a test"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-scorecard",
+      "definitionSha256": "2e069d4396e11a85163461083afc0c41cbdeae8c5fbb2d7e6265f9060ee18746",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A card author can tell whether the level ladder is usable without inspecting unrelated live scores.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Each scorecard's form: described, tested, no empty level, fixtures that climb the ladder to every level. Gold means well-formed, not good (D71, D01M831P5QWJQ4A2FT85N5MXJQF)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The track predicate checks assignment. It cannot determine whether the track owner actually wants this measurement.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "has(entity.track) && entity.track != null && entity.track != ''"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "Assigning a real but unrelated track satisfies in-track while hiding the card in the wrong program.",
+          "suggestion": "Verify goal alignment with the owner during portal review and cite the goal.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "has(entity.track) && entity.track != null && entity.track != ''"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The compact-unassigned case still fails with the focused track present. Setting the reference on compact passes, matching the two steps in the revised repair.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Choose a track whose goal this card measures. If needed, declare it under `tracks:` first. Set `track:` on the failing scorecard to that track's name and check the goal with its owner."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "creating a track leaves the card failing until it names the track"
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The floor rejects empty levels. Demonstrating every intermediate level is more work than demonstrating separation.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "A scorecard is the ladder readers climb, so its levels must exist and be exercised: an empty level is granted for nothing, and a level no fixture reaches has never been seen to work. Bronze, tested with no empty level, is the floor for every new scorecard; sil"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The combination catches an empty rung, an unexercised rule and a fixture suite that jumps directly from none to gold.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.maxRulesPerLevel <= ${param:rulesPerLevel}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-kind",
+      "definitionSha256": "3a58e18d89869260402e416f4ecbc9835dfb7dba3c3bc0cad1f01eb9fd18616a",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Schema authors get a single signal about whether a kind is exercised and understandable.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Each kind of entity: in the fixtures, tested and described with every field, since every rule reads it (docs/design/scorecards-for-scorecards.md \u00a75)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Fixture presence and tested behavior are distinct. Descriptions cover both the kind and individual input fields.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.undescribedFields.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "Boilerplate copied across fields passes fields-described while hiding the difference between two units.",
+          "suggestion": "Review a pair of easily confused fields and document their units and producer.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.undescribedFields.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The fixture instruction gives the author somewhere to add a representative entity and the description diagnostic lists omissions.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Give each listed field a `description:`: what it means, its unit, and where it comes from."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A missing test can conceal broken mappings, while the chosen input field limit is a readability budget.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Every rule reads a kind, so a kind absent from fixtures and tests leaves its map rules and computed fields unexercised, and an undescribed one leaves agents guessing what an entity is. Being exercised in tests is the floor for a new kind; descriptions sit abov"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The kind check covers example data, use in tests, size and documentation. Individual field shape has its own card.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.undescribedFields.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-field",
+      "definitionSha256": "db48506a4299f2cc68270e2f1b553ac8aef8cc5fe47ac529da1ae65946c8d921",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The schema maintainer gets one decision about a field's usability as typed input.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Each field: populated in the fixtures, described and given a shape, so CEL, validation and agents know what it holds (docs/design/scorecards-for-scorecards.md \u00a75)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The populated count requires a value. Declaring an opaque object alone cannot satisfy the shape test.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.described"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A generic description such as \u201cfield value\u201d can stand in for the missing semantics.",
+          "suggestion": "Ask a new reader to infer the units and null behavior from the description.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.described"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The shape repair replaces an opaque value with a declaration the validator can inspect.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Add a `description:` to the field: what it means, its unit, and where it comes from."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A fixture value comes first because even an excellent description cannot expose a broken mapping.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Fields are what rules, evidence and agents read: one never populated in fixtures has an untested mapping, an undescribed one is guessed at, and an opaque object can't be type-checked or validated. A value in some fixture is the floor for a new field; a descrip"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks cover absent examples, opaque input and computation complexity at the same field boundary.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.computedNodes <= 60 && entity.computedLoops <= 1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-connector",
+      "definitionSha256": "914e5dea1a1d1b43541d2da1d9940afb18a0e135574ae57749a464c7e9eb85a1",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The integrator sees whether a declared producer has a usable path into the portal.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Each connector a portal configures: every record mapped, fixtures for tests, freshness declared and refresh by id (docs/design/scorecards-for-scorecards.md \u00a75)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The unmapped list and refreshable set test different stages of delivery. Neither claims a live run succeeded.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.fixtureRecords > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "One fixture for a multi-record producer satisfies has-fixtures even when a second record mapping is broken.",
+          "suggestion": "Count retained records per declared kind and add a missing-second-kind fixture.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.fixtureRecords > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The repair names the fixture directory and requires a record to survive ingestion.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Add representative records for a declared kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The floor establishes a data path before imposing freshness and targeted refresh obligations.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Every fact enters the portal through a connector, so its gaps become the portal's: unmapped records are lost, untested mappings break on live data, and stale data reads as current. The starter shipped without freshness or refresh, which pilots copying it would"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Mapping, retained samples, freshness and refresh cover the declared delivery contract.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.records.all(r, r in entity.refreshable)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-finding",
+      "definitionSha256": "92888f5b05b7b37caf707677c3c50e1e831917aec8818a274b7839c408205bc5",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "An owner needs to know whether a recorded objection still applies and where to inspect it.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "Each open finding asks the current rubric's question and shows the evidence it rests on, so its owner can act on it or waive it."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A due question and an uncited finding are separate reasons a reader cannot act on the result.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "entity.quotes > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A quote from an unrelated line clears shows-evidence even if it cannot support the finding.",
+          "suggestion": "Require a reviewer to relate the quoted line to the failing behavior.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "entity.quotes > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Revisiting the current question and attaching a source directly address the two failure states.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Currentness comes before additional support because obsolete advice may direct a harmful change.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "A finding is work for its subject's owner. One whose criterion the rubric has since revised may no longer apply, and one that quotes nothing sends the owner to rediscover what the assessor read. Findings close only by a fresh pass (`seikika assess findings --c"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The card checks the question and its evidence. Disposition belongs in the waiver and reassessment workflows.",
+          "quotes": [
+            {
+              "path": "fragments/findings.yaml",
+              "text": "entity.quotes > 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-language",
+      "definitionSha256": "51ac177d82de97f35bdb9c0ebc76683a97dde3f30d1d923ee81647a5ab161775",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The repository owner sees whether eligible files in one language have assigned standards.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "Every maintained file in a detected programming language has an explicit standards assignment through its profile or a matching dialect."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A nonzero count of uncovered files blocks the claim even if almost every file has a standard.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "An irrelevant catch-all standard could claim every file without protecting any language-specific behavior.",
+          "suggestion": "Inspect representative paths and check the assigned standard against an actual language risk.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Assigning coverage to the named missing paths reduces the count and a full assignment clears it.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "Resolve an example path with `seikika resolve PATH --portal .seikika`. In `languages.profiles`, add a scorecard under `standards.viaLanguage` or `standards.viaUnit` on the language or on a dialect whose paths match the affected files. Consult `seikika tools co"
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The zero-gap bound follows from promising coverage even for a single script.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "People and agents need to know which repository standards govern the code they write, including scripts and languages with only one file. A tool inventory can help owners choose how to check a standard."
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The unknown branch preserves uncertainty for older records and the check covers even small eligible populations.",
+          "quotes": [
+            {
+              "path": "fragments/languages.yaml",
+              "text": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-portal",
+      "definitionSha256": "ad10a0ad9553f0d5226a36adb9d0dc4e1bd82eea2f05e85488603c894ae506df",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Owners can evaluate the coverage and cost of the standards system as a whole.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Deterministic checks at the root of the standards graph: every family of nodes has a meta-standard, judgement is paid once per chain, and re-judging the whole portal stays within budget."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Unscored families, duplicate rubric placement and total refresh work are direct structural observations.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.unscoredFamilies.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A constant true rule can give a family a card and clear the coverage test without checking a risk.",
+          "suggestion": "Reject vacuous rules in the scorecard review using a failing example.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.unscoredFamilies.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The diagnostic lists missing families and the nesting repair identifies where to consolidate judgment.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Declare a scorecard on the kind each listed family maps into, or stop mapping the family: the meta-scoring package has one for each."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The previous nested review cost explains the budget and why broad coverage precedes reducing duplication.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "The root is where an operator asks whether the portal's standards are any good, and most of the answer is structural: a family nobody scores drifts, a rubric under a judged parent pays twice for one finding, and a portal whose rubrics cost more to refresh than"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The card asks about standards coverage, overlaps and cost. Goal alignment stays with the portal rubric.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.refreshVerdicts <= ${param:portalVerdictBudget}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-rubric",
+      "definitionSha256": "2f0b7fb612c73ee623b7db7a8dcd5ae5a36759aef5d068b1f7c671474f7bc4a8",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A rubric author sees whether reviewers have a manageable and exercised set of questions.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate by a passing and a failing fixture example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The candidate list flags work to examine for automation. The fixture outcomes establish discrimination on examples only.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.oneSided.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A contrived negative example can make an ambiguous question appear discriminating on fixtures.",
+          "suggestion": "Replay a plausible borderline case and check independent readings against its rationale.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.oneSided.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Adding missing guidance and exercising a named one-sided criterion address the reported defects.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that"
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The floor requires actual use and the top level requires evidence that a criterion can change the decision.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each cri"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks include wording, guidance, use, budget, automation candidates and examples on both sides.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.oneSided.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-track",
+      "definitionSha256": "e8fa45fa4d0a644bb2fdcffa4b42db7252d4ea374f666762689da1cd2ef71672",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Program leads get a check on whether a track communicates and focuses an active goal.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "Each track states its goal, holds scorecards that measure it, and keeps few campaigns open at once (meta-standards T1\u2013T5)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A declared scorecard anchors the track to work. The open count measures simultaneous commitments.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.links > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "An unrelated URL clears explains-why without giving readers a goal.",
+          "suggestion": "Ask the owner to quote the goal from the linked page and map it to the cards.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.links > 0"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Adding a goal document and closing excess campaigns directly affect the counts in the failures.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "Add a `links:` entry to the track in the portal's manifest pointing at the design document or decision that states its goal."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The rationale puts an active standard first and treats limiting concurrent changes as a higher maturity practice.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "A track is the why of a group of standards: goal before question before metric (Basili's GQM). A track with no scorecard measures nothing, and one with no stated goal leaves its scorecards' purpose to guesswork. Bronze is the floor for a new track; silver link"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Description, active membership, source and concurrent work cover the stated program structure.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.openCampaigns.size() <= ${param:openCampaigns}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-campaign",
+      "definitionSha256": "f72bf7df59e044bab847d10ce3f038c86044f7353f3b68270424206f4a504429",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A campaign author gets one planning decision about an achievable, reviewable commitment.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "Each campaign is owned by a track, describes its outcome, has an end date, a bounded length and a milestone when it runs long (meta-standards C1\u2013C2)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The duration rejects reversed dates and long programs must declare a checkpoint.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "has(entity.days) && entity.days != null && entity.days >= 0 && (entity.days <= ${param:milestoneAfterDays} || entity.milestones > 0)"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A milestone on the final day can satisfy has-milestone without an early warning.",
+          "suggestion": "Test a last-day-only checkpoint and require a measurable intermediate target before the deadline.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "has(entity.days) && entity.days != null && entity.days >= 0 && (entity.days <= ${param:milestoneAfterDays} || entity.milestones > 0)"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Filling the missing track and setting a bounded date range repair the corresponding failed declarations.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "Add a `milestones:` entry with a `targetPercent` to the campaign in the portal's `campaigns:`, so progress is checked before the end date."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Longer efforts carry greater slippage risk, which justifies adding checkpoints above the basic time bound.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "A campaign is a goal with a deadline; without an end date it is a second scorecard, and without a track nobody can say which goal it serves. Bronze is the floor for a new campaign; silver bounds its length so it stays achievable; gold asks for a checkpoint on"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks span goal, description, deadline, duration and early progress planning.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "has(entity.days) && entity.days != null && entity.days >= 0 && (entity.days <= ${param:milestoneAfterDays} || entity.milestones > 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "health-campaign",
+      "definitionSha256": "a20de68bcebac8e475365fa3d8231b5e17a8fa53d91f6e48e02735505a9be518",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The program owner sees whether a campaign still warrants being open.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "A campaign past its end date, beyond a grace period, is re-dated, removed or closed with `status: ended`, and a met one is closed. Advisory: it reads the date and the committed results (meta-standards C4)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks distinguish an overdue deadline from a met goal and avoid declaring an empty scope complete.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.draft || (has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= ${param:campaignGraceDays}"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "unsure",
+          "reason": "Marking an active campaign as draft bypasses closure. The definition alone cannot establish who controls this transition.",
+          "suggestion": "Check the transition history and require an explanation when a running campaign becomes a draft.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.draft || (has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= ${param:campaignGraceDays}"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Closing the campaign addresses both overdue work and a fulfilled goal without changing the measured target.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "In the portal's `campaigns:`, move the campaign's `end:`, remove the campaign (git keeps its history), or set `status: ended` and record its outcome in the description."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The documented grace period permits a deliberate close after a deadline while still limiting drift.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "A campaign left open past its deadline keeps showing progress nobody is working toward, and teaches readers to ignore campaigns. The grace period is chosen and is the package's `campaignGraceDays` parameter."
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The two triggers catch continued reporting after either expiry or success and preserve uncertainty for missing results.",
+          "quotes": [
+            {
+              "path": "fragments/programs.yaml",
+              "text": "entity.draft || (has(entity.declaredStatus) && entity.declaredStatus == 'ended') || (!has(entity.short) || entity.short == null ? null : entity.short > 0 || entity.inScope == 0)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-voice",
+      "definitionSha256": "9116621f91ea4440cef9b18a300d705d05b32f3b184db0d5a2b077f6d48eaf7d",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The owner can evaluate whether a challenge process is operating on recorded cases.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "The portal has adopted a rebellion charter that names who hears and who reviews an objection and how fast, answers its cases on time, and has no rule contested on more than a small share of its entities (charter goal \"give affected teams a voice\", docs/design/"
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A charter needs complete provisions. A low contested fraction alone cannot pass without an answered case.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.answeredCases > 0 && entity.maxContestedPercent <= ${param:contestedRulePercent}"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "unsure",
+          "reason": "Unrecorded objections escape the journal. The card explicitly limits its claim to recorded challenges.",
+          "suggestion": "Compare a sample of external objections with recorded cases before relying on the rate.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.answeredCases > 0 && entity.maxContestedPercent <= ${param:contestedRulePercent}"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The charter gap list identifies missing provisions and the overdue list identifies cases to answer.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Fix or narrow each rule contested on more than the package's contestedRulePercent of its entities, or retire it. With an empty journal, invite the teams the standards bind to file their objections."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A process needs rules before responsiveness can be measured. The contest limit is an operator policy.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "The people who carry out a standard often see its defects first. A portal that gives them no route to the author, or leaves their cases unanswered, keeps enforcing a wrong rule. Bronze is a charter; silver is answering on time; gold is evidence the route is us"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks address adoption, timeliness and observed contest volume while leaving perceived safety to inquiry.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.answeredCases > 0 && entity.maxContestedPercent <= ${param:contestedRulePercent}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "meta-waiver",
+      "definitionSha256": "ec5665887a57264df19341c3235c0aa1cb862c73c97bd1c5d3f3b8535a60d1df",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The exception owner can tell whether continuing an exception is defensible.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "Each waiver still holds, is still needed, ends within a bounded time of its decision, and a mitigated one names controls that pass (meta-standards W2\u2013W3)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A passing underlying rule defeats necessity. Missing control results remain unknown for mitigated cases.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "entity.category != 'mitigated' || (!has(entity.mitigationsPass) || entity.mitigationsPass == null ? null : entity.mitigationsPass)"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "Reclassifying a mitigated exception can bypass the control test without changing exposure.",
+          "suggestion": "Require an owner decision on category changes and preserve the original mitigation evidence.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "entity.category != 'mitigated' || (!has(entity.mitigationsPass) || entity.mitigationsPass == null ? null : entity.mitigationsPass)"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Renewing or removing an expired exception and verifying the named controls address separate failures.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "Fix the listed mitigation rules on the entity, or change the waiver's `category:` to `waiver` with a reason that accepts the risk outright."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Expiry is the first gate because a lapsed exception has already lost its authorization.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "A waiver is a decision to accept a failure for now; without an exit it becomes a permanent hole in the standard that nobody revisits. Azure Policy, cargo-deny, Trivy, OSV-Scanner and Snyk all expire exceptions. `seikika validate` already requires a cited decis"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks cover lapse, need, duration and the controls used to justify mitigation.",
+          "quotes": [
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "entity.category != 'mitigated' || (!has(entity.mitigationsPass) || entity.mitigationsPass == null ? null : entity.mitigationsPass)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "review-scorecard",
+      "definitionSha256": "8b53d199deae441cee0574f78b1192d1dd62742bc05be49c2424ad8679118340",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The scorecard owner gets one review state covering the entire ladder and its constituent rules.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "An agent reviews whether each scorecard measures one concern and climbs a real ladder: no open finding is bronze, a current review is silver, and a clean, cited one with no doubts is gold. The card advises rather than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Missing review cannot satisfy assessed. Even a fresh favorable result needs citations that resolve.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "An author can quote a real but irrelevant line to clear verification without supporting the judgment.",
+          "suggestion": "Sample the cited passages against the reasons and keep attribution visible for independent review.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Reassessing the changed definition and replacing broken citations restore the specific missing evidence.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Act on each finding in the assessment file under `assessments/`. Add resolving citations for uncited reasons. If the assessment predates the current rubric, run `seikika assess brief <id> --portal <manifest>` and re-assess."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The floor keeps known failures visible even after an edit. Resolving doubts requires a stronger decision.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Form checks can't tell whether a scorecard measures one concern, climbs a real ladder or leaves an obvious gap; an adversarial review failed every scorecard it sampled that had reached gold on the form checks. The ladder and advisory status match review-rubric"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The checks distinguish unresolved objections, freshness, verified support and remaining uncertainty.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "review-rubric",
+      "definitionSha256": "fe88988e43fb1678bf21ee5aaa6d238a49db0215b1cf09bda3c2f018d781c5ad",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The rubric owner needs an evaluation of the questions beyond a successful structural check.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Agents' judgement of each rubric against rubric-quality, the rubric for rubrics, which judges itself too. Advisory: an open finding is none, a current assessment is silver, a clean, cited one with no doubts is gold (D01M8XJEK8YFTC5R51AKQA6P33X)."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A revised rubric needs a current assessment and an uncited favorable result cannot satisfy passes-review.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "A self-review can repeat a criterion as its own justification with a perfectly matching quote.",
+          "suggestion": "Challenge a self-review with a disputed case and compare the judgment to the criterion examples.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The repair directs the reviewer to the rubric and asks for renewed evidence on its present version.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Act on each finding in the rubric's YAML, add resolving citations for uncited reasons in the assessment under `assessments/rubric-quality/`, then re-assess."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The rationale records six structurally strong rubrics that lacked review, supporting an explicit freshness gate.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "A rubric decides what every assessment under it judges and what it costs, so judging the rubric once covers its assessments: the same move as judging a kind rather than each of its fields. The recursion stops after one step, because an assessment of a rubric i"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The sequence exposes a missing review, a carried failure, unverified text or an uncertain answer.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Scorecard",
+      "name": "review-portal",
+      "definitionSha256": "f44ae0b1b0baec5b48c1842e1936ca0b89920b0f04f61f80da8857caeb726cec",
+      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubric": "scorecard-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "one-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The root review gives operators a judgment on the effectiveness of the entire standards program.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "An agent's answer to the root question, does this portal have good meta-standards, against portal-quality. Advisory: an open finding is none, a current assessment is silver, a clean one is gold."
+            }
+          ]
+        },
+        {
+          "criterion": "rules-measure-intent",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A current unsure verdict blocks passes-review even when no explicit failure has been recorded.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUnsure.size() == 0 && entity.meta.reviewEvidenceGaps.size() == 0"
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The uncited favorable fixture stops at silver. A stale graph, an objection or an unresolved doubt also prevents gold.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUnsure.size() == 0 && entity.meta.reviewEvidenceGaps.size() == 0"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "a favorable root verdict without evidence cannot reach gold"
+            }
+          ]
+        },
+        {
+          "criterion": "fixes-lead-to-pass",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Taking a fresh root brief and addressing each open concern satisfies the currentness and verdict checks.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Act on each failing or unsure criterion in the assessment under `assessments/portal-quality/`. Quote the sources for each conclusion, correct broken quotations and run `seikika assess check` again."
+            }
+          ]
+        },
+        {
+          "criterion": "levels-justified",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The root rationale explains why five shared questions avoid repeated work across all children.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "The deterministic cards decide each node's form and meta-portal decides the graph's structure; what is left is whether the standards serve the portal's goals and are worth what they cost, which only a reader of the whole can say. Asking it once at the root cos"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-concern",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The check covers open objections, absence, staleness and doubt at the root.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUnsure.size() == 0 && entity.meta.reviewEvidenceGaps.size() == 0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Rubric",
+      "name": "scorecard-quality",
+      "definitionSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "rubric": "rubric-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "needs-judgement",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "The repair run establishes whether the check clears. Deciding whether an unfamiliar owner can identify the change from the instructions still requires a reader, as does comparing intent with a proxy.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does passing each rule mean what its name and fix say it means, rather than a proxy that can drift from it?"
+            },
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Judge whether the instructions identify the necessary change without relying on unstated knowledge."
+            }
+          ]
+        },
+        {
+          "criterion": "answerable",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The shortcut exercise forces reviewers to test an adversarial case against a real repair and name the affected rule.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Is the cheapest way to pass each rule to do the right thing?"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-risks",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The questions address misleading proxies, gaming, unusable remediation, unjustified thresholds and omitted risks.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does it check every risk that its own description, rationale or linked design names for its concern?"
+            }
+          ]
+        },
+        {
+          "criterion": "fails-when-it-should",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The unrelated track shortcut gives hard-to-game a concrete negative even though assignment passes the form test.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Is the cheapest way to pass each rule to do the right thing?"
+            }
+          ]
+        },
+        {
+          "criterion": "right-grain",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A single scorecard gives reviewers the whole ladder while retaining the names of individual rules to change.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does it measure one concern for one audience (one SDLC layer), so its level means one thing?"
+            }
+          ]
+        },
+        {
+          "criterion": "stable-subject",
+          "revision": 1,
+          "verdict": "unsure",
+          "reason": "A linked source can change its advice while the URL and scorecard hash remain fixed.",
+          "suggestion": "Pin linked decisions or include their content digests in the evidence for the affected question.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Is each rule's level, and any number in its check, justified by a source the scorecard links or its rationale states?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Rubric",
+      "name": "rubric-quality",
+      "definitionSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "rubric": "rubric-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "needs-judgement",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Deciding whether another tool fully answers a question requires comparing intent with the tool's actual guarantees.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does every criterion ask something only judgement can settle, which no rule, scanner, run or other criterion on the same kind settles?"
+            }
+          ]
+        },
+        {
+          "criterion": "answerable",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The instructions for repeated favorable results tell reviewers how many records to inspect and what would refute the pattern.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Where real assessments passed a criterion every time, is that because the subjects meet it rather than because the criterion is too soft to fail?"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-risks",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "Costly duplication, ambiguity, omissions, weak discrimination and stale verdicts each have a separate diagnostic.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Do the criteria cover the main ways this kind of subject goes wrong, as its design doc, decisions or review findings describe them?"
+            }
+          ]
+        },
+        {
+          "criterion": "fails-when-it-should",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "A question that asks only whether a file exists gives needs-judgement a concrete negative control.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does every criterion ask something only judgement can settle, which no rule, scanner, run or other criterion on the same kind settles?"
+            }
+          ]
+        },
+        {
+          "criterion": "right-grain",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The whole rubric exposes duplicate questions and missing coverage that an isolated prompt would hide.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Does the rubric judge the coarsest subject that still gives each verdict one place to act?"
+            }
+          ]
+        },
+        {
+          "criterion": "stable-subject",
+          "revision": 1,
+          "verdict": "fail",
+          "reason": "The alwaysPass population can change while the definition stays fixed. A portable definition review cannot certify future local discrimination.",
+          "suggestion": "Recheck discrimination when the local assessment population changes and keep that result local.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "Where real assessments passed a criterion every time, is that because the subjects meet it rather than because the criterion is too soft to fail?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "Rubric",
+      "name": "portal-quality",
+      "definitionSha256": "1edf6d96ffd08862f59a62757e7f7e5a81723a4b4102ed43f1c2c50a56c2132a",
+      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "rubric": "rubric-quality",
+      "assessor": {
+        "kind": "agent",
+        "name": "Codex",
+        "model": "GPT-6",
+        "config": "package author review, definition and counterexample"
+      },
+      "at": "2026-12-17",
+      "verdicts": [
+        {
+          "criterion": "needs-judgement",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Judging whether the standards serve the stated goals requires comparing the portfolio with the owners' commitments.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Do the scorecards, taken together, measure what the portal's owners say the portal is for?"
+            }
+          ]
+        },
+        {
+          "criterion": "answerable",
+          "revision": 1,
+          "verdict": "unsure",
+          "reason": "The value of a costly rubric depends on access to decisions about its findings. A package cannot guarantee that history exists.",
+          "suggestion": "Provide a local decisions log and identify the period sampled before judging value.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Do the most costly rubrics produce findings that the portal acts on?"
+            }
+          ]
+        },
+        {
+          "criterion": "covers-the-risks",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The root questions include gaps in judgment, duplicate effort, actual benefit and unbounded exceptions.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Do the waivers and open campaigns each say how they end, rather than work around the standards?"
+            }
+          ]
+        },
+        {
+          "criterion": "fails-when-it-should",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "An indefinite campaign masking a persistent gap gives honest-exceptions a specific negative case.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Do the waivers and open campaigns each say how they end, rather than work around the standards?"
+            }
+          ]
+        },
+        {
+          "criterion": "right-grain",
+          "revision": 1,
+          "verdict": "pass",
+          "reason": "The portal is the smallest subject that can expose missing links across independent branches of the program.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Is each rubric on the highest kind where its findings still name the part to fix?"
+            }
+          ]
+        },
+        {
+          "criterion": "stable-subject",
+          "revision": 1,
+          "verdict": "unsure",
+          "reason": "Action on a finding can occur outside the portal and leave its recorded definition unchanged.",
+          "suggestion": "Include the decision record in a local review and revisit it after a material change.",
+          "quotes": [
+            {
+              "path": "fragments/portal.yaml",
+              "text": "Do the most costly rubrics produce findings that the portal acts on?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

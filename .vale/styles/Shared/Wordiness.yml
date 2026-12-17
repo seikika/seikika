@@ -1,0 +1,21 @@
+extends: substitution
+message: Use '%s' instead of '%s'.
+level: warning
+scope: text & ~frontmatter
+ignorecase: true
+swap:
+  'in order to': to
+  'in the event that': if
+  'due to the fact that': because
+  'at this point in time': now
+tests:
+  - name: simpler condition
+    input: In the event that it fails, retry.
+    contains: Use 'if'
+  - name: command examples
+    input: |
+      Run `echo in order to`.
+      ```text
+      due to the fact that
+      ```
+    want: ''

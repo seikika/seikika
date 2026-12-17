@@ -4,6 +4,10 @@ The [catalog maps design](design/catalog-maps/opportunities.md) links the compet
 
 Use this index to find the implementation contract, design decisions, and research behind Seikika.
 Read the [project charter](../npm/site/src/content/docs/philosophy/index.md) for the purpose these designs serve.
+Our Phase 1 goal is to turn professional judgment into executable knowledge. In a design review,
+ask which failure a new check would catch, what evidence another team could reuse, and where
+a person or agent still needs to exercise judgment.
+
 Start with the [architecture and roadmap](plan.md), the [decision log](decisions/README.md),
 or the [open questions](questions.md). For build and review instructions, see [AGENTS.md](../AGENTS.md).
 

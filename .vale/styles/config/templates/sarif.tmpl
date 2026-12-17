@@ -1,0 +1,13 @@
+{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"Vale"}},"results":[
+{{- $comma := "" -}}
+{{- range .Files -}}
+  {{- $path := .Path -}}
+  {{- range .Alerts -}}
+    {{ $comma }}{"ruleId":"{{ .Check | jsonEscape }}","level":"{{ .Severity }}",
+      "message":{"text":"{{ .Message | jsonEscape }}"},
+      "locations":[{"physicalLocation":{"artifactLocation":{"uri":"{{ $path | jsonEscape }}"},
+        "region":{"startLine":{{ .Line }},"startColumn":{{ index .Span 0 }}}}}]}
+    {{- $comma = "," -}}
+  {{- end -}}
+{{- end -}}
+]}]}

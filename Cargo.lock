@@ -355,6 +355,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a680398c10c7bc0488067c4612226ea905a85f607134b69f3068d505d58c4214"
 dependencies = [
  "memchr",
+ "regex-automata",
  "serde_core",
 ]
 
@@ -1009,6 +1010,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fancy-regex"
+version = "0.21.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4c0c707940e9d2a4b631e00c38ca68e562893adadfb411ec81e4dad22e052f2"
+dependencies = [
+ "bit-set 0.8.0",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1249,6 +1261,120 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "gix-attributes"
+version = "0.37.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6b9947d93a94d41ddde66ac655674269121cbebaf6cdee30d8d0e7dbe85edb4c"
+dependencies = [
+ "bstr",
+ "gix-error",
+ "gix-glob",
+ "gix-parallel",
+ "gix-path",
+ "gix-quote",
+ "gix-trace",
+ "smallvec",
+ "unicode-bom",
+]
+
+[[package]]
+name = "gix-error"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "50ad6c42fa50280f382026ff838a8afa7ab2ad83e92349cab4392972baae69cd"
+dependencies = [
+ "bstr",
+]
+
+[[package]]
+name = "gix-fs"
+version = "0.24.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "808f23d897ddfe847d9b7206bda947901885be623bdf96b226a2dccf87f018c7"
+dependencies = [
+ "bstr",
+ "gix-error",
+ "gix-parallel",
+ "gix-path",
+ "gix-utils",
+ "libc",
+]
+
+[[package]]
+name = "gix-glob"
+version = "0.29.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7a12789fa68a150293ad8834d267b31044240532b5ccf2734d228fe985cba2be"
+dependencies = [
+ "bitflags",
+ "bstr",
+ "gix-fs",
+ "gix-path",
+ "gix-trace",
+ "gix-utils",
+]
+
+[[package]]
+name = "gix-parallel"
+version = "0.50.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d3a5c86eeec0194a3444611b4762ba05cc5029408a617348b4f6a74a34c222cd"
+dependencies = [
+ "gix-trace",
+]
+
+[[package]]
+name = "gix-path"
+version = "0.14.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "615e3ff75800c67022ec8065b67e0846420a88c5f484e6c4fd81c78472e4c77a"
+dependencies = [
+ "bstr",
+ "gix-error",
+ "gix-trace",
+ "gix-validate",
+ "winreg",
+]
+
+[[package]]
+name = "gix-quote"
+version = "0.10.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5069a7ec021bb47abe9f12dcc075d292e8cf4a9dff5fffd38595b39c6b419aaa"
+dependencies = [
+ "bstr",
+ "gix-error",
+ "gix-utils",
+]
+
+[[package]]
+name = "gix-trace"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c96f84d731a96780e6a7ad5ee70b4ecc398499946b62617945fbaeb6ab878f8"
+
+[[package]]
+name = "gix-utils"
+version = "0.5.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b5e6d46894c7a4fd9c5e26d233a0fa836002ba0af9a11aef58923d317c486e10"
+dependencies = [
+ "fastrand",
+ "getrandom 0.4.3",
+ "unicode-normalization",
+]
+
+[[package]]
+name = "gix-validate"
+version = "0.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5d6f293fd8abd9bd9bc1e0a23541f73607e932b5a2bde2246320da38edde5726"
+dependencies = [
+ "bstr",
+ "gix-error",
 ]
 
 [[package]]
@@ -1833,7 +1959,7 @@ dependencies = [
  "bytecount",
  "data-encoding",
  "email_address",
- "fancy-regex",
+ "fancy-regex 0.20.2",
  "getrandom 0.3.4",
  "itoa",
  "jsonschema-regex",
@@ -1965,15 +2091,6 @@ checksum = "b06e69070b7e12262b0cd90832f0a7396f142a2b330181255562decf9f0c6215"
 dependencies = [
  "pkg-config",
  "vcpkg",
-]
-
-[[package]]
-name = "linguist-types"
-version = "0.1.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9054f4fc0a55397bd7513948ee4282fc9327f84b8c42bb335fae4aca8b149fcf"
-dependencies = [
- "serde",
 ]
 
 [[package]]
@@ -3194,7 +3311,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-action-playground"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "chrono",
  "seikika-exec",
@@ -3204,7 +3321,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-api"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -3241,7 +3358,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-authz"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "async-trait",
  "jsonwebtoken",
@@ -3256,7 +3373,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-cli"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "async-trait",
  "clap",
@@ -3294,7 +3411,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "jsonschema",
  "jsonwebtoken",
@@ -3313,7 +3430,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect-core"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "jsonschema",
  "libm",
@@ -3324,7 +3441,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect-wasm"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "getrandom 0.4.3",
  "seikika-connect-core",
@@ -3334,7 +3451,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-argocd"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "reqwest",
@@ -3346,7 +3463,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-assessments"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3359,7 +3476,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-backstage"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "reqwest",
@@ -3371,7 +3488,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-cloudflare"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3382,7 +3499,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-federation"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "regex",
  "reqwest",
@@ -3397,7 +3514,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-git-files"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3408,7 +3525,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-github"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3418,7 +3535,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-gitlab"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3428,7 +3545,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-grafana"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3439,7 +3556,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-port"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "reqwest",
@@ -3453,7 +3570,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-runner"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3463,7 +3580,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-scim"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "seikika-connect",
@@ -3473,7 +3590,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-singer"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "rustix",
  "seikika-connect",
@@ -3486,7 +3603,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-tokei"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "globset",
  "ignore",
@@ -3501,7 +3618,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-workspace"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "proc-macro2",
  "regex",
@@ -3518,7 +3635,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-derive"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "mimalloc",
  "proptest",
@@ -3533,7 +3650,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-dx"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "clap",
@@ -3552,7 +3669,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-exec"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "aws-lc-rs",
  "reqwest",
@@ -3569,7 +3686,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-expr"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "cel",
  "serde_json",
@@ -3577,7 +3694,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-identity"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -3592,7 +3709,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-languages"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3607,20 +3724,18 @@ dependencies = [
 
 [[package]]
 name = "seikika-linguist"
-version = "0.1.1"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c876d50e929239c457526314a9ddc8c1e035648a853422371cf9802e49e114c9"
+checksum = "cfbd56d9bce0ced41964b09cc21ed87fb3a58f738a4be0509622e8fcdcce2bcf"
 dependencies = [
- "fancy-regex",
- "linguist-types",
- "regex-syntax",
- "serde",
- "serde_norway",
+ "fancy-regex 0.21.0",
+ "gix-attributes",
+ "gix-glob",
 ]
 
 [[package]]
 name = "seikika-maintainer-facts"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "pulldown-cmark",
  "regex",
@@ -3637,7 +3752,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-meta-signals"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3650,7 +3765,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-model"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "base64 0.23.1",
  "jsonschema",
@@ -3665,7 +3780,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-org"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "seikika-derive",
  "seikika-expr",
@@ -3678,7 +3793,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-org-wasm"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "getrandom 0.4.3",
  "seikika-org",
@@ -3687,7 +3802,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-secrets"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "reqwest",
  "serde",
@@ -3702,7 +3817,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-standards-wasm"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "getrandom 0.4.3",
  "seikika-derive",
@@ -3715,7 +3830,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-store"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "async-trait",
  "serde",
@@ -3730,7 +3845,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "reqwest",
@@ -3744,7 +3859,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface-backstage"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "axum",
  "reqwest",
@@ -3761,7 +3876,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface-port"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "async-trait",
  "axum",
@@ -3780,7 +3895,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-telemetry"
-version = "0.12.1"
+version = "0.12.2"
 dependencies = [
  "opentelemetry",
  "opentelemetry-appender-tracing",
@@ -4865,6 +4980,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5c1cb5db39152898a79168971543b1cb5020dff7fe43c8dc468b0885f5e29df5"
 
 [[package]]
+name = "unicode-bom"
+version = "2.0.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7eec5d1121208364f6793f7d2e222bf75a915c19557537745b195b253dd64217"
+
+[[package]]
 name = "unicode-general-category"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5392,6 +5513,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8c3b93199df0ab874cdf0c6a94f0a0dc3423fe41f1cafb62b8bd7b1deb277aef"
 dependencies = [
  "memchr",
+]
+
+[[package]]
+name = "winreg"
+version = "0.56.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
+dependencies = [
+ "cfg-if",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

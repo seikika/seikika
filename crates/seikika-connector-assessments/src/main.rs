@@ -147,22 +147,10 @@ impl Assessments {
         paths: &[String],
         out: &mut Out,
     ) -> Result<AssessmentRecords, String> {
-        let manifest = self
-            .assessment_manifest
+        let manifest = self.manifest()?;
+        let trusted = manifest
             .as_ref()
-            .map(|path| {
-                let src =
-                    seikika_model::load::load(&self.root.join(path)).map_err(|e| e.to_string())?;
-                let (manifest, diagnostics) = seikika_model::validate_source(&src);
-                match manifest {
-                    Some(manifest) if diagnostics.is_empty() => Ok(manifest),
-                    _ => Err(format!(
-                        "invalid assessment manifest {}: {diagnostics:?}",
-                        path.display()
-                    )),
-                }
-            })
-            .transpose()?;
+            .is_some_and(|m| !m.review_sources.is_empty());
         // Which assessors each calibrated rubric qualifies, from its cases and runs.
         let portal_dir = self.assessment_manifest.as_ref().map(|p| {
             let p = self.root.join(p);
@@ -185,7 +173,13 @@ impl Assessments {
             .collect();
         let mut records = std::collections::BTreeMap::<String, Value>::new();
         let mut findings = std::collections::BTreeMap::<String, Value>::new();
-        for rel in paths.iter().filter(|p| Self::matches(&self.assessments, p)) {
+        for rel in paths.iter().filter(|p| {
+            Self::matches(&self.assessments, p)
+                || (trusted
+                    && p.strip_suffix(".json").is_some_and(|base| {
+                        Self::matches(&self.assessments, &format!("{base}.yaml"))
+                    }))
+        }) {
             match self.assessment(rel, manifest.as_ref(), out) {
                 Ok((id, mut data, raised)) => {
                     findings.extend(raised);
@@ -212,12 +206,64 @@ impl Assessments {
                         records.insert(id, data);
                     }
                 }
+                Err(e) if trusted => {
+                    return Err(format!("{rel}: {e}"));
+                }
                 Err(e) => out.log("warn", &format!("{rel}: {e}")),
             }
         }
+        Self::include_reviews(manifest.as_ref(), &mut records, &mut findings)?;
         let mut records: Vec<_> = records.into_iter().collect();
         seikika_connect::assessment::link_reviews(&mut records);
         Ok((records, findings.into_iter().collect()))
+    }
+
+    fn manifest(&self) -> Result<Option<seikika_model::Manifest>, String> {
+        self.assessment_manifest
+            .as_ref()
+            .map(|path| {
+                let src =
+                    seikika_model::load::load(&self.root.join(path)).map_err(|e| e.to_string())?;
+                let (manifest, diagnostics) = seikika_model::validate_source(&src);
+                match manifest {
+                    Some(manifest) if diagnostics.is_empty() => Ok(manifest),
+                    _ => Err(format!(
+                        "invalid assessment manifest {}: {diagnostics:?}",
+                        path.display()
+                    )),
+                }
+            })
+            .transpose()
+    }
+
+    fn include_reviews(
+        manifest: Option<&seikika_model::Manifest>,
+        records: &mut BTreeMap<String, Value>,
+        findings: &mut BTreeMap<String, Value>,
+    ) -> Result<(), String> {
+        if let Some(m) = manifest {
+            use seikika_connect::assessment::{external_id, package, record_in};
+            for review in package::reviews(m)? {
+                let id = external_id(&review.document);
+                if records.contains_key(&id) {
+                    continue;
+                }
+                let doc = &review.document;
+                let rubric = m.rubrics.iter().find(|r| doc["rubric"] == r.name);
+                let mut record = record_in(doc, Some(&review.source), Some(&review.root));
+                record["rubricValid"] = json!(true);
+                record["rubricCurrent"] = json!(true);
+                record["dueCriteria"] = json!([]);
+                findings.extend(seikika_connect::finding::findings(
+                    rubric,
+                    doc,
+                    &[],
+                    Some(&review.source),
+                ));
+                records.insert(id, record);
+            }
+        }
+        Ok(())
     }
 
     /// One assessment file as `(external id, record, findings)`.

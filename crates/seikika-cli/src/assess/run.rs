@@ -55,10 +55,11 @@ pub(super) fn json_digest(value: &impl serde::Serialize) -> String {
     hex(Sha256::digest(bytes))
 }
 
-fn binary_digest() -> Option<String> {
+fn binary_digest(offline: bool) -> Option<String> {
     let path = std::env::current_exe().ok()?;
     // On hosts with coreutils, hashing a large debug build is much cheaper in sha256sum.
-    if let Ok(output) = Command::new("sha256sum").arg("--").arg(&path).output()
+    if !offline
+        && let Ok(output) = Command::new("sha256sum").arg("--").arg(&path).output()
         && output.status.success()
         && let Ok(text) = std::str::from_utf8(&output.stdout)
         && let Some(digest) = text.split_ascii_whitespace().next()
@@ -96,7 +97,7 @@ fn common(options: &Check, started: Instant, code: u8) -> Value {
     json!({
         "schemaVersion": 1,
         "seikikaVersion": env!("CARGO_PKG_VERSION"),
-        "mode": if options.fixtures {"fixtures"} else {"live"},
+        "mode": if options.fixtures {"fixtures"} else if options.replay.digest().is_some() {"observations"} else {"live"},
         "skippedConnectors": options.skip,
         "scope": {
             "campaign": options.campaign, "rubric": options.rubric, "entities": options.entities,
@@ -160,6 +161,8 @@ fn connector_coverage(
                 "skipped"
             } else if connector.runtime != "in-image" {
                 "remote"
+            } else if options.replay.digest().is_some() {
+                "replayed"
             } else {
                 "collected"
             };
@@ -177,7 +180,7 @@ fn tool_versions<'a>(options: &Check, manifest: &'a Manifest) -> BTreeMap<&'a St
         .tools
         .iter()
         .map(|(name, tool)| {
-            let observed = if options.fixtures {
+            let observed = if options.fixtures || options.replay.digest().is_some() {
                 None
             } else {
                 let default = ["--version".to_owned()];
@@ -212,13 +215,19 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         .collect();
     let mut doc = common(options, started, code);
     doc["status"] = json!("checked");
+    if let Some(digest) = options.replay.digest() {
+        doc["observationPlanSha256"] = json!(digest);
+    }
     doc["portal"] = json!(manifest.portal.name);
-    doc["binarySha256"] = json!(binary_digest());
-    doc["repository"] = json!({
-        "commit": capture(root, &["rev-parse", "HEAD"]),
-        "tree": capture(root, &["rev-parse", "HEAD^{tree}"]),
-        "dirty": capture(root, &["status", "--porcelain"]).map(|s| !s.is_empty()),
-    });
+    let replay = options.replay.digest().is_some();
+    doc["binarySha256"] = json!(binary_digest(replay));
+    if !replay {
+        doc["repository"] = json!({
+            "commit": capture(root, &["rev-parse", "HEAD"]),
+            "tree": capture(root, &["rev-parse", "HEAD^{tree}"]),
+            "dirty": capture(root, &["status", "--porcelain"]).map(|s| !s.is_empty()),
+        });
+    }
     doc["manifestSha256"] = json!(json_digest(manifest));
     doc["inputsSha256"] = json!(json_digest(&(&inputs.records, &inputs.native)));
     doc["parsedAssessmentFilesSha256"] = json!(files_hash);

@@ -1,0 +1,58 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: evidence-lab, owner: group:maintainers, seikika: "0.7"}
+
+connectors:
+  - name: trial
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: trial
+      root: .
+      jobs:
+        - name: readiness
+          command: [cat, fixtures/trial.ndjson]
+          parse: ndjson
+          kinds: [result]
+    records: [result]
+    refresh: {result: [external_ids]}
+    freshness: {result: 5m}
+
+kinds:
+  - name: Trial
+    identityFrom: [connector:trial]
+    fields:
+      title: {type: string}
+      dimension: {type: string}
+      detail: {type: string}
+      exercised: {type: boolean}
+    sources: {default: [connector:trial]}
+    map:
+    - from: trial/result
+      id: "'trial:' + record.name"
+      set: >-
+        {'title': record.title, 'dimension': record.dimension, 'detail':
+        record.detail, 'exercised': record.exercised}
+
+tracks:
+  - name: readiness
+    title: Contract rehearsal
+    owner: group:maintainers
+    description: Review each commitment and dimension separately.
+
+scorecards:
+  - name: evidence-readiness
+    title: Evidence by commitment
+    kind: Trial
+    owner: group:maintainers
+    track: readiness
+    description: Check one bounded trial question per result.
+    rationale: Local evidence leaves independent operation and release approval open.
+    levels: [exercised]
+    rules:
+    - name: lab-check
+      level: exercised
+      check: entity.exercised
+      evidence: "[entity.title + ' / ' + entity.dimension, entity.detail]"
+      fix: >-
+        Review the open question and supply the missing evidence before
+        proposing a freeze.
