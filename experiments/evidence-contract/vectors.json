@@ -1,0 +1,17 @@
+{
+  "scope": ["example", "portal", "child", "coverage", "account", "library"],
+  "subject": "tree-3",
+  "task": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "delivery": "delivery-1",
+  "generation": 1,
+  "now": 1000,
+  "maxAge": 60,
+  "captured": 999,
+  "extensions": {"vendor":"experiment","b":"optional","10":"ten","2":"two"},
+  "parts": [
+    {"producer":"worker","measurement":"build-1","rows":[{"id":"core","at":940,"value":0},{"id":"ui","at":999,"value":100}]},
+    {"producer":"remote","measurement":"build-2","rows":[{"id":"server","at":998,"value":81}]}
+  ],
+  "minors": [0,1,2],
+  "modes": ["observe","upsert","snapshot","delete"]
+}

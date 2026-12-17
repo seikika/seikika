@@ -1018,6 +1018,23 @@ assert:
       entity('testing-contract:unwired').reviewState == 'stale' &&
       score('review-testing',
       'testing-contract:unwired').rules['current-review'] == 'fail'
+  - name: Clean prose earns the writing level
+    expect: >-
+      score('maintainer-writing',
+      'maintainer-writing:AGENTS.md').rules['no-findings'] == 'pass' &&
+      score('maintainer-writing', 'maintainer-writing:AGENTS.md').level ==
+      'clean'
+  - name: A Vale warning counts once and identifies the line and repair
+    expect: >-
+      score('maintainer-writing',
+      'maintainer-writing:README.md').rules['no-findings'] == 'fail' &&
+      score('maintainer-writing',
+      'maintainer-writing:README.md').measures['no-findings'] == 1.0 &&
+      score('maintainer-writing',
+      'maintainer-writing:README.md').evidence['no-findings'] == [ {'key':
+      "Readers.Ease: Drop 'Simply' and state the prerequisite or the next
+      step.", 'text': "line 3: Readers.Ease Drop 'Simply' and state the
+      prerequisite or the next step."}]
   # Python we maintain: ruff through the SARIF slot
   - name: a clean script passes ruff
     expect: >-

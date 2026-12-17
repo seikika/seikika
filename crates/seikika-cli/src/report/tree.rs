@@ -240,8 +240,13 @@ struct Evaluated {
     as_of: Option<String>,
 }
 
-pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
+pub(super) fn evaluate(
+    o: &Options,
+    evidence: &super::evidence::Plan,
+) -> Result<Evaluation, String> {
     let nodes = plan(&o.path)?;
+    evidence.directory(&o.path)?;
+    let batches = evidence.prepare(&nodes[0].manifest, &o.skip, &[])?;
     // Derive every portal first, then compose the tree from the root, then publish each child's
     // report; the root's report carries the federation keys of every page below it.
     let mut evaluated = Vec::with_capacity(nodes.len());
@@ -253,6 +258,7 @@ pub(super) fn evaluate(o: &Options) -> Result<Evaluation, String> {
             root,
             &node.manifest,
             Some(&node.directory),
+            (node.source == ".").then_some(&batches),
         )
         .map_err(|e| format!("{}: {}", node.source, e.message))?;
         let inputs = store.snapshot();

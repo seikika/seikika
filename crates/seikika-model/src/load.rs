@@ -71,9 +71,32 @@ pub struct Origin {
     pub local: String,
     // Package fragment labels name the package, while this path locates its installed file.
     package_file: Option<PathBuf>,
+    review_root: Option<PathBuf>,
 }
 
 impl Source {
+    /// Keep source authority outside the canonical manifest.
+    pub(crate) fn review_sources(&self) -> BTreeMap<(String, String), PathBuf> {
+        let mut sources = BTreeMap::new();
+        for (list, kind) in [("scorecards", "Scorecard"), ("rubrics", "Rubric")] {
+            for (i, definition) in self.document[list]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .enumerate()
+            {
+                if let Some(root) = self
+                    .origin(&format!("/{list}/{i}"))
+                    .and_then(|o| o.review_root.as_ref())
+                    && let Some(name) = definition["name"].as_str()
+                {
+                    sources.insert((kind.to_owned(), name.to_owned()), root.clone());
+                }
+            }
+        }
+        sources
+    }
+
     /// Attribute field definitions before extensions are folded into their base kind.
     pub(crate) fn field_origins(&self) -> BTreeMap<(String, String), FieldOrigin> {
         let mut versions: BTreeMap<String, BTreeSet<Option<String>>> = BTreeMap::new();
@@ -401,6 +424,7 @@ impl Incoming<'_> {
             file: self.file.to_owned(),
             local,
             package_file: None,
+            review_root: None,
         });
     }
 }
@@ -525,6 +549,11 @@ fn include_package(
         spec: spec.to_owned(),
         message,
     };
+    let reviews = match entry.get("reviews") {
+        None => false,
+        Some(Value::Bool(enabled)) => *enabled,
+        _ => return Err(err("reviews must be a boolean".into())),
+    };
     if let Some(Err(e)) = crate::package::parse_oci(spec) {
         return Err(err(e));
     }
@@ -557,10 +586,13 @@ fn include_package(
             &fragment.label,
             origins,
         )?;
-        for origin in origins[first..].iter_mut().filter(|origin| {
-            origin.merged == "/connectors" || origin.merged.starts_with("/connectors/")
-        }) {
-            origin.package_file = Some(fragment.path.clone());
+        for origin in &mut origins[first..] {
+            let collection = origin.merged.split('/').nth(1);
+            if collection == Some("connectors") {
+                origin.package_file = Some(fragment.path.clone());
+            } else if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
+                origin.review_root = Some(dir.clone());
+            }
         }
         included.push(fragment.label);
     }
@@ -616,6 +648,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             file: crate::reserved::FILE.to_owned(),
             local,
             package_file: None,
+            review_root: None,
         });
     }
     crate::federation::expand(&root, &mut document);
@@ -849,5 +882,37 @@ mod tests {
             err.to_string().contains("/tools/semgrep/versionArgs"),
             "{err}"
         );
+    }
+    #[test]
+    fn only_definitions_from_explicitly_trusted_includes_have_review_sources() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let pkg = root.join("pkg");
+        std::fs::create_dir_all(pkg.join("fragments")).unwrap();
+        std::fs::write(
+            pkg.join("seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: pkg\n",
+        )
+        .unwrap();
+        std::fs::write(
+            pkg.join("fragments/review.yaml"),
+            "scorecards: [{name: remote}]\nrubrics: [{name: rating}]\n",
+        )
+        .unwrap();
+        let portal = |value: Value| {
+            std::fs::write(root.join("seikika.json"),json!({"include":[{"package":"pkg","reviews":value}],"scorecards":[{"name":"local"}]}).to_string()).unwrap();
+            load(root)
+        };
+        assert!(portal(json!(false)).unwrap().review_sources().is_empty());
+        assert!(
+            portal(json!("true"))
+                .unwrap_err()
+                .to_string()
+                .contains("boolean")
+        );
+        let sources = portal(json!(true)).unwrap().review_sources();
+        assert_eq!(sources.len(), 2);
+        assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
+        assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);
     }
 }

@@ -14,6 +14,9 @@ For first adoption, [audit the repository](https://seikika.com/start/quickstart/
 3. Provide provider credentials through the environment named in the connector guide. Review `seikika.yaml` and follow the printed guide for each selected dependency.
 4. Run `seikika install` on the portal if you selected packages. Commit `seikika.lock` with the manifest. Run `seikika validate` and `seikika doctor` against the new directory.
 
+5. Keep meta-scoring enabled for a new scored portal. Inspect its pinned reviews. The default workspace starter includes passing and failing fixtures. For each new card, name the goal and owner, show one plausible shortcut, assert the failing evidence and run the actual repair. Cover every level with `seikika test .seikika`.
+6. Run `seikika report .seikika -o failures` and `seikika assess check .seikika --queue --with-briefs`. Review local cards and the portal before publishing. Report unresolved findings and record any deliberate exceptions with the owner. A package author's judgment cannot establish that the portal serves local goals.
+
 ```bash
 seikika init
 seikika init portal --yes

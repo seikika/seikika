@@ -7,11 +7,15 @@ connectors:
     records: [doc]
     kinds:
     - name: Doc
+      description: A Markdown page readers can reach in the checkout.
       identityFrom: [connector:workspace]
       fields:
-        path: {type: string}
-        title: {type: string}
-        brokenLinks: {type: list, items: string}
+        path: {type: string, description: Checkout-relative file name.}
+        title: {type: string, description: Page heading used for navigation.}
+        brokenLinks:
+          type: list
+          items: string
+          description: Relative links whose targets are missing.
       sources: {default: [connector:workspace]}
       map:
       - from: workspace/doc
@@ -31,7 +35,9 @@ connectors:
         level: bronze
         check: entity.brokenLinks.size() == 0
         evidence: entity.brokenLinks
-        fix: Fix or remove the relative links in the evidence.
+        fix: >-
+          In the named page, restore the missing targets or correct their relative
+          paths so readers can follow each link.
         rationale: Moving or renaming a file can leave links pointing to its old path.
       facets: {summary: public, details: public}
   - name: github
@@ -204,5 +210,5 @@ packages:
       records: [storybook]
   - name: meta-scoring
     description: Check the portal's kinds, rules, scorecards, and assessment evidence.
-    revision: f37bf8564c588c36d26798ca967faa0382c9ff21
+    revision: 8e0ec68dd1dc58d5aa23465d7fff8027391fba06
     uses: [runner]

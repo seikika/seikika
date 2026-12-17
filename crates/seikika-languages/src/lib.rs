@@ -107,6 +107,11 @@ mod tests {
             "/../seikika-model/languages/linguist-names.txt"
         );
         let compiled = super::linguist_names();
+        // `adapter::all` and `adapter::find` rely on Linguist keeping its table sorted by name.
+        assert!(
+            compiled.is_sorted(),
+            "Linguist's LANGUAGES is no longer sorted by name"
+        );
         if std::env::var_os("SEIKIKA_WRITE").is_some() {
             let text = std::fs::read_to_string(path).unwrap();
             let header: String = text

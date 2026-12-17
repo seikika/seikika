@@ -21,6 +21,8 @@ For example, a file rename might lead the team to record this finding.
 
 > New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
 
+Keep the broken link and the repair as examples for the next contributor. Try one more case. Point the link at a page that exists but describes a different tool. A file check can pass while the contributor is still stuck. That is the part to keep in the review.
+
 The exercise below uses a disposable repository to practice that link check. Before you start, put Git and the tools in the Seikika starter configuration on `PATH`. A global Seikika install works from any directory. [Install Seikika globally](/start/install/#install-the-cli-globally)
 
 ## 1. Create a portal

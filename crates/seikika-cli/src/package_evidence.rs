@@ -53,13 +53,27 @@ pub(crate) struct FieldEvidence {
 /// The evidence of every package a portal includes, by definition.
 #[derive(Debug, Default)]
 pub(crate) struct Evidence {
+    connectors: BTreeMap<String, usize>,
     rules: BTreeMap<(String, String), RuleEvidence>,
     cards: BTreeMap<String, CardEvidence>,
     kinds: BTreeMap<String, KindEvidence>,
     fields: BTreeMap<(String, String), FieldEvidence>,
 }
 
+/// Fixtures exercise the declared record interface. They never establish that
+/// a particular deployment, token or command works.
+fn interface(c: &seikika_model::manifest::Connector) -> String {
+    hash(&(&c.name, &c.package, &c.runtime, &c.records))
+}
+
 impl Evidence {
+    pub(crate) fn connector(&self, c: &seikika_model::manifest::Connector) -> usize {
+        self.connectors
+            .get(&interface(c))
+            .copied()
+            .unwrap_or_default()
+    }
+
     /// A rule's evidence, when the test portal tested this very rule on a card of the same scope.
     pub(crate) fn rule(
         &self,
@@ -168,6 +182,14 @@ fn load(dir: &Path) -> Result<Evidence, String> {
     let (fixture, levels) = crate::meta::fixture_outcomes(&test.derived);
     let pop = crate::model::population(&test);
     let mut out = Evidence::default();
+    for c in m.connectors.iter().filter(|c| !c.reserved) {
+        if let Some(counts) = test.fixture_records.get(&c.name)
+            && c.records.iter().all(|k| counts.contains_key(k))
+        {
+            out.connectors
+                .insert(interface(c), c.records.iter().map(|k| counts[k]).sum());
+        }
+    }
     for sc in &m.scorecards {
         out.cards.insert(
             sc.name.clone(),
@@ -221,6 +243,7 @@ fn load(dir: &Path) -> Result<Evidence, String> {
 impl Evidence {
     /// Two packages rarely define the same thing; when they do, the first package included counts.
     fn merge(&mut self, other: Evidence) {
+        self.connectors.extend(other.connectors);
         for (k, v) in other.rules {
             self.rules.entry(k).or_insert(v);
         }

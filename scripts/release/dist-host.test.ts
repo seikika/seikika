@@ -164,8 +164,29 @@ test("wait for a new draft, resume interrupted and rate-limited uploads, publish
       { name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect" },
     ]),
   );
+  // Reject extra, substituted (same count) and missing files without a checksum to catch them.
+  const rejectInventory = () =>
+    assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory differs from manifest/);
+  const unexpected = join(assets, "unlisted.txt");
+  writeFileSync(unexpected, "stray");
+  rejectInventory();
+  const incomplete = { ...manifest, artifacts: { ...manifest.artifacts, "missing.txt": {} } };
+  writeFileSync(join(assets, "dist-manifest.json"), JSON.stringify(incomplete));
+  rejectInventory();
+  rmSync(unexpected);
+  rejectInventory();
+  writeFileSync(join(assets, "dist-manifest.json"), JSON.stringify(manifest));
+  // Each digest must protect the archive even when the other one agrees.
+  const stale = structuredClone(manifest);
+  stale.artifacts["cli.tar.gz"].checksums.sha256 = sha256("stale");
+  writeFileSync(join(assets, "dist-manifest.json"), JSON.stringify(stale));
+  assert.throws(() => inspectArtifacts(assets, tag), /manifest digest differs: cli\.tar\.gz/);
+  writeFileSync(join(assets, "dist-manifest.json"), JSON.stringify(manifest));
+  writeFileSync(join(assets, "cli.sha256"), sha256("stale") + "  cli.tar.gz");
+  assert.throws(() => inspectArtifacts(assets, tag), /checksum file differs: cli\.tar\.gz/);
+  writeFileSync(join(assets, "cli.sha256"), sha256("binary") + "  cli.tar.gz");
   writeFileSync(join(assets, "cli.tar.gz"), "wrong");
-  assert.throws(() => inspectArtifacts(assets, tag));
+  assert.throws(() => inspectArtifacts(assets, tag), /manifest digest differs/);
   writeFileSync(join(assets, "cli.tar.gz"), "binary");
   const state = join(tmp, "state.json");
   writeFileSync(

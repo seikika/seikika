@@ -1,15 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-scorecard
 rubric: scorecard-quality
-subjectHash: 07d99dc15882
+subjectHash: 2a0a5560dfb7
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
-  name: Codex release assessor C
+  name: Codex
   model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-cloud-agent]
-at: 2026-12-05
+  config: local recheck against paired repairs
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-cloud-agent
+  - Codex release assessor C
+at: 2026-12-17
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -18,6 +21,12 @@ verdicts:
       every-level-has-rules and fixtures-reach-every-level ask about the
       structure of a scorecard. They serve the maintainer designing its
       levels. (packages/meta-scoring/fragments/catalog.yaml)
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Each scorecard's form: described, tested, no empty level, fixtures that
+        climb the ladder to every level. Gold means well-formed, not good (D71,
+        D01M831P5QWJQ4A2FT85N5MXJQF).
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -28,6 +37,10 @@ verdicts:
     suggestion: >-
       Test the relationship between the track goal and the scorecard in the
       review, or narrow the rule to presence of a track.
+    since: 2026-12-05
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: has(entity.track) && entity.track != null && entity.track != ''
   - criterion: hard-to-game
     revision: 1
     verdict: fail
@@ -38,16 +51,25 @@ verdicts:
     suggestion: >-
       Check the revised order with realistic fixture cases and an explicit
       reason for moving the rule.
+    since: 2026-12-05
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: entity.maxRulesPerLevel <= ${param:rulesPerLevel}
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      in-track suggests creating a track as an alternative to setting the
-      card's track. Creating a track alone leaves entity.track absent and the
-      predicate false. (packages/meta-scoring/fragments/catalog.yaml)
-    suggestion: >-
-      Require assigning the created track to the failing scorecard and
-      rerunning its rule.
+      The compact-unassigned case still fails with the focused track present.
+      Setting the reference on compact passes, matching the two steps in the
+      revised repair.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Choose a track whose goal this card measures. If needed, declare it
+        under `tracks:` first. Set `track:` on the failing scorecard to that
+        track's name and check the goal with its owner.
+    - path: packages/meta-scoring/tests/tests/meta-standards.yaml
+      text: creating a track leaves the card failing until it names the track
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -56,6 +78,13 @@ verdicts:
       every level. The rationales for concise-title and short-levels
       explicitly identify their bounds as configurable design choices.
       (packages/meta-scoring/fragments/catalog.yaml)
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        A scorecard is the ladder readers climb, so its levels must exist and be
+        exercised: an empty level is granted for nothing, and a level no fixture
+        reaches has never been seen to work. Bronze, tested with no empty level,
+        is the floor for every new scorecard; sil
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
@@ -66,7 +95,9 @@ verdicts:
       D01M831P5QWJQ4A2FT85N5MXJQF deliberately assigns judgments of
       substantive quality elsewhere.
       (packages/meta-scoring/fragments/catalog.yaml)
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: entity.maxRulesPerLevel <= ${param:rulesPerLevel}
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  The paired test resolves the track repair finding. Track relevance and
+  moving rules between levels remain open.

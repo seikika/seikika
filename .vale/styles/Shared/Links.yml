@@ -1,0 +1,16 @@
+extends: existence
+message: >-
+  Replace '%s' with the destination or action so the link makes sense on
+  its own.
+level: error
+scope: link
+ignorecase: true
+nonword: true
+tokens: [^(click here|here|this link|read more)$]
+tests:
+  - name: empty destination label
+    input: Read [this link](guide.md).
+    contains: Shared.Links
+  - name: meaningful label and literal text
+    input: Start here with the [installation guide](here.md).
+    want: ''

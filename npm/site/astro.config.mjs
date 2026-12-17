@@ -6,10 +6,11 @@ import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import vue from '@astrojs/vue';
 import routes from './src/data/site-routes.json' with { type: 'json' };
-import { docsChannel } from './src/lib/doc-availability.mjs';
+import { docsChannel, readInventory, releaseProvides, stableRelease } from './src/lib/doc-availability.mjs';
 
 process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
 const channel = docsChannel();
+const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
 const generated = new URL('./.generated/report.json', import.meta.url);
@@ -62,7 +63,9 @@ export default defineConfig({
               'start/versions', 'start/troubleshooting',
             ] },
             { label: 'Operators', collapsed: true, items: [
-              'operators', 'operators/portal', 'operators/ratchets', 'operators/ci', 'operators/deploy', 'operators/observability', 'operators/access',
+              'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
+              ...(showObservations ? ['operators/observations'] : []),
+              'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
