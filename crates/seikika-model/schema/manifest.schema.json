@@ -582,6 +582,10 @@
               },
               "with": {
                 "type": "object"
+              },
+              "reviews": {
+                "type": "boolean",
+                "description": "Accept the package author's cited reviews of this package's unchanged scorecards and rubrics. Local assessments take precedence. Defaults to false."
               }
             }
           }

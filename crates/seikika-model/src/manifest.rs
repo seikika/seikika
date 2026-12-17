@@ -83,6 +83,10 @@ pub struct Manifest {
     /// Locations from the loaded source, kept outside the canonical manifest.
     #[serde(skip)]
     pub field_origins: BTreeMap<(String, String), FieldOrigin>,
+    /// Trusted package review roots, keyed by the kind and name of each included definition.
+    /// Only the operator's source include can grant this permission.
+    #[serde(skip)]
+    pub review_sources: BTreeMap<(String, String), std::path::PathBuf>,
 }
 
 /// The declaration behind a report field, in portal- or package-relative terms.

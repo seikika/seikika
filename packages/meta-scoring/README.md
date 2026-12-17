@@ -20,9 +20,30 @@ seikika vendor /path/to/seikika/packages/meta-scoring --portal .seikika
 ```yaml
 include:
   - package: packages/meta-scoring
+    reviews: true
     with:
       owner: group:platform
 ```
+
+Use the matching CLI and package from this checkout for `reviews: true`. Older releases
+can use the package without this option. Inspect [reviews.json](reviews.json) before opting in.
+The author reviewed 18 cards and three rubrics. A fresh review can report a defect.
+An adopter still judges the local portal, its goals and locally authored standards.
+
+## Write the first card
+
+1. Name one reader, one risk and a decision the reader can make. Assign a track that explains
+   that goal. For a documentation reader, the risk is losing the path to the next page.
+2. Give the rule a good example and a near miss. Move a linked target, check for its exact
+   path in the failure and restore the target. Assert both outcomes and every intended level.
+3. Try the cheapest shortcut. Deleting the link can clear a broken-link counter while leaving
+   the reader stranded. If a particular destination is required, add a separate check for
+   that destination. Have a reviewer follow the instructions to judge whether they still work.
+4. Read `seikika assess check .seikika --queue --with-briefs` before publishing. Cite
+   the actual check, repair and counterexample. Keep unresolved questions visible. When a
+   shortcut recurs, make it a failing fixture and keep its genuine repair as a control.
+
+## Verify the portal
 
 Run the CLI from the repository root with `seikika` and its runner and Workspace connectors
 available, and the package's own tool, [`seikika-meta-signals`](../../crates/seikika-meta-signals/README.md),

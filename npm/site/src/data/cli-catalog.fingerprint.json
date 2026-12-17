@@ -39,6 +39,21 @@
       "mcpTool": null,
       "args": [
         {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
+        {
           "name": "entity",
           "long": null,
           "positional": true
@@ -109,6 +124,21 @@
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,
       "args": [
+        {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
         {
           "name": "portal",
           "long": null,
@@ -1364,6 +1394,31 @@
       "about": "Score a repository locally: run the portal's in-image connectors once (or use its fixtures), recompute, and print every scorecard with the evidence for failing rules. With --baseline, compare against a committed results file (a ratchet): regressions exit 1, --update records improvements, --ci also fails when the file is out of date",
       "mcpTool": null,
       "args": [
+        {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
+        {
+          "name": "collection",
+          "long": "collection",
+          "positional": false
+        },
+        {
+          "name": "capture_observations",
+          "long": "capture-observations",
+          "positional": false
+        },
         {
           "name": "path",
           "long": null,

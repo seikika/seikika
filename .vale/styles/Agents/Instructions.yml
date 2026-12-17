@@ -1,0 +1,11 @@
+extends: existence
+message: Replace '%s' with the action and the condition for running it.
+level: warning
+scope: text & ~frontmatter
+ignorecase: true
+tokens: [you should, make sure to, as appropriate, if necessary]
+tests:
+  - name: missing trigger
+    input: Restart if necessary.
+    contains: Agents.Instructions
+  - {name: concrete trigger, input: Restart after changing the port., want: ''}

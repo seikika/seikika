@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # ci-tools.sh case names that carry a mise.toml tool. `mise` is mise.toml's min_version.
 CI_TOOLS = {
     "openfga": "openfga",
+    "vale": "aqua:vale-cli/vale",
     "zizmor": "zizmor",
     "actionlint": "aqua:rhysd/actionlint",
     "cargo-mutants": "github:sourcefrog/cargo-mutants",

@@ -4,6 +4,7 @@ Shared vocabulary across the design documents. Keep entries short and link to th
 
 | Term | Meaning | Defined in |
 |---|---|---|
+| **Executable knowledge** | A lesson from professional judgment that another team can apply and test. It includes the requirement, evidence, examples, a repeatable check where possible and the limits that still need review. | [Project charter](../npm/site/src/content/docs/philosophy/index.md) |
 | **Portal** | One organisation's Seikika deployment, defined by a portal repo | [plan.md](./plan.md) §1 |
 | **Operator** | Someone (or an agent) who builds and runs a portal: platform engineers | [plan.md](./plan.md) §6 |
 | **Maintainer** | Someone (or an agent) who builds Seikika itself | [design/maintainer-sdlc.md](./design/maintainer-sdlc.md) |

@@ -1,65 +1,97 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 2da3acb0e3d0
+subjectHash: 5ce554c634de
 rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-14
+assessor:
+  kind: agent
+  name: Codex v0.13.0 portal and ratchet assessor
+  model: GPT-6
+at: 2026-12-17
 verdicts:
   - criterion: serves-the-goals
     verdict: pass
     reason: >-
-      The candidate brief links eight tracks to goals. The product-security
-      track, for example, assigns executable release evidence to the
-      release-security scorecard and tracks its review in
-      .seikika/campaigns.yaml.
+      All eight tracks link their scorecards to goals in the portal brief. The
+      docs track now checks Vale findings per file and the standards track
+      requires cited evidence for a gold portal review, two ways to turn the
+      charter's professional judgments into repeatable checks.
+    quotes:
+    - path: .seikika/standards/writing.yaml
+      line: 101
+      text: 'check: entity.total == 0'
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 228
+      text: entity.meta.reviewEvidenceGaps.size() == 0
     revision: 1
   - criterion: judges-what-needs-it
     verdict: unsure
     reason: >-
-      The brief lists skill-quality for Skill, and .seikika/STANDARD.md
-      explicitly excludes perceived safety from meta-voice. Whether the portal
-      intends to judge this concern elsewhere remains unclear. The journal's
-      activity alone cannot distinguish confidence to object from silence.
+      The meta-voice rationale excludes whether people feel safe to object.
+      The Portal rubric leaves that scope unclear, and an empty journal cannot
+      distinguish agreement from fear of speaking up.
+    quotes:
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 111
+      text: Whether people feel safe to object is not
     suggestion: >-
-      State that scope and either substantiate it with reader evidence or
-      identify the existing judgement that covers it.
+      State whether the portal covers perceived safety. If it does, name the
+      judgment and collect evidence from people who use the process.
     revision: 1
     since: 2026-12-05
   - criterion: judges-at-the-root
     verdict: pass
     reason: >-
-      The candidate brief reports an empty nestedRubrics list. Stage
-      assessments address individual stages from
-      .seikika/sdlc/stages/maintainer.yaml and link each stage to its layer
-      through stageOf.
+      The brief shows no nested rubrics and only SdlcStage has a parent. Of 82
+      pairs of stages within the same layer, just eight share every criterion
+      verdict across the 27 stage assessments, so a layer review would obscure
+      which stage needs repair.
+    quotes:
+    - path: .seikika/standards/sdlc.yaml
+      line: 152
+      text: 'relations: {stageOf: {to: SdlcLayer, many: false}}'
+    - {path: .seikika/standards/sdlc.yaml, line: 471, text: 'kind: SdlcStage'}
     revision: 1
   - criterion: worth-its-cost
     verdict: pass
     reason: >-
-      The two largest rubrics account for 495 of 739 refresh verdicts. The
-      close-review-findings campaign in .seikika/campaigns.yaml includes
-      review-scorecard for scorecard-quality (360 verdicts). For
-      sdlc-stage-quality (135), bdf790c3 closed the release feedback gap using
-      the delivery time for PR 293. These are examples of action. The economic
-      return remains unmeasured.
+      Scorecard and stage reviews account for 366 and 135 of 745 local refresh
+      verdicts in the brief. The close-review-findings campaign includes
+      review-scorecard, and commit bdf790c3 answered the release stage's
+      feedback question with measured time from merge to delivery.
+    quotes:
+    - path: .seikika/campaigns.yaml
+      line: 145
+      text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
+    - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
+      line: 59
+      text: records 69 minutes from merge to delivery.
     revision: 1
   - criterion: honest-exceptions
     verdict: fail
     reason: >-
-      The thiserror waiver in .seikika/waivers.yaml has an expiry and a
-      dependency change condition. The candidate brief still lists
-      cli-skill-coverage with 0 of 27 short and reduce-module-coupling with 0
-      of 23 short as open. The maintainer-openssf-ten campaign has no end
-      date.
+      The thiserror waiver expires and a dependency change reopens it. The
+      brief lists cli-skill-coverage and reduce-module-coupling as open with 0
+      of 27 and 0 of 23 short respectively, and maintainer-openssf-ten still
+      has no deadline.
+    quotes:
+    - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
+    - path: .seikika/campaigns.yaml
+      line: 124
+      text: '- name: cli-skill-coverage'
+    - path: .seikika/campaigns.yaml
+      line: 198
+      text: '- name: reduce-module-coupling'
+    - path: packages/openssf-scorecard/fragments/openssf-scorecard.yaml
+      line: 113
+      text: '- name: ${param:name}-ten'
     suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
     revision: 1
     since: 2026-12-05
 summary: >-
-  The eight tracks link to charter goals, including new executable
-  product-security evidence. Stage judgments remain scoped to stages. The
-  case for measuring perceived safety remains unclear, and campaigns at
-  their goals or without deadlines still need review.
+  The eight tracks support the charter and stage findings remain specific.
+  Clarify how the portal addresses perceived safety and review campaigns
+  that met their targets or have no deadline.
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
@@ -68,3 +100,4 @@ contributors:
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
+  - Codex v0.13.0 portal and ratchet assessor

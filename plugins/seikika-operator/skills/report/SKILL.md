@@ -56,3 +56,9 @@ Do not pass --update to hide a regression that has not been reviewed. If it fail
 without those tools writes `unknown` for ci-lint rules).
 
 When an adopter questions the rule itself, consult the `rebellion` skill and inspect `seikika rebellion assignments`. An explicit declaration records the defect and its scope while retaining the observed finding.
+
+## Reuse verified measurements
+
+With Seikika 0.13.0 or later, use `--observations PLAN --observation-state SCHEME:VALUE` only with a trusted portal and controller. Obtain the expected state independently. For a transfer, also supply `--observations-sha256 PIN` from a protected channel. Never authorize a plan with a digest from the same download.
+
+Plan every selected user connector and explicitly skip reserved connectors. Keep the default `require-existing` to prevent a live measurement. Check the `reused` events, the expected subjects and the scores. Stop on exit 2, missing subjects or unknown required rules. A report can succeed with failed rules. Keep the existing gate during comparison. If results differ, quarantine the inputs and run the original command without observation options in a trusted checkout. See the [worked example](https://github.com/seikika/seikika/tree/main/examples/portable-observations).

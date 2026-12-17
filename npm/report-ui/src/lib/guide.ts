@@ -30,7 +30,12 @@ function location(value: unknown) {
 }
 
 function text(value: unknown) {
-  return typeof value === "string" ? value.replace(/<!--[\s\S]*?-->/gu,"").trim() : "";
+  if (typeof value !== "string") return "";
+  // Markdown headings can carry a trailing table-of-contents directive.
+  // Keep everything else as plain text for Vue interpolation.
+  const heading = value.trim();
+  const directive = "<!-- omit in toc -->";
+  return heading.endsWith(directive) ? heading.slice(0,-directive.length).trimEnd() : heading;
 }
 
 export interface Entry {
