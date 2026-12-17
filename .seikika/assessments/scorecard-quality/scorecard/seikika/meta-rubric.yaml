@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: d0e40bc6e8d6
+subjectHash: cb0566e1d9df
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-15
+at: 2026-12-17
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -85,3 +85,4 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
+  - Codex v0.13.0 release assessor
