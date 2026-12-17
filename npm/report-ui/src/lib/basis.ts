@@ -1,4 +1,7 @@
 
+import { basisOf } from "../model/observations";
+export { basisOf };
+
 export var BASIS = {
   measured: {
     label: "Tool-checked",
@@ -9,10 +12,6 @@ export var BASIS = {
     desc: "Passes on an agent's written assessment against a rubric, reviewed by a second agent; whether that assessment exists and holds counts too. It changes when a verdict does.",
   },
 };
-
-export function basisOf(rule) {
-  return (rule || {}).basis === "judged" ? "judged" : "measured";
-}
 
 export function basisCounts(rules) {
   var n = { measured: 0, judged: 0 };

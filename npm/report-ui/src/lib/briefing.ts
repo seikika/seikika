@@ -1,25 +1,11 @@
-import type { ReportData, RuleDef } from "../types";
-import { basisOf } from "./basis";
+import type { ReportData } from "../types";
+import { buckets, counts, classify, type Breakdown, type Bucket } from "../model/observations";
+export { buckets, counts, classify, type Breakdown, type Bucket } from "../model/observations";
 import { hrefTo } from "./nav";
 
 export const labels = {
   fail: "Failed", unknown: "Not run", vacuous: "Not assessed", waived: "Waived", pass: "Passed",
 };
-export type Bucket = keyof typeof labels;
-export const buckets = Object.keys(labels) as Bucket[];
-
-export function classify(result: string, unassessed: boolean, rule?: RuleDef): Bucket | undefined {
-  if (result === "unknown" || result === "fail") return result;
-  if (result !== "pass" && result !== "waived") return;
-  if (unassessed && basisOf(rule) === "judged") return "vacuous";
-  return result;
-}
-
-export function counts() {
-  return { pass: 0, fail: 0, unknown: 0, vacuous: 0, waived: 0, total: 0 };
-}
-
-export type Breakdown = ReturnType<typeof counts>;
 export interface CardRow { name: string; counts: Breakdown }
 
 // Rank by volume. The highest rate or the most severe finding may be elsewhere.

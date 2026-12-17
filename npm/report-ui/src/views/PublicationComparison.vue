@@ -9,16 +9,16 @@
 import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import type { Query } from "../lib/routes";
-import { compare, count, entityPath, labels, link, paginate } from "../lib/federation-directory";
-import { chooseSource, compareSources, pairSummary, type comparePublications } from "../lib/publication-comparison";
+import { checkLink, entityPath, labels, link } from "../lib/federation-directory";
+import { chooseSource, compareSources, pairSummary } from "../lib/publication-comparison";
 import { kindTitle } from "../lib/kind-title";
 import { plural } from "../lib/words";
-import type { Practice } from "../lib/practices";
+import type { Comparison } from "../model/comparison";
 import RuleEvidence from "./RuleEvidence.vue";
 import DirectoryPager from "./DirectoryPager.vue";
 import PracticeBar from "./PracticeBar.vue";
 
-const props = defineProps<{ pair: NonNullable<ReturnType<typeof comparePublications>>; data: CatalogReport; query: Query; active?: Practice }>();
+const props = defineProps<{ pair: Comparison; data: CatalogReport; query: Query }>();
 const sections = computed(() => [
   { title:"Different results", rows:props.pair.rows.filter(row => row.different) },
   { title:"Results on one side only", rows:props.pair.rows.filter(row => !row.shared) },
@@ -34,11 +34,9 @@ const names = computed(() => {
   return titles[0] !== titles[1] ? titles : props.pair.sources.map(([key,s]) => s.title + " · " + key);
 });
 const summary = computed(() => pairSummary(props.pair,names.value));
-const sides = computed(() => props.pair.sources.map(([key,source]) => {
-  const items = props.active?.items.filter(item => item.source === key) ?? [];
-  return { key, source, items, pager:paginate(items,props.query.page) };
-}));
-const pageLink = (options:Record<string,string>) => compare(props.active!,{
+const active = computed(() => props.pair.detail);
+const sides = computed(() => active.value?.sides ?? []);
+const pageLink = (options:Record<string,string>) => checkLink(active.value!.card,active.value!.key,{
   left:props.pair.sources[0][0], right:props.pair.sources[1][0], scope:scope.value,...options
 });
 </script>
@@ -52,25 +50,25 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
       <p v-if="active.when">Applies when <code>{{ active.when }}</code></p>
       <p>{{ active.rule.basis === 'judged' ? 'Judged' : 'Measured' }} against <code>{{ active.rule.check }}</code></p>
       <div class="columns glance">
-        <div v-for="({items},i) in sides" :key="i">
+        <div v-for="({total,counts},i) in sides" :key="i">
           <small>{{ names[i] }}</small>
-          <PracticeBar v-if="items.length" :counts="count(items)" />
+          <PracticeBar v-if="total" :counts="counts" />
           <span v-else>No result published</span>
         </div>
       </div>
       <div class="columns evidence">
-        <section v-for="{key,source,items,pager} in sides" :key="key" class="fd-panel">
+        <section v-for="{key,source,total,pager} in sides" :key="key" class="fd-panel">
           <h3><a :href="link('overview',{source:key,scope})">{{ source.title }}</a></h3>
           <small v-if="pair.sources[0][1].title === pair.sources[1][1].title">{{ key }}</small>
-          <p v-if="!items.length">No result published for this definition. Check the publication’s scope before drawing a conclusion.</p>
-          <p v-if="items.length > 1">{{ plural(items.length,'result') }} · Page {{ pager.page }} of {{ pager.pages }}</p>
+          <p v-if="!total">No result published for this definition. Check the publication’s scope before drawing a conclusion.</p>
+          <p v-if="total > 1">{{ plural(total,'result') }} · Page {{ pager.page }} of {{ pager.pages }}</p>
           <article v-for="item in pager.rows" :key="item.id">
             <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong>
             <a :href="link(entityPath(item.id),{scope})">{{ item.label }}</a>
             <RuleEvidence :group="active" :item="item" />
             <p v-if="item.state === 'skipped' || item.state === 'unknown'"><strong>Check the evidence</strong> · Confirm the scope and look for missing inputs. {{ active.rule.fix }}</p>
           </article>
-          <a v-if="items.length" :href="link('rule/'+encodeURIComponent(items[0].card)+'/'+encodeURIComponent(active.key),{scope,panel:'definition'})">Read the published rule →</a>
+          <a v-if="total" :href="link('rule/'+encodeURIComponent(pager.rows[0].card)+'/'+encodeURIComponent(active.key),{scope,panel:'definition'})">Read the published rule →</a>
         </section>
       </div>
       <DirectoryPager :pager="sides[0].pager.pages >= sides[1].pager.pages ? sides[0].pager : sides[1].pager" :change="pageLink" />
@@ -101,9 +99,9 @@ const pageLink = (options:Record<string,string>) => compare(props.active!,{
     <template v-for="section in sections" :key="section.title">
       <div v-if="section.rows.length" class="category">
         <h3>{{ section.title }} · {{ section.rows.length }}</h3>
-        <a v-for="{practice,counts} in section.rows" :key="JSON.stringify([practice.items[0].card,practice.key])"
-           class="comparison" :href="compare(practice,{scope,left:pair.sources[0][0],right:pair.sources[1][0]})">
-          <div><strong>{{ practice.title }} →</strong><small>{{ kindTitle(data,practice.kind) }}</small></div>
+        <a v-for="{card,key,title,kind,counts} in section.rows" :key="JSON.stringify([card,key])"
+           class="comparison" :href="checkLink(card,key,{scope,left:pair.sources[0][0],right:pair.sources[1][0]})">
+          <div><strong>{{ title }} →</strong><small>{{ kindTitle(data,kind) }}</small></div>
           <div v-for="(side,i) in counts" :key="i" class="cell">
             <small>{{ names[i] }}</small>
             <PracticeBar v-if="Object.values(side).some(Boolean)" :counts="side" />

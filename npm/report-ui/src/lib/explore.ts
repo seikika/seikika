@@ -1,22 +1,9 @@
-import type { CatalogReport, ReportData } from "../types";
+import type { CatalogReport } from "../types";
 import { entitySourceKeys } from "./federation";
 import { inferFieldType, type FieldType } from "./cascade-filter";
 
-export function lineage(data: CatalogReport, source: string) {
-  const path: string[] = [];
-  const seen = new Set<string>();
-  for (let key: string | undefined = source; key && data.sources?.[key] && !seen.has(key); key = data.sources[key].parent) {
-    path.push(key);
-    seen.add(key);
-  }
-  return path.reverse();
-}
-
-/** An entity's display name: its title, display name or name, else its id. */
-export const entityLabel = (data: ReportData, id: string) => {
-  const fields = data.entityOverview?.[id];
-  return String(fields?.title || fields?.displayName || fields?.name || data.entitySources?.[id]?.original || id);
-};
+import { entityLabel, lineage } from "../model/subjects";
+export { entityLabel, lineage };
 
 /** Filter list surfaces by source while preserving canonical identities and their observed scores. */
 export function scopeReport(data: CatalogReport, scope: string): CatalogReport {

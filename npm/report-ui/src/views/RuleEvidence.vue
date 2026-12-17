@@ -5,7 +5,7 @@ import { fieldLabel } from "../lib/kind-display";
 import type { Practice, Result } from "../lib/practices";
 import ObservationFields from "./ObservationFields.vue";
 
-const props = defineProps<{ group: Practice; item: Result; compact?: boolean }>();
+const props = defineProps<{ group: Pick<Practice,"rule"|"when">; item: Result; compact?: boolean }>();
 const input = computed(() => directInput(props.group,props.item));
 const unknownInput = computed(() => props.item.state === "skipped" && input.value?.value === "unknown");
 const evidence = computed(() => props.item.evidence
