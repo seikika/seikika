@@ -310,13 +310,20 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
     hash(&declared)
 }
 
+/// Source is determined by the loader after local precedence, never by a document field.
+pub(crate) struct AssessmentUse {
+    pub(crate) doc: Value,
+    current: bool,
+    package: bool,
+}
+
 /// Valid assessments, each with whether it answers the current version of its rubric. Omit
 /// ambiguous subjects entirely when more than one file claims the same rubric and entity.
-pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
+pub(crate) fn valid_assessments(local: &Local) -> Vec<AssessmentUse> {
     let mut subjects = BTreeMap::new();
-    for doc in crate::assess::assessment_files(&local.root, &local.manifest)
+    for (path, doc) in crate::assess::assessment_files(&local.root, &local.manifest)
         .into_iter()
-        .filter_map(|(_, doc)| doc.ok())
+        .filter_map(|(path, doc)| doc.ok().map(|d| (path, d)))
     {
         let valid = seikika_api::assess::problems(&local.manifest, &doc).is_empty();
         let key = seikika_connect::assessment::external_id(&doc);
@@ -333,26 +340,13 @@ pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
         subjects
             .entry(key)
             .and_modify(|value| *value = None)
-            .or_insert(valid.then_some((doc, current)));
+            .or_insert(valid.then_some(AssessmentUse {
+                doc,
+                current,
+                package: path.starts_with("package:"),
+            }));
     }
     subjects.into_values().flatten().collect()
-}
-
-/// Include only valid, unambiguous assessments on the current rubric.
-fn assessments(local: &Local) -> Vec<Value> {
-    valid_assessments(local)
-        .into_iter()
-        .filter_map(|(doc, current)| current.then_some(doc))
-        .collect()
-}
-
-/// Valid committed assessments per rubric, whichever version of the rubric they answered: each is a
-/// use of the rubric and a re-assessment its next refresh pays for.
-pub(crate) fn committed(local: &Local) -> BTreeMap<String, usize> {
-    crate::standards_graph::tallies(local)
-        .into_iter()
-        .map(|(rubric, (n, _))| (rubric, n))
-        .collect()
 }
 
 /// How often the children of one parent got the same verdict, for a rubric whose kind has a to-one
@@ -446,12 +440,11 @@ pub(crate) fn roll_ups(
 fn rubric_record(
     portal: &str,
     r: &seikika_model::manifest::Rubric,
-    docs: &[Value],
-    committed: usize,
+    docs: &[AssessmentUse],
 ) -> Value {
-    let used: Vec<&Value> = docs
+    let used: Vec<_> = docs
         .iter()
-        .filter(|d| d["rubric"] == r.name.as_str())
+        .filter(|d| d.doc["rubric"] == r.name.as_str())
         .collect();
     // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
     // score: a standard whose subjects all pass is a success, not a weaker rubric. An example
@@ -476,10 +469,11 @@ fn rubric_record(
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
         // Every committed assessment is a use and a future re-assessment; only those on the current
         // rubric say how its criteria behave, so the two counts differ after an edit.
-        "assessments": committed, "currentAssessments": used.len(), "oneSided": one_sided, "hash": hash(r),
+        "assessments": used.len(), "packageAssessments": used.iter().filter(|d| d.package).count(),
+        "currentAssessments": used.iter().filter(|d| d.current).count(), "oneSided": one_sided, "hash": hash(r),
         // What re-assessing every subject it has judged costs, in verdicts: the measured scope
         // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
-        "refreshVerdicts": committed * r.criteria.len(),
+        "refreshVerdicts": used.len() * r.criteria.len(),
     })
 }
 
@@ -662,13 +656,12 @@ pub fn records(
         pop: population(local),
     };
     let mut out = kind_records(portal, &ctx, tested_entities);
-    let docs = assessments(local);
-    let counts = committed(local);
+    let docs = valid_assessments(local);
     for r in &m.rubrics {
         out.push((
             "rubric".into(),
             format!("rubric:{portal}/{}", r.name),
-            rubric_record(portal, r, &docs, counts.get(&r.name).copied().unwrap_or(0)),
+            rubric_record(portal, r, &docs),
         ));
     }
     for t in &m.tracks {
@@ -825,8 +818,16 @@ rubrics:
             "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
         });
         let own = seikika_api::assess::rubric_hash(&rubric);
-        let before = super::rubric_record("seikika", &rubric, &[], 0);
-        let after = super::rubric_record("seikika", &rubric, &[assessment], 1);
+        let before = super::rubric_record("seikika", &rubric, &[]);
+        let after = super::rubric_record(
+            "seikika",
+            &rubric,
+            &[super::AssessmentUse {
+                doc: assessment,
+                current: true,
+                package: false,
+            }],
+        );
         assert_eq!(before["hash"], after["hash"]);
         assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
         assert_eq!(

@@ -110,6 +110,13 @@ assert:
       'kind:demo/Kitchen').evidence['fields-within-budget'] == ['41
       non-computed fields on Kitchen; the budget is 30'] && score('meta-kind',
       'kind:demo/Lean').rules['fields-within-budget'] == 'pass'
+  - name: the same 402 verdicts exceed either budget when one group owns them all
+    expect: >-
+      score('meta-rubric', 'rubric:demo/split').rules['within-budget'] ==
+      'pass' && score('meta-rubric',
+      'rubric:demo/local-over').rules['within-budget'] == 'fail' &&
+      score('meta-rubric', 'rubric:demo/package-over').rules['within-budget']
+      == 'fail'
   - name: a costly rubric with a compound question fails form and budget
     expect: >-
       score('meta-rubric', 'rubric:demo/costly').rules['one-question'] ==
@@ -120,12 +127,13 @@ assert:
       'rubric:demo/costly').evidence['short'] == ['8 criteria; the budget is
       6'] && score('meta-rubric', 'rubric:demo/costly').rules['within-budget']
       == 'fail' && score('meta-rubric',
-      'rubric:demo/costly').evidence['within-budget'] == ['150 assessments × 8
-      criteria = 1200 verdicts to re-assess them all; the budget is 400'] &&
-      score('meta-rubric', 'rubric:demo/calibrated').rules['one-question'] ==
-      'pass' && score('meta-rubric', 'rubric:demo/calibrated').rules['short']
-      == 'pass' && score('meta-rubric',
-      'rubric:demo/calibrated').rules['within-budget'] == 'pass'
+      'rubric:demo/costly').evidence['within-budget'] == ['150 local and 0
+      imported assessments × 8 criteria = 1200 verdicts overall; each group
+      has a budget of 400'] && score('meta-rubric',
+      'rubric:demo/calibrated').rules['one-question'] == 'pass' &&
+      score('meta-rubric', 'rubric:demo/calibrated').rules['short'] == 'pass'
+      && score('meta-rubric', 'rubric:demo/calibrated').rules['within-budget']
+      == 'pass'
   - name: >-
       the rubric for rubrics ranks a clean assessment gold, a doubt silver,
       none bronze, a finding none

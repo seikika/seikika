@@ -267,7 +267,8 @@ pub(crate) type Tallies = BTreeMap<String, (usize, usize)>;
 
 pub(crate) fn tallies(local: &crate::portal::Local) -> Tallies {
     let mut out = Tallies::new();
-    for (doc, _) in crate::model::valid_assessments(local) {
+    for assessment in crate::model::valid_assessments(local) {
+        let doc = assessment.doc;
         let Some(rubric) = doc["rubric"].as_str() else {
             continue;
         };

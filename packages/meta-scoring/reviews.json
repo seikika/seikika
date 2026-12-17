@@ -813,7 +813,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-rubric",
-      "definitionSha256": "26862b341db4e7bb84c1d9c5776ade4a40b07574d2bc650b87d044062c477c9a",
+      "definitionSha256": "f9b299db4fed4085f1094d0b917427e00b95dd5fbe0ce379681f9f9cf7dce498",
       "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
       "rubric": "scorecard-quality",
       "assessor": {
@@ -840,11 +840,15 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The candidate list flags work to examine for automation. The fixture outcomes establish discrimination on examples only.",
+          "reason": "The candidate list flags work to examine for automation. The fixture outcomes establish discrimination on examples only. At 402 total verdicts the budget rejects overload in either source and accepts 366 local plus 36 imported.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "entity.oneSided.size() == 0"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "the same 402 verdicts exceed either budget when one group owns them all"
             }
           ]
         },

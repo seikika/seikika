@@ -37,7 +37,12 @@ tracks:
 If you already have a track for standards, use its name and keep its existing definition.
 Use the matching CLI and package from this checkout. The connector check needs
 `PortalConnector.withoutFixtures`. Regenerate older portal descriptions to report coverage
-by record kind. A total alone leaves every kind unverified. Inspect [reviews.json](reviews.json) before opting in.
+by record kind. A total alone leaves every kind unverified.
+
+Inspect [reviews.json](reviews.json) before opting in. The rubric budget applies separately to
+the reviews a portal maintains and those refreshed by package authors. A local assessment
+replaces an imported one, even when stale. Older descriptions count all reviews as local.
+The portal-wide budget still counts every verdict across both groups.
 The author reviewed 18 cards and three rubrics. A fresh review can report a defect.
 An adopter still judges the local portal, its goals and locally authored standards.
 

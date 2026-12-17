@@ -1,20 +1,27 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: cb0566e1d9df
+subjectHash: 131b3fb22414
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex
+  model: GPT-6
+  config: local budget and example recheck
 at: 2026-12-17
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The meta-rubric group in packages/meta-scoring/fragments/catalog.yaml
-      still concerns a single audience maintaining judgment contracts. The
-      0.12.1 manifest bump leaves those criteria and the form checks in
-      crates/seikika-cli/src/model.rs and the question check in
-      crates/seikika-meta-signals/src/rubric.rs unchanged.
+      The rubric maintainer can see who pays to repeat the review. The budget
+      distinguishes our 61 local assessments from six imported reviews without
+      changing the other form checks.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Charge imported reviews and local assessments separately at the same
+        limit.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail

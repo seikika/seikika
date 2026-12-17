@@ -362,6 +362,19 @@ fn assert_local_priority(
         cmd.extend_from_slice(args);
         serde_json::from_str(&temp.ok(&cmd, "")).unwrap()
     };
+    let usage = || {
+        let row = temp
+            .ok(&["describe", "portal", ".seikika"], "")
+            .lines()
+            .map(|line| serde_json::from_str::<Value>(line).unwrap())
+            .find(|r| r["externalId"] == "rubric:portal/scorecard-quality")
+            .unwrap();
+        let data = &row["data"];
+        assert_eq!(data["assessments"], 18);
+        assert_eq!(data["refreshVerdicts"], 108);
+        data["packageAssessments"].clone()
+    };
+    assert_eq!(usage(), 18);
     let queue = read(&["--queue", "--with-briefs"]);
     let items = queue["queue"].as_array().unwrap();
     assert_eq!(items[0]["entity"], "scorecard:portal/docs");
@@ -386,6 +399,7 @@ fn assert_local_priority(
     local["subjectHash"] = json!("000000000000");
     fs::create_dir_all(portal.join("assessments")).unwrap();
     fs::write(portal.join("assessments/local.json"), local.to_string()).unwrap();
+    assert_eq!(usage(), 17);
     let listing = read(&[]);
     let row = listing["rubrics"]["scorecard-quality"]
         .as_array()

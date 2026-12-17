@@ -892,20 +892,26 @@ scorecards:
         url: https://github.com/seikika/seikika/blob/main/docs/design/meta-standards.md
     - name: within-budget
       level: silver
-      check: entity.refreshVerdicts <= ${param:verdictBudget}
+      check: >-
+        (entity.assessments - entity.packageAssessments) *
+        entity.criteria.size() <= ${param:verdictBudget} &&
+        entity.packageAssessments * entity.criteria.size() <=
+        ${param:verdictBudget}
       evidence: >-
-        [string(entity.assessments) + ' assessments × ' +
+        [string(entity.assessments - entity.packageAssessments) + ' local and '
+        + string(entity.packageAssessments) + ' imported assessments × ' +
         string(entity.criteria.size()) + ' criteria = ' +
-        string(entity.refreshVerdicts) + ' verdicts to re-assess them all; the
-        budget is ${param:verdictBudget}']
+        string(entity.refreshVerdicts) + ' verdicts overall; each group has a
+        budget of ${param:verdictBudget}']
       fix: >-
         Judge fewer, coarser subjects: point the rubric's `kind:` at the parent
         that covers them (a kind rather than its fields, a rubric rather than
         its assessments), narrow the review card's `appliesTo`, or raise the
         package's `verdictBudget` with a reason.
       rationale: >-
-        Rubrics are the only standards that spend tokens, and a rubric over
-        hundreds of subjects spends them again whenever its own text changes.
+        A package author refreshes shared reviews once across adopters. Charge
+        imported reviews and local assessments separately at the same limit. A
+        local override moves the work back to the portal, even when stale.
         Measured on this repository, the rubric that reviewed assessments cost
         1,540 verdicts per refresh, more than any rubric it reviewed. The budget
         is chosen and is the package's `verdictBudget` parameter (meta-standards
