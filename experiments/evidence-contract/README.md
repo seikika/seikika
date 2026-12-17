@@ -148,3 +148,47 @@ Logical pruning retains deduplication metadata. The trial cannot establish
 physical erasure, detect a wholesale storage rewind, or establish transitive
 revocation. The three draft minors share a test payload. They do not establish
 compatibility across independently released products.
+
+## Check a deployment across a database restore
+
+Use the built CLI from a Linux checkout. Python 3.11 or newer includes the
+SQLite driver. For PostgreSQL, use a non-root account with PostgreSQL 16
+binaries under `/usr/lib/postgresql/16/bin` or set `PGBIN` to their directory.
+The [trial](operation.py) creates its own disposable databases. PostgreSQL
+uses a private Unix socket without a TCP listener. It never needs an existing
+database URL. Do not run it with Python assertions disabled.
+
+```bash
+python3 -B experiments/evidence-contract/operation.py
+mise run acceptance:observations
+```
+
+Both commands must print a three-level publication check and a successful
+recovery. Set `SEIKIKA_PREVIOUS_BIN` to the absolute path of a trusted older
+CLI to use it for the middle portal. Without it, all three run the current
+binary. The rehearsal passed locally with the checksum-verified 0.12.1
+release between two new builds, for both database engines. The older portal
+receives the existing public report format. It never interprets a new
+observation or launches a child measurement.
+
+The producer reads an epoch and two services in one statement. Two readers
+use separate directories, plans, grants and policy thresholds. One service
+fails under only the stricter policy. After the failed transaction, restore,
+issuer rotation and changed plan controls, the stricter reader must reject
+a restored epoch while the other can still replay its authorized history.
+Each parent receives only the publication of its immediate child.
+
+One administrator runs these processes. Operator trust is simulated through
+separately supplied plan digests. Removing access to a plan controls future
+admission at that reader. A copied plan, its digest or an exported report
+cannot be recalled this way. Keep the current authorization and monotonic
+revision outside the database being restored. Review affected decisions if
+either can be rolled back. Never execute SQL delivered inside a packet.
+
+The trusted controller also checks that each subject ID agrees with the
+portal's mapping from the record name. The generic reader cannot infer that
+relationship. After restore the controller denies an attempt to reuse the
+old revision for new bytes and accepts a higher revision. The real SQL
+source in a deployment must enforce revision allocation across writers.
+The test models a one-minute export delay and checks the original row
+time in the child publication after both hops.
