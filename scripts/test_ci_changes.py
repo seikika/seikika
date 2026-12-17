@@ -366,6 +366,9 @@ class ThisRepository(unittest.TestCase):
             self.select(".github/actions/build-embedded-ui/action.yml"),
         )
 
+    def test_sql_observation_rehearsal_runs_postgres(self):
+        self.assertIn("acceptance", self.select("experiments/evidence-contract/operation.py"))
+
     def test_a_package_an_acceptance_example_includes_runs_the_acceptance_job(self):
         self.assertIn("acceptance", self.select("packages/service-catalog/README.md"))
 

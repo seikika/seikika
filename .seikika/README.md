@@ -11,6 +11,7 @@ no Postgres, no OpenFGA, no network.
 |---|---|---|---|
 | `maintainer-crate` | 1. Maintainer | Crate | Crate docs, tests that pass, clippy, public-API docs, function size and complexity, unwraps |
 | `maintainer-sdk-docs` | 1. Maintainer | SdkDocs | Public entry points, item and prop comments, links, and package references. New SDKs must reach gold |
+| `maintainer-writing` | 1. Maintainer | ProseFile | [Vale profiles](../docs/design/writing.md) for readers, maintainers and agents. New files start clean. Warnings and errors ratchet per file |
 | `maintainer-docs` | 1. Maintainer | Doc | Links resolve, the SDLC layer is named, design docs have a status banner and sources |
 | `maintainer-benchmark` | 1. Maintainer | Benchmark | A declared question and readable artifacts, a registered comparison method, and published results with follow-up |
 | `operator-cli` | 2. Operator | Command | Operator commands have help, are documented and are run by a script or test |
@@ -135,6 +136,16 @@ refuse to run. For the site report preview, prefer `scripts/regen-site-report.sh
 both. `github-actions` needs `GITHUB_TOKEN` and changes over time, so it is skipped in the ratchet.
 CI fails when anything gets worse than `.seikika/results.json`, and when an improvement hasn't been
 recorded in it.
+
+## Reuse self-portal measurements
+
+For several consumers at the same clean revision, follow the
+[coverage pilot](../docs/design/evidence-admission.md#run-the-pilot-locally).
+Install PyYAML from the [pinned requirements](../examples/reference-portal/tools/requirements.txt)
+alongside the tools above. `mise run evidence:rust` and `mise run evidence:self` each
+take a new output directory outside the checkout. The debug-only pilot stages Rust, Python
+and JavaScript coverage plus Python and shell lint results. Keep that directory
+private. Scope the path and digest to the same checkout and job. Discard the files afterward.
 
 With `serve` running, any agent can use it:
 

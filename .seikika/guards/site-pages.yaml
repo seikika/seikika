@@ -52,3 +52,13 @@ records:
     - .opencodereview
     - .seikika/writing-skill.json
     - npm/site/src/content/docs/maintainers/writing.md
+  - id: writing-profiles
+    name: profile
+    decision: D01MA2RFK8RV8SFNN168JWM9KF1
+    decisionDoc: docs/decisions/D01MA2RFK8RV8SFNN168JWM9KF1.md
+    statement: >-
+      Vale checks public shorthand on reader pages, keeps it available in
+      design notes and leaves historical decisions outside the writing gate.
+    basis: measured
+    check: scripts/test-writing.mjs
+    scope: [.vale.ini, .vale/styles, .seikika/standards/writing.yaml]

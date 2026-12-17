@@ -25,6 +25,13 @@ updates:
       experiment-cargo-minor-and-patch:
         patterns: ["*"]
         update-types: [minor, patch]
+  - package-ecosystem: cargo
+    directory: /experiments/evidence-contract/implementations/rust
+    schedule: {interval: weekly}
+    groups:
+      evidence-cargo-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
   # One pnpm workspace and lockfile cover ui, ui-kit, report-ui, and site.
   - package-ecosystem: npm
     directory: /

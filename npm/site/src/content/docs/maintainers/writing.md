@@ -50,6 +50,13 @@ Use **portal** for a configured catalog, **repo portal** for the local reporting
 
 ## Write plain sentences
 
+Run `mise run check:writing PATH` from the checkout root on each saved page or component README.
+Replace `PATH` with the file path. Vale flags vague link text, internal shorthand and wordy phrases.
+Give links a destination a reader can recognize. For example, use “Install the CLI” as the link
+text for the installation guide. Fix errors and new warnings before review.
+The [writing profiles](https://github.com/seikika/seikika/blob/main/docs/design/writing.md)
+explain the per-file baseline and how to report a false positive.
+
 Readers skim technical pages and paste sentences into translators and search. Write each sentence so that someone who reads only that sentence learns one complete fact.
 
 | Instead of | Write | Why |

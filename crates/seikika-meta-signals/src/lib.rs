@@ -120,7 +120,7 @@ pub fn describe(portal: &Path, results: Option<&Path>) -> Result<Vec<Record>, St
     for (i, path) in portals(portal)?.iter().enumerate() {
         let p = load(path)?;
         let mine = if i == 0 { committed.as_ref() } else { None };
-        out.extend(records(&p, mine));
+        out.extend(records(&p, mine)?);
     }
     Ok(out)
 }
@@ -134,7 +134,7 @@ fn review_rubric_hash(m: &seikika_model::Manifest, name: &str) -> Option<String>
         .map(seikika_connect::assessment::rubric_hash)
 }
 
-fn records(p: &Portal, results: Option<&Value>) -> Vec<Record> {
+fn records(p: &Portal, results: Option<&Value>) -> Result<Vec<Record>, String> {
     let m = &p.manifest;
     let name = m.portal.name.as_str();
     let scorecard_hash = review_rubric_hash(m, "scorecard-quality");
@@ -151,7 +151,7 @@ fn records(p: &Portal, results: Option<&Value>) -> Vec<Record> {
         &p.root,
         m,
         review_rubric_hash(m, "rubric-quality").as_deref(),
-    );
+    )?;
     let root = portal::record(
         m,
         &rubrics,
@@ -160,5 +160,5 @@ fn records(p: &Portal, results: Option<&Value>) -> Vec<Record> {
     );
     out.extend(rubrics);
     out.push(root);
-    out
+    Ok(out)
 }

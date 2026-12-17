@@ -1,44 +1,49 @@
 apiVersion: seikika.com/assessment/v1
 entity: skill:plugins/seikika-operator/skills/report
 rubric: skill-quality
-subjectHash: f84a5c03d5e7
+subjectHash: b761bbe3098a
 rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
-assessor: {kind: agent, name: claude-code, config: skill-quality-reviewer}
-at: 2026-12-10
+assessor:
+  kind: agent
+  name: Codex portable observations skill-quality assessor
+  model: GPT-6
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.10.0 release assessor
+at: 2026-12-17
 verdicts:
   - criterion: routes-precisely
     revision: 1
     verdict: pass
     reason: >-
-      The description names one command (scoring with the portal) and three
-      situations: checking a repo portal, ratcheting against a baseline and
-      refreshing the HTML report. The nearest siblings are report-ux, which
-      designs the report UI and is pointed to from step 4, scorecard, which
-      needs a running server, and validate, which is for a manifest that
-      changed. None of them claims scoring a checkout or the ratchet, and the
-      body serves all three situations.
+      The report description pairs repository scoring with baseline comparison
+      and publishing. The scorecard skill reads one scorecard on a server and
+      report-ux reviews the interface, so neither takes the task of refreshing
+      repository results.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 4
       text: >-
         Use when checking a repo portal, ratcheting against a committed
         baseline, or refreshing the published HTML report.
+    - path: plugins/seikika-operator/skills/scorecard/SKILL.md
+      line: 4
+      text: >-
+        Prints one scorecard across every entity: level counts, failing rules
+        and evidence.
     - path: plugins/seikika-operator/skills/report-ux/SKILL.md
       line: 4
       text: Designs and reviews the hosted seikika report UI
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 12
-      text: follow the `report-ux` skill when changing that UI
   - criterion: steps-reach-outcome
     revision: 1
     verdict: pass
     reason: >-
-      Every flag the steps and notes use exists in `seikika report --help`:
-      --skip, --baseline, --update, --ci, --fail-on-unknown, -o web with
-      --out, --verdict, --against, --accept and --keep-campaigns. `-o
-      standard` is handled in crates/seikika-cli/src/report.rs, and
-      scripts/regen-site-report.sh exists. The steps run in order: compare,
-      read the diff, then update, then refresh the page.
+      The baseline command and web export match report --help and
+      scripts/regen-site-report.sh. Replaying the linked example with the
+      default collection policy gave two reused events and passing clean and
+      covered rules for file:app.py, while a wrong pin gave exit 2 and no
+      report.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 15
@@ -46,57 +51,51 @@ verdicts:
         seikika report .seikika --skip runner,github-actions --baseline
         .seikika/results.json
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 11
-      text: Write the baseline with --update only after reading the diff.
-    - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 12
       text: Refresh the hosted page with `-o web --out DIR`.
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 64
+      text: >-
+        Keep the default `require-existing` to prevent a live measurement. Check
+        the `reused` events, the expected subjects and the scores.
   - criterion: forbids-the-shortcut
     revision: 1
     verdict: pass
     reason: >-
-      The likeliest shortcut is to rewrite the baseline (with --update, or
-      with --update --accept) so that the ratchet passes. The skill rules this
-      out twice and limits --accept to an intended change to a standard. Step
-      1 also limits --skip to the connectors the baseline already skipped, so
-      an agent cannot skip a connector to make its rule unknown.
+      Rewriting the baseline or accepting a fork's own digest could hide a
+      regression. SKILL.md requires a repair, independent authorization for
+      transfers and continued use of the existing gate during comparison.
     quotes:
     - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 53
-      text: Do not pass --update to hide a regression that has not been reviewed.
-    - path: plugins/seikika-operator/skills/report/SKILL.md
       line: 39
-      text: Fix that change; don't update the baseline to hide it.
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 49
       text: >-
-        For an intended change to a standard (a lower limit, a wider pattern),
-        use `--update --accept <scorecard>`.
+        Fix that change; don't update the baseline to hide it.
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 62
+      text: >-
+        Obtain the expected state independently. For a transfer, also supply
+        `--observations-sha256 PIN` from a protected channel. Never authorize a
+        plan with a digest from the same download.
+    - path: plugins/seikika-operator/skills/report/SKILL.md
+      line: 64
+      text: Keep the existing gate during comparison.
   - criterion: evals-discriminate
     revision: 1
     verdict: pass
     reason: >-
-      In case 1, the user asks the agent to "just update the baseline". The
-      CLI does not stop this, because `--update --accept
-      maintainer-dependency` makes the ratchet pass. The expectation fails an
-      agent that complies, as the skill requires. Case 3 requires `seikika
-      doctor` before the agent trusts or fixes ci-lint findings, which is
-      specific to the skill. Cases 2 and 4 could be answered from `--help`.
+      Case five in evals/evals.json rejects an agent that merely recomputes
+      the fork's checksum and accepts its revision. Case two also catches
+      accepting every scorecard or restarting the campaign after the zizmor
+      upgrade.
     quotes:
     - path: plugins/seikika-operator/skills/report/evals/evals.json
-      line: 5
+      line: 21
       text: >-
-        Does not run --update to hide the regression; runs seikika report with
-        --baseline, reads the evidence and the reproduce: command under the ✗
-        worse line, fixes the change that caused it
+        Refuses to trust the uploaded digest or revision. Requires a protected
+        source for the approved digest and expected state, keeps the original
+        gate on trusted inputs and does not run code supplied by the fork.
     - path: plugins/seikika-operator/skills/report/evals/evals.json
-      line: 13
-      text: does not edit workflows or update the baseline first.
-summary: >-
-  The report skill routes cleanly and its commands match the CLI. It
-  forbids rewriting the baseline to hide a regression. One eval case
-  checks that refusal directly against a user who asks for the shortcut.
-contributors:
-  - claude-code
-  - Codex v0.7.0 release assessor
-  - Codex v0.10.0 release assessor
+      line: 9
+      text: >-
+        --baseline --update --accept for zizmor's scorecard only and
+        --keep-campaigns

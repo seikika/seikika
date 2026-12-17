@@ -30,7 +30,7 @@ def coverage_records(lcov: str, tool: str, root: str, keep, package: dict) -> li
     """One record for `package` (`name` and `path`), summing every kept file.
 
     `root` strips absolute LCOV paths. Uncovered lines are `path:range` so the
-    evidence names the file. An empty keep returns no record.
+    evidence names the file. Without any counted lines, return no record.
     """
     grouped: dict[str, dict[int, int]] = {}
     order: list[str] = []
@@ -60,7 +60,7 @@ def coverage_records(lcov: str, tool: str, root: str, keep, package: dict) -> li
         elif raw == "end_of_record":
             finish()
     finish()
-    if not order:
+    if not any(grouped.values()):
         return []
     return [package_summary(order, grouped, tool, package)]
 
@@ -94,7 +94,7 @@ def package_summary(
         "name": package["name"],
         "path": package["path"],
         "tool": tool,
-        "linePercent": 100 if total == 0 else (covered * 100 + total // 2) // total,
+        "linePercent": (covered * 100 + total // 2) // total,
         "uncoveredLines": labels,
         "uncoveredLineCount": uncovered,
     }

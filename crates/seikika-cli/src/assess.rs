@@ -31,6 +31,8 @@ struct AssessmentFile {
 /// CLI options for assessment validation and the scoped work queue.
 #[derive(clap::Args)]
 pub struct Check {
+    #[command(flatten)]
+    replay: crate::report::portable::Replay,
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
     portal: PathBuf,
@@ -100,6 +102,7 @@ fn entity_body(d: &seikika_derive::Derived, id: &str) -> Option<Value> {
 
 /// Print the brief for `entity` (markdown for an agent, or JSON) from the portal's current state.
 pub fn brief(
+    replay: &crate::report::portable::Replay,
     portal: &Path,
     entity: &str,
     rubric: Option<&str>,
@@ -107,8 +110,16 @@ pub fn brief(
     skip: &[String],
     output: &str,
 ) -> ExitCode {
-    let (root, m, d) = match crate::report::live(portal, fixtures, skip) {
-        Ok(x) => x,
+    let mut trace = crate::report::portable::Trace::default();
+    let (root, m, d) = match replay.load(portal, skip, &mut trace) {
+        Ok(Some((root, m, inputs))) => {
+            let d = crate::report::derive_live(&m, &inputs);
+            (root, m, d)
+        }
+        Ok(None) => match crate::report::live(portal, fixtures, skip) {
+            Ok(x) => x,
+            Err(e) => return fail(e),
+        },
         Err(e) => return fail(e),
     };
     let Some(mut body) = entity_body(&d, entity) else {
@@ -119,7 +130,22 @@ pub fn brief(
         body["fields"]["rollUps"] = json!(crate::model::roll_ups(&root, &m, &d));
     }
     let brief = assess::brief(&m, &body, rubric).map(|mut b| {
-        let previous = assessment_files(&root, &m)
+        if let Some(r) = m.rubrics.iter().find(|r| b["rubric"]["name"] == r.name)
+            && let Some(input) = trace.for_subject(entity, &d.entities[entity], r)
+        {
+            b["observationTrace"] = input;
+        }
+        if let Some((_, name)) = entity.split_once('/')
+            && let Some(pins) = seikika_connect::assessment::package::pins(
+                &m,
+                body["kind"].as_str().unwrap_or_default(),
+                name,
+                b["rubric"]["name"].as_str().unwrap_or_default(),
+            )
+        {
+            b["definitionReview"] = pins;
+        }
+        let previous = documents(&root, &m, replay.digest().is_some())
             .into_iter()
             .find_map(|(_, doc)| {
                 doc.ok()
@@ -137,17 +163,32 @@ pub fn brief(
         }
         Ok(b) => {
             println!("{}", assess::markdown(&b));
+            if let Some(input) = b.get("observationTrace") {
+                println!("Verified inputs: {input}");
+            }
             ExitCode::SUCCESS
         }
         Err(e) => fail(e),
     }
 }
 
-/// Local documents visible to this portal, including explicitly shared rubric directories.
+/// Effective assessments, including opted-in package reviews with local precedence.
 pub(crate) fn assessment_files(
     root: &Path,
     manifest: &seikika_model::Manifest,
 ) -> Vec<(String, Result<Value, String>)> {
+    documents(root, manifest, false)
+}
+
+/// Assessments maintained by this portal, including its shared rubric directories.
+/// The publisher owns the refresh of any reviews shipped with a package.
+pub(crate) fn local_documents(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+    offline: bool,
+) -> Vec<(String, Result<Value, String>)> {
+    use seikika_connect::files::{walk, walk_disk};
+    let list = if offline { walk_disk } else { walk };
     let mut files = Vec::new();
     let mut seen = BTreeSet::new();
     let dirs = std::iter::once("assessments").chain(
@@ -158,18 +199,46 @@ pub(crate) fn assessment_files(
             .map(String::as_str),
     );
     for dir in dirs {
-        for rel in seikika_connect::files::walk(&root.join(dir)) {
+        for rel in list(&root.join(dir)) {
             if !(rel.ends_with(".yaml") || rel.ends_with(".yml") || rel.ends_with(".json")) {
                 continue;
             }
             let path = root.join(dir).join(&rel);
             if seen.insert(path.canonicalize().unwrap_or_else(|_| path.clone())) {
                 files.push((
-                    format!("{}/{rel}", dir.trim_end_matches('/')),
+                    if dir.starts_with("package:") {
+                        format!("./{}/{rel}", dir.trim_end_matches('/'))
+                    } else {
+                        format!("{}/{rel}", dir.trim_end_matches('/'))
+                    },
                     read_file(&path),
                 ));
             }
         }
+    }
+    files
+}
+
+fn documents(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+    offline: bool,
+) -> Vec<(String, Result<Value, String>)> {
+    let mut files = local_documents(root, manifest, offline);
+    let local: BTreeSet<_> = files
+        .iter()
+        .filter_map(|(_, doc)| doc.as_ref().ok())
+        .map(seikika_connect::assessment::external_id)
+        .collect();
+    match seikika_connect::assessment::package::reviews(manifest) {
+        Ok(reviews) => {
+            for review in reviews {
+                if !local.contains(&seikika_connect::assessment::external_id(&review.document)) {
+                    files.push((review.source, Ok(review.document)));
+                }
+            }
+        }
+        Err(e) => files.push(("package reviews".into(), Err(e))),
     }
     files
 }
@@ -367,15 +436,29 @@ fn local_assessments(
     root: &Path,
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
-    record_run: bool,
+    options: &Check,
 ) -> LocalAssessments {
-    let files = assessment_files(root, m);
+    let files = documents(root, m, options.replay.digest().is_some());
+    let record_run = options.run_manifest.is_some();
     let digest = record_run.then(|| run::json_digest(&files));
     let checkout = checkout_root(root);
     let mut by_key = BTreeMap::new();
     let mut invalid = BTreeMap::new();
     for (path, doc) in files {
-        match checked_file(m, d, doc, Some(&checkout)) {
+        // Package citations have already been checked against the pinned package root.
+        let package = path.starts_with("package:");
+        // A partial snapshot can omit the reserved definition inventory. Never
+        // materialize absent subjects from the package or report them as local orphans.
+        if package
+            && doc.as_ref().is_ok_and(|value| {
+                !d.entities
+                    .contains_key(value["entity"].as_str().unwrap_or_default())
+            })
+        {
+            continue;
+        }
+        let local = (!package).then_some(checkout.as_path());
+        match checked_file(m, d, doc, local) {
             Ok((key, doc)) => match by_key.entry(key) {
                 std::collections::btree_map::Entry::Vacant(entry) => {
                     entry.insert(AssessmentFile { path, doc });
@@ -400,12 +483,30 @@ fn local_assessments(
     }
 }
 
+fn attribution(
+    row: &mut Value,
+    file: Option<&AssessmentFile>,
+    qualified: Option<&BTreeSet<String>>,
+) {
+    if let Some(file) = file.filter(|f| f.path.starts_with("package:")) {
+        row["packageReview"] = json!(file.path);
+    }
+    if let Some(doc) = file.map(|f| &f.doc) {
+        let who = seikika_connect::calibration::assessor_id(&doc["assessor"]);
+        if let Some(ids) = qualified {
+            row["qualified"] = json!(ids.contains(&who));
+        }
+        row["assessorId"] = json!(who);
+    }
+}
+
 fn check_report(
     options: &Check,
     root: &Path,
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     files: &LocalAssessments,
+    trace: &crate::report::portable::Trace,
 ) -> Result<(Value, u8), String> {
     let mut scope = queue::Scope::new(options, m, d)?;
     let mut rubrics = serde_json::Map::new();
@@ -426,12 +527,9 @@ fn check_report(
             scope.matched.insert(id);
             let file = files.by_key.get(&(r.name.clone(), id.clone()));
             let mut row = status(&entity.fields, r, file.map(|f| &f.doc), id);
-            if let Some(doc) = file.map(|f| &f.doc) {
-                let who = seikika_connect::calibration::assessor_id(&doc["assessor"]);
-                if let Some(ids) = &qualified {
-                    row["qualified"] = json!(ids.contains(&who));
-                }
-                row["assessorId"] = json!(who);
+            attribution(&mut row, file, qualified.as_ref());
+            if let Some(input) = trace.for_subject(id, entity, r) {
+                row["observationTrace"] = input;
             }
             stale |= row["state"] == "stale";
             if options.queue {
@@ -483,39 +581,20 @@ fn read_entity_file(options: &mut Check) -> Result<(), String> {
 /// Validate local assessment files and describe the scoped assessment work.
 pub fn check(mut options: Check) -> ExitCode {
     let started = Instant::now();
-    if options.share_rubrics && options.output != "json" {
-        return check_error(
-            &options,
-            started,
-            "scope",
-            None,
-            "--share-rubrics requires JSON output (-o json)",
-        );
-    }
-    if let Err(error) = read_entity_file(&mut options) {
+    if let Err(error) = check_scope(&mut options) {
         return check_error(&options, started, "scope", None, error);
     }
     let options = &options;
-    let (root, m, inputs) =
-        match crate::report::live_inputs_skipping(&options.portal, options.fixtures, |m| {
-            check_skip(options, m)
-        }) {
-            Ok(inputs) => inputs,
-            Err(error) => {
-                return check_error(
-                    options,
-                    started,
-                    error.stage,
-                    error.connector.as_deref(),
-                    error.message,
-                );
-            }
-        };
+    let mut trace = crate::report::portable::Trace::default();
+    let (root, m, inputs) = match check_inputs(options, started, &mut trace) {
+        Ok(inputs) => inputs,
+        Err(code) => return code,
+    };
     let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
-    let files = local_assessments(&root, &m, &d, options.run_manifest.is_some());
-    let (report, code) = match check_report(options, &root, &m, &d, &files) {
+    let files = local_assessments(&root, &m, &d, options);
+    let (report, code) = match check_report(options, &root, &m, &d, &files, &trace) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
     };
@@ -554,6 +633,56 @@ pub fn check(mut options: Check) -> ExitCode {
     }
     print!("{output}");
     ExitCode::from(code)
+}
+
+fn check_inputs(
+    options: &Check,
+    started: Instant,
+    trace: &mut crate::report::portable::Trace,
+) -> Result<
+    (
+        PathBuf,
+        seikika_model::Manifest,
+        seikika_store::InputSnapshot,
+    ),
+    ExitCode,
+> {
+    let plan = match crate::report::evidence::Plan::read(
+        options.fixtures || options.run_manifest.is_some(),
+    ) {
+        Ok(plan) => plan,
+        Err(error) => return Err(check_error(options, started, "evidence", None, error)),
+    };
+    let (root, m, inputs) = match options.replay.load(&options.portal, &options.skip, trace) {
+        Ok(Some(inputs)) => inputs,
+        Err(e) => return Err(check_error(options, started, "evidence", None, e)),
+        Ok(None) => match crate::report::live_inputs_skipping(
+            &options.portal,
+            options.fixtures,
+            &plan,
+            &options.skip,
+            |m| check_skip(options, m),
+        ) {
+            Ok(inputs) => inputs,
+            Err(error) => {
+                return Err(check_error(
+                    options,
+                    started,
+                    error.stage,
+                    error.connector.as_deref(),
+                    error.message,
+                ));
+            }
+        },
+    };
+    Ok((root, m, inputs))
+}
+
+fn check_scope(options: &mut Check) -> Result<(), String> {
+    if options.share_rubrics && options.output != "json" {
+        return Err("--share-rubrics requires JSON output (-o json)".into());
+    }
+    read_entity_file(options)
 }
 
 /// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing
@@ -691,6 +820,9 @@ fn check_markdown(report: &Value) -> String {
             count("missing")
         );
         for r in rows.iter().filter(|r| r["state"] != "missing") {
+            if let Some(source) = r["packageReview"].as_str() {
+                let _ = writeln!(s, "Package author review `{source}`");
+            }
             let issues: Vec<String> = ["failing", "unsure"]
                 .iter()
                 .filter_map(|k| {

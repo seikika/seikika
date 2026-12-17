@@ -6,6 +6,7 @@
 //!
 //! [assessment schema]: https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/assessment.schema.json
 
+pub mod package;
 pub(crate) use seikika_model::rubrics::identity;
 pub use seikika_model::rubrics::{revisioned, rubric_hash};
 use seikika_model::{Manifest, manifest::Rubric};

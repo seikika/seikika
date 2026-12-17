@@ -16,8 +16,8 @@ repository, and a page is held to the same shape of standard as a skill or a plu
 The pages under `npm/site/src/content/docs` are what GitHub Pages serves. The scorecard checks the
 facts a reader hits: a title, a description, links that resolve, a place in the sidebar, no
 secret-shaped string, the release it asks the reader to install, how wide its commands are, and the
-filler words the style guide bans. It does not render the site. Prose beyond the filler list is
-judged in review: Open Code Review reads every changed page against a checklist compiled from the
+filler words the style guide bans. It does not render the site. The [Vale profiles](writing.md) add a separate per-file ratchet for prose.
+Reviewers still judge whether readers can follow the steps. Open Code Review reads every changed page against a checklist compiled from the
 same scorecard and the [style guide](../../npm/site/src/content/docs/maintainers/writing.md#write-plain-sentences)
 (D01M99YZSS9ZJTVZBBAVVTZEQ1J).
 
@@ -120,7 +120,7 @@ owns missing guides and incorrect return links.
 ## 5. What is not gated
 
 - A visual review, a screenshot, or a browser pass. The build in CI is the check that the site compiles.
-- Prose quality beyond the filler list, reading level, or whether a page cites a decision. Open Code Review judges prose against the compiled checklist (`.opencodereview/rules/write-seikika-docs.md`); decision citations stay on the docs scorecard (D84).
+- Overall clarity, reading level and whether a decision supports the claim. Open Code Review judges prose against the compiled checklist (`.opencodereview/rules/write-seikika-docs.md`); decision citations stay on the docs scorecard (D84).
 - Link status of `https` URLs. Those change outside the repository.
 - The Pages environment existing in the GitHub repository settings. The workflow is the part this repo owns.
 

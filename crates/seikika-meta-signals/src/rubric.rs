@@ -17,7 +17,7 @@ pub(crate) fn one_question(question: &str) -> bool {
 
 /// The portal's assessment files: `assessments/` and each `portal.assessmentDirectories` entry,
 /// each read once.
-fn assessment_files(root: &Path, m: &Manifest) -> Vec<Value> {
+fn assessment_files(root: &Path, m: &Manifest) -> Result<Vec<Value>, String> {
     let mut seen = std::collections::BTreeSet::new();
     let dirs = std::iter::once("assessments")
         .chain(m.portal.assessment_directories.values().map(String::as_str));
@@ -36,12 +36,23 @@ fn assessment_files(root: &Path, m: &Manifest) -> Vec<Value> {
             }
         }
     }
-    out
+    let local: std::collections::BTreeSet<_> = out
+        .iter()
+        .map(seikika_connect::assessment::external_id)
+        .collect();
+    let reviews = seikika_connect::assessment::package::reviews(m)?;
+    out.extend(
+        reviews
+            .into_iter()
+            .map(|review| review.document)
+            .filter(|doc| !local.contains(&seikika_connect::assessment::external_id(doc))),
+    );
+    Ok(out)
 }
 
 /// Valid assessments on the current version of their rubric. A subject more than one file claims
 /// is left out, as the core leaves it out.
-pub(crate) fn current_assessments(root: &Path, m: &Manifest) -> Vec<Value> {
+pub(crate) fn current_assessments(root: &Path, m: &Manifest) -> Result<Vec<Value>, String> {
     let hashes: BTreeMap<_, _> = m
         .rubrics
         .iter()
@@ -51,7 +62,7 @@ pub(crate) fn current_assessments(root: &Path, m: &Manifest) -> Vec<Value> {
         })
         .collect();
     let mut subjects = BTreeMap::new();
-    for doc in assessment_files(root, m) {
+    for doc in assessment_files(root, m)? {
         let valid = seikika_connect::assessment::problems(m, &doc).is_empty();
         let key = seikika_connect::assessment::external_id(&doc);
         let current = hashes
@@ -66,11 +77,11 @@ pub(crate) fn current_assessments(root: &Path, m: &Manifest) -> Vec<Value> {
             .and_modify(|value| *value = None)
             .or_insert(valid.then_some((doc, current)));
     }
-    subjects
+    Ok(subjects
         .into_values()
         .flatten()
         .filter_map(|(doc, current)| current.then_some(doc))
-        .collect()
+        .collect())
 }
 
 /// Criteria every verdict passed, once three or more current assessments used the rubric: a
@@ -97,10 +108,14 @@ pub(crate) fn always_pass<'a>(r: &'a Rubric, docs: &[Value]) -> Vec<&'a String> 
 }
 
 /// One `rubric` record per rubric of `m`.
-pub(crate) fn records(root: &Path, m: &Manifest, review_hash: Option<&str>) -> Vec<Record> {
-    let docs = current_assessments(root, m);
+pub(crate) fn records(
+    root: &Path,
+    m: &Manifest,
+    review_hash: Option<&str>,
+) -> Result<Vec<Record>, String> {
+    let docs = current_assessments(root, m)?;
     let portal = m.portal.name.as_str();
-    m.rubrics
+    Ok(m.rubrics
         .iter()
         .map(|r| {
             let fields: Vec<String> = m
@@ -126,7 +141,7 @@ pub(crate) fn records(root: &Path, m: &Manifest, review_hash: Option<&str>) -> V
                 }),
             }
         })
-        .collect()
+        .collect())
 }
 
 #[cfg(test)]
