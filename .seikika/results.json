@@ -6346,6 +6346,9 @@
       "example:experiments/evidence-contract/alternatives/README.md": {
         "level": "gold"
       },
+      "example:experiments/evidence-contract/candidate/README.md": {
+        "level": "gold"
+      },
       "example:experiments/evidence-contract/sites/README.md": {
         "level": "gold"
       },
@@ -8187,6 +8190,18 @@
         "level": "gold"
       },
       "task:mise:docs:release-inventory": {
+        "level": "gold"
+      },
+      "task:mise:evidence:compare": {
+        "level": "gold"
+      },
+      "task:mise:evidence:handoff": {
+        "level": "gold"
+      },
+      "task:mise:evidence:pages": {
+        "level": "gold"
+      },
+      "task:mise:evidence:pin": {
         "level": "gold"
       },
       "task:mise:evidence:rust": {

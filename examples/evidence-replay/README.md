@@ -42,6 +42,8 @@ verify their values and observation times. To include it, run the following insi
 subshell above after exporting the digest.
 
 ```bash
+native=$(mise run evidence:pin "$work/inputs")
+SEIKIKA_TRIAL_NATIVE="$native" SEIKIKA_TRIAL_EXPORT="$work/observation.json" \
 SEIKIKA_TRIAL_INPUTS="$work/inputs" SEIKIKA_TRIAL_SHA256="$SEIKIKA_INTERNAL_SELF_SHA256" \
   mise run rehearse:evidence "$work/report"
 ```
@@ -51,6 +53,13 @@ Operations should show **Exercised**. Without the pinned capture that check
 stays open. The four [candidate readers](../../experiments/evidence-contract/alternatives/README.md)
 each replay 19 inputs including the five receipts already captured here.
 No coverage suite or lint job runs again for the comparison.
+
+Under **Typed observation candidate**, each Go and Python pairing should
+show twelve exchanges. The six extra records come from an independent
+interpretation of the retained LCOV traces. Keep the exported file in the
+private working directory. For the opt-in [CI and Pages comparison](../../experiments/evidence-contract/candidate/README.md#opt-in-on-a-pull-request)
+check the separate job summary for six actual matches. Pages continues to
+collect its own evidence.
 
 Choose **Attestation** to inspect the signed incorrect claim, then **Hybrid**
 to see what verification loses when the native blob expires. The two

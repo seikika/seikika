@@ -88,6 +88,23 @@ explains how to reproduce the disagreements. The report has no overall
 release score. A positive result on delivery cannot qualify a format or
 approve an inventory operation.
 
+## How do we compare real workflows?
+
+The [typed observation candidate](../../experiments/evidence-contract/candidate/README.md)
+narrows the first commitment to immutable, scoped events. Independent Go
+and Python programs implement the same two coverage and findings schemas.
+The newer version can distinguish incomplete scans from complete scans with
+zero findings. Readers restricted to the old schema reject the upgrade
+without losing the next supported event. Both programs ship in this checkout.
+
+In the opt-in maintainer trial, CI verifies the existing Rust collector
+against an independent interpretation of its native traces. A second job
+checks those six observations against live Pages decisions for the same
+merge checkout. This is an independent collection under one administration.
+Neither workflow can substitute imported facts for its authoritative inputs.
+The [trial notes](../research-log/2026-12-17-typed-observation-candidate.md)
+record which failures were exercised and what still needs deployment evidence.
+
 ## Release decision
 
 Keep external readers and writers off. A proposed public version needs a separate

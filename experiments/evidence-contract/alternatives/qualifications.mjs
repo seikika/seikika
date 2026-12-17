@@ -1,6 +1,6 @@
 // Every cell describes a bounded question. A passing check never promotes a
 // draft, and a test performed on one format cannot qualify a different one.
-export function qualify({ designs, cases, sites, interop, model, scenarios, recovery, shadow }) {
+export function qualify({ candidate, designs, cases, sites, interop, model, scenarios, recovery, shadow }) {
   const rows = []
   function check(key, title, dimension, exercised, detail) {
     rows.push({ name: key + '-' + dimension.toLowerCase(), title, dimension, exercised: Boolean(exercised), detail })
@@ -13,7 +13,9 @@ export function qualify({ designs, cases, sites, interop, model, scenarios, reco
   const groups = [
     ['observation', 'Immutable observations', [
       [all, 'All four readers preserve the expected facts and distinguish retries from conflicting observations.'],
-      [false, 'Exchange one profile between independent writers and readers. Each candidate currently reads its own output.'],
+      [candidate?.pairs.length === 4 && candidate.rejections >= 88 &&
+        candidate.pairs.every(p => p.exchanged === 6 + candidate.captured),
+        'Exchange the same two observation schemas between Go and Python in both directions. Reject unsupported upgrades.'],
       [all && shadow.length === 5 && cases.length === 19, 'Replay the five verified pilot receipts through every design.'],
       [all && designs.every(d => d.correction.executions === 1 && d.correction.oldReader === 'unknown'
         && d.correction.original === 'pass' && d.correction.revised === 'fail' && d.correction.afterWithdrawal === 'unknown'),
@@ -27,7 +29,7 @@ export function qualify({ designs, cases, sites, interop, model, scenarios, reco
       [hybrid?.badRead === 'mismatch' && hybrid.afterExpiry === 'unknown',
         'The hybrid reader detects a false claim with a second calculation and withholds verification after expiry.'],
       [false, 'Reproduce a historical decision under the original parser after a breaking change.'],
-      [false, 'The privacy marker survives in retained originals. Test access, withdrawal and erasure of all copies.'],
+      [false, 'The local archive denies access and removes withdrawn files. Verify consent and erasure across all copies.'],
     ]],
     ['signature', 'Signed claims', [
       [false, 'Even a verified signer can supply the wrong coverage. Require evidence for the transformation.'],

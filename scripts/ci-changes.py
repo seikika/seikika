@@ -59,8 +59,11 @@ EVERY_JOB = ["scripts/ci-changes.py"]
 CONTROL_JOBS = {"changes", "merge-readiness"}
 
 # Jobs of ci.yml independent of path selection. npm-candidate applies only to
-# the release PR identity declared in its own event gate.
-ALWAYS = {"rust", "rust-rehearsals", "rust-self-portal", "rust-workspace", "npm-candidate"}
+# the release PR identity. observation-shadow requires a same-repository PR.
+ALWAYS = {
+    "rust", "rust-rehearsals", "rust-self-portal", "rust-workspace",
+    "npm-candidate", "observation-shadow",
+}
 
 # The Rust workspace, as `cargo build` reads it.
 RUST_ROOT = ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".cargo/**"]

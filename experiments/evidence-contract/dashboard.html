@@ -72,6 +72,12 @@ footer{margin:22px 0;font-size:14px}
 <div id="criteria" aria-live="polite"></div>
 </section>
 <div class="card">
+<h2>Typed observation candidate</h2>
+<p id="typed"></p>
+<table id="codecs" aria-label="Typed observations exchanged"></table>
+<p id="retention"></p>
+<p>Cross-workflow comparison runs separately after upload. Check the observation-shadow job for its outcome.</p></div>
+<div class="card">
 <div class="line"><h2>Compare four designs</h2><select id="design" aria-label="Inspect design"></select></div>
 <p id="detail" aria-live="polite"></p>
 <table id="comparison" aria-label="Capabilities and total size"></table>
@@ -163,6 +169,12 @@ function render() {
   const {interop,model,recovery,shadow,report} = trial
   el('revision').textContent = trial.revision.slice(0,8) + (trial.dirty ? ' + local edits' : '') + ' · Seed ' + trial.seed
   el('runtime').textContent = (trial.elapsedMs/1000).toFixed(1) + ' s elapsed'
+  const {pairs, rejections, captured, retention} = trial.candidate
+  el('typed').textContent = 'Two versions of coverage and findings. Each codec rejected ' + rejections +
+    ' invalid requests. Each pairing exchanged six examples and ' + captured + ' measured observations.'
+  table('codecs', ['Writer', 'Reader', 'Records'], pairs.map(p => [p.writer, p.reader, p.exchanged]))
+  el('retention').textContent = 'The local archive replayed ' + (captured ? 'a private LCOV export' : 'a synthetic input') +
+    ', denied ' + retention.denied + ' operations and removed its own copies on withdrawal and expiry.'
   const scores = report.scores['evidence-readiness']
   const titles = new Set(trial.qualifications.map(q => q.title))
   for (const title of titles) add(el('commitment'), 'option', title)
