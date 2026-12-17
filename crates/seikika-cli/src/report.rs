@@ -25,6 +25,7 @@ mod connector;
 mod coverage;
 pub(crate) mod evidence;
 pub(crate) mod findings;
+mod portable;
 mod ratchet;
 pub(crate) mod tree;
 pub(crate) use compare::Change;
@@ -34,6 +35,8 @@ use ratchet::{Verdict, against, ratchet};
 /// Command-line options for producing and checking a local report.
 #[derive(clap::Args)]
 pub struct Options {
+    #[command(flatten)]
+    portable: portable::Arguments,
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
     pub path: PathBuf,
@@ -1433,9 +1436,12 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         }
         return tree::evaluate(o, &plan);
     }
-    let (root, manifest, inputs) =
+    let (root, manifest, inputs) = if o.portable.enabled() {
+        portable::collect(o)?
+    } else {
         live_inputs_skipping(&o.path, o.fixtures, &plan, &o.skip, |_| o.skip.clone())
-            .map_err(|e| e.message)?;
+            .map_err(|e| e.message)?
+    };
     let started = std::time::Instant::now();
     let derived = derive_live(&manifest, &inputs);
     timing("scoring", started, "");
@@ -1576,6 +1582,9 @@ fn gate_verdict(
 
 /// `-o standard`: STANDARD.md comes from the manifest alone, so no connector runs and no gate.
 fn standard_only(o: &Options) -> Result<ExitCode, String> {
+    if o.portable.enabled() {
+        return Err("-o standard does not consume observations".into());
+    }
     let gate = o.against.is_some()
         || o.update
         || o.ci
@@ -1717,6 +1726,7 @@ fn report_json(
         options.path.parent()
     };
     let revision = dir
+        .filter(|_| !options.portable.enabled())
         .and_then(|p| {
             Command::new("git")
                 .arg("-C")

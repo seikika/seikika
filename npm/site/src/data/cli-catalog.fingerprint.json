@@ -1365,6 +1365,31 @@
       "mcpTool": null,
       "args": [
         {
+          "name": "observations",
+          "long": "observations",
+          "positional": false
+        },
+        {
+          "name": "observation_state",
+          "long": "observation-state",
+          "positional": false
+        },
+        {
+          "name": "observations_sha256",
+          "long": "observations-sha256",
+          "positional": false
+        },
+        {
+          "name": "collection",
+          "long": "collection",
+          "positional": false
+        },
+        {
+          "name": "capture_observations",
+          "long": "capture-observations",
+          "positional": false
+        },
+        {
           "name": "path",
           "long": null,
           "positional": true

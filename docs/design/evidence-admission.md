@@ -65,3 +65,58 @@ that test step too when rolling back the publisher.
 - [Publisher](../../scripts/self_evidence.py) and [CI workflow](../../.github/workflows/ci.yml)
 - [Private reader](../../crates/seikika-cli/src/report/evidence.rs) and [isolation tests](../../crates/seikika-cli/tests/evidence.rs)
 - [Local cache](../../crates/seikika-cli/src/report/cache.rs) and [component portals](./component-portals.md)
+
+## Opt-in report observations
+
+For CLI maintainers testing the portable candidate, `seikika report`
+accepts an explicit operator plan. The [portable reader](../../crates/seikika-cli/src/report/portable.rs)
+is separate from the debug pilot above. It consumes the
+[versioned envelope](../../experiments/evidence-contract/compatibility/profile.md).
+All rows enter a fresh in-memory store. Policy changes are evaluated on
+every call. Skipping a connector still removes its contributions from the
+evaluation, so compare like selections and check for unknowns.
+
+| Selection | Work permitted |
+| --- | --- |
+| No plan | Ordinary report behavior |
+| Plan only or require-existing | Verify every pin. No measurement connectors run. |
+| prefer-existing | Measure only explicitly unpinned sources. A damaged or absent pinned file fails. |
+| observe-only | Compare every pinned set of facts with a live run, fail on drift and score live observations. |
+| live | Run the unpinned request. With a private capture destination, share that one attempt across cooperating processes. |
+
+Operators select the portal, scope, state, expected subjects, task identity,
+issuer, interpretation procedure, required fields and age limit. A transferred
+plan needs an independent digest from the trusted controller. The destination
+directory and all its parents must be controlled by the operator. The caller
+must identify changes to external tools, ignored files and the environment.
+A label or digest from a producer cannot establish the truth of a measurement.
+
+The plan defaults to `timestamped: false`. Set it to true only for a source
+that stamps every record. A missing timestamp stays missing in policy even
+though the packet has a capture clock. Mixed sources are refused. Shadow
+checks include any policy-visible timestamps. A changed time can cause
+drift even when all other inputs agree. JSON output leaves sourceRevision
+null and HTML cannot run identity or publication hooks.
+
+Runner SARIF capture uses the strict Ruff contract. Supply `--exit-zero`
+and SARIF 2.1.0 on stdout. A failed invocation cannot fill in clean files.
+Other linter formats need a checked NDJSON adapter. See the
+[workload](../../experiments/evidence-contract/economics.mjs) for a
+nonzero exit control. Capture directories are single-attempt resources.
+Count executed events separately from the reads of a completed capture.
+
+The [CLI tests](../../crates/seikika-cli/tests/observations.rs) cover the
+failure modes. To inspect real process counts on Linux with the pinned
+maintainer tools, build the CLI and runner, then run the workload.
+
+```bash
+cargo build --locked -p seikika-cli -p seikika-connector-runner
+node experiments/evidence-contract/economics.mjs
+```
+
+The workload checks the same five files through Ruff ten times per mode.
+The independent process counter must report ten live launches, one for a
+shared capture, and zero for replay. Every report must preserve the clean
+and failing controls. The diagnostic times and memory totals describe
+different execution schedules. They cannot predict savings on a production
+repository. The packet size excludes native artifacts, which stay local.

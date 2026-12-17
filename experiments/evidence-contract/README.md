@@ -2,7 +2,9 @@
 
 This maintainer experiment exercises the [draft contract](../../docs/design/evidence-contract.md)
 from a repository to a central portal. It creates disposable keys, workers and
-stores. The production CLI has no import path for these packets.
+stores. Only the [portable observation profile](compatibility/profile.md) has an explicit
+[report input path](../../docs/design/evidence-admission.md#opt-in-report-observations).
+The earlier experiments remain isolated.
 
 ## Exercise upgrades and rollback
 

@@ -56,6 +56,7 @@ struct Job {
     /// Run in an export of the git-tracked files (with their uncommitted edits), as a fresh CI
     /// checkout would be, for tools that walk the whole directory (Scorecard's `--local`).
     tracked: bool,
+    strict_sarif: bool,
 }
 
 impl Job {
@@ -89,9 +90,8 @@ struct Run {
     millis: u64,
 }
 
-/// The self-portal reuses Ruff's stdout several times. Check this particular
+/// Captures reuse Ruff's stdout several times. Check this particular
 /// invocation before the ordinary file projection fills in clean files.
-#[cfg(debug_assertions)]
 fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
     let zero = job
         .command
@@ -130,7 +130,6 @@ fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(debug_assertions)]
 fn check_ruff_finding(result: &Value) -> Result<(), String> {
     let locations = result["locations"]
         .as_array()
@@ -393,7 +392,9 @@ impl Runner {
             if command.is_empty() {
                 return Err(format!("job {name}: empty command"));
             }
-            let parse = j["parse"].as_str().unwrap_or("ndjson").to_owned();
+            let parser = j["parse"].as_str().unwrap_or("ndjson");
+            let strict_sarif = parser == "sarif-capture";
+            let parse = if strict_sarif { "sarif" } else { parser }.to_owned();
             if !matches!(
                 parse.as_str(),
                 "cargo-test"
@@ -429,6 +430,7 @@ impl Runner {
                 .map(|g| seikika_connect::files::glob(g.as_str().unwrap_or("")))
                 .collect::<Result<Vec<_>, _>>()?;
             jobs.push(Job {
+                strict_sarif,
                 per_crate: j["per"] == "crate",
                 files,
                 optional: j["optional"].as_bool().unwrap_or(false),
@@ -538,6 +540,9 @@ impl Runner {
         let run = self.run(&argv).await;
         #[cfg(debug_assertions)]
         if job.is_ruff_capture(&self.name) {
+            check_ruff_capture(job, &run)?;
+        }
+        if job.strict_sarif {
             check_ruff_capture(job, &run)?;
         }
         if run.stderr.starts_with("cannot run ") {
