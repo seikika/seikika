@@ -5,6 +5,16 @@ Use the [project charter](npm/site/src/content/docs/philosophy/index.md) to guid
 what matters, what the evidence establishes, and how a team can improve from its actual baseline.
 At first adoption, audit the team's existing software, checks, and review practice before choosing tools or targets.
 
+Our Phase 1 goal is to turn professional judgment into executable knowledge. When a review
+uncovers a failure, save the smallest example that exposes it and a healthy control. Reuse
+an existing tool or add a check for the part those examples let you decide. Keep the remaining
+question in the rubric with its evidence and limits. Reopen it when a real case escapes.
+
+Apply standards to standards. When setting up a portal, start with
+[meta-scoring](packages/meta-scoring/README.md) or explain the equivalent review you chose.
+Try the advice in a fresh consumer. Show which evidence came from the package and which
+judgments depend on local use. Never treat an absent assessment as approval.
+
 When authoring a standard, state the obligation, scope, rationale, owner, and evidence that would
 show conformance. Prefer a reproducible check where it can decide the question. Use a rubric with
 observable criteria when judgment is required. Give people and agents a supported path to comply,
@@ -107,6 +117,13 @@ Use `seikika skills preflight PATH --portal .seikika` from the checkout root whe
 When a connector fails during file preflight, fix its prerequisite or use the printed `--skip` option to inspect partial evidence. Verify any assignments that depend on the skipped connector separately.
 
 Before designing or revising a benchmark, use the [benchmark authoring skill](.agents/skills/author-benchmark/SKILL.md) to register the task, challenge its grader and request an independent claim-fit review.
+
+For prose edits, use the [writing profiles](docs/design/writing.md). Run
+`mise run check:writing PATH` on the saved draft from the checkout root. Fix errors and
+new warnings. Check suggestions against the evidence. Preserve commands, citations and
+historical records. For a rule change add failing and passing cases, run
+`mise run test:writing` and inspect the full `maintainer-writing` ratchet before updating
+the baseline. A clean lint result leaves example verification and reader review open.
 
 For public documentation edits under `npm/site/src/content/docs/`, read the [compiled writing skill](.agents/skills/write-seikika-docs/SKILL.md) before drafting. Run its page check on the saved draft and record example evidence in the PR or research log.
 

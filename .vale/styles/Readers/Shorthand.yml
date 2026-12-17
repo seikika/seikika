@@ -1,0 +1,10 @@
+extends: existence
+message: Replace '%s' with the feature or decision a reader can look up.
+level: warning
+scope: text & ~frontmatter
+tokens: [S4S, '(?<!/)D[0-9A-HJKMNP-TV-Z]{26}']
+tests:
+  - name: internal project name
+    input: S4S uses this package.
+    contains: Readers.Shorthand
+  - {name: command argument, input: Check `S4S` in the fixture., want: ''}

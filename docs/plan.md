@@ -22,6 +22,10 @@ The resulting server exposes **the same capabilities through four interfaces (AP
 generated from one definition, with one authorization model. Agents are the primary user. Humans get
 the same truth through a fast, mostly read-only UI.
 
+Our Phase 1 goal is to turn professional judgment into executable knowledge. The three
+architecture goals below serve that purpose. A team should be able to carry what it learned
+from one review into the next repository and challenge it there.
+
 ### Charter goals (added 2026-11-20, D33–D35)
 
 These three architecture goals constrain how we deliver on the project charter. Where an older section of this plan conflicts
@@ -81,6 +85,10 @@ derived state by full recompute, and action runs recorded in Postgres while exec
    - shipped dashboards, alerts and runbooks
    - **replaceable monitoring vendors**: Grafana and PostHog are the reference backends, not
      dependencies
+
+7. A standard can improve as teams learn. Preserve the case that motivated a judgment,
+   trace the decision to its evidence, and move proven checks into routine use. Keep
+   unanswered questions visible to the next reviewer.
 
 ### Non-goals
 - **Runtime configuration stored in a database.** There is no admin UI for blueprints, scorecards or
@@ -663,6 +671,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Root causes** | Every ratchet regression carries its cause: evidence, the command that reproduces it, and for a repository level the scorecard that fell and the change below it (D01M7ZZYZ1SXSTHDZQK8A1CZMMN) | [root-causes.md](./design/root-causes.md) |
 | **The box and the tools** | What Seikika is (a box for tools, not a wrapper or a factory), the box's promises (take-it-out, standard slots, pinned tools, kits that travel), when to build a tool, and a review of the A/B friction and of Seikika for Seikika's own extractors in that light (D01M7ZRAJT47W11X5X3FEJ6QTX8) | [seikika-and-tools.md](./design/seikika-and-tools.md), [workspace-debundling.md](./design/workspace-debundling.md) (where each workspace connector record kind went: steps 0–3 built, D01M94HAJTXVYWXFT058HMQYGA6) |
 | **Comparison with Backstage** | Fourteen factors beyond DX, grounded in ISO/IEC 25010, DORA and the software-design literature, measured by scripts against a pinned Backstage; comparative scorecards (`compare: {subject, peers}`, rule `value` / `better` / `tolerance`) score both products and say where Seikika stands, in the Seikika for Seikika report (D01M857ZB468ZM2YS6GNSEG6YB9); a comparison declares how factors are tallied, behind-on-any or by majority (D01M87WF2QZVPTD8CGDZKY133CD) | [backstage-comparison.md](./design/backstage-comparison.md) |
+| **Portable observations** (from 0.13.0) | One operator can reuse measurements in offline local and CI reports under the [v1 packet and plan decision](./decisions/D01MA2HE135BKQ76GT8Q2Q7FKBG.md). The [self-portal pilot](./decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md) stays private. Hosted admission remains experimental. | [evidence-contract.md](./design/evidence-contract.md), [evidence-admission.md](./design/evidence-admission.md) |
 | **Repo portals** | Seikika without a server: `seikika report` in CI, rule evidence, ratchet baselines (Betterer-style), one-file HTML publishing (D66); the hosted page's Overview / Catalog / Campaigns / Scorecards / Compare explorer (D01M7XY1QYKW2D0HMSG50R0XTQH), redesigned and judged by a blind design audit (D01M85MK7FCRXH2TRMRKXTNA5GT), built from `report-ui` modules with Storybook stories over two reference portals, probed in CI and audited by a panel until a plateau (D01M87PSM9YQGGW3YQ5X4XCJP63), with tracks, kind groups, a rationale and links on every standard, and measured vs agent-judged results marked apart (D01M868BY0KJNEYE9WBFZYEYFYH); a home that leads with the inventory of kinds and their first members, provisionally (D01M8ZPNRGWN5AA8JPPFZ3Z3PHF); entity pages that read as a report card among the entity's peers, with each fact's spread, better direction and thresholds (D01M90WK6MM7DHQVM0M2JER7VBE); standards and meta-standards carry different words and icons so a medal on a rule is not read as a medal on the work (D01M8VJY642P77N0NA8YQFRPZVC); a waiver that cites a decision (D01M7Y5VWNAWB8K1DNMY31KQPQ0); missing connector data as `unknown` (D01M7Y5VWKW5TDS0VQWZFPRQ27N); a bundled report action and starter portal (D69), plus independent setup, ratchet, and static portal build actions (D01M8DGVXNG05GF6W3996FEFT6C) | [repo-portals.md](./design/repo-portals.md), [report-ux.md](./design/report-ux.md), [design-audit.md](./design/design-audit.md), [ratchets.md](./design/ratchets.md), [waivers.md](./design/waivers.md), [repo-value.md](./design/repo-value.md) (the current focus) |
 | **Standard rebellion** | Source-qualified declarations, independent governance and scoped local gate authority. The simulation uses real package, operator and user workflows (D01M8HE3BTB45Z4K0F0MH2SG20Q). | [Playbook and research](./design/standard-rebellion.md) · [Agent simulation](../experiments/rebellion-ab/README.md) |
 | **Federation** | Standards down as versioned packages, results up as source-qualified report publications with catalog aliases, graduation team → org → company with stages and waivers (D68, D01M8FRFDEKE0F5XHG7ZSNEJ9S8). Checkout components publish nested reports from independent standards ([component portals](./design/component-portals.md), D01M8M71YXE5TZSS5Y1KP5JX5YB). Actions up and runs down are built (D01M86BY3YQX3SA1W99QXF1QA1H). One kind, many owners: `kindExtensions` add namespaced fields, and `federation.terms` declare where catalogs meet whether a word is shared or distinct, with collisions, clashes, skew and breaking changes reported by `validate --tree`; sixteen organization scenarios test it in memory, through the CLI and in the browser playground (D01M8W1HS7H5R80QYAAWY2MXASE). Each layer keeps its own storage (memory, Postgres, a store adapter, or a committed report); parents read publications by path, git, url or command, on their own refresh, with child-ceiling ∩ parent-audience visibility, staleness and rewind checks (D01M8WVY9E7G9NKSNS232FAKY7T). Under load, a child whose store is down answers 503 at once, a parent remembers what it accepted across restarts, read tokens are scoped to `report:read` and expire, an unchanged report is a 304 that builds nothing, and summaries are opt-in (D01M8X0H9P09W6332VHGZZ5RQXN). A threat model treats what a child publishes as untrusted input: a child can't set the cost of the parent's reads, write the parent's own words about it, or receive the server's credentials, and one approval starts one run (D01M8XKPHC4GD3K6545AZ74WSGT). Reorganizations change by protocol (joint, then commit), standards roll out (expand, migrate, contract, with each owner accepting their own falling levels), and portals can federate as peers without a root; prototypes and an evolution simulator check every state with the real pipeline (D01M8Y6R88YM6RZX1SENZPMASMH) | [Federation](./design/federation.md) · [Enterprise federation](./design/enterprise-federation.md) · [Federation evolution](./design/federation-evolution.md) · [Federated storage](./design/federated-storage.md) · [Threat model](./design/federation-threat-model.md) · [Inventory](./design/federation-inventory.md) · [Relational exploration](./design/relational-exploration.md) |
@@ -1046,6 +1055,13 @@ real organisation.
   deployment, with measurements.
 
 ### Phase 1 — Ownership and standards for agents (first release, `v0.1`)
+
+**Adoption goal for Phase 1.** A fresh team can use a published standard to catch a known
+defect, verify the repair and explain a nearby case that still needs judgment. Demonstrate
+this on a scorecard that evaluates other standards. The adopter can trace the package author's
+evidence to the version it covers, see which local judgments remain open and challenge the
+advice with a counterexample. This goal guides current work on the original scope below.
+
 - **Ingest:**
   - `git-files` (catalog-info.yaml incl. Backstage format)
   - GitHub (repos, CODEOWNERS, webhooks)

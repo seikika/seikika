@@ -1,7 +1,8 @@
 //! The one place this crate calls `seikika-linguist`, so a change in its API (or a move back to
 //! upstream `linguist` once our topics are merged there) touches this file alone.
 
-use linguist::definitions::LANGUAGES;
+use linguist::LanguageType;
+use linguist::definitions::{LANGUAGES, language};
 use seikika_model::languages::Languages;
 
 fn names(found: linguist::Result<Vec<linguist::DetectedLanguage>>) -> Vec<String> {
@@ -89,9 +90,8 @@ pub fn is_popular(name: &str) -> bool {
 
 /// Every language name Linguist knows.
 pub fn all() -> Vec<&'static str> {
-    let mut out: Vec<&'static str> = LANGUAGES.keys().map(String::as_str).collect();
-    out.sort_unstable();
-    out
+    // Linguist keeps `LANGUAGES` sorted by name, as `str` orders it.
+    LANGUAGES.iter().map(|l| l.name).collect()
 }
 
 /// What Linguist knows about a language: its type, color and group.
@@ -104,19 +104,22 @@ pub struct Info {
 /// The portal's registry entry first, then Linguist's definition.
 pub fn info(name: &str, cfg: &Languages) -> Option<Info> {
     let own = cfg.registry.get(name).and_then(|r| r.kind.clone());
-    let def = LANGUAGES.get(name);
+    let def = language(name);
     Some(Info {
-        kind: own.or_else(|| def.map(|d| kind_word(&d.language_type)))?,
-        color: def.and_then(|d| d.color.clone()),
-        group: def.and_then(|d| d.group.clone()),
+        kind: own.or_else(|| def.map(|d| kind_word(d.language_type).to_owned()))?,
+        color: def.and_then(|d| d.color).map(str::to_owned),
+        group: def.and_then(|d| d.group).map(str::to_owned),
     })
 }
 
-fn kind_word(t: &impl serde::Serialize) -> String {
-    serde_json::to_value(t)
-        .ok()
-        .and_then(|v| v.as_str().map(str::to_owned))
-        .unwrap_or_default()
+/// The word `languages.yml` uses for a language's type.
+fn kind_word(t: LanguageType) -> &'static str {
+    match t {
+        LanguageType::Data => "data",
+        LanguageType::Programming => "programming",
+        LanguageType::Markup => "markup",
+        LanguageType::Prose => "prose",
+    }
 }
 
 /// The language's type: programming, markup, data or prose.
@@ -136,19 +139,18 @@ pub fn find(value: &str, cfg: &Languages) -> Option<String> {
     if let Some(n) = cfg.registry.keys().find(|n| n.to_lowercase() == wanted) {
         return Some(n.clone());
     }
-    let mut hits: Vec<&String> = LANGUAGES
+    // `LANGUAGES` is sorted by name, so the first hit is the one a sorted search would pick.
+    LANGUAGES
         .iter()
-        .filter(|(name, def)| {
-            name.to_lowercase() == wanted
-                || name.to_lowercase().replace(' ', "-") == wanted
+        .find(|def| {
+            let name = def.name.to_lowercase();
+            name == wanted
+                || name.replace(' ', "-") == wanted
                 || def
                     .aliases
+                    .unwrap_or_default()
                     .iter()
-                    .flatten()
                     .any(|a| a.to_lowercase() == wanted)
         })
-        .map(|(name, _)| name)
-        .collect();
-    hits.sort();
-    hits.first().map(|n| (*n).clone())
+        .map(|def| def.name.to_owned())
 }

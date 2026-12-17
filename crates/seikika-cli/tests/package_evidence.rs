@@ -109,6 +109,7 @@ fn record<'a>(records: &'a [Value], kind: &str) -> &'a Value {
 fn an_included_package_is_credited_with_its_own_tests() {
     let dir = tempfile::tempdir().unwrap();
     let records = describe(&portal(dir.path(), ""));
+    assert_eq!(record(&records, "connector")["fixtureRecords"], 2);
     let rule = record(&records, "rule");
     assert_eq!(rule["tested"], true, "{rule}");
     assert_eq!(rule["testedOutcomes"], serde_json::json!(["fail", "pass"]));

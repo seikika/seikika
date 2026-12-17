@@ -3,6 +3,9 @@
   "portal": "seikika",
   "fileTypeReviewExclude": ["experiments/**"],
   "fileTypeReviews": {
+    ".ini": "Vale reads .vale.ini for check:writing and test:writing. CI exercises the selected profiles against real paths. Review other INI consumers separately.",
+    ".tmpl": "Vale renders the SARIF Go template in test:writing. CI checks the output against native alerts and the maintainer-writing scorecard. Other template engines need separate review.",
+    ".sarif": "The portable observations example reads a Ruff SARIF 2.1.0 fixture. CI runs examples/portable-observations/smoke.py through the evidence rehearsal. Its adapter checks the producer, exit status and finding locations. Controls exercise clean and failing results and reject an unsuccessful scan. Revisit the checks before admitting other tools or SARIF features.",
     ".sha256": "Conformance and governance compare the behavior clause against its approved digest. The migration source and context lists document historical input bytes from the foundation trial and require that working tree for revalidation.",
     ".tsv": "The Rust governance test checks the adopted inventory against clause files and evidence contracts. The original migration and audit tables are provenance records for human review.",
     "Makefile": "CI runs the independent OpenClauseSpec tests and the verification workspace check, meta, replay and demo recipes. Make is a local entry point for each separately usable project.",
@@ -25,6 +28,18 @@
     "pre-push": "The repository workflow skill ships this extensionless POSIX shell hook in assets/. The maintainer-shell scope and mise run check:shell check it with ShellCheck and shfmt. The Bats suite pushes to disposable bare repositories and checks outgoing branch snapshots, failure propagation, and worktree cleanup."
   },
   "assignments": [
+    {
+      "scorecard": "maintainer-writing",
+      "files": [
+        "README.md", "actions/*/README.md", "crates/*/README.md", "examples/*/README.md",
+        "npm/*/README.md", "packages/*/README.md", "plugins/*/README.md",
+        "npm/site/src/content/docs/**/*.md", "npm/site/src/content/docs/**/*.mdx",
+        "docs/design/**/*.md", "docs/README.md", "docs/RELEASING.md", "docs/plan.md",
+        "docs/v1-spec.md", "docs/sdlc.md", "docs/glossary.md",
+        "AGENTS.md", "CLAUDE.md", "plugins/**/SKILL.md"
+      ],
+      "prefix": "maintainer-writing:"
+    },
     {
       "scorecard": "maintainer-package",
       "files": ["**/package.json"],

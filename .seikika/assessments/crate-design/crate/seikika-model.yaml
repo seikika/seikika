@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: f10965be26f4
+subjectHash: 230da756105e
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex
@@ -15,21 +15,38 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+  - Codex v0.13.0 crate-design assessor
+at: 2026-12-17
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-model/src/manifest.rs declares lifecycle policy and
-      criterion evidence fields, and crates/seikika-model/src/validate.rs
-      checks those fields against the kind. This fits the manifest contract in
-      crates/seikika-model/src/lib.rs, but the public forge and rebellion
-      modules still implement operations outside that contract.
+      Tracking package review origins in crates/seikika-model/src/load.rs fits
+      the manifest role in docs/v1-spec.md §4. The crate still exposes
+      operations beyond that role, including forge resolution and persistent
+      journal updates for standard disputes.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
     revision: 1
     since: 2026-12-02
+    quotes:
+    - path: crates/seikika-model/src/load.rs
+      line: 79
+      text: >-
+        pub(crate) fn review_sources(&self) -> BTreeMap<(String, String),
+        PathBuf> {
+    - path: crates/seikika-model/src/forge.rs
+      line: 153
+      text: "pub fn resolve(forges: &[Forge], git: &str) -> Option<Resolved> {"
+    - path: crates/seikika-model/src/rebellion/storage.rs
+      line: 206
+      text: fs::rename(tmp, path)?;
+    - path: crates/seikika-model/src/rebellion/storage.rs
+      line: 215
+      text: >-
+        pub fn apply(root: &Path, actor: &str, command: &Command, now: u64) ->
+        Result<Case, Error> {
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -41,27 +58,67 @@ verdicts:
       Seikika diagnostics, then migrate the CLI to it.
     revision: 1
     since: 2026-12-02
+    quotes:
+    - path: crates/seikika-model/src/schema.rs
+      line: 35
+      text: pub fn connector_messages() -> &'static Validator {
+    - path: crates/seikika-cli/src/connector_snapshot.rs
+      line: 7
+      text: if seikika_model::schema::connector_messages().is_valid(frame) {
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-model/src/schema.rs exposes the concrete jsonschema
-      Validator from connector_messages().
-      crates/seikika-cli/src/connector_snapshot.rs directly calls is_valid on
-      that validator. Replacing the validator still requires changes to an
-      external caller.
+      The CLI depends on the jsonschema Validator API exposed by
+      crates/seikika-model/src/schema.rs. A replacement would have to preserve
+      is_valid or change crates/seikika-cli/src/connector_snapshot.rs.
     suggestion: >-
       Expose validation through a Seikika-owned interface and migrate direct
       validator callers.
     revision: 1
     since: 2026-12-02
+    quotes:
+    - path: crates/seikika-model/src/schema.rs
+      line: 4
+      text: use jsonschema::Validator;
+    - path: crates/seikika-model/src/schema.rs
+      line: 35
+      text: pub fn connector_messages() -> &'static Validator {
+    - path: crates/seikika-cli/src/connector_snapshot.rs
+      line: 7
+      text: if seikika_model::schema::connector_messages().is_valid(frame) {
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-model/tests/reference.rs checks schema and
-      cross-reference errors against expected diagnostics.
-      crates/seikika-model/tests/catalog_collections.rs rejects invalid
-      members, predicates and columns, and
-      crates/seikika-model/tests/trait_validation.rs exercises signature
-      mismatches and the facets required for computed and authority
-      observations.
+      The reference tests check schema diagnostics and trait_validation.rs
+      checks privacy for computed and authority observations. In
+      crates/seikika-model/src/load.rs the package test rejects a string
+      permission, checks opt-out and limits review sources to the two imported
+      definitions.
     revision: 1
+    quotes:
+    - path: crates/seikika-model/tests/reference.rs
+      line: 68
+      text: fn negative_cases_are_rejected() {
+    - path: crates/seikika-model/tests/trait_validation.rs
+      line: 185
+      text: >-
+        fn
+        privacy_of_computed_and_authority_observations_follows_their_sources() {
+    - path: crates/seikika-model/src/load.rs
+      line: 906
+      text: assert!(portal(json!(false)).unwrap().review_sources().is_empty());
+    - path: crates/seikika-model/src/load.rs
+      line: 908
+      text: portal(json!("true"))
+    - path: crates/seikika-model/src/load.rs
+      line: 911
+      text: .contains("boolean")
+    - path: crates/seikika-model/src/load.rs
+      line: 914
+      text: assert_eq!(sources.len(), 2);
+    - path: crates/seikika-model/src/load.rs
+      line: 915
+      text: assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
+    - path: crates/seikika-model/src/load.rs
+      line: 916
+      text: assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);

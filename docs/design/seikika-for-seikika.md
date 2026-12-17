@@ -68,6 +68,11 @@ is a layer-4 (user) use of Seikika: developers building on its context.
 
 ## 3. Design
 
+The self-portal CI job now shares [pinned coverage and lint observations](./evidence-admission.md)
+across staging, tree parity, assessment and the baseline gate. Each command still computes
+its own result. The [decision](../decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md) keeps local
+runs live by default.
+
 ```
 scripts/self-portal.sh serve|report|snapshot
   └─ seikika serve .seikika/      (in-memory store, dev auth, no OpenFGA)

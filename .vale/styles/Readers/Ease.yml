@@ -1,0 +1,11 @@
+extends: existence
+message: Drop '%s' and state the prerequisite or the next step.
+level: warning
+scope: text & ~frontmatter
+ignorecase: true
+tokens: [simply, obviously, effortlessly, seamlessly]
+tests:
+  - name: implied ease
+    input: Simply install the plugin.
+    contains: Readers.Ease
+  - {name: direct step, input: Install the plugin., want: ''}

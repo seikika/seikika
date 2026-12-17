@@ -5,6 +5,7 @@ export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', '
 export const starterTools = ['seikika-cli', 'seikika-connector-workspace', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
+  'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
   'port-federation': ['connector:port', 'surface:port', 'package:port'],
 };
@@ -51,6 +52,7 @@ export function requirements(id, explicit = []) {
 
 function supplies(release, key) {
   const [kind, name] = key.split(':');
+  if (kind === 'cli') return release.binaries.includes('seikika-cli') && compareVersions(release.version, name) >= 0;
   return kind === 'package' ? release.packages.includes(name) : release.binaries.includes(`seikika-${kind}-${name}`);
 }
 

@@ -14,7 +14,7 @@ Add the package to your portal manifest. Every parameter is optional. Without `u
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/languages@v0.11.0
+  - package: github:seikika/seikika/packages/languages@v0.12.1
     with:
       exclude: [vendor, services/*/fixtures]
       units:
@@ -48,7 +48,7 @@ kindExtensions:
 
 ## Upgrade an older manifest
 
-In Seikika 0.11, every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
+Every portal has a `Language` kind, and the core creates its entities when the manifest has a `languages` section ([Resolve files to languages and owners](/operators/languages/)). The package then adds tokei’s counts to those entities instead of declaring `Language` itself:
 
 1. Add `languages: {}` to the manifest that includes the package.
 2. Read each count under `tokei`: `entity.tokei.code` where you read `entity.code`.
@@ -56,7 +56,7 @@ In Seikika 0.11, every portal has a `Language` kind, and the core creates its en
 
 ## Upgrade to 0.11
 
-From Seikika 0.11, the package adds each unit's line counts to the portal's own `Unit` entities, the ones the core finds from manifests such as `Cargo.toml` and `package.json`. It no longer declares a `CodeUnit` kind, so each project has one page.
+Since 0.11, the package adds each unit's line counts to the portal's own `Unit` entities, the ones the core finds from manifests such as `Cargo.toml` and `package.json`. It no longer declares a `CodeUnit` kind, so each project has one page.
 
 1. Rename each `units` group to the ecosystem of the core's units in those directories: `cargo`, `npm`, `python`, `go`, `standard-package`, `agent-plugin`, or `repository` for `.`. The counts for `services/api` in the `cargo` group then land on `unit:cargo/services/api`.
 2. Read the counts under `tokei`: `entity('unit:cargo/services/api').tokei.code` where you read `entity('code-unit:service/services/api').code`.

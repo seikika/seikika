@@ -73,3 +73,16 @@ test('Next processes HTML files and keeps links to Stable-only content', async (
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('portable reports need the supporting CLI and Runner in the same published release', () => {
+  const keys = requirements('operators/observations', ['portable-observations']);
+  const first = { ...released, version: '0.13.0' };
+  const previous = { ...released, version: '0.12.9' };
+  const later = { ...released, version: '0.14.0' };
+  assert.equal(releaseProvides(previous, keys), false);
+  assert.equal(releaseProvides(first, keys), true);
+  for (const binary of ['seikika-cli', 'seikika-connector-runner']) {
+    assert.equal(releaseProvides({ ...first, binaries: first.binaries.filter(item => item !== binary) }, keys), false);
+  }
+  assert.equal(introducedIn({ releases: [later, previous, first] }, keys), '0.13.0');
+});
