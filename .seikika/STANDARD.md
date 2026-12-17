@@ -882,6 +882,20 @@ Scorecard `review-testing` over `TestingContract` entities, owned by group:maint
 | `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | Changing the contract or linked sources can invalidate earlier test judgments. | Brief and reassess the contract with seikika assess. |
 | `risks-addressed` | silver | judged | `entity.reviewGaps.size() == 0` | Missing evidence and weak assertions deserve investigation before claiming coverage. | Read the assessment, close or clarify the cited gaps, and reassess. |
 
+## Writing for readers
+
+Each enrolled file has no Vale errors or warnings under its audience profile. Suggestions stay with the author.
+
+**Why:** Readers need meaningful links and familiar terms. Maintainers need traceable evidence and agents need precise actions. Separate profiles preserve those differences while the baseline protects past repairs.
+
+See [Writing profiles and repairs](https://github.com/seikika/seikika/blob/main/docs/design/writing.md).
+
+Scorecard `maintainer-writing` over `ProseFile` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `no-findings` | clean | measured | `entity.total == 0` | A different warning in the same file can hide behind an unchanged count. Match the rule and message while allowing line moves. | Run `mise run check:writing PATH` from the checkout root. Follow the rule's message and docs/design/writing.md. Preserve exact commands and evidence. Add a focused test for a false positive. |
+
 ## Assessments are well-formed
 
 What every assessment must contain to be worth reading: a named assessor, suggestions for findings, quotes that hold, an assessor the rubric's calibration qualifies, and citations that resolve in the repository (D80).

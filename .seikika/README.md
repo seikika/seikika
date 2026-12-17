@@ -11,6 +11,7 @@ no Postgres, no OpenFGA, no network.
 |---|---|---|---|
 | `maintainer-crate` | 1. Maintainer | Crate | Crate docs, tests that pass, clippy, public-API docs, function size and complexity, unwraps |
 | `maintainer-sdk-docs` | 1. Maintainer | SdkDocs | Public entry points, item and prop comments, links, and package references. New SDKs must reach gold |
+| `maintainer-writing` | 1. Maintainer | ProseFile | [Vale profiles](../docs/design/writing.md) for readers, maintainers and agents. New files start clean. Warnings and errors ratchet per file |
 | `maintainer-docs` | 1. Maintainer | Doc | Links resolve, the SDLC layer is named, design docs have a status banner and sources |
 | `maintainer-benchmark` | 1. Maintainer | Benchmark | A declared question and readable artifacts, a registered comparison method, and published results with follow-up |
 | `operator-cli` | 2. Operator | Command | Operator commands have help, are documented and are run by a script or test |

@@ -14,6 +14,7 @@ uv = "0.13.9"
 openfga = "1.22.1"
 "github:openfga/cli" = { version = "0.8.2", matching = "fga_" }
 "aqua:rhysd/actionlint" = "1.7.12"
+"aqua:vale-cli/vale" = "3.32.0"
 ruff = "0.14.0"
 # coverage.py, which the maintainer-py-coverage connector runs (.seikika/standards/coverage.yaml).
 "pipx:coverage" = "7.18.0"
@@ -550,6 +551,22 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
+[tasks."check:writing"]
+description = "Lint a prose draft or all writing profiles with Vale (errors fail, warnings ratchet in the portal)"
+usage = 'arg "[path]" default="." help="Checkout-relative file or directory"'
+run = "vale --no-global --config=.vale.ini {{usage.path | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:writing"]
+description = "Exercise Vale rules, audience selection and SARIF evidence"
+run = ["vale --no-global --config=.vale.ini test --coverage .vale/styles", "node scripts/test-writing.mjs"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:writing:portal"]
+description = "Compare enrolled paths and Vale alerts with the portal's SARIF records"
+run = "node scripts/test-writing.mjs --portal"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."check:writing-draft"]
 description = "Check a working docs draft with the built maintainer connector"
 depends = ["build:rust"]
@@ -1001,6 +1018,8 @@ depends = [
   "check:yaml",
   "check:decisions",
   "check:research-log",
+  "test:writing",
+  "check:writing",
   "check:coupling",
   "check:fmt",
   "check:pins",

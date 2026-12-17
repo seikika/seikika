@@ -1,0 +1,13 @@
+extends: existence
+message: Check '%s'. Give the observation that supports the conclusion.
+level: suggestion
+scope: text & ~frontmatter
+ignorecase: true
+tokens: [obviously, clearly, trivially, of course, without a doubt]
+tests:
+  - name: unsupported assurance
+    input: The migration obviously works.
+    contains: Maintainers.Certainty
+  - name: observed result
+    input: The migration preserved all four IDs.
+    want: ''
