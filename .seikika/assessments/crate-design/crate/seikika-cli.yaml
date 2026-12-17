@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 7af2c28f0e90
+subjectHash: 678fcf18ea64
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex portable observations crate-design assessor
+  model: GPT-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -16,38 +19,85 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+  - Codex portable observations crate-design assessor
+at: 2026-12-17
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/main.rs routes tools overview through
-      coverage/standards/overview.rs and delegates collection reads to
-      catalog_collection. The operator CLI no longer selects ecosystem
-      recommendations or parses native provider reports.
+      The binary in crates/seikika-cli/src/main.rs serves the role in
+      docs/v1-spec.md §4. In src/report.rs, an explicit plan changes how the
+      CLI obtains the inputs for its existing offline report.
     revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/main.rs
+      line: 1
+      text: //! The `seikika` binary (docs/v1-spec.md §7.7).
+    - path: crates/seikika-cli/src/report.rs
+      line: 1439
+      text: let (root, manifest, inputs) = if o.portable.enabled() {
   - criterion: small-contract
     verdict: pass
     reason: >-
-      The candidate crate-design brief lists no dependent crate.
-      crates/seikika-cli/src/main.rs exposes commands, and src/client.rs
-      handles remote reads rather than exporting a Rust SDK.
+      The crate-design brief lists no dependent crates. The report module
+      keeps the observation reader private in crates/seikika-cli/src/report.rs
+      and limits the collection modes to the report code in
+      src/report/portable.rs.
     revision: 1
+    quotes:
+    - {path: crates/seikika-cli/src/report.rs, line: 28, text: mod portable;}
+    - path: crates/seikika-cli/src/report/portable.rs
+      line: 18
+      text: pub(super) enum Collection {
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      The crate-design brief lists no dependent Rust crate.
-      crates/seikika-cli/src/server.rs selects memory or PostgreSQL and
-      initializes OpenFGA internally, while crates/seikika-cli/src/main.rs
-      exposes the operator-facing command interface.
+      In crates/seikika-cli/src/server.rs the binary selects memory or
+      PostgreSQL behind Store and starts OpenFGA behind Authorizer. Neither
+      choice appears in the CLI observation plan in
+      src/report/portable/plan.rs.
     revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/server.rs
+      line: 416
+      text: "let (store, pg): (Arc<dyn Store>, _) = match database_url {"
+    - path: crates/seikika-cli/src/server.rs
+      line: 187
+      text: ) -> Result<Option<Arc<dyn seikika_authz::Authorizer>>, String> {
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-cli/tests/ratchet.rs checks regressions when expected
-      subjects disappear, and crates/seikika-cli/tests/oci.rs exercises
-      credentialed installs and moved-tag rejection.
-      crates/seikika-cli/tests/serve.rs starts the server on a mixed software
-      inventory and invokes the CLI again with the first page’s cursor and
-      snapshot, asserting the final member and end of pagination.
+      In crates/seikika-cli, src/server.rs tests remote authentication
+      defaults and src/report/portable/codec/tests.rs rejects duplicate keys.
+      The v1 fixture in tests/observations.rs accepts both omitted and false
+      timestamped flags, rejects a changed connector definition and checks
+      that the producer never runs.
     revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/server.rs
+      line: 821
+      text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
+    - path: crates/seikika-cli/src/report/portable/codec/tests.rs
+      line: 100
+      text: >-
+        fn
+        reject_invalid_numeric_spellings_unicode_and_duplicate_keys_before_mapping()
+        {
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 134
+      text: >-
+        fn
+        require_existing_reads_a_v1_capture_with_the_original_connector_definition()
+        {
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 160
+      text: '"definition":"4c682a84efbe134ccdeae7f94357eef9aefb0a818253f2bbb61e0767118e09f2"'
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 178
+      text: .remove("timestamped");
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 181
+      text: assert_eq!(read(&plan).status.code(), Some(2));
+    - path: crates/seikika-cli/tests/observations.rs
+      line: 182
+      text: assert!(!root.join("executions").exists());

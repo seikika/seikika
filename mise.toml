@@ -395,7 +395,7 @@ run = "node experiments/evidence-contract/candidate/shadow.mjs {{usage.inputs | 
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:evidence-contract"]
-description = "Exercise the unpublished evidence contract with isolated producers and a disposable store"
+description = "Check portable observations and rehearse experimental evidence delivery"
 run = """
 node --test experiments/evidence-contract/*.test.mjs experiments/evidence-contract/candidate/*.test.mjs
 python3 -B experiments/evidence-contract/candidate/handoff_test.py
@@ -403,7 +403,7 @@ python3 -B experiments/evidence-contract/candidate/handoff_test.py
 tags = ["seikika:maintainer:test"]
 
 [tasks."rehearse:evidence"]
-description = "Test the unpublished evidence protocol and write an offline readiness report to a new directory"
+description = "Test portable observations and delivery trials and write an offline readiness report to a new directory"
 depends = ["build:rust"]
 usage = 'arg "<destination>" help="New directory outside this checkout"'
 run = "node experiments/evidence-contract/readiness.mjs {{usage.destination | quote}}"

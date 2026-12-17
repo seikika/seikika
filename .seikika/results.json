@@ -5707,6 +5707,9 @@
       "doc:examples/port-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/portable-observations/README.md": {
+        "level": "silver"
+      },
       "doc:examples/reference-portal/README.md": {
         "level": "silver"
       },
@@ -6175,6 +6178,9 @@
         "level": "gold"
       },
       "example:examples/port-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/portable-observations/README.md": {
         "level": "gold"
       },
       "example:examples/reference-portal/README.md": {
@@ -7189,6 +7195,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/observability.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/observations.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/portal.md": {

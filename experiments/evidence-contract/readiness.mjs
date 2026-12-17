@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, realpathSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { measure as measureReports } from './economics.mjs'
 import { conformance } from './conformance.mjs'
 import { compareDesigns } from './alternatives/compare.mjs'
 import { measured } from './alternatives/corpus.mjs'
@@ -98,8 +99,13 @@ run('bats', ['implementations/produce.bats'])
 run('cargo', ['test', '--locked', '--quiet', '--manifest-path', 'implementations/rust/Cargo.toml',
   '--target-dir', join(root, 'target/evidence-trial')])
 run('python3', ['-B', 'candidate/handoff_test.py'])
+// Collect this integration test's measurements here so the lab never repeats the workload.
+const reports = measureReports()
+assert.deepEqual(reports.runs.map(row => row.lintStarts), [10, 1, 0])
+assert.ok(reports.packetBytes > 0)
 const tests = ['', 'candidate'].flatMap(folder => readdirSync(join(here, folder))
   .filter(name => name.endsWith('.test.mjs')).map(name => join(folder, name)))
+  .filter(name => name !== 'economics.test.mjs')
 execFileSync(process.execPath, ['--test', ...tests], { cwd: here, env, stdio: 'inherit', timeout: 120000 })
 const scenarios = await simulate(seed)
 const interop = conformance()
@@ -112,7 +118,7 @@ const { samples, ...comparison } = compareInputs(revision)
 const sites = await verifySites(samples)
 const summary = {
   revision, dirty,
-  seed, scenarios, interop, recovery, model,
+  seed, scenarios, interop, recovery, model, reports,
   sites, ...comparison,
   elapsedMs: Math.round(performance.now() - start),
 }

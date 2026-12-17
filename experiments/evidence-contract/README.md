@@ -1,10 +1,11 @@
 # Rehearse evidence delivery
 
-This maintainer experiment exercises the [draft contract](../../docs/design/evidence-contract.md)
-from a repository to a central portal. It creates disposable keys, workers and
-stores. Only the [portable observation profile](compatibility/profile.md) has an explicit
-[report input path](../../docs/design/evidence-admission.md#opt-in-report-observations).
-The earlier experiments remain isolated.
+Seikika 0.13.0 supports the [version 1 profile](compatibility/profile.md) and
+[offline report reader](../../docs/design/evidence-admission.md#opt-in-report-observations).
+Try the [LCOV and Ruff example](../../examples/portable-observations/README.md).
+The signed delivery protocols, scalar and typed drafts, topology simulator and
+admission ledger below remain isolated [experiments](../../docs/design/evidence-contract.md).
+They create disposable keys, workers and stores.
 
 ## Exercise upgrades and rollback
 
@@ -36,7 +37,13 @@ work=$(mktemp -d)
 mise run rehearse:evidence "$work/report"
 ```
 
-Open `index.html` in that directory. Select **Distributed CI** and step back
+Open `index.html` in that directory. Check **How often did Ruff run?**
+Each batch evaluates ten reports over the same five files. Expect ten
+Ruff starts live, one across concurrent captures and zero on replay.
+The lab runs this workload once and records the numbers in `results.json`.
+Use Ruff 0.14.0 and build the CLI and Runner before testing.
+
+Select **Distributed CI** and step back
 from the last event. The retry adds a delivery while the sample count stays at
 four. Move back one more step and the missing shard has prevented publication.
 Select **Enterprise lifecycle** to follow a team moving divisions. The event

@@ -1,6 +1,11 @@
 # When can one measurement serve several evaluations?
 
-*Status: draft for experiments. Only the [private self-portal pilot](./evidence-admission.md) runs in the product code. This proposal confers no external read, write or deletion authority.*
+**Status — [Supported from 0.13.0](../decisions/D01MA2HE135BKQ76GT8Q2Q7FKBG.md).**
+The box accepts [version 1 observation files and plans](../../experiments/evidence-contract/compatibility/profile.md)
+for opt-in [offline reports](./evidence-admission.md#opt-in-report-observations).
+This supports local capture and trusted job imports under one operator.
+See the [operator guide](../../npm/site/src/content/docs/operators/observations.md).
+Delivery protocols, hosted admission and changes to stored inventory remain experiments.
 
 The box needs to distinguish **what ran**, **what arrived** and **what policy decided**.
 For example, one Rust coverage run can supply a staging report, an assessment queue
@@ -107,7 +112,7 @@ record which failures were exercised and what still needs deployment evidence.
 
 ## What must survive an upgrade?
 
-The [portable candidate](../../experiments/evidence-contract/compatibility/profile.md)
+The [portable profile](../../experiments/evidence-contract/compatibility/profile.md)
 describes one connector measurement using an explicit source state. The
 [compatibility suite](../../experiments/evidence-contract/compatibility.test.mjs)
 rebuilds a pinned v1 reader, tests a prospective reader and routes original
@@ -125,9 +130,18 @@ Do not produce a weaker assertion by deleting an unfamiliar requirement.
 
 ## Release decision
 
-Keep external readers and writers off. A proposed public version needs a separate
-decision and evidence for each enabled operation. Do not let approval for
-non-authoritative observation imply approval for snapshots or deletion.
+Support the packet format and local plan reader independently of transport.
+The [example](../../examples/portable-observations/README.md) uses two existing
+exports. The [SQL rehearsal](../../experiments/evidence-contract/operation.py)
+tests an independent snapshot producer, restored state and three portal levels
+under one administrator. An older middle portal consumes an ordinary report.
+It never needs to read an observation. Keep each reader's active grant,
+expected state and identity history outside the restored source.
+
+### Before opening hosted admission
+
+Keep remote writes, replacement, deletion and cross-operator authorization
+disabled. Evaluate each operation separately against the following criteria.
 
 1. **Interoperability.** Publish positive and negative vectors for typed records and
    native provenance. Have two independently maintained implementations read and
@@ -149,8 +163,8 @@ non-authoritative observation imply approval for snapshots or deletion.
    affected deliveries, rerun live policy and identify every affected decision.
    Require separate approval and a restore rehearsal before allowing removals.
 
-These are proposed review criteria. Passing the local suite cannot grant release
-approval. Removing the experiment and its workflow step leaves the pilot intact.
+The local suite cannot establish independent operational control. Record
+that evidence and the recovery decision before widening the trust boundary.
 
 ## Sources
 

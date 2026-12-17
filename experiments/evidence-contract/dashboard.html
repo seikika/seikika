@@ -65,10 +65,18 @@ footer{margin:22px 0;font-size:14px}
 <main>
 <header><b>Seikika &nbsp; / &nbsp; Evidence lab</b><small id="revision">Offline report</small></header>
 <h1>One run, many deliveries</h1>
-<p>Explore recorded trials of the draft contract. Every event comes from this rehearsal.</p>
+<p>Explore simulated deliveries and measured tool runs. Each event comes from this rehearsal.</p>
+<section aria-labelledby="report-heading">
+<h2 id="report-heading">How often did Ruff run?</h2>
+<p id="workload"></p>
+<table id="launches" aria-label="Tool executions across three report modes"></table>
+<p>Each batch scored the same five files, including a known failure. All scores agreed.
+Capture ran concurrently. Live and replay ran serially. Compare tool starts across
+these schedules. The timing and CPU figures describe this run only.</p>
+</section>
 <section id="readiness" aria-label="Readiness scorecard">
 <div class="line"><h2>What have we tested?</h2><select id="commitment" aria-label="Select commitment"></select></div>
-<small>Local evidence only · Public contract remains open</small>
+<small>Seikika 0.13.0 supports version 1 files for offline reports. Hosted delivery and admission remain experimental.</small>
 <div id="criteria" aria-live="polite"></div>
 </section>
 <div class="card">
@@ -169,6 +177,10 @@ function render() {
   const {interop,model,recovery,shadow,report} = trial
   el('revision').textContent = trial.revision.slice(0,8) + (trial.dirty ? ' + local edits' : '') + ' · Seed ' + trial.seed
   el('runtime').textContent = (trial.elapsedMs/1000).toFixed(1) + ' s elapsed'
+  const {ruff, runs, packetBytes} = trial.reports
+  el('workload').textContent = ruff + ' · One ' + packetBytes.toLocaleString() + '-byte packet served every replay.'
+  table('launches', ['Mode', 'Reports', 'Ruff starts', 'Wall ms', 'CPU ms'],
+    runs.map(row => [row.mode, row.evaluations, row.lintStarts, row.elapsedMs, row.cpuMs]))
   const {pairs, rejections, captured, retention} = trial.candidate
   el('typed').textContent = 'Two versions of coverage and findings. Each codec rejected ' + rejections +
     ' invalid requests. Each pairing exchanged six examples and ' + captured + ' measured observations.'

@@ -131,6 +131,58 @@ fn json_file(path: &Path) -> Value {
 }
 
 #[test]
+fn require_existing_reads_a_v1_capture_with_the_original_connector_definition() {
+    let dir = setup();
+    let root = dir.path();
+    // Captured with the launch candidate's report command. Refresh only the clocks
+    // and packet pin so a change in how the CLI hashes connectors breaks this test.
+    let observed = seikika_connect::hub::now();
+    let packet = json!({
+        "format":"seikika.observations/1","requires":[],"extensions":{},
+        "scope":"team","portal":"example","connector":"tests","issuer":"ci",
+        "id":"9c733f6414f74bf10f3d6542217023325659974d3a509a4bfccaac83956177b0",
+        "attempt":"d7618d9549c8ab755584a68790b27bad1ae75229351565cfc6f7031f66afd707",
+        "state":{"scheme":"tree","value":"rev"},"task":"a".repeat(64),
+        "artifact":"36361ed4a213aebe204adde6a3ea4740781458e9b732821a89cf7f1e9c1bbe27",
+        "procedure":"coverage.v1","observed":observed,
+        "records":[{"kind":"crate","externalId":"crate:core","observed":observed,
+                    "data":{"hits":2,"name":"core"}}]
+    });
+    let bytes = serde_json::to_vec(&packet).unwrap();
+    let pin = digest(&bytes);
+    let mut plan = json!({
+        "format":"seikika.plan/1","scope":"team","portal":"example",
+        "state":{"scheme":"tree","value":"rev"},
+        "sources":[{
+            "connector":"tests","issuer":"ci","task":"a".repeat(64),
+            "procedure":"coverage.v1","timestamped":false,"maxAgeSeconds":3600,
+            "expected":{"crate":["crate:core"]},"fields":{"hits":"integer"},"sha256":pin,
+            "definition":"4c682a84efbe134ccdeae7f94357eef9aefb0a818253f2bbb61e0767118e09f2"
+        }]
+    });
+    fs::write(root.join(format!("{pin}.json")), bytes).unwrap();
+    let manifest = MANIFEST.replace("record.hits", "observedAt == null ? record.hits : 0");
+    fs::write(root.join("seikika.yaml"), manifest).unwrap();
+    let read = |plan: &Value| {
+        fs::write(root.join("plan.json"), plan.to_string()).unwrap();
+        planned(root, "plan.json", "tree:rev")
+            .args(["--collection", "require-existing"])
+            .output()
+            .unwrap()
+    };
+    check(read(&plan), "pass");
+    // A v1 source that omits timestamped has the same capture-clock semantics.
+    plan["sources"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("timestamped");
+    check(read(&plan), "pass");
+    plan["sources"][0]["definition"] = json!("0".repeat(64));
+    assert_eq!(read(&plan).status.code(), Some(2));
+    assert!(!root.join("executions").exists());
+}
+
+#[test]
 fn no_plan_stays_live_and_a_policy_edit_reuses_facts_without_running_any_connector() {
     let dir = setup();
     let root = dir.path();

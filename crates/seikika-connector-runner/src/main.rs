@@ -90,6 +90,39 @@ struct Run {
     millis: u64,
 }
 
+/// A tree scan can silently exclude a file that the Runner would project as clean.
+/// Require explicit Python inputs and a narrow, read-only Ruff invocation.
+fn explicit_ruff(job: &Job, files: &[String]) -> Result<(), String> {
+    let args: Vec<_> = job.command.iter().map(String::as_str).collect();
+    let tail = [
+        "--no-cache",
+        "--exit-zero",
+        "--output-format",
+        "sarif",
+        "--",
+        "{files}",
+    ];
+    let valid = matches!(
+        args.strip_suffix(&tail),
+        Some(
+            [.., "ruff", "check", "--isolated"]
+                | [.., "ruff", "check", "--isolated", "--select", _]
+        )
+    );
+    // Ruff expands response files even after `--`. Never let a path select other inputs.
+    if !valid
+        || args.iter().any(|a| a.starts_with('@'))
+        || files.iter().any(|p| p.starts_with('@'))
+        || job.output.is_some()
+        || files
+            .iter()
+            .any(|p| !p.ends_with(".py") && !p.ends_with(".pyi"))
+    {
+        return Err("use explicit Ruff check --isolated [--select RULES] --no-cache --exit-zero --output-format sarif -- {files} on .py or .pyi files".into());
+    }
+    Ok(())
+}
+
 /// Captures reuse Ruff's stdout several times. Check this particular
 /// invocation before the ordinary file projection fills in clean files.
 fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
@@ -115,6 +148,13 @@ fn check_ruff_capture(job: &Job, run: &Run) -> Result<(), String> {
         .as_array()
         .filter(|r| !r.is_empty() && doc["version"] == "2.1.0")
         .ok_or("Ruff capture requires a SARIF 2.1.0 run")?;
+    if job.strict_sarif
+        && (runs.len() != 1
+            || runs[0]["tool"]["driver"]["name"] != "ruff"
+            || !run.stderr.trim().is_empty())
+    {
+        return Err("expected one Ruff run without warnings on stderr".into());
+    }
     for run in runs {
         if let Some(invocations) = run.get("invocations") {
             for invocation in invocations.as_array().ok_or("invalid Ruff invocations")? {
@@ -534,6 +574,9 @@ impl Runner {
     /// clean files included. A missing optional program emits nothing (its rules become unknown).
     async fn run_lint(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
         let files = seikika_connect::files::matching(&self.root, &job.files);
+        if job.strict_sarif {
+            explicit_ruff(job, &files)?;
+        }
         let Some(argv) = with_files(&job.command, &files) else {
             return Ok(()); // `{files}` and nothing to lint: no records, nothing failed
         };

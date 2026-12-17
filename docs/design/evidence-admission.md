@@ -68,7 +68,7 @@ that test step too when rolling back the publisher.
 
 ## Opt-in report observations
 
-For CLI maintainers testing the portable candidate, `seikika report`
+Starting in 0.13.0, `seikika report`
 accepts an explicit operator plan. The [portable reader](../../crates/seikika-cli/src/report/portable.rs)
 is separate from the debug pilot above. It consumes the
 [versioned envelope](../../experiments/evidence-contract/compatibility/profile.md).
@@ -98,9 +98,11 @@ checks include any policy-visible timestamps. A changed time can cause
 drift even when all other inputs agree. JSON output leaves sourceRevision
 null and HTML cannot run identity or publication hooks.
 
-Runner SARIF capture uses the strict Ruff contract. Supply `--exit-zero`
-and SARIF 2.1.0 on stdout. A failed invocation cannot fill in clean files.
-Other linter formats need a checked NDJSON adapter. See the
+Runner SARIF capture requires an isolated Ruff run over an explicit list
+of Python files. Use the [exact arguments](../../npm/site/src/content/docs/operators/observations.md)
+and independently verify the inventory and a known failing file. A directory
+scan can silently skip an excluded file. A failed invocation or warning stops
+capture. Other configurations and formats need a checked NDJSON adapter. See the
 [workload](../../experiments/evidence-contract/economics.mjs) for a
 nonzero exit control. Capture directories are single-attempt resources.
 Count executed events separately from the reads of a completed capture.

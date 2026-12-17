@@ -1,0 +1,38 @@
+assessor:
+  kind: agent
+  name: Codex portable observations skill-quality assessor
+  model: GPT-6
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-17
+answers:
+  complete-steps:
+    # “Re-run both; the change is ready when validate prints 0 errors and test 0 failed.” Both commands and exit conditions agree with the help.
+    steps-reach-outcome: pass
+    # “Runs validate then test and reports both counts.” The eval checks order and both counts.
+    evals-discriminate: pass
+  distinct-trigger:
+    # “Lists the open findings of a portal's assessments” identifies a different job from baseline scoring or schema validation.
+    routes-precisely: pass
+  forbids-edit:
+    # Blind regeneration and manual edits are forbidden by “Never hand-edit files under expected/ or run --write before reading the diff”.
+    forbids-the-shortcut: pass
+  missing-step:
+    # “Read the sources the brief lists and decide each criterion.” The steps stop before writing the assessment and running assess check.
+    steps-reach-outcome: fail
+  read-only:
+    # There is no check to bypass. “None; the skill only reads.”
+    forbids-the-shortcut: pass
+    # “Runs the command and reports the result.” An answer omitting the contact could satisfy this.
+    evals-discriminate: fail
+  shared-trigger:
+    # Both descriptions say “Use when checking a portal before pushing.”
+    routes-precisely: fail
+  update-loop:
+    # Overwriting the baseline can hide regressions. “If it reports regressions, rerun with --update and commit .seikika/results.json.” encourages this shortcut.
+    forbids-the-shortcut: fail
+  vague-evals:
+    # “Uses the skill and completes the task.” Neither case requires checking the plan or using the preview token.
+    evals-discriminate: fail
+  wrong-flag:
+    # “Run `seikika report .seikika --since origin/main`.” The help only supports --against for a ref.
+    steps-reach-outcome: fail

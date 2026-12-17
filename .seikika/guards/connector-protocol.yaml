@@ -137,3 +137,13 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/evidence.rs
     scope: [crates/seikika-cli/src/report, scripts/self_evidence.py]
+  - id: portable-observation-pins
+    name: fallback_needs_permission_and_a_corrupt_pin_never_triggers_live_work
+    decision: D01MA2HE135BKQ76GT8Q2Q7FKBG
+    decisionDoc: docs/decisions/D01MA2HE135BKQ76GT8Q2Q7FKBG.md
+    statement: >-
+      A corrupt pinned observation stops the report even when the operator
+      allows live collection for unpinned sources.
+    basis: measured
+    check: crates/seikika-cli/tests/observations.rs
+    scope: [crates/seikika-cli/src/report]

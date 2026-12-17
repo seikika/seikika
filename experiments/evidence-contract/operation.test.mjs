@@ -12,3 +12,14 @@ test('SQLite backup, interrupted commit, rotation and a three-level federation',
   })
   t.diagnostic(stdout.trim())
 })
+
+test('the published LCOV and Ruff example scores existing exports', {
+  skip: process.env.CI || existsSync(join(import.meta.dirname, '../../target/debug/seikika'))
+    ? false : 'build the CLI before running the operator example',
+}, () => {
+  const root = join(import.meta.dirname, '../..')
+  execFileSync('python3', ['-B', 'examples/portable-observations/smoke.py'], {
+    cwd: root, timeout: 60000, stdio: 'inherit',
+    env: { ...process.env, PATH: join(root, 'target/debug') + ':' + process.env.PATH },
+  })
+})
