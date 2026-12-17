@@ -120,15 +120,7 @@ export function initialGroup(rows: Result[], fields = facets(rows)) {
     .sort((a,b) => a[1].size - b[1].size)[0]?.[0];
 }
 
-// Presentation only. Show a field as a direct input only for a simple
-// comparison, never guess at dependencies in nested or compound expressions.
-export function directInput(group: Pick<Practice,"rule">, item: Result) {
-  const field = /^entity\.([a-zA-Z_]\w*)\s*(?:==|!=|<=|>=|<|>)\s*(?:'[^']*'|"[^"]*"|true|false|-?\d+(?:\.\d+)?)$/.exec(group.rule.check)?.[1];
-  if (!field || !Object.hasOwn(item.fields,field)) return;
-  const value = item.fields[field];
-  if (value == null || typeof value === "object") return;
-  return { field, value: String(value) };
-}
+export { directInput } from "../model/practices";
 
 // Shorten only the visible text. Keep the domain and location on the link.
 // A non-URL evidence string must remain literal, including malformed URLs.

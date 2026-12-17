@@ -8,6 +8,8 @@
  */
 import { computed, inject, ref, watch } from "vue";
 import { matchEdition, useIdentity } from "../lib/snapshot-identity";
+import PublicationTrace from "./PublicationTrace.vue";
+import { publicationTrace } from "../model/subjects";
 import EditionLabel from "./EditionLabel.vue";
 import { shareView } from "../lib/share-view";
 import { entityLabel } from "../lib/explore";
@@ -21,10 +23,10 @@ import { title } from "../lib/rings";
 import type { Query } from "../lib/routes";
 import { ruleTitle } from "../lib/rules";
 import { fmt, plural } from "../lib/words";
-import type { ReportData } from "../types";
+import type { CatalogReport, ReportData } from "../types";
 import RichText from "../components/RichText.vue";
 
-const props = defineProps<{ data: ReportData; brief: Brief; query: Query }>();
+const props = defineProps<{ data: ReportData & Pick<CatalogReport,"itemSources">; brief: Brief; query: Query }>();
 const size = 10;
 const share = inject(shareView);
 const digest = useIdentity();
@@ -58,7 +60,9 @@ const selection = computed(() => {
   const start = (at - 1) * size;
   const def = props.data.scorecards[row.name].rules?.[name];
   const link = (k: typeof key) => mapHref(context.value,row.name,k,name);
-  return { row, key, groups, name, def, at, pages, start, ids, population, link, entity, visible: entity ? [entity] : ids.slice(start, start + size) };
+  const source = props.data.itemSources?.[row.name];
+  const trace = source && publicationTrace(props.data,source);
+  return { trace, row, key, groups, name, def, at, pages, start, ids, population, link, entity, visible: entity ? [entity] : ids.slice(start, start + size) };
 });
 function evidence(card: string, id: string, rule: string) {
   const value = props.data.scores[card][id].evidence?.[rule];
@@ -109,6 +113,7 @@ function shareFinding(id: string) {
       <h2>{{ title(data, selection.row.name) }}</h2>
       <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
         across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>
+      <PublicationTrace v-if="selection.trace && selection.trace.hops.length" :trace="selection.trace" />
       <p v-if="!selection.entity && selection.groups.length > 1">Choose a rule. Each count covers the items with this outcome.</p>
       <div v-if="!selection.entity && selection.groups.length > 1" class="choices rules">
         <a v-for="[rule, ids] in selection.groups" :key="rule"
@@ -122,6 +127,7 @@ function shareFinding(id: string) {
         <p>{{ fmt(selection.ids.length) }} of {{ plural(selection.population.result.total, "item") }} {{ labels[selection.key].toLowerCase() }} for this rule.
           <span v-if="selection.population.excluded">{{ fmt(selection.population.excluded) }} outside this count (skipped or no result).</span>
         </p>
+        <p v-if="selection.key === 'pass' || selection.key === 'fail'">Check the current revision and rerun this rule before acting on a saved result.</p>
         <ul :class="{selected:selection.entity}">
           <li v-for="id in selection.visible" :key="id">
             <div class="item">

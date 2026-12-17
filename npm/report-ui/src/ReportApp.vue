@@ -33,6 +33,8 @@ import ReportJourneys from "./views/ReportJourneys.vue";
 import ReportActions from "./ReportActions.vue";
 import ActionRunView from "./ActionRunView.vue";
 import FederationExplorer from "./FederationExplorer.vue";
+import PublicationTrace from "./views/PublicationTrace.vue";
+import { flaggedSources, publicationTrace } from "./model/subjects";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
 import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
@@ -397,6 +399,7 @@ const publication = computed(() => {
   return source ? { title: data.value.sources?.[source]?.title, href: hrefTo("overview?" + new URLSearchParams({ source })) } : undefined;
 });
 const selectedSource = computed(() => route.value.mode === "overview" ? route.value.query?.source : undefined);
+const flagged = computed(() => flaggedSources(data.value,scope.value));
 const sourceList = ref<HTMLDetailsElement>();
 
 // Scope: the federation's publication hierarchy as a tree, with the entities each source holds.
@@ -447,7 +450,7 @@ const origins = computed(() => {
   if (!id || !federation.value.sources) return [];
   const keys = entitySourceKeys(federation.value, id);
   return (keys.length ? keys : [federation.value.itemSources?.[id] ?? "local"]).map(key => ({
-    key, href: hrefTo("catalog?" + new URLSearchParams({ scope: key })),
+    key, trace:publicationTrace(federation.value,key), href: hrefTo("catalog?" + new URLSearchParams({ scope: key })),
     path: lineage(federation.value, key).map(k => federation.value.sources?.[k]?.name || federation.value.sources?.[k]?.title).join(" › ") || federation.value.portal,
   }));
 });
@@ -545,7 +548,7 @@ async function ready() {
     const y = frame?.getBoundingClientRect().top ?? 0;
     const inset = frame ? Number.parseFloat(getComputedStyle(frame).scrollMarginTop) || 0 : 0;
     const top = Math.max(0, y + scrollY - inset);
-    const publicationRow = sourceList.value?.querySelector<HTMLElement>('[data-publication][aria-current="true"]');
+    const publicationRow = (sourceList.value ?? view).querySelector<HTMLElement>('[data-publication][aria-current="true"]');
     const section = directoryPage.value && route.value.mode === "entity" && route.value.query?.evidence
       ? Array.from(view.querySelectorAll<HTMLElement>("[data-record-section]"))
         .find(node => node.dataset.recordSection === route.value.query?.evidence) : undefined;
@@ -553,7 +556,8 @@ async function ready() {
       section.focus({ preventScroll: true });
       section.scrollIntoView({ block: "start" });
     } else if (publicationRow) {
-      publicationRow.focus();
+      publicationRow.focus({ preventScroll:true });
+      scrollTo(0,top);
     } else if (tabFocus) {
       selected?.focus({ preventScroll: true });
       scrollTo(0, top);
@@ -651,6 +655,11 @@ onUnmounted(() => {
         </div>
       </header>
       <main id="report-body" ref="content" tabindex="-1">
+        <p v-if="!pending && !selectedSource && !route.query?.view && !origins.length &&
+          ['overview','scorecards'].includes(route.mode) && flagged.length" class="report-origin">
+          {{ plural(flagged.length,'publication') }} affected by stale data or refresh issues.
+          <a :href="link('overview',{view:'sources',scope})">Inspect sources →</a>
+        </p>
         <slot name="tools" :route="route" :data="data" />
         <div v-if="route.mode === 'assessments'" class="fd">
           <h2>No assessments published</h2>
@@ -754,10 +763,18 @@ onUnmounted(() => {
         <p v-if="origins.length" class="report-origin"><span class="sub">Published by</span>
           <a v-for="origin in origins" :key="origin.key" :href="origin.href">{{ origin.path }}</a>
         </p>
+        <template v-for="origin in origins" :key="origin.key">
+          <PublicationTrace v-if="origin.trace.hops.length" :trace="origin.trace" />
+        </template>
         <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
         <a v-if="directoryAvailable" :href="directoryLinks.Overview">← Federation overview</a>
+        <p v-if="!pending && !selectedSource && !route.query?.view && !origins.length &&
+          ['overview','scorecards'].includes(route.mode) && flagged.length" class="report-origin">
+          {{ plural(flagged.length,'publication') }} affected by stale data or refresh issues.
+          <a :href="link('overview',{view:'sources',scope})">Inspect sources →</a>
+        </p>
         <slot name="tools" :route="route" :data="data" />
-        <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || (wide && reportSources.length <= 3)">
+        <details v-if="reportSources.length && showSummary && !pending && !(selectedSource && data.publishedCards)" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || (wide && reportSources.length <= 3)">
           <summary>Report sources ({{ reportSources.length }})</summary>
           <ul><li v-for="[key, source] in reportSources" :key="key" :data-publication="key" :aria-current="selectedSource === key ? 'true' : undefined" tabindex="-1">
             {{ sourceLabel(data, key) }}
@@ -765,6 +782,7 @@ onUnmounted(() => {
             <code v-else-if="source.digest">Artifact SHA-256 {{ source.digest }}</code>
             <span v-else-if="source.local && data.snapshot" class="sub"> · Report snapshot {{ data.snapshot }}</span>
             <span v-if="source.error" class="sub"> · {{ source.error }}</span>
+            <PublicationTrace v-else-if="!selectedSource && !source.local" :trace="publicationTrace(data,key)" compact />
           </li></ul>
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>

@@ -1,5 +1,5 @@
-import { count, practices, states, type Practice, type PracticeInput } from "./practices";
-import { publications } from "./subjects";
+import { directInput, count, practices, states, type Practice, type PracticeInput } from "./practices";
+import { publications, publicationTrace } from "./subjects";
 import { slicePage } from "./page";
 
 type Sources = ReturnType<typeof publications>;
@@ -44,10 +44,26 @@ export function comparisonPage(data: PracticeInput, query: Selection) {
   if (!selected) return;
   const groups = practices(data,new Set(selected.map(([id]) => id)));
   const pair = compareGroups(selected,groups);
-  const rows = pair.rows.map(({ practice, counts, shared, different }) => ({
-    title:practice.title, kind:practice.kind, card:practice.items[0].card, key:practice.key,
-    counts, shared, different,
-  }));
+  // Only compare identities already separated by practices(). The same
+  // published name and rule key can explain a gap, never establish parity.
+  const names = new Map<string, Practice>();
+  const identity = (p: Practice, source:string) => JSON.stringify([source,p.name,p.key]);
+  for (const {practice:p, shared} of pair.rows) if (!shared) names.set(identity(p,p.items[0].source),p);
+  const rows = pair.rows.map(({ practice:p, counts, shared, different }) => {
+    const opposite = selected[0][0] === p.items[0].source ? selected[1] : selected[0];
+    const other = !shared && names.get(identity(p,opposite[0]));
+    const card = p.items[0].card;
+    const variant = other ? {
+      card:other.items[0].card, side:selected[0][0] === p.items[0].source ? 0 : 1, check:p.rule.check, when:p.when,
+      version:data.scorecards[card].standard?.version,
+      difference:p.rule.check !== other.rule.check ? "Different checks"
+        : p.when !== other.when ? "Different scope"
+        : data.scorecards[card].standard?.version !== data.scorecards[other.items[0].card].standard?.version
+          ? "Different versions" : "Different definitions",
+    } : undefined;
+    return { title:p.title, kind:p.kind, card, key:p.key, counts, shared, different, variant };
+  });
+  const variants = rows.filter(row => row.variant).length;
   const match = card && pair.rows.find(({practice:p}) =>
     p.key === rule && p.items.some(item => item.card === card));
   const active = match ? match.practice : undefined;
@@ -56,9 +72,13 @@ export function comparisonPage(data: PracticeInput, query: Selection) {
     description:active.description, when:active.when,
     sides:pair.sources.map(([key,source]) => {
       const items = active.items.filter(item => item.source === key);
-      return { key, source, total:items.length, counts:count(items), pager:slicePage(items,16,page) };
+      const first = items.length ? directInput(active,items[0]) : undefined;
+      const common = first && items.every(item => Object.is(item.fields[first.field],items[0].fields[first.field]))
+        ? {field:first.field,value:first.value} : undefined;
+      return { key, source, common, total:items.length, counts:count(items), pager:slicePage(items,16,page) };
     }),
   };
-  return { sources:pair.sources, shared:pair.shared, different:pair.different, rows, detail };
+  const traces = selected.map(([key]) => publicationTrace(data,key));
+  return { sources:pair.sources, traces, variants, shared:pair.shared, different:pair.different, rows, detail };
 }
 export type Comparison = NonNullable<ReturnType<typeof comparisonPage>>;

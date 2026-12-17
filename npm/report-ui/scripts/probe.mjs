@@ -174,6 +174,9 @@ const contracts = {
     for (const state of ["1 failed","1 unknown","1 not evaluated"]) assert.ok(row.includes(state),state);
   },
   "pages-federation--compared-sources": async page => {
+    assert.match(await page.locator(".pair .caution").innerText(),/Stale at Community services.*2026-10-01/);
+    await page.locator(".pair .caution summary").press("Enter");
+    assert.match(await page.locator(".pair .caution").innerText(),/Accepted · 2026-11-02/);
     assert.match(await page.locator(".outcomes").innerText(),/1 passed for Garden and skipped for Harbor/);
     const shared = page.locator(".comparison").filter({hasText:"Publish test instructions"});
     assert.match(await shared.innerText(),/1 passed[\s\S]*1 not evaluated/);
@@ -186,6 +189,7 @@ const contracts = {
     await shared.waitFor();
   },
   "pages-federation--compared-evidence": async page => {
+    assert.match(await page.locator(".glance .caution").innerText(),/Stale at Community services/);
     const detail = page.locator(".pair .evidence");
     assert.match(await detail.innerText(),/README.md/);
     assert.match(await detail.innerText(),/skipped this check/);

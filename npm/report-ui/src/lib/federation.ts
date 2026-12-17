@@ -242,6 +242,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
   function* add({ doc, key, path, withheld }: Node): Generator<Node> {
     out.sourceKinds![key] = doc.kinds ?? {};
     sources[key].snapshot = doc.snapshot;
+    if (!path.length && typeof doc.publication?.asOf === "string") sources[key].receipt = { asOf:doc.publication.asOf };
     sources[key].portal = doc.portalName ?? doc.portal;
     const mapped = new Map<string, string>();
     function id(original: string) {
@@ -398,7 +399,16 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       const sourceKey = "child:" + JSON.stringify(next);
       if (sources[sourceKey]) continue;
       const title = typeof child.title === "string" ? child.title : child.key;
+      // Preserve a failed refresh separately from an unreadable publication.
+      // Forward only public fields, never an arbitrary transport object.
+      const info = child.source;
+      const text = (v: unknown) => typeof v === "string" && v.length ? v : undefined;
       sources[sourceKey] = {
+        receipt: {
+          status:text(info?.status), error:text(info?.error), asOf:text(info?.asOf) ?? text(child.report?.publication?.asOf),
+          acceptedAt:text(info?.acceptedAt), maxStaleness:text(info?.maxStaleness),
+          transport:text(info?.transport), commit:text(info?.commit),
+        },
         title: path.length ? sources[key].title + " / " + title : title, name: title, parent: key,
         commit: typeof child.commit === "string" ? child.commit : undefined,
         digest: typeof child.digest === "string" ? child.digest : undefined,

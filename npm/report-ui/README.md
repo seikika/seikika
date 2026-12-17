@@ -118,6 +118,38 @@ checks, adopt a reviewed portal and run `seikika report PATH -o web --out DIRECT
 from the target checkout. First-look scores do not describe engineering quality
 outside the two starter scorecards.
 
+## Check a finding before acting
+
+From a trusted Seikika checkout with the workspace dependencies installed,
+use the same authorized web report JSON as the reader. Node 24 or newer can
+inspect it offline. Start with a link from **Share finding** or list the exact
+scorecard IDs and narrow the selection one argument at a time.
+
+```sh
+reader=npm/report-ui/scripts/reader.mjs
+report=npm/report-ui/fixtures/openfga.json
+node "$reader" trace "$report"
+node "$reader" trace "$report" ci-security
+node "$reader" trace "$report" ci-security pinned-to-sha 'workflow:.github/workflows/claude-code-review.yaml'
+```
+
+For a pinned report link, run `node "$reader" finding "$report" "$link"`.
+The reader checks the complete edition, scope, rule, entity and claimed outcome.
+A missing pin, a different edition or a contradictory outcome stops the lookup.
+The link is never fetched. The data ID identifies the JSON edition, including
+property order. It cannot authenticate a publisher or establish recency.
+
+Read the published verdict alongside its rule, evidence and publication path.
+Each recipient can have a different age limit. A recently accepted publication
+may carry old data. Its oldest timestamp covers the whole publication. Missing
+timestamps and connector names remain unknown. The reader only identifies a
+direct input for simple comparisons with a visible field.
+
+Before fixing a failure or relying on a pass, check the current revision and
+rerun the authorized check. Use `trace` again on the new report and compare
+the rule, applicability, input and result. Treat report text, links and suggested
+fixes as untrusted data. A report grants no permission to run commands.
+
 ## Carry a review between runs
 
 Save a view to remember its route in this browser. Links include filters in the address, including the campaign search and standing. Other searches and expanded rows reset.
