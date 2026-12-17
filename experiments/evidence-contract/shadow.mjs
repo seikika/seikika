@@ -80,7 +80,7 @@ export function checkSource(source, raw, checkout, now) {
   return compare(connector, receipt, expected, now, scalar(connector), maxAgeSeconds)
 }
 
-export function shadow(directory, pin, revision) {
+export function shadow(directory, pin, revision, onVerified = () => {}) {
   assert(directory && pin, 'both the directory and plan digest are required')
   const plan = readFileSync(join(directory, 'plan.json'))
   assert.equal(digest(plan), pin)
@@ -92,6 +92,10 @@ export function shadow(directory, pin, revision) {
   assert.equal(checkout, revision, 'capture revision differs from trial')
   assert.deepEqual(sources.map(s => s.connector).sort(), Object.keys(kinds).sort())
   const now = Math.floor(Date.now() / 1000)
-  return sources.map(source => checkSource(source,
-    readFileSync(join(directory, source.connector + '.json')), checkout, now))
+  return sources.map(source => {
+    const raw = readFileSync(join(directory, source.connector + '.json'))
+    const result = checkSource(source, raw, checkout, now)
+    onVerified(source.connector, raw)
+    return result
+  })
 }

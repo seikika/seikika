@@ -64,6 +64,30 @@ experimental reader remains permissive on legacy compact JSON for minors 0
 and 1. Independent clients use the [stricter profile](../../experiments/evidence-contract/profile.md)
 across all three minors. This test agreement does not promise public compatibility.
 
+## Which commitments can be separated?
+
+The [comparison](../../experiments/evidence-contract/alternatives/README.md)
+isolates immutable observations from delivery, replacement and policy. Four
+agent-written implementations exchange the same facts with their own readers.
+The [standards review](../../experiments/evidence-contract/alternatives/standards.md)
+maps each choice to existing formats. Retain the following distinctions in a
+future proposal.
+
+| Commitment | What the experiment establishes | What still blocks a freeze |
+| --- | --- | --- |
+| Observation | Within a scope, stable issuer and event identity distinguish retry from a new event. A corrected derivation can preserve the original judgment. | Independent implementations of the same typed profile, agreed time and procedure semantics, and stable links from derived facts to executions |
+| Native replay | A retained export permits a second calculation. A typed read can outlive a detached original. | Consent, access, retention, erasure and availability across upgrades |
+| Signed claims | A pinned key authenticates a statement. A producer and a parser can each turn a 76% result into a false pass. | Enrollment, scope and review of both the measurement and the transformation |
+| Delivery | [Two local sites](../../experiments/evidence-contract/sites/README.md) recover signed scalar receipts over different transports and stores. Revocation survives a newly signed retry. | Independently operated sites, production recovery and comparison with live policy |
+| Inventory changes | The older draft models explicit removal grants. The smaller journal exposes observation only. | Separate designs and authorization reviews for every mutation |
+
+The [qualification report](../../experiments/evidence-contract/alternatives/qualifications.mjs)
+keeps six dimensions for each of the four exercised commitments. The
+[trial record](../research-log/2026-12-17-evidence-contract-alternatives.md)
+explains how to reproduce the disagreements. The report has no overall
+release score. A positive result on delivery cannot qualify a format or
+approve an inventory operation.
+
 ## Release decision
 
 Keep external readers and writers off. A proposed public version needs a separate

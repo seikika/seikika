@@ -34,12 +34,22 @@ again, point the CLI at its portal.
 target/debug/seikika report "$work/report/portal" --fixtures
 ```
 
-The [scorecard](./portal/seikika.yaml) measures this rehearsal. Bronze requires
-the five existing captures. Silver adds the scenario, model and recovery checks.
-Gold requires all 20 producer and reader pairs across three drafts. Platinum
-requires evidence from at least two independently administered deployments.
-Local and CI runs always leave that obligation open. A failed rehearsal exits
-nonzero. Treat a directory without a completed report as incomplete.
+Select **Immutable observations** to inspect semantics, interoperability,
+operations, evolution, security and adoption separately. Change the selection
+to **Draft delivery**. The 20 reader and writer pairs apply only to that
+signed scalar profile. The [scorecard](./portal/seikika.yaml) records 24
+independent questions. Each result shows one exercised check or an open
+question. This replaces the earlier overall medal. No score grants admission.
+
+Compare **Attestation** with **Hybrid**. Both carry an incorrect claim in
+one fault probe. Only one retains the original line counts. Follow the
+[comparison guide](./alternatives/README.md) for the four restricted formats
+and their [standards review](./alternatives/standards.md). Inspect the
+[two sites](./sites/README.md) to see why 82% passes one evaluation and
+fails the other. Both sites are local and share a controller.
+
+A failed rehearsal exits nonzero. Treat a directory without a completed
+report as incomplete.
 
 ## Isolate a failure
 
@@ -53,6 +63,8 @@ node experiments/evidence-contract/topologies.mjs 708
 node experiments/evidence-contract/model.mjs
 node experiments/evidence-contract/conformance.mjs
 node experiments/evidence-contract/deployment.mjs
+node experiments/evidence-contract/alternatives/compare.mjs
+node --test experiments/evidence-contract/sites/index.test.mjs
 node experiments/evidence-contract/readiness.mjs "$work/second" 37
 ```
 
@@ -66,7 +78,7 @@ node experiments/evidence-contract/readiness.mjs "$work/second" 37
 | [Native exports](./native.test.mjs) | JUnit, SARIF, npm lockfiles and GitHub Actions attempts |
 | [Shadow comparison](./shadow.mjs) | Reuses existing coverage and lint data, retaining a digest of native material and comparing selected values, times and failing IDs |
 
-## Try an independent implementation
+## Try an independent implementation of the signed scalar draft
 
 Give an implementer the [NDJSON profile](./profile.md) and [inputs](./vectors.json)
 without the reference source. Build their candidate locally. Run the harness as
@@ -97,8 +109,8 @@ elapsed time and bytes. Withhold promotion on any unexplained difference.
 Revoke a test key, recover a backup and replay an interrupted delivery. Record
 whether consumers can identify every affected decision and resume live collection.
 Review only sanitized summaries with the operator's consent. Do not upload keys,
-native reports or tenant records. Two independent reviews and a new release
-decision are required before changing the operator criterion.
+native reports or tenant records. The proposal requires two independent reviews and a new release
+decision before changing the adoption result.
 
 ## Limits
 

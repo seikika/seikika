@@ -20,12 +20,19 @@ button:not(:disabled):hover,button[aria-current=true]{border-color:var(--green);
 button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid #2775bf;outline-offset:3px}
 section,.card{background:white;border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:20px}
-#readiness{background:var(--ink);color:white;border:0}
+#readiness{background:var(--ink);color:white;border:0;display:block}
 #readiness small{color:#abd9cd}
-#grade{font-size:24px;font-weight:700;text-transform:capitalize}
-#criteria{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 26px;font-size:14px}
-#criteria span{color:#9de7c7}
-#criteria span.open{color:#ffda8e}
+#readiness select{color:var(--ink)}
+#criteria{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 26px;font-size:14px;margin-top:18px}
+#criteria strong{color:#9de7c7;display:block}
+#criteria strong.open{color:#ffda8e}
+details{margin-top:14px;font-size:14px}
+summary{cursor:pointer;font-weight:bold}
+#comparison td{color:var(--ink)}
+#comparison th{overflow-wrap:anywhere}
+#comparison{table-layout:fixed}
+#comparison th:first-child{width:32%}
+#detail{padding:12px;background:var(--pale);border-radius:8px;color:var(--ink)}
 #metrics{display:grid;grid-template-columns:repeat(5,1fr);background:#f4f8f6;border-radius:10px;margin:20px 0}
 #metrics div{padding:14px 18px}
 #metrics strong{display:block;font-size:30px;font-variant-numeric:tabular-nums}
@@ -47,6 +54,7 @@ table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
 td,th{text-align:right;padding:7px 3px;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left}
 td{font-variant-numeric:tabular-nums}
+td.fail{color:#943816;font-weight:700}
 td.pass{color:var(--green);font-weight:700}
 .card p{margin-top:12px;font-size:14px}
 footer{margin:22px 0;font-size:14px}
@@ -59,9 +67,23 @@ footer{margin:22px 0;font-size:14px}
 <h1>One run, many deliveries</h1>
 <p>Explore recorded trials of the draft contract. Every event comes from this rehearsal.</p>
 <section id="readiness" aria-label="Readiness scorecard">
-<div><small>READINESS</small><div id="grade"></div></div>
-<div id="criteria"></div>
+<div class="line"><h2>What have we tested?</h2><select id="commitment" aria-label="Select commitment"></select></div>
+<small>Local evidence only · Public contract remains open</small>
+<div id="criteria" aria-live="polite"></div>
 </section>
+<div class="card">
+<div class="line"><h2>Compare four designs</h2><select id="design" aria-label="Inspect design"></select></div>
+<p id="detail" aria-live="polite"></p>
+<table id="comparison" aria-label="Capabilities and total size"></table>
+<p>Replay requires original bytes. A direct read works without the source parser.
+Bytes include any separate blob and exclude transport framing.</p>
+<details><summary id="caseCount"></summary><ul id="cases"></ul></details>
+<p id="correction"></p>
+</div>
+<div class="card"><h2>Two sites, one measurement stream</h2>
+<p>The lab repackaged the three coverage observations in the signed scalar draft for each site. The middle value passes only at the offline site.</p>
+<table id="sites" aria-label="Decisions by site"></table><ul id="faults"></ul>
+<p>The sites share one host and controller. Independent administration remains open.</p></div>
 <div class="card">
 <div class="line"><h2>Replay a topology</h2><select id="scenario" aria-label="Select topology"></select></div>
 <div id="metrics"></div>
@@ -76,7 +98,7 @@ footer{margin:22px 0;font-size:14px}
 <p>Executions count source runs. Samples count distinct observations per destination. A retry keeps the same measurement identity.</p>
 </div>
 <div class="grid">
-<div class="card"><h2>Interoperability</h2><p>Accepted batches by producer and reader</p>
+<div class="card"><h2>Scalar draft interoperability</h2><p>Accepted batches by producer and reader in the separate signed protocol</p>
 <table id="matrix" aria-label="Producer by reader"></table><p id="boundary"></p></div>
 <div class="card"><h2>State and recovery</h2><ul id="recovery"></ul><p>These processes share one host. They cannot establish independent operation or cross-region recovery.</p></div>
 </div>
@@ -101,7 +123,7 @@ function table(id, columns, rows) {
   for (const [name,...cells] of rows) {
     const row = body.insertRow()
     add(row, 'th', name).scope = 'row'
-    for (const value of cells) add(row, 'td', value).className = 'pass'
+    for (const value of cells) add(row, 'td', value).className = value === 'fail' ? 'fail' : 'pass'
   }
 }
 const labels = {execute:'Measured', retry:'Retry', reject:'Rejected', accept:'Accepted'}
@@ -141,14 +163,50 @@ function render() {
   const {interop,model,recovery,shadow,report} = trial
   el('revision').textContent = trial.revision.slice(0,8) + (trial.dirty ? ' + local edits' : '') + ' · Seed ' + trial.seed
   el('runtime').textContent = (trial.elapsedMs/1000).toFixed(1) + ' s elapsed'
-  const score = report.scores['evidence-readiness']['trial:draft']
-  el('grade').textContent = score.level === 'none' ? 'Unrated' : score.level
-  const criteria = {'existing-measurements':'Pilot capture', simulation:'Simulation',
-    interoperability:'Interoperability', 'independent-operations':'Independent operators'}
-  for (const [name,label] of Object.entries(criteria)) {
-    const ok = score.rules[name] === 'pass'
-    add(el('criteria'), 'span', (ok ? '✓ Passed · ' : '○ Open · ') + label).className = ok ? '' : 'open'
+  const scores = report.scores['evidence-readiness']
+  const titles = new Set(trial.qualifications.map(q => q.title))
+  for (const title of titles) add(el('commitment'), 'option', title)
+  function explain() {
+    el('criteria').replaceChildren()
+    for (const cell of trial.qualifications.filter(q => q.title === el('commitment').value)) {
+      const ok = scores['trial:' + cell.name].rules['lab-check'] === 'pass'
+      const block = add(el('criteria'), 'div', '')
+      const header = add(block, 'strong', cell.dimension + (ok ? ' · Exercised' : ' · Open'))
+      if (!ok) header.className = 'open'
+      add(block, 'span', cell.detail)
+    }
   }
+  el('commitment').onchange = explain
+  explain()
+  const yes = ok => ok ? 'Yes' : 'No'
+  table('comparison', ['Design','Replay','Direct','Bytes'], trial.designs.map(d =>
+    [d.name, yes(d.reproject), yes(d.parserFree), d.bytes.toLocaleString('en')]))
+  for (const d of trial.designs) add(el('design'), 'option', d.name)
+  function inspect() {
+    const d = trial.designs[el('design').selectedIndex]
+    const problem = d.wrongReader ? 'A faulty reader' : 'A faulty producer'
+    const details = [
+      problem + ' turned 76% into 100% and reversed the first verdict. A conflicting retry was rejected.',
+      d.signed ? 'The incorrect claim had a valid signature.' : 'The packet relied on an external digest.',
+      d.reproject ? 'A second calculation can recover 76%.' : 'The reader lacked the original line counts.',
+      d.afterExpiry ? 'When the blob expired, verification became unknown.' : '',
+      d.privateRetained ? 'The original kept a private test marker.' : 'The projection omitted a private test marker.'
+    ]
+    el('detail').textContent = details.filter(Boolean).join(' ')
+    const c = d.correction
+    el('correction').textContent = 'Correction drill · ' + c.executions + ' execution, two interpretations. The original decision was ' +
+      c.original + ', the correction was ' + c.revised + ' and an older reader returned ' + c.oldReader +
+      '. With the parent withdrawn both became ' + c.afterWithdrawal + '.'
+  }
+  el('design').onchange = inspect
+  inspect()
+  el('caseCount').textContent = trial.cases.length + ' inputs per design'
+  for (const c of trial.cases) add(el('cases'), 'li', c.name + ' · ' + c.question)
+  table('sites', ['Minimum','76%','82%','91%'], trial.sites.map(s =>
+    [s.name + ' · ' + s.threshold + '%', ...s.decisions.split('/')]))
+  for (const s of trial.sites) add(el('faults'), 'li', s.transport + ' / ' + s.backend +
+    ' · ' + s.crashes + ' crashes, ' + s.replayed + ' restored by replay. After revocation and retry, the first verdict was ' +
+    s.retryAfterRevocation + '.')
   for (const {id,name} of trial.scenarios) add(el('scenario'), 'option', name).value = id
   el('scenario').value = 'distributed'
   el('scenario').onchange = choose

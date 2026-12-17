@@ -21,60 +21,38 @@ kinds:
   - name: Trial
     identityFrom: [connector:trial]
     fields:
-      measured: {type: boolean}
-      scenarios: {type: integer}
-      sequences: {type: integer}
-      combinations: {type: integer}
-      versions: {type: integer}
-      recovered: {type: boolean}
-      operators: {type: integer}
+      title: {type: string}
+      dimension: {type: string}
+      detail: {type: string}
+      exercised: {type: boolean}
     sources: {default: [connector:trial]}
     map:
     - from: trial/result
       id: "'trial:' + record.name"
       set: >-
-        {'measured': record.measured, 'scenarios': record.scenarios,
-        'sequences': record.sequences, 'combinations': record.combinations,
-        'versions': record.versions, 'recovered': record.recovered, 'operators':
-        record.operators}
+        {'title': record.title, 'dimension': record.dimension, 'detail':
+        record.detail, 'exercised': record.exercised}
 
 tracks:
   - name: readiness
-    title: Contract readiness
+    title: Contract rehearsal
     owner: group:maintainers
-    description: Assess the current unpublished evidence experiment from this run.
+    description: Review each commitment and dimension separately.
 
 scorecards:
   - name: evidence-readiness
-    title: Evidence readiness
+    title: Evidence by commitment
     kind: Trial
     owner: group:maintainers
     track: readiness
-    description: Report which properties the experiment demonstrated.
-    rationale: An isolated rehearsal cannot grant deployment authority.
-    levels: [bronze, silver, gold, platinum]
+    description: Check one bounded trial question per result.
+    rationale: Local evidence leaves independent operation and release approval open.
+    levels: [exercised]
     rules:
-    - name: existing-measurements
-      level: bronze
-      check: entity.measured
-      evidence: "['All five internal measurements compared: ' + string(entity.measured)]"
-      fix: Include the five source capture and its independent plan digest.
-    - name: simulation
-      level: silver
-      check: entity.scenarios == 14 && entity.sequences >= 100000 && entity.recovered
-      evidence: >-
-        [string(entity.scenarios) + ' scenarios and ' + string(entity.sequences)
-        + ' sequences']
-      fix: Reproduce the failed trace or deployment recovery drill.
-    - name: interoperability
-      level: gold
-      check: entity.combinations == 20 && entity.versions == 3
-      evidence: "[string(entity.combinations) + ' producer and reader pairs']"
-      fix: Check version agreement, packet preservation and rejection cases.
-    - name: independent-operations
-      level: platinum
-      check: entity.operators >= 2
-      evidence: "[string(entity.operators) + ' independently reviewed deployments']"
+    - name: lab-check
+      level: exercised
+      check: entity.exercised
+      evidence: "[entity.title + ' / ' + entity.dimension, entity.detail]"
       fix: >-
-        Collect independent deployment evidence and review release criteria
-        before promotion.
+        Review the open question and supply the missing evidence before
+        proposing a freeze.

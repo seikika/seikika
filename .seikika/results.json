@@ -6343,6 +6343,12 @@
       "example:experiments/evidence-contract/README.md": {
         "level": "gold"
       },
+      "example:experiments/evidence-contract/alternatives/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/evidence-contract/sites/README.md": {
+        "level": "gold"
+      },
       "example:experiments/federation-load/README.md": {
         "level": "gold"
       },

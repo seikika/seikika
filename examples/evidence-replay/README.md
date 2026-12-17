@@ -46,9 +46,18 @@ SEIKIKA_TRIAL_INPUTS="$work/inputs" SEIKIKA_TRIAL_SHA256="$SEIKIKA_INTERNAL_SELF
   mise run rehearse:evidence "$work/report"
 ```
 
-Open `$work/report/index.html` to inspect the 14 simulations and the readiness
-score. The report also contains an independently scorable Seikika portal.
-Only the experiment understands these packets. Keep them out of product inputs.
+Open `$work/report/index.html` and choose **Immutable observations**.
+Operations should show **Exercised**. Without the pinned capture that check
+stays open. The four [candidate readers](../../experiments/evidence-contract/alternatives/README.md)
+each replay 19 inputs including the five receipts already captured here.
+No coverage suite or lint job runs again for the comparison.
+
+Choose **Attestation** to inspect the signed incorrect claim, then **Hybrid**
+to see what verification loses when the native blob expires. The two
+[local sites](../../experiments/evidence-contract/sites/README.md) exercise
+three synthetic values separately from the private measurements. The
+report also contains 14 simulations and an independently scorable portal.
+Keep all experimental packets out of product inputs.
 
 ## Check rejection without changing the checkout
 
