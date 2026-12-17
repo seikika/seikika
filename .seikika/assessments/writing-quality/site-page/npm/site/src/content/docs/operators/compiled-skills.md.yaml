@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: 53fcae8e0573
+subjectHash: a55cb0527e14
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.13.0 writing assessor, model: GPT-6}
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -14,41 +14,56 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-14
+  - Codex v0.13.0 writing assessor
+at: 2026-12-17
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The roles and decision table in
-      npm/site/src/content/docs/operators/compiled-skills.md give package
-      authors a condition for piloting a skill, and operators a way to check
-      the local assignment before applying it.
+      The author supplies guidance and the operator chooses the local scope.
+      The decision table names a reason to pilot the skill and a reason to
+      keep an existing guide. Both roles can identify their next step.
     revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 16
+      text: The package author supplies guidance and examples.
   - criterion: task-completion
     verdict: pass
     reason: >-
-      Running python3 examples/standard-skill-consumer/verify.py
-      packages/file-size with the 0.12.0 CLI on the 0.12.1 checkout passed the
-      fixtures and detected size and behavior regressions, exempt and missing
-      files and drift from the local limit and revised publisher guide.
+      The 0.12.1 review ran examples/standard-skill-consumer/verify.py with
+      the 0.12.0 CLI. It caught the size regression and a wrong total
+      independently. The same two-line limit and arithmetic assertion remain
+      in the 0.13.0 example. This review checked the source and the prior run.
     revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 72
+      text: assert total(2, 3) == 5
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The rehearsal in examples/standard-skill-consumer/verify.py exercised
-      reference, skill and JSON publication, checked their source and binding
-      digests, and compared preflight guidance before and after changing the
-      package or local limit. These outcomes match the guide's description of
-      resolved standards.
+      The 0.13.0 authoring code and consumer rehearsal match the 0.12.1
+      versions. The rehearsal checks the source and binding digests in
+      reference and skill output against JSON. It also verifies that preflight
+      distinguishes an exempt file from an active assignment.
     revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 52
+      text: seikika skills publish receipt-size --portal seikika.yaml --format json
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The source in npm/site/src/content/docs/operators/compiled-skills.md
-      matched the tested render (SHA-256
-      ba69f535c0fc1aaec47c657c1e225ab11b9177929a5f09d36707dd9c606d3819). In
-      Chromium at 375 × 812, document width was 375px, Tab reached six
-      distinct main links, and Enter copied the displayed skills preflight
-      command to the clipboard. Screen-reader comprehension was outside this
-      check.
+      The page still has SHA-256
+      ba69f535c0fc1aaec47c657c1e225ab11b9177929a5f09d36707dd9c606d3819. The
+      prior Chromium check at 375 × 812 measured a 375px document, reached six
+      main links with Tab and copied the preflight command with Enter. It did
+      not test screen-reader comprehension.
     revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 23
+      text: >-
+        seikika skills preflight
+        npm/site/src/content/docs/operators/assessments.md
