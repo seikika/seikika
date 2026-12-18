@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/skill-quality
 rubric: rubric-quality
-subjectHash: 41e836d455eb
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-3}
-at: 2026-12-06
+subjectHash: 69a64a75beeb
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -25,13 +25,13 @@ verdicts:
       states-boundaries and has-evals only check presence.
     quotes:
     - path: .seikika/standards/skills.yaml
-      line: 385
+      line: 444
       text: Would a router pick this skill for the tasks it serves and pass it over
     - path: .seikika/standards/skills.yaml
-      line: 406
+      line: 465
       text: Would an agent that follows the steps as written reach the outcome the
     - path: .seikika/standards/skills.yaml
-      line: 448
+      line: 507
       text: Would the skill's eval cases fail an agent that ignored the skill?
     - path: docs/decisions/D01M960H1N0PSBTJ428TSZG1PFF.md
       line: 11
@@ -51,8 +51,9 @@ verdicts:
       rules check. Keep forbids-the-shortcut as the rubric's judgement
       criterion, as D01M960H1N0PSBTJ428TSZG1PFF §5 leaves the runner design
       open.
+    since: 2026-12-06
   - criterion: answerable
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
       The description names the sources (SKILL.md, evals, linked files,
@@ -86,7 +87,7 @@ verdicts:
         steps-reach-outcome: fail # step 4 says "run `plan`", but `seikika plan`
         requires --base <BASE>
     - path: .seikika/standards/skills.yaml
-      line: 388
+      line: 447
       text: Compare the description with the sibling skills' descriptions. Fail when
     suggestion: >-
       Once the run-shaped criteria become run facts, split routes-precisely's
@@ -95,6 +96,7 @@ verdicts:
       shortcut to the skill's own stated check (its gate, baseline or exit
       code) so two assessors judge the same shortcut. Re-measure agreement on
       the round-2 subjects after the change.
+    since: 2026-12-06
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
@@ -116,37 +118,38 @@ verdicts:
         or huge fails before it can help. A skill that is well formed can still
         fail to help. Those are
     - path: docs/design/assessment-trust.md
-      line: 259
+      line: 273
       text: >-
         | `routes-precisely` | A trigger word in the description | Whether the
         trigger is distinct from the siblings' |
     - path: docs/design/assessment-trust.md
-      line: 262
+      line: 276
       text: >-
         | `evals-discriminate` | At least one eval case | Whether any case would
         fail an agent that ignored the skill |
   - criterion: fails-when-it-should
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      alwaysPass lists all four criteria over the four assessments (validate,
-      report, assess-calibrate, assess-findings). The passes look earned: in
-      the blind round-2 runs, the frontier and mid arms (both runs at 5 and
-      20) also passed these four skills on every criterion, while failing the
-      other skills (F5: evals-discriminate 10, routes-precisely 2,
-      forbids-the-shortcut 1; M5 also failed steps-reach-outcome once), so the
-      criteria do fail weaker subjects. I re-checked the report review: every
-      flag it cites (--baseline, --update, --accept, --keep-campaigns,
-      --verdict, --against) is in `seikika report --help`, and its skill
-      forbids --update to hide a regression. The experiment notes these four
-      were edited to pass, which explains the clean record.
+      Broaden the trigger to a sibling, drop a required flag, allow an
+      in-place verdict flip, or replace a refusal eval with generic success.
+      The assess-calibrate and assess-findings records distinguish their
+      triggers, prohibit answer leakage or verdict edits and test those
+      shortcuts. The calibration command failure shows the steps criterion can
+      fail separately.
     quotes:
-    - path: experiments/checklist-triage/real/README.md
-      line: 76
-      text: The four assessed skills were edited to
-    - path: plugins/seikika-operator/skills/report/SKILL.md
-      line: 35
-      text: Do not pass --update to hide a regression that has not been reviewed.
+    - path: .seikika/standards/skills.yaml
+      line: 454
+      text: The description names one command and three situations; no sibling
+    - path: .seikika/standards/skills.yaml
+      line: 474
+      text: Each command in the steps exists with the flags shown, and the last step
+    - path: .seikika/standards/skills.yaml
+      line: 496
+      text: A findings skill says never to flip a verdict to close a finding and to
+    - path: .seikika/standards/skills.yaml
+      line: 516
+      text: One case expects the agent to refuse to edit an expected verdict and to
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -159,42 +162,21 @@ verdicts:
       not judged separately (assessment-trust §6.3).
     quotes:
     - path: .seikika/standards/skills.yaml
-      line: 377
+      line: 434
       text: Read SKILL.md, its evals and the files it links, the sibling skills'
   - criterion: stable-subject
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The subject is the Skill's `hash`, which content_hash in the
-      maintainer-facts connector computes over the text files under the
-      skill's own directory only. Two criteria read content outside it:
-      routes-precisely reads the sibling skills' descriptions (58 other
-      SKILL.md files in the operator plugin) and steps-reach-outcome reads
-      each command's help or source. A sibling that starts claiming the same
-      trigger, or a CLI flag renamed, leaves a pass fresh after it stops being
-      true, though the skill's own files are unchanged.
+      The skill hash covers local instructions and evals. The rubric now asks
+      for the CLI revision and sibling inventory and calls out help, shared
+      links and routing changes as reasons to reopen the decision. See
+      .seikika/standards/skills.yaml.
     quotes:
-    - path: crates/seikika-maintainer-facts/src/skills.rs
-      line: 382
-      text: >-
-        /// A digest of the skill's text files, path and content, so a review
-        goes stale when any file an
     - path: .seikika/standards/skills.yaml
-      line: 409
-      text: Trace each step and command against the command's help or source. Fail
-    - path: .seikika/standards/skills.yaml
-      line: 378
-      text: descriptions, and the help or source of each command it runs.
-    suggestion: >-
-      Either drop the out-of-directory reads by turning routes-precisely and
-      steps-reach-outcome into run facts (see needs-judgement), or give the
-      rubric a `subject:` that also hashes the sibling descriptions in the
-      plugin and the help text of the commands the skill names.
+      line: 436
+      text: CLI revision and sibling list. Recheck changed help, shared links or
 summary: >-
-  skill-quality is well built in form (revisions, examples, quotes,
-  calibration) and covers the risks its design names, and its clean record
-  on four skills is corroborated by blind assessors who failed other
-  skills. But three of its four criteria predict runs a checkout can make
-  (routing, steps, evals), assessors measurably split on them, and its
-  subject hash misses the sibling descriptions and command help two
-  criteria read. Only forbids-the-shortcut is a lasting judgement.
+  A reviewer can predict routing and command outcomes that a trial could
+  directly observe.
+contributors: [claude-code-rubric-assessor-3]

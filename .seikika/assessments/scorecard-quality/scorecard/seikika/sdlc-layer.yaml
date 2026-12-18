@@ -1,15 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/sdlc-layer
 rubric: scorecard-quality
-subjectHash: 97d41bc334bf
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-assessor-13]
-at: 2026-12-05
+subjectHash: 5f9a5cb50f1c
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,16 +23,19 @@ verdicts:
     suggestion: >-
       Derive the layer rollup from each child's built check, including its
       gaps.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      stages-declared applies all to the configured roster. Removing a stage
-      from both the declared list and its child records eliminates the
-      obligation from the rollup. (.seikika/standards/sdlc.yaml)
+      stages-declared — An empty roster now fails. Keeping only plan and its
+      definition still passes just like supplying both plan and ship. No
+      independent stage inventory detects dropping both records. See
+      .seikika/obligations/challenges.json and .seikika/standards/sdlc.yaml.
     suggestion: >-
       Compare against a reviewed, versioned roster and flag removal of a
       required stage.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -63,7 +61,11 @@ verdicts:
     suggestion: >-
       Require a complete roster and use independently verified child
       completion for the gold rollup.
+    since: 2026-12-05
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  An empty roster fails. Deleting one stage from both lists can still hide
+  the omission.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-13
+  - Codex release assessor C

@@ -1,7 +1,17 @@
 apiVersion: seikika.com/v1alpha1
 portal: {name: meta-package-test, owner: group:maintainers, seikika: "0.2"}
-# The package at its defaults, as an adopter includes it: an including portal keeps the credit of
+# As in a new portal, place the package on a standards track. Consumers keep credit for
 # these tests only for definitions identical to the ones tested here (D01M99N8QYMHMHDV1N7H97AV9EZ).
-include: [{package: .., reviews: true}]
+include: [{package: .., reviews: true, with: {track: standards}}]
+tracks:
+  - name: standards
+    title: Standards that check themselves
+    owner: group:maintainers
+    description: >-
+      Give every standard a tested example, a counterexample and a review of
+      what passing means.
+    links:
+    - title: Standards for standards
+      url: https://seikika.com/packages/meta-scoring/
 languages: {}
 tests: [tests/reviews.yaml, tests/meta-standards.yaml, tests/languages.yaml]

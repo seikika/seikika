@@ -126,6 +126,20 @@ Computed after scores (wall-clock `asOf` = UTC date `YYYY-MM-DD`):
 A manifest `status` string overrides the computed lifecycle value (for fixtures and frozen reports).
 Progress fields are independent of status: an `ended` campaign still reports its final percent.
 
+### Closing a Seikika campaign
+
+Under [the internal governance decision](../decisions/D01MA3ME4T13K16QTKGZ26R80NN.md),
+the track owner may close a met campaign. Verify a fresh, nonempty population
+against the intended scope and target. Inspect missing inputs, unknowns,
+waivers and scope changes. A zero shortfall from a stale snapshot is insufficient.
+Record the revision, date, numerator, denominator and continuing check. Set the
+actual end date and `status: ended`. Keep measuring the underlying standard.
+
+Keep at most three active campaigns per track. Limit each to 120 days and
+plan an intermediate milestone for goals longer than 30 days. Preserve
+historical gaps. Adding an earlier milestone after completion would invent
+progress. See the [closure records](../../.seikika/obligations/README.md).
+
 ## 4. Derived result
 
 `Derived.campaigns`: name →

@@ -114,13 +114,17 @@ scorecards:
     rules:
     - name: has-help
       level: bronze
-      check: has(entity.about) && entity.about.size() >= 10
+      check: >-
+        has(entity.about) && entity.about.size() >= 10 &&
+        entity.about.matches('[\\p{L}\\p{N}]')
       evidence: >-
-        [has(entity.about) ? 'help "' + entity.about + '" is under 10
-        characters' : 'seikika ' + entity.name + ' has no help text']
+        [has(entity.about) && entity.about.size() >= 10 ? 'help needs a letter
+        or number' : has(entity.about) ? 'help "' + entity.about + '" is under
+        10 characters' : 'seikika ' + entity.name + ' has no help text']
       fix: >-
         Give the command's variant in `crates/seikika-cli/src/main.rs` a `///`
-        doc comment; clap shows it as the command's help.
+        doc comment of at least 10 characters including a letter or number.
+        Inspect the result with `seikika <command> --help`.
       rationale: >-
         `--help` is the first thing an agent runs on an unfamiliar command;
         without help text it has to guess what the command does or read the
@@ -151,8 +155,9 @@ scorecards:
         ['no script, integration test, or workflow record mentions seikika ' +
         entity.name]
       fix: >-
-        Run the command in an acceptance script (`scripts/m*-acceptance.sh`) or
-        an integration test under `crates/seikika-cli/tests/`.
+        Run the literal `seikika <command>` in an acceptance script under
+        scripts/ and assert its output. Check exercisedBy in the next report. A
+        source mention alone cannot prove execution.
       rationale: >-
         A command that no script or test runs can break without CI noticing, and
         an operator finds out halfway through a change to their portal.
@@ -182,13 +187,17 @@ scorecards:
     rules:
     - name: has-help
       level: bronze
-      check: has(entity.about) && entity.about.size() >= 10
+      check: >-
+        has(entity.about) && entity.about.size() >= 10 &&
+        entity.about.matches('[\\p{L}\\p{N}]')
       evidence: >-
-        [has(entity.about) ? 'help "' + entity.about + '" is under 10
-        characters' : 'seikika ' + entity.name + ' has no help text']
+        [has(entity.about) && entity.about.size() >= 10 ? 'help needs a letter
+        or number' : has(entity.about) ? 'help "' + entity.about + '" is under
+        10 characters' : 'seikika ' + entity.name + ' has no help text']
       fix: >-
         Give the command's variant in `crates/seikika-cli/src/main.rs` a `///`
-        doc comment; clap shows it as the command's help.
+        doc comment of at least 10 characters including a letter or number.
+        Inspect the result with `seikika <command> --help`.
       rationale: >-
         `--help` is the first thing an agent runs on an unfamiliar command;
         without help text it has to guess what the command does or read the
@@ -219,8 +228,9 @@ scorecards:
         ['no script, integration test, or workflow record mentions seikika ' +
         entity.name]
       fix: >-
-        Run the command in an acceptance script (`scripts/m*-acceptance.sh`) or
-        an integration test under `crates/seikika-cli/tests/`.
+        Run the literal `seikika <command>` in an acceptance script under
+        scripts/ and assert its output. Check exercisedBy in the next report. A
+        source mention alone cannot prove execution.
       rationale: >-
         Users' scripts depend on this command's behaviour; if no script or test
         runs it, a regression reaches them before CI sees it.
@@ -286,13 +296,15 @@ scorecards:
     rules:
     - name: described
       level: bronze
-      check: entity.description.size() >= 20
+      check: >-
+        entity.description.size() >= 20 &&
+        entity.description.matches('[\\p{L}\\p{N}]')
       evidence: >-
         ['description is ' + string(entity.description.size()) + ' characters:
         "' + entity.description + '"']
       fix: >-
-        Write the tool's `description` (at least 20 characters): what it returns
-        and when an agent should call it.
+        Write the tool's `description` (20 or more characters including a letter
+        or number). Explain what it returns and when an agent should call it.
       rationale: >-
         An agent picks a tool from its `tools/list` description alone; a short
         or vague one means the right tool is skipped or the wrong one is called.
@@ -348,9 +360,9 @@ scorecards:
         ' of them errors'] : ['no tools/call body ({"name": …, "arguments": …})
         naming this tool outside a comment in tests or scripts (static mode)']
       fix: >-
-        Call the tool directly (tools/call) in a test, e.g.
-        crates/seikika-api/tests; the CLI path in `viaCli` doesn't pin the MCP
-        contract.
+        Send tools/call with the literal tool name and valid arguments in
+        crates/seikika-api/tests. Assert the expected result and run the
+        contract suite. Check for a successful observed call and zero errors.
       rationale: >-
         A tool reached only through the CLI leaves its MCP schema and
         `structuredContent` untested, and those are what users' agents read. A

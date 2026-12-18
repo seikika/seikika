@@ -23,3 +23,14 @@ test('the published LCOV and Ruff example scores existing exports', {
     env: { ...process.env, PATH: join(root, 'target/debug') + ':' + process.env.PATH },
   })
 })
+
+test('private replay moves a complete component tree without refreshing its public child', {
+  skip: process.env.CI || existsSync(join(import.meta.dirname, '../../target/debug/seikika'))
+    ? false : 'build the CLI before running the federation example',
+}, () => {
+  const root = join(import.meta.dirname, '../..')
+  execFileSync('python3', ['-B', 'examples/portable-observations/federation.py'], {
+    cwd: root, timeout: 60000, stdio: 'inherit',
+    env: { ...process.env, PATH: join(root, 'target/debug') + ':' + process.env.PATH },
+  })
+})

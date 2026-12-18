@@ -115,9 +115,12 @@ campaigns:
     title: Skills to silver
     track: operator
     owner: group:maintainers
-    description: Every shipped agent skill reaches silver on maintainer-skill.
+    description: >-
+      Every shipped agent skill reaches silver on maintainer-skill. All 73
+      skills reached silver or higher. See .seikika/obligations/README.md.
     start: 2026-11-01
-    end: 2026-12-31
+    end: 2026-12-18
+    status: ended
     targetPercent: 100
     milestones: [{name: half, targetPercent: 50}]
     includes: [{scorecard: maintainer-skill, atLeast: silver}]
@@ -125,9 +128,12 @@ campaigns:
     title: CLI skills present
     track: operator
     owner: group:maintainers
-    description: Every CLI command that needs a skill has one (cli-skill bronze).
+    description: >-
+      Every CLI command that needs a skill has one (cli-skill bronze). All 63
+      applicable commands have a skill. See .seikika/obligations/README.md.
     start: 2026-11-01
-    end: 2027-03-31
+    end: 2026-12-18
+    status: ended
     targetPercent: 100
     includes: [{scorecard: cli-skill, atLeast: bronze}]
   - name: close-review-findings
@@ -151,8 +157,9 @@ campaigns:
       Obtain current, cited reviews of the scorecards maintained by Seikika,
       each covering its rules.
     start: 2026-11-27
-    end: 2027-03-31
+    end: 2027-03-27
     targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
     includes: [{scorecard: review-scorecard, atLeast: gold}]
   - name: sharpen-rubrics
     title: Rubrics that let assessors agree
@@ -179,9 +186,11 @@ campaigns:
       maintainer-ci-security. Fix each offline zizmor finding or document its
       exception. Review the generated release workflow's waivers when
       cargo-dist changes the template, and triage live action advisories from
-      Security monitoring.
+      Security monitoring. All 33 workflows and actions met the offline
+      security rules. See .seikika/obligations/README.md.
     start: 2026-11-25
-    end: 2027-01-31
+    end: 2026-12-18
+    status: ended
     targetPercent: 100
     includes: [{scorecard: maintainer-ci-security, atLeast: gold}]
   - name: product-security-evidence
@@ -194,6 +203,7 @@ campaigns:
     start: 2026-12-09
     end: 2027-02-28
     targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
     includes: [{scorecard: release-security, atLeast: reviewed}]
   - name: reduce-module-coupling
     title: Every module meets the coupling policy
@@ -202,7 +212,11 @@ campaigns:
     description: >-
       Reach zero cyclic edges, forbidden dependencies, private package
       imports, and pinned deployment links across the Rust and npm workspaces.
+      All 47 modules met the coupling policy. See
+      .seikika/obligations/README.md.
     start: 2026-11-28
+    end: 2026-12-18
+    status: ended
     targetPercent: 100
     includes: [{scorecard: maintainer-module-coupling, atLeast: clean}]
   - name: raise-line-coverage
@@ -221,6 +235,7 @@ campaigns:
     start: 2026-12-07
     end: 2027-03-31
     targetPercent: 100
+    milestones: [{name: half, targetPercent: 50}]
     includes:
     - {scorecard: maintainer-rust-coverage, atLeast: silver}
     - {scorecard: maintainer-py-coverage, atLeast: silver}

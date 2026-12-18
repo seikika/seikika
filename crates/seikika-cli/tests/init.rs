@@ -295,6 +295,15 @@ fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
             .all(|r| r.document["entity"] != "scorecard:portal/docs"
                 && r.document["entity"] != "portal:portal")
     );
+    // Publication gate for this package. The loader must still accept honest
+    // negative findings in other bundles.
+    for review in &bound {
+        let verdicts = review.document["verdicts"].as_array().unwrap();
+        assert_eq!(verdicts.len(), 6);
+        for verdict in verdicts {
+            assert_eq!(verdict["verdict"], "pass", "{} {verdict}", review.source);
+        }
+    }
     assert_local_priority(&temp, &bound);
     check_guidance_versions(load(), &vendored.join("reviews.json"));
     manifest["include"][0]["with"]["titleChars"] = json!(15);
@@ -310,10 +319,61 @@ fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
     save(&manifest);
     assert!(reviews().unwrap().is_empty());
     manifest["include"][0]["reviews"] = json!(true);
+    manifest["include"][0]["with"]
+        .as_object_mut()
+        .unwrap()
+        .remove("titleChars");
     save(&manifest);
     let file = vendored.join("reviews.json");
     let mut data: Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
     let first = data["reviews"][0].clone();
+    // The bundle contains the excerpt itself. Neither it nor a copy in
+    // a separate file can stand in for the declaration.
+    fs::write(
+        vendored.join("other.txt"),
+        first["verdicts"][0]["quotes"][0]["text"].as_str().unwrap(),
+    )
+    .unwrap();
+    for path in ["reviews.json", "other.txt"] {
+        data["reviews"][0]["verdicts"][0]["quotes"][0]["path"] = json!(path);
+        fs::write(&file, data.to_string()).unwrap();
+        assert!(reviews().is_err(), "{path}");
+    }
+    data["reviews"][0] = first.clone();
+    assert_eq!(data["format"], "seikika.definition-reviews/2");
+    // A real quote on another subject used to pass. Replaying the old
+    // format also checks that installations pinned to it remain readable.
+    let verdict = "/reviews/0/verdicts/0";
+    let unrelated = data["reviews"][1]["verdicts"][0]["quotes"].clone();
+    data.pointer_mut(verdict).unwrap()["quotes"] = unrelated;
+    fs::write(&file, data.to_string()).unwrap();
+    assert!(
+        reviews()
+            .err()
+            .unwrap()
+            .contains("quote the reviewed definition")
+    );
+    data["format"] = json!("seikika.definition-reviews/1");
+    fs::write(&file, data.to_string()).unwrap();
+    assert_eq!(reviews().unwrap().len(), 21);
+    data["format"] = json!("seikika.definition-reviews/2");
+    let manifest = load();
+    let question = &manifest
+        .rubrics
+        .iter()
+        .find(|r| r.name == "scorecard-quality")
+        .unwrap()
+        .criteria[0]
+        .question;
+    for copied in [
+        json!(question.to_uppercase()),
+        first["verdicts"][0]["quotes"][0]["text"].clone(),
+    ] {
+        data["reviews"][0] = first.clone();
+        data.pointer_mut(verdict).unwrap()["reason"] = copied;
+        fs::write(&file, data.to_string()).unwrap();
+        assert!(reviews().is_err());
+    }
     for (pointer, invalid) in [
         ("/verdicts/0/quotes/0/path", json!("../outside")),
         ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
@@ -363,17 +423,7 @@ fn assert_local_priority(
         cmd.extend_from_slice(args);
         serde_json::from_str(&temp.ok(&cmd, "")).unwrap()
     };
-    let queue = read(&["--queue", "--with-briefs"]);
-    let items = queue["queue"].as_array().unwrap();
-    assert_eq!(items[0]["entity"], "scorecard:portal/docs");
-    let inherited = items
-        .iter()
-        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
-        .unwrap();
-    assert!(inherited["packageReview"].is_string());
-    // The publisher refreshes inherited judgments. A local override transfers
-    // that obligation even when the local judgment is stale.
-    let review_cost = || {
+    let usage = |local, imported| {
         let row = temp
             .ok(&["describe", "portal", ".seikika"], "")
             .lines()
@@ -381,15 +431,38 @@ fn assert_local_priority(
             .find(|r| r["externalId"] == "rubric:portal/scorecard-quality")
             .unwrap();
         let data = &row["data"];
-        (data["assessments"].clone(), data["refreshVerdicts"].clone())
+        assert_eq!(data["assessments"], local);
+        assert_eq!(data["refreshVerdicts"], local * 6);
+        assert_eq!(data["packageAssessments"], imported);
     };
-    assert_eq!(review_cost(), (json!(0), json!(0)));
+    usage(0, 18);
+    let queue = read(&["--queue", "--with-briefs"]);
+    let items = queue["queue"].as_array().unwrap();
+    assert_eq!(items[0]["entity"], "scorecard:portal/docs");
     assert!(
-        inherited["assessmentPath"]
+        items
+            .iter()
+            .all(|r| r["entity"] != "scorecard:portal/meta-rule")
+    );
+    assert!(
+        items[0]["assessmentPath"]
             .as_str()
             .unwrap()
             .starts_with("assessments/")
     );
+    let current = read(&[]);
+    let inherited = current["rubrics"]["scorecard-quality"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
+        .unwrap();
+    assert!(inherited["packageReview"].is_string());
+    assert_eq!(inherited["state"], "fresh");
+    assert_eq!(inherited["verdict"], "pass");
+    assert_inherited_repair(&portal, &read);
+    // The publisher refreshes inherited judgments. A local override transfers
+    // that obligation even when the local judgment is stale.
     let mut local = bound
         .iter()
         .find(|r| r.document["entity"] == inherited["entity"])
@@ -400,6 +473,7 @@ fn assert_local_priority(
     local["subjectHash"] = json!("000000000000");
     fs::create_dir_all(portal.join("assessments")).unwrap();
     fs::write(portal.join("assessments/local.json"), local.to_string()).unwrap();
+    usage(1, 17);
     let listing = read(&[]);
     let row = listing["rubrics"]["scorecard-quality"]
         .as_array()
@@ -409,7 +483,37 @@ fn assert_local_priority(
         .unwrap();
     assert_eq!(row["state"], "stale");
     assert!(row.get("packageReview").is_none());
-    assert_eq!(review_cost(), (json!(1), json!(6)));
+}
+
+fn assert_inherited_repair(portal: &Path, read: &impl Fn(&[&str]) -> Value) {
+    let file = portal.join("packages/meta-scoring/reviews.json");
+    let original = fs::read(&file).unwrap();
+    let mut data: Value = serde_json::from_slice(&original).unwrap();
+    let row = data["reviews"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["name"] == "meta-rule")
+        .unwrap();
+    row["verdicts"][0]["verdict"] = json!("fail");
+    row["verdicts"][0]["suggestion"] = json!("Split unrelated concerns into separate cards.");
+    fs::write(&file, data.to_string()).unwrap();
+    let queue = read(&["--queue", "--with-briefs"]);
+    fs::write(file, original).unwrap();
+    let items = queue["queue"].as_array().unwrap();
+    assert_eq!(items[0]["entity"], "scorecard:portal/docs");
+    let repair = items
+        .iter()
+        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
+        .unwrap();
+    assert_eq!(repair["action"], "repair");
+    assert!(repair["packageReview"].is_string());
+    assert!(
+        repair["assessmentPath"]
+            .as_str()
+            .unwrap()
+            .starts_with("assessments/")
+    );
 }
 
 fn check_guidance_versions(mut m: seikika_model::Manifest, file: &Path) {

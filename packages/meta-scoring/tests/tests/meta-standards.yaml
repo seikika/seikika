@@ -3,6 +3,31 @@
 # for the definitions they test (D01M99N8QYMHMHDV1N7H97AV9EZ).
 name: meta-standards
 assert:
+  - name: a path cannot rescue padded advice or an empty evidence list
+    expect: >-
+      score('meta-rule','rule:demo/sprawling/vacuous').rules['explains-fix']
+      == 'fail' &&
+      score('meta-rule','rule:demo/sprawling/padding').rules['explains-fix']
+      == 'fail' &&
+      score('meta-rule','rule:demo/sprawling/padding').rules['always-explains']
+      == 'fail' &&
+      score('meta-rule','rule:demo/sprawling/repair').rules['explains-fix'] ==
+      'pass' &&
+      score('meta-rule','rule:demo/sprawling/repair').rules['always-explains']
+      == 'pass'
+  - name: a final target alone cannot replace an intermediate checkpoint
+    expect: >-
+      score('meta-campaign','campaign:demo/final-only').rules['has-milestone']
+      == 'fail' &&
+      score('meta-campaign','campaign:demo/sprint').rules['has-milestone'] ==
+      'pass'
+  - name: switching to draft cannot erase an overdue or completed campaign
+    expect: >-
+      score('health-campaign','campaign:demo/overdue-draft').rules['closed-on-time']
+      == 'fail' &&
+      score('health-campaign','campaign:demo/overdue-draft').rules['closes-when-met']
+      == 'fail' && score('health-campaign','campaign:demo/ended-draft').level
+      == 'bronze'
   - name: >-
       a described track with a scorecard, a link and few open campaigns
       reaches gold
@@ -52,7 +77,7 @@ assert:
       score('meta-campaign', 'campaign:demo/quarter').rules['has-milestone']
       == 'fail' && score('meta-campaign',
       'campaign:demo/quarter').evidence['has-milestone'] == ['90 days with no
-      milestone; add one when a campaign runs over 30']
+      intermediate milestone; add one when a campaign runs over 30']
   - name: a campaign longer than the limit stops at bronze
     expect: >-
       score('meta-campaign', 'campaign:demo/marathon').level == 'bronze' &&
@@ -110,6 +135,13 @@ assert:
       'kind:demo/Kitchen').evidence['fields-within-budget'] == ['41
       non-computed fields on Kitchen; the budget is 30'] && score('meta-kind',
       'kind:demo/Lean').rules['fields-within-budget'] == 'pass'
+  - name: the same 402 verdicts exceed either budget when one group owns them all
+    expect: >-
+      score('meta-rubric', 'rubric:demo/split').rules['within-budget'] ==
+      'pass' && score('meta-rubric',
+      'rubric:demo/local-over').rules['within-budget'] == 'fail' &&
+      score('meta-rubric', 'rubric:demo/package-over').rules['within-budget']
+      == 'fail'
   - name: a costly rubric with a compound question fails form and budget
     expect: >-
       score('meta-rubric', 'rubric:demo/costly').rules['one-question'] ==
@@ -120,12 +152,13 @@ assert:
       'rubric:demo/costly').evidence['short'] == ['8 criteria; the budget is
       6'] && score('meta-rubric', 'rubric:demo/costly').rules['within-budget']
       == 'fail' && score('meta-rubric',
-      'rubric:demo/costly').evidence['within-budget'] == ['150 assessments × 8
-      criteria = 1200 verdicts to re-assess them all; the budget is 400'] &&
-      score('meta-rubric', 'rubric:demo/calibrated').rules['one-question'] ==
-      'pass' && score('meta-rubric', 'rubric:demo/calibrated').rules['short']
-      == 'pass' && score('meta-rubric',
-      'rubric:demo/calibrated').rules['within-budget'] == 'pass'
+      'rubric:demo/costly').evidence['within-budget'] == ['150 local and 0
+      imported assessments × 8 criteria = 1200 verdicts overall; each group
+      has a budget of 400'] && score('meta-rubric',
+      'rubric:demo/calibrated').rules['one-question'] == 'pass' &&
+      score('meta-rubric', 'rubric:demo/calibrated').rules['short'] == 'pass'
+      && score('meta-rubric', 'rubric:demo/calibrated').rules['within-budget']
+      == 'pass'
   - name: >-
       the rubric for rubrics ranks a clean assessment gold, a doubt silver,
       none bronze, a finding none
@@ -179,15 +212,15 @@ assert:
       score('meta-portal', 'portal:demo-unscored').rules['scores-standards']
       == 'fail' && score('meta-portal',
       'portal:demo-unscored').evidence['scores-standards'] == ['its own
-      manifest has no scorecard on its scorecard nodes', 'its own manifest has
-      no scorecard on its rule nodes'] && score('meta-portal',
-      'portal:demo-nested').level == 'bronze' && score('meta-portal',
-      'portal:demo-nested').rules['scores-standards'] == 'pass' &&
-      score('meta-portal', 'portal:demo-nested').rules['scores-every-part'] ==
-      'fail' && score('meta-portal',
-      'portal:demo-nested').evidence['scores-every-part'] == ['its own
-      manifest has no scorecard on its campaign nodes'] &&
-      score('meta-portal',
+      manifest has no rule with both fixture outcomes on its scorecard nodes',
+      'its own manifest has no rule with both fixture outcomes on its rule
+      nodes'] && score('meta-portal', 'portal:demo-nested').level == 'bronze'
+      && score('meta-portal', 'portal:demo-nested').rules['scores-standards']
+      == 'pass' && score('meta-portal',
+      'portal:demo-nested').rules['scores-every-part'] == 'fail' &&
+      score('meta-portal', 'portal:demo-nested').evidence['scores-every-part']
+      == ['its own manifest has no rule with both fixture outcomes on its
+      campaign nodes'] && score('meta-portal',
       'portal:demo-nested').rules['judges-each-chain-once'] == 'fail' &&
       score('meta-portal',
       'portal:demo-nested').evidence['judges-each-chain-once'] ==
@@ -437,6 +470,18 @@ assert:
       score('meta-field',
       'field:demo/Tiny.size').rules['populated-in-fixtures'] == 'pass' &&
       entity('field:demo/Bare.blob').fieldType == 'object'
+  - name: ten records of one kind cannot substitute for the missing second kind
+    expect: >-
+      score('meta-connector', 'connector:demo/partial').rules['has-fixtures']
+      == 'fail' && score('meta-connector',
+      'connector:demo/partial').evidence['has-fixtures'] == ['extra'] &&
+      score('meta-connector', 'connector:demo/complete').rules['has-fixtures']
+      == 'pass'
+  - name: a legacy total leaves both kinds unverified
+    expect: >-
+      score('meta-connector', 'connector:demo/legacy').rules['has-fixtures']
+      == 'fail' && score('meta-connector',
+      'connector:demo/legacy').evidence['has-fixtures'] == ['item', 'extra']
   - name: connectors need mappings and fixtures, then freshness, then refresh
     expect: >-
       score('meta-connector', 'connector:demo/feed').rules['records-mapped']
@@ -581,14 +626,15 @@ assert:
       == 'pass' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['cites-everything']
       == 'pass'
-  - name: rubrics climb from described and used, to guided, to discriminating
+  - name: rubrics climb from described and exercised, to guided, to discriminating
     expect: >-
       score('meta-rubric', 'rubric:demo/vague').level == 'none' &&
       score('meta-rubric', 'rubric:demo/vague').rules['described'] == 'fail'
-      && score('meta-rubric', 'rubric:demo/vague').rules['in-use'] == 'fail'
-      && score('meta-rubric', 'rubric:seikika/crate-design').level == 'bronze'
-      && score('meta-rubric', 'rubric:seikika/crate-design').rules['guided']
-      == 'fail' && score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
+      && score('meta-rubric', 'rubric:demo/vague').rules['exercised'] ==
+      'fail' && score('meta-rubric', 'rubric:seikika/crate-design').level ==
+      'bronze' && score('meta-rubric',
+      'rubric:seikika/crate-design').rules['guided'] == 'fail' &&
+      score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
   - name: >-
       a criterion without a passing and a failing fixture example keeps a
       rubric from gold, however many assessments use it
@@ -603,7 +649,7 @@ assert:
       'rubric:demo/sharp').rules['discriminates'] == 'pass' &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['described']
       == 'pass' && score('meta-rubric',
-      'rubric:seikika/rule-quality').rules['in-use'] == 'pass'
+      'rubric:seikika/rule-quality').rules['exercised'] == 'pass'
   - name: >-
       a rubric with fixture examples for every criterion needs only one
       assessment for gold
@@ -749,3 +795,13 @@ assert:
       'scorecard:demo/compact-unassigned').evidence['in-track'] == ['scorecard
       compact-unassigned names no track'] && score('meta-scorecard',
       'scorecard:demo/compact').rules['in-track'] == 'pass'
+  - name: >-
+      unused paired examples need a current cited review without unresolved
+      findings
+    expect: >-
+      score('meta-rubric', 'rubric:seikika/judged-clean').rules['exercised']
+      == 'pass' && score('meta-rubric',
+      'rubric:seikika/judged-stale').rules['exercised'] == 'fail' &&
+      score('meta-rubric', 'rubric:seikika/judged-doubt').rules['exercised']
+      == 'fail' && score('meta-rubric',
+      'rubric:seikika/judged-flagged').rules['exercised'] == 'fail'

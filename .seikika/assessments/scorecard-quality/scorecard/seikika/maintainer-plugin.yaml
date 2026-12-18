@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-plugin
 rubric: scorecard-quality
 subjectHash: 51300e8260a7
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-09
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,17 +24,19 @@ verdicts:
     suggestion: >-
       Treat authentication headers explicitly and exercise a representative
       non-pattern credential in a fixture.
+    since: 2026-12-09
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      manifest-valid only requires a nonempty description in addition to name
-      and schema validity. A punctuation-only description can satisfy the
-      stated description requirement without describing the plugin.
-      (.seikika/standards/plugins.yaml)
+      manifest-valid — With schema and name valid, a one-character punctuation
+      description earns the same credit as 54 characters of explanation. See
+      .seikika/obligations/challenges.json and
+      .seikika/standards/plugins.yaml.
     suggestion: >-
       Add a negative fixture for a placeholder and require a meaningful short
       description.
+    since: 2026-12-09
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -57,6 +55,7 @@ verdicts:
     suggestion: >-
       Align the level of the two credential checks, or document the different
       acceptance decision for headers.
+    since: 2026-12-09
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
@@ -65,6 +64,9 @@ verdicts:
       component layout, declared MCP, secret and path checks. Each has a rule;
       installing in multiple harnesses belongs to the separate verification it
       describes.
+summary: >-
+  The manifest accepts meaningless descriptions and the credential check
+  covers only selected secret shapes.
 contributors:
   - Codex
   - cursor-assessor-06

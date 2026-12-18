@@ -25,16 +25,16 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:c100d39eca662bf672173b9b7080db61973a850bca5cc0218fc485618a6567ff`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:a05e7171e813df4e449d8c7756d009749c20e0e26c5c62d3f725686ee215e630`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
 See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md), [Decision: a Starlight docs site](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X0RYD00000000000000000.md).
 
 - **titled** (bronze)
-  Passes when `entity.title.size() >= 3`.
+  Passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`.
   Why: An untitled page reaches readers, browser tabs and search results with no name, so nobody can recognise it before opening it.
-  On failure: Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
+  On failure: Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **described** (bronze)
@@ -51,7 +51,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 - **reachable** (silver)
   Passes when `entity.inSidebar`.
   Why: The sidebar is how a reader of the site finds a page. One it does not list exists only for someone who already has the URL.
-  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Clear `draft`, `hidden` and `sidebar.hidden` in the page frontmatter.
 
 - **no-hardcoded-secrets** (bronze)
   Passes when `entity.secretHits.size() == 0`.
@@ -87,9 +87,9 @@ Rubric `writing-quality` (sha256:e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a
 seikika assess brief 'site-page:npm/site/src/content/docs/operators/standards.md' --portal '.seikika/writing/seikika.yaml' --rubric 'writing-quality'
 ```
 
-- **audience-fit**. Can the intended reader recognize the task and understand the language used? Check what the named reader can reasonably know. Fail for a misleading audience cue, unexplained prerequisite term or tone that impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
+- **audience-fit**. Can the intended reader recognize the task and understand the language used? Check what the named reader can reasonably know. Fail when a misleading audience cue, unexplained prerequisite term or tone impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
 - **task-completion**. Can the reader follow the procedure and recognize success or failure? Trace the prerequisites, order, permissions and expected outcome from the stated starting point. Fail when an omitted step or prerequisite blocks completion. Cite the specific step and the observed consequence or counterexample.
-- **example-accuracy**. Do the examples and availability claims agree with the relevant product version? Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail a contradicted claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
+- **example-accuracy**. Do the examples and availability claims agree with the relevant product version? Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail if that evidence contradicts the claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
 - **accessibility**. Can readers navigate and use the relevant instructions in the rendered interface? Inspect meaningful headings, link purpose and equivalent descriptions. For interactive or layout claims use rendered evidence with viewport and input mode. Fail an observed barrier and cite its location. Use unsure when required rendered evidence is unavailable; do not infer accessibility from a passing build.
 
 Complete the following guide checks separately. A passing score covers the automated rules above.

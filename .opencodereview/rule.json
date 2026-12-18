@@ -19,7 +19,7 @@
       "merge_system_rule": true
     },
     {
-      "path": "**/*.{go,py,js,cjs,mjs,jsx,ts,cts,mts,tsx,fga,openfga,pl,jq,Dockerfile,Containerfile}",
+      "path": "**/*.{go,py,js,cjs,mjs,jsx,ts,cts,mts,tsx,fga,openfga,pl,jq,astro,bicep,css,tf,tfvars,hcl,html,htm,json,rego,pp,rb,sql,svelte,toml,tpl,vue,Dockerfile,Containerfile}",
       "rule": ".opencodereview/rules/maintained-languages.md",
       "merge_system_rule": true
     },

@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/edit-schema/seikika.yaml`. Scorecard: `maintainer-schema`. Source digest: `sha256:1bf88349100832bbbf3251a9ab2e4e94ab706c7f7a660bb9cb7f7557421ea831`.
+Portal: `.seikika/edit-schema/seikika.yaml`. Scorecard: `maintainer-schema`. Source digest: `sha256:621797f7494d060766e737009dd8d9daea61ae3ce420675c60be3347c8b45ed6`.
 
 Entity kind `JsonSchema`. Scorecard owner `group:maintainers`.
 Track `maintainer`.
@@ -38,7 +38,7 @@ See [Schema standards](https://github.com/seikika/seikika/blob/main/docs/design/
   See [JSON Schema 2020-12 core](https://json-schema.org/draft/2020-12/json-schema-core).
 
 - **has-id** (bronze)
-  Passes when `entity.schemaId.startsWith('https://')`.
+  Passes when `entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')`.
   Why: The $id is the base URI that references resolve against and the name other tools cite. Without an absolute one the contract has no stable identity.
   On failure: Set $id to an absolute https URI. That is the schema's canonical identity in JSON Schema 2020-12.
 

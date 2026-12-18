@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-capabilities
 rubric: scorecard-quality
 subjectHash: b796ae7a0edb
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-assessor-15]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -21,6 +16,7 @@ verdicts:
     suggestion: >-
       Move contributor health to a separately named project sustainability
       card.
+    since: 2026-12-05
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -32,17 +28,19 @@ verdicts:
     suggestion: >-
       Define baseline and add-on scenarios separately and require the same
       installation and configuration constraints.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      capTemplates and other feature facts originate as manually maintained
-      judgments in experiments/backstage-compare/facts.yaml. A favorable
-      Boolean does not require a generated component that the catalog can
-      read. (.seikika/standards/backstage-comparison.yaml)
+      templates — Setting capTemplates true gets the same credit for a manual
+      declaration and a demonstrated template run. No execution evidence
+      enters that decision. See .seikika/obligations/challenges.json and
+      .seikika/standards/backstage-comparison.yaml.
     suggestion: >-
       Score templates from a reproducible creation and subsequent inventory
       lookup against both pinned products.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -54,6 +52,7 @@ verdicts:
     suggestion: >-
       Publish contributor activity as context with a date and window and
       reserve author-actionable fixes for product behavior.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: fail
@@ -65,6 +64,7 @@ verdicts:
     suggestion: >-
       Ground this threshold in an adopter requirement or report the count
       without a pass boundary.
+    since: 2026-12-05
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
@@ -74,6 +74,9 @@ verdicts:
       rule; contributor count is also visible as its own result.
       (.seikika/standards/backstage-comparison.yaml)
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  The comparison mixes unrelated capabilities and accepts declarations
+  without equivalent working tasks.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-15
+  - Codex release assessor C
