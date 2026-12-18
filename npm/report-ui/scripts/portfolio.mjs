@@ -130,9 +130,9 @@ try {
     assert.ok((await bucket.innerText()).includes(found+" / "+go.length));
     await bucket.click();
     await link(/^Not evaluated /).click();
-    await page.locator(".fd-result").first().waitFor();
-    assert.equal(await page.locator(".fd-between [role=status]").innerText(),
-      (go.length-found)+" of "+go.length+" go results · Not evaluated");
+    const skippedStatus = (go.length-found)+" of "+go.length+" go results · Not evaluated";
+    await page.locator(".fd-between [role=status]").filter({hasText:skippedStatus}).waitFor();
+    assert.equal(await page.locator(".fd-between [role=status]").innerText(),skippedStatus);
     const lengths = await page.locator(".fd-panel .fd-bar").evaluateAll(bars => bars.map(bar => bar.clientWidth));
     assert.ok(lengths.length > 1 && new Set(lengths).size === 1, "group bars must use the same scale");
     await check("skipped-go");
@@ -157,9 +157,18 @@ try {
     await page.locator(".fd-result summary").first().click();
     assert.match(await page.locator(".fd-result").first().innerText(),/Visible checks.*fail/);
     await check("failed-repo");
-    await page.locator(".fd-result .fd-links a").first().click();
-    await page.getByText(/Artifact SHA-256/).waitFor();
-    await link(/Inspect only/).click();
+    const sourceLink = page.locator(".fd-result .fd-links a").first();
+    const source = new URLSearchParams((await sourceLink.getAttribute("href")).split("?")[1]).get("source");
+    const digest = snapshot.children.find(child => "child:"+JSON.stringify([child.key]) === source)?.digest;
+    assert.match(digest, /^[a-f0-9]{64}$/);
+    await sourceLink.click();
+    const publication = page.locator('.report-sources [data-publication][aria-current="true"]');
+    assert.equal(await publication.getAttribute("data-publication"),source);
+    await publication.getByText("Report fingerprint", {exact:true}).press("Enter");
+    await publication.getByText("Artifact SHA-256 " + digest, {exact:true}).waitFor();
+    await publication.getByRole("link",{name:/Explore this scope/}).click();
+    await page.locator(".fd-scope").waitFor();
+    assert.equal(new URLSearchParams(page.url().split("?")[1]).get("scope"),source);
     await link(/Return to whole federation/).click();
     await find("youki");
     await link(/youki · Rust/).click();
