@@ -84,6 +84,8 @@ The example creates a disposable consumer, vendors the package and runs the ordi
 
 | Parameter | Default | Meaning |
 |---|---|---|
+| `campaignStart`, `campaignEnd` | unset | Inclusive UTC dates as YYYY-MM-DD. Set the start on adoption. Changing it restarts baseline progress. |
+| `campaignStatus`, `campaignOutcome` | automatic, empty | After checking a nonempty population, set the status to `ended` and record the date, result and evidence in the outcome. The scorecard still runs. |
 | `name`, `kind` | required | The connector, scorecard and campaign name; the entity kind (PascalCase) |
 | `tool`, `version` | required | The program and the version the standard was made with |
 | `command` | required | The tool's command printing SARIF to stdout. `{files}` becomes the files matching `files` |

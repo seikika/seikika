@@ -267,7 +267,11 @@ pub(crate) type Tallies = BTreeMap<String, (usize, usize)>;
 
 pub(crate) fn tallies(local: &crate::portal::Local) -> Tallies {
     let mut out = Tallies::new();
-    for (doc, _) in crate::model::valid_assessments(local) {
+    for assessment in crate::model::valid_assessments(local)
+        .into_iter()
+        .filter(|a| !a.package)
+    {
+        let doc = assessment.doc;
         let Some(rubric) = doc["rubric"].as_str() else {
             continue;
         };
@@ -315,10 +319,29 @@ fn portal_record(
     counts.insert("portal", 1);
     counts.insert("assessment", tallies.values().map(|t| t.0).sum());
     let kinds = family_kinds(m);
+    // Require both outcomes on the same rule. Merely mentioning entity in a
+    // dead branch cannot establish coverage. These records already include
+    // fixture results from identical package definitions.
+    let responsive: BTreeSet<_> = records
+        .iter()
+        .filter(|(family, _, _)| family == "rule")
+        .map(|(_, _, data)| data)
+        .filter(|data| {
+            ["pass", "fail"]
+                .iter()
+                .all(|outcome| data["fixture"][*outcome].as_u64().is_some_and(|n| n > 0))
+        })
+        .filter_map(|data| data["scorecard"].as_str())
+        .collect();
+    let cards: Vec<_> = m
+        .scorecards
+        .iter()
+        .filter(|card| responsive.contains(card.name.as_str()))
+        .collect();
     let scored: BTreeSet<&str> = m
         .kinds
         .iter()
-        .filter(|k| m.scorecards.iter().any(|s| s.targets_kind(k)))
+        .filter(|k| cards.iter().any(|s| s.targets_kind(k)))
         .map(|k| k.name.as_str())
         .collect();
     let judged: BTreeSet<&str> = m.rubrics.iter().map(|r| r.kind.as_str()).collect();
@@ -327,7 +350,7 @@ fn portal_record(
             .get(family)
             .is_some_and(|ks| ks.iter().any(|k| by.contains(k.as_str())))
     };
-    // A family with nodes and no scorecard over the kind they map into has no meta-standard.
+    // Require a demonstrated boundary for each populated family.
     let unscored: Vec<&str> = FAMILIES
         .iter()
         .copied()
@@ -414,6 +437,38 @@ mod tests {
         );
         let m = manifest(json!({"rubrics": [rubric("sq", "Scorecard")]}));
         assert!(nested_rubrics(&m).is_empty());
+    }
+
+    #[test]
+    fn coverage_needs_both_outcomes_on_one_rule() {
+        let mut m = manifest(
+            json!({"scorecards":[{"name":"rating","kind":"Rule","owner":"group:x",
+            "levels":["bronze"],"rules":[{"name":"named","level":"bronze","check":"entity.name != ''"},
+            {"name":"other","level":"bronze","check":"false"}]}]}),
+        );
+        m.kinds
+            .iter_mut()
+            .find(|k| k.name == "Rule")
+            .unwrap()
+            .reserved = true;
+        let row = |name: &str, pass: u64, fail: u64| {
+            (
+                "rule".to_owned(),
+                name.to_owned(),
+                json!({"scorecard":"rating","name":name,"fixture":{"pass":pass,"fail":fail}}),
+            )
+        };
+        for (fail, missing) in [(0, true), (1, false)] {
+            let records = [row("named", 1, fail), row("other", 0, 1)];
+            let record = portal_record(&m, &records, &Tallies::new(), None);
+            assert_eq!(
+                record["unscoredFamilies"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!("rule")),
+                missing
+            );
+        }
     }
 
     #[test]

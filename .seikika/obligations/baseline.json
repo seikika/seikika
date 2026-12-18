@@ -1,0 +1,55 @@
+{
+  "actions": {
+    "collect evidence": 218,
+    "governance": 2,
+    "implementation": 363,
+    "monitor exception": 1,
+    "repair example": 106,
+    "review evidence": 1032,
+    "standard design": 325
+  },
+  "definitions": {
+    "campaign": 12,
+    "portal": 1,
+    "rubric": 12,
+    "rule": 381,
+    "scorecard": 81,
+    "track": 8
+  },
+  "exampleReviews": 5,
+  "freshVerdicts": {
+    "fail": 26,
+    "pass": 36,
+    "unsure": 1
+  },
+  "inheritedVerdicts": 36,
+  "inputs": {
+    "assessments": "298dac8008b8889aab805056f2b222edaf8aaa6419324a78d2b025826f364dde",
+    "description": "326b9d251af1a8a844452e84d652b0f79d614f483425ad5a99bc359d2af5acb2",
+    "report": "6d16c9f947648ad0886606b935f786abea6b1b4271df3befb1f770b20cc8a9b7"
+  },
+  "localRefreshVerdicts": 745,
+  "missingVerdicts": 878,
+  "outcomes": {
+    "fail": 1828,
+    "pass": 21023,
+    "unknown": 218,
+    "waived": 1
+  },
+  "reviewSources": {
+    "local": 146,
+    "missing": 193,
+    "package": 6
+  },
+  "reviewStates": {
+    "fresh": 63,
+    "missing": 193,
+    "stale": 89
+  },
+  "revision": "0f78081f2620f5204a3055289d45324ca2ea7f37",
+  "skippedAssignments": 2584,
+  "skippedConnectors": [
+    "runner",
+    "github-actions"
+  ]
+}
