@@ -44,6 +44,11 @@
           "positional": false
         },
         {
+          "name": "dataset",
+          "long": "dataset",
+          "positional": false
+        },
+        {
           "name": "inputs_sha256",
           "long": "inputs-sha256",
           "positional": false
@@ -147,6 +152,11 @@
         {
           "name": "replay_inputs",
           "long": "replay-inputs",
+          "positional": false
+        },
+        {
+          "name": "dataset",
+          "long": "dataset",
           "positional": false
         },
         {
@@ -1465,6 +1475,11 @@
           "positional": false
         },
         {
+          "name": "dataset",
+          "long": "dataset",
+          "positional": false
+        },
+        {
           "name": "inputs_sha256",
           "long": "inputs-sha256",
           "positional": false
@@ -1477,6 +1492,31 @@
         {
           "name": "max_input_age",
           "long": "max-input-age",
+          "positional": false
+        },
+        {
+          "name": "export_dataset",
+          "long": "export-dataset",
+          "positional": false
+        },
+        {
+          "name": "dataset_issuer",
+          "long": "dataset-issuer",
+          "positional": false
+        },
+        {
+          "name": "dataset_scope",
+          "long": "dataset-scope",
+          "positional": false
+        },
+        {
+          "name": "dataset_id",
+          "long": "dataset-id",
+          "positional": false
+        },
+        {
+          "name": "dataset_plan",
+          "long": "dataset-plan",
           "positional": false
         },
         {

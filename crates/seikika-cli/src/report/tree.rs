@@ -10,9 +10,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 pub(super) struct Node {
-    key: String,
+    pub(super) key: String,
     pub(super) source: String,
-    parent: Option<usize>,
+    pub(super) parent: Option<usize>,
     pub(super) directory: PathBuf,
     file: PathBuf,
     pub(super) manifest: Manifest,

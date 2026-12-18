@@ -160,3 +160,62 @@ review documents. Keep the bundle private even if the resulting report is public
 The [store adapter guide](https://github.com/seikika/seikika/blob/main/docs/design/evidence-contract.md#choose-the-store-for-each-component)
 covers remote records and native revisions. Keep identity verification and
 writes on the live path.
+
+## Exchange records with Python and SQL
+
+Use a portable dataset when another program needs to read the inputs to a
+report. A dataset is a directory of data files and a list of their hashes in
+`dataset.json`. The format is public. **Keep the directory private.** It can
+contain restricted fields and assessment documents.
+
+Use a source build whose `seikika report --help` lists `--dataset`. For the
+[worked example](https://github.com/seikika/seikika/tree/main/examples/portable-datasets),
+start at the repository root on Linux with Python 3.11 or later, SQLite JSON
+functions and that CLI on your path.
+
+```bash
+python3 -B examples/portable-datasets/demo.py
+```
+
+Expect six passing tests. A Python job supplies two services. SQLite and
+Seikika agree that the API passes and the worker fails. The Python reader
+also checks a CLI export. If a reader encounters an unknown requirement,
+it stops. Keep the original files and use a reader that supports the requirement.
+
+### Move a complete tree between jobs
+
+For a portal you control, start in Bash at the repository root with the
+connectors and packages installed. Set `DIR` to a new directory outside
+all published paths. Set `STATE` to the verified source state and `RUN`
+to a unique export ID. Replace the example scope and issuer with your own.
+
+```bash
+export_args=(--export-dataset "$DIR" --dataset-id "$RUN")
+export_args+=(--dataset-scope payments --dataset-issuer ci)
+seikika report .seikika --tree --input-state "$STATE" "${export_args[@]}"
+```
+
+Check the `exported` event. Verify the job, the expected inventory and
+the ages of the original records. Approve the whole tree before sending
+the digest to the reader. Transfer the directory through private storage.
+Send the approved digest as `PIN` and the expected state separately through
+a trusted channel.
+
+In the second checkout, use the same declarations and packages. Set `DIR`
+to the transferred directory. This example allows a capture up to one hour old.
+
+```bash
+read_args=(--dataset "$DIR" --inputs-sha256 "$PIN")
+read_args+=(--input-state "$STATE" --max-input-age 3600)
+seikika report .seikika --tree "${read_args[@]}"
+seikika assess check .seikika --queue --with-briefs "${read_args[@]}"
+```
+
+Look for a `reused` event from the report and a queue for the root portal.
+A changed child or a digest mismatch stops the read. Withdraw the pin
+and collect again. Delete the private directory when its retention period ends.
+
+The [dataset format](https://github.com/seikika/seikika/blob/main/docs/design/portable-datasets.md)
+also covers independent connector records and carrying existing observation
+packets with a trusted plan. A packet keeps its original measurement time.
+Use the existing observation commands with older readers.
