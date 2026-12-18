@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/739",
+  "revision": "c9e0bbbba1158234f6f609bb62361c148dc63b63",
+  "observation": "3281f8a8e7edc3d5da8079cce4fd6d832c61d3cac8ae3768efb2befb21d2bcbf",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex release reviewer",
+  "reviewed": "2026-12-18",
+  "source": "https://github.com/seikika/seikika/pull/739",
+  "intervention": "Release 0.14.0 combined the UI, private input bundles (#738) and portable datasets (#741). After independent review of 18 refreshed assessments in #742, candidate CI 50317516316 and main CI 50322906096 passed. npm 50322906014 published both packages. Rust 50322906128 published 34 crates and passed all five registry checks. The tag pointed to the reviewed merge, but GitHub returned HTTP 403 for the installation rate limit on dispatch at 16:57 UTC and again at 17:00 (jobs 155300425807 and 155303705795). That left registry users ahead of binary users. After verifying the tag, checksums and absence of a release run, the operator dispatched 50344630769 on v0.14.0 at 17:01. GitHub published the binaries at 17:40. The installer and image jobs passed. The final tag job 155334133843 found the completed run and reused it. Stable Pages 50352293947 linked to that run and served 0.14.0 at 17:57. The ledger measures 57 minutes from merge to npm verification, 156 to verified distribution and 170 to Stable. The downloaded Linux CLI passed all 12 observation, federation and dataset examples.",
+  "action": "Before the next portable release, release maintainers should test a rate limit immediately after tag creation and a lost response after a successful dispatch. On a rate limit, report the reset time and wait within a bounded retry budget. Recheck the remote tag and matching run on each attempt. Stop on a changed tag or an inconclusive lookup. Require one distribution run, no repeat crate uploads and a linked Stable deployment in both tests.",
+  "prior": "Following #699, tracking the merged revision through installer checks and Stable promotion exposed a gap that a registry-only check would have missed. Main CI took just under 50 minutes, including nearly 22 minutes before the changes job started. Reusing the tagged run worked. Retrying the failed job three minutes after the first 403 did not help. The latest successful attempt alone hides both failures. No PyPI release was selected."
+}
