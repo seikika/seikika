@@ -70,3 +70,44 @@ on a new counterexample. Count only conversions with reproduced outcomes. Use a
 reviewed follow-up to credit a closure. Recurrence needs an observed closure followed
 by a new failure. Agreement needs independent verdicts on the same subject version.
 Neither can be inferred from a single inventory.
+
+## Revisit a package decision
+
+[The decision record](decisions.json) covers the eleven local reviews that
+overlapped published judgments. Three passes duplicated package evidence. Five
+other local reviews raised challenges that the current definitions, fixtures or
+companion reviews address. Three challenges remain local. To read an original
+review, run `git show REVISION:PRIOR_PATH` using the revision and path in the
+record. Check its bytes against `priorSha256`. Compare the publisher's evidence
+in [reviews.json](../../packages/meta-scoring/reviews.json) and the effective
+subject and rubric before inheriting. A change to the bundle warrants another
+comparison. Preserve any unresolved objection locally.
+
+Run this from the repository root with the new inventory from above. The check
+fails if a retired override still shadows the package, the evidence goes stale,
+or a retained challenge disappears. Review a changed decision before adjusting
+the expected source. A stale local challenge still requires investigation.
+
+```sh
+python3 - "$out/inventory.json" <<'PY'
+import json, sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text())
+record = json.loads(Path(".seikika/obligations/decisions.json").read_text())
+for decision in record["decisions"]:
+    subject = decision["entity"]
+    rubric = subject.split(":")[0] + "-quality"
+    row, = [r for r in inventory["reviews"]
+            if r["entity"] == subject and r["rubric"] == rubric]
+    if decision["disposition"] == "inherit":
+        if (row["origin"], row["state"], row.get("verdict")) != ("package", "fresh", "pass"):
+            sys.exit(f"Check package evidence for {subject}")
+    elif row["origin"] != "local":
+        sys.exit(f"Missing local challenge for {subject}")
+PY
+```
+
+The eight replacements move 48 criterion verdicts from local maintenance to
+package reuse. This reduces local maintenance from 745 to 697 verdicts. Do not
+credit those 48 as newly automated judgments or independently confirmed fixes.
