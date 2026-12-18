@@ -2766,3 +2766,16 @@ assert:
       && score('maintainer-page-intent', 'page:no-example').level ==
       'declared' && score('maintainer-page-intent', 'page:missing').level ==
       'none'
+  - name: A one-character punctuation placeholder or an auth header blocks bronze
+    expect: >-
+      score('maintainer-plugin','plugin:plugins/demo/placeholder').level ==
+      'none' &&
+      score('maintainer-plugin','plugin:plugins/demo/credential').level ==
+      'none'
+  - name: Reject alternate registries and name only members bypassing inheritance
+    expect: >-
+      score('maintainer-dependency','dependency:cargo:alternate').level ==
+      'none' && score('maintainer-dependency','dependency:cargo:mixed').level
+      == 'silver' &&
+      score('maintainer-dependency','dependency:cargo:mixed').evidence['shared-is-inherited']
+      == ['core']

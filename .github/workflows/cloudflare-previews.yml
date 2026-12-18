@@ -2,10 +2,11 @@ name: Cloudflare Preview lifecycle
 on:
   schedule: [{cron: "*/5 * * * *"}]
   workflow_dispatch:
-permissions: {pull-requests: read, id-token: write}
+permissions: {}
 concurrency: {group: seikika-cloudflare-previews, cancel-in-progress: false}
 jobs:
   reconcile:
+    permissions: {pull-requests: read, id-token: write}
     if: >-
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'

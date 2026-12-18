@@ -13,7 +13,7 @@ kinds:
         - {field: usedBy, label: Used by crates}
         - {field: versions, label: Resolved versions}
         - {field: requirements, label: Version requirements}
-        - {field: inherited, label: Declared in workspace}
+        - {field: inherited, label: All users inherit}
     fields:
       name: {type: string}
       ecosystem: {type: string}
@@ -23,6 +23,12 @@ kinds:
       sources: {type: list, items: string}
       git: {type: boolean}
       wildcard: {type: boolean}
+      independent:
+        type: list
+        items: string
+        description: >-
+          Member crates whose direct declaration does not inherit the workspace
+          requirement.
       inherited: {type: boolean}
     sources: {default: [connector:workspace]}
     map:
@@ -32,6 +38,7 @@ kinds:
         {'name': record.name, 'ecosystem': record.ecosystem,
          'requirements': record.requirements, 'usedBy': record.usedBy,
          'versions': record.versions, 'sources': record.sources,
+         'independent': record.independent,
          'git': record.git, 'wildcard': record.wildcard, 'inherited': record.inherited}
 
 scorecards:
@@ -43,7 +50,7 @@ scorecards:
     title: Cargo dependencies
     kind: Dependency
     description: >-
-      Each direct Cargo dependency: a bounded requirement from a registry,
+      Each direct Cargo dependency: a bounded requirement from crates.io,
       locked to one version across the workspace, and shared ones inherited
       from the workspace (D74).
     rationale: >-
@@ -78,11 +85,15 @@ scorecards:
         url: https://doc.rust-lang.org/cargo/reference/specifying-dependencies.html#caret-requirements
     - name: from-a-registry
       level: bronze
-      check: "!entity.git"
-      evidence: entity.sources
+      check: >-
+        entity.sources.size() > 0 && entity.sources.all(s, s ==
+        'registry+https://github.com/rust-lang/crates.io-index')
+      evidence: >-
+        entity.sources.size() > 0 ? entity.sources : ['no resolved registry
+        source']
       fix: >-
-        Depend on a crates.io release. A git dependency is not reproducible from
-        the registry and is not reviewed here.
+        Use a published crates.io release and regenerate Cargo.lock. Check the
+        resolved source for every locked version, including registry overrides.
       rationale: >-
         A git source is code from a repository rather than a published release,
         so the build can't be reproduced from the registry alone; cargo-deny's
@@ -116,7 +127,7 @@ scorecards:
     - name: shared-is-inherited
       level: gold
       check: entity.usedBy.size() <= 1 || entity.inherited
-      evidence: entity.usedBy
+      evidence: entity.independent
       fix: >-
         Declare this dependency once in [workspace.dependencies] and inherit it.
         It is used by more than one crate, so two requirements can drift.

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-dependency
 rubric: scorecard-quality
-subjectHash: 6efe7a20ed50
+subjectHash: 34e4c960560e
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -17,36 +17,28 @@ verdicts:
       docs/design/dependency-standards.md.
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      shared-is-inherited uses a flag computed from membership in the root
-      workspace dependency table. It does not establish that all referring
-      member manifests actually set workspace = true. See
-      .seikika/standards/dependencies.yaml,
-      crates/seikika-connector-workspace/src/deps.rs.
-    suggestion: >-
-      Inspect each dependent's resolved declaration and report the specific
-      noninheriting member.
-    since: 2026-12-05
+      crates/seikika-connector-workspace/src/deps.rs reads the dependency key
+      in each consuming manifest. With a root entry and one independent member
+      the inherited fact is false and the mixed fixture in
+      .seikika/tests/standards.test.yaml identifies only core.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      shared-is-inherited — For two consumers, inherited=true passes for a
-      root entry alone and for real workspace inheritance. The flag omits
-      which member used the entry. See .seikika/obligations/challenges.json
-      and .seikika/standards/dependencies.yaml.
-    suggestion: >-
-      Test a root entry alongside one noninheriting member and require all
-      member declarations to inherit.
-    since: 2026-12-05
+      The mixed manifest test in
+      crates/seikika-connector-workspace/src/deps.rs keeps the workspace entry
+      fixed. A literal requirement in app-core fails inheritance and
+      converting it to workspace inheritance clears the gap. Editing only the
+      root cannot earn gold.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
       The shared-is-inherited fix asks authors to declare the dependency once
-      and inherit it in the consuming members. That produces the root
-      declaration the check reads and also corrects the underlying drift. See
+      and inherit it in the consuming members. The mixed fixture changes to
+      gold once all member declarations inherit from the same root entry. See
       .seikika/standards/dependencies.yaml,
       crates/seikika-connector-workspace/src/deps.rs,
       .seikika/tests/standards.test.yaml.
@@ -62,21 +54,19 @@ verdicts:
       docs/design/dependency-standards.md.
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The linked dependency standard calls for known sources. from-a-registry
-      tests the absence of a git+ source; it does not establish that a source
-      is an approved registry. See .seikika/standards/dependencies.yaml,
-      crates/seikika-connector-workspace/src/deps.rs,
-      docs/design/dependency-standards.md.
-    suggestion: >-
-      Check the resolved source against the allowed registry policy and report
-      alternate or source-less resolutions explicitly.
-    since: 2026-12-05
+      The positive crates.io source, alternate registry and git source in
+      .seikika/tests/standards.test.yaml separate allowed and unapproved
+      sources. The two-version test in
+      crates/seikika-connector-workspace/src/deps.rs preserves an absent
+      source alongside a valid one, so a mixed lock cannot satisfy
+      from-a-registry.
 summary: >-
-  A workspace entry can count as inheritance while members keep separate
-  version requirements.
+  All shared users must inherit and every resolved source must be
+  crates.io.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-07
   - codex-release-rule-review-a
+  - Codex internal standards review

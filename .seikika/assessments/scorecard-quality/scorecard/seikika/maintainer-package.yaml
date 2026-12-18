@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-package
 rubric: scorecard-quality
-subjectHash: df1aa16cc65f
+subjectHash: de50333770b0
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,16 +27,12 @@ verdicts:
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      has-a-check — A single check script suffices for both a no-op true and a
-      real test command. Exit behavior is outside the record. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/packages.yaml.
-    suggestion: >-
-      Exercise the package check against a known regression, or narrow the
-      rule's claim to a declaration.
-    since: 2026-12-05
+      The check_scripts probe in crates/seikika-connector-workspace/src/npm.rs
+      counts only tsc among true, exit 0, a shell no-op and tsc. The rule in
+      .seikika/standards/packages.yaml limits the claim to a declaration and
+      directs the reviewer to try a regression separately.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -66,9 +62,10 @@ verdicts:
       application with private removed.
     since: 2026-12-05
 summary: >-
-  A no-op test script passes. The absence of an unlocked install also
-  cannot establish a locked install.
+  Obvious no-op declarations fail. Positive install evidence and
+  publication intent are still missing.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-06
   - Codex release assessor B
+  - Codex internal standards review

@@ -3,8 +3,8 @@ entity: scorecard:seikika/meta-assessment
 rubric: scorecard-quality
 subjectHash: a19c10385de8
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -26,16 +26,13 @@ verdicts:
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      suggests-fixes — A placeholder suggestion and a concrete repair both
-      yield an empty unsuggested list. Presence does not guarantee a usable
-      action. See .seikika/obligations/challenges.json and
-      packages/meta-scoring/fragments/assessments.yaml.
-    suggestion: >-
-      Add a placeholder negative fixture, and delegate the question of whether
-      a substantive suggestion works to the independent assessment review.
-    since: 2026-12-05
+      The punctuation_alone_does_not_supply_a_repair trial in
+      crates/seikika-connect/src/assessment.rs puts the placeholder in
+      unsuggested and accepts a Japanese repair. This is a presence check. The
+      independent reviewer still needs to try the suggestion against the cited
+      finding as described in .seikika/obligations/README.md.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -63,9 +60,10 @@ verdicts:
       when the rubric defines it. docs/design/scorecards-for-scorecards.md
       assigns semantic correctness to independent review.
 summary: >-
-  The citation rule trusts external URL syntax and the suggestion check
-  accepts punctuation.
+  Placeholder punctuation fails the suggestion check. External links
+  remain unverified.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-04
   - Codex release assessor B
+  - Codex internal standards review

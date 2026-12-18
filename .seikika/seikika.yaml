@@ -943,7 +943,7 @@ include:
       track: maintainer
       guides: npm/site/src/content/docs/packages
   # The Python we maintain, checked by ruff (an existing tool) through the SARIF slot. ruff reads
-  # its own ruff.toml; the box passes it nothing else (docs/design/seikika-and-tools.md).
+  # the reviewed root ruff.toml even under a directory with its own overrides.
   # CI compares the emitted paths with all tracked *.py outside the archived experiments/ tree.
   - package: ../packages/sarif
     with:
@@ -971,6 +971,8 @@ include:
         # A `# noqa` would make a finding vanish from the SARIF; the only
         # suppression is a per-file ignore in ruff.toml, reviewed with a reason.
         - --ignore-noqa
+        - --config
+        - ruff.toml
         - --
         - "{files}"
       files:

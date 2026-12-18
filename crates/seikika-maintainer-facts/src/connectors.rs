@@ -222,7 +222,12 @@ impl ConnectorRustFacts {
 impl<'ast> Visit<'ast> for ConnectorRustFacts {
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
         if is_test_fn(&item.attrs) {
-            self.tests += 1;
+            // Test names alone include empty scaffolding and cases skipped by default.
+            if !item.block.stmts.is_empty()
+                && !item.attrs.iter().any(|a| a.path().is_ident("ignore"))
+            {
+                self.tests += 1;
+            }
         } else {
             syn::visit::visit_item_fn(self, item);
         }
@@ -378,10 +383,20 @@ mod tests {
             ),
             (
                 "tests/contract.rs".to_owned(),
-                "#[tokio::test] async fn protocol() {}".to_owned(),
+                "#[tokio::test] async fn protocol() { assert_eq!(parse(), expected()); }"
+                    .to_owned(),
             ),
         ];
         assert_eq!(rust_facts(&sources).tests, 1);
+    }
+
+    #[test]
+    fn empty_or_ignored_tests_do_not_cover_the_protocol() {
+        let code = r#"
+            #[test] fn empty() {}
+            #[test] #[ignore] fn skipped() {assert_eq!(status(), 200);}
+        "#;
+        assert_eq!(rust_facts(&[("src/main.rs".into(), code.into())]).tests, 0);
     }
 
     #[test]
@@ -454,7 +469,7 @@ mod tests {
     fn reads_a_stdio_connector_that_ci_runs() {
         let doc = "//! The widget connector (in-image, stdio).\n//! `SEIKIKA_CONNECTOR_CONFIG`: `{\"org\"}`.\n//! Record: `widget:<id>`.\n";
         let src = format!(
-            "{doc}\nuse seikika_connect::sdk::run_stdio;\nfn handle() {{\n  out.record(\"widget\", id, data);\n  out.snapshot_complete(\"widget\");\n  out.not_found(\"widget\", id);\n}}\n#[test]\nfn t() {{}}\n"
+            "{doc}\nuse seikika_connect::sdk::run_stdio;\nfn handle() {{\n  out.record(\"widget\", id, data);\n  out.snapshot_complete(\"widget\");\n  out.not_found(\"widget\", id);\n}}\n#[test]\nfn t() {{ assert_eq!(record_kind(), \"widget\"); }}\n"
         );
         let tmp = scratch(
             "good",

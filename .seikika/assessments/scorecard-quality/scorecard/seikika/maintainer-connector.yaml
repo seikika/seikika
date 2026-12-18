@@ -3,8 +3,8 @@ entity: scorecard:seikika/maintainer-connector
 rubric: scorecard-quality
 subjectHash: a74912bf9cd6
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -33,13 +33,12 @@ verdicts:
     revision: 2
     verdict: fail
     reason: >-
-      has-tests — One empty test gets credit alongside three behavior tests.
-      The count cannot show what the test would catch. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/connectors.yaml.
+      crates/seikika-maintainer-facts/src/connectors.rs rejects an empty or
+      ignored test. A body containing only assert!(true) still counts as a
+      test and cannot detect a malformed connector response.
     suggestion: >-
-      Bind the test to an expected message or state transition and include a
-      test with an empty body.
+      Bind a negative conformance case to the expected record or protocol
+      transition and require it to fail on a known defect.
     since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
@@ -73,10 +72,11 @@ verdicts:
       example.
     since: 2026-12-05
 summary: >-
-  The guide fix now covers publication prerequisites. A token test and a
-  snapshot call still say little about correct execution.
+  Empty and ignored tests no longer count. A vacuous test still counts,
+  and per-kind completion and example execution remain unverified.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-10
   - codex-release-rule-review-a
   - Codex v0.7.0 release assessor
+  - Codex internal standards review

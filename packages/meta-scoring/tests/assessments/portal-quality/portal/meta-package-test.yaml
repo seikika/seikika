@@ -24,7 +24,7 @@ verdicts:
         Give every standard a tested example, a counterexample and a review of
         what passing means.
     - path: packages/meta-scoring/fragments/catalog.yaml
-      text: Pinning both outcomes catches a change in either direction.
+      text: Assert both outcomes so either regression breaks a test (lesson L4).
   - criterion: judges-what-needs-it
     revision: 1
     verdict: pass

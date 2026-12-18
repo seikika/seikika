@@ -127,17 +127,13 @@ kindExtensions:
           inbound.reviewsScorecard.size() == 0 ? 'missing' :
           (inbound.reviewsScorecard[0].subjectHash == entity.hash &&
           inbound.reviewsScorecard[0].rubricValid &&
-          (!has(inbound.reviewsScorecard[0].rubricHash) ||
-          inbound.reviewsScorecard[0].rubricCurrent ||
-          (has(entity.meta.reviewRubricHash) &&
-          inbound.reviewsScorecard[0].rubricHash == entity.meta.reviewRubricHash))
-          ? 'fresh' : 'stale')
+          inbound.reviewsScorecard[0].rubricCurrent ? 'fresh' : 'stale')
       reviewVerified:
         type: boolean
         description: >-
-          The assessment is complete on the current rubric: the connector matched
-          its rubric hash and it gives a reason for each criterion. Nothing
-          reviews the assessment itself (D01M8XJEK8YFTC5R51AKQA6P33X).
+          The connector found no criteria due for review and the assessment
+          includes reasons. Nothing reviews the assessment itself
+          (D01M8XJEK8YFTC5R51AKQA6P33X).
         computed: >-
           inbound.reviewsScorecard.size() > 0 &&
           inbound.reviewsScorecard[0].rubricCurrent &&
@@ -247,8 +243,8 @@ kindExtensions:
       reviewVerified:
         type: boolean
         description: >-
-          The assessment is complete on the current rubric: the connector matched
-          its rubric hash and it gives a reason for each criterion.
+          The connector found no criteria due for review and the assessment
+          includes reasons.
         computed: >-
           inbound.reviewsRubric.size() > 0 &&
           inbound.reviewsRubric[0].rubricCurrent &&

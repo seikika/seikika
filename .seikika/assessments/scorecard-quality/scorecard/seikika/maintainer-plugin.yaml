@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-plugin
 rubric: scorecard-quality
-subjectHash: 51300e8260a7
+subjectHash: 23b76147fa6c
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,28 +15,22 @@ verdicts:
       scorecard and leaves package declarations here.
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      no-secret-headers tests header values with secret_shape, which detects
-      selected shapes. A header containing a client-specific credential
-      outside those shapes can pass despite the rule's prohibition.
-      (crates/seikika-maintainer-facts/src/plugins.rs)
-    suggestion: >-
-      Treat authentication headers explicitly and exercise a representative
-      non-pattern credential in a fixture.
-    since: 2026-12-09
+      The mixed-case Authorization header with an opaque value in
+      crates/seikika-maintainer-facts/src/plugins.rs is flagged by name, while
+      Accept is left alone. The credential fixture in
+      .seikika/tests/standards.test.yaml loses bronze without relying on a
+      known secret shape.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      manifest-valid — With schema and name valid, a one-character punctuation
-      description earns the same credit as 54 characters of explanation. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/plugins.yaml.
-    suggestion: >-
-      Add a negative fixture for a placeholder and require a meaningful short
-      description.
-    since: 2026-12-09
+      A one-character punctuation description now fails manifest-valid and the
+      focused plugin passes in .seikika/tests/standards.test.yaml. This is a
+      declaration check. Reviewers still check whether the capability matches
+      the installed plugin before trusting it, as described in
+      .seikika/obligations/README.md.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -47,15 +41,12 @@ verdicts:
       fields in crates/seikika-maintainer-facts/src/plugins.rs.
   - criterion: levels-justified
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      no-secret-headers is gold although its rationale says a credential ships
-      to everyone; no-hardcoded-secrets treats that same distribution risk as
-      a bronze blocker. (.seikika/standards/plugins.yaml)
-    suggestion: >-
-      Align the level of the two credential checks, or document the different
-      acceptance decision for headers.
-    since: 2026-12-09
+      Both hardcoded secrets and authentication headers block bronze in
+      .seikika/standards/plugins.yaml. The credential-only case fails at the
+      same boundary as an exposed token. Gold now concerns path confinement as
+      documented in docs/design/plugin-standards.md.
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
@@ -65,10 +56,11 @@ verdicts:
       installing in multiple harnesses belongs to the separate verification it
       describes.
 summary: >-
-  The manifest accepts meaningless descriptions and the credential check
-  covers only selected secret shapes.
+  Credential checks now share the bronze boundary. Punctuation alone
+  cannot supply a description.
 contributors:
   - Codex
   - cursor-assessor-06
   - Codex release assessor B
   - Codex v0.9.0 release assessor
+  - Codex internal standards review

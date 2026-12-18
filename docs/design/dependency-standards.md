@@ -37,7 +37,7 @@ stay in the manifest. A dependency added after this baseline must reach bronze.
 | Source | What it decides | Deterministic here | Needs a database or a run |
 |---|---|---|---|
 | **Cargo lockfile** | The resolved version and source of every crate the build uses | Parsed from `Cargo.lock` | Nothing |
-| **Cargo workspace inheritance** | One requirement in `[workspace.dependencies]`, inherited by members, so two crates cannot drift | The root manifest's table, and who names the crate | Nothing |
+| **Cargo workspace inheritance** | One requirement in `[workspace.dependencies]`, inherited by members, so two crates cannot drift | Each member's declaration, including aliases and target tables | Nothing |
 | **OpenSSF Scorecard** `Pinned-Dependencies` | A lockfile pins Rust (and Go, npm). GitHub Actions are pinned separately, by SHA | The lockfile's presence for a direct crate | The Scorecard probe's network |
 | **cargo-deny** | Advisories, licences, bans (duplicate versions, wildcards), sources (registries and git) | Wildcard requirements and git sources, which `[bans]` and `[sources]` also flag | Advisory and licence checks |
 | **RustSec advisory-db** | Yanked and vulnerable crates | Nothing, until a snapshot of the database is vendored | The database |
@@ -56,7 +56,8 @@ dependencies; `kind: dev` and `kind: build` are not records.
 | `versions`, `sources` | Every `Cargo.lock` package of that name. A direct `^0.11` still lists `0.10` if something else pulled it in |
 | `git` | Any source starts with `git+` |
 | `wildcard` | A requirement is empty, `*`, or starts with `>` (no ceiling) |
-| `inherited` | The name is a key of `[workspace.dependencies]` |
+| `inherited` | Every direct user declares `workspace = true` |
+| `independent` | Members that omit inheritance or have unreadable declarations |
 
 ## 4. The scorecard
 
@@ -66,10 +67,10 @@ against.
 | Level | Rule | Passes when |
 |---|---|---|
 | bronze | `version-bounded` | At least one requirement, and none of them is a wildcard |
-| bronze | `from-a-registry` | No git source |
+| bronze | `from-a-registry` | At least one resolved source and every locked version from crates.io |
 | silver | `locked` | `Cargo.lock` has the crate |
 | silver | `one-version` | The lockfile has exactly one version of it |
-| gold | `shared-is-inherited` | It is used by one crate, or `[workspace.dependencies]` declares it |
+| gold | `shared-is-inherited` | One crate uses it or every member inherits it |
 
 ## 5. This repository
 

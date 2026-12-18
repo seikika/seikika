@@ -18,8 +18,14 @@ pub(crate) fn records(root: &Path, meta: &Value) -> Vec<Value> {
         .collect();
     let mut used: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut reqs: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    let mut independent = BTreeMap::<String, BTreeSet<&str>>::new();
     for package in meta["packages"].as_array().into_iter().flatten() {
         let crate_name = package["name"].as_str().unwrap_or_default();
+        let manifest = package["manifest_path"]
+            .as_str()
+            .and_then(|path| std::fs::read_to_string(root.join(path)).ok())
+            .and_then(|text| toml::from_str::<Value>(&text).ok())
+            .unwrap_or_default();
         for dep in package["dependencies"].as_array().into_iter().flatten() {
             if !dep["kind"].is_null() {
                 continue;
@@ -29,6 +35,16 @@ pub(crate) fn records(root: &Path, meta: &Value) -> Vec<Value> {
             };
             if members.contains(name) {
                 continue;
+            }
+            let key = dep["rename"].as_str().unwrap_or(name);
+            let table = dep["target"]
+                .as_str()
+                .map_or(&manifest, |t| &manifest["target"][t]);
+            if table["dependencies"][key]["workspace"] != true {
+                independent
+                    .entry(name.to_owned())
+                    .or_default()
+                    .insert(crate_name);
             }
             used.entry(name.to_owned())
                 .or_default()
@@ -40,8 +56,6 @@ pub(crate) fn records(root: &Path, meta: &Value) -> Vec<Value> {
     }
     let lock = std::fs::read_to_string(root.join("Cargo.lock")).unwrap_or_default();
     let locked = lock_packages(&lock);
-    let inherited =
-        workspace_deps(&std::fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default());
     used.into_iter()
         .map(|(name, users)| {
             let requirements: Vec<String> =
@@ -56,7 +70,8 @@ pub(crate) fn records(root: &Path, meta: &Value) -> Vec<Value> {
                 "sources": sources,
                 "git": sources.iter().any(|s| s.starts_with("git+")),
                 "wildcard": requirements.iter().any(|r| unbounded(r)),
-                "inherited": inherited.contains(&name),
+                "inherited": !independent.contains_key(&name),
+                "independent": independent.get(&name).cloned().unwrap_or_default(),
             })
         })
         .collect()
@@ -65,26 +80,6 @@ pub(crate) fn records(root: &Path, meta: &Value) -> Vec<Value> {
 fn unbounded(req: &str) -> bool {
     let req = req.trim();
     req.is_empty() || req == "*" || req.starts_with('>') || req.starts_with('*')
-}
-
-fn workspace_deps(toml: &str) -> BTreeSet<String> {
-    let mut keys = BTreeSet::new();
-    let mut inside = false;
-    for line in toml.lines() {
-        let trimmed = line.trim();
-        if trimmed.starts_with('[') {
-            inside = trimmed == "[workspace.dependencies]";
-            continue;
-        }
-        if inside
-            && !trimmed.is_empty()
-            && !trimmed.starts_with('#')
-            && let Some((key, _)) = trimmed.split_once('=')
-        {
-            keys.insert(key.trim().to_owned());
-        }
-    }
-    keys
 }
 
 fn lock_packages(text: &str) -> BTreeMap<String, (Vec<String>, Vec<String>)> {
@@ -97,9 +92,8 @@ fn lock_packages(text: &str) -> BTreeMap<String, (Vec<String>, Vec<String>)> {
         if let Some(version) = field(block, "version") {
             versions.entry(name.clone()).or_default().insert(version);
         }
-        if let Some(source) = field(block, "source") {
-            sources.entry(name).or_default().insert(source);
-        }
+        let source = field(block, "source").unwrap_or_else(|| "no resolved source".to_owned());
+        sources.entry(name).or_default().insert(source);
     }
     versions
         .into_iter()
@@ -137,7 +131,7 @@ mod tests {
         json!({
             "packages": [
                 {
-                    "name": "app",
+                    "name": "app", "manifest_path":"app.toml",
                     "dependencies": [
                         {"name": "serde", "req": "^1", "kind": null},
                         {"name": "leftpad", "req": "*", "kind": null},
@@ -146,13 +140,34 @@ mod tests {
                     ]
                 },
                 {
-                    "name": "app-core",
+                    "name": "app-core", "manifest_path":"core.toml",
                     "dependencies": [
                         {"name": "serde", "req": "^1", "kind": null}
                     ]
                 }
             ]
         })
+    }
+
+    #[test]
+    fn every_version_has_to_account_for_its_source() {
+        let packages = lock_packages(
+            r#"[[package]]
+name = "lib"
+version = "1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+[[package]]
+name = "lib"
+version = "2"
+"#,
+        );
+        assert_eq!(
+            packages["lib"].1,
+            [
+                "no resolved source",
+                "registry+https://github.com/rust-lang/crates.io-index"
+            ]
+        );
     }
 
     #[test]
@@ -183,6 +198,21 @@ name = "tempfile"
 version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 "#,
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("app.toml"),
+            "[dependencies]\nserde.workspace = true",
+        )
+        .unwrap();
+        std::fs::write(root.join("core.toml"), "[dependencies]\nserde = '1'").unwrap();
+        let mixed = records(&root, &meta());
+        let serde = mixed.iter().find(|d| d["name"] == "serde").unwrap();
+        assert_eq!(serde["inherited"], false);
+        assert_eq!(serde["independent"], json!(["app-core"]));
+        std::fs::write(
+            root.join("core.toml"),
+            "[dependencies]\nserde = { workspace = true }",
         )
         .unwrap();
         let recs = records(&root, &meta());

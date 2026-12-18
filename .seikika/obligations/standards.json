@@ -101,7 +101,7 @@
   },
   "portal:seikika": {
     "disposition": "improve",
-    "hash": "0251a0173a79",
+    "hash": "4c8ca6335ebc",
     "open": [
       "meta-voice/rules-heard",
       "review-portal/no-open-findings",
@@ -291,32 +291,23 @@
   },
   "scorecard:seikika/maintainer-action-deps": {
     "disposition": "improve",
-    "hash": "281bd1670125",
+    "hash": "5caaf8cdc4f9",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Verify the referenced Git object in a separate pinned-inventory update or narrow the rule's claim to SHA syntax.",
+    "priorSuggestion": "Bind the pin update to verified commit resolution and include an unresolved-reference test.",
     "retest": [
-      "rules-measure-intent",
       "hard-to-game"
     ],
     "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-advisories": {
-    "disposition": "improve",
+    "disposition": "keep",
     "hash": "f93694afad74",
-    "open": [
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Review changes to osv-scanner.toml against explicit acceptance criteria and surface ignored IDs with that evidence.",
-    "retest": [
-      "hard-to-game"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-agent-doc": {
     "disposition": "improve",
@@ -380,7 +371,7 @@
     "exerciseLevels": [
       "gold"
     ],
-    "hash": "5e3b0c3d3f9d",
+    "hash": "ec3deadddd85",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
       "review-scorecard/no-open-findings",
@@ -390,8 +381,7 @@
     "priorSuggestion": "Put general syntax validity on the reliability card or select the security-relevant diagnostics.",
     "retest": [
       "one-concern",
-      "rules-measure-intent",
-      "hard-to-game"
+      "rules-measure-intent"
     ],
     "review": "local fresh fail"
   },
@@ -489,24 +479,10 @@
     "trial": "Contrast a resolvable but unrelated decision with the decision that actually governs the change."
   },
   "scorecard:seikika/maintainer-dependency": {
-    "disposition": "improve",
-    "exerciseLevels": [
-      "silver"
-    ],
-    "hash": "6efe7a20ed50",
-    "open": [
-      "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
+    "disposition": "keep",
+    "hash": "34e4c960560e",
     "owner": "group:maintainers",
-    "priorSuggestion": "Inspect each dependent's resolved declaration and report the specific noninheriting member.",
-    "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "covers-the-concern"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-docs": {
     "disposition": "improve",
@@ -617,7 +593,7 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "df1aa16cc65f",
+    "hash": "de50333770b0",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
       "review-scorecard/no-open-findings",
@@ -627,7 +603,6 @@
     "priorSuggestion": "Record the effective workspace install command, and distinguish a frozen install from no observed install.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -656,38 +631,40 @@
     "review": "missing",
     "trial": "Replay a consumer break against the contract and check whether the judgment cites the affected caller."
   },
+  "scorecard:seikika/maintainer-page-intent": {
+    "disposition": "improve",
+    "hash": "6d89cbb62395",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing"
+  },
   "scorecard:seikika/maintainer-plugin": {
     "disposition": "improve",
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "51300e8260a7",
+    "hash": "23b76147fa6c",
     "open": [
-      "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
+      "meta-scorecard/fixtures-reach-every-level"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Treat authentication headers explicitly and exercise a representative non-pattern credential in a fixture.",
-    "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "levels-justified"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-product-security": {
     "disposition": "improve",
-    "hash": "eb80f8656f2f",
+    "hash": "e59577335c0a",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Verify the selected package and target, or record the actual executed case names.",
+    "priorSuggestion": "Require a run receipt for the declared security job and its selected targets, including service availability.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -705,18 +682,10 @@
     "trial": "Exclude an unexecuted script and check that the maintained roster still exposes the omission."
   },
   "scorecard:seikika/maintainer-python": {
-    "disposition": "improve",
+    "disposition": "keep",
     "hash": "486ff553f19f",
-    "open": [
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Validate per-file exceptions against a narrowly scoped, reasoned allowance and add an unexplained ignore as a negative case.",
-    "retest": [
-      "hard-to-game"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-repo": {
     "disposition": "improve",
@@ -725,16 +694,10 @@
     ],
     "hash": "afc80c332840",
     "open": [
-      "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
+      "meta-scorecard/fixtures-reach-every-level"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Require a justified change to the declared cohort and report removed constituents alongside level improvements.",
-    "retest": [
-      "hard-to-game"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-review-languages": {
     "disposition": "improve",
@@ -816,9 +779,8 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Detect broad or unexplained disables and test a script whose only warning was suppressed without a reason.",
+    "priorSuggestion": "Expose suppression declarations and check their scope and explanation, or state that this requirement is reviewed separately.",
     "retest": [
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -843,7 +805,7 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "002559becf04",
+    "hash": "e00fd515abf4",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
       "review-scorecard/no-open-findings",
@@ -896,20 +858,12 @@
       "bronze",
       "silver"
     ],
-    "hash": "561dddc23517",
+    "hash": "34ccbc724926",
     "open": [
-      "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
+      "meta-scorecard/fixtures-reach-every-level"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Parse uses nodes for every CodeQL action and report each unpinned workflow and step.",
-    "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "covers-the-concern"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-task-runner": {
     "disposition": "improve",
@@ -942,16 +896,15 @@
   },
   "scorecard:seikika/maintainer-testing": {
     "disposition": "improve",
-    "hash": "b2dce39c9145",
+    "hash": "20ddde9d1882",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Resolve the CI test selection or consume a case-level execution report with negative coverage for excluded targets.",
+    "priorSuggestion": "Compare each contract with the actual test binaries and cases selected by CI.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -980,8 +933,7 @@
     "owner": "group:maintainers",
     "priorSuggestion": "Separate unverified external references from locally resolved sources and expose that distinction in the evidence.",
     "retest": [
-      "rules-measure-intent",
-      "hard-to-game"
+      "rules-measure-intent"
     ],
     "review": "local fresh fail"
   },
@@ -1041,7 +993,7 @@
   },
   "scorecard:seikika/meta-rule": {
     "disposition": "keep",
-    "hash": "65dbba40846f",
+    "hash": "ca6c42347232",
     "owner": "group:maintainers",
     "review": "package fresh pass"
   },
@@ -1157,11 +1109,9 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "priorSuggestion": "Require a source-specific observation for each criterion and check its relation to the named rule.",
     "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "covers-the-concern"
+      "hard-to-game"
     ],
     "review": "local fresh fail"
   },

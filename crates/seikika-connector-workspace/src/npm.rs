@@ -190,7 +190,12 @@ fn check_scripts(scripts: Option<&Map<String, Value>>) -> i64 {
             scripts
                 .get(**k)
                 .and_then(Value::as_str)
-                .is_some_and(|script| !script.trim().is_empty())
+                .is_some_and(|script| {
+                    !matches!(
+                        script.trim().trim_end_matches(';').trim(),
+                        "" | "true" | ":" | "exit 0"
+                    )
+                })
         })
         .count() as i64
 }
@@ -299,6 +304,12 @@ mod tests {
             std::fs::write(path, text).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn noop_scripts_do_not_supply_checks() {
+        let scripts = json!({"test":" true; ", "build":"exit 0", "typecheck":":", "check":"tsc"});
+        assert_eq!(check_scripts(scripts.as_object()), 1);
     }
 
     #[test]

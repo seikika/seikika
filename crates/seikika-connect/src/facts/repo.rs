@@ -156,6 +156,7 @@ pub fn record(root: &Path, paths: &[String]) -> (String, Value) {
     .unwrap();
     let supply = supply_chain(root, paths, facts.get("codeowners"));
     facts["dependabotGaps"] = json!(supply.dependabot_gaps);
+    facts["scanningGaps"] = json!(supply.scanning_gaps);
     facts["codeScanning"] = json!(supply.code_scanning);
     facts["codeScanningPinned"] = json!(supply.code_scanning_pinned);
     facts["securityPolicy"] = json!(supply.security_policy);
@@ -236,6 +237,7 @@ struct Supply {
     dependabot_gaps: Vec<String>,
     code_scanning: bool,
     code_scanning_pinned: bool,
+    scanning_gaps: Vec<String>,
     security_policy: bool,
     workflow_owners: bool,
 }
@@ -250,26 +252,57 @@ fn supply_chain(root: &Path, paths: &[String], codeowners: Option<&Value>) -> Su
         .filter(|e| !ecosystems.iter().any(|g| g == *e))
         .map(|e| (*e).to_owned())
         .collect();
-    let workflows: Vec<String> = paths
+    let workflows: Vec<_> = paths
         .iter()
         .filter(|p| {
-            p.starts_with(".github/workflows/") && (p.ends_with(".yml") || p.ends_with(".yaml"))
+            p.strip_prefix(".github/workflows/").is_some_and(|file| {
+                !file.contains('/') && (file.ends_with(".yml") || file.ends_with(".yaml"))
+            })
         })
-        .filter_map(|p| std::fs::read_to_string(root.join(p)).ok())
         .collect();
-    let code_scanning = workflows.iter().any(|t| t.contains("codeql-action"));
-    let pinned = Regex::new(r"codeql-action/[\w.-]+@[0-9a-f]{40}").unwrap();
-    let code_scanning_pinned = workflows.iter().any(|t| pinned.is_match(t));
+    let mut code_scanning = false;
+    let mut scanning_gaps = Vec::new();
+    for path in &workflows {
+        let Some(doc) = read_yaml(&root.join(path)) else {
+            scanning_gaps.push(format!("{path}: unreadable workflow"));
+            continue;
+        };
+        for (name, job) in doc["jobs"].as_object().into_iter().flatten() {
+            for (index, step) in job["steps"].as_array().into_iter().flatten().enumerate() {
+                let Some(action) = step["uses"].as_str() else {
+                    continue;
+                };
+                if action
+                    .to_ascii_lowercase()
+                    .starts_with("github/codeql-action/")
+                {
+                    code_scanning = true;
+                    if !action.split_once('@').is_some_and(|(_, rev)| {
+                        rev.len() == 40 && rev.bytes().all(|b| b.is_ascii_hexdigit())
+                    }) {
+                        scanning_gaps.push(format!("{path}: jobs.{name}.steps[{index}]"));
+                    }
+                }
+            }
+        }
+    }
+    if !code_scanning {
+        scanning_gaps.push("missing CodeQL step".to_owned());
+    }
+    let code_scanning_pinned = scanning_gaps.is_empty();
     let security_policy = ["SECURITY.md", ".github/SECURITY.md", "docs/SECURITY.md"]
         .iter()
         .any(|p| paths.iter().any(|f| f == p));
     let workflow_owners = codeowners
         .and_then(|c| c["rules"].as_array())
-        .is_some_and(|rules| workflow_owned(rules));
+        .is_some_and(|rules| {
+            !workflows.is_empty() && workflows.iter().all(|path| workflow_owned(rules, path))
+        });
     Supply {
         dependabot_gaps,
         code_scanning,
         code_scanning_pinned,
+        scanning_gaps,
         security_policy,
         workflow_owners,
     }
@@ -287,27 +320,28 @@ fn dependabot_ecosystems(root: &Path, paths: &[String]) -> Vec<String> {
     } else {
         ".github/dependabot.yaml"
     };
-    let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
-    let re = Regex::new(r#"package-ecosystem:\s*["']?([A-Za-z0-9_-]+)"#).unwrap();
-    let mut found: Vec<String> = re
-        .captures_iter(&text)
-        .filter_map(|c| c.get(1).map(|m| m.as_str().to_owned()))
-        .collect();
-    found.sort();
-    found.dedup();
-    found
+    let doc = read_yaml(&root.join(rel)).unwrap_or_default();
+    doc["updates"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|update| update["package-ecosystem"].as_str().map(str::to_owned))
+        .collect()
 }
 
-/// The last CODEOWNERS rule that matches `.github/workflows/ci.yml` names an owner.
-fn workflow_owned(rules: &[Value]) -> bool {
-    let path = ".github/workflows/ci.yml";
+fn read_yaml(path: &Path) -> Option<Value> {
+    serde_norway::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// Respect last-match precedence, including explicit owner removal.
+fn workflow_owned(rules: &[Value], path: &str) -> bool {
     let mut owned = false;
     for rule in rules {
         let Some(pattern) = rule["pattern"].as_str() else {
             continue;
         };
         if codeowners_matches(pattern, path) {
-            owned = rule["owners"].as_array().is_some_and(|o| !o.is_empty());
+            owned = rule["validOwners"].as_u64().is_some_and(|n| n > 0);
         }
     }
     owned
@@ -315,6 +349,11 @@ fn workflow_owned(rules: &[Value]) -> bool {
 
 /// A subset of GitHub CODEOWNERS patterns: `*`, a directory prefix, or `*` within one segment.
 fn codeowners_matches(pattern: &str, path: &str) -> bool {
+    let path = if pattern.contains('/') {
+        path
+    } else {
+        path.rsplit('/').next().unwrap_or(path)
+    };
     let pat = pattern.trim_start_matches('/');
     if pat == "*" {
         return true;
@@ -326,11 +365,25 @@ fn codeowners_matches(pattern: &str, path: &str) -> bool {
         return path == pat || path.starts_with(&format!("{pat}/"));
     }
     let mut re = String::from("^");
-    for (i, part) in pat.split('*').enumerate() {
-        if i > 0 {
-            re.push_str("[^/]*");
+    let mut segments = pat.split('/').peekable();
+    while let Some(segment) = segments.next() {
+        if segment == "**" {
+            re.push_str(if segments.peek().is_some() {
+                "(?:[^/]+/)*"
+            } else {
+                ".*"
+            });
+            continue;
         }
-        re.push_str(&regex::escape(part));
+        for (i, part) in segment.split('*').enumerate() {
+            if i > 0 {
+                re.push_str("[^/]*");
+            }
+            re.push_str(&regex::escape(part));
+        }
+        if segments.peek().is_some() {
+            re.push('/');
+        }
     }
     re.push('$');
     Regex::new(&re).is_ok_and(|r| r.is_match(path))
@@ -339,6 +392,17 @@ fn codeowners_matches(pattern: &str, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn recursive_removal_overrides_a_default_owner() {
+        let rules = parse_codeowners("* @team\n**/release.yml");
+        assert!(!workflow_owned(&rules, ".github/workflows/release.yml"));
+        assert!(workflow_owned(&rules, ".github/workflows/other.yml"));
+        assert!(codeowners_matches(
+            ".github/**/release.yml",
+            ".github/release.yml"
+        ));
+    }
 
     #[test]
     fn parses_codeowners_rules() {
@@ -421,7 +485,7 @@ mod tests {
         .unwrap();
         std::fs::write(
             root.join(".github/workflows/codeql.yml"),
-            "uses: github/codeql-action/init@v3\n",
+            "jobs: {scan: {steps: [{uses: github/codeql-action/init@v3}]}}",
         )
         .unwrap();
         let paths = vec![
@@ -436,5 +500,55 @@ mod tests {
         assert_eq!(rec["codeScanningPinned"], false);
         assert_eq!(rec["securityPolicy"], false);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn every_workflow_and_codeql_step_matters() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        std::fs::create_dir_all(root.join(".github/workflows")).unwrap();
+        let paths = vec![
+            "CODEOWNERS".into(),
+            ".github/dependabot.yaml".into(),
+            ".github/workflows/ci.yml".into(),
+            ".github/workflows/release.yml".into(),
+        ];
+        let write = |i: usize, s: &str| std::fs::write(root.join(&paths[i]), s).unwrap();
+        write(0, "* @team\n.github/workflows/release.yml\n");
+        write(
+            1,
+            "updates:\n  - package-ecosystem: npm\n  # - package-ecosystem: cargo\n",
+        );
+        write(
+            2,
+            "jobs: {scan: {steps: [{uses: github/codeql-action/init@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa}]}}",
+        );
+        write(
+            3,
+            "jobs: {scan: {steps: [{uses: github/codeql-action/analyze@v4}]}}",
+        );
+        let (_, bad) = record(root, &paths);
+        assert_eq!(bad["dependabotGaps"], json!(["cargo", "github-actions"]));
+        assert_eq!(bad["workflowOwners"], false);
+        assert_eq!(bad["codeScanningPinned"], false);
+        assert_eq!(
+            bad["scanningGaps"],
+            json!([".github/workflows/release.yml: jobs.scan.steps[0]"])
+        );
+        write(0, ".github/ @team\n");
+        write(
+            3,
+            "jobs: {other: {steps: [{run: echo github/codeql-action/init@v3}]}}",
+        );
+        let (_, fixed) = record(root, &paths);
+        assert_eq!(fixed["workflowOwners"], true);
+        assert_eq!(fixed["codeScanningPinned"], true);
+        write(
+            2,
+            "# uses: github/codeql-action/init@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        );
+        assert_eq!(record(root, &paths).1["codeScanningPinned"], false);
+        write(2, "jobs: [");
+        assert_eq!(record(root, &paths).1["codeScanningPinned"], false);
     }
 }
