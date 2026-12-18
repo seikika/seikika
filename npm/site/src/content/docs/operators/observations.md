@@ -60,9 +60,7 @@ Look for a `reused` event on standard error for each selected connector. Check t
 
 ## Review the same measurements
 
-With Seikika 0.13.0 or later, choose a portal
-with a rubric on a subject in the plan. Use the same variables and skipped connectors as
-the report above. Both commands require the independent plan digest even for local files.
+Choose a portal with a rubric on a subject in the plan. Use the same variables and skipped connectors as the report above. Both commands require the independent plan digest even for local files.
 
 ```bash
 plan="$DEST/plan.json"
