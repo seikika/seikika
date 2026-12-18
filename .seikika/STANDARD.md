@@ -1509,6 +1509,10 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `prefix`: `"maintainer-"`
   - `track`: `"delivery"`
 - `../packages/openssf-scorecard`
+  - `campaignEnd`: `"2026-12-18"`
+  - `campaignOutcome`: `"All ten selected local checks scored ten. See the closure record in .seikika/obligations/README.md."`
+  - `campaignStart`: `"2026-11-22"`
+  - `campaignStatus`: `"ended"`
   - `command`: `["scorecard","--local",".","--format","json","--show-details","--checks=Binary-Artifacts,Dangerous-Workflow,Dependency-Update-Tool,Fuzzing,License,Packaging,Pinned-Dependencies,SAST,Security-Policy,Token-Permissions"]`
   - `kind`: `"OpenSSFCheck"`
   - `name`: `"maintainer-openssf"`
@@ -1526,6 +1530,10 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `name`: `"maintainer-package-contract"`
   - `track`: `"maintainer"`
 - `../packages/sarif`
+  - `campaignEnd`: `"2026-12-18"`
+  - `campaignOutcome`: `"Ruff reported no findings across 184 maintained scripts. See the closure record in .seikika/obligations/README.md."`
+  - `campaignStart`: `"2026-11-21"`
+  - `campaignStatus`: `"ended"`
   - `command`: `["ruff","check","--no-cache","--output-format","sarif","--exit-zero","--ignore-noqa","--","{files}"]`
   - `expectedInventory`: `"maintained-python.json"`
   - `files`: `["*.py",".seikika/**/*.py","examples/**/*.py","extensions/**/*.py","integrations/**/*.py","npm/site/scripts/*.py","openclausespec/**/*.py","verification/**/*.py","packages/**/*.py","scripts/**/*.py","sites/**/*.py"]`
@@ -1539,6 +1547,10 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `track`: `"maintainer"`
   - `version`: `"0.14.0"`
 - `../packages/sarif`
+  - `campaignEnd`: `"2026-12-18"`
+  - `campaignOutcome`: `"The pinned offline scan reported no unexplained Cargo.lock findings. See the closure record in .seikika/obligations/README.md."`
+  - `campaignStart`: `"2026-11-24"`
+  - `campaignStatus`: `"ended"`
   - `command`: `["osv-scanner","scan","source","--offline","--format","sarif","--lockfile","{files}"]`
   - `files`: `["Cargo.lock"]`
   - `fix`: ``"Upgrade the crate past the advisory (`cargo update -p <crate>`), or, when no fix exists or it doesn't apply, ignore its id under `[[IgnoredVulns]]` in osv-scanner.toml with a reason that says why and what ends it. Leave out `effectiveUntil`: an expiry changes the result with no change to the repository."``
@@ -1552,18 +1564,18 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 
 ## Campaigns
 
-- **Skills to silver** (`skill-silver`): Every shipped agent skill reaches silver on maintainer-skill.
-- **CLI skills present** (`cli-skill-coverage`): Every CLI command that needs a skill has one (cli-skill bronze).
+- **Skills to silver** (`skill-silver`): Every shipped agent skill reaches silver on maintainer-skill. All 73 skills reached silver or higher. See .seikika/obligations/README.md.
+- **CLI skills present** (`cli-skill-coverage`): Every CLI command that needs a skill has one (cli-skill bronze). All 63 applicable commands have a skill. See .seikika/obligations/README.md.
 - **Close the open review findings** (`close-review-findings`): Act on every open scorecard-quality finding, including those it names on a scorecard's rules: fix the standard, or answer the finding in a new assessment (docs/design/meta-standards-review.md).
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews of the scorecards maintained by Seikika, each covering its rules.
 - **Rubrics that let assessors agree** (`sharpen-rubrics`): Every rubric agents judge with, rubric-quality included, is well-formed on meta-rubric and has a clean, cited rubric-quality assessment. Judging each rubric once replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).
-- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring.
+- **Workflows with no unexplained zizmor finding** (`ci-security-gold`): Every workflow and composite action in scope reaches gold on maintainer-ci-security. Fix each offline zizmor finding or document its exception. Review the generated release workflow's waivers when cargo-dist changes the template, and triage live action advisories from Security monitoring. All 33 workflows and actions met the offline security rules. See .seikika/obligations/README.md.
 - **Review product security guarantees** (`product-security-evidence`): Track executable evidence and current reviews for the release security controls catalogued under the product security track.
-- **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces.
+- **Every module meets the coupling policy** (`reduce-module-coupling`): Reach zero cyclic edges, forbidden dependencies, private package imports, and pinned deployment links across the Rust and npm workspaces. All 47 modules met the coupling policy. See .seikika/obligations/README.md.
 - **Raise line coverage across packages** (`raise-line-coverage`): The aggregate of uncovered lines across packages. Each package carries its own coverage and its own score: Rust crates on maintainer-rust-coverage, Python standards packages on maintainer-py-coverage, and JavaScript npm packages on maintainer-js-coverage (PackageJson, the same model). Silver means every counted line in that package ran. Shell stays out until CI runs a coverage tool for it. It restarted on 2026-12-07, when five core crates joined seikika-secrets on the Rust card.
-- **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short.
-- **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline.
-- **Cargo.lock advisories explained: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline.
+- **OpenSSF Scorecard: every check at 10** (`maintainer-openssf-ten`): Every Scorecard check at its maximum. Progress is counted from the starting point saved in the baseline, in checks below 10 and in points short. All ten selected local checks scored ten. See the closure record in .seikika/obligations/README.md.
+- **Python we maintain passes ruff: to zero** (`maintainer-python-zero`): No ruff findings in any file. Progress is counted from the starting point saved in the baseline. Ruff reported no findings across 184 maintained scripts. See the closure record in .seikika/obligations/README.md.
+- **Cargo.lock advisories explained: to zero** (`maintainer-advisories-zero`): No osv-scanner findings in any file. Progress is counted from the starting point saved in the baseline. The pinned offline scan reported no unexplained Cargo.lock findings. See the closure record in .seikika/obligations/README.md.
 
 ## Commands
 

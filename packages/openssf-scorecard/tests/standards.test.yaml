@@ -18,3 +18,5 @@ assert:
     expect: >-
       campaign('openssf-ten').measure == 6.0 &&
       campaign('openssf-ten').meeting == 1
+  - name: an installation without dates keeps its active campaign
+    expect: campaign('openssf-ten').status == 'active'

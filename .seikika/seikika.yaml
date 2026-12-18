@@ -887,6 +887,12 @@ include:
   - package: ../packages/openssf-scorecard
     with:
       name: maintainer-openssf
+      campaignStart: 2026-11-22
+      campaignEnd: 2026-12-18
+      campaignStatus: ended
+      campaignOutcome: >-
+        All ten selected local checks scored ten. See the closure record in
+        .seikika/obligations/README.md.
       kind: OpenSSFCheck
       track: delivery
       command:
@@ -936,6 +942,12 @@ include:
   - package: ../packages/sarif
     with:
       name: maintainer-python
+      campaignStart: 2026-11-21
+      campaignEnd: 2026-12-18
+      campaignStatus: ended
+      campaignOutcome: >-
+        Ruff reported no findings across 184 maintained scripts. See the closure
+        record in .seikika/obligations/README.md.
       expectedInventory: maintained-python.json
       kind: PythonScript
       kindTitle: Python file
@@ -980,6 +992,12 @@ include:
   - package: ../packages/sarif
     with:
       name: maintainer-advisories
+      campaignStart: 2026-11-24
+      campaignEnd: 2026-12-18
+      campaignStatus: ended
+      campaignOutcome: >-
+        The pinned offline scan reported no unexplained Cargo.lock findings. See
+        the closure record in .seikika/obligations/README.md.
       kind: Lockfile
       track: maintainer
       tool: osv-scanner

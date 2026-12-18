@@ -44,3 +44,33 @@ and npm workspace lint and type diagnostics to their existing checks.
   Keep build outputs outside measured subjects. Require a failing command to
   propagate its exit status and keep the standalone checks usable without
   the portal workspace.
+
+## Review by use
+
+Trace the changed file to its caller. Apply the relevant project criteria below
+to production, migrations, policy, release tooling, shipped templates and
+runnable examples. For an isolated illustration, identify the test or owner
+that limits its use. Check that the example shows its intended distinction
+and that copying it cannot expose data or change a real deployment. A path
+under `examples/` alone is insufficient. For generated files, inspect the
+producer and its regeneration check.
+
+- **Astro, Vue, Svelte, HTML and CSS.** Trace a permission change or navigation
+  through the rendered view. Flag stale evidence from the previous entity,
+  inaccessible controls or clipped findings. Ask for a narrow viewport and
+  keyboard example showing the affected action, including its denied state.
+- **JSON and TOML.** Compare the consumer's interpretation of missing, empty
+  and explicit false values. Flag a migration that silently drops a rule,
+  changes a package default or loses a source revision. Cite a minimal input
+  that would change the outcome.
+- **SQL.** Replay the migration with an existing tenant and a second tenant.
+  Flag data loss, a query crossing tenant boundaries or an upgrade that
+  requires an empty database. Ask for a populated upgrade test.
+- **Bicep, HCL, Helm templates, Puppet and Ruby.** Compare planned resources
+  and privileges before and after a second application. Flag a replacement
+  that destroys retained state, an unquoted template value that changes YAML
+  structure or a default that broadens access. Ask for the rendered change
+  on an existing deployment.
+- **Rego.** Check both an allowed change and a denied change. Flag a missing
+  input that silently grants access or a denial without the affected resource
+  and a repair the caller can make.

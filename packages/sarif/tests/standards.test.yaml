@@ -15,3 +15,5 @@ assert:
     expect: >-
       campaign('py-lint-zero').measure == 1.0 &&
       campaign('py-lint-zero').meeting == 2
+  - name: an installation without dates keeps its active campaign
+    expect: campaign('py-lint-zero').status == 'active'

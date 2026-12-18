@@ -1,0 +1,17 @@
+records:
+  - id: hearing-needs-use
+    name: an adopted charter without a case cannot demonstrate a hearing
+    decision: D01MA3ME4T13K16QTKGZ26R80NN
+    decisionDoc: docs/decisions/D01MA3ME4T13K16QTKGZ26R80NN.md
+    statement: An empty journal stays below gold even with an adopted charter.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/meta-scoring/fragments/portal.yaml]
+  - id: ended-campaign-still-scores
+    name: ending inherited campaigns still reports shortfalls on failing fixtures
+    decision: D01MA3ME4T13K16QTKGZ26R80NN
+    decisionDoc: docs/decisions/D01MA3ME4T13K16QTKGZ26R80NN.md
+    statement: Closing an inherited campaign must leave failures visible.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [packages/sarif, packages/openssf-scorecard, .seikika/seikika.yaml]

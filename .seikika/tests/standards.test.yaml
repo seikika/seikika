@@ -2627,3 +2627,20 @@ assert:
     expect: >-
       score('user-mcp', 'mcp-tool:get').rules['inputs-described'] == 'pass' &&
       score('user-mcp', 'mcp-tool:search').rules['inputs-described'] == 'fail'
+  - name: an adopted charter without a case cannot demonstrate a hearing
+    expect: >-
+      entity('portal:seikika-doubt').answeredCases == 0 && score('meta-voice',
+      'portal:seikika-doubt').level == 'silver' && score('meta-voice',
+      'portal:seikika-doubt').rules['rules-heard'] == 'fail' &&
+      score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: ending inherited campaigns still reports shortfalls on failing fixtures
+    expect: >-
+      campaign('maintainer-python-zero').status == 'ended' &&
+      campaign('maintainer-python-zero').meeting <
+      campaign('maintainer-python-zero').inScope &&
+      campaign('maintainer-advisories-zero').status == 'ended' &&
+      campaign('maintainer-advisories-zero').meeting <
+      campaign('maintainer-advisories-zero').inScope &&
+      campaign('maintainer-openssf-ten').status == 'ended' &&
+      campaign('maintainer-openssf-ten').meeting <
+      campaign('maintainer-openssf-ten').inScope

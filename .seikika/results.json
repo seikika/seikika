@@ -24,27 +24,6 @@
       "short": 14,
       "start": "2026-11-23"
     },
-    "maintainer-advisories-zero": {
-      "inScope": 1,
-      "measure": 0,
-      "recorded": "2026-11-25",
-      "short": 0,
-      "start": null
-    },
-    "maintainer-openssf-ten": {
-      "inScope": 11,
-      "measure": 33,
-      "recorded": "2026-11-22",
-      "short": 5,
-      "start": null
-    },
-    "maintainer-python-zero": {
-      "inScope": 11,
-      "measure": 0,
-      "recorded": "2026-11-21",
-      "short": 0,
-      "start": null
-    },
     "product-security-evidence": {
       "inScope": 9,
       "recorded": "2026-12-09",
@@ -668,7 +647,7 @@
           "d083df9f"
         ]
       },
-      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-Dockerfile-Containerfile": {
+      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
         "compiled-from-standards": [
           "d083df9f"
         ]
@@ -1086,77 +1065,7 @@
       }
     },
     "meta-campaign": {
-      "campaign:seikika/ci-security-gold": {
-        "has-milestone": [
-          "0b6fbb6f"
-        ]
-      },
       "campaign:seikika/cli-skill-coverage": {
-        "bounded": [
-          "0987923f"
-        ],
-        "has-milestone": [
-          "0b6fbb6f"
-        ]
-      },
-      "campaign:seikika/maintainer-advisories-zero": {
-        "bounded": [
-          "2865959a"
-        ],
-        "dated": [
-          "4aa66814"
-        ],
-        "has-milestone": [
-          "2865959a"
-        ]
-      },
-      "campaign:seikika/maintainer-openssf-ten": {
-        "bounded": [
-          "2865959a"
-        ],
-        "dated": [
-          "1d6e494a"
-        ],
-        "has-milestone": [
-          "2865959a"
-        ]
-      },
-      "campaign:seikika/maintainer-python-zero": {
-        "bounded": [
-          "2865959a"
-        ],
-        "dated": [
-          "9e9e10e3"
-        ],
-        "has-milestone": [
-          "2865959a"
-        ]
-      },
-      "campaign:seikika/product-security-evidence": {
-        "has-milestone": [
-          "0b6fbb6f"
-        ]
-      },
-      "campaign:seikika/raise-line-coverage": {
-        "has-milestone": [
-          "0b6fbb6f"
-        ]
-      },
-      "campaign:seikika/reduce-module-coupling": {
-        "bounded": [
-          "2865959a"
-        ],
-        "dated": [
-          "83423a54"
-        ],
-        "has-milestone": [
-          "2865959a"
-        ]
-      },
-      "campaign:seikika/review-standard-coverage": {
-        "bounded": [
-          "0987923f"
-        ],
         "has-milestone": [
           "0b6fbb6f"
         ]
@@ -2838,16 +2747,6 @@
       "scorecard:seikika/vs-backstage-security": {
         "short-levels": [
           "5d91585c"
-        ]
-      }
-    },
-    "meta-track": {
-      "track:seikika/maintainer": {
-        "focused": [
-          "2fb28bda",
-          "37b15026",
-          "c18cbe33",
-          "e7a1b5c3"
         ]
       }
     },
@@ -6277,23 +6176,13 @@
     },
     "maintainer-review-languages": {
       "language:astro": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:bicep": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:css": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "language:dockerfile": {
         "level": "standardized"
@@ -6302,17 +6191,10 @@
         "level": "standardized"
       },
       "language:hcl": {
-        "failing": {
-          "project-standards": 2
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:html": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "language:javascript": {
         "level": "standardized"
@@ -6321,38 +6203,25 @@
         "level": "standardized"
       },
       "language:json": {
-        "failing": {
-          "project-standards": 2
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:makefile": {
         "level": "standardized"
       },
       "language:open-policy-agent": {
-        "failing": {
-          "project-standards": 2
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:perl": {
         "level": "standardized"
       },
       "language:puppet": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "language:python": {
         "level": "standardized"
       },
       "language:ruby": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:rust": {
         "level": "standardized"
@@ -6361,33 +6230,19 @@
         "level": "standardized"
       },
       "language:sql": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:svelte": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "language:toml": {
-        "failing": {
-          "project-standards": 1
-        },
-        "level": "checklisted"
+        "level": "standardized"
       },
       "language:typescript": {
         "level": "standardized"
       },
       "language:vue": {
-        "failing": {
-          "language-checklist": 1,
-          "project-standards": 1
-        },
-        "level": "reviewed"
+        "level": "standardized"
       },
       "language:yaml": {
         "level": "standardized"
@@ -6403,7 +6258,7 @@
       "review-rule:experiments-security-ab-data-a1-a3-scorecard-run": {
         "level": "compiled"
       },
-      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-Dockerfile-Containerfile": {
+      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
         "failing": {
           "compiled-from-standards": 1
         },
@@ -8900,71 +8755,37 @@
     },
     "meta-campaign": {
       "campaign:seikika/ci-security-gold": {
+        "level": "gold"
+      },
+      "campaign:seikika/cli-skill-coverage": {
         "failing": {
           "has-milestone": 1
         },
         "level": "silver"
-      },
-      "campaign:seikika/cli-skill-coverage": {
-        "failing": {
-          "bounded": 1,
-          "has-milestone": 1
-        },
-        "level": "bronze"
       },
       "campaign:seikika/close-review-findings": {
         "level": "gold"
       },
       "campaign:seikika/maintainer-advisories-zero": {
-        "failing": {
-          "bounded": 1,
-          "dated": 1,
-          "has-milestone": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "campaign:seikika/maintainer-openssf-ten": {
-        "failing": {
-          "bounded": 1,
-          "dated": 1,
-          "has-milestone": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "campaign:seikika/maintainer-python-zero": {
-        "failing": {
-          "bounded": 1,
-          "dated": 1,
-          "has-milestone": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "campaign:seikika/product-security-evidence": {
-        "failing": {
-          "has-milestone": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "campaign:seikika/raise-line-coverage": {
-        "failing": {
-          "has-milestone": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "campaign:seikika/reduce-module-coupling": {
-        "failing": {
-          "bounded": 1,
-          "dated": 1,
-          "has-milestone": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "campaign:seikika/review-standard-coverage": {
-        "failing": {
-          "bounded": 1,
-          "has-milestone": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "campaign:seikika/sharpen-rubrics": {
         "level": "gold"
@@ -13616,10 +13437,7 @@
         "level": "gold"
       },
       "track:seikika/maintainer": {
-        "failing": {
-          "focused": 4
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "track:seikika/operator": {
         "level": "gold"
