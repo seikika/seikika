@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: ee3f5f5cb9fe
+subjectHash: 9329a361f7fc
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - Codex
   - claude-code
@@ -12,21 +12,25 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
-at: 2026-12-11
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:04:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      crates/seikika-derive/src/lib.rs describes recomputing one input
-      snapshot through DerivedState. crates/seikika-derive/src/compose.rs also
-      assembles views across a federation of built portals, an independently
-      callable responsibility used by crates/seikika-cli/src/report/tree.rs
-      and missing from the crate overview.
+      The crate overview covers full and incremental derivation. The separately
+      callable compose module also assembles views across built portals. The CLI
+      calls compose_view from report/tree.rs. The crate overview still omits this
+      responsibility.
     revision: 1
     suggestion: >-
       Document both single-portal derivation and cross-portal composition in
       the crate contract, including which inputs and callers each serves.
     since: 2026-12-05
+    quotes:
+    - path: crates/seikika-cli/src/report/tree.rs
+      line: 374
+      text: "let result = seikika_derive::compose::compose_view(&keys, &places, &built, &keys[0]);"
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -40,20 +44,44 @@ verdicts:
     revision: 1
     since: 2026-12-02
   - criterion: replaceable-defaults
-    verdict: pass
+    verdict: fail
+    since: 2026-12-18
+    suggestion: >-
+      Expose evaluation and its verification report through a Seikika-owned
+      engine contract. Test the snapshot loop with a substitute that reports
+      a mismatch without depending on the incremental implementation.
     reason: >-
-      crates/seikika-derive/src/lib.rs isolates the parallel FullRecompute
-      implementation behind DerivedState. Its callers do not receive a rayon
-      worker or scheduler as part of the return value.
+      FullRecompute and Incremental implement DerivedState, but the API snapshot
+      loop takes a concrete Incremental and calls evaluate to inspect its mismatch
+      report. Replacing that engine requires changing the host even if the
+      substitute implements DerivedState.
     revision: 1
+    quotes:
+    - path: crates/seikika-derive/src/incremental.rs
+      line: 132
+      text: "impl DerivedState for Incremental {"
+    - path: crates/seikika-api/src/state.rs
+      line: 32
+      text: "engine: Option<&Incremental>,"
+    - path: crates/seikika-api/src/state.rs
+      line: 37
+      text: "let (derived, report) = engine.evaluate(manifest, inputs);"
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs compares canonical bytes and
-      tests arrival-order invariance. The tests in
-      crates/seikika-derive/tests/relation_cardinality.rs cover late and
-      deleted relation targets, and
-      crates/seikika-derive/tests/trait_scorecards.rs checks that a trait rule
-      cannot find an extra concrete field by name and that its evidence
-      contains only the declared fields and identity.
+      Reviewed workspace 8bd24da3. The reference tests compare canonical bytes and
+      arrival order. Incremental tests exercise a permission revocation after a
+      sparse edit, a new manifest with identical serialized bytes and a mismatch
+      that forces the verifier to serve the reference result. These cover both
+      stale authorization and incorrect cache reuse.
     revision: 1
+    quotes:
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 110
+      text: "fn sparse_native_edit_revokes_access_and_updates_dependents_and_fleet() {"
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 282
+      text: "fn a_new_manifest_bypasses_even_when_its_serialized_form_is_identical() {"
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 308
+      text: "fn verification_serves_reference_and_quarantines_divergence() {"

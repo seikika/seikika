@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 89b6c2d81637
+subjectHash: 82e2ede6bbab
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -16,7 +16,9 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex portable observations testing assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:04:50Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
@@ -74,7 +76,22 @@ verdicts:
   revision: 2
   verdict: pass
   reason: >-
-    The simulated host in scripts/release/dist-host.test.ts controls when a
-    draft appears and which digests change between attempts. This preserves
-    the recovery decisions while excluding external availability and
-    rate-limit frequency from the claim.
+    The rust-rehearsals job binds both release tasks. The fake GitHub CLI
+    retains uploaded files across retries and simulates delayed visibility and
+    an HTTP 403 with Retry-After. A separate assertion passes a conflicting
+    digest to missing(). The workflow test checks how Stable receives the
+    installer revision. It cannot verify live deployment or a rate limit before
+    dispatch.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 261
+    text: "assert.equal(interrupted.uploads.length, 1);"
+  - path: scripts/release/dist-host.test.ts
+    line: 264
+    text: "writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true }));"
+  - path: .github/workflows/ci.yml
+    line: 223
+    text: "mise run test:release:planning"
+  - path: .github/workflows/ci.yml
+    line: 224
+    text: "mise run test:release:workflows"

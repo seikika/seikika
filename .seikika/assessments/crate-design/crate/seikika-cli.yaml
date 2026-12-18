@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 5c6cb475b830
+subjectHash: 333f9977810c
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -19,7 +19,8 @@ contributors:
   - Codex portable observations crate-design assessor
   - Codex v0.13.0 crate-design assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:04:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -57,7 +58,7 @@ verdicts:
       line: 29
       text: pub(crate) mod portable;
     - path: crates/seikika-cli/src/report/portable.rs
-      line: 127
+      line: 131
       text: pub(crate) struct Replay {
     - path: crates/seikika-cli/src/report/portable.rs
       line: 21
@@ -80,11 +81,11 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The bundle and observation tests cover digest checks, reset rejection,
-      duplicate keys and trace equality, while init.rs checks that a local
-      override displaces an imported review. At 3045723e the dataset tests
-      also challenge timestamp policy and the audience and receipt clock of a
-      repinned child.
+      Reviewed workspace 8bd24da3. Observation and bundle tests cover digest,
+      clock and duplicate-key failures. The installer tests verify local review
+      precedence. The new integration tests reject invalid routes before
+      collection, constrain redirects, enforce publisher revocation even on a warm
+      cache and bound worker pipes even when a descendant keeps a handle open.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/server.rs
@@ -135,3 +136,15 @@ verdicts:
         fn
         repinning_a_child_cannot_expand_its_audience_or_rollback_its_receipt_clock()
         {
+    - path: crates/seikika-cli/tests/input_planner.rs
+      line: 198
+      text: "fn invalid_routes_stop_before_any_live_work() {"
+    - path: crates/seikika-cli/tests/dataset_remote.rs
+      line: 252
+      text: "fn rejects_redirects_and_denials_without_caching_response_bodies() {"
+    - path: crates/seikika-cli/tests/dataset_trust.rs
+      line: 280
+      text: "fn a_warm_cache_never_grants_authority_or_restores_a_revoked_publisher() {"
+    - path: crates/seikika-cli/tests/input_workers.rs
+      line: 283
+      text: "fn timeout_covers_both_pipes_including_inherited_handles() {"

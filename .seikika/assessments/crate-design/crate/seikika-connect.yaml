@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 9b9c2bda1580
+subjectHash: 556b959802e3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -15,7 +15,8 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.13.0 crate-design assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:04:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -35,7 +36,7 @@ verdicts:
       line: 1
       text: //! Write and test connectors that supply records to a Seikika portal.
     - path: crates/seikika-cli/src/report/portable.rs
-      line: 177
+      line: 181
       text: >-
         seikika_connect::assessment::criterion_input(rubric, c, id,
         &entity.fields);
@@ -89,11 +90,12 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      At c81a984d the SDK tests cover cancellation, deadlines and lost
-      batches. crates/seikika-cli/tests/init.rs exercises 21 imported reviews,
-      withdrawal on a changed definition, rejection of fabricated quotes and
-      duplicates, and the separate effects of a procedure edit and a version
-      label change.
+      Reviewed workspace 8bd24da3. The SDK tests cover cancellation, deadlines and
+      lost batches. The CLI installer exercises review precedence, changed
+      definitions, duplicate records and fabricated quotes. The new checks in
+      facts/repo.rs test removal of a default owner and incomplete workflow
+      coverage. The assessment reader flags a punctuation-only suggestion as
+      missing.
     revision: 1
     quotes:
     - path: crates/seikika-connect/src/sdk.rs
@@ -123,3 +125,12 @@ verdicts:
     - path: crates/seikika-cli/tests/init.rs
       line: 566
       text: assert_eq!(reviews(&m).unwrap().len(), 20);
+    - path: crates/seikika-connect/src/facts/repo.rs
+      line: 397
+      text: "fn recursive_removal_overrides_a_default_owner() {"
+    - path: crates/seikika-connect/src/facts/repo.rs
+      line: 506
+      text: "fn every_workflow_and_codeql_step_matters() {"
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 784
+      text: "fn punctuation_alone_does_not_supply_a_repair() {"

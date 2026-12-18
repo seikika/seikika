@@ -1,15 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-workspace
 rubric: crate-design
-subjectHash: e6c1d6876133
+subjectHash: b0c09206c573
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - Codex release crate and stage assessor
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:04:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -41,16 +42,29 @@ verdicts:
     verdict: unsure
     since: 2026-12-05
     reason: >-
-      The test in crates/seikika-connector-workspace/tests/root.rs now checks
-      refusal for an out-of-checkout root. The prefix extraction fixture in
-      src/text.rs verifies nested task names and later invocations. The wider
-      set of text records still depends on shared link tests in
-      crates/seikika-connect/src/facts/markdown.rs and the workflow
-      conformance kit for end-to-end refresh.
+      Reviewed workspace 8bd24da3. The root test checks that a path outside the
+      checkout triggers a warning while the connector still registers. The data,
+      npm and rust modules test filtered test selection, empty scripts and renamed
+      test copies. These checks leave the text record lifecycle uncertain. The
+      prefix fixture covers nested tasks, but I found no direct refresh case for a
+      deleted file and its corresponding document.
     suggestion: >-
       Add unit tests for src/text.rs (counts, captures, matchLines, an
       excluded path) and a refresh test that removes a file and expects
       not_found for its doc and file records.
+    quotes:
+    - path: crates/seikika-connector-workspace/tests/root.rs
+      line: 36
+      text: "assert!(outside.status.success(), \"{diagnostic}\");"
+    - path: crates/seikika-connector-workspace/src/data.rs
+      line: 725
+      text: "fn directory_and_filtered_workspace_scripts_select_only_their_tests() {"
+    - path: crates/seikika-connector-workspace/src/npm.rs
+      line: 384
+      text: "fn noop_scripts_do_not_supply_checks() {"
+    - path: crates/seikika-connector-workspace/src/rust.rs
+      line: 600
+      text: "fn renamed_copies_across_targets_are_not_distinct_cases() {"
 summary: >-
   After the debundling the crate has one stated job and no dependents.
   Test depth is uneven: the record builders for docs and files are tested
