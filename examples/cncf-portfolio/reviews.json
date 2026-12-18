@@ -1,0 +1,62 @@
+[
+  {
+    "id": 86740149,
+    "sha": "1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32",
+    "language": "python",
+    "practice": "testing",
+    "edition": "2f2a42984a20d34be466b644a8a9d1fbec3770107afba5164fc8ef3765ddae5d",
+    "level": "declared",
+    "reviewer": "Seikika follow-up review (agent)",
+    "date": "2026-12-15",
+    "basis": "Makefile line 98 uses a variable to include builder.mk. Its unit test target invokes pytest on the Python suite.",
+    "url": "https://github.com/emissary-ingress/emissary/blob/1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32/build-aux/builder.mk#L163-L169"
+  },
+  {
+    "id": 86740149,
+    "sha": "1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32",
+    "language": "python",
+    "practice": "analysis",
+    "edition": "3ace0ba069c89ca4150f60f6f29ec51ecbac9278ae7f1dd660c7a26a83c8ec51",
+    "level": "declared",
+    "reviewer": "Seikika follow-up review (agent)",
+    "date": "2026-12-15",
+    "basis": "Makefile line 106 includes lint.mk through a variable. The included file invokes mypy and Ruff.",
+    "url": "https://github.com/emissary-ingress/emissary/blob/1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32/build-aux/lint.mk#L22-L37"
+  },
+  {
+    "id": 808146034,
+    "sha": "e698d4df1680101ac3c917d21a92db05330745d0",
+    "language": "python",
+    "practice": "analysis",
+    "edition": "3ace0ba069c89ca4150f60f6f29ec51ecbac9278ae7f1dd660c7a26a83c8ec51",
+    "level": "declared",
+    "reviewer": "Seikika follow-up review (agent)",
+    "date": "2026-12-15",
+    "basis": "Makefile line 4 delegates to pre-commit. Local hooks declare Ruff and mypy.",
+    "url": "https://github.com/HolmesGPT/holmesgpt/blob/e698d4df1680101ac3c917d21a92db05330745d0/.pre-commit-config.yaml#L13-L40"
+  },
+  {
+    "id": 352051262,
+    "sha": "5b61d03135a3363c6502c7779e6a6f193aabe6b5",
+    "language": "rust",
+    "practice": "testing",
+    "edition": "2f2a42984a20d34be466b644a8a9d1fbec3770107afba5164fc8ef3765ddae5d",
+    "level": "declared",
+    "reviewer": "Seikika follow-up review (agent)",
+    "date": "2026-12-15",
+    "basis": "The test-basic recipe delegates unit and doc tests to scripts/cargo.sh, which forwards its arguments at line 75.",
+    "url": "https://github.com/youki-dev/youki/blob/5b61d03135a3363c6502c7779e6a6f193aabe6b5/justfile#L45-L53"
+  },
+  {
+    "id": 352051262,
+    "sha": "5b61d03135a3363c6502c7779e6a6f193aabe6b5",
+    "language": "rust",
+    "practice": "analysis",
+    "edition": "3ace0ba069c89ca4150f60f6f29ec51ecbac9278ae7f1dd660c7a26a83c8ec51",
+    "level": "declared",
+    "reviewer": "Seikika follow-up review (agent)",
+    "date": "2026-12-15",
+    "basis": "The lint recipe passes Clippy arguments to scripts/cargo.sh. Lines 41\u201345 and 75 select and invoke the command.",
+    "url": "https://github.com/youki-dev/youki/blob/5b61d03135a3363c6502c7779e6a6f193aabe6b5/justfile#L198-L200"
+  }
+]

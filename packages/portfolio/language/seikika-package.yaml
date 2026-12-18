@@ -1,0 +1,8 @@
+apiVersion: seikika.com/package/v0
+name: language-practices
+version: 0.2.1
+description: >-
+  Assess test and analysis entry points for a project language at a
+  revision.
+parameters: {}
+fragments: [standards.yaml]

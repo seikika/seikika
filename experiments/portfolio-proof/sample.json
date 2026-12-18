@@ -1,0 +1,218 @@
+[
+  {
+    "lang": "js",
+    "split": "calibration",
+    "repo": "backstage/backstage",
+    "name": "Backstage",
+    "id": 236095576,
+    "sha": "ba22f00548621dbc9bbef0f4720b3b6987f89286",
+    "stage": "incubating"
+  },
+  {
+    "lang": "js",
+    "split": "holdout",
+    "repo": "runatlantis/atlantis",
+    "name": "Atlantis",
+    "id": 120519269,
+    "sha": "b8f31d15146fa49ee56bc4733480fada19f94d66",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "js",
+    "split": "calibration",
+    "repo": "cdk8s-team/cdk8s",
+    "name": "CDK for Kubernetes (CDK8s)",
+    "id": 105809298,
+    "sha": "521bd3865c122b6b3724b4a66c11444142ecb419",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "js",
+    "split": "holdout",
+    "repo": "WasmEdge/WasmEdge",
+    "name": "WasmEdge Runtime",
+    "id": 224908244,
+    "sha": "36c9f64e0566decb9b93f2ed1f51f4cff7d9454f",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "js",
+    "split": "calibration",
+    "repo": "Serverless-Devs/Serverless-Devs",
+    "name": "Serverless Devs",
+    "id": 306060886,
+    "sha": "137e180fb5c0c2dcea4c3d5c6a2624ec30827ed2",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "js",
+    "split": "holdout",
+    "repo": "vscode-kubernetes-tools/vscode-kubernetes-tools",
+    "name": "Visual Studio Code Kubernetes Tools",
+    "id": 98263285,
+    "sha": "5037b8cd48b0e747c5395117948e304451e774ba",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "python",
+    "split": "calibration",
+    "repo": "theupdateframework/python-tuf",
+    "name": "The Update Framework (TUF)",
+    "id": 7942805,
+    "sha": "e7cfe1104beb45a385158b115347ca98133f7dbe",
+    "stage": "graduated"
+  },
+  {
+    "lang": "python",
+    "split": "holdout",
+    "repo": "emissary-ingress/emissary",
+    "name": "Emissary-Ingress",
+    "id": 86740149,
+    "sha": "1d2efd69cfa1e0996ba3bb82cbc83c0d6999bc32",
+    "stage": "incubating"
+  },
+  {
+    "lang": "python",
+    "split": "calibration",
+    "repo": "krkn-chaos/krkn",
+    "name": "Krkn",
+    "id": 257085677,
+    "sha": "4d675403f971744cf6ade119479d941ad98a53d0",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "python",
+    "split": "holdout",
+    "repo": "HolmesGPT/holmesgpt",
+    "name": "HolmesGPT",
+    "id": 808146034,
+    "sha": "e698d4df1680101ac3c917d21a92db05330745d0",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "python",
+    "split": "calibration",
+    "repo": "keptn/lifecycle-toolkit",
+    "name": "Keptn",
+    "id": 531839724,
+    "sha": "40e195d78dd1886166e17d2e9c69b75a249fc384",
+    "stage": "archived"
+  },
+  {
+    "lang": "python",
+    "split": "holdout",
+    "repo": "ovn-kubernetes/ovn-kubernetes",
+    "name": "OVN-Kubernetes",
+    "id": 65489927,
+    "sha": "b4c5cd958d46a8364bf9bfa41a757664929bd8c3",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "rust",
+    "split": "calibration",
+    "repo": "linkerd/linkerd2",
+    "name": "Linkerd",
+    "id": 113106184,
+    "sha": "106cccd03328acd010056751d1854b2598002097",
+    "stage": "graduated"
+  },
+  {
+    "lang": "rust",
+    "split": "holdout",
+    "repo": "wasmCloud/wasmCloud",
+    "name": "wasmCloud",
+    "id": 304403692,
+    "sha": "bfece5fd5b8a67651554e86b2a3f0c2b589c300d",
+    "stage": "incubating"
+  },
+  {
+    "lang": "rust",
+    "split": "calibration",
+    "repo": "spinframework/spin",
+    "name": "Spin",
+    "id": 423679664,
+    "sha": "18e482d7495acaade9bb3d2e5bf9af99965296c4",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "rust",
+    "split": "holdout",
+    "repo": "project-akri/akri",
+    "name": "Akri",
+    "id": 302703576,
+    "sha": "7e515b42041f232ce4c1dde0363e3ed8b4f11279",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "rust",
+    "split": "calibration",
+    "repo": "krustlet/krustlet",
+    "name": "Krustlet",
+    "id": 226983227,
+    "sha": "e654e5b680fc8168d4dd17d0a74206f626282617",
+    "stage": "archived"
+  },
+  {
+    "lang": "rust",
+    "split": "holdout",
+    "repo": "youki-dev/youki",
+    "name": "youki",
+    "id": 352051262,
+    "sha": "5b61d03135a3363c6502c7779e6a6f193aabe6b5",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "go",
+    "split": "calibration",
+    "repo": "prometheus/prometheus",
+    "name": "Prometheus",
+    "id": 6838921,
+    "sha": "c7aa3888fe32ff20ef13a0c40c3a1e291b2f20fc",
+    "stage": "graduated"
+  },
+  {
+    "lang": "go",
+    "split": "holdout",
+    "repo": "cloudnative-pg/cloudnative-pg",
+    "name": "CloudNativePG",
+    "id": 468311851,
+    "sha": "1869d08408984edc80788f5bdc5cb5aaf8ab7c49",
+    "stage": "incubating"
+  },
+  {
+    "lang": "go",
+    "split": "calibration",
+    "repo": "kubestellar/kubestellar",
+    "name": "KubeStellar",
+    "id": 561356395,
+    "sha": "8a9513eba3fdd4d3b2ef9316174d7811a0ca45d6",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "go",
+    "split": "holdout",
+    "repo": "koordinator-sh/koordinator",
+    "name": "Koordinator",
+    "id": 470472185,
+    "sha": "e6ad866fdec4bd6f4375714ac5be8eaef89ba56a",
+    "stage": "sandbox"
+  },
+  {
+    "lang": "go",
+    "split": "calibration",
+    "repo": "v6d-io/v6d",
+    "name": "Vineyard",
+    "id": 306631211,
+    "sha": "0cbaada9db11d0268aa166b91cb7503bab0ccf86",
+    "stage": "archived"
+  },
+  {
+    "lang": "go",
+    "split": "holdout",
+    "repo": "kubean-io/kubean",
+    "name": "Kubean",
+    "id": 510636979,
+    "sha": "12e77febf62256b4d55eda546aab3452f8dc3721",
+    "stage": "sandbox"
+  }
+]

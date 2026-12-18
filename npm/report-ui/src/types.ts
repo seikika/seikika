@@ -397,6 +397,8 @@ export type MetaDetail =
 export interface CatalogReport extends ReportData {
   metaDetails: Record<string, MetaDetail>;
   itemSources?: Record<string, string>;
+  /** Original names and policies before qualification in the catalog. Never supplied by a child. */
+  publishedCards?: Record<string, { name: string; definition: ScorecardDef }>;
   /** Each publication's own definitions, before the shared catalog picks one label per kind. */
   sourceKinds?: Record<string, Record<string, Kind>>;
 }

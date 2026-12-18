@@ -1,0 +1,6 @@
+apiVersion: seikika.com/package/v0
+name: public-practice
+version: 0.2.0
+description: Report scope and practice decisions separately.
+parameters: {}
+fragments: [project.yaml]

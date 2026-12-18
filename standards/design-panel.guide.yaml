@@ -31,7 +31,11 @@ implementation: verification/product/design/panel.py
 reopen: >-
   Repeat after changing the decision, wording, interaction, viewport,
   input method or evidence. Revisit an agent judgment if a real reader
-  struggles or reports a different experience.
+  struggles or reports a different experience. For shared report changes,
+  walk the same question from overview to evidence on the internal report,
+  another repository and a federation. Check the population, exclusions,
+  exact link and return path at both widths. Record why an action is
+  unavailable when a report lacks the necessary data.
 related:
   - experience-quality
   - product-excellence

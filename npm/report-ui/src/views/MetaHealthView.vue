@@ -5,6 +5,8 @@
  * assessments, rubrics, tracks and campaigns), then what to fix first and every meta item in one place.
  */
 import { computed } from "vue";
+import { briefing, labels, mapHref, pendingReviews } from "../lib/briefing";
+import ScopeSummary from "./ScopeSummary.vue";
 import RoleMark from "@seikika/ui/components/RoleMark.vue";
 import StatTile from "@seikika/ui/components/StatTile.vue";
 import { kindRole, scorecardRole } from "@seikika/ui/standard-role";
@@ -42,7 +44,10 @@ const health = computed(() => {
   floors.sort((a, b) => LADDER.indexOf(a.floor as string) - LADDER.indexOf(b.floor as string) || (a.r.topShare || 0) - (b.r.topShare || 0));
   const weakest = floors[0] ?? null;
   const share = scoredRows.length ? Math.round(scoredRows.reduce((n, r) => n + r.topShare, 0) / scoredRows.length) : null;
-  const notAssessed = rows.reduce((n, r) => n + ((data.unassessed || {})[r.name] || []).length, 0);
+  const checks = briefing(rows);
+  const {pending:notAssessed, skipped} = pendingReviews(data, rows);
+  const pendingDetail = "Each item counts once per scorecard awaiting judgment."
+    + (skipped ? " Excludes " + plural(skipped,"skipped item") + "." : "");
 
   const kinds = Object.keys(data.catalog || {}).filter(k => kindRole(k, data.kinds) === "meta" && idsOnSide(data, k, "meta").length)
     .map(k => {
@@ -70,13 +75,13 @@ const health = computed(() => {
 
   const verdict = !rows.length ? "This portal declares no meta-standards, so nothing rates its own standards yet."
     : !scoredRows.length ? "No meta-standard has scored anything yet."
-      : atTop.length === scoredRows.length ? "Every meta-standard is at its top level: the portal's standards are well-formed by its own measure."
+      : atTop.length === scoredRows.length ? "All rated items are at their highest level. Review outstanding evidence before relying on those levels."
         : fmt(atTop.length) + " of " + plural(scoredRows.length, "meta-standard") + " " + (atTop.length === 1 ? "has" : "have") + " every item at the top level; on average " + share + "% of items are."
           + (weakest ? " The weakest is " + title(data, weakest.r.name) + ", at " + weakest.floor + "." : "");
   return {
-    rows, scoredRows, atTop, weakest, share, notAssessed, kinds, kindEntities, kindScored,
+    rows, checks, scoredRows, atTop, weakest, share, notAssessed, pendingDetail, kinds, kindEntities, kindScored,
     runs, failing, unreviewed, reviewKnown, rubrics, tracks, campaigns, onTarget, verdict,
-    attention: rows.filter(r => r.scored && r.topShare < 100).slice(0, 5),
+    attention: floors.map(({r}) => r).filter(r => r.scored && r.topShare < 100).slice(0, 5),
   };
 });
 </script>
@@ -86,14 +91,19 @@ const health = computed(() => {
     <section class="sk-meta-surface" data-focus="">
       <div class="head"><h2 tabindex="-1"><RoleMark role="meta" />Health</h2><span class="sub">How well this install keeps its own standards</span></div>
       <p class="lede">Meta-standards rate the portal's standards and model, not the work: whether each rule, scorecard, kind and field is tested, explained and decided, and whether judged rules have current, independent assessments. Gold here means well-formed, not that the work passed.</p>
+      <template v-if="health.checks.sum.total">
+        <p><b>{{ fmt(health.checks.sum.pass) }} of {{ fmt(health.checks.sum.total) }} meta-standard checks passed</b></p>
+        <ScopeSummary :total="health.checks.sum.total" :states="health.checks.columns" :labels="labels" :counts="health.checks.sum"
+          :link="k => mapHref({role:'meta',scope:route.query?.scope},undefined,k)" />
+      </template>
       <p class="health-verdict"><b>{{ health.verdict }}</b></p>
       <div class="health-tiles">
         <StatTile label="Meta-scorecards at the top level" :value="health.scoredRows.length ? fmt(health.atTop.length) + ' of ' + fmt(health.scoredRows.length) : '—'"
           :detail="health.share == null ? 'None has scored an item yet.' : 'On average ' + health.share + '% of rated items are at the top level.'"
           :tone="health.scoredRows.length && health.atTop.length === health.scoredRows.length ? 'success' : health.weakest?.floor === 'none' ? 'danger' : 'neutral'" :href="hrefTo('scorecards?role=meta')" />
         <StatTile label="Meta-catalog" :value="fmt(health.kindEntities)" :detail="plural(health.kinds.length, 'kind') + '; ' + fmt(health.kindScored) + ' of the entities are rated by a meta-standard.'" :href="hrefTo('catalog?role=meta')" />
-        <StatTile label="Passing only for want of an agent" :value="fmt(health.notAssessed)" :tone="health.notAssessed ? 'warning' : 'success'"
-          detail="Items that pass a judged rule only because no agent has assessed them yet." :href="hrefTo('scorecards?role=meta')" />
+        <StatTile label="Items awaiting assessment" :value="fmt(health.notAssessed)" :tone="health.notAssessed ? 'warning' : 'success'"
+          :detail="health.pendingDetail" :href="hrefTo('scorecards?role=meta')" />
         <StatTile label="Meta-standard assessments" :value="fmt(health.runs.length)" :tone="health.failing ? 'danger' : 'neutral'"
           :detail="(health.failing ? plural(health.failing, 'run fails', 'runs fail') : 'No run fails') + (!health.reviewKnown ? '.' : health.unreviewed ? '; ' + plural(health.unreviewed, 'run lacks', 'runs lack') + ' a current independent review.' : '; every run has a current independent review.')" :href="hrefTo('assessments?role=meta')" />
         <StatTile v-if="health.campaigns.length" label="Meta-standard campaigns on target" :value="fmt(health.onTarget) + ' of ' + fmt(health.campaigns.length)"
@@ -104,11 +114,11 @@ const health = computed(() => {
 
     <section v-if="health.attention.length">
       <div class="head"><h2>Fix first</h2><a :href="hrefTo('scorecards?role=meta')">{{ "All " + plural(health.rows.length, "meta-scorecard") + " →" }}</a></div>
-      <p class="lede">The meta-standards furthest from their top level, weakest first.</p>
+      <p class="lede">Lowest level first. Ties show the smaller share at the top level first.</p>
       <LevelLegend :data="data" :rows="health.attention" />
       <ScorecardTable :data="data" :rows="health.attention" floors />
     </section>
-    <section v-else-if="health.rows.length"><p class="empty good">✓ Every meta-standard that has scored is at its top level.</p></section>
+    <section v-else-if="health.scoredRows.length"><p class="empty good">✓ Every meta-standard that has scored is at its top level.</p></section>
 
     <section v-if="health.kinds.length">
       <div class="head"><h2>Meta-kinds</h2><a :href="hrefTo('catalog?role=meta')">Meta-catalog →</a></div>

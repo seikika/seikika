@@ -1,0 +1,190 @@
+{
+  "languages": {
+    "go": [
+      "Go",
+      "go.mod or go.work",
+      "Go ships its own test runner and formatting tools. Many teams combine additional analyzers through golangci-lint."
+    ],
+    "rust": [
+      "Rust",
+      "Cargo.toml",
+      "Cargo manages packages and runs tests. Clippy adds lints, while rustfmt handles formatting. A workspace manifest can cover many crates."
+    ],
+    "js": [
+      "JavaScript",
+      "package.json",
+      "Read the scripts section first. An npm test script may delegate to another tool. TypeScript projects often add a separate compiler check."
+    ],
+    "python": [
+      "Python",
+      "pyproject.toml, setup.cfg, setup.py or requirements.txt",
+      "Python projects often combine independent tools for tests, types and formatting. A requirements file can support utilities in a project written primarily in another language."
+    ]
+  },
+  "practices": {
+    "go": {
+      "test": [
+        "go test",
+        "Run tests",
+        "Runs package tests. A project can also wrap this in a script or another build system.",
+        "https://pkg.go.dev/cmd/go#hdr-Test_packages"
+      ],
+      "lint": [
+        "golangci-lint",
+        "Combine linters",
+        "Runs a configurable collection of analyzers. The selected rules can vary widely between projects.",
+        "https://golangci-lint.run/"
+      ],
+      "vet": [
+        "go vet",
+        "Find suspicious code",
+        "Looks for likely mistakes such as incorrect formatting arguments. This counts explicit vet commands only.",
+        "https://pkg.go.dev/cmd/vet"
+      ],
+      "static": [
+        "Staticcheck",
+        "Analyze Go code",
+        "Finds bugs, obsolete API usage and simplifications. Bundled analyzers may be invisible here.",
+        "https://staticcheck.dev/docs/"
+      ],
+      "format": [
+        "gofmt and friends",
+        "Keep formatting consistent",
+        "gofmt applies Go conventions. go fmt, goimports and gofumpt are also counted here.",
+        "https://go.dev/cmd/gofmt/"
+      ],
+      "tidy": [
+        "go mod tidy",
+        "Keep dependencies aligned",
+        "Adds missing module requirements and removes unused ones. A script may also check for an unexpected diff.",
+        "https://go.dev/ref/mod#go-mod-tidy"
+      ],
+      "race": [
+        "go test -race",
+        "Catch data races",
+        "Instruments the tested code to find concurrent memory access bugs. Only paths reached during the run are checked.",
+        "https://go.dev/doc/articles/race_detector"
+      ],
+      "coverage": [
+        "go test -cover",
+        "Measure test reach",
+        "Reports which statements ran. A flag alone establishes neither a percentage nor a quality threshold.",
+        "https://go.dev/blog/cover"
+      ],
+      "vuln": [
+        "govulncheck",
+        "Check known vulnerabilities",
+        "Uses the Go vulnerability database to identify exposure. A command cannot tell us which findings remain open.",
+        "https://go.dev/doc/security/vuln/"
+      ],
+      "fuzz": [
+        "go test -fuzz",
+        "Explore unusual inputs",
+        "Generates inputs to find unexpected behavior. This counts explicit fuzz runs, leaving seed tests and external fuzzing out.",
+        "https://go.dev/doc/security/fuzz/"
+      ],
+      "config": [
+        ".golangci configuration",
+        "Share lint settings",
+        "A root configuration file records lint policy. It can exist even when the linter never runs.",
+        "https://golangci-lint.run/docs/configuration/file/"
+      ]
+    },
+    "rust": {
+      "test": [
+        "cargo test",
+        "Exercise the code",
+        "Runs Rust tests, including documentation examples by default. The detector also recognizes cargo nextest run.",
+        "https://doc.rust-lang.org/cargo/commands/cargo-test.html"
+      ],
+      "lint": [
+        "cargo clippy",
+        "Spot likely mistakes",
+        "Clippy catches suspicious code and suggests more idiomatic Rust. The enabled lints and failure policy matter.",
+        "https://doc.rust-lang.org/clippy/"
+      ],
+      "check": [
+        "cargo check",
+        "Check compilation",
+        "Checks types and compilation without producing the final executable. Linking and runtime errors can remain.",
+        "https://doc.rust-lang.org/cargo/commands/cargo-check.html"
+      ],
+      "format": [
+        "cargo fmt",
+        "Standardize formatting",
+        "rustfmt makes mechanical style consistent. A check flag can turn it into a review gate.",
+        "https://github.com/rust-lang/rustfmt"
+      ],
+      "audit": [
+        "cargo audit or deny",
+        "Review dependencies",
+        "Checks for known advisories or dependency policy. Read the actual policy before assuming coverage.",
+        "https://rustsec.org/"
+      ]
+    },
+    "js": {
+      "test": [
+        "Test scripts",
+        "Run the project tests",
+        "Look for npm test, its package manager equivalents or a direct Jest, Vitest, Mocha, Ava or node --test invocation. Wrapper scripts can do very little.",
+        "https://docs.npmjs.com/cli/commands/npm-test/"
+      ],
+      "lint": [
+        "ESLint or Biome",
+        "Analyze code",
+        "A lint command checks patterns selected by the project. Two configurations may enforce very different practices.",
+        "https://eslint.org/docs/latest/use/"
+      ],
+      "check": [
+        "tsc or vue-tsc",
+        "Check types",
+        "The compiler can catch incompatible interfaces. Check which files and compiler options are included.",
+        "https://www.typescriptlang.org/docs/handbook/compiler-options.html"
+      ],
+      "format": [
+        "Prettier or Biome",
+        "Keep style consistent",
+        "A formatter standardizes layout. A check-only invocation can flag a formatting difference without rewriting files.",
+        "https://prettier.io/docs/cli"
+      ],
+      "audit": [
+        "Package audits",
+        "Review dependencies",
+        "npm, pnpm and Yarn can query known dependency advisories. A report still needs a decision on exposure.",
+        "https://docs.npmjs.com/cli/commands/npm-audit/"
+      ]
+    },
+    "python": {
+      "test": [
+        "pytest or unittest",
+        "Run the test suite",
+        "pytest discovers test functions and supports fixtures. unittest is built into Python. Discovery settings determine what runs.",
+        "https://docs.pytest.org/en/stable/getting-started.html"
+      ],
+      "lint": [
+        "Ruff, Flake8 or Pylint",
+        "Find likely errors",
+        "Linters inspect source without running it. Enabled rules can range from unused imports to bug detection.",
+        "https://docs.astral.sh/ruff/linter/"
+      ],
+      "check": [
+        "mypy or Pyright",
+        "Check annotations",
+        "Type checkers compare how values are used against declared types. Untyped code can be outside their scope.",
+        "https://mypy.readthedocs.io/"
+      ],
+      "format": [
+        "Black, Ruff or isort",
+        "Standardize style",
+        "These tools format code or sort imports. A formatting pass says little about correctness.",
+        "https://black.readthedocs.io/"
+      ],
+      "audit": [
+        "pip-audit",
+        "Check dependencies",
+        "Looks for known vulnerabilities in installed packages or requirements. The selected environment matters.",
+        "https://github.com/pypa/pip-audit"
+      ]
+    }
+  }
+}

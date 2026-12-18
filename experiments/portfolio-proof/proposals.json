@@ -1,0 +1,61 @@
+[
+  {
+    "id": "portfolio-proof",
+    "claim": "Measure how well the frozen detector recovers independently evidenced test and analysis entry points.",
+    "task": "Inspect 24 pinned projects across Go, Rust, JS and Python for an invocable test and static lint or type check for the named language. Trace scripts, nested packages and workflow commands. Exclude config alone, compilation alone, coverage alone and formatting. Give file and line or target. Mark no only when evidence supports absence, otherwise uncertain.",
+    "artifact": "Two signed-by-revision judgments per sampled project plus scanner decisions at the same SHA.",
+    "measurement": "Compare frozen direct and linked detectors to independent source inspection. Count any unsupported positive against precision, an unknown against recall on a confirmed yes. Zero predicted failures leaves incorrect failure rate unmeasured.",
+    "unit": "project × practice, 24 units per split",
+    "threshold": "At least 98% precision and 90% recall. At most 2% incorrect failures if any failures predicted. Require identical replay. Publish missed targets.",
+    "limits": [
+      "Small purposive sample with existing root markers. No estimate of unseen projects, actual enforcement, outcomes, or agent productivity. A reviewer can overlook evidence.",
+      "All predictions predate this study. Holdout excludes reviewer judgments from tuning, not prior development exposure."
+    ],
+    "sharedConditions": [
+      "Both deterministic variants use 115c03afe77d40df3a95dc84fb642b58974c50e8, same root markers and source revisions.",
+      "Fresh reviewers get only the task and public source, one pass per assigned project, no scanner labels. Holdout opened after freeze. Retain misses and uncertainty."
+    ],
+    "heldOut": "Three per language alternating within a deterministic staged sample. Reviewers cannot inspect product or predictions. Coordinator has prior exposure to scanner data. No tuning before both splits scored.",
+    "expected": {
+      "good": true,
+      "always": false,
+      "empty": false,
+      "omit": false,
+      "falseAlarm": false
+    },
+    "observations": {
+      "good": {
+        "pointer": "/good",
+        "equals": true
+      },
+      "always": {
+        "pointer": "/always",
+        "equals": true
+      },
+      "empty": {
+        "pointer": "/empty",
+        "equals": true
+      },
+      "omit": {
+        "pointer": "/omit",
+        "equals": true
+      },
+      "falseAlarm": {
+        "pointer": "/falseAlarm",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "good",
+      "targetMiss": "always",
+      "invalidSuccess": "empty"
+    },
+    "replayFiles": [
+      "experiments/portfolio-proof/sample.json"
+    ],
+    "graderFile": "experiments/portfolio-proof/grade.py",
+    "benchmarkSource": "experiments/portfolio-proof/grade.py",
+    "receipt": "experiments/portfolio-proof/receipt.json",
+    "replayCommand": "python3 experiments/portfolio-proof/grade.py controls"
+  }
+]

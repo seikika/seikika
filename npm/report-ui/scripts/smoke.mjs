@@ -335,9 +335,17 @@ try {
       await page.getByRole("button", { name: "View source fields" }).press("Enter");
       await page.waitForFunction(() => document.activeElement?.textContent === "Inventory fields");
       await page.getByRole("tab", { name: /^Assessments/ }).first().click();
-      await page.locator(".assessment-runs tr").filter({ hasText: "Seikika for Seikika" }).getByRole("link").first().click();
-      await page.getByRole("link", { name: "Publication details for Seikika for Seikika" }).press("Enter");
-      await page.waitForFunction(() => document.activeElement?.textContent?.includes("Artifact SHA-256"));
+      // A nested publisher such as "Seikika for Seikika / Benchmark authoring" can sort
+      // first. Only the direct publication owns the staged artifact's digest.
+      const publisher = page.getByText("Seikika for Seikika", { exact: true });
+      await page.locator(".assessment-runs tr").filter({ has: publisher }).getByRole("link").first().click();
+      await page.getByRole("link", { name: "Publication details for Seikika for Seikika", exact: true }).press("Enter");
+      const selected = page.locator('.report-sources [data-publication][aria-current="true"]:focus');
+      await selected.waitFor();
+      const children = [...(snapshot.children ?? []), ...(snapshot.sourceTree ?? []).filter(row => row.parent === 0)];
+      const digest = children.find(child => child.key === "seikika/seikika")?.digest;
+      assert.match(digest, /^[a-f0-9]{64}$/);
+      assert.equal(await selected.locator("code").textContent(), "Artifact SHA-256 " + digest);
     }
   } else {
     await page.getByText("The public organization snapshot is temporarily unavailable.", { exact: false }).waitFor();

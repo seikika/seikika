@@ -1,0 +1,109 @@
+{
+  "changes": {
+    "backstage/backstage#analysis": [
+      "unknown",
+      "pass",
+      "yes"
+    ],
+    "koordinator-sh/koordinator#testing": [
+      "unknown",
+      "pass",
+      "yes"
+    ],
+    "krustlet/krustlet#analysis": [
+      "unknown",
+      "pass",
+      "yes"
+    ],
+    "krustlet/krustlet#testing": [
+      "unknown",
+      "pass",
+      "yes"
+    ],
+    "theupdateframework/python-tuf#analysis": [
+      "unknown",
+      "pass",
+      "yes"
+    ],
+    "theupdateframework/python-tuf#testing": [
+      "unknown",
+      "pass",
+      "yes"
+    ]
+  },
+  "exposedSplits": {
+    "calibration": {
+      "direct": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 1,
+          "uncertain/unknown": 1,
+          "yes/pass": 11,
+          "yes/unknown": 11
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.5
+      },
+      "linked": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 1,
+          "uncertain/unknown": 1,
+          "yes/pass": 11,
+          "yes/unknown": 11
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.5
+      },
+      "revised": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 1,
+          "uncertain/unknown": 1,
+          "yes/pass": 16,
+          "yes/unknown": 6
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.7272727272727273
+      }
+    },
+    "holdout": {
+      "direct": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 3,
+          "yes/pass": 13,
+          "yes/unknown": 8
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.6190476190476191
+      },
+      "linked": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 3,
+          "yes/pass": 14,
+          "yes/unknown": 7
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "revised": {
+        "accepted": false,
+        "counts": {
+          "no/unknown": 3,
+          "yes/pass": 15,
+          "yes/unknown": 6
+        },
+        "incorrectFailures": null,
+        "precision": 1.0,
+        "recall": 0.7142857142857143
+      }
+    }
+  }
+}

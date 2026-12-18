@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch } from "vue";
 import { provideCatalogRegistry } from "./extensions/context";
 import type { CatalogExtensionSource } from "./extensions/contract";
 import AppShell from "@seikika/ui/components/AppShell.vue";
@@ -14,7 +14,7 @@ import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
-import { canonicalDetailHash, kindListPath, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
+import { canonicalDetailHash, kindListPath, metaRoute, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
 import { kindGroupsOf, kindTitle, unusedMetaKinds } from "./lib/kinds";
 import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
@@ -23,6 +23,9 @@ import { campaignNamesSorted, summarize } from "./lib/summary";
 import { tracksSorted } from "./lib/tracks";
 import { fmt, plural } from "./lib/words";
 import { routingMode } from "./lib/nav";
+import FederationSummary from "./views/FederationSummary.vue";
+import { directoryFirst, link } from "./lib/federation-directory";
+import { shareView, type Destination } from "./lib/share-view";
 import SavedViews from "./views/SavedViews.vue";
 import ReportView from "./ReportView.vue";
 import ReportActions from "./ReportActions.vue";
@@ -94,6 +97,8 @@ let lastHash: string | undefined;
 let stopRoutes: (() => void) | undefined;
 
 const federation = computed(() => aggregateReport(props.data));
+const directoryAvailable = computed(() => !props.embedded && !props.pending && !props.extensions &&
+  !props.requestAction && !props.filterCatalog && !props.extraViews?.length && directoryFirst(federation.value));
 const scope = ref("");
 const storageKey = computed(() => "seikika.explore.v1:" + JSON.stringify([
   location.pathname, props.data.portalName ?? props.data.portal, props.data.viewer ?? props.data.viewerMethod ?? "offline",
@@ -107,6 +112,8 @@ function setScope(value: string) {
 const requested = computed(() => parseHash(hash.value, props.extraViews));
 watch([federation, storageKey, () => requested.value.query?.scope, () => props.pending], ([full, key, explicit]) => {
   let value = explicit;
+  // A bare public directory link always describes the entire snapshot.
+  if (value === undefined && directoryAvailable.value) value = "";
   if (value === undefined) {
     try { value = localStorage.getItem(key + ".scope") ?? ""; } catch { value = remembered.key === key ? remembered.value : ""; }
   }
@@ -158,6 +165,42 @@ const route = computed(() => {
   return ["catalog", "entity"].includes(value.mode) || props.extraViews?.includes(value.mode)
     ? value : { mode: "catalog" };
 });
+// Only replace the read-only surfaces. Hosts, custom pages, actions,
+// model pages and the complete operator report retain their own routes.
+const directoryRoute = computed(() => {
+  const r = route.value;
+  const meta = r.mode === "entity" && r.id && data.value.metaDetails[r.id];
+  return meta && (meta.kind === "Scorecard" || meta.kind === "Rule")
+    ? { ...metaRoute(data.value,r.id!,meta), query:r.query } : r;
+});
+const directoryPage = computed(() => {
+  if (!directoryAvailable.value) return false;
+  const r = directoryRoute.value;
+  if (!["","practices","sources","map","full","names"].includes(r.query?.view ?? "")) return false;
+  if (r.mode === "assessments") return !data.value.assessmentIds?.length;
+  if (r.mode === "catalog") return !r.kind || Array.isArray(data.value.catalog[r.kind]) && data.value.catalog[r.kind].some(id => !data.value.metaDetails[id]);
+  if (r.mode === "entity") return !!r.id && !!data.value.entitySources?.[r.id] && !data.value.metaDetails[r.id];
+  return ["overview","scorecards","scorecard","rule"].includes(r.mode);
+});
+const directoryTab = computed(() => {
+  const r = directoryRoute.value;
+  if (r.query?.source || ["map","sources"].includes(r.query?.view ?? "")) return "Sources";
+  if (r.mode === "catalog" || r.mode === "entity") return "Catalog";
+  return r.mode === "overview" && !r.query?.card && r.query?.view !== "practices" ? "Overview" : "Checks";
+});
+const directoryLinks = {
+  Overview: link("overview"), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
+};
+const sharing = ref(false);
+const destination = ref<Destination>();
+function openShare(target?: Destination) {
+  destination.value = target;
+  sharing.value = true;
+}
+if (!props.embedded) provide(shareView, openShare);
+watch(hash, () => { sharing.value = false; });
+const savedKey = computed(() => "seikika.saved.v1:" + JSON.stringify([routingMode(), data.value.portalName,
+  data.value.portal, data.value.organization, data.value.viewer, data.value.viewerMethod, scope.value]));
 // A deep link can fetch the reviewed bundle alongside the snapshot. Other routes wait for a real outlet.
 watch(() => route.value.mode, mode => {
   if (mode === "entity") requestCatalogExtensions();
@@ -490,14 +533,20 @@ async function ready() {
   const headings = view.querySelectorAll<HTMLElement>("h2");
   const target = view.querySelector<HTMLElement>("[data-focus]");
   const heading = target?.querySelector<HTMLElement>("h2") ?? ((route.value.name || route.value.kind) ? headings[1] : null) ?? headings[0];
-  if (props.initialRoute === undefined) document.title = heading && route.value.mode !== "overview" ? heading.textContent + " · " + portal.value : portal.value;
+  if (props.initialRoute === undefined) document.title = heading && (directoryPage.value || route.value.mode !== "overview") ? heading.textContent + " · " + portal.value : portal.value;
   if (props.initialRoute === undefined && hash.value !== lastHash) {
     const frame = view.closest(".seikika-report");
     const y = frame?.getBoundingClientRect().top ?? 0;
     const inset = frame ? Number.parseFloat(getComputedStyle(frame).scrollMarginTop) || 0 : 0;
     const top = Math.max(0, y + scrollY - inset);
     const publicationRow = sourceList.value?.querySelector<HTMLElement>('[data-publication][aria-current="true"]');
-    if (publicationRow) {
+    const section = directoryPage.value && route.value.mode === "entity" && route.value.query?.evidence
+      ? Array.from(view.querySelectorAll<HTMLElement>("[data-record-section]"))
+        .find(node => node.dataset.recordSection === route.value.query?.evidence) : undefined;
+    if (section) {
+      section.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "start" });
+    } else if (publicationRow) {
       publicationRow.focus();
     } else if (tabFocus) {
       selected?.focus({ preventScroll: true });
@@ -513,7 +562,7 @@ async function ready() {
         heading.focus({ preventScroll: true });
       }
     }
-    if (lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
+    if (!section && lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
   }
   tabFocus = false;
   lastHash = hash.value;
@@ -548,7 +597,7 @@ function escapeTip(event: KeyboardEvent) {
 
 watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(false); }, { flush: "sync" });
 watch(route, () => {
-  if (actionsMode.value || extra.value) void ready();
+  if (directoryPage.value || actionsMode.value || extra.value) void ready();
 }, { flush: "post" });
 watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], ([mode]) => {
   if (mode) void ready();
@@ -562,7 +611,7 @@ onMounted(() => {
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
   if (typeof matchMedia === "function") { wideQuery = matchMedia("(min-width: 1100px)"); wide.value = wideQuery.matches; wideQuery.addEventListener("change", onWide); }
-  if (assessmentMode.value || actionsMode.value || extra.value) void ready();
+  if (directoryPage.value || assessmentMode.value || actionsMode.value || extra.value) void ready();
 });
 onUnmounted(() => {
   clearTimeout(scrollTimer);
@@ -581,9 +630,42 @@ onUnmounted(() => {
     :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
     @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
-    <AppShell nav-label="Report sections">
+    <div v-if="directoryPage" class="fd-shell">
+      <header>
+        <div class="fd-mast">
+          <a :href="directoryLinks.Overview">
+            <img v-if="logo" :src="logo" alt="" @error="logoFailed">
+            <BrandMark v-else tone="ink" :size="26" />
+            <h1>{{ portal }}</h1>
+          </a>
+          <nav aria-label="Report sections">
+            <a v-for="(href,name) in directoryLinks" :key="name" :href="href" :aria-current="directoryTab === name ? 'page' : undefined">{{ name }}</a>
+            <button aria-haspopup="dialog" type="button" @click="openShare()">Share</button>
+          </nav>
+        </div>
+      </header>
+      <main id="report-body" ref="content" tabindex="-1">
+        <slot name="tools" :route="route" :data="data" />
+        <div v-if="route.mode === 'assessments'" class="fd">
+          <h2>No assessments published</h2>
+          <p>This snapshot reports check results. It includes no separate assessment runs.</p>
+          <a :href="directoryLinks.Checks">Browse checks</a>
+        </div>
+        <FederationSummary v-else :data="data" :route="directoryRoute" :query="directoryRoute.query" />
+        <slot v-if="route.mode === 'overview'" name="overview" :data="data" :summary="summary" />
+      </main>
+      <footer>
+        <details>
+          <summary>Advanced tools</summary>
+          <p>Include scorecards and rules as records in the catalog.</p>
+          <button type="button" class="sk-button" @click="explore(false)">{{ exploreLabel }}</button>
+          <a :href="hrefTo((hash.slice(1).split('?')[0] || 'overview') + '?view=classic')">Original report layout</a>
+        </details>
+      </footer>
+    </div>
+    <AppShell v-else nav-label="Report sections">
       <template v-if="!embedded" #bar>
-        <div class="report-brand">
+        <header class="report-brand">
           <span v-if="logo" class="report-logo"><img :key="logo" :src="logo" alt="" @error="logoFailed" /></span>
           <BrandMark v-else tone="ink" :size="26" />
           <div class="report-brand-text">
@@ -592,8 +674,9 @@ onUnmounted(() => {
               {{ plural(barCounts.entities, "entity", "entities") }} · {{ plural(barCounts.scorecards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
             </p>
           </div>
-        </div>
+        </header>
         <div v-if="!pending" class="report-bar-actions">
+          <button v-if="!data.publicCatalog && !actionsMode && !extra" type="button" aria-haspopup="dialog" class="sk-button" data-size="sm" @click="openShare()">Share</button>
           <button v-if="pageMembers?.size" type="button" class="sk-button" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
           <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.5 1.5h4.5v4.5H1.5zm6.5 0h4.5v4.5H8zM1.5 8h4.5v4.5H1.5zm6.5 0h4.5v4.5H8z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
@@ -664,6 +747,7 @@ onUnmounted(() => {
           <a v-for="origin in origins" :key="origin.key" :href="origin.href">{{ origin.path }}</a>
         </p>
         <a v-if="publication" class="report-publication-link" :href="publication.href">Publication details<span class="sr"> for {{ publication.title }}</span></a>
+        <a v-if="directoryAvailable" :href="directoryLinks.Overview">← Federation overview</a>
         <slot name="tools" :route="route" :data="data" />
         <details v-if="reportSources.length && showSummary && !pending" ref="sourceList" class="report-sources" :open="Boolean(selectedSource) || (wide && reportSources.length <= 3)">
           <summary>Report sources ({{ reportSources.length }})</summary>
@@ -677,9 +761,6 @@ onUnmounted(() => {
         </details>
         <div v-if="pending" class="modes pending-modes" aria-hidden="true"></div>
         <div id="report-body" ref="content" tabindex="-1" :role="active ? 'tabpanel' : undefined" :aria-labelledby="active ? 'tab-' + active : undefined">
-          <SavedViews v-if="!pending && !data.publicCatalog && !actionsMode && !extra && !props.embedded"
-            :storage="'seikika.saved.v1:' + JSON.stringify([routingMode(), data.portalName, data.portal, data.organization, data.viewer, data.viewerMethod, scope])"
-            :page="hash" />
           <FederalStandards v-if="!pending && (route.mode === 'overview' || route.mode === 'scorecards')" :data="data" />
           <div v-if="listRole === 'meta' && route.mode === 'scorecards'" class="report-role-intro sk-meta-banner" data-role="meta">
             <p><strong>Meta-standards rate the standards themselves</strong>: whether each rule, scorecard, kind and field is tested, explained and decided. Portal operators work here. Gold means a standard is well-formed, not that the work passed. <a :href="hrefTo('scorecards')">{{ "The " + plural(roleCounts(located).standard, "standard") + " that rate the work →" }}</a></p>
@@ -720,6 +801,10 @@ onUnmounted(() => {
         </div>
       </component>
     </AppShell>
+    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" title="Share this view" size="narrow"
+      description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
+      <SavedViews v-if="sharing" :storage="savedKey" :destination="destination" />
+    </SideSheet>
     <SideSheet v-model:open="exploring" :title="exploreLabel" description="Filter, group and compare every entity in scope. Choosing an entity opens its page.">
       <FederationExplorer ref="explorer" :data="federation" :scoped="scoped" :route="route" :storage-key="storageKey" />
     </SideSheet>

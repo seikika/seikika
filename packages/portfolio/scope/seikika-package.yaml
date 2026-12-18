@@ -1,0 +1,6 @@
+apiVersion: seikika.com/package/v0
+name: member-scope
+version: 0.2.0
+description: Use project membership to evaluate registered member repositories.
+parameters: {}
+fragments: [members.yaml]

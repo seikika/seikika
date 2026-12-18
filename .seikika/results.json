@@ -4655,6 +4655,9 @@
       "doc:docs/audits/federated-inventory-2026-11-28.md": {
         "level": "silver"
       },
+      "doc:docs/audits/federation-2026-12-15.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/general-docs-publishing.md": {
         "level": "silver"
       },
@@ -4701,6 +4704,9 @@
         "level": "silver"
       },
       "doc:docs/audits/report-meta-details-2026-11-27.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/report-unification-2026-12-16.md": {
         "level": "silver"
       },
       "doc:docs/audits/sdk-documentation-2026-11-26.md": {
@@ -5156,6 +5162,9 @@
       "doc:examples/action-playground/README.md": {
         "level": "silver"
       },
+      "doc:examples/apache-portfolio/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
@@ -5163,6 +5172,9 @@
         "level": "silver"
       },
       "doc:examples/cloudflare-containers/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/cncf-portfolio/README.md": {
         "level": "silver"
       },
       "doc:examples/connector-scaffold/README.md": {
@@ -5325,6 +5337,9 @@
         "level": "silver"
       },
       "doc:experiments/pin-repair-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/portfolio-proof/README.md": {
         "level": "silver"
       },
       "doc:experiments/pre-edit-lookup/README.md": {
@@ -5611,6 +5626,9 @@
       "example:examples/action-playground/README.md": {
         "level": "gold"
       },
+      "example:examples/apache-portfolio/README.md": {
+        "level": "gold"
+      },
       "example:examples/backstage-federation/README.md": {
         "level": "gold"
       },
@@ -5630,6 +5648,9 @@
         "level": "gold"
       },
       "example:examples/cloudflare-containers/production-monitor/README.md": {
+        "level": "gold"
+      },
+      "example:examples/cncf-portfolio/README.md": {
         "level": "gold"
       },
       "example:examples/connector-scaffold/README.md": {
@@ -5922,6 +5943,9 @@
         "level": "gold"
       },
       "example:experiments/pin-repair-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/portfolio-proof/README.md": {
         "level": "gold"
       },
       "example:experiments/pre-edit-lookup/README.md": {
@@ -7817,6 +7841,9 @@
         "level": "gold"
       },
       "task:mise:test:cloudflare-staged": {
+        "level": "gold"
+      },
+      "task:mise:test:cncf-portfolio": {
         "level": "gold"
       },
       "task:mise:test:connector": {

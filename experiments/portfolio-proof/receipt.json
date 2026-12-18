@@ -1,0 +1,8 @@
+{
+  "always": false,
+  "benchmarkSha256": "d41a4769df128aa25f29df0d9582626df3da6835468ad8f7585dc630fb0d93d1",
+  "empty": false,
+  "falseAlarm": false,
+  "good": true,
+  "omit": false
+}

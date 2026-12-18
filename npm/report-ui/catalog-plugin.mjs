@@ -10,7 +10,7 @@ export default function catalogExtensionsPlugin(file) {
     resolveId(source) { if (source === id) return "\0" + id; },
     load(source) {
       if (source !== "\0" + id) return;
-      if (!entry) return "export const loadExtensions = () => Promise.resolve([]);";
+      if (!entry) return "export const loadExtensions = undefined;";
       return `export async function loadExtensions() {
         try { return (await import(${JSON.stringify(entry)})).default; }
         catch (error) { console.warn("Cannot load Seikika catalog extensions", error); return []; }

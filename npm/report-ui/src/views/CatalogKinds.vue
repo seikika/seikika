@@ -23,7 +23,8 @@ import { useListLayout, useListQuery } from "../lib/list-layout";
 import { matches } from "../lib/list-filter";
 import { entityLabel } from "../lib/explore";
 import { enc } from "../lib/href";
-import { hrefTo } from "../lib/nav";
+import ReportSearch from "./ReportSearch.vue";
+import { hrefTo, replaceRoute } from "../lib/nav";
 import { catalogEntityPath, kindListPath, type Route } from "../lib/routes";
 import { idsOnSide } from "../lib/roles";
 import type { Part } from "../lib/bars";
@@ -43,6 +44,7 @@ const props = defineProps<{
   other: number;
   /** Title of the section, when it is not the catalog page's own. */
   heading?: string;
+  preview?: boolean;
 }>();
 const D = computed(() => props.data);
 const meta = computed(() => props.side === "meta");
@@ -50,9 +52,19 @@ const states = computed(() => [...props.summary.worstState.values()]);
 const LEGEND = ["none", "bronze", "silver", "gold", "unscored"];
 const layout = useListLayout(() => props.route, () => meta.value ? "meta-kinds" : "kinds");
 const query = useListQuery(() => props.route);
+function changed(value: string) {
+  query.value = value;
+  if (!props.preview) return;
+  const params = new URLSearchParams({ ...props.route.query });
+  if (value) params.set("q", value);
+  else params.delete("q");
+  replaceRoute("overview" + (params.size ? "?" + params : ""));
+}
+const catalogLink = computed(() => hrefTo("catalog" + (query.value ? "?q=" + enc(query.value) : "")));
 
 // How many members a card names: every one of a small kind, then a few more as the kind grows.
 function named(n: number) {
+  if (props.preview) return Math.min(3,n);
   if (n <= 10) return n;
   if (n < 40) return 6;
   return n < 150 ? 8 : 10;
@@ -92,7 +104,7 @@ function members(ids: string[], q: string, kindHit: boolean) {
   const shown = (hits ?? ids.slice(0, named(ids.length)).map(id => ({ id, label: memberLabel(id) }))).slice(0, byName ? MATCHED : named(ids.length));
   return {
     matched: total,
-    list: shown.map(m => ({ ...m, level: props.summary.worst[m.id] as string | undefined, href: hrefTo(catalogEntityPath(D.value, m.id)) })),
+    list: shown.map(m => ({ ...m, state:props.summary.worstState.get(m.id), level: props.summary.worst[m.id] as string | undefined, href: hrefTo(catalogEntityPath(D.value, m.id)) })),
     more: total - shown.length,
   };
 }
@@ -145,6 +157,12 @@ const view = computed(() => {
   const entities = props.groups.reduce((n, g) => n + (g.count || 0), 0);
   return { groups, all, empty, total, entities, shown: all.length + empty.length };
 });
+// The brief samples the portal's first populated group in its declared order.
+// Searches still cover every group. The catalog keeps its full grid and cards.
+const visible = computed(() => {
+  if (!props.preview || query.value.trim()) return view.value.groups;
+  return view.value.groups.slice(0,1).map(g => ({ ...g, tiles:g.tiles.slice(0,3) }));
+});
 const groupSub = (g: { count?: number; kinds: string[] }) => plural(g.count, "entity", "entities")
   + (g.kinds.length > 1 ? ": " + g.kinds.map(k => fmt(idsOnSide(D.value, k, props.side).length) + " " + kindTitle(D.value, k)).join(" · ") : "");
 
@@ -161,23 +179,34 @@ const COLUMNS: DataGridColumn<Tile>[] = [
 <template>
   <section :class="{ 'meta-catalog': meta }">
     <div class="head"><h2>{{ heading ?? (meta ? "Meta-catalog" : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
-    <p class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : "Everything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
-    <div v-if="!data.publicCatalog" class="legend" style="margin:0 0 12px">
+    <p v-if="preview" class="lede">Search the whole inventory and its standards. <a :href="catalogLink">Open the full catalog →</a></p>
+    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : "Everything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
+    <div v-if="!data.publicCatalog && !preview" class="legend" style="margin:0 0 12px">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>hatched: not assessed by an agent yet</span>
       <span v-if="states.includes('unrun')"><span class="dot dots" :style="'--seg:' + fill('silver')"></span>◌ dotted: provisional, checks not run in this build</span>
     </div>
-    <CollectionView v-model:layout="layout" v-model:query="query" noun="kinds" :shown="view.shown" :total="view.total" search-label="Search kinds or entities">
+    <CollectionView v-model:layout="layout" :query="query" noun="kinds" :shown="view.shown" :total="view.total" :search-label="preview ? 'Search kinds or entities, scorecards and rules' : 'Search kinds or entities'" @update:query="changed">
+      <template v-if="preview" #notice>
+        <ReportSearch v-if="query.trim()" :data="data" :query="query" />
+        <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
+      </template>
       <template #cards>
-        <div v-for="g in view.groups" :key="g.name" class="kgroup">
-          <div class="kgh"><h3>{{ g.title }}</h3><span class="sub">{{ groupSub(g) }}</span></div>
+        <div v-for="g in visible" :key="g.name" class="kgroup">
+          <div class="kgh"><h3>{{ g.title }}</h3><span v-if="!preview" class="sub">{{ groupSub(g) }}</span></div>
           <p v-if="g.description" class="sub kgd">{{ g.description }}</p>
           <div class="kinds-masonry" :data-few="g.tiles.length <= 4 ? '' : undefined">
             <article v-for="t in g.tiles" :key="t.k" :class="['kcard', { quiet: t.quiet, 'sk-meta-surface': meta }]">
               <h4 class="kcard-h"><a :href="t.href" :title="t.description ? t.description.replace(/`/g, '') : undefined">{{ t.title }}</a><span class="kcard-n">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + " of " : "" }}{{ fmt(t.ids) }}</span></h4>
               <small v-if="t.description" class="kcard-d"><RichText :text="firstSentence(t.description)" /></small>
               <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title + ' members'">
-                <li v-for="m in t.members.list" :key="m.id"><span :class="['dot', { unscored: !m.level }]" :style="m.level ? 'background:' + fill(m.level) : undefined" :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span><a :href="m.href" :title="m.label">{{ m.label }}</a></li>
+                <li v-for="m in t.members.list" :key="m.id">
+                  <span :class="['dot', { unscored: !m.level, hatch:m.state === 'hollow', dots:m.state === 'unrun' }]"
+                    :style="m.level ? { '--seg':fill(m.level), backgroundColor:m.state ? undefined : fill(m.level) } : undefined"
+                    :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span>
+                  <a :href="m.href" :title="m.label">{{ m.label }}</a>
+                  <span v-if="m.state" class="sr">{{ m.state === 'hollow' ? 'Not assessed' : 'Not run' }}</span>
+                </li>
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>
               </ul>
               <small v-if="t.why" class="kwhy"><RichText :text="t.why" /></small>
@@ -186,7 +215,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
                 <small v-if="t.mix.length" class="kmix" title="Each entity counted at its weakest level"><template v-for="(m, i) in t.mix" :key="i">{{ i ? " · " : "" }}<a v-if="m.href" :href="m.href">{{ m.text }}</a><template v-else>{{ m.text }}</template></template></small>
               </template>
               <small v-else class="kmix">{{ t.count }}</small>
-              <ul v-if="t.standards.length" class="kcard-s" aria-label="Scorecards and the share of entities at their top level">
+              <ul v-if="!preview && t.standards.length" class="kcard-s" aria-label="Scorecards and the share of entities at their top level">
                 <li v-for="s in t.standards" :key="s.name"><a :href="s.href">{{ s.title }}</a><b :class="s.share === 100 ? 'kcard-all' : s.share < 25 ? 'kcard-few' : ''">{{ s.share + "%" }}</b></li>
               </ul>
             </article>
@@ -197,6 +226,6 @@ const COLUMNS: DataGridColumn<Tile>[] = [
         <DataGrid :columns="COLUMNS" :rows="view.all" :row-key="t => t.k" :caption="plural(view.all.length, 'kind')" leaf-noun="kinds" height="none" :initial-sort="[{ id: 'weakest' }]" />
       </template>
     </CollectionView>
-    <p v-if="view.empty.length" class="sub kempty">{{ plural(view.empty.length, "kind has", "kinds have") + " no entities in this snapshot: " }}<template v-for="(t, i) in view.empty" :key="t.k">{{ i ? ", " : "" }}<a :href="t.href">{{ t.title }}</a></template>.</p>
+    <p v-if="view.empty.length && (!preview || query.trim())" class="sub kempty">{{ plural(view.empty.length, "kind has", "kinds have") + " no entities in this snapshot: " }}<template v-for="(t, i) in view.empty" :key="t.k">{{ i ? ", " : "" }}<a :href="t.href">{{ t.title }}</a></template>.</p>
   </section>
 </template>

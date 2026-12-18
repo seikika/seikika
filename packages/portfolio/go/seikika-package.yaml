@@ -1,0 +1,6 @@
+apiVersion: seikika.com/package/v0
+name: go-practices
+version: 0.2.1
+description: Evaluate positive Go signals and the module language version.
+parameters: {}
+fragments: [standards.yaml]

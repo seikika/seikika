@@ -1,0 +1,12 @@
+id: https://seikika.com/examples/cncf/security
+must: >-
+  Publish a nonempty regular SECURITY.md in the root, docs or .github
+  directory of the primary repository.
+why: >-
+  A local entry point helps a person find instructions without searching
+  the organization.
+fix: >-
+  Check for inherited guidance and link the reporting process from this
+  repository.
+evidence: https://seikika.com/examples/cncf/security/v1
+require: {securityFile: true}

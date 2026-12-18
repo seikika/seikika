@@ -5,6 +5,25 @@ description: Explore Seikika’s standalone HTML report and check how a document
 
 This is the snapshot Seikika publishes from its own repository. You can inspect the same checks maintainers use when reviewing a docs change.
 
+## Read the overview
+
+Start with the count under **Checks passed**. A page can contribute several
+checks. The percentage counts explicit passes. Checks awaiting a run or a
+review stay in the denominator. Skipped checks sit outside it.
+
+The repository level answers a different question. It follows the lowest
+level among the standards selected for that decision. A standard whose highest
+level is bronze can hold the repository at bronze even when every item passes.
+Open **Full overview** to see the individual levels.
+
+## Share a finding
+
+Open the [check map](/report/#overview?view=outcomes), choose a nonzero count
+and follow a rule to one item. **Share finding** opens a link to that item
+within its rule. Send it to someone who can open the same report. A link
+identifies a selection and can stop matching after a refresh. Keep the
+original HTML file if you need a permanent record.
+
 ## Inspect a page’s result
 
 1. [Open the public docs scorecard](/report/#scorecard/maintainer-site). Find the rules for local link targets and sidebar reachability.

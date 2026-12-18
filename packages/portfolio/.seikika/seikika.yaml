@@ -1,0 +1,7 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: project-portfolio
+  title: Project evidence
+  owner: group:maintainers
+  seikika: '0.12'
+include: [{package: packages/member-scope, with: {}}]

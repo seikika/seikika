@@ -215,7 +215,7 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
     ...parent, catalog: map(), scorecards: map(), scores: map(), campaigns: map(), tracks: map(),
     entityOverview: map(), entities: map(), views: map(), kinds: map(), unassessed: map(), comparisons: map(), rubrics: map(),
     sources: map(), entitySources: map(), entityObservations: map(), entityRedirects: map(), comparisonSources: map(),
-    repoRollupsByCard: map(), itemSources: map(), sourceKinds: map(),
+    repoRollupsByCard: map(), itemSources: map(), sourceKinds: map(), publishedCards: map(),
     actions: [], kindGroups: [], collections: [], assessmentIds: [], metaDetails: map(),
   };
   const sources = out.sources!;
@@ -336,11 +336,14 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
       kinds.forEach(kind => grouped.add(kind));
       out.kindGroups!.push({ ...group, name: id(group.name), kinds });
     }
-    for (const [name, card] of entries(doc.scorecards)) if (!withheld?.has(name)) out.scorecards[id(name)] = {
-      ...card, title: cardTitle(name), owner: owner(card.owner),
-      standard: Object.values(doc.sharedStandards ?? {}).find(standard => standard.scorecards.includes(name)),
-      track: card.track ? id(card.track) : card.track,
-    };
+    for (const [name, card] of entries(doc.scorecards)) if (!withheld?.has(name)) {
+      out.publishedCards![id(name)] = { name, definition: card };
+      out.scorecards[id(name)] = {
+        ...card, title: cardTitle(name), owner: owner(card.owner),
+        standard: Object.values(doc.sharedStandards ?? {}).find(standard => standard.scorecards.includes(name)),
+        track: card.track ? id(card.track) : card.track,
+      };
+    }
     const rollup = doc.repoRollup?.filter(card => !withheld?.has(card)).map(id) ?? [];
     for (const name of rollup) out.repoRollupsByCard![name] = rollup;
     for (const [name, rubric] of entries(doc.rubrics)) {

@@ -1,0 +1,10 @@
+{"observed":"2026-12-15","schema":1, "projects": {
+"33884891":{"facts":{"protectedBranch":true,"securityFile":true,"visibleChecks":false},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/airflow","sha":"b181181061355ac2e4dbd63211ee9ef4090cc013"},
+"351637721":{"facts":{"goTests":true,"goVersion":true,"protectedBranch":true,"securityFile":false,"visibleChecks":true},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/skywalking-banyandb","sha":"d44cbc38aa05973c334c14eb3bfa37876ed3ba19"},
+"358917250":{"facts":{"protectedBranch":true,"securityFile":true,"visibleChecks":true},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/arrow-rs","sha":"8cfd17a673f2f48e612115ebe099b8d43b653a46"},
+"358917318":{"facts":{"protectedBranch":true,"securityFile":true,"visibleChecks":true},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/datafusion","sha":"8d935fdeaffae295ffb453213b4171d8279d33f0"},
+"419555":{"facts":{"protectedBranch":true,"securityFile":false,"visibleChecks":true},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/libcloud","sha":"590aaf2b70cd4f8287af865282a018c81d5fd721"},
+"7126418":{"facts":{"protectedBranch":true,"securityFile":false,"visibleChecks":false},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/cordova-cli","sha":"36349dbceadaefe1c9c1cf359babab205cd26a7b"},
+"849127594":{"facts":{"goTests":true,"goVersion":true,"protectedBranch":true,"securityFile":false,"visibleChecks":false},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/arrow-go","sha":"074060ea1e2658d8bb62dfe2cddfc2f63fb55675"},
+"9185792":{"facts":{"protectedBranch":true,"securityFile":false,"visibleChecks":false},"members":"4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945","repo":"apache/echarts","sha":"0be78660a549db06a1539282430509ba92ab8dfe"}
+}}

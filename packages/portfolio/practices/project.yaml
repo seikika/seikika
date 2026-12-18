@@ -1,0 +1,113 @@
+connectors:
+  - name: census
+    package: builtin:workspace
+    runtime: in-image
+    config:
+      root: .
+      crates: false
+      repo: false
+      lastChange: false
+      data:
+        - {kind: repository, globs: [repository.json]}
+        - {kind: language, globs: [language.json]}
+    records: [repository, language]
+kinds:
+  - name: Repository
+    description: >-
+      A dated external observation of one repository. No maintainer
+      attestation.
+    identityFrom: [connector:census]
+    sources: {default: [connector:census]}
+    fields:
+      title: {type: string}
+      project: {type: string}
+      stage: {type: string}
+      observation: {type: string}
+      revision: {type: string}
+      proof: {type: string}
+      sourceUrl: {type: string}
+      signals: {type: list, items: string}
+      citations: {type: list, items: string}
+      fileDigest: {type: string}
+      coverage: {type: string}
+      protectedBranch: {type: string}
+      visibleChecks: {type: string}
+      securityFile: {type: string}
+      goVersion: {type: string}
+      goTests: {type: string}
+      goAnalysis: {type: string}
+    map:
+    - from: census/repository
+      id: "'repository:' + record.id"
+      set: >-
+        {'title': record.title,
+         'project': record.project,
+         'stage': record.stage,
+         'observation': record.observation,
+         'revision': record.revision,
+         'proof': record.proof, 'sourceUrl': record.sourceUrl,
+         'signals': record.signals, 'citations': record.citations,
+         'fileDigest': record.fileDigest,
+         'coverage': record.coverage,
+         'protectedBranch': record.protectedBranch,
+         'visibleChecks': record.visibleChecks,
+         'securityFile': record.securityFile,
+         'goVersion': record.goVersion,
+         'goTests': record.goTests,
+         'goAnalysis': record.goAnalysis}
+scorecards:
+  - name: protected
+    kind: Repository
+    title: Protect the default branch
+    owner: group:maintainers
+    description: The GitHub default branch must report protected=true at collection.
+    rationale: A protected branch allows maintainers to constrain changes.
+    levels: [observed]
+    appliesTo: entity.protectedBranch != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.protectedBranch == 'pass'
+      fix: Review the branch ruleset and set the required safeguards.
+      rationale: A protected branch allows maintainers to constrain changes.
+      evidence: '[entity.title, entity.proof, entity.protectedBranch]'
+  - name: checks
+    kind: Repository
+    title: Expose a required check
+    owner: group:maintainers
+    description: >-
+      The public branch response must list at least one required check
+      context.
+    rationale: An explicit context can connect a merge decision to its checks.
+    levels: [observed]
+    appliesTo: entity.visibleChecks != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.visibleChecks == 'pass'
+      fix: Inspect effective rulesets. A hidden check may already exist.
+      rationale: An explicit context can connect a merge decision to its checks.
+      evidence: '[entity.title, entity.proof, entity.visibleChecks]'
+  - name: security
+    kind: Repository
+    title: Provide a local security file
+    owner: group:maintainers
+    description: >-
+      Publish a nonempty regular SECURITY.md in the root, docs or .github
+      directory of the primary repository.
+    rationale: >-
+      A local entry point helps a person find instructions without searching
+      the organization.
+    levels: [observed]
+    appliesTo: entity.securityFile != 'unknown'
+    rules:
+    - name: requirement
+      level: observed
+      check: entity.securityFile == 'pass'
+      fix: >-
+        Check for inherited guidance and link the reporting process from this
+        repository.
+      rationale: >-
+        A local entry point helps a person find instructions without searching
+        the organization.
+      evidence: '[entity.title, entity.proof, entity.securityFile]'

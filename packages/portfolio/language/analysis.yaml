@@ -1,0 +1,10 @@
+id: https://seikika.com/examples/language/analysis
+must: >-
+  Provide a discoverable command that runs a linter or static analyzer for
+  this language.
+why: >-
+  A repeatable analysis command helps catch programming mistakes before
+  review.
+fix: Publish the command, the policy it uses and a link to the latest run.
+evidence: https://seikika.com/examples/language/analysis/v1
+require: {analysisEntry: true}

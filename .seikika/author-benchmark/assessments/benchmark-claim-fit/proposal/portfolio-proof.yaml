@@ -1,0 +1,30 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:portfolio-proof
+rubric: benchmark-claim-fit
+subjectHash: c6ea200c3203
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-15T04:14:24Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      The 24 pinned repositories support a project and practice presence
+      comparison only. Finding the wrong command where another works could
+      still earn credit.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      Controls replayed identically. The independent reviewer changed one
+      uncertain finding into a pass among twelve verified positives and
+      observed rejection at 12/13. Missing projects or wrong revisions stop
+      scoring.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      Each split has three repositories per language. Predictions were fixed
+      before reviewers inspected source. The grader checks nonblank evidence
+      but requires separate review of its substance.
+summary: >-
+  Use these labels for the scoped comparison only. They do not establish
+  command correctness, enforcement or unseen population performance.

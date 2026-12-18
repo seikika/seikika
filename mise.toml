@@ -638,9 +638,15 @@ depends = ["build:rust"]
 run = "python3 experiments/rebellion-ab/smoke.py"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."test:cncf-portfolio"]
+description = "Cross-check both portfolio consumers against offline Seikika reports"
+depends = ["build:rust"]
+run = "python3 -B packages/portfolio/assemble.py examples/cncf-portfolio examples/apache-portfolio --test"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:org-federation"]
 description = "Validate the public organization federation manifest and test its standards"
-depends = ["build:rust"]
+depends = ["build:rust", "test:cncf-portfolio"]
 run = [
   "seikika validate examples/github-org-federation/public.yaml",
   "seikika test examples/github-org-federation",

@@ -58,14 +58,56 @@ export function byRule(data: ReportData, name: string, bucket: Bucket) {
   return [...groups].sort(([a, x], [b, y]) => y.length - x.length || a.localeCompare(b));
 }
 
-export function mapHref(scope: string | undefined, card?: string, outcome?: Bucket, rule?: string, page = 1) {
+/** Count item reviews once per card. One pending review may affect several
+ * rules. A skipped item cannot create review work in this population. */
+export function pendingReviews(data: ReportData, rows: CardRow[]) {
+  let pending = 0;
+  let skipped = 0;
+  for (const {name} of rows) {
+    for (const id of new Set(data.unassessed?.[name])) {
+      const score = data.scores[name]?.[id];
+      if (!score) continue;
+      if (score.level === "skipped") skipped++;
+      else pending++;
+    }
+  }
+  return {pending, skipped};
+}
+
+/** Tally just the selected rule, with the same eligibility and judgment
+ * semantics as the brief. A card with several rules has a different total. */
+export function rulePopulation(data: ReportData, name: string, rule: string) {
+  const result = counts();
+  const unassessed = new Set(data.unassessed?.[name]);
+  const def = data.scorecards[name].rules?.[rule];
+  let excluded = 0;
+  for (const [id,score] of Object.entries(data.scores[name] ?? {})) {
+    const key = score.level === "skipped" ? undefined : classify(score.rules?.[rule],unassessed.has(id),def);
+    if (!key) {
+      excluded++;
+      continue;
+    }
+    result[key]++;
+    result.total++;
+  }
+  return {result, excluded};
+}
+
+export function mapRoute({scope,role,q}: {scope?:string; role?:string; q?:string}, card?: string, outcome?: Bucket, rule?: string, page = 1, entity?: string) {
   const params = new URLSearchParams({ view: "outcomes" });
   if (scope !== undefined) params.set("scope", scope);
+  if (role === "meta") params.set("role", "meta");
+  if (q && !entity) params.set("q", q);
   if (outcome) params.set("outcome", outcome);
   if (card && outcome) {
     params.set("card", card);
     if (rule) params.set("rule", rule);
+    if (rule && entity) params.set("entity", entity);
     if (page > 1) params.set("page", String(page));
   }
-  return hrefTo("overview?" + params);
+  return "overview?" + params;
+}
+
+export function mapHref(...params: Parameters<typeof mapRoute>) {
+  return hrefTo(mapRoute(...params));
 }
