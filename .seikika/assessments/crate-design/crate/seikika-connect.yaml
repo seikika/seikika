@@ -90,8 +90,8 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reviewed workspace 8bd24da3. The SDK tests cover cancellation, deadlines and
-      lost batches. The CLI installer exercises review precedence, changed
+      Reviewed workspace 8bd24da3. The SDK tests cover cancellation, deadlines
+      and lost batches. The CLI installer exercises review precedence, changed
       definitions, duplicate records and fabricated quotes. The new checks in
       facts/repo.rs test removal of a default owner and incomplete workflow
       coverage. The assessment reader flags a punctuation-only suggestion as
@@ -127,10 +127,10 @@ verdicts:
       text: assert_eq!(reviews(&m).unwrap().len(), 20);
     - path: crates/seikika-connect/src/facts/repo.rs
       line: 397
-      text: "fn recursive_removal_overrides_a_default_owner() {"
+      text: fn recursive_removal_overrides_a_default_owner() {
     - path: crates/seikika-connect/src/facts/repo.rs
       line: 506
-      text: "fn every_workflow_and_codeql_step_matters() {"
+      text: fn every_workflow_and_codeql_step_matters() {
     - path: crates/seikika-connect/src/assessment.rs
       line: 784
-      text: "fn punctuation_alone_does_not_supply_a_repair() {"
+      text: fn punctuation_alone_does_not_supply_a_repair() {

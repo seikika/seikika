@@ -128,16 +128,16 @@ verdicts:
       text: assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 24
-      text: 'assert!(error.is_io());'
+      text: assert!(error.is_io());
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 27
-      text: 'assert!(!packet.contains("/private/root"));'
+      text: assert!(!packet.contains("/private/root"));
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 29
-      text: 'assert!(received.review_sources.is_empty());'
+      text: assert!(received.review_sources.is_empty());
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 30
-      text: 'assert!(received.review_files.is_empty());'
+      text: assert!(received.review_files.is_empty());
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 32
-      text: 'assert_eq!(hosts.host("build"), Some(&portal.ci[0]));'
+      text: assert_eq!(hosts.host("build"), Some(&portal.ci[0]));

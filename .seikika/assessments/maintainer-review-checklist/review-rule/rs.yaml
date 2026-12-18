@@ -31,20 +31,22 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The generated Rust checklist puts assertion presence, duplicate test bodies
-      and test density under tool checks. It asks a reviewer whether the
-      assertions would detect a plausible implementation defect. The metric counts
-      and the behavioral judgment have different evidence.
+      The generated Rust checklist puts assertion presence, duplicate test
+      bodies and test density under tool checks. It asks a reviewer whether
+      the assertions would detect a plausible implementation defect. The
+      metric counts and the behavioral judgment have different evidence.
     quotes:
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 7
       text: '## Enforced by tools: do not comment on these'
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 12
-      text: "Use crate-design's tests-match-risk review to identify missing behavior and check the assertion against a plausible implementation defect."
+      text: >-
+        Use crate-design's tests-match-risk review to identify missing behavior
+        and check the assertion against a plausible implementation defect.
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 13
-      text: "Renaming or reformatting a test does not add a distinct body."
+      text: Renaming or reformatting a test does not add a distinct body.
   - criterion: project-specific
     revision: 1
     verdict: pass
@@ -68,8 +70,8 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The compiled criteria require the reviewer to name the criterion, cite the
-      line and state a remedy. The checklist explicitly separates blocking
+      The compiled criteria require the reviewer to name the criterion, cite
+      the line and state a remedy. The checklist explicitly separates blocking
       findings from suggestions.
     quotes:
     - path: .opencodereview/rules/edit-seikika-rust.md

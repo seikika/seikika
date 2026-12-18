@@ -77,21 +77,23 @@ verdicts:
   verdict: pass
   reason: >-
     The rust-rehearsals job binds both release tasks. The fake GitHub CLI
-    retains uploaded files across retries and simulates delayed visibility and
-    an HTTP 403 with Retry-After. A separate assertion passes a conflicting
-    digest to missing(). The workflow test checks how Stable receives the
-    installer revision. It cannot verify live deployment or a rate limit before
-    dispatch.
+    retains uploaded files across retries and simulates delayed visibility
+    and an HTTP 403 with Retry-After. A separate assertion passes a
+    conflicting digest to missing(). The workflow test checks how Stable
+    receives the installer revision. It cannot verify live deployment or a
+    rate limit before dispatch.
   quotes:
   - path: scripts/release/dist-host.test.ts
     line: 261
-    text: "assert.equal(interrupted.uploads.length, 1);"
+    text: assert.equal(interrupted.uploads.length, 1);
   - path: scripts/release/dist-host.test.ts
     line: 264
-    text: "writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true }));"
+    text: >-
+      writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
+      }));
   - path: .github/workflows/ci.yml
     line: 223
-    text: "mise run test:release:planning"
+    text: mise run test:release:planning
   - path: .github/workflows/ci.yml
     line: 224
-    text: "mise run test:release:workflows"
+    text: mise run test:release:workflows

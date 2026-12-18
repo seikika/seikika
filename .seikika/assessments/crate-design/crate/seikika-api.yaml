@@ -67,10 +67,10 @@ verdicts:
     verdict: pass
     reason: >-
       Reviewed workspace 8bd24da3. The snapshot loop in state.rs uses full
-      recomputation by default. Its opt-in test exercises the mode selector. The
-      derivation tests separately check the fallback on divergence. The host tests
-      also exercise restricted relation redaction, cancelled file writes and
-      removal of stale records after resync.
+      recomputation by default. Its opt-in test exercises the mode selector.
+      The derivation tests separately check the fallback on divergence. The
+      host tests also exercise restricted relation redaction, cancelled file
+      writes and removal of stale records after resync.
     revision: 1
     quotes:
     - path: crates/seikika-api/src/report/collections.rs
@@ -84,7 +84,7 @@ verdicts:
       text: async fn remote_resync_completion_covers_reconciled_deletions() {
     - path: crates/seikika-api/src/state.rs
       line: 546
-      text: "fn incremental_refresh_requires_explicit_opt_in() {"
+      text: fn incremental_refresh_requires_explicit_opt_in() {
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 308
-      text: "fn verification_serves_reference_and_quarantines_divergence() {"
+      text: fn verification_serves_reference_and_quarantines_divergence() {
