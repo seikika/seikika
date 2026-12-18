@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-runner
 rubric: crate-design
-subjectHash: 324dd97cbf8f
+subjectHash: 0dcef15fa020
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex portable observations crate-design assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
@@ -14,7 +11,7 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex portable observations crate-design assessor
-at: 2026-12-17
+at: 2026-12-18T20:34:02Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -74,27 +71,35 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      In crates/seikika-connector-runner/tests/any_repo.rs a scoped refresh
-      returns the requested timestamped record on success and discards valid
-      NDJSON when the producer fails. The Ruff workload in
-      experiments/evidence-contract/economics.mjs rejects directory scans,
-      forced exclusions and a filename that could redirect the scan through a
-      response file.
+      Losing one configured kind can leave stale records after a successful
+      resync. In crates/seikika-connector-runner/tests/any_repo.rs the real
+      runner passed both item and team. Restricting registration to the first
+      kind failed on the missing team exchange. Separately, closing only the
+      first snapshot failed on team even though the runner reported success. A
+      test of the NDJSON parser alone survives both defects. The scoped
+      refresh test also rejects partial output after a producer error, and
+      experiments/evidence-contract/economics.mjs covers unsafe Ruff inputs.
     revision: 1
     quotes:
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 49
+      line: 51
+      text: async fn resync_closes_each_configured_kind() {
+    - path: crates/seikika-connector-runner/tests/any_repo.rs
+      line: 72
+      text: 'assert!(check.passed, "{expected}: {}", check.detail);'
+    - path: crates/seikika-connector-runner/tests/any_repo.rs
+      line: 78
       text: fn scoped_refresh_discards_valid_ndjson_when_the_tool_fails() {
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 60
+      line: 89
       text: >-
         for (exit, status, count) in [("0", "succeeded", 1), ("3", "failed", 0)]
         {
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 72
+      line: 101
       text: assert_eq!(records.len(), count, "{msgs:?}");
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 77
+      line: 106
       text: assert_eq!(records[0]["observed_at"], "1970-01-01T00:00:01Z");
     - path: experiments/evidence-contract/economics.mjs
       line: 150

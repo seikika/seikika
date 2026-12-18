@@ -16,6 +16,11 @@ import { checkActionPlayground } from "./action-playground.mjs";
 import { launchChromium } from "./chromium.mjs";
 import { waitForCount } from "./browser-wait.mjs";
 
+const only = process.argv.slice(2);
+if (process.env.GITHUB_ACTIONS === "true" && process.env.GITHUB_WORKFLOW === "pages") {
+  assert.equal(only.length, 0, "Pages requires the full simulator suite");
+}
+
 const require = createRequire(import.meta.url);
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const docs = resolve(root, "npm/site/dist");
@@ -44,11 +49,15 @@ const site = createServer(async (request, response) => {
 await new Promise((ok, fail) => site.once("error", fail).listen(0, "127.0.0.1", ok));
 const origin = `http://127.0.0.1:${site.address().port}/`;
 const browser = await launchChromium();
-const only = process.argv.slice(2);
 const failures = [];
+const completed = new Set();
+
+function selected(name) {
+  return !only.length || only.some(filter => name.includes(filter));
+}
 
 async function check(name, path, body) {
-  if (only.length && !only.some(o => name.includes(o))) return;
+  if (!selected(name)) return;
   const page = await browser.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -60,6 +69,7 @@ async function check(name, path, body) {
     await accessible(page);
     await fits(page, path);
     assert.deepEqual(errors, [], "no script errors");
+    completed.add(name);
     console.log(`ok ${name} (${Date.now() - started} ms)`);
   } catch (e) {
     failures.push(name);
@@ -503,14 +513,35 @@ await check("CLI reference filters commands", "start/cli/", async page => {
   await search.fill("");
 });
 
-if (!only.length || only.some(name => "action playground".includes(name))) {
+if (selected("action playground")) {
   for (const path of ["users/actions/", "next/users/actions/"]) {
     await checkActionPlayground(browser, origin + path);
   }
+  completed.add("action playground");
 }
 await browser.close();
 site.close();
 if (failures.length) {
   console.error(`${failures.length} simulator check(s) failed: ${failures.join("; ")}`);
   process.exit(1);
+}
+assert(completed.size > 0, `No simulator checks ran for ${JSON.stringify(only)}`);
+for (const filter of only) {
+  assert([...completed].some(name => name.includes(filter)), `No simulator check matched ${filter}`);
+}
+
+// A full run must still exercise the five docs contracts in .seikika/testing/contracts.yaml
+// if a check is accidentally removed. Additional examples cannot substitute for these journeys.
+if (!only.length) {
+  for (const name of [
+    "workbench runs a card and resyncs",
+    "tour replays its chapters in the browser",
+    "fault lab replays the pinned hashes",
+    "playground evaluates each scenario",
+    "evolution simulator steps through a change",
+    "standards playground compiles both formats and scores one fixture",
+    "inventory query count matches SQLite",
+    "CLI reference filters commands",
+    "action playground",
+  ]) assert(completed.has(name), `Missing required simulator check: ${name}`);
 }

@@ -13,8 +13,11 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import unittest
+
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location(
@@ -333,6 +336,83 @@ class ThisRepository(unittest.TestCase):
         block = self.blocks["merge-readiness"]
         self.assertIn("- changes\n", block)
         self.assertIn('.changes.result == "success"', block)
+
+    def test_a_skipped_required_job_blocks_but_an_unaffected_job_can_skip(self):
+        gate = yaml.safe_load(self.ci)["jobs"]["merge-readiness"]["steps"][-1]["run"]
+        selected = {"acceptance": "false"}
+        jobs = {"changes": {"result": "success", "outputs": selected},
+                "acceptance": {"result": "skipped"}, "rust-workspace": {"result": "success"},
+                "observation-shadow": {"result": "skipped"}, "npm-candidate": {"result": "skipped"}}
+
+        def ready():
+            result = subprocess.run(["bash", "-c", gate], env={"RESULTS": json.dumps(jobs)},
+                                    capture_output=True, text=True)
+            self.assertIn(result.returncode, (0, 1), result.stderr)
+            return result.returncode == 0
+
+        self.assertTrue(ready())
+        selected["acceptance"] = "true"
+        self.assertFalse(ready())
+        selected.clear()
+        self.assertFalse(ready())
+        jobs["acceptance"]["result"] = "success"
+        jobs["rust-workspace"]["result"] = "skipped"
+        self.assertFalse(ready())
+
+    def test_deployment_defaults_is_covered_by_the_two_producers(self):
+        contracts = yaml.safe_load((ROOT / ".seikika/testing/contracts.yaml").read_text())
+        contract = next(c for c in contracts if c["id"] == "product-security-deployment-defaults")
+        self.assertEqual(contract["ci"], ".github/workflows/ci.yml")
+        self.assertEqual(contract["ciCommands"], {
+            "rust-workspace": ["mise run test:rust", "mise run test:rust:receipts"],
+            "rust-rehearsals": ["mise run check:security"],
+        })
+        self.assertTrue(any(t.endswith(".rs") for t in contract["tests"]))
+        self.assertEqual([t for t in contract["tests"] if not t.endswith(".rs")],
+                         ["scripts/security-smoke.py"])
+
+    def test_failed_receipt_check_cannot_emit_deployment_evidence(self):
+        job = yaml.safe_load(self.ci)["jobs"]["rust-workspace"]
+        step = next(s for s in job["steps"] if s.get("id") == "cases")
+        self.assertEqual(step["shell"], "bash")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "output"
+            output.touch()
+            env = {"RUNNER_TEMP": directory, "GITHUB_OUTPUT": str(output),
+                   "GITHUB_SHA": "abc", "GITHUB_RUN_ID": "91", "GITHUB_RUN_ATTEMPT": "2"}
+            for failed in ("test:rust", "test:rust:receipts", ""):
+                stub = 'mise() { [[ "$2" != "' + failed + '" ]]; }\n'
+                rc = subprocess.run(["bash", "-ec", stub + step["run"]], env=env).returncode
+                self.assertEqual(rc == 0, not failed)
+                self.assertEqual(output.read_text(), "" if failed else "deployment=abc/91/2\n")
+
+    def test_deployment_defaults_requires_both_results_from_this_attempt(self):
+        workflow = yaml.safe_load(self.ci)["jobs"]
+        summary = workflow["merge-readiness"]["steps"][0]["run"]
+        current = "abc/91/2"
+        rust = {"result": "success", "outputs": {"deployment": current}}
+        smoke = {"result": "success", "outputs": {}}
+        jobs = {"rust-workspace": rust, "rust-rehearsals": smoke}
+
+        def expect(outcome):
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "summary"
+                env = {"RESULTS": json.dumps(jobs), "GITHUB_STEP_SUMMARY": str(path),
+                       "GITHUB_SHA": "abc", "GITHUB_RUN_ID": "91", "GITHUB_RUN_ATTEMPT": "2"}
+                subprocess.run(["bash", "-ec", summary], env=env, check=True)
+                self.assertIn(f"{outcome} for {current}", path.read_text())
+
+        expect("unknown")
+        smoke["outputs"]["deployment"] = current
+        expect("verified")
+        for mismatch in ("def/91/2", "abc/92/2", "abc/91/1"):
+            rust["outputs"]["deployment"] = mismatch
+            expect("unknown")
+        rust["outputs"]["deployment"] = current
+        smoke["result"] = "skipped"
+        expect("unknown")
+        smoke["result"] = "failure"
+        expect("job failed")
 
     def test_merge_readiness_waits_for_every_other_job(self):
         block = self.blocks["merge-readiness"]

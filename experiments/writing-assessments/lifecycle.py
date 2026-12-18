@@ -22,6 +22,8 @@ def require(ok, value):
 
 
 def exercise(root, binary):
+    # Quote paths start at the checkout root, two levels above the writing portal.
+    subprocess.run(["git", "init", "--template=", "-q"], cwd=root, check=True)
     scope = json.loads((ROOT / ".seikika/writing-scope.json").read_text())
     paths = {RECIPE, PORTAL, ".seikika/writing-rubric.yaml", ".seikika/writing-scope.json",
              ".seikika/standards/site.yaml", ".seikika/assessments/writing-quality",

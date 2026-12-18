@@ -4,7 +4,7 @@ rubric: scorecard-quality
 subjectHash: 183bf8178bde
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T20:22:57Z
+at: 2026-12-18T20:41:35Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -60,20 +60,18 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-maintainer-facts/examples/execution.rs reconciles Rust
-      cases with Cargo artifacts and requires OpenFGA and Landlock in the
-      workspace job. The smoke and acceptance jobs check completion markers.
-      The checks-in-ci rule in .seikika/standards/product-security.yaml still
-      reads selected commands. A skipped acceptance job has no outcome on the
-      contract.
+      The deployment defaults summary in .github/workflows/ci.yml checks that
+      the verified Rust cases and the smoke result belong to this SHA, run and
+      attempt. The card still reads configuration. For example, the shared
+      publication contract can receive selection credit when the acceptance
+      job skipped M3.
     suggestion: >-
-      Join run, attempt and SHA to the required security jobs. Reject a
-      missing smoke or acceptance outcome even when the Rust artifact is
-      complete.
+      Check M2 and M3 for the shared publication candidate at sign-off. Keep
+      an intentional skip distinct from a successful run.
     since: 2026-12-05
 summary: >-
-  The named jobs select the security checks. Completion and required
-  services still need a run-level join.
+  All nine contracts have CI bindings. Only deployment defaults has a
+  combined advisory result. Sign-off still requires matching run evidence.
 contributors:
   - codex
   - Codex release assessor B
