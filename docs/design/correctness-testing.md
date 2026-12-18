@@ -58,17 +58,48 @@ interfaces. The [initial contracts](../../.seikika/testing/contracts.yaml)
 cover derivation and plan, the scorecard gate, and action postconditions.
 Add contracts by consequence and identify the workflow files that exercise them.
 
-`maintainer-testing` checks that the links exist and the workspace connector
-finds evidence of CI discovery. That discovery is a repository-wide heuristic
-based on workflow steps and test conventions. `review-testing` is advisory and
-asks an agent to read the tests, specifications and CI steps for risk coverage,
-meaningful oracles and reliable execution. The review distinguishes failed,
-uncertain, missing and stale evidence. Changes to the declaration or its
-listed specification, implementation, tests and fixtures invalidate a review.
-The shared CI workflow does not: every contract names it, so any CI edit would
-stale them all. Whether CI still runs the tests is checked by `notInCi`
-instead (D01M8T5JVWYE01JCDHEEK56YB71). List critical fixtures and dependencies
-in the contract when a change to those files would invalidate the conclusions.
+Each entry in [the catalog](../../.seikika/testing/contracts.yaml) binds
+`ciCommands` to job IDs in its `ci` workflow. List the command prefixes that
+must remain in those jobs, including the receipt task for a Rust contract.
+`maintainer-testing` checks for those run lines and matches the declared tests
+against invocations in those jobs. It follows literal mise tasks, conventional
+Cargo modules and selected package scripts. A disabled step or another
+workflow cannot supply a missing invocation. Shell indirection, feature flags,
+conditional jobs and generated cases still require run evidence.
+
+### Read an execution receipt
+
+In the CI run for the candidate commit, download `rust-contracts-<attempt>`.
+Compare the workflow, job, run ID, attempt and SHA in `execution.json` with
+the Actions run. The workspace job requires OpenFGA and Landlock. Its
+[verifier](../../crates/seikika-maintainer-facts/examples/execution.rs)
+matches each Rust test file to Cargo binaries, then each declared test
+function to a successful libtest result. Missing, ignored, duplicate and
+failed cases block the receipt. A workspace result for a mutation contract
+is supplemental. Inspect the mutation workflow for the actual mutation run.
+
+For a local replay, set `RUNNER_TEMP` to a fresh temporary directory, capture
+both output streams of `mise run test:rust` in `$RUNNER_TEMP/workspace.log`
+and run `mise run test:rust:receipts` only after the suite exits successfully.
+Keep the checkout, toolchain and build flags unchanged between commands.
+A local receipt lacks the Actions identity and service guarantees.
+The receipt covers Rust cases in the catalog, including the service probes
+when running on Actions. For M2, M3, M5 and the CLI smoke suite, inspect the
+completion summaries on that run. A skipped job supplies no result. Other
+suites still require their own logs. Discovery alone cannot authorize a release.
+
+### Judge the test design
+
+Use `review-testing` to judge the highest-risk outcomes, whether the oracle
+is independent and whether test conditions preserve the failure mode.
+A mutation can establish that a particular assertion failed. The reviewer
+explains why that defect matters. The subject includes the contract,
+specification, implementation, tests and fixtures. For a specification
+with a Markdown anchor, the named heading and its subsections determine
+freshness. Use a unique heading with a simple slug. Changing a sibling
+section leaves the review current. Link every source the judgment depends on.
+Changes to shared workflow files are handled through job selection and
+run evidence (D01M8T5JVWYE01JCDHEEK56YB71).
 
 Use `seikika assess brief testing-contract:<id> --portal .seikika` and
 `seikika assess check .seikika` for review. Run the cited suite, record

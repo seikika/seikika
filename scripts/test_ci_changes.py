@@ -357,6 +357,22 @@ class ThisRepository(unittest.TestCase):
         self.assertIn("ui", selected)
         self.assertNotIn("embedded-ui-portability", selected)
 
+    def test_independent_installs_run_on_manifest_and_lock_edits(self):
+        for directory in (
+            "examples/catalog-ui-extensions",
+            "examples/catalog-ui-extensions/performance",
+            "examples/cloudflare-containers",
+            "experiments/federation-load/browser-tools",
+            "openclausespec/independent",
+            "scripts/github-emulate",
+            "scripts/playwright-ci",
+            "sites/good-standard-bad-standard",
+        ):
+            for name in ("package.json", "package-lock.json"):
+                path = f"{directory}/{name}"
+                with self.subTest(path=path):
+                    self.assertIn("ui", self.select(path))
+
     def test_connector_manifest_runs_the_ui_package_checks(self):
         self.assertIn("ui", self.select("extensions/connectors/node/package.json"))
 

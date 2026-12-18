@@ -954,6 +954,39 @@ mod tests {
     }
 
     #[test]
+    fn closing_only_the_first_advertised_kind_fails_the_second_exchange() {
+        for close_second in [true, false] {
+            let mut kit = Kit::new(&["item".into(), "team".into()]);
+            kit.on_register(Some(json!({"type":"register","protocol":"v1","connector":"c","version":"1","instance":"c-1",
+                "capabilities":{"resync":["item","team"]}})));
+            drive(&mut kit, |line, out| {
+                let start = out.len();
+                answer(line, &[("item:1", "one")], out);
+                if line.contains("cmd_resync1") {
+                    for frame in &mut out[start..] {
+                        if frame["kind"] == "item" {
+                            frame["kind"] = json!("team");
+                        }
+                    }
+                    if !close_second {
+                        out.retain(|frame| frame["type"] != "snapshot_complete");
+                    }
+                }
+            });
+            let check = |name| kit.results().iter().find(|r| r.name == name).unwrap();
+            assert!(check("resync item").passed);
+            assert_eq!(check("resync team").passed, close_second);
+            if !close_second {
+                assert!(
+                    check("resync team")
+                        .detail
+                        .contains("snapshot_complete=false")
+                );
+            }
+        }
+    }
+
+    #[test]
     fn a_well_behaved_connector_passes_every_check() {
         let store = [("item:1", "one"), ("item:2", "two")];
         let mut kit = Kit::new(&["item".into()]);

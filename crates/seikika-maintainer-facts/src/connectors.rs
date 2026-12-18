@@ -42,6 +42,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         "documentedKinds": documented_kinds(&source, &doc),
         "genericKinds": generic_kinds(&doc),
         "snapshotComplete": facts.snapshot_complete,
+        "unclosedKinds": facts.unclosed(),
         "reportsNotFound": facts.not_found,
         "refreshesByIds": refreshes_by_ids(&sources),
         "tests": facts.tests,
@@ -209,13 +210,93 @@ fn rust_facts(sources: &[(String, String)]) -> ConnectorRustFacts {
 struct ConnectorRustFacts {
     tests: i64,
     snapshot_complete: bool,
+    emitted: BTreeSet<String>,
+    closed: BTreeSet<String>,
+    dynamic_close: bool,
+    loop_bindings: Vec<String>,
+    closes_loop_item: bool,
     not_found: bool,
 }
 
 impl ConnectorRustFacts {
-    fn record_call(&mut self, name: &syn::Ident) {
+    // A computed kind needs the live kit. Do not try to infer a loop's
+    // domain from variable spellings or from the documentation.
+    fn unclosed(&self) -> Vec<&String> {
+        if self.closes_loop_item || (self.dynamic_close && self.closed.is_empty()) {
+            return vec![];
+        }
+        self.emitted.difference(&self.closed).collect()
+    }
+
+    fn record_call(&mut self, name: &syn::Ident, kind: Option<&syn::Expr>) {
+        let literal = match kind {
+            Some(syn::Expr::Lit(syn::ExprLit {
+                lit: syn::Lit::Str(s),
+                ..
+            })) => Some(s.value()),
+            _ => None,
+        };
+        if name == "snapshot_complete" {
+            if let Some(k) = literal {
+                self.closed.insert(k);
+            } else {
+                self.dynamic_close = true;
+                if let Some(syn::Expr::Path(path)) = kind
+                    && let Some(name) = path.path.get_ident()
+                {
+                    self.closes_loop_item |=
+                        self.loop_bindings.iter().any(|binding| name == binding);
+                }
+            }
+        } else if name == "record"
+            && let Some(k) = literal
+        {
+            self.emitted.insert(k);
+        }
         self.snapshot_complete |= name == "snapshot_complete";
         self.not_found |= name == "not_found";
+    }
+}
+
+// Count assertions against a value computed by the program. A literal-only
+// assertion or equality of an expression with itself cannot exercise the protocol.
+#[derive(Default)]
+struct Oracle(bool);
+
+impl<'ast> Visit<'ast> for Oracle {
+    fn visit_macro(&mut self, m: &syn::Macro) {
+        let Some(name) = m.path.segments.last() else {
+            return;
+        };
+        let parse = syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+        let Ok(args) = m.parse_body_with(parse) else {
+            return;
+        };
+        fn runtime(arg: &syn::Expr) -> bool {
+            match arg {
+                syn::Expr::Lit(_) => false,
+                syn::Expr::Paren(e) => runtime(&e.expr),
+                syn::Expr::Group(e) => runtime(&e.expr),
+                syn::Expr::Binary(e) => runtime(&e.left) || runtime(&e.right),
+                syn::Expr::Unary(e) => runtime(&e.expr),
+                _ => true,
+            }
+        }
+        match name.ident.to_string().as_str() {
+            "assert" | "debug_assert" => self.0 |= args.first().is_some_and(runtime),
+            "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne"
+                if args.len() >= 2 =>
+            {
+                let same_name = match (&args[0], &args[1]) {
+                    (syn::Expr::Path(a), syn::Expr::Path(b)) => {
+                        a.path.get_ident().is_some() && a.path.get_ident() == b.path.get_ident()
+                    }
+                    _ => false,
+                };
+                self.0 |= (runtime(&args[0]) || runtime(&args[1])) && !same_name;
+            }
+            _ => {}
+        }
     }
 }
 
@@ -223,9 +304,9 @@ impl<'ast> Visit<'ast> for ConnectorRustFacts {
     fn visit_item_fn(&mut self, item: &'ast syn::ItemFn) {
         if is_test_fn(&item.attrs) {
             // Test names alone include empty scaffolding and cases skipped by default.
-            if !item.block.stmts.is_empty()
-                && !item.attrs.iter().any(|a| a.path().is_ident("ignore"))
-            {
+            let mut oracle = Oracle::default();
+            oracle.visit_block(&item.block);
+            if oracle.0 && !item.attrs.iter().any(|a| a.path().is_ident("ignore")) {
                 self.tests += 1;
             }
         } else {
@@ -233,8 +314,17 @@ impl<'ast> Visit<'ast> for ConnectorRustFacts {
         }
     }
 
+    fn visit_expr_for_loop(&mut self, expr: &'ast syn::ExprForLoop) {
+        let depth = self.loop_bindings.len();
+        if let syn::Pat::Ident(binding) = expr.pat.as_ref() {
+            self.loop_bindings.push(binding.ident.to_string());
+        }
+        syn::visit::visit_expr_for_loop(self, expr);
+        self.loop_bindings.truncate(depth);
+    }
+
     fn visit_expr_method_call(&mut self, call: &'ast syn::ExprMethodCall) {
-        self.record_call(&call.method);
+        self.record_call(&call.method, call.args.first());
         syn::visit::visit_expr_method_call(self, call);
     }
 
@@ -242,7 +332,7 @@ impl<'ast> Visit<'ast> for ConnectorRustFacts {
         if let syn::Expr::Path(path) = call.func.as_ref()
             && let Some(segment) = path.path.segments.last()
         {
-            self.record_call(&segment.ident);
+            self.record_call(&segment.ident, call.args.iter().nth(1));
         }
         syn::visit::visit_expr_call(self, call);
     }
@@ -394,9 +484,41 @@ mod tests {
     fn empty_or_ignored_tests_do_not_cover_the_protocol() {
         let code = r#"
             #[test] fn empty() {}
+            #[test] fn noop() { assert!(true); assert!((true)); assert!(1 == 1); assert_eq!(1,1); assert_eq!(out, out); }
+            #[test] fn comment() { println!("assert!(record.valid())"); }
             #[test] #[ignore] fn skipped() {assert_eq!(status(), 200);}
         "#;
         assert_eq!(rust_facts(&[("src/main.rs".into(), code.into())]).tests, 0);
+    }
+
+    #[test]
+    fn a_loop_over_requested_kinds_can_coexist_with_a_literal_fallback() {
+        let code = r#"fn resync() {
+            if split {
+                out.record("file",id,data);
+                for kind in &kinds { out.snapshot_complete(kind); }
+            }else{out.snapshot_complete("catalog-info");}
+        }"#;
+        let facts = rust_facts(&[("src/main.rs".into(), code.into())]);
+        assert!(facts.unclosed().is_empty());
+    }
+
+    #[test]
+    fn a_literal_second_kind_needs_its_own_snapshot() {
+        let code = r#"fn resync() {
+            out.record("widget", id, data);
+            out.record("team", id, data);
+            out.snapshot_complete("widget");
+            out.snapshot_complete(KIND);
+        }"#;
+        let facts = rust_facts(&[("src/main.rs".into(), code.into())]);
+        assert_eq!(facts.unclosed(), ["team"]);
+        let repaired = code.replace('}', r#"out.snapshot_complete("team");}"#);
+        assert!(
+            rust_facts(&[("src/main.rs".into(), repaired)])
+                .unclosed()
+                .is_empty()
+        );
     }
 
     #[test]
@@ -412,7 +534,7 @@ mod tests {
             "#,
         ));
         assert!(!prose.snapshot_complete && !prose.not_found);
-        assert_eq!(prose.tests, 1);
+        assert_eq!(prose.tests, 0);
         let actual = rust_facts(&source(
             r#"
             fn resync() { out.snapshot_complete("widget"); }

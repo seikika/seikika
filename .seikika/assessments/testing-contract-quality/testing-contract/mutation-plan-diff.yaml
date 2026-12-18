@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-plan-diff
 rubric: testing-contract-quality
-subjectHash: cdd4c01553fb
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-12-08
+subjectHash: e5ea25f1d75f
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -18,27 +18,25 @@ verdicts:
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values() {
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The tests compare both values and source labels in the structured diff,
-      then check the direction and subject in the review Markdown. Changing
-      the field comparison to require both values and sources to change fails
-      the provenance-only case.
+      The independent expectations for tuple direction and source-only changes
+      protect the reviewer from a plausible but incomplete summary. The tests
+      compare both values and source labels in the structured diff, then check
+      the direction and subject in the review Markdown. Changing the field
+      comparison to require both values and sources to change fails the
+      provenance-only case.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 232
       text: '.contains("- gained: `user:alice member group:payments`")'
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The Cargo mutation job uses the same reference test target that runs
-      locally with frozen fixtures. The ordinary tests and the unmodified
-      mutation baseline passed, and cargo-mutants recorded assertion failures
-      for the changed variants.
-    quotes:
-    - path: .github/workflows/mutation.yml
-      line: 46
-      text: 'run: mise run test:mutation:rust'
+      crates/seikika-derive/tests/reference.rs varies provenance and arrival
+      order on real derived snapshots. This retains the equal-value case that
+      would disappear in a fixture comparing only final values.
 summary: The plan test assertions protect structured changes and review output.
+contributors: [Codex]

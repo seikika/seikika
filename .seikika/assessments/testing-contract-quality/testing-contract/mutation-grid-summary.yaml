@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-grid-summary
 rubric: testing-contract-quality
-subjectHash: 38aec37fad6c
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-12-09
+subjectHash: c34a6e5c014c
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -23,12 +23,14 @@ verdicts:
       line: 80
       text: numeric summaries preserve the first zero at tied extrema
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The wide text-group case asserts all three ranked entries across a tie
-      at the cutoff and the exact cell and tooltip copy with and without empty
-      rows. Stryker caught 266 grid mutations. Its only two survivors routed
+      Fixed expected ranks and tooltip strings avoid sharing the
+      implementation's tie-breaking and formatting decisions. The wide
+      text-group case asserts all three ranked entries across a tie at the
+      cutoff and the exact cell and tooltip copy with and without empty rows.
+      Stryker caught 266 grid mutations. Its only two survivors routed
       all-blank inputs to another path that returns the same empty summary.
     quotes:
     - path: npm/ui-kit/grid-aggregate.test.mjs
@@ -37,16 +39,13 @@ verdicts:
         many distinct texts are counted, with the most common kept for the
         detail
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The mutation workflow installs the locked dependencies and runs the
-      native suite before Stryker under Node 24. The local baseline and
-      focused mutation run passed with zero timeouts and tool errors.
-    quotes:
-    - path: .github/workflows/mutation.yml
-      line: 66
-      text: 'run: mise run test:mutation:js'
+      npm/ui-kit/grid-aggregate.test.mjs uses actual JavaScript values,
+      including signed zero and mixed presentations. DOM layout cannot change
+      the ordering and summary strings being judged here.
 summary: >-
   Exact checks protect the grouping, ranking, shortlist and displayed
   text. The all-blank guard has two documented equivalent mutations.
+contributors: [Codex]

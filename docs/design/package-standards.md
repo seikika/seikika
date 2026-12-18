@@ -18,7 +18,7 @@ repository. The checks that do not need a registry or a vulnerability database:
 
 | Question | What answers it | In this repo |
 |---|---|---|
-| Is the package named, and is a publish either refused or versioned? Are its ranges bounded registry versions? | `name`, `private` or `version`, the dependency ranges | bronze |
+| Can only the intended release targets publish? Are dependencies bounded? | Name, private flag, version and public access against the release paths, plus dependency ranges | bronze |
 | Is there a lockfile beside it or at the workspace root, and a script CI can run? | `package-lock.json` (or shrinkwrap, pnpm, yarn) and `test` / `build` / `check` / `typecheck` | silver |
 | Does it say what it is, which Node it needs, and does CI install from the lockfile? | `description`, `engines.node`, `npm ci` or `pnpm install --frozen-lockfile` rather than an unlocked install | gold |
 
@@ -50,7 +50,8 @@ covers the libraries the Rust build links. This catalog is the manifest.
 | `requirements`, `wildcardRanges`, `gitRanges` | Direct ranges from dependencies, devDependencies, optionalDependencies and peerDependencies |
 | `lockfile` | `package-lock.json`, `npm-shrinkwrap.json`, `pnpm-lock.yaml` or `yarn.lock` beside the manifest, or the same names walked up to the checkout root (pnpm/yarn workspaces) |
 | `checkScripts` | How many of `test`, `build`, `check`, `typecheck` exist |
-| `ciUsesInstall` | A workflow job whose `working-directory` is this package runs `npm install`, or `pnpm install` / `pnpm i` without `--frozen-lockfile` |
+| `ciUsesInstall` | An unlocked npm or pnpm install in a matching directory |
+| `ciFrozenInstalls` | Workflow, job, directory and literal frozen install command selecting this manifest. An empty list means no matching step was found. |
 | `secretHits` | High-precision secret shapes in the manifest |
 
 ## 4. The scorecard
@@ -61,7 +62,7 @@ this repository.
 | Level | Rule | Passes when |
 |---|---|---|
 | bronze | `named` | `name` is set |
-| bronze | `publish-intent` | `private` is true, or `version` is set |
+| bronze | `publish-intent` | Only the three manifests in `scripts/release/publish-npm.ts` can be public. Each needs a version and public access. Applications must be private even when versioned. |
 | bronze | `version-bounded` | No `*`, `x`, `latest` or `>=` range |
 | bronze | `from-a-registry` | No git URL and no tarball URL |
 | bronze | `no-hardcoded-secrets` | No secret shape |
@@ -69,7 +70,7 @@ this repository.
 | silver | `has-a-check` | At least one of `test`, `build`, `check`, `typecheck` |
 | gold | `described` | `description` is non-empty |
 | gold | `engines-declared` | `engines.node` is set |
-| gold | `ci-installs-from-the-lockfile` | CI does not run an unlocked install (`npm install`, or pnpm without `--frozen-lockfile`) for this package |
+| gold | `ci-installs-from-the-lockfile` | At least one matching `npm ci` or frozen pnpm install and no detected unlocked install. Inspect the job result to confirm execution. |
 
 ## 5. This repository
 
@@ -99,7 +100,7 @@ pnpm/Expo **workspace** standards must not copy it as the whole story
 | Fact | Semantics today (`npm.rs`) | Author pitfall |
 |---|---|---|
 | `lockfile` | Lockfile **beside** the manifest **or** walked up to the checkout root (`package-lock.json`, shrinkwrap, `pnpm-lock.yaml`, `yarn.lock`) | Older mental model was “sibling-only”. Nested app manifests without a local lockfile can still be `locked` via a root `pnpm-lock.yaml` — that does **not** mean workspace hygiene (packageManager pin, linker, frozen CI) is covered |
-| `ciUsesInstall` | True when a workflow job with `working-directory` for **this** package path runs unlocked install: `npm install`, or `pnpm install` / `pnpm i` **without** `--frozen-lockfile` | Root-only CI (`working-directory` omitted or `.`) is not attributed to nested packages. Faithful installs: `npm ci`, `pnpm install --frozen-lockfile`, `pnpm i --frozen-lockfile`, and (for workspace scorecards) `pnpm ci` / plain `pnpm install` in CI as documented by `JsWorkspace` facts — not the same field |
+| `ciUsesInstall` | An unlocked install in a matching workflow step | Inspect workflow, job and step working directories. Root pnpm applies to members of the root workspace. |
 | Scorecard shape | Per-manifest bronze→gold for name, ranges, sibling/root lockfile, check scripts, description, engines | Does not score `pnpm-workspace.yaml`, linker policy, mise pins, Expo/EAS, or toolchain alignment across the monorepo |
 
 **Rule of thumb:** enable `packages: ["**/package.json"]` on a consumer portal only when you mean

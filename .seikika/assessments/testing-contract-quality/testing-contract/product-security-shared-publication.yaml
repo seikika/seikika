@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 1b791fb0d04d
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-15
+subjectHash: 56e5076aad4b
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:45:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -15,22 +15,25 @@ verdicts:
       publication of the membership change and exercises both replicas during
       the failure and after recovery.
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      During the block, scripts/m3-acceptance.sh requires each replica to
-      return the old input version or HTTP 503. Both must redact the revoked
-      reader’s rule details at the new watermark.
-      crates/seikika-api/tests/authz.rs separately exercises a protected read
-      spanning publication.
+      Reading both replicas during the interruption detects a partial
+      publication even if the publisher eventually returns success. During the
+      block, scripts/m3-acceptance.sh requires each replica to return the old
+      input version or HTTP 503. Both must redact the revoked reader’s rule
+      details at the new watermark. crates/seikika-api/tests/authz.rs
+      separately exercises a protected read spanning publication.
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      scripts/m2-acceptance.sh runs the ignored PostgreSQL publication tests
-      serially against a disposable database. On the v0.11.0 candidate the M2
-      and M3 steps passed in CI 48676228631, including the two replicas
-      reading through a blocked permission publication and its recovery.
+      scripts/m3-acceptance.sh uses PostgreSQL and OpenFGA across replicas
+      during a blocked update. That preserves the window in which a replica
+      could expose newer data under older permissions. With SEIKIKA_DERIVATION
+      unset, state.rs uses FullRecompute. This observation covers default
+      publication only. The optional incremental and verification modes need
+      separate evidence.
 contributors:
   - Codex release contract reviewer
   - claude-code

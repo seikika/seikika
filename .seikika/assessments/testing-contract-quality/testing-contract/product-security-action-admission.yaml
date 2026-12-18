@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 5b6ee35f12b4
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+subjectHash: b11f4a173811
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -12,7 +12,7 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
-at: 2026-12-15
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -27,17 +27,18 @@ verdicts:
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      The acceptance in scripts/action-durability-acceptance.py checks zero
-      spent tokens, run rows and effects after refused persistence, then
-      requires the concurrent confirmations to return 202 and 409, one run ID
-      and one matching effect. Its restart check requires an uncertain outcome
-      and rejects replay.
-    revision: 1
+      Independent counts of tokens, persisted rows and effects catch a refusal
+      that already spent a token or started an action. The acceptance in
+      scripts/action-durability-acceptance.py checks zero spent tokens, run
+      rows and effects after refused persistence, then requires the concurrent
+      confirmations to return 202 and 409, one run ID and one matching effect.
+      Its restart check requires an uncertain outcome and rejects replay.
+    revision: 2
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      scripts/m2-acceptance.sh creates a disposable action_contract database
-      for scripts/action-durability-acceptance.py. The M2 PostgreSQL and M5
-      action acceptance steps passed on the v0.11.0 candidate in CI
-      48676228631.
-    revision: 1
+      scripts/m2-acceptance.sh and scripts/action-durability-acceptance.py
+      share one PostgreSQL database across replicas. That creates real
+      contention on the admission record. In-memory replicas would each see an
+      unused token.
+    revision: 2

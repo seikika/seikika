@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-crate
 rubric: scorecard-quality
-subjectHash: ed7113a406b4
+subjectHash: 8ff1e4390bc0
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:38:00Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -19,25 +19,27 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      has-tests combines a test count with detection of assertions. It does
-      not check that the assertion observes the crate's main behavior, which
-      the fix asks the author to protect. See .seikika/standards/crates.yaml,
-      crates/seikika-connector-workspace/src/rust.rs.
+      crates/seikika-connector-workspace/src/rust.rs removes duplicate bodies
+      from density. A test of an unrelated helper can still satisfy has-tests
+      even if the crate’s central behavior is unprotected. The
+      tests-match-risk judgment stays advisory in
+      .seikika/standards/crates.yaml.
     suggestion: >-
-      Add behavior-specific review or meaningful negative controls for the
-      crate's important contract.
+      Bind the principal behavior to a reviewed test or negative control per
+      crate. Compare a helper-only test with one that detects the behavior
+      change.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      tests-scale-with-code — Two tests per thousand lines clears the bar even
-      for duplicate assertions. Four distinct behavioral tests also pass. See
-      .seikika/obligations/challenges.json and .seikika/standards/crates.yaml.
-    suggestion: >-
-      Use behavior coverage or sampled mutation evidence alongside the
-      structural floor.
-    since: 2026-12-05
+      Two copies of one body in a thousand lines now fail where two distinct
+      cases pass in .seikika/obligations/challenges.json.
+      crates/seikika-connector-workspace/src/rust.rs detects a renamed copy
+      across targets even with a comment and different spacing. Density
+      measures distinct bodies. The tests-match-risk review in
+      .seikika/standards/crates.yaml judges the remaining meaning. In the
+      sampled trial the manifest tests failed on a changed repeat flag.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -62,20 +64,20 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The has-tests rationale calls out false confidence from a check that
-      cannot detect changed behavior. rust.rs recognizes assertion syntax and
-      tests-pass counts passing tests; neither checks that an assertion
-      depends on the crate's behavior. See .seikika/standards/crates.yaml and
-      crates/seikika-connector-workspace/src/rust.rs.
+      The repeat-flag and missing-snapshot mutations in
+      .seikika/obligations/README.md demonstrate two sensitive tests.
+      .seikika/standards/crates.yaml has no rule requiring that evidence on
+      the other crates. A fresh review of the main risk is also optional.
     suggestion: >-
-      Require a sampled, behavior-changing negative control or independent
-      review for a crate's main test contract.
+      Require a current per-crate negative control or cited tests-match-risk
+      review for the main risk, with a missing-evidence case.
     since: 2026-12-05
 summary: >-
-  Duplicated assertions can satisfy test density without protecting
-  another behavior.
+  Renamed copies no longer raise test density. Whether each crate protects
+  its principal behavior remains open.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-07
   - codex-release-rule-review-a
   - Codex v0.7.0 release assessor
+  - Codex internal standards review

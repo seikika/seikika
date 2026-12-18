@@ -194,6 +194,14 @@ JOBS = {
     + RUST
     + [
         ".seikika/assessment-pr.json",
+        "examples/catalog-ui-extensions/package*.json",
+        "examples/catalog-ui-extensions/performance/package*.json",
+        "examples/cloudflare-containers/package*.json",
+        "experiments/federation-load/browser-tools/package*.json",
+        "openclausespec/independent/package*.json",
+        "scripts/github-emulate/package*.json",
+        "scripts/playwright-ci/package*.json",
+        "sites/good-standard-bad-standard/package*.json",
         "extensions/connectors/node/package.json",
         "scripts/assessment-pr.py",
         "scripts/check-browser-waits*",

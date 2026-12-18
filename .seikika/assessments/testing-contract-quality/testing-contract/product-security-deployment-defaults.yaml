@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: b38f3f175978
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+subjectHash: 84aff5b9b3ce
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -14,7 +14,7 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-14
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -28,17 +28,19 @@ verdicts:
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      scripts/security-smoke.py requires anonymous REST and MCP denial, an
-      authorized request returning the expected identity, and explicit
-      unrestricted opt-in before model-free shared startup. These
-      complementary controls detect both permissive and deny-everything
-      regressions.
-    revision: 1
+      The anonymous and authenticated requests in scripts/security-smoke.py
+      observe the listener from outside the process. Startup success alone
+      could conceal an open endpoint. scripts/security-smoke.py requires
+      anonymous REST and MCP denial, an authorized request returning the
+      expected identity, and explicit unrestricted opt-in before model-free
+      shared startup. These complementary controls detect both permissive and
+      deny-everything regressions.
+    revision: 2
   - criterion: reliable-execution
     verdict: pass
     reason: >-
-      The rust-rehearsals job in .github/workflows/ci.yml runs check:security.
-      On the candidate checkout scripts/security-smoke.py passed all five
-      scenarios with the 0.12.0 CLI, including refusal of unacknowledged
-      off-loopback development authentication.
-    revision: 1
+      scripts/security-smoke.py starts the built binary with deployment
+      environment variables and makes real requests. Testing a parsed
+      configuration alone would omit the interaction between bind address and
+      the chosen authentication mode.
+    revision: 2

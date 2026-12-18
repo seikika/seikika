@@ -67,20 +67,78 @@ pub fn sources(cfg: &Value) -> Result<Vec<Source>, String> {
     Ok(out)
 }
 
+/// Version a Markdown specification by the named ATX section, including
+/// subsections. Unknown or ambiguous anchors must not select an arbitrary slice.
+fn section<'a>(text: &'a str, anchor: &str) -> Option<&'a str> {
+    let mut found = None;
+    let mut offset = 0;
+    let mut fence = None;
+    let mut end = text.len();
+    for line in text.split_inclusive('\n') {
+        let start = offset;
+        offset += line.len();
+        let trimmed = line.trim_start();
+        if let Some(marker) = fence {
+            if trimmed.trim_end() == marker {
+                fence = None;
+            }
+            continue;
+        }
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            fence = Some(&trimmed[..3]);
+            continue;
+        }
+        let Some((marks, title)) = line.split_once(' ') else {
+            continue;
+        };
+        if !(1..=6).contains(&marks.len()) || !marks.bytes().all(|b| b == b'#') {
+            continue;
+        }
+        if let Some((_, depth)) = found
+            && marks.len() <= depth
+        {
+            end = end.min(start);
+        }
+        let slug = title
+            .trim()
+            .to_lowercase()
+            .replace(' ', "-")
+            .chars()
+            .filter(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+            .collect::<String>();
+        if slug == anchor && found.replace((start, marks.len())).is_some() {
+            return None;
+        }
+    }
+    found.map(|(start, _)| &text[start..end])
+}
+
+fn contents(root: &Path, path: &str, specification: bool) -> Option<Vec<u8>> {
+    let (file, anchor) = path.split_once('#').unwrap_or((path, ""));
+    let resolved = root.join(file).canonicalize().ok()?;
+    if !resolved.starts_with(root) || !resolved.is_file() {
+        return None;
+    }
+    let bytes = std::fs::read(resolved).ok()?;
+    if specification && file.ends_with(".md") && !anchor.is_empty() {
+        return Some(
+            section(std::str::from_utf8(&bytes).ok()?, anchor)?
+                .as_bytes()
+                .to_vec(),
+        );
+    }
+    Some(bytes)
+}
+
 fn hash(root: &Path, entry: &Value, fields: &[String]) -> String {
     let mut hash = Sha256::new();
     hash.update(serde_json::to_vec(entry).unwrap_or_default());
     if !fields.is_empty() {
         let root = root.canonicalize().ok();
         for path in values(entry, fields) {
-            let file = path.split('#').next().unwrap_or(path);
-            let contents = root.as_ref().and_then(|root| {
-                let resolved = root.join(file).canonicalize().ok()?;
-                if !resolved.starts_with(root) || !resolved.is_file() {
-                    return None;
-                }
-                std::fs::read(resolved).ok()
-            });
+            let contents = root
+                .as_ref()
+                .and_then(|r| contents(r, path, entry["specification"] == path));
             match contents {
                 Some(bytes) => {
                     hash.update([1]);
@@ -109,7 +167,14 @@ fn missing(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
         };
         for v in values {
             let path = v.split('#').next().unwrap_or(v);
-            if !path.is_empty() && !root.join(path).exists() {
+            let bad_section = f == "specification"
+                && v.contains(".md#")
+                && root
+                    .canonicalize()
+                    .ok()
+                    .and_then(|r| contents(&r, v, true))
+                    .is_none();
+            if bad_section || (!path.is_empty() && !root.join(path).exists()) {
                 out.push(v.to_owned());
             }
         }
@@ -171,37 +236,176 @@ fn unresolved(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
         .collect()
 }
 
-/// Paths that no workflow under `.github/workflows` or action under `actions/` executes, directly
-/// or through a `mise run` task (a workflow file itself counts as run by CI).
-fn not_in_ci(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
+fn workflow_commands(root: &Path, workflow: Option<&str>, entry: &Value) -> (Value, String) {
     let mut ci = String::new();
+    let mut declared = Value::Null;
     for dir in [".github/workflows", "actions"] {
         for e in walkdir::WalkDir::new(root.join(dir)).into_iter().flatten() {
-            let yml = e
-                .path()
-                .extension()
-                .is_some_and(|x| x == "yml" || x == "yaml");
-            if e.file_type().is_file() && yml && (dir == "actions" || e.depth() == 1) {
-                let text = std::fs::read_to_string(e.path()).unwrap_or_default();
-                if let Ok(doc) = serde_norway::from_str::<Value>(&text) {
-                    executed(&doc, &mut ci);
+            if workflow.is_some_and(|w| e.path().strip_prefix(root).ok() != Some(Path::new(w))) {
+                continue;
+            }
+            if let Some(mut doc) = workflow_doc(&e, dir) {
+                if let Some(required) = entry["ciCommands"].as_object()
+                    && let Some(jobs) = doc["jobs"].as_object_mut()
+                {
+                    jobs.retain(|key, _| required.contains_key(key));
+                }
+                executed(&doc, &mut ci);
+                if workflow.is_some() {
+                    declared = doc;
                 }
             }
         }
     }
+    (declared, ci)
+}
+
+fn workflow_doc(entry: &walkdir::DirEntry, dir: &str) -> Option<Value> {
+    let path = entry.path();
+    if !entry.file_type().is_file()
+        || (dir != "actions" && entry.depth() != 1)
+        || !matches!(path.extension()?.to_str()?, "yml" | "yaml")
+    {
+        return None;
+    }
+    serde_norway::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+/// Unselected paths and missing job commands for contracts and stage checks.
+fn not_in_ci(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
+    // A contract owns its workflow. Other declarations (such as stage guards)
+    // can still refer to checks anywhere in the checkout.
+    let workflow = fields
+        .iter()
+        .any(|f| f == "tests")
+        .then(|| entry["ci"].as_str())
+        .flatten();
+    let (declared, ci) = workflow_commands(root, workflow, entry);
     let tasks = std::fs::read_to_string(root.join("mise.toml"))
         .ok()
         .and_then(|s| toml::from_str::<Value>(&s).ok())
         .unwrap_or_default();
-    let mut missing = Vec::new();
+    let mut missing = if workflow.is_some() && entry.get("ciCommands").is_some() {
+        missing_commands(&declared, &entry["ciCommands"])
+    } else {
+        Vec::new()
+    };
     for field in fields {
         for path in values(entry, std::slice::from_ref(field)) {
-            if !configured_for(root, &tasks, &ci, path, field == "tests") {
+            let self_test = field == "tests" && path.starts_with(".github/workflows/");
+            let selected = if self_test {
+                workflow == Some(path) && entry["ciCommands"].is_object() && missing.is_empty()
+            } else {
+                configured_for(root, &tasks, &ci, path, field == "tests")
+                    && (field != "tests" || rust_source_selected(root, path))
+            };
+            if !selected {
                 missing.push(path.to_owned());
             }
         }
     }
     missing
+}
+
+// Conventional source modules need a chain of declarations from a crate
+// root. Cargo may select the package while an orphan source file never compiles.
+fn rust_source_selected(root: &Path, path: &str) -> bool {
+    if !path.ends_with(".rs") || !path.contains("/src/") || !root.join(path).is_file() {
+        return true;
+    }
+    let Some((package, relative)) = path.split_once("/src/") else {
+        return true;
+    };
+    let dir = root.join(package).join("src");
+    if matches!(relative, "main.rs" | "lib.rs") {
+        return true;
+    }
+    let mut parents = vec![dir.join("main.rs"), dir.join("lib.rs")];
+    let mut base = dir;
+    let module = relative
+        .strip_suffix("/mod.rs")
+        .unwrap_or_else(|| relative.trim_end_matches(".rs"));
+    for part in module.split('/') {
+        if !parents.iter().any(|file| declares(root, file, part)) {
+            return false;
+        }
+        base = base.join(part);
+        parents = vec![base.with_extension("rs"), base.join("mod.rs")];
+    }
+    true
+}
+
+fn declares(root: &Path, file: &Path, part: &str) -> bool {
+    let Ok(resolved) = file.canonicalize() else {
+        return false;
+    };
+    if !root.canonicalize().is_ok_and(|r| resolved.starts_with(r)) {
+        return false;
+    }
+    let Ok(text) = std::fs::read_to_string(resolved) else {
+        return false;
+    };
+    let Ok(syntax) = syn::parse_file(&text) else {
+        return false;
+    };
+    syntax.items.iter().any(|item| {
+        let syn::Item::Mod(m) = item else {
+            return false;
+        };
+        m.ident == part && m.content.is_none() && !m.attrs.iter().any(|a| a.path().is_ident("path"))
+    })
+}
+
+// A contractual command is a literal argv prefix of a run line in a named job.
+// It is a selection check. The workflow itself has to retain the run's outcome.
+fn missing_commands(doc: &Value, commands: &Value) -> Vec<String> {
+    let mut missing = Vec::new();
+    let Some(jobs) = commands.as_object().filter(|m| !m.is_empty()) else {
+        return vec!["missing CI job bindings".into()];
+    };
+    for (name, required) in jobs {
+        let job = &doc["jobs"][name];
+        let Some(prefixes) = required.as_array().filter(|a| !a.is_empty()) else {
+            missing.push(format!("{name}: missing commands"));
+            continue;
+        };
+        for prefix in prefixes {
+            let prefix = prefix.as_str().unwrap_or_default().trim();
+            let matches = |step: &Value| {
+                enabled(step)
+                    && step["run"]
+                        .as_str()
+                        .is_some_and(|text| text.lines().any(|line| matches_prefix(line, prefix)))
+            };
+            if !enabled(job) || !job["steps"].as_array().into_iter().flatten().any(matches) {
+                missing.push(format!("{name}: {prefix}"));
+            }
+        }
+    }
+    missing
+}
+
+fn matches_prefix(line: &str, prefix: &str) -> bool {
+    let line = line.trim();
+    !prefix.is_empty()
+        && !line.contains("||")
+        && (line == prefix
+            || line
+                .strip_prefix(prefix)
+                .is_some_and(|s| s.starts_with(' ')))
+}
+
+pub(super) fn disabled(item: &Value) -> bool {
+    let test = item["if"].as_str().unwrap_or_default().trim();
+    let expression = test
+        .strip_prefix("${{")
+        .and_then(|s| s.strip_suffix("}}"))
+        .unwrap_or(test);
+    item["if"] == false || expression.trim().eq_ignore_ascii_case("false")
+}
+
+fn enabled(item: &Value) -> bool {
+    !disabled(item) && (item["continue-on-error"].is_null() || item["continue-on-error"] == false)
 }
 
 /// Resolve task bodies as TOML values, keeping their working directory. Only
@@ -299,12 +503,12 @@ fn executed(v: &Value, out: &mut String) {
         }
     };
     for job in jobs.chain(std::iter::once(&v["runs"])) {
-        if job["if"] == false || job["if"] == "false" {
+        if !enabled(job) {
             continue;
         }
         emit(&job["uses"]);
         for step in job["steps"].as_array().into_iter().flatten() {
-            if step["if"] == false || step["if"] == "false" {
+            if !enabled(step) {
                 continue;
             }
             emit(&step["run"]);
@@ -456,6 +660,22 @@ pub fn records(root: &Path, rel: &str, src: &Source) -> Result<Vec<(String, Valu
         }
         if !src.ci.is_empty() {
             data["notInCi"] = json!(not_in_ci(root, &e, &src.ci));
+            if let Some(jobs) = e["ciCommands"].as_object() {
+                // Publish a list of strings for CEL. Validate and hash the structured
+                // source above, so malformed commands remain visible in notInCi.
+                let mut bindings = Vec::new();
+                for (job, commands) in jobs {
+                    for command in commands
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_str)
+                    {
+                        bindings.push(format!("{job}: {command}"));
+                    }
+                }
+                data["ciCommands"] = json!(bindings);
+            }
         }
         if !src.naming.is_empty() {
             let silent = not_naming(root, &e, &src.naming);
@@ -552,6 +772,90 @@ mod tests {
             "mise run reference",
             "other/tools/test.py"
         ));
+    }
+
+    #[test]
+    fn specification_changes_only_invalidate_the_referenced_section() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let entry = json!({"specification":"rules.md#the-rule"});
+        let fields = ["specification".into()];
+        let version = |text| {
+            std::fs::write(root.join("rules.md"), text).unwrap();
+            hash(root, &entry, &fields)
+        };
+        let v = version("## The rule\n### Edge\nOne\n## Another\n");
+        assert_eq!(
+            v,
+            version("# Intro\n## The rule\n### Edge\nOne\n## Other\n")
+        );
+        assert_ne!(v, version("## The rule\n### Edge\nTwo\n## Other\n"));
+        assert_ne!(v, version("## Renamed\n"));
+        assert_eq!(missing(root, &entry, &fields), ["rules.md#the-rule"]);
+    }
+
+    #[test]
+    fn an_orphan_rust_module_is_not_selected_by_the_workspace_run() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("crates/demo/src");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = "crates/demo/src/unused.rs";
+        std::fs::write(
+            tmp.path().join(file),
+            "#[test] fn unreachable() { assert!(check()); }",
+        )
+        .unwrap();
+        std::fs::write(dir.join("lib.rs"), "// mod unused;").unwrap();
+        assert!(!rust_source_selected(tmp.path(), file));
+        std::fs::write(dir.join("lib.rs"), "pub mod unused;").unwrap();
+        assert!(rust_source_selected(tmp.path(), file));
+    }
+
+    #[test]
+    fn a_named_job_must_run_the_required_command() {
+        let commands = json!({"security":["mise run check:security"]});
+        for (step, pass) in [
+            (json!({"run":"mise run check:security"}), true),
+            (json!({"run":"echo mise run check:security"}), false),
+            (json!({"run":"mise run check:security:other"}), false),
+            (json!({"run":"mise run check:security","if":false}), false),
+            (
+                json!({"run":"mise run check:security","if":"${{false}}"}),
+                false,
+            ),
+            (
+                json!({"run":"mise run check:security","continue-on-error":true}),
+                false,
+            ),
+        ] {
+            let doc = json!({"jobs":{"security":{"steps":[step]},"other":{"steps":[{"run":"mise run check:security"}]}}});
+            assert_eq!(missing_commands(&doc, &commands).is_empty(), pass);
+        }
+    }
+
+    #[test]
+    fn tests_cannot_borrow_another_workflows_invocation() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join(".github/workflows");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("ci.yml"),
+            "jobs: {suite: {steps: [{run: 'cargo test --locked'}]}}",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("other.yml"),
+            "jobs: {suite: {steps: [{run: 'echo tests'}]}}",
+        )
+        .unwrap();
+        let mut contract =
+            json!({"tests":["crates/api/tests/authz.rs"],"ci":".github/workflows/other.yml"});
+        assert_eq!(
+            not_in_ci(tmp.path(), &contract, &["tests".into()]),
+            ["crates/api/tests/authz.rs"]
+        );
+        contract["ci"] = json!(".github/workflows/ci.yml");
+        assert!(not_in_ci(tmp.path(), &contract, &["tests".into()]).is_empty());
     }
 
     #[test]
