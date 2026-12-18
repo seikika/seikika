@@ -1058,10 +1058,10 @@ rubrics:
           Running the steps, or an eval of them, shows what assessors can only
           guess, and their guesses split.
     - name: answerable
-      revision: 1
+      revision: 2
       question: >-
-        Would two assessors who read only the sources the rubric names reach the
-        same verdict on each criterion?
+        Does each criterion draw a defensible line between pass and fail using
+        the sources it names?
       guidance: >-
         Fail and name the criterion when it needs a source the rubric doesn't
         name or assessors can't reach, when it joins two independent asks a
@@ -1069,7 +1069,8 @@ rubrics:
         when its guidance says where to look but not what fails, or when its
         fail example is a strawman no careful author would ship. meta-rubric
         checks the form of each (one-question, guided, discriminates); this asks
-        whether the form does its job.
+        whether the form does its job. Cite the deciding fact. To measure
+        agreement, compare independent verdicts on the same case.
       examples:
       - verdict: pass
         case: >-

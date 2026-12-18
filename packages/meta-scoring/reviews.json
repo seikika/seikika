@@ -1629,7 +1629,7 @@
       "kind": "Rubric",
       "name": "scorecard-quality",
       "definitionSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
-      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
+      "rubricSha256": "fc4634da49ed08969196b731acd5eea932a1ace741b354dfd01538547a4bf581",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1657,7 +1657,7 @@
         },
         {
           "criterion": "answerable",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "The reviewer tries a shortcut against the claimed outcome, then looks for an explicit check on any remaining meaning. An unverified name fails an authentication claim even when the form is complete.",
           "quotes": [
@@ -1720,8 +1720,8 @@
     {
       "kind": "Rubric",
       "name": "rubric-quality",
-      "definitionSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
-      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
+      "definitionSha256": "fc4634da49ed08969196b731acd5eea932a1ace741b354dfd01538547a4bf581",
+      "rubricSha256": "fc4634da49ed08969196b731acd5eea932a1ace741b354dfd01538547a4bf581",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1745,13 +1745,13 @@
         },
         {
           "criterion": "answerable",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
-          "reason": "The reviewer has a direct test for an implausible negative. If the unchanged question also accepts the failing example, that criterion fails. Inaccessible live samples require uncertainty.",
+          "reason": "A reviewer can point to the fact that changes the decision. A source that merely lists the files to read fails without a rejection condition. Agreement between reviewers requires an independent comparison.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Fail if the negative case still passes or needs an unrelated defect."
+              "text": "when its guidance says where to look but not what fails"
             }
           ]
         },
@@ -1809,7 +1809,7 @@
       "kind": "Rubric",
       "name": "portal-quality",
       "definitionSha256": "de962b986b74d057e94342480ef9c3f37e4f5ecdad32fcc221c80959fe733ba5",
-      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
+      "rubricSha256": "fc4634da49ed08969196b731acd5eea932a1ace741b354dfd01538547a4bf581",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1833,7 +1833,7 @@
         },
         {
           "criterion": "answerable",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "With findings and a complete period of history, absence of action fails. With the same findings and inaccessible history, no campaign evidence yields unsure. Both decisions can be reached without assuming what happened outside the record.",
           "quotes": [

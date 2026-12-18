@@ -126,7 +126,7 @@ passing and failing examples, and that no criterion asks what a rule could decid
 in one cited review of the current definition: rules are judged as parts of their scorecard, not
 one by one. Use `review-rubric` to judge each
 rubric once against `rubric-quality`, the rubric for rubrics, which judges itself too. It asks
-whether each criterion needs judgement at all, whether two assessors would agree, whether the
+whether each criterion needs judgement at all, whether the named sources support a clear decision, whether the
 criteria cover the subject's known risks, whether a criterion that always passes is earned, and
 whether the rubric judges the coarsest subject and identifies when to revisit the evidence.
 Definition and rubric pins invalidate automatically. For a live policy, producer or finding

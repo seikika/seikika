@@ -78,7 +78,7 @@ verdicts:
       The floor requires actual use and the top level requires evidence that a
       criterion can change the decision.
     quotes:
-    - path: packages/meta-scoring/fragments/catalog.yaml
+    - path: docs/design/packages.md
       text: >-
         A rubric decides what agents judge, so a vague one yields reviews that
         disagree or pass everything. Described and used once is the floor for a

@@ -538,3 +538,19 @@ Fixture counts for connector records transfer when name, runtime, package and de
 record kinds match and every declared kind has an example. This measures coverage of the
 record interface. Exercise the actual deployment separately, including configuration,
 credentials and any command that produces those records.
+
+### Migrating older meta-scoring reviews
+
+The [previous catalog](https://github.com/seikika/seikika/blob/336f35a794f1c58db8e8a83c63c3b91e74bfceb5/packages/meta-scoring/fragments/catalog.yaml)
+used these tests. The excerpts preserve what earlier findings challenged.
+Keep those findings attached to their original subject and rubric hashes.
+
+- **Answerability.** “Would two assessors who read only the sources the rubric names reach the same verdict on each criterion?” Reviewers now identify the fact that separates
+  the examples. Measuring agreement requires independent observations.
+- **Freshness.** The old test rejected a key that spends effort
+  “on nothing, or misses content a criterion reads, so a verdict stays fresh after it stops being true”. Its example was “The subject hash covers a crate's sources, tests and manifest, which the criteria read to judge its design.” This misses decisions that rely on callers
+  outside the crate. Record external inputs and when to revisit them.
+- **Discrimination.** “Read the rubric's alwaysPass fact: criteria every one of three or more assessments passed. Pass when it is empty.” This rewarded an absence of observations.
+  Challenge a near miss even before the first deployment.
+- **Exercise.** “A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each criterion both passing and failing.” A review of paired examples can now establish exercise
+  without charging the adopter for the publisher's work.

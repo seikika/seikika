@@ -176,6 +176,20 @@ fn check_support(
 }
 
 impl Review {
+    fn matches_definition(&self, m: &Manifest, pin: &Value) -> bool {
+        if pin["definitionSha256"] == self.definition_sha256 {
+            return true;
+        }
+        // Early bundles pinned the version too. Require the exact legacy digest.
+        self.kind == "Scorecard"
+            && m.scorecards
+                .iter()
+                .find(|s| s.name == self.name)
+                .and_then(|card| scorecard_digest(card, true))
+                .as_deref()
+                == Some(self.definition_sha256.as_str())
+    }
+
     fn bind(
         self,
         m: &Manifest,
@@ -199,17 +213,8 @@ impl Review {
         if pin["rubricSha256"] != self.rubric_sha256 {
             return Ok(None);
         }
-        // Early bundles pinned the version too. Recompute that exact digest from
-        // the loaded card so those reviews still bind only to the original inputs.
-        if pin["definitionSha256"] != self.definition_sha256 {
-            let legacy = m
-                .scorecards
-                .iter()
-                .find(|s| self.kind == "Scorecard" && s.name == self.name)
-                .and_then(|card| scorecard_digest(card, true));
-            if legacy.as_deref() != Some(self.definition_sha256.as_str()) {
-                return Ok(None);
-            }
+        if !self.matches_definition(m, &pin) {
+            return Ok(None);
         }
         let r = seikika_model::rubrics::rubric(m, &self.kind, Some(&self.rubric))?;
         let entity = format!(

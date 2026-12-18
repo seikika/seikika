@@ -40,10 +40,7 @@ verdicts:
         let (root, m, inputs) = match options.replay.load(&options.portal,
         &options.skip, trace) {
     - path: crates/seikika-cli/src/model.rs
-      line: 305
-      text: >-
-        for doc in crate::assess::local_documents(&local.root, &local.manifest,
-        false)
+      text: let local = used.len() - imported;
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -115,12 +112,8 @@ verdicts:
     - path: crates/seikika-cli/tests/observations.rs
       line: 550
       text: refused(assess(&queue).args(["--observations-sha256", &pin]));
-    - path: crates/seikika-cli/tests/init.rs
-      line: 386
-      text: assert_eq!(review_cost(), (json!(0), json!(0)));
-    - path: crates/seikika-cli/tests/init.rs
-      line: 412
-      text: assert_eq!(review_cost(), (json!(1), json!(6)));
+    - {path: crates/seikika-cli/tests/init.rs, text: 'usage(0, 18);'}
+    - {path: crates/seikika-cli/tests/init.rs, text: 'usage(1, 17);'}
     - path: crates/seikika-cli/tests/init.rs
       line: 410
       text: assert_eq!(row["state"], "stale");
