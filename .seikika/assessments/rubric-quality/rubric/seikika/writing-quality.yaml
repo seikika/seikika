@@ -22,10 +22,10 @@ verdicts:
       equivalent descriptions.
     quotes:
     - path: .seikika/writing-rubric.yaml
-      line: 46
+      line: 45
       text: Following the guide end to end with the current CLI, the reader reaches
     - path: .seikika/writing-rubric.yaml
-      line: 67
+      line: 66
       text: A replay of the page's commands at the stated revision produces the
     - path: .seikika/assessments/writing-quality/site-page/npm/site/src/content/docs/operators/standards.md.yaml
       line: 20
@@ -51,23 +51,24 @@ verdicts:
       The description and link name the style guide, which
       .seikika/writing-scope.json pins to
       npm/site/src/content/docs/maintainers/writing.md with per-page evidence
-      files. Each criterion's guidance draws a fail line ("Fail for a
-      misleading audience cue", "Fail a contradicted claim") and an unsure
-      line; the brief's unguided flag on audience-fit and example-accuracy is
-      the condition-word regex in crates/seikika-cli/src/model.rs missing
-      "for" and a bare imperative.
+      files. Audience-fit asks whether the wording impedes the intended
+      reader's task. Example-accuracy distinguishes a contradicted claim from
+      a missing receipt, which calls for unsure. Both decisions now state
+      their conditions explicitly.
     quotes:
     - path: .seikika/writing-rubric.yaml
       line: 21
       text: >-
-        Fail for a misleading audience cue, unexplained prerequisite term or
-        tone
+        Fail when a misleading audience cue, unexplained prerequisite term or
+        tone impedes the task.
+    - path: .seikika/writing-rubric.yaml
+      line: 60
+      text: >-
+        Fail if that evidence contradicts the claim. Use unsure for missing,
+        mismatched or irrelevant receipts.
     - path: .seikika/writing-scope.json
       line: 2
       text: '"guide": "npm/site/src/content/docs/maintainers/writing.md"'
-    - path: crates/seikika-cli/src/model.rs
-      line: 571
-      text: regex::Regex::new(r"(?i)\b(when|if|unless|and name)\b")
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
@@ -127,7 +128,10 @@ verdicts:
     - path: .seikika/writing-rubric.yaml
       line: 4
       text: "subject: writingHash"
-contributors: [claude-code-rubric-assessor-5, Codex v0.8.0 release assessor]
+contributors:
+  - claude-code-rubric-assessor-5
+  - Codex v0.8.0 release assessor
+  - Codex internal evidence review
 summary: >-
   Well sourced, scoped and versioned, but under needs-judgement revision 2
   task-completion and the command half of example-accuracy predict a

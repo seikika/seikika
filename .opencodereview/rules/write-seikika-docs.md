@@ -26,7 +26,7 @@ Judge the changed lines against each criterion. Comment where a change fails one
 
 Can the intended reader recognize the task and understand the language used?
 
-Check what the named reader can reasonably know. Fail for a misleading audience cue, unexplained prerequisite term or tone that impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
+Check what the named reader can reasonably know. Fail when a misleading audience cue, unexplained prerequisite term or tone impedes the task. Accept precise technical prose that its intended reader can follow. A readability score by itself is insufficient evidence of failure.
 
 - Passes: The page tells package authors what they own and operators what they scope locally, in terms each already uses. (The named reader recognises the task and its language)
 - Fails: An operator guide relies on an internal crate name it never explains. (An unexplained prerequisite term impedes the task)
@@ -44,7 +44,7 @@ Trace the prerequisites, order, permissions and expected outcome from the stated
 
 Do the examples and availability claims agree with the relevant product version?
 
-Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail a contradicted claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
+Compare literal commands, response fields and version claims with an observed run or authoritative contract for that revision. Fail if that evidence contradicts the claim. Use unsure for missing, mismatched or irrelevant receipts. Name the command, version, outcome and limits.
 
 - Passes: A replay of the page's commands at the stated revision produces the outputs the page shows. (Examples agree with an observed run)
 - Fails: The guide says the quickstart generates one scorecard when it generates another. (A literal claim is contradicted by the product)

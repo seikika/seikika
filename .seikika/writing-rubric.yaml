@@ -18,11 +18,10 @@ rubrics:
         Can the intended reader recognize the task and understand the language
         used?
       guidance: >-
-        Check what the named reader can reasonably know. Fail for a misleading
-        audience cue, unexplained prerequisite term or tone that impedes the
-        task. Accept precise technical prose that its intended reader can
-        follow. A readability score by itself is insufficient evidence of
-        failure.
+        Check what the named reader can reasonably know. Fail when a misleading
+        audience cue, unexplained prerequisite term or tone impedes the task.
+        Accept precise technical prose that its intended reader can follow. A
+        readability score by itself is insufficient evidence of failure.
       examples:
       - verdict: pass
         case: >-
@@ -58,9 +57,9 @@ rubrics:
         version?
       guidance: >-
         Compare literal commands, response fields and version claims with an
-        observed run or authoritative contract for that revision. Fail a
-        contradicted claim. Use unsure for missing, mismatched or irrelevant
-        receipts. Name the command, version, outcome and limits.
+        observed run or authoritative contract for that revision. Fail if that
+        evidence contradicts the claim. Use unsure for missing, mismatched or
+        irrelevant receipts. Name the command, version, outcome and limits.
       examples:
       - verdict: pass
         case: >-
