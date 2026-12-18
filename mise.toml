@@ -74,6 +74,19 @@ description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
 run = "cargo test --locked"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:rust:receipts"]
+description = "Verify RUNNER_TEMP/workspace.log against Cargo binaries and write execution.json"
+run = [
+    "cargo test --locked -p seikika-maintainer-facts --example execution",
+    "cargo run --locked -p seikika-maintainer-facts --example execution",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:mutation:rust:baseline"]
+description = "Run the plan and manifest tests without mutations"
+run = ["cargo test --locked -p seikika-derive --test reference", "cargo test --locked -p seikika-model"]
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:mutation:rust"]
 description = "Mutate the plan diff and manifest entry expansion using Cargo tests"
 run = ["mkdir -p target/mutation/rust", """

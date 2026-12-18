@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-connector
 rubric: scorecard-quality
-subjectHash: a74912bf9cd6
+subjectHash: 6443bbfa4a30
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
-at: 2026-12-18T14:41:26Z
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:38:00Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -20,26 +20,27 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      closes-snapshots accepts the existence of a snapshot-complete call for a
-      connector. Its fix promises every resync kind closes; a missing
-      completion for a second kind remains possible. See
-      .seikika/standards/connectors.yaml,
-      crates/seikika-maintainer-facts/src/connectors.rs.
+      crates/seikika-maintainer-facts/src/connectors.rs rejects a missing
+      literal completion. crates/seikika-connect-core/src/conformance.rs
+      catches the second kind even with a successful terminal frame. A
+      connector that computes all its kinds still passes closes-snapshots
+      without a retained per-kind conformance result.
     suggestion: >-
-      Check each announced resync kind against the conformance run and include
-      a two-kind fixture with one missing completion.
+      Join each live registration to its resync exchanges. Feed the two-kind
+      failure through the scorecard and reject an absent result for a
+      configured kind.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      crates/seikika-maintainer-facts/src/connectors.rs rejects an empty or
-      ignored test. A body containing only assert!(true) still counts as a
-      test and cannot detect a malformed connector response.
-    suggestion: >-
-      Bind a negative conformance case to the expected record or protocol
-      transition and require it to fail on a known defect.
-    since: 2026-12-05
+      The has-tests form check rejects empty, ignored and constant-only
+      assertions in crates/seikika-maintainer-facts/src/connectors.rs. A
+      comparison against the produced record counts. The two-kind trial in
+      crates/seikika-connect-core/src/conformance.rs checks the protocol
+      independently. Disabling the snapshot predicate made the negative case
+      fail, while the unmodified kit distinguished the two replies. This does
+      not certify arbitrary assertion relevance.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -61,22 +62,23 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      docs/design/connector-standards.md requires a configuration reference
-      and worked example for each connector. public-guide establishes a
-      discoverable page, but does not test a worked example or its operator
-      decision. See .seikika/standards/connectors.yaml,
-      crates/seikika-maintainer-facts/src/connectors.rs,
-      docs/design/connector-standards.md.
+      crates/seikika-maintainer-facts/src/site.rs requires a guide, reference
+      and example. crates/seikika-cli/tests/connector_examples.rs executes the
+      fixture reports and checks decision inputs. A misleading instruction can
+      still cite the right field. The card lacks a review of the operator’s
+      conclusion for that example.
     suggestion: >-
-      Link the card to an assessment of the guide and an executable worked
-      example.
+      Pair the example outcome with a review bound to the guide and fixture.
+      Invert the advice while preserving the data and check that a review
+      blocks credit.
     since: 2026-12-05
 summary: >-
-  Empty and ignored tests no longer count. A vacuous test still counts,
-  and per-kind completion and example execution remain unverified.
+  The checks reject trivial assertions and incomplete literal closures.
+  Dynamic resync evidence and the operator decision still need review.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-10
   - codex-release-rule-review-a
   - Codex v0.7.0 release assessor
   - Codex internal standards review
+  - Codex evidence review

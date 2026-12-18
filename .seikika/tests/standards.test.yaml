@@ -427,8 +427,8 @@ assert:
       'connector:crates/demo/partial').evidence['reports-missing-ids'] ==
       ['refreshes by external_ids but never sends not_found'] &&
       score('maintainer-connector',
-      'connector:crates/demo/partial').evidence['has-tests'] == ['0 #[test]
-      functions'] && score('maintainer-connector',
+      'connector:crates/demo/partial').evidence['has-tests'] == ['0 tests with
+      a nonliteral assertion'] && score('maintainer-connector',
       'connector:crates/demo/partial').evidence['exercised-in-ci'] == ['0
       connector-test lines, 0 CI files'] && score('maintainer-connector',
       'connector:crates/demo/partial').evidence['names-its-kinds'] == ['crate
@@ -571,7 +571,14 @@ assert:
       == ['no description'] && score('maintainer-package',
       'package-json:packages/demo/partial/package.json').evidence['engines-declared']
       == ['engines.node is not set']
-  - name: a public manifest with a star, a git URL and a secret fails bronze
+  - name: a listed release has explicit publish intent and no inferred CI install
+    expect: >-
+      score('maintainer-package',
+      'package-json:npm/ui-kit/package.json').rules['publish-intent'] ==
+      'pass' && score('maintainer-package',
+      'package-json:npm/ui-kit/package.json').evidence['ci-installs-from-the-lockfile']
+      == ['no frozen CI install found']
+  - name: a versioned application with a star, a git URL and a secret fails bronze
     expect: >-
       score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').level == 'none' &&
@@ -579,15 +586,15 @@ assert:
       'package-json:packages/demo/unsafe/package.json').evidence['named'] ==
       ['no name'] && score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['publish-intent']
-      == ['public package with no version'] && score('maintainer-package',
+      == ['packages/demo/unsafe/package.json must match the npm release
+      inventory'] && score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['version-bounded']
       == ['leftpad@*'] && score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['from-a-registry']
       == ['leftpad@git+https://example.invalid/leftpad'] &&
       score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['ci-installs-from-the-lockfile']
-      == ['CI runs npm install or pnpm install without --frozen-lockfile,
-      which can update the lockfile'] && score('maintainer-package',
+      == ['unlocked CI install'] && score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['no-hardcoded-secrets']
       == ['package.json:4 aws-access-key']
   # JSON Schema documents

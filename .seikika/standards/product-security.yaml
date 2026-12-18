@@ -19,16 +19,19 @@ scorecards:
       level: verified
       check: >-
         entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == []
-        && entity.notInCi == []
+        && entity.ciCommands.size() > 0 && entity.notInCi == []
       evidence: >-
-        entity.missingPaths + entity.notInCi + (entity.tests.size() == 0 ? ['no
-        test paths'] : []) + (entity.ci == '' ? ['no CI workflow'] : [])
+        entity.missingPaths + entity.notInCi + (entity.ciCommands.size() == 0 ?
+        ['no CI jobs bound'] : []) + (entity.tests.size() == 0 ? ['no test
+        paths'] : []) + (entity.ci == '' ? ['no CI workflow'] : [])
       rationale: >-
-        CI must select the security tests. Check the job log separately for
-        skipped cases and unavailable services before relying on a run.
+        Security checks need the named jobs and prerequisites. Inspect the
+        rust-contracts artifact for the candidate SHA, including its OpenFGA and
+        Landlock cases. Check the acceptance and smoke summaries for scripts.
       fix: >-
         Restore missing paths in .seikika/testing/contracts.yaml and run the
-        listed targets in .github/workflows/ci.yml. Check package filters.
+        listed targets in the workflow and jobs bound by ciCommands. Restore the
+        Rust receipt task when a required service or case is missing.
     facets: {summary: public, details: public}
 
   - name: release-security
@@ -54,10 +57,11 @@ scorecards:
       level: covered
       check: >-
         entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == []
-        && entity.notInCi == []
+        && entity.ciCommands.size() > 0 && entity.notInCi == []
       evidence: >-
-        entity.missingPaths + entity.notInCi + (entity.tests.size() == 0 ? ['no
-        test paths'] : []) + (entity.ci == '' ? ['no CI workflow'] : [])
+        entity.missingPaths + entity.notInCi + (entity.ciCommands.size() == 0 ?
+        ['no CI jobs bound'] : []) + (entity.tests.size() == 0 ? ['no test
+        paths'] : []) + (entity.ci == '' ? ['no CI workflow'] : [])
       rationale: Each control needs executable evidence discoverable in CI.
       fix: Link the control's test and workflow in .seikika/testing/contracts.yaml.
     - name: release-review

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 2ecfd76b5d90
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
+subjectHash: 89fe1f8519b9
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -13,7 +13,8 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.13.0 release assessor
-at: 2026-12-17
+  - Codex v0.11.0 release assessor
+at: 2026-12-18T16:45:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,26 +29,27 @@ verdicts:
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values()
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The suite compares each derivation with the golden reference files,
-      requires no plan for each rotation and checks specific changes for
-      edited inputs. The reverse plan checks the exact removed-to-gained tuple
-      set.
+      The expected entities, options and tuples are independently checked in.
+      Comparing two runs of the Rust pipeline alone could hide the same
+      incorrect output twice. The suite compares each derivation with the
+      golden reference files, requires no plan for each rotation and checks
+      specific changes for edited inputs. The reverse plan checks the exact
+      removed-to-gained tuple set.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 220
       text: assert!(back.tuples_removed.is_empty()
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The rust-workspace job runs reference.rs with cargo test --locked. When
-      selected, the reference-portal job installs hash-pinned Python
-      dependencies and checks the independent outputs. All seven Rust tests
-      and 23 Python fixture assertions passed locally.
-    quotes:
-    - path: .github/workflows/ci.yml
-      line: 945
-      text: "run: mise run check:reference:outputs"
+      crates/seikika-derive/tests/reference.rs permutes the same input records
+      against the reference portal. The behavior under review is deterministic
+      derivation given a snapshot. Transport timing matters here only through
+      ordering, which the permutations exercise. The reference suite
+      explicitly uses FullRecompute. It establishes the full derivation
+      baseline only. The opt-in incremental engine needs its own comparison
+      against that baseline.

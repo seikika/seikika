@@ -54,6 +54,10 @@ kinds:
       lockfile: {type: string}
       checkScripts: {type: integer}
       ciUsesInstall: {type: boolean}
+      ciFrozenInstalls:
+        type: list
+        items: string
+        description: Literal frozen install steps selecting this lockfile in CI.
       secretHits: {type: list, items: string}
       coverageTool:
         type: string
@@ -96,7 +100,8 @@ kinds:
          'engines': record.engines, 'requirements': record.requirements,
          'wildcardRanges': record.wildcardRanges, 'gitRanges': record.gitRanges,
          'lockfile': record.lockfile, 'checkScripts': record.checkScripts,
-         'ciUsesInstall': record.ciUsesInstall, 'secretHits': record.secretHits}
+         'ciUsesInstall': record.ciUsesInstall,
+         'ciFrozenInstalls': has(record.ciFrozenInstalls) ? record.ciFrozenInstalls : [], 'secretHits': record.secretHits}
     - from: js-coverage/js-coverage
       id: "'package-json:' + record.path"
       set: >-
@@ -142,15 +147,20 @@ scorecards:
         an unnamed manifest cannot be depended on or told apart.
     - name: publish-intent
       level: bronze
-      check: entity.private || entity.version != ''
-      evidence: "['public package with no version']"
+      check: >-
+        entity.path in ['extensions/connectors/node/package.json',
+        'npm/report-ui/package.json', 'npm/ui-kit/package.json'] ?
+        (!entity.private && entity.version != '' && entity.publishAccess ==
+        'public') : entity.private
+      evidence: >-
+        [entity.path + ' must match the npm release inventory']
       fix: >-
-        Set private to true for a package this repository does not publish, or
-        set version before publishing. npm refuses to publish a private package.
+        Set private to true for applications. For a published package, check the
+        manifest paths in scripts/release/publish-npm.ts, update the reviewed
+        list here and declare both a version and public publishConfig.access.
       rationale: >-
-        A public package with no version is neither protected from an accidental
-        npm publish nor ready for a deliberate one. Marking an application
-        private states that it is not meant for the registry.
+        A version alone lets an application become publishable when private is
+        accidentally removed. Only the three release targets should be public.
       links:
       - title: npm package.json
         url: https://docs.npmjs.com/cli/v12/configuring-npm/package-json/
@@ -226,14 +236,15 @@ scorecards:
         look like bugs in the code.
     - name: ci-installs-from-the-lockfile
       level: gold
-      check: "!entity.ciUsesInstall"
+      check: "!entity.ciUsesInstall && entity.ciFrozenInstalls.size() > 0"
       evidence: >-
-        ['CI runs npm install or pnpm install without --frozen-lockfile, which
-        can update the lockfile']
+        entity.ciUsesInstall ? ['unlocked CI install'] :
+        (entity.ciFrozenInstalls.size() == 0 ? ['no frozen CI install found'] :
+        entity.ciFrozenInstalls)
       fix: >-
-        Change this package's CI install in `.github/workflows/` to `npm ci`, or
-        to `pnpm install --frozen-lockfile`. Those commands install the lockfile
-        as written and do not rewrite it.
+        Run npm ci in the package directory or pnpm install --frozen-lockfile at
+        the workspace root. Use a literal run step with working-directory and
+        remove unlocked install steps.
       rationale: >-
         An unlocked install can update the lockfile during the job, so CI tests
         a dependency set that no commit records, and the lockfile's pins protect

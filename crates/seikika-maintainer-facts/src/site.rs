@@ -51,7 +51,14 @@ fn digest_prefix(bytes: &[u8]) -> String {
 /// The directory builds its entries from public connector landing pages.
 pub(crate) fn connector_guide(root: &Path, site: &str, package: &str) -> Option<String> {
     let name = package.strip_prefix("seikika-connector-")?;
-    public_guide(root, site, "connectors", name)
+    let route = public_guide(root, site, "connectors", name)?;
+    for page in ["reference", "example"] {
+        let slug = format!("connectors/{name}/{page}");
+        if !is_published_page(root, &format!("{site}/src/content/docs/{slug}.md"), &slug) {
+            return None;
+        }
+    }
+    Some(route)
 }
 
 pub(crate) fn public_guide(root: &Path, site: &str, section: &str, name: &str) -> Option<String> {
@@ -390,6 +397,12 @@ mod tests {
             ],
         );
         let route = || connector_guide(&tmp.0, "npm/site", "seikika-connector-github");
+        assert_eq!(route(), None);
+        let sub = tmp.0.join("npm/site/src/content/docs/connectors/github");
+        std::fs::create_dir_all(&sub).unwrap();
+        std::fs::write(sub.join("reference.md"), header).unwrap();
+        assert_eq!(route(), None);
+        std::fs::write(sub.join("example.md"), header).unwrap();
         assert_eq!(route().as_deref(), Some("/connectors/github/"));
         for change in [
             "draft: true",

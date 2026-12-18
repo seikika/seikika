@@ -36,6 +36,12 @@ kinds:
       documentedKinds: {type: list, items: string}
       genericKinds: {type: boolean} # kinds come from config, as the runner's jobs do
       snapshotComplete: {type: boolean}
+      unclosedKinds:
+        type: list
+        items: string
+        description: >-
+          Literal record kinds with no matching closure when a connector uses
+          literal closures.
       reportsNotFound: {type: boolean}
       refreshesByIds:
         type: boolean
@@ -58,6 +64,7 @@ kinds:
          'publicGuide': has(record.publicGuide) && record.publicGuide != null ? record.publicGuide : '',
          'transport': record.transport, 'pushOnly': record.pushOnly,
          'documentedKinds': record.documentedKinds, 'genericKinds': record.genericKinds,
+         'unclosedKinds': has(record.unclosedKinds) ? record.unclosedKinds : [],
          'snapshotComplete': record.snapshotComplete, 'reportsNotFound': record.reportsNotFound,
          'refreshesByIds': record.refreshesByIds,
          'tests': record.tests, 'conformanceMentions': record.conformanceMentions,
@@ -139,11 +146,10 @@ scorecards:
         entity.publicGuide == '' ? ['No public guide linked from the connector
         directory and sidebar'] : [entity.publicGuide]
       fix: >-
-        Add a titled and described page at
-        `npm/site/src/content/docs/connectors/<name>.md`. Check the guide and
-        connectors/index.mdx for title, description and default slug. Clear
-        draft, hidden and sidebar.hidden on both pages and include connectors in
-        the sidebar in npm/site/astro.config.mjs.
+        Publish index.md, reference.md and example.md under
+        npm/site/src/content/docs/connectors/<name>/. Check the title,
+        description, slug and sidebar. Run the fixture recipe and verify the
+        decision in crates/seikika-cli/tests/connector_examples.rs.
       rationale: >-
         Operators need to find the guide before they can judge whether the
         connector suits their portal or learn how to run and verify it.
@@ -164,11 +170,16 @@ scorecards:
         kinds leave both to guesswork.
     - name: closes-snapshots
       level: silver
-      check: entity.pushOnly || entity.snapshotComplete
-      evidence: "['resync never sends snapshot_complete']"
+      check: >-
+        entity.pushOnly || (entity.snapshotComplete &&
+        entity.unclosedKinds.size() == 0)
+      evidence: >-
+        entity.snapshotComplete ? entity.unclosedKinds : ['resync never sends
+        snapshot_complete']
       fix: >-
         End every resync kind with a `snapshot_complete` message. A push-only
-        connector is exempt: it has no resync.
+        connector has no resync. Run seikika connector test against each
+        configured instance for computed kinds and message ordering.
       rationale: >-
         A resync is the only command that can remove records by omission, and
         only once the snapshot is closed; without `snapshot_complete`, records
@@ -192,10 +203,10 @@ scorecards:
     - name: has-tests
       level: silver
       check: entity.tests >= 1
-      evidence: "[string(entity.tests) + ' #[test] functions']"
+      evidence: "[string(entity.tests) + ' tests with a nonliteral assertion']"
       fix: >-
         Add a unit test that does not need the upstream API: a parser, a record
-        shape, or a capabilities case.
+        shape, or a capabilities case. Assert the value the connector produced.
       rationale: >-
         A unit test that needs no upstream API runs on every build without
         credentials, so a parser or record-shape regression fails CI instead of

@@ -2785,11 +2785,6 @@
           "d2da8e5e"
         ]
       },
-      "scorecard:seikika/maintainer-package": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
       "scorecard:seikika/maintainer-plugin": {
         "fixtures-reach-every-level": [
           "d2da8e5e"
@@ -6666,7 +6661,7 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 250
+          "lines-covered": 241
         },
         "level": "bronze"
       },
@@ -8247,6 +8242,9 @@
       "task:mise:test:mutation:rust": {
         "level": "gold"
       },
+      "task:mise:test:mutation:rust:baseline": {
+        "level": "gold"
+      },
       "task:mise:test:open-code-review": {
         "level": "gold"
       },
@@ -8305,6 +8303,9 @@
         "level": "gold"
       },
       "task:mise:test:rust:crate": {
+        "level": "gold"
+      },
+      "task:mise:test:rust:receipts": {
         "level": "gold"
       },
       "task:mise:test:sarif": {
@@ -9819,6 +9820,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Connector.unclosedKinds": {
+        "level": "gold"
+      },
       "field:seikika/Crate.clippy": {
         "failing": {
           "described": 1,
@@ -9864,6 +9868,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Crate.duplicateTestBodies": {
+        "level": "gold"
       },
       "field:seikika/Crate.explainedIgnores": {
         "level": "gold"
@@ -10716,6 +10723,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.ciFrozenInstalls": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.ciUsesInstall": {
         "failing": {
@@ -11781,6 +11791,9 @@
         "level": "gold"
       },
       "field:seikika/TestingContract.ci": {
+        "level": "gold"
+      },
+      "field:seikika/TestingContract.ciCommands": {
         "level": "gold"
       },
       "field:seikika/TestingContract.contract": {
@@ -13659,10 +13672,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-package": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-package-contract": {
         "level": "gold"

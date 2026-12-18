@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: a13182b0d917
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+subjectHash: f60ca3d73a02
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -17,7 +17,7 @@ contributors:
   - Codex portable observations testing assessor
   - Codex v0.13.0 portal and ratchet assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+at: 2026-12-18T16:45:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -38,13 +38,15 @@ verdicts:
       line: 622
       text: assert_eq!((code, v["unknownRules"].as_u64()), (0, Some(1)), "{v}");
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      ratchet.rs checks exit 1, the affected entity, the new evidence and its
-      connector record. The protected baseline test reads the bytes after a
-      refused update, catching a rewrite even if the CLI reports the correct
-      status.
+      Checking both the process status and the unchanged baseline bytes in
+      crates/seikika-cli/tests/ratchet.rs catches a refusal that already
+      advanced the baseline. ratchet.rs checks exit 1, the affected entity,
+      the new evidence and its connector record. The protected baseline test
+      reads the bytes after a refused update, catching a rewrite even if the
+      CLI reports the correct status.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 236
@@ -53,16 +55,11 @@ verdicts:
       line: 865
       text: assert_eq!(std::fs::read(baseline_file).unwrap(), before);
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The rust-workspace job runs test:rust from mise.toml, which invokes
-      cargo test --locked. All 21 ratchet tests passed at 3045723e after
-      report.rs added dataset export to the bundled evaluation path.
-    quotes:
-    - path: .github/workflows/ci.yml
-      line: 514
-      text: 'run: mise run test:rust'
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 54
-      text: let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+      crates/seikika-cli/tests/ratchet.rs invokes the actual CLI with a
+      baseline on disk. Small portals preserve score transitions, skipped
+      inputs and the file write boundary where an accidental update would lose
+      evidence. The CLI rejects --plan-inputs with --baseline, --ci or
+      --update. The planning path cannot replace a ratchet run in these tests.

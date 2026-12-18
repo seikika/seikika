@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: dcf2916095dc
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+subjectHash: a02046a19d6f
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,7 +16,7 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex boundary reviewer
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -30,26 +30,24 @@ verdicts:
       line: 67
       text: assert.deepEqual(sdk.cycles
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      For modules it collects, the fixture requires the exact cycle and
-      boundary findings and the failing exit status. The guest-report probe
-      checks the Recovery readiness label and destination and rejects a link
-      to the default readiness scorecard.
+      The hand-specified cycle members and the browser's recovery behavior are
+      independent of how the import graph is traversed. For modules it
+      collects, the fixture requires the exact cycle and boundary findings and
+      the failing exit status. The guest-report probe checks the Recovery
+      readiness label and destination and rejects a link to the default
+      readiness scorecard.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 109
       text: assert.deepEqual(checked.cycles
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      CI runs the coupling gate, the synthetic fixture and the built Storybook
-      probe with Chromium. Detecting the injected cycle locally verifies the
-      detector only, leaving the repository coupling obligation to its own
-      evidence.
-    quotes:
-    - path: .github/workflows/ci.yml
-      line: 976
-      text: 'run: mise run test:check-scripts'
+      scripts/check-coupling.test.mjs puts the SDK and npm packages on
+      different sides of a workspace boundary. The small graph makes a missed
+      edge visible. The built recovery view in npm/report-ui/scripts/probe.mjs
+      covers the separate risk that an unavailable module breaks navigation.

@@ -67,6 +67,9 @@ kinds:
       maxComplexity: {type: integer}
       unitTests: {type: integer}
       integrationTests: {type: integer}
+      duplicateTestBodies:
+        type: integer
+        description: Extra copies of identical tokenized test bodies across src and tests.
       testsWithoutAsserts:
         type: list
         items: string
@@ -109,10 +112,10 @@ kinds:
           entity.explainedIgnores.size() - entity.unexplainedIgnores.size() : 0)
       testsPerKloc:
         type: integer
-        description: Tests (unit and integration) per 1,000 code lines, rounded down.
+        description: Distinct test bodies per 1,000 code lines, rounded down.
         computed: >-
-          entity.codeLines == 0 ? 0 : (entity.unitTests + entity.integrationTests)
-          * 1000 / entity.codeLines
+          entity.codeLines == 0 ? 0 : (entity.unitTests + entity.integrationTests
+          - entity.duplicateTestBodies) * 1000 / entity.codeLines
       unwraps: {type: integer}
       tests: {type: object} # from the runner: status, passed, failed, output
       clippy: {type: object} # from the runner: status, warnings, messages
@@ -215,6 +218,7 @@ kinds:
          'undocumented': record.undocumented, 'functions': record.functions,
          'maxFnLines': record.maxFnLines, 'maxComplexity': record.maxComplexity,
          'unitTests': record.unitTests, 'integrationTests': record.integrationTests,
+         'duplicateTestBodies': has(record.duplicateTestBodies) ? record.duplicateTestBodies : 0,
          'testsWithoutAsserts': record.testsWithoutAsserts,
          'disabledTests': has(record.disabledTests) ? record.disabledTests : [],
          'explainedIgnores': has(record.explainedIgnores) ? record.explainedIgnores : [],
@@ -298,22 +302,27 @@ scorecards:
         or tests/'] : entity.testsWithoutAsserts.map(t, t + ' asserts nothing')
       fix: >-
         Add a #[test] for the crate's main behaviour (or an integration test in
-        tests/), and give each listed test an assert: a test that checks nothing
-        passes whatever the code does.
+        tests/). Assert the expected state or error. Use crate-design's
+        tests-match-risk review to identify missing behavior and check the
+        assertion against a plausible implementation defect.
       rationale: >-
         A crate without tests can change behaviour with nothing failing, and a
         test that asserts nothing gives the same false confidence while looking
         like coverage.
     - name: tests-scale-with-code
       level: silver
-      check: entity.testsPerKloc >= 2
+      check: >-
+        (entity.unitTests + entity.integrationTests -
+        entity.duplicateTestBodies) * 1000 >= 2 * entity.codeLines
       evidence: >-
         [string(entity.testsPerKloc) + ' tests per 1,000 lines (' +
-        string(entity.unitTests + entity.integrationTests) + ' tests, ' +
-        string(entity.codeLines) + ' lines)']
+        string(entity.unitTests + entity.integrationTests -
+        entity.duplicateTestBodies) + ' tests, ' + string(entity.codeLines) + '
+        lines)']
       fix: >-
         Add tests for the crate's untested behaviour until it has at least 2 per
-        1,000 code lines (docs/design/thresholds.md says why 2).
+        1,000 code lines (docs/design/thresholds.md says why 2). Renaming or
+        reformatting a test does not add a distinct body.
       rationale: >-
         One test meets bronze however large a crate grows; a floor per thousand
         lines, set from the spread across this workspace, flags crates that are

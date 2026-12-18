@@ -239,19 +239,10 @@
     "review": "local fresh fail"
   },
   "rubric:seikika/testing-contract-quality": {
-    "disposition": "improve",
-    "hash": "f7d5f784e0bd",
-    "open": [
-      "review-rubric/no-open-findings",
-      "review-rubric/passes-review"
-    ],
+    "disposition": "keep",
+    "hash": "8cc74ab3e57a",
     "owner": "group:maintainers",
-    "priorSuggestion": "Replace reliable-execution with a fact from the CI run: per-contract test results (JUnit or the suite's report, with skipped and not-run cases counted) for the contract's tests, checked by a maintainer-testing rule alongside ci-discovers-tests. Replace meaningful-oracles with a targeted mutation or negative-control run over the contract's implementation paths, reporting surviving mutants as a fact; keep in the rubric only whether the surviving cases matter to the contract.",
-    "retest": [
-      "needs-judgement",
-      "stable-subject"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "rubric:seikika/writing-quality": {
     "disposition": "improve",
@@ -406,17 +397,16 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "a74912bf9cd6",
+    "hash": "6443bbfa4a30",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Check each announced resync kind against the conformance run and include a two-kind fixture with one missing completion.",
+    "priorSuggestion": "Join each live registration to its resync exchanges. Feed the two-kind failure through the scorecard and reject an absent result for a configured kind.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -427,17 +417,16 @@
       "bronze",
       "gold"
     ],
-    "hash": "ed7113a406b4",
+    "hash": "8ff1e4390bc0",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Add behavior-specific review or meaningful negative controls for the crate's important contract.",
+    "priorSuggestion": "Bind the principal behavior to a reviewed test or negative control per crate. Compare a helper-only test with one that detects the behavior change.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -589,23 +578,10 @@
     "trial": "Compare a dated score with an unavailable upstream result and inspect the advice for both."
   },
   "scorecard:seikika/maintainer-package": {
-    "disposition": "improve",
-    "exerciseLevels": [
-      "silver"
-    ],
-    "hash": "de50333770b0",
-    "open": [
-      "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
+    "disposition": "keep",
+    "hash": "2eff3a9c4753",
     "owner": "group:maintainers",
-    "priorSuggestion": "Record the effective workspace install command, and distinguish a frozen install from no observed install.",
-    "retest": [
-      "rules-measure-intent",
-      "covers-the-concern"
-    ],
-    "review": "local fresh fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/maintainer-package-contract": {
     "disposition": "improve",
@@ -656,15 +632,14 @@
   },
   "scorecard:seikika/maintainer-product-security": {
     "disposition": "improve",
-    "hash": "e59577335c0a",
+    "hash": "183bf8178bde",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Require a run receipt for the declared security job and its selected targets, including service availability.",
+    "priorSuggestion": "Join run, attempt and SHA to the required security jobs. Reject a missing smoke or acceptance outcome even when the Rust artifact is complete.",
     "retest": [
-      "rules-measure-intent",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -896,15 +871,14 @@
   },
   "scorecard:seikika/maintainer-testing": {
     "disposition": "improve",
-    "hash": "20ddde9d1882",
+    "hash": "74533c36ce6f",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Compare each contract with the actual test binaries and cases selected by CI.",
+    "priorSuggestion": "Collect native suite results for the remaining jobs and require the current revision and expected cases on the contract. Replay a skipped browser suite.",
     "retest": [
-      "rules-measure-intent",
       "covers-the-concern"
     ],
     "review": "local fresh fail"
@@ -987,7 +961,7 @@
   },
   "scorecard:seikika/meta-rubric": {
     "disposition": "keep",
-    "hash": "754f67ea726a",
+    "hash": "b65082ef96de",
     "owner": "group:maintainers",
     "review": "package fresh pass"
   },
@@ -1049,7 +1023,7 @@
   },
   "scorecard:seikika/release-security": {
     "disposition": "improve",
-    "hash": "289ae00d1b5f",
+    "hash": "a2db4c4c96e0",
     "open": [
       "review-scorecard/assessed",
       "review-scorecard/no-doubts",

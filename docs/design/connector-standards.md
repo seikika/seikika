@@ -62,13 +62,14 @@ One `connector` record per manifest. The id is `connector:<crate directory>`.
 |---|---|
 | `name`, `description`, `descriptionChars`, `path`, `dir` | Package name and the `description` field of `[package]` |
 | `crateDoc`, `configDocumented` | A `//!` block on `src/main.rs` (or `src/lib.rs`). Config is documented when that block names `SEIKIKA_CONNECTOR_CONFIG`, `--seikika` or `--listen` |
-| `publicGuide` | The public `/connectors/<name>/` route, or null if it cannot be verified. The crate's `seikika-connector-` suffix names its guide. The workspace collector checks for a titled and described directory and guide, and sidebar visibility. |
+| `publicGuide` | Public route when the directory, landing page, configuration reference and worked example are discoverable in the sidebar. |
 | `transport` | `stdio` if the source calls `run_stdio`, `remote` if it calls `run_remote`, `both` or `none` |
 | `pushOnly` | The crate doc says push-only, or the crate calls `run_remote` and not `run_stdio` |
 | `documentedKinds`, `genericKinds` | Kinds from `record("…")`, `snapshot_complete("…")`, `"kind": "…"`, and doc bullets. `genericKinds` is set when the doc says kinds come from job config (`kind \`<\`` or `declares their \`kinds\``), which is how the runner works |
 | `snapshotComplete`, `reportsNotFound` | The source contains those calls. A push connector is not required to |
+| `unclosedKinds` | Literal record kinds missing a matching literal closure on connectors that use literal closures. Verify computed kinds and ordering with the live kit. |
 | `refreshesByIds` | The source, outside comments and tests, spells the `"external_ids"` refresh scope |
-| `tests` | Count of `#[test]` (including `#[tokio::test]`) in the crate's `.rs` files |
+| `tests` | Nonignored test functions with a nonliteral assertion. A constant comparison cannot demonstrate behavior. |
 | `conformanceMentions`, `ciMentions` | Lines under `scripts/` or `.github/workflows/` that name the package and `connector test`, and files there that name the package at all |
 | `secretHits` | High-precision shapes only (`AKIA…`, `ghp_…`, `github_pat_…`, `sk-ant-` / `sk-proj-` / `sk-live-`, `xox[baprs]-`), as `file:line kind`, with the secret left out |
 
@@ -81,12 +82,12 @@ the authors of these connectors.
 |---|---|---|
 | bronze | `described` | A non-empty Cargo description and a crate doc |
 | bronze | `config-documented` | The crate doc names the config env or the remote CLI flags |
-| bronze | `public-guide` | The connector's guide appears in the public connector directory and sidebar |
+| bronze | `public-guide` | The overview, reference and worked example are public. The [fixture checks](../../crates/seikika-cli/tests/connector_examples.rs) run the documented reports and verify an observation for each guide. |
 | bronze | `speaks-the-protocol` | `transport` is `stdio`, `remote` or `both` |
 | silver | `names-its-kinds` | At least one documented kind, or the runner's generic-kinds note |
 | silver | `closes-snapshots` | The source sends `snapshot_complete`, or the connector is push-only |
 | silver | `reports-missing-ids` | The source sends `not_found`, or the connector is push-only, or it declares no `external_ids` refresh (a scan-only adapter, such as the Singer adapter) |
-| silver | `has-tests` | At least one `#[test]` |
+| silver | `has-tests` | At least one nonignored test with a nonliteral assertion |
 | gold | `exercised-in-ci` | A CI line runs `connector test` on the binary, or the connector is push-only and an acceptance script starts it |
 | gold | `no-hardcoded-secrets` | No secret shape in the crate sources |
 
