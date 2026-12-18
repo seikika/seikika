@@ -6737,6 +6737,12 @@
       "site-page:npm/site/src/content/docs/authors/secrets.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/blog/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/blog/testing-the-checker.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/compare/acknowledgments.md": {
         "level": "gold"
       },
@@ -7038,6 +7044,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/maintainers/blog.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/maintainers/index.md": {
@@ -8240,6 +8249,9 @@
         "level": "bronze"
       },
       "task:mise:test:assessment-pr": {
+        "level": "gold"
+      },
+      "task:mise:test:blog": {
         "level": "gold"
       },
       "task:mise:test:check-scripts": {

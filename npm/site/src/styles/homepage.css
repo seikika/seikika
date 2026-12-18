@@ -202,6 +202,8 @@
   .home-workflow p { max-width: 42ch; }
   .home-header,
   .home-footer { min-height: 4rem; }
+  .home-header { flex-wrap: wrap; padding-block: .75rem; }
+  .home-header nav { gap: .25rem 1rem; }
   .home-brand { font-size: 1.15rem; }
   .home-brand .sk-mark { --brand-mark-size: 29px; }
   .home-footer { padding-block: .8rem; }

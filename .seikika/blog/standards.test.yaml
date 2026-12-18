@@ -1,0 +1,38 @@
+name: blog-publication
+assert:
+  - name: ok tests all publication checks
+    expect: >-
+      score('blog-publication', 'post:ok').level == 'checked'
+  - name: human tests all publication checks
+    expect: >-
+      score('blog-publication', 'post:human').level == 'checked'
+  - name: reader tests audience
+    expect: >-
+      score('blog-publication', 'post:reader').rules['audience'] == 'fail'
+  - name: summary tests purpose
+    expect: >-
+      score('blog-publication', 'post:summary').rules['purpose'] == 'fail'
+  - name: anonymous tests credit
+    expect: >-
+      score('blog-publication', 'post:anonymous').rules['credit'] == 'fail'
+  - name: hidden tests credit
+    expect: >-
+      score('blog-publication', 'post:hidden').rules['credit'] == 'fail'
+  - name: assisted tests credit
+    expect: >-
+      score('blog-publication', 'post:assisted').rules['credit'] == 'fail'
+  - name: short tests length
+    expect: >-
+      score('blog-publication', 'post:short').rules['length'] == 'fail'
+  - name: long tests length
+    expect: >-
+      score('blog-publication', 'post:long').rules['length'] == 'fail'
+  - name: claim tests show-work
+    expect: >-
+      score('blog-publication', 'post:claim').rules['show-work'] == 'fail'
+  - name: source tests show-work
+    expect: >-
+      score('blog-publication', 'post:source').rules['show-work'] == 'fail'
+  - name: missing tests links
+    expect: >-
+      score('blog-publication', 'post:missing').rules['links'] == 'fail'

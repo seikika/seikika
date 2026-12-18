@@ -1,0 +1,26 @@
+---
+import { getCollection } from 'astro:content';
+import BlogByline from './BlogByline.astro';
+
+const posts = (await getCollection('docs', entry => !!entry.data.post && !entry.data.draft))
+  .sort((a, b) => b.data.post!.published.localeCompare(a.data.post!.published) || a.id.localeCompare(b.id));
+---
+
+<section aria-label="Latest posts" data-blog-index>
+  {posts.map(({ id, data }) => (
+    <article>
+      <h2><a href={`/${id}/`}>{data.title}</a></h2>
+      <p data-purpose>{data.description}</p>
+      <BlogByline post={data.post!} />
+    </article>
+  ))}
+</section>
+
+<style>
+  article {
+    padding-block: 1.5rem;
+    border-block-start: 1px solid var(--sl-color-gray-5);
+  }
+  h2 { margin: 0; font-size: var(--sl-text-xl); }
+  a { text-decoration-thickness: .06em; text-underline-offset: .18em; }
+</style>

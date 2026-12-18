@@ -26,6 +26,13 @@ export const collections = {
   }),
   docs: defineCollection({
     schema: docsSchema({ extend: z.object({
+      post: z.object({
+        published: z.iso.date(),
+        author: z.string().trim().min(1),
+        role: z.enum(['human', 'agent', 'assisted']),
+        contribution: z.string().trim().min(1).optional(),
+        audience: z.string().trim().min(1),
+      }).strict().optional(),
       availability: z.object({ requires: z.array(z.string()).min(1) }).strict().optional(),
     }) }),
     loader: {
@@ -33,6 +40,9 @@ export const collections = {
       async load(context) {
         await loader.load(context);
         for (const [id, entry] of context.store.entries()) {
+          if (id.startsWith('blog/') !== Boolean(entry.data.post)) {
+            throw new Error(`${id}: only blog articles must declare post metadata`);
+          }
           const explicit = entry.data.availability as { requires: string[] } | undefined;
           const keys = requirements(id, explicit?.requires);
           if (channel === 'stable' && !releaseProvides(release, keys)) context.store.delete(id);
