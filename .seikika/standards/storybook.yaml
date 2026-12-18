@@ -128,8 +128,8 @@ rubrics:
         Do representative journeys show the meaningful states and transitions,
         including access and failure?
       guidance: >-
-        Compare the map to the product; name missing states and do not count a
-        label as proof.
+        Fail when the map omits a required task or state. Name the gap and cite
+        the product behavior. A label alone cannot prove coverage.
       examples:
       - verdict: pass
         case: >-
@@ -147,8 +147,9 @@ rubrics:
         Can the reviewer inspect relevant viewports, keyboard behavior and
         accessibility evidence?
       guidance: >-
-        Cite the rendered examples and manual checks; automated axe results
-        alone are not a verdict.
+        Pass when rendered examples and manual checks demonstrate the required
+        interactions at each target viewport. Fail if the only evidence is an
+        automated axe result.
       examples:
       - verdict: pass
         case: >-
@@ -166,8 +167,8 @@ rubrics:
         Are fixture boundaries, simulated behavior and known gaps visible
         without implying user validation?
       guidance: >-
-        Cite the review map and identify any unsupported claim or missing
-        limitation.
+        Fail if the review map makes an unsupported claim or omits a known
+        limitation. Cite the claim and the evidence that contradicts it.
       examples:
       - verdict: pass
         case: >-
