@@ -32,19 +32,19 @@ const summary = computed(() => {
   <section class="pipeline" aria-label="Inventory query simulator">
     <div class="controls">
       <label>Reports
-        <select :disabled="!ready" v-model.number="readers">
+        <select v-model.number="readers" :disabled="!ready">
           <option v-for="n in [2, 3, 4, 5, 6]" :key="n" :value="n">{{ n }}</option>
         </select>
       </label>
       <label>Policy
-        <select :disabled="!ready" v-model="policy">
+        <select v-model="policy" :disabled="!ready">
           <option>live</option>
           <option>prefer-existing</option>
           <option>require-existing</option>
         </select>
       </label>
       <label>Initial cache
-        <select :disabled="!ready" v-model="state">
+        <select v-model="state" :disabled="!ready">
           <option value="empty">Empty</option>
           <option value="valid">Valid</option>
           <option value="expired">Expired</option>
