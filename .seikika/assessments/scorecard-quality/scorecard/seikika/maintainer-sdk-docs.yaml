@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-sdk-docs
 rubric: scorecard-quality
-subjectHash: c8c96b1e0d64
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+subjectHash: 0d6b8500b3ee
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -21,31 +17,34 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      documented-items treats any nonblank TypeScript JSDoc comment as
-      coverage. scripts/sdk-docs.mjs does not establish that the summary gives
-      the caller-facing detail the fix asks for.
+      The TypeScript scanner now rejects punctuation-only JSDoc. A comment
+      repeating a symbol name still counts as documented without explaining
+      any caller-visible behavior. See scripts/sdk-docs.mjs. See
+      .seikika/standards/sdk-docs.yaml.
     suggestion: >-
-      Add sampled content review or narrow the check to comment presence and
-      route content adequacy to a separate rubric.
+      Keep the mechanical presence check and review a sample against the
+      caller contract before claiming useful documentation.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      A punctuation-only JSDoc comment over an exported TypeScript declaration
-      defeats documented-items; scripts/sdk-docs.mjs tests trim() truthiness.
+      documented-items — The SDK probe rejects punctuation and accepts
+      Japanese text. It cannot distinguish a comment repeating the symbol name
+      from a caller-facing explanation. The rule gives no check for that
+      claim. See .seikika/obligations/challenges.json and
+      .seikika/standards/sdk-docs.yaml.
     suggestion: >-
-      Reject placeholders and give the consumer example a deliberately
-      empty-information comment as a negative case.
+      Review whether exported summaries explain behavior beyond repeating the
+      declaration name.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      scripts/sdk-docs.mjs reports both missing runtime export targets and a
-      missing Cargo.toml documentation URL. The reference-complete fix only
-      mentions rustdoc diagnostics and README gaps.
-    suggestion: >-
-      Direct the maintainer to restore the named export file or map and add
-      the docs.rs URL in Cargo.toml as appropriate.
+      The reference repair now covers the two separate missing-target branches
+      in scripts/sdk-docs.mjs and the docs.rs manifest check. The npm scan
+      reported empty reference gaps on the public packages.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -63,4 +62,8 @@ verdicts:
     suggestion: >-
       Add a separate review of representative public declarations against a
       consumer example.
-contributors: [codex]
+    since: 2026-12-05
+summary: >-
+  The SDK rejects punctuation and accepts Japanese prose. Repeating an
+  export name can still count as documentation.
+contributors: [codex, Codex release assessor B]

@@ -12,7 +12,7 @@ review evidence behind its scorecards.
 
 ## Review your first standard
 
-In a source build with package reviews, `seikika init --yes` includes the matching package
+In Seikika 0.13.0, `seikika init --yes` includes the matching package
 and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
 using them. For a manual include, set `reviews: true` alongside `package` only when your
 CLI and package support this option. Omit the option for the older release below.
@@ -25,6 +25,10 @@ Run `seikika assess check .seikika --queue --with-briefs` to see open work. A cu
 review can contain a failure. Read its evidence before publishing. A local review takes
 precedence. Changing a threshold withdraws the matching package review. Your team still
 reviews the portal and the cards it writes.
+
+The publisher maintains inherited reviews. The local review budget counts your
+assessment files, including shared directories and stale overrides. To satisfy
+`meta-rubric/in-use`, assess a local subject with the rubric.
 
 ## Add the package
 

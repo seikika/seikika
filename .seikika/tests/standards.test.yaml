@@ -96,13 +96,6 @@ assert:
       score('maintainer-docs', 'doc:docs/design/dashboards.md').level ==
       'bronze' && score('maintainer-docs',
       'doc:docs/design/dashboards.md').rules['cites-sources'] == 'fail'
-  - name: a sourced design doc passes citations even when its status is missing
-    expect: >-
-      entity('doc:docs/design/demo-no-status.md').area == 'design' &&
-      score('maintainer-docs',
-      'doc:docs/design/demo-no-status.md').rules['cites-sources'] == 'pass' &&
-      score('maintainer-docs',
-      'doc:docs/design/demo-no-status.md').rules['status-banner'] == 'fail'
   - name: design documents must state their status
     expect: >-
       score('maintainer-docs',
@@ -2356,6 +2349,389 @@ assert:
       score('maintainer-decision-guard', 'decision-guard:adopt').level ==
       'guarding' && score('maintainer-decision-guard',
       'decision-guard:self').rules['catches-something'] == 'fail'
+  - name: >-
+      maintainer-action-deps distinguishes pinned-everywhere on paired
+      controls
+    expect: >-
+      score('maintainer-action-deps',
+      'action:actions/cache').rules['pinned-everywhere'] == 'pass' &&
+      score('maintainer-action-deps',
+      'action:actions/checkout').rules['pinned-everywhere'] == 'fail'
+  - name: >-
+      maintainer-ci-reliability distinguishes every-job-has-timeout on paired
+      controls
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['every-job-has-timeout']
+      == 'pass' && score('maintainer-ci-reliability',
+      'workflow:.github/workflows/ci.yml').rules['every-job-has-timeout'] ==
+      'fail'
+  - name: >-
+      maintainer-ci-reliability distinguishes fail-rate-under-5 on paired
+      controls
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/steady.yml').rules['fail-rate-under-5']
+      == 'pass' && score('maintainer-ci-reliability',
+      'workflow:.github/workflows/ci.yml').rules['fail-rate-under-5'] ==
+      'fail'
+  - name: maintainer-ci-security distinguishes actionlint-clean on paired controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['actionlint-clean'] == 'pass'
+      && score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['actionlint-clean']
+      == 'fail'
+  - name: >-
+      maintainer-ci-security distinguishes least-privilege-token on paired
+      controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['least-privilege-token'] ==
+      'pass' && score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['least-privilege-token']
+      == 'fail'
+  - name: >-
+      maintainer-ci-security distinguishes no-medium-findings on paired
+      controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/release.yml').rules['no-medium-findings'] ==
+      'pass' && score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['no-medium-findings'] ==
+      'fail'
+  - name: >-
+      maintainer-ci-security distinguishes no-write-tokens-on-risky-triggers
+      on paired controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['no-write-tokens-on-risky-triggers']
+      == 'pass' && score('maintainer-ci-security',
+      'workflow:.github/workflows/release.yml').rules['no-write-tokens-on-risky-triggers']
+      == 'fail'
+  - name: maintainer-ci-security distinguishes pinned-to-sha on paired controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/slow.yml').rules['pinned-to-sha'] ==
+      'pass' && score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['pinned-to-sha'] == 'fail'
+  - name: maintainer-ci-security distinguishes zizmor-clean on paired controls
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/release.yml').rules['zizmor-clean'] ==
+      'pass' && score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['zizmor-clean'] == 'fail'
+  - name: >-
+      maintainer-ci-speed distinguishes cancels-superseded-runs on paired
+      controls
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/slow.yml').rules['cancels-superseded-runs']
+      == 'pass' && score('maintainer-ci-speed',
+      'workflow:.github/workflows/ci.yml').rules['cancels-superseded-runs'] ==
+      'fail'
+  - name: maintainer-crate distinguishes bounded-complexity on paired controls
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['bounded-complexity'] == 'pass' &&
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['bounded-complexity'] == 'fail'
+  - name: maintainer-crate distinguishes clippy-clean on paired controls
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-derive').rules['clippy-clean']
+      == 'pass' && score('maintainer-crate',
+      'crate:fixture-undocumented').rules['clippy-clean'] == 'fail'
+  - name: maintainer-crate distinguishes few-unwraps on paired controls
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').rules['few-unwraps'] ==
+      'pass' && score('maintainer-crate',
+      'crate:seikika-derive').rules['few-unwraps'] == 'fail'
+  - name: maintainer-crate distinguishes fully-documented on paired controls
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['fully-documented'] == 'pass'
+      && score('maintainer-crate',
+      'crate:fixture-undocumented').rules['fully-documented'] == 'fail'
+  - name: maintainer-crate distinguishes no-huge-functions on paired controls
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['no-huge-functions'] == 'pass' &&
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['no-huge-functions'] == 'fail'
+  - name: maintainer-crate distinguishes public-api-documented on paired controls
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['public-api-documented'] ==
+      'pass' && score('maintainer-crate',
+      'crate:fixture-undocumented').rules['public-api-documented'] == 'fail'
+  - name: maintainer-crate distinguishes short-functions on paired controls
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').rules['short-functions']
+      == 'pass' && score('maintainer-crate',
+      'crate:seikika-derive').rules['short-functions'] == 'fail'
+  - name: maintainer-crate distinguishes simple-functions on paired controls
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['simple-functions'] == 'pass' &&
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['simple-functions'] == 'fail'
+  - name: maintainer-docs distinguishes cites-sources on paired controls
+    expect: >-
+      score('maintainer-docs',
+      'doc:docs/design/demo-no-status.md').rules['cites-sources'] == 'pass' &&
+      score('maintainer-docs',
+      'doc:docs/design/dashboards.md').rules['cites-sources'] == 'fail'
+  - name: maintainer-docs distinguishes links-resolve on paired controls
+    expect: >-
+      score('maintainer-docs',
+      'doc:docs/design/dashboards.md').rules['links-resolve'] == 'pass' &&
+      score('maintainer-docs', 'doc:docs/v1-spec.md').rules['links-resolve']
+      == 'fail'
+  - name: maintainer-docs distinguishes names-sdlc-layer on paired controls
+    expect: >-
+      score('maintainer-docs',
+      'doc:docs/design/dashboards.md').rules['names-sdlc-layer'] == 'pass' &&
+      score('maintainer-docs',
+      'doc:docs/v1-spec.md').rules['names-sdlc-layer'] == 'fail'
+  - name: maintainer-module-coupling distinguishes acyclic on paired controls
+    expect: >-
+      score('maintainer-module-coupling',
+      'module-coupling:crates/clean/Cargo.toml').rules['acyclic'] == 'pass' &&
+      score('maintainer-module-coupling',
+      'module-coupling:npm/coupled/package.json').rules['acyclic'] == 'fail'
+  - name: >-
+      maintainer-module-coupling distinguishes deployment-independent on
+      paired controls
+    expect: >-
+      score('maintainer-module-coupling',
+      'module-coupling:crates/clean/Cargo.toml').rules['deployment-independent']
+      == 'pass' && score('maintainer-module-coupling',
+      'module-coupling:npm/coupled/package.json').rules['deployment-independent']
+      == 'fail'
+  - name: >-
+      maintainer-module-coupling distinguishes deployment-links on paired
+      controls
+    expect: >-
+      score('maintainer-module-coupling',
+      'module-coupling:crates/clean/Cargo.toml').rules['deployment-links'] ==
+      'pass' && score('maintainer-module-coupling',
+      'module-coupling:npm/coupled/package.json').rules['deployment-links'] ==
+      'fail'
+  - name: >-
+      maintainer-module-coupling distinguishes public-entrypoints on paired
+      controls
+    expect: >-
+      score('maintainer-module-coupling',
+      'module-coupling:crates/clean/Cargo.toml').rules['public-entrypoints']
+      == 'pass' && score('maintainer-module-coupling',
+      'module-coupling:npm/coupled/package.json').rules['public-entrypoints']
+      == 'fail'
+  - name: maintainer-python distinguishes no-findings on paired controls
+    expect: >-
+      score('maintainer-python',
+      'maintainer-python:scripts/clean.py').rules['no-findings'] == 'pass' &&
+      score('maintainer-python',
+      'maintainer-python:scripts/messy.py').rules['no-findings'] == 'fail'
+  - name: >-
+      maintainer-repo distinguishes constituents-at-least-bronze on paired
+      controls
+    expect: >-
+      score('maintainer-repo',
+      'repo:acme/focused').rules['constituents-at-least-bronze'] == 'pass' &&
+      score('maintainer-repo',
+      'repo:acme/unknown-constituent').rules['constituents-at-least-bronze']
+      == 'fail'
+  - name: >-
+      maintainer-repo distinguishes constituents-at-least-gold on paired
+      controls
+    expect: >-
+      score('maintainer-repo',
+      'repo:acme/focused').rules['constituents-at-least-gold'] == 'pass' &&
+      score('maintainer-repo',
+      'repo:acme/partial').rules['constituents-at-least-gold'] == 'fail'
+  - name: >-
+      maintainer-repo distinguishes constituents-at-least-silver on paired
+      controls
+    expect: >-
+      score('maintainer-repo',
+      'repo:acme/focused').rules['constituents-at-least-silver'] == 'pass' &&
+      score('maintainer-repo',
+      'repo:acme/partial').rules['constituents-at-least-silver'] == 'fail'
+  - name: >-
+      maintainer-supply-chain distinguishes workflows-have-owners on paired
+      controls
+    expect: >-
+      score('maintainer-supply-chain',
+      'repo:acme/focused').rules['workflows-have-owners'] == 'pass' &&
+      score('maintainer-supply-chain',
+      'repo:acme/unsafe').rules['workflows-have-owners'] == 'fail'
+  - name: meta-voice distinguishes answered-on-time on paired controls
+    expect: >-
+      score('meta-voice', 'portal:seikika').rules['answered-on-time'] ==
+      'pass' && score('meta-voice',
+      'portal:seikika-flagged').rules['answered-on-time'] == 'fail'
+  - name: meta-voice distinguishes charter-adopted on paired controls
+    expect: >-
+      score('meta-voice', 'portal:seikika').rules['charter-adopted'] == 'pass'
+      && score('meta-voice', 'portal:seikika-stale').rules['charter-adopted']
+      == 'fail'
+  - name: operator-cli distinguishes args-described on paired controls
+    expect: >-
+      score('operator-cli', 'command:validate').rules['args-described'] ==
+      'pass' && score('operator-cli', 'command:push').rules['args-described']
+      == 'fail'
+  - name: operator-cli distinguishes documented on paired controls
+    expect: >-
+      score('operator-cli', 'command:validate').rules['documented'] == 'pass'
+      && score('operator-cli', 'command:push').rules['documented'] == 'fail'
+  - name: operator-cli distinguishes exercised on paired controls
+    expect: >-
+      score('operator-cli', 'command:push').rules['exercised'] == 'pass' &&
+      score('operator-cli', 'command:validate').rules['exercised'] == 'fail'
+  - name: review-crate distinguishes no-open-findings on paired controls
+    expect: >-
+      score('review-crate', 'crate:seikika-derive').rules['no-open-findings']
+      == 'pass' && score('review-crate',
+      'crate:seikika-expr').rules['no-open-findings'] == 'fail'
+  - name: review-sdlc-stage distinguishes no-open-findings on paired controls
+    expect: >-
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['no-open-findings'] == 'pass' &&
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-partial/ship').rules['no-open-findings'] == 'fail'
+  - name: user-cli distinguishes args-described on paired controls
+    expect: >-
+      score('user-cli', 'command:search').rules['args-described'] == 'pass' &&
+      score('user-cli', 'command:owner').rules['args-described'] == 'fail'
+  - name: user-cli distinguishes exercised on paired controls
+    expect: >-
+      score('user-cli', 'command:owner').rules['exercised'] == 'pass' &&
+      score('user-cli', 'command:inspect').rules['exercised'] == 'fail'
+  - name: user-cli distinguishes has-help on paired controls
+    expect: >-
+      score('user-cli', 'command:mcp').rules['has-help'] == 'pass' &&
+      score('user-cli', 'command:inspect').rules['has-help'] == 'fail'
+  - name: user-mcp distinguishes annotated on paired controls
+    expect: >-
+      score('user-mcp', 'mcp-tool:get').rules['annotated'] == 'pass' &&
+      score('user-mcp', 'mcp-tool:inspect').rules['annotated'] == 'fail'
+  - name: user-mcp distinguishes described on paired controls
+    expect: >-
+      score('user-mcp', 'mcp-tool:get').rules['described'] == 'pass' &&
+      score('user-mcp', 'mcp-tool:inspect').rules['described'] == 'fail'
+  - name: user-mcp distinguishes documented on paired controls
+    expect: >-
+      score('user-mcp', 'mcp-tool:get').rules['documented'] == 'pass' &&
+      score('user-mcp', 'mcp-tool:inspect').rules['documented'] == 'fail'
+  - name: user-mcp distinguishes inputs-described on paired controls
+    expect: >-
+      score('user-mcp', 'mcp-tool:get').rules['inputs-described'] == 'pass' &&
+      score('user-mcp', 'mcp-tool:search').rules['inputs-described'] == 'fail'
+  - name: an adopted charter without a case cannot demonstrate a hearing
+    expect: >-
+      entity('portal:seikika-doubt').answeredCases == 0 && score('meta-voice',
+      'portal:seikika-doubt').level == 'silver' && score('meta-voice',
+      'portal:seikika-doubt').rules['rules-heard'] == 'fail' &&
+      score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: ending inherited campaigns still reports shortfalls on failing fixtures
+    expect: >-
+      campaign('maintainer-python-zero').status == 'ended' &&
+      campaign('maintainer-python-zero').meeting <
+      campaign('maintainer-python-zero').inScope &&
+      campaign('maintainer-advisories-zero').status == 'ended' &&
+      campaign('maintainer-advisories-zero').meeting <
+      campaign('maintainer-advisories-zero').inScope &&
+      campaign('maintainer-openssf-ten').status == 'ended' &&
+      campaign('maintainer-openssf-ten').meeting <
+      campaign('maintainer-openssf-ten').inScope
+  - name: review-testing rejects unpinned and accepts verified for current-review
+    expect: >-
+      score('review-testing',
+      'testing-contract:unpinned').rules['current-review'] == 'fail' &&
+      score('review-testing',
+      'testing-contract:verified').rules['current-review'] == 'pass'
+  - name: >-
+      maintainer-storybook-review rejects empty and accepts good for
+      scope-declared
+    expect: >-
+      score('maintainer-storybook-review',
+      'storybook-review:empty').rules['scope-declared'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['scope-declared'] == 'pass'
+  - name: >-
+      maintainer-storybook-review rejects empty and accepts good for
+      limits-declared
+    expect: >-
+      score('maintainer-storybook-review',
+      'storybook-review:empty').rules['limits-declared'] == 'fail' &&
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['limits-declared'] == 'pass'
+  - name: >-
+      sdlc-stage rejects demo-gap/repeat and accepts demo-done/plan for
+      beyond-one-reference
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-gap/repeat').rules['beyond-one-reference'] == 'fail' &&
+      score('sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['beyond-one-reference'] == 'pass'
+  - name: >-
+      sdlc-stage rejects demo-gap/repeat and accepts demo-done/plan for
+      has-exit-criterion
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-gap/repeat').rules['has-exit-criterion'] == 'fail' &&
+      score('sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['has-exit-criterion'] == 'pass'
+  - name: >-
+      maintainer-schema rejects schema/demo/no-host.json and accepts
+      schema/demo/focused.schema.json for has-id
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/no-host.json').rules['has-id'] == 'fail' &&
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['has-id'] == 'pass'
+  - name: >-
+      maintainer-site rejects npm/site/src/content/docs/empty.md and accepts
+      npm/site/src/content/docs/index.md for titled
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/empty.md').rules['titled'] ==
+      'fail' && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['titled'] ==
+      'pass'
+  - name: operator-cli rejects validate-empty and accepts validate for has-help
+    expect: >-
+      score('operator-cli', 'command:validate-empty').rules['has-help'] ==
+      'fail' && score('operator-cli', 'command:validate').rules['has-help'] ==
+      'pass'
+  - name: user-cli rejects owner-empty and accepts owner for has-help
+    expect: >-
+      score('user-cli', 'command:owner-empty').rules['has-help'] == 'fail' &&
+      score('user-cli', 'command:owner').rules['has-help'] == 'pass'
+  - name: user-mcp rejects empty and accepts get for described
+    expect: >-
+      score('user-mcp', 'mcp-tool:empty').rules['described'] == 'fail' &&
+      score('user-mcp', 'mcp-tool:get').rules['described'] == 'pass'
+  - name: An empty stage list cannot establish lifecycle coverage
+    expect: >-
+      score('sdlc-layer', 'sdlc:empty').rules['stages-declared'] == 'fail' &&
+      score('sdlc-layer', 'sdlc:empty').evidence['stages-declared'] == ['empty
+      stage list'] && score('sdlc-layer',
+      'sdlc:demo-done').rules['stages-declared'] == 'pass'
+  - name: Empty findings count only with a current testing review
+    expect: >-
+      score('review-testing',
+      'testing-contract:broken').rules['risks-addressed'] == 'fail' &&
+      score('review-testing',
+      'testing-contract:unpinned').rules['risks-addressed'] == 'fail' &&
+      score('review-testing',
+      'testing-contract:stale').rules['risks-addressed'] == 'fail' &&
+      score('review-testing',
+      'testing-contract:verified').rules['risks-addressed'] == 'pass'
+  - name: A relative path prefix cannot create a second adopter
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-gap/alias').rules['beyond-one-reference'] == 'fail'
   - name: Page intent requires destination-matched
     expect: >-
       score('maintainer-page-intent',

@@ -20,6 +20,7 @@ use std::sync::RwLock;
 use std::time::Duration;
 
 mod fetch;
+mod freeze;
 mod memory;
 
 pub(crate) const MAX_BYTES: u64 = 16 * 1024 * 1024;
@@ -103,6 +104,8 @@ impl Viewer<'_> {
 pub struct ReportPublications {
     pub(super) root: Option<PathBuf>,
     sources: RwLock<Vec<Source>>,
+    /// Replayed publications retain a root for local decisions but never reread sources.
+    pub(super) frozen: bool,
     /// Held while a remembered publication is written, so writes land in the order accepted.
     writing: tokio::sync::Mutex<()>,
     /// Decision rollups already worked out, by what they were worked out from (`etag::prepare`).
@@ -128,34 +131,19 @@ impl ReportPublications {
             .federation
             .iter()
             .flat_map(|f| &f.report_sources)
-            .map(|(key, config)| Source {
-                key: key.clone(),
-                transport: Transport::of(config),
-                audience: Audience::of(config).unwrap_or(Audience::Admins),
-                max_staleness: config.max_staleness.as_deref().and_then(parse_duration),
-                refresh: config
-                    .refresh
-                    .as_deref()
-                    .and_then(parse_duration)
-                    .unwrap_or(DEFAULT_REFRESH),
-                pin: config
+            .map(|(key, config)| {
+                let mut source = Source::declared(key, config);
+                source.pin = config
                     .publisher
                     .as_ref()
-                    .map(|p| crate::identity::pin(p, manifest, root)),
-                config: config.clone(),
-                accepted: None,
-                error: None,
-                attempted: 0,
-                resets: 0,
-                token_expires: None,
-                memory: None,
+                    .map(|p| crate::identity::pin(p, manifest, root));
+                source
             })
             .collect();
         let publications = Self {
             root: Some(root.to_owned()),
             sources: RwLock::new(sources),
-            writing: Default::default(),
-            rollups: Default::default(),
+            ..Default::default()
         };
         let now = now();
         for source in publications.sources.write().unwrap().iter_mut() {
@@ -175,6 +163,9 @@ impl ReportPublications {
     /// sources' lock is taken, as [`Self::refresh`] does: a verifier runs a program for up to a
     /// minute, and the server already answers reads.
     pub async fn remember(&self, state_dir: &Path) {
+        if self.frozen {
+            return;
+        }
         let dir = state_dir.join("publications");
         let now = now();
         let root = self.root.clone();
@@ -282,6 +273,9 @@ impl ReportPublications {
         state_dir: &Path,
         viewer: Option<&Viewer<'_>>,
     ) -> usize {
+        if self.frozen {
+            return 0;
+        }
         let Some(root) = self.root.clone() else {
             return 0;
         };
@@ -401,6 +395,28 @@ impl ReportPublications {
 }
 
 impl Source {
+    fn declared(key: &str, config: &ReportSource) -> Self {
+        Self {
+            key: key.to_owned(),
+            transport: Transport::of(config),
+            audience: Audience::of(config).unwrap_or(Audience::Admins),
+            max_staleness: config.max_staleness.as_deref().and_then(parse_duration),
+            refresh: config
+                .refresh
+                .as_deref()
+                .and_then(parse_duration)
+                .unwrap_or(DEFAULT_REFRESH),
+            pin: None,
+            config: config.clone(),
+            accepted: None,
+            error: None,
+            attempted: 0,
+            resets: 0,
+            token_expires: None,
+            memory: None,
+        }
+    }
+
     /// Accept a read, or record why not, keeping the last accepted publication either way.
     /// Returns the change to what this source remembers, if it remembers and anything changed.
     fn settle(

@@ -83,7 +83,7 @@ fn compilation_preserves_the_last_valid_skill_and_detects_policy_drift() {
     for expected in [
         "Scorecard owner `group:maintainers`",
         "Track `docs`",
-        "Passes when `entity.title.size() >= 3`",
+        r"Passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`",
         "Why: An untitled page",
         "On failure: Set a top-level",
         "https://starlight.astro.build/reference/frontmatter/",
@@ -149,7 +149,7 @@ fn a_review_rule_lists_enforced_rules_then_judged_criteria() {
         "# ",
         "--format review-rule` from scorecard",
         "## Enforced by tools: do not comment on these",
-        "passes when `entity.title.size() >= 3`",
+        r"passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`",
         "## Review criteria",
         "A failed criterion blocks the change; mark any other comment as a suggestion.",
         "### audience-fit",

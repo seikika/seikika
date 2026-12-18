@@ -2,10 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/cli-skill
 rubric: scorecard-quality
 subjectHash: 80b8ebad9eed
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-01]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,17 +26,19 @@ verdicts:
     suggestion: >-
       Test a command's documented options and outcomes against the current CLI
       or narrow the claimed behavior.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      A stray leaf invocation in a SKILL.md is sufficient for has-skill. The
-      match does not require that the description would route an agent to this
-      command. See .seikika/standards/cli.yaml,
-      crates/seikika-connector-workspace/src/text.rs.
+      has-skill — A sample invocation in an unrelated SKILL.md and a routed
+      skill both get credit. The match uses the filename without consulting
+      the routing description. See .seikika/obligations/challenges.json and
+      .seikika/standards/cli.yaml.
     suggestion: >-
       Check the intended task and usage on a representative command skill and
       reject an incidental mention.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -69,7 +70,11 @@ verdicts:
     suggestion: >-
       Add CLI/example verification or link an independently observed outcome
       for that requirement.
+    since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  A stray command mention can count as skill coverage without telling an
+  agent when or how to use it.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-01
+  - codex-release-rule-review-a

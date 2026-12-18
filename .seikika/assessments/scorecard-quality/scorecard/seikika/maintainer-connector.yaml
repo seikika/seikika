@@ -1,15 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-connector
 rubric: scorecard-quality
-subjectHash: 1a891ed89c51
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors:
-  - codex-release-scorecard-assessor
-  - cursor-assessor-10
-  - codex-release-rule-review-a
-  - Codex v0.7.0 release assessor
-at: 2026-12-07
+subjectHash: a74912bf9cd6
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -35,30 +30,24 @@ verdicts:
       a two-kind fixture with one missing completion.
     since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      has-tests accepts one discovered test with no assertion about its
-      effect. A trivial test can clear silver without establishing a valid
-      record, parser or capabilities response. See
-      .seikika/standards/connectors.yaml,
-      crates/seikika-maintainer-facts/src/connectors.rs.
+      has-tests — One empty test gets credit alongside three behavior tests.
+      The count cannot show what the test would catch. See
+      .seikika/obligations/challenges.json and
+      .seikika/standards/connectors.yaml.
     suggestion: >-
       Bind the test to an expected message or state transition and include a
       test with an empty body.
     since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      public-guide asks for a titled, described nonhidden connector page.
-      crates/seikika-maintainer-facts/src/site.rs also requires a published
-      connectors/index.mdx and checks sidebar inclusion independently. The new
-      page alone may still give an empty publicGuide.
-    suggestion: >-
-      Name the published directory index and sidebar prerequisites in the
-      repair.
-    since: 2026-12-05
+      The connector fix covers the directory index as well as the guide. The
+      slug, hidden flags and sidebar steps address the rejection branches of
+      public_guide in crates/seikika-maintainer-facts/src/site.rs.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -84,6 +73,10 @@ verdicts:
       example.
     since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  The guide fix now covers publication prerequisites. A token test and a
+  snapshot call still say little about correct execution.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-10
+  - codex-release-rule-review-a
+  - Codex v0.7.0 release assessor

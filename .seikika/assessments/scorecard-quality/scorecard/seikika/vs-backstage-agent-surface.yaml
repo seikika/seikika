@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-agent-surface
 rubric: scorecard-quality
 subjectHash: 9bfde96b7fd9
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-assessor-15]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -30,17 +25,19 @@ verdicts:
     suggestion: >-
       Label the measure as bytes or tokenize the actual messages with a pinned
       tokenizer and record the total for a fixed question.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      get-entity-size rewards smaller replies even if the response omits the
-      requested owner's identity. A byte-count ceiling alone does not require
-      an agent to get its answer.
-      (.seikika/standards/backstage-comparison.yaml)
+      get-entity-size — A 100-byte response missing the owner passes alongside
+      a useful 1200-byte reply. The byte ceiling has no correctness condition.
+      See .seikika/obligations/challenges.json and
+      .seikika/standards/backstage-comparison.yaml.
     suggestion: >-
       Assert expected entity fields and completed task answers before scoring
       size.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -53,6 +50,7 @@ verdicts:
     suggestion: >-
       Identify the measured arm and largest fields and specify how to repeat
       the same surface probe after the change.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -72,7 +70,9 @@ verdicts:
     suggestion: >-
       Add a scripted question with a checked answer and collect calls, tokens
       and equivalent interface results.
-summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+    since: 2026-12-05
+summary: A smaller response can pass while omitting the owner the agent needs.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-15
+  - Codex release assessor C

@@ -6,12 +6,16 @@
 
 mod calibrate;
 mod findings;
+mod frozen;
 mod impact;
 mod queue;
 mod run;
 
 pub use calibrate::{Calibrate, calibrate};
 pub use findings::{Findings, findings};
+pub(crate) use frozen::{
+    FrozenDocuments, freeze_documents, validate_assessment_records, validate_frozen_documents,
+};
 pub use impact::{Impact, impact};
 
 use seikika_api::assess;
@@ -111,7 +115,7 @@ pub fn brief(
     output: &str,
 ) -> ExitCode {
     let mut trace = crate::report::portable::Trace::default();
-    let (root, m, d) = match replay.load(portal, skip, &mut trace) {
+    let (root, m, d) = match replay.load(portal, skip, fixtures, &mut trace) {
         Ok(Some((root, m, inputs))) => {
             let d = crate::report::derive_live(&m, &inputs);
             (root, m, d)
@@ -125,9 +129,10 @@ pub fn brief(
     let Some(mut body) = entity_body(&d, entity) else {
         return fail(format!("no entity {entity}"));
     };
+    let files = source_documents(&root, &m, &trace, replay);
     // The root judges grain; give it the measured agreement it would otherwise have to count.
     if body["kind"] == "Portal" {
-        body["fields"]["rollUps"] = json!(crate::model::roll_ups(&root, &m, &d));
+        body["fields"]["rollUps"] = json!(crate::model::roll_ups(&files, &m, &d));
     }
     let brief = assess::brief(&m, &body, rubric).map(|mut b| {
         if let Some(r) = m.rubrics.iter().find(|r| b["rubric"]["name"] == r.name)
@@ -145,12 +150,10 @@ pub fn brief(
         {
             b["definitionReview"] = pins;
         }
-        let previous = documents(&root, &m, replay.digest().is_some())
-            .into_iter()
-            .find_map(|(_, doc)| {
-                doc.ok()
-                    .filter(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"])
-            });
+        let previous = files.into_iter().find_map(|(_, doc)| {
+            doc.ok()
+                .filter(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"])
+        });
         if let Some(previous) = previous {
             assess::carry_findings(&m, &mut b, &previous);
         }
@@ -219,6 +222,18 @@ pub(crate) fn local_documents(
     files
 }
 
+fn source_documents(
+    root: &Path,
+    m: &seikika_model::Manifest,
+    trace: &crate::report::portable::Trace,
+    replay: &crate::report::portable::Replay,
+) -> Vec<(String, Result<Value, String>)> {
+    match &trace.frozen {
+        Some(frozen) => frozen.files(),
+        None => documents(root, m, replay.digest().is_some()),
+    }
+}
+
 fn documents(
     root: &Path,
     manifest: &seikika_model::Manifest,
@@ -248,14 +263,14 @@ fn read_file(path: &Path) -> Result<Value, String> {
     serde_norway::from_str::<Value>(&text).map_err(|e| e.to_string())
 }
 
-/// A valid assessment file and the subject it judges. With a checkout `root`, a current
-/// assessment's quotes must hold there (D01M92BWVDKYNJ0Z8V319RV4E96); a stale one's may have moved
+/// A valid assessment file and the subject it judges. A current assessment's quotes
+/// must hold at collection (D01M92BWVDKYNJ0Z8V319RV4E96); a stale one's may have moved
 /// with the change that made it stale, so staleness reports it instead.
 fn checked_file(
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     doc: Result<Value, String>,
-    root: Option<&Path>,
+    quotes: impl FnOnce(&Value) -> Vec<String>,
 ) -> Result<(AssessmentKey, Value), Vec<String>> {
     let doc = doc.map_err(|e| vec![e])?;
     let problems = assess::problems(m, &doc);
@@ -274,8 +289,8 @@ fn checked_file(
     }
     let (subject_changed, rubric_changed) =
         version_changes(subject.fields.get(rubric.subject()), rubric, &doc);
-    if let Some(root) = root.filter(|_| !subject_changed && !rubric_changed) {
-        let unverified = seikika_connect::assessment::quote_problems(&doc, root);
+    if !subject_changed && !rubric_changed {
+        let unverified = quotes(&doc);
         if !unverified.is_empty() {
             return Err(unverified);
         }
@@ -437,11 +452,12 @@ fn local_assessments(
     m: &seikika_model::Manifest,
     d: &seikika_derive::Derived,
     options: &Check,
+    trace: &crate::report::portable::Trace,
 ) -> LocalAssessments {
-    let files = documents(root, m, options.replay.digest().is_some());
+    let files = source_documents(root, m, trace, &options.replay);
     let record_run = options.run_manifest.is_some();
     let digest = record_run.then(|| run::json_digest(&files));
-    let checkout = checkout_root(root);
+    let checkout = trace.frozen.is_none().then(|| checkout_root(root));
     let mut by_key = BTreeMap::new();
     let mut invalid = BTreeMap::new();
     for (path, doc) in files {
@@ -457,8 +473,13 @@ fn local_assessments(
         {
             continue;
         }
-        let local = (!package).then_some(checkout.as_path());
-        match checked_file(m, d, doc, local) {
+        let quotes = |doc: &Value| match (&trace.frozen, &checkout) {
+            _ if package => Vec::new(),
+            (Some(frozen), _) => frozen.quote_problems(&path),
+            (None, Some(root)) => seikika_connect::assessment::quote_problems(doc, root),
+            _ => vec!["missing quote checks".into()],
+        };
+        match checked_file(m, d, doc, quotes) {
             Ok((key, doc)) => match by_key.entry(key) {
                 std::collections::btree_map::Entry::Vacant(entry) => {
                     entry.insert(AssessmentFile { path, doc });
@@ -517,8 +538,10 @@ fn check_report(
             continue;
         }
         let rubric_hash = assess::rubric_hash(r);
-        let parse = |t: &str| serde_norway::from_str::<Value>(t).map_err(|e| e.to_string());
-        let qualified = seikika_connect::calibration::qualified(root, r, &parse);
+        let qualified = match &trace.frozen {
+            Some(frozen) => frozen.qualified.get(&r.name).cloned(),
+            None => frozen::qualified(root, r),
+        };
         let mut rows = Vec::new();
         for (id, entity) in &d.entities {
             if entity.kind != r.kind || !assess::applies(r, &entity.fields) || !scope.includes(id) {
@@ -581,6 +604,12 @@ fn read_entity_file(options: &mut Check) -> Result<(), String> {
 /// Validate local assessment files and describe the scoped assessment work.
 pub fn check(mut options: Check) -> ExitCode {
     let started = Instant::now();
+    // Even an invalid scope or pin writes a failure manifest. Check aliases first.
+    if let Some(output) = options.run_manifest.as_deref()
+        && let Err(error) = options.replay.protect_output(output)
+    {
+        return fail(error);
+    }
     if let Err(error) = check_scope(&mut options) {
         return check_error(&options, started, "scope", None, error);
     }
@@ -593,7 +622,7 @@ pub fn check(mut options: Check) -> ExitCode {
     let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
-    let files = local_assessments(&root, &m, &d, options);
+    let files = local_assessments(&root, &m, &d, options, &trace);
     let (report, code) = match check_report(options, &root, &m, &d, &files, &trace) {
         Ok(report) => report,
         Err(error) => return check_error(options, started, "scope", None, error),
@@ -653,28 +682,32 @@ fn check_inputs(
         Ok(plan) => plan,
         Err(error) => return Err(check_error(options, started, "evidence", None, error)),
     };
-    let (root, m, inputs) = match options.replay.load(&options.portal, &options.skip, trace) {
-        Ok(Some(inputs)) => inputs,
-        Err(e) => return Err(check_error(options, started, "evidence", None, e)),
-        Ok(None) => match crate::report::live_inputs_skipping(
-            &options.portal,
-            options.fixtures,
-            &plan,
-            &options.skip,
-            |m| check_skip(options, m),
-        ) {
-            Ok(inputs) => inputs,
-            Err(error) => {
-                return Err(check_error(
-                    options,
-                    started,
-                    error.stage,
-                    error.connector.as_deref(),
-                    error.message,
-                ));
-            }
-        },
-    };
+    let (root, m, inputs) =
+        match options
+            .replay
+            .load(&options.portal, &options.skip, options.fixtures, trace)
+        {
+            Ok(Some(inputs)) => inputs,
+            Err(e) => return Err(check_error(options, started, "evidence", None, e)),
+            Ok(None) => match crate::report::live_inputs_skipping(
+                &options.portal,
+                options.fixtures,
+                &plan,
+                &options.skip,
+                |m| check_skip(options, m),
+            ) {
+                Ok(inputs) => inputs,
+                Err(error) => {
+                    return Err(check_error(
+                        options,
+                        started,
+                        error.stage,
+                        error.connector.as_deref(),
+                        error.message,
+                    ));
+                }
+            },
+        };
     Ok((root, m, inputs))
 }
 

@@ -11,7 +11,7 @@ You need an operator who controls the portal, the measurement jobs and the reade
 
 ## Score two existing files
 
-In a trusted checkout of the [Seikika repository](https://github.com/seikika/seikika), start at the root with Python 3.11 or later and `seikika` on your path. Run the [worked example](https://github.com/seikika/seikika/tree/main/examples/portable-observations) on Linux.
+In a trusted checkout of the [Seikika repository](https://github.com/seikika/seikika), start at the root with Python 3.11 or later and `seikika` on your path. Run the [worked example](https://github.com/seikika/seikika/tree/v0.13.0/examples/portable-observations) on Linux.
 
 ```bash
 python3 -B examples/portable-observations/smoke.py
@@ -30,7 +30,7 @@ Follow the example's handoff to inspect the files. A trusted script checks the j
 | You want to compare against live data | `observe-only` | The reader compares pinned facts with a live run and scores live data on agreement. |
 | Several reports need one new run | `live` | Start with an unpinned request and capture the results once. |
 
-For live capture, prepare a [request](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md#use-the-report-plan) for your own portal. Run from the repository root in Bash. Set `STATE` from the inputs you expect to measure, such as `tree:` followed by a digest of the effective source tree. Set `DEST` to a new directory under a private parent for this attempt. Check the installed tool versions before capture.
+For live capture, prepare a [request](https://github.com/seikika/seikika/blob/v0.13.0/experiments/evidence-contract/compatibility/profile.md#use-the-report-plan) for your own portal. Run from the repository root in Bash. Set `STATE` from the inputs you expect to measure, such as `tree:` followed by a digest of the effective source tree. Set `DEST` to a new directory under a private parent for this attempt. Check the installed tool versions before capture.
 
 For a Runner job that parses SARIF, use this argument order with `.py` or `.pyi` files. Runner replaces `{files}` with the explicit paths. You can insert `--select` and a list of rule codes immediately after `--isolated`.
 
@@ -60,23 +60,33 @@ Look for a `reused` event on standard error for each selected connector. Check t
 
 ## Review the same measurements
 
-Use a build where `seikika assess check --help` lists `--observations`. Choose a portal
+With Seikika 0.13.0 or later, choose a portal
 with a rubric on a subject in the plan. Use the same variables and skipped connectors as
 the report above. Both commands require the independent plan digest even for local files.
 
 ```bash
-seikika assess check .seikika --queue -o json --skip "$skip" \
-  --observations "$DEST/plan.json" --observations-sha256 "$PIN" \
+plan="$DEST/plan.json"
+seikika assess check .seikika --queue --with-briefs -o json --skip "$skip" \
+  --observations "$plan" --observations-sha256 "$PIN" \
   --observation-state "$STATE"
 ```
 
-For one subject, replace `check .seikika --queue` with
-`brief "$ENTITY" --portal .seikika` using the entity ID from the queue.
-Compare `observationTrace.planSha256` with your pin. Check the direct record IDs, field
+Choose a queue row with a `brief`. Set `ENTITY` and `RUBRIC` to its `entity` and
+`rubric` values. To read that brief alone, replace `check .seikika --queue --with-briefs`
+with `brief "$ENTITY" --rubric "$RUBRIC" --portal .seikika`. Naming the rubric
+also works when several rubrics assess the same kind.
+
+In the brief, compare `observationTrace.planSha256` with your pin. Check the direct record IDs, field
 sources and criterion inputs. Keep additional sources for computed values and quoted files
 with the review. A missing or changed packet stops the command. Rerun the trusted producer
 to replace it. Replay never starts measurement jobs. Use a clean checkout. The offline
 reader scans local assessment directories directly, including Git-ignored files.
+
+The queue checks every local assessment. A skipped connector can leave a subject
+missing and cause the check to fail. Use a brief to inspect one available subject and
+run the ordinary live check to validate the full inventory. Rubrics with a lifecycle
+track freshness for each criterion. For other rubrics, make sure the subject hash
+covers the measurements the reviewer uses.
 
 ## Decide what to trust
 
@@ -87,7 +97,7 @@ reader scans local assessment directories directly, including Git-ignored files.
 
 ## Share a report with a parent portal
 
-For the [three-level federation example](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/operation.py), replace `-o json` in the replay command with `-o web --out out`. The child portal must have no identity configuration or federation report sources. Review the publication for its intended audience and share `out/report.json` through your approved channel. A parent can read this publication using its existing report source. Keep the private plan and observation files at the child.
+For the [three-level federation example](https://github.com/seikika/seikika/blob/v0.13.0/experiments/evidence-contract/operation.py), replace `-o json` in the replay command with `-o web --out out`. The child portal must have no identity configuration or federation report sources. Review the publication for its intended audience and share `out/report.json` through your approved channel. A parent can read this publication using its existing report source. Keep the private plan and observation files at the child.
 
 Check authorization and original measurement age at every hop. For a source with `timestamped: false`, the row times do not contribute to `publication.asOf`. A recent confirmation or a timestamp from another source can hide old data. Withhold the report from a gate if the parent cannot verify the age of every required source.
 
@@ -97,4 +107,56 @@ Keep your [existing gate](/operators/ci/) while you compare the same subjects, t
 
 Switch one job to `require-existing` after the results agree and reuse saves work. Keep original inputs through rollback. Exit 2 signals an input or execution problem, including expired data or an unsupported requirement. On drift, a missing subject or an unexpected unknown, stop the rollout. Withdraw the pin, isolate the files and rerun the original live gate on trusted inputs. Use ordinary reports to update baselines.
 
-The [version 1 profile](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.
+The [version 1 profile](https://github.com/seikika/seikika/blob/v0.13.0/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.
+
+## Reuse a whole portal tree in a development build
+
+If one team runs all the jobs, it can collect the inputs to several reports
+and reviews together. This example needs a source build whose
+`seikika report --help` lists `--capture-inputs`. The 0.13.0 release supports
+the observation files above. Keep the same development build on both workers.
+
+From the repository root on Linux, run the
+[three-level example](https://github.com/seikika/seikika/blob/main/examples/portable-observations/federation.py)
+with Python 3.11 or later and that CLI on your path.
+
+```bash
+python3 -B examples/portable-observations/federation.py
+```
+
+Expect one test to pass. A second checkout rebuilds a service relation and
+a native field after the example removes the fixtures. The child report
+command runs once. The private file includes a restricted field that the
+public report omits.
+
+For your own portal, start in a trusted checkout. Use a private directory
+outside all web roots. Set `STATE` to a value such as `tree:` followed by
+the digest of all effective inputs. Set `FILE` to a new file in that
+directory. Capture runs connectors and reads public child sources, including
+commands. It also collects assessment documents. Check every source first.
+
+```bash
+seikika report .seikika --tree --capture-inputs "$FILE" --input-state "$STATE"
+```
+
+Verify the result and the capture event on standard error. Give the reader
+the expected `STATE` and the file's SHA-256 in `PIN` through a separate
+trusted channel. Use the same manifests and packages. In Bash, run the
+following commands to allow a capture up to one hour old.
+
+```bash
+inputs=(--replay-inputs "$FILE" --inputs-sha256 "$PIN")
+inputs+=(--input-state "$STATE" --max-input-age 3600)
+seikika report .seikika --tree "${inputs[@]}"
+seikika assess check .seikika --queue --with-briefs "${inputs[@]}"
+```
+
+Look for a `reused` event from the report. The queue reviews the root.
+Each command checks the entire tree. A changed component or an expired file
+stops replay. Discard the pin and rerun trusted collection. Check the age of
+the original rows separately. Replay reads local policy and uses the captured
+review documents. Keep the bundle private even if the resulting report is public.
+
+The [store adapter guide](https://github.com/seikika/seikika/blob/main/docs/design/evidence-contract.md#choose-the-store-for-each-component)
+covers remote records and native revisions. Keep identity verification and
+writes on the live path.

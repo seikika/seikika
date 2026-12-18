@@ -2,12 +2,32 @@
 # campaign to zero (docs/design/seikika-and-tools.md: the SARIF slot, as one include).
 apiVersion: seikika.com/package/v0
 name: sarif
-version: 0.12.2
+version: 0.13.0
 description: >-
   Put any SARIF-emitting tool (ruff, semgrep, zizmor, gitleaks, an ESLint
   SARIF formatter) in the box: one record per file, a scorecard that every
   file must pass, and a campaign to zero.
 parameters:
+  campaignStart:
+    type: string
+    default: null
+    description: Optional start date for this installation's campaign (YYYY-MM-DD).
+  campaignEnd:
+    type: string
+    default: null
+    description: Optional inclusive end date for this campaign (YYYY-MM-DD).
+  campaignStatus:
+    type: string
+    default: null
+    description: >-
+      Set to ended after verifying the outcome. Omit to derive status from
+      dates.
+  campaignOutcome:
+    type: string
+    default: ""
+    description: >-
+      Local result and evidence reference appended to the campaign
+      description.
   track:
     type: string
     default: null

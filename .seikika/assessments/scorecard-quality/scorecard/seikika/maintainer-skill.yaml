@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-skill
 rubric: scorecard-quality
 subjectHash: 002559becf04
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-13
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -30,12 +26,13 @@ verdicts:
       structural code-block check.
     since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      states-boundaries accepts a boundary cue extracted by
-      crates/seikika-maintainer-facts/src/skills.rs; a stray use of the word
-      never passes without stating a usable constraint.
+      states-boundaries — A single incidental boundary cue gets credit just as
+      a real redirect does. The rule sees the list length without the
+      instruction around the cue. See .seikika/obligations/challenges.json and
+      .seikika/standards/skills.yaml.
     suggestion: >-
       Check sample boundary statements in the skill review, including a cue
       with no limit.
@@ -68,6 +65,9 @@ verdicts:
       Check for a concrete invocation or reference path in the example, or
       leave that part to the grounded skill review.
     since: 2026-12-05
+summary: >-
+  An incidental boundary cue and a fenced placeholder can stand in for
+  useful guidance.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-01
