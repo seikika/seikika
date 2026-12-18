@@ -195,7 +195,8 @@ api_bind_addr = "{HOST}:{self.port}"
             check=True,
             stderr=subprocess.PIPE,
         )
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(cert, key)
         server = self.bridge = http.server.HTTPServer((HOST, 0), Download)
         self.addCleanup(server.server_close)

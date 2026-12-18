@@ -239,10 +239,11 @@ def packets(root, legacy, writer, reader):
         (plan.parent / name).unlink()
     pin = digest((out / "dataset.json").read_bytes())
     equal(report(reader, root, *SKIP, "--dataset-plan", plan, *replay(out, pin, "tree:rev")), expected)
-    # Restore the trusted plan independently next to the relayed packets for the older reader.
-    with (out / "plan.json").open("xb") as handle:
-        handle.write(trusted)
-    equal(report(legacy, root, *args, "--observations", out / "plan.json"), expected)
+    # Keep the controller plan outside the export. Return only the exact
+    # verified packets, then have the older reader apply its original pin.
+    for name in originals:
+        (out / name).rename(plan.parent / name)
+    equal(report(legacy, root, *args, "--observations", plan), expected)
 
 
 def main():
