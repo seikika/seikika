@@ -32,7 +32,11 @@ kinds:
         type: list
         items: string
         description: Fixtures the test oracle reads.
-      ci: {type: string, description: Workflow path an assessor can inspect.}
+      ci: {type: string, description: Workflow responsible for this contract.}
+      ciCommands:
+        type: list
+        items: string
+        description: Each job and required command prefix in the declared workflow.
       missingPaths:
         type: list
         items: string
@@ -70,6 +74,7 @@ kinds:
         {'title': record.title, 'contract': record.contract,
          'specification': record.specification, 'implementation': record.implementation,
          'tests': record.tests, 'fixtures': has(record.fixtures) ? record.fixtures : [],
+         'ciCommands': has(record.ciCommands) ? record.ciCommands : [],
          'ci': record.ci, 'missingPaths': record.missingPaths,
          'notInCi': record.notInCi, 'hash': record.hash}
 
@@ -129,13 +134,17 @@ scorecards:
       rationale: A test plan with missing or empty references cannot be reproduced.
     - name: ci-discovers-tests
       level: silver
-      check: entity.notInCi.size() == 0
-      evidence: entity.notInCi
-      fix: Wire the listed test paths into CI using the suite's normal entry point.
+      check: entity.ciCommands.size() > 0 && entity.notInCi.size() == 0
+      evidence: >-
+        entity.notInCi + (entity.ciCommands.size() == 0 ? ['no CI jobs bound'] :
+        [])
+      fix: >-
+        Bind the job and command in ciCommands. Run the listed targets there and
+        check the rust-contracts artifact for missing or ignored Rust cases.
       rationale: >-
-        A test outside the configured selection cannot catch regressions. Static
-        discovery checks conventional Cargo targets and script paths. Confirm
-        the cases and their outcomes in the job log.
+        A different workflow can hide a missing test. Match the declared jobs
+        and use the workspace receipt to check which Rust cases actually ran.
+        For scripts, inspect the corresponding job log and completion markers.
     facets: {summary: public, details: public}
 
   - name: review-testing
@@ -180,10 +189,10 @@ rubrics:
   - name: testing-contract-quality
     kind: TestingContract
     description: >-
-      Read the declared contract, implementation, tests and workflow.
-      docs/design/correctness-testing.md explains how a passing test can miss
-      a broken contract. Recheck when CI discovery or the specified behavior
-      changes.
+      Compare the declared behavior and specification with the implementation,
+      tests and fixtures. Judge the risks, oracle and test environment. Check
+      run outcomes separately as described in
+      docs/design/correctness-testing.md.
     criteria:
     - name: risk-coverage
       revision: 1
@@ -207,40 +216,39 @@ rubrics:
           secret files.
         reason: A plausible high-impact regression has no direct test.
     - name: meaningful-oracles
-      revision: 1
+      revision: 2
       question: >-
-        Do the assertions distinguish correct outcomes from plausible wrong
-        ones?
+        Why is the expected result an independent measure of the promised
+        outcome?
       guidance: >-
-        Fail when the test can pass despite a wrong result or unintended side
-        effect. Cite the output, state or independent reference it checks.
+        Trace the expected value to a user-visible effect or independent
+        reference. Fail if production code and the expectation share a plausible
+        mistake. Explain the significance of any surviving mutation or negative
+        control. Record run counts separately.
       examples:
       - verdict: pass
-        case: >-
-          A refusal compares the target branch's commit before and after, and
-          planting an unrelated commit makes it fail.
-        reason: The assertion separates the correct outcome from a plausible wrong one.
+        case: A refused write leaves the branch head unchanged.
+        reason: >-
+          The Git ref is the user's state. Reading it independently catches a
+          write even if the command reports a refusal.
       - verdict: fail
-        case: A refusal is checked by searching one file for an address.
-        reason: An unrelated commit to the branch still passes.
+        case: The expected set of permissions uses the production filter.
+        reason: A shared omission hides an unintended grant from both sides.
     - name: reliable-execution
-      revision: 1
+      revision: 2
       question: >-
-        Will CI exercise these cases with controlled dependencies and visible
-        failures?
+        Does the test environment preserve the conditions that matter for this
+        behavior?
       guidance: >-
-        Fail when CI skips the case, suppresses failure, or depends on
-        unprovisioned services. Cite the workflow step and how it runs the case.
-        Mark unsure when the workflow hides execution behind unavailable
-        tooling.
+        Identify the relevant boundary in the listed sources and fixtures.
+        Explain why a substitute is adequate or which realistic failure it
+        masks. Fail if it removes the risk. Use unsure when the boundary is
+        unclear. CI discovery, service availability and pass counts belong to
+        execution evidence.
       examples:
       - verdict: pass
-        case: >-
-          A named CI job builds the binaries and runs the acceptance script
-          directly, with set -e and no external services.
-        reason: CI runs the case and a failure fails the job.
+        case: Two publishers race on the same disposable PostgreSQL database.
+        reason: Separate connections contend on the same locks as deployed replicas.
       - verdict: fail
-        case: >-
-          The test returns early when a required binary is missing, and CI never
-          sets the variable that makes that skip an error.
-        reason: CI can skip the case silently.
+        case: Each simulated publisher owns a separate in-memory database.
+        reason: The test removes the shared state that makes a lost update possible.

@@ -1,138 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/testing-contract-quality
 rubric: rubric-quality
-subjectHash: f7d5f784e0bd
+subjectHash: 8cc74ab3e57a
 rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:38:00Z
 verdicts:
   - criterion: needs-judgement
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      reliable-execution asks whether CI will exercise the cases with visible
-      failures, a prediction of a CI run that can be made; the assessments
-      that pass it can cite completed CI runs. meaningful-oracles asks whether
-      a test can pass despite a wrong result, and its pass example is a
-      planted commit that makes the test fail: a mutation or negative-control
-      run, which docs/design/correctness-testing.md itself prescribes.
-      risk-coverage (which high-consequence outcomes lack a direct test)
-      remains a judgement of adequacy.
+      The tests can record a mutation failure, but only a reviewer can explain
+      why an independent Git ref represents the promised state or why two
+      isolated stores would conceal a lost update. The revised questions leave
+      service availability and case outcomes to execution evidence. See
+      .seikika/standards/testing.yaml.
     quotes:
     - path: .seikika/standards/testing.yaml
-      line: 218
-      text: planting an unrelated commit makes it fail.
-    - path: docs/design/correctness-testing.md
-      line: 43
-      text: >-
-        Use targeted mutation testing to check whether assertions detect
-        plausible
-    - path: docs/design/correctness-testing.md
-      line: 39
-      text: Check the run itself for execution and outcomes.
-    - path: .seikika/assessments/testing-contract-quality/testing-contract/product-security-connector-isolation.yaml
-      line: 54
-      text: Main CI 47757331733 passed these paths.
-    suggestion: >-
-      Replace reliable-execution with a fact from the CI run: per-contract
-      test results (JUnit or the suite's report, with skipped and not-run
-      cases counted) for the contract's tests, checked by a maintainer-testing
-      rule alongside ci-discovers-tests. Replace meaningful-oracles with a
-      targeted mutation or negative-control run over the contract's
-      implementation paths, reporting surviving mutants as a fact; keep in the
-      rubric only whether the surviving cases matter to the contract.
-    since: 2026-12-06
+      line: 225
+      text: Explain the significance of any surviving mutation
   - criterion: answerable
     revision: 2
     verdict: pass
     reason: >-
-      The description names the contract, implementation, tests and workflow,
-      all fields of each entry in .seikika/testing/contracts.yaml. Each
-      criterion asks one thing, each guidance states its fail line (and
-      reliable-execution when to say unsure), and the fail examples are
-      realistic, e.g. a refusal checked by searching one file. The sampled
-      action-lifecycle and module-coupling assessments cite named tests and CI
-      steps.
+      The questions specify what to inspect and when uncertainty is warranted.
+      The action-admission review in
+      .seikika/assessments/testing-contract-quality/testing-contract/product-security-action-admission.yaml
+      explains the shared database boundary and the independent effect count.
     quotes:
     - path: .seikika/standards/testing.yaml
-      line: 212
-      text: Fail when the test can pass despite a wrong result or unintended side
+      line: 242
+      text: Identify the relevant boundary
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
     reason: >-
-      The rubric now names docs/design/correctness-testing.md. A missed
-      refusal, a passing test with an unintended side effect, and a skipped CI
-      case map respectively to risk coverage, meaningful oracles and reliable
-      execution. See .seikika/standards/testing.yaml.
+      Risk coverage addresses missing refusal cases, oracle independence
+      addresses a shared error, and environmental fidelity addresses
+      unrealistic substitutes. Those are distinct ways a green run can mislead
+      in docs/design/correctness-testing.md.
     quotes:
     - path: .seikika/standards/testing.yaml
-      line: 108
-      text: >-
-        url:
-        https://github.com/seikika/seikika/blob/main/docs/design/correctness-testing.md
+      line: 202
+      text: high-impact regression has no direct test
   - criterion: fails-when-it-should
     revision: 2
     verdict: pass
     reason: >-
-      Drop one refusal, check only the status while allowing a write, or
-      return early without the dependency. I sampled action-lifecycle and
-      module-coupling across all three criteria. The former checks child and
-      origin state after refusal in the acceptance job. The latter checks
-      exact cycles and boundaries in the CI fixture. Matching output alone
-      would miss an unintended write.
+      The examples in .seikika/standards/testing.yaml reject permissions
+      checked with the same faulty filter and concurrent writers with separate
+      stores. The positive cases use an independent ref and a shared lock
+      domain.
     quotes:
     - path: .seikika/standards/testing.yaml
-      line: 196
-      text: Every refusal the contract names (stale preview, unlisted approver,
-    - path: .seikika/standards/testing.yaml
-      line: 217
-      text: A refusal compares the target branch's commit before and after, and
-    - path: .seikika/standards/testing.yaml
-      line: 236
-      text: A named CI job builds the binaries and runs the acceptance script
+      line: 252
+      text: Each simulated publisher owns a separate in-memory database.
   - criterion: right-grain
     revision: 1
     verdict: pass
     reason: >-
-      One assessment per declared contract (14 entries in
-      .seikika/testing/contracts.yaml, 11 assessed). A contract pairs one
-      behaviour with its tests, and a finding names the missing case for that
-      contract, which a per-crate or per-file subject could not locate.
+      Each of the 24 entries in .seikika/testing/contracts.yaml gets three
+      questions. The 15 existing reviews can discuss separate failure modes
+      without grading individual assertions or repeating CI results.
     quotes:
-    - path: .seikika/testing/contracts.yaml
-      line: 146
-      text: '- id: product-security-connector-isolation'
+    - path: .seikika/standards/testing.yaml
+      line: 220
+      text: Why is the expected result an independent measure
   - criterion: stable-subject
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      hashPaths includes `specification`, and the connector drops a `#anchor`
-      before hashing, so the security contracts version all of
-      security-operations.md and reference-derivation all 621 lines of
-      docs/v1-spec.md, though the description doesn't name the specification
-      at all. In the other direction `ci` is left out by design, while
-      reliable-execution reads the workflow step; notInCi only covers a test
-      no workflow runs.
+      The declaration and source paths in .seikika/seikika.yaml include the
+      implementation, tests, fixtures and specification.
+      crates/seikika-connector-workspace/src/data.rs hashes the named Markdown
+      section with its subsections, rejects a lost anchor and ignores sibling
+      edits. The revised questions no longer depend on mutable workflow
+      contents. A job edit changes discovery or run evidence separately.
     quotes:
-    - path: .seikika/seikika.yaml
-      line: 598
-      text: 'hashPaths: [specification, implementation, tests, fixtures]'
-    - path: crates/seikika-connector-workspace/src/data.rs
-      line: 76
-      text: let file = path.split('#').next().unwrap_or(path);
-    - path: .seikika/seikika.yaml
-      line: 595
-      text: >-
-        # Not `ci`: one workflow serves every contract, so any CI edit would
-        stale them all.
-    suggestion: >-
-      Hash only the anchored section when a path has a `#anchor` (or drop
-      `specification` from hashPaths and rely on the hashed contract text),
-      and move reliable-execution to a CI-result fact so the unhashed workflow
-      is no longer read by a criterion.
-    since: 2026-12-05
+    - path: .seikika/standards/testing.yaml
+      line: 239
+      text: Does the test environment preserve the conditions
 summary: >-
-  The review points to the testing risks. CI execution can be observed and
-  unrelated specification edits can trigger review.
-contributors: [claude-code-rubric-assessor-5]
+  The three judgments cover risk, independence of expected results and
+  fidelity of test conditions. Execution belongs to the jobs that perform
+  it.
+contributors: [claude-code-rubric-assessor-5, Codex internal standards review]

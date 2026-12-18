@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:de50333770b06af3d5554c8027a3598f5cb71ca6e3c269412e269afcee68bf6c`.
+Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:2eff3a9c4753f90c9e663c65b8e4dcd0cbf913d88d54d4ad127143d781d32fb6`.
 
 Entity kind `PackageJson`. Scorecard owner `group:maintainers`.
 Track `maintainer`.
@@ -37,9 +37,9 @@ See [Package standards](https://github.com/seikika/seikika/blob/main/docs/design
   On failure: Set name in package.json. npm uses it as the package identity, including when the package is private.
 
 - **publish-intent** (bronze)
-  Passes when `entity.private || entity.version != ''`.
-  Why: A public package with no version is neither protected from an accidental npm publish nor ready for a deliberate one. Marking an application private states that it is not meant for the registry.
-  On failure: Set private to true for a package this repository does not publish, or set version before publishing. npm refuses to publish a private package.
+  Passes when `entity.path in ['extensions/connectors/node/package.json', 'npm/report-ui/package.json', 'npm/ui-kit/package.json'] ? (!entity.private && entity.version != '' && entity.publishAccess == 'public') : entity.private`.
+  Why: A version alone lets an application become publishable when private is accidentally removed. Only the three release targets should be public.
+  On failure: Set private to true for applications. For a published package, check the manifest paths in scripts/release/publish-npm.ts, update the reviewed list here and declare both a version and public publishConfig.access.
   See [npm package.json](https://docs.npmjs.com/cli/v12/configuring-npm/package-json/).
 
 - **version-bounded** (bronze)
@@ -74,9 +74,9 @@ See [Package standards](https://github.com/seikika/seikika/blob/main/docs/design
   On failure: Set engines.node to the Node version this package is developed with. That is the field npm documents for the runtime.
 
 - **ci-installs-from-the-lockfile** (gold)
-  Passes when `!entity.ciUsesInstall`.
+  Passes when `!entity.ciUsesInstall && entity.ciFrozenInstalls.size() > 0`.
   Why: An unlocked install can update the lockfile during the job, so CI tests a dependency set that no commit records, and the lockfile's pins protect nothing.
-  On failure: Change this package's CI install in `.github/workflows/` to `npm ci`, or to `pnpm install --frozen-lockfile`. Those commands install the lockfile as written and do not rewrite it.
+  On failure: Run npm ci in the package directory or pnpm install --frozen-lockfile at the workspace root. Use a literal run step with working-directory and remove unlocked install steps.
   See [OpenSSF npm best practices](https://github.com/ossf/package-manager-best-practices/blob/main/published/npm.md).
 
 - **no-hardcoded-secrets** (bronze)

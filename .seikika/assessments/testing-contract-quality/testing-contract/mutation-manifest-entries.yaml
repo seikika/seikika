@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-manifest-entries
 rubric: testing-contract-quality
-subjectHash: 19afbeb033d1
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-12-08
+subjectHash: 0b1c3628390a
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -20,25 +20,25 @@ verdicts:
         fn
         any_source_becomes_the_matched_entries_and_keeps_explicit_ones_first() {
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The tests compare complete ordered lists of source labels and map
-      indexes. They require the repeat flag on the second expansion alone,
-      which catches mutations that mark the first expansion as a repeat.
+      Handwritten ordered source labels and repeat flags reveal an error even
+      if the same connector set survives in the wrong order. The tests compare
+      complete ordered lists of source labels and map indexes. They require
+      the repeat flag on the second expansion alone, which catches mutations
+      that mark the first expansion as a repeat.
     quotes:
     - path: crates/seikika-model/src/entries.rs
       line: 279
       text: assert_eq!(rules[1][REPEAT], true);
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      Cargo discovers the focused unit cases in the library test target. Both
-      the ordinary tests and the unmodified mutation baseline passed with
-      local fixture inputs.
-    quotes:
-    - path: .github/workflows/mutation.yml
-      line: 46
-      text: 'run: mise run test:mutation:rust'
+      crates/seikika-model/src/entries.rs exercises overlapping wildcard and
+      explicit entries in the same declaration. A second connector is
+      essential for exposing precedence and repeated expansion. Live connector
+      traffic adds no information to that ordering.
 summary: The manifest tests check which sources win and where diagnostics point.
+contributors: [Codex]

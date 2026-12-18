@@ -7,7 +7,7 @@ availability:
 
 If CI already ran coverage and lint, you can score those results in several reports without running the tools again. Each report evaluates the current portal rules. The report reads the measurements into memory and leaves the deployed portal unchanged.
 
-You need an operator who controls the portal, the measurement jobs and the reader. Use [Seikika 0.13.0 or later](/start/install/) and matching connector versions. Ordinary reports continue to collect live data. A release before 0.13.0 can still run the original command without observation options.
+You need an operator who controls the portal, the measurement jobs and the reader. Use [Seikika](/start/install/) with matching connector versions. Version 0.13.0 added observation files. Version 0.14.0 added private bundles for jobs that share a CLI build and portable datasets for other readers. Ordinary reports continue to collect live data. A release before 0.13.0 can still run the original command without observation options.
 
 ## Score two existing files
 
@@ -109,16 +109,18 @@ Switch one job to `require-existing` after the results agree and reuse saves wor
 
 The [version 1 profile](https://github.com/seikika/seikika/blob/v0.13.0/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.
 
-## Reuse a whole portal tree in a development build
+<a id="reuse-a-whole-portal-tree-in-a-development-build"></a>
 
-If one team runs all the jobs, it can collect the inputs to several reports
-and reviews together. This example needs a source build whose
-`seikika report --help` lists `--capture-inputs`. The 0.13.0 release supports
-the observation files above. Keep the same development build on both workers.
+## Reuse a whole portal tree across jobs
 
-From the repository root on Linux, run the
-[three-level example](https://github.com/seikika/seikika/blob/main/examples/portable-observations/federation.py)
-with Python 3.11 or later and that CLI on your path.
+If one team runs all the jobs, collect the inputs once and reuse the private
+bundle for reports and reviews. Use the same Seikika build on both workers.
+Run `seikika report --help` and look for `--capture-inputs`. If it is missing,
+[install Seikika 0.14.0 or later](/start/install/) on both workers.
+
+For the [three-level example](https://github.com/seikika/seikika/blob/v0.14.0/examples/portable-observations/federation.py),
+start at the root of a trusted checkout of the `v0.14.0` tag on Linux with
+Python 3.11 or later and that release of `seikika` on your path.
 
 ```bash
 python3 -B examples/portable-observations/federation.py
@@ -157,7 +159,7 @@ stops replay. Discard the pin and rerun trusted collection. Check the age of
 the original rows separately. Replay reads local policy and uses the captured
 review documents. Keep the bundle private even if the resulting report is public.
 
-The [store adapter guide](https://github.com/seikika/seikika/blob/main/docs/design/evidence-contract.md#choose-the-store-for-each-component)
+The [store adapter guide](https://github.com/seikika/seikika/blob/v0.14.0/docs/design/evidence-contract.md#choose-the-store-for-each-component)
 covers remote records and native revisions. Keep identity verification and
 writes on the live path.
 
@@ -168,10 +170,13 @@ report. A dataset is a directory of data files and a list of their hashes in
 `dataset.json`. The format is public. **Keep the directory private.** It can
 contain restricted fields and assessment documents.
 
-Use a source build whose `seikika report --help` lists `--dataset`. For the
-[worked example](https://github.com/seikika/seikika/tree/main/examples/portable-datasets),
-start at the repository root on Linux with Python 3.11 or later, SQLite JSON
-functions and that CLI on your path.
+Run `seikika report --help` and look for `--dataset` and `--export-dataset`.
+If either is missing, [install Seikika 0.14.0 or later](/start/install/).
+
+For the [worked example](https://github.com/seikika/seikika/tree/v0.14.0/examples/portable-datasets),
+start at the root of a trusted checkout of the `v0.14.0` tag on Linux with
+Python 3.11 or later, SQLite JSON functions and that release of `seikika`
+on your path.
 
 ```bash
 python3 -B examples/portable-datasets/demo.py
@@ -215,7 +220,7 @@ Look for a `reused` event from the report and a queue for the root portal.
 A changed child or a digest mismatch stops the read. Withdraw the pin
 and collect again. Delete the private directory when its retention period ends.
 
-The [dataset format](https://github.com/seikika/seikika/blob/main/docs/design/portable-datasets.md)
+The [dataset format](https://github.com/seikika/seikika/blob/v0.14.0/docs/design/portable-datasets.md)
 also covers independent connector records and carrying existing observation
 packets with a trusted plan. A packet keeps its original measurement time.
 Use the existing observation commands with older readers.

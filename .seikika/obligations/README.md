@@ -329,13 +329,38 @@ Use these acceptance tests for the remaining work.
   upstream Git object during action updates. For plugin descriptions, compare
   the stated capability with the installed commands. The form check cannot
   establish whether the description is useful.
-- **Execution.** Compare the actual CI cases, skips and service availability
-  with each declared contract. Static selection can find an excluded Cargo
-  target, but it cannot prove a module compiled or a case ran. Exercise
-  crate and connector behavior with known defects, check completion for
-  each advertised kind and run the documented examples. Bind test reviews
-  to the cited sections. For npm, prove a frozen install took place and
-  compare publication settings with an explicit release inventory.
+
+#### Execution evidence follow-up
+
+Starting at [4d0e24ec](https://github.com/seikika/seikika/tree/4d0e24ec),
+we retried the 14 open execution findings above. Eight have a fresh pass.
+Six remain open. The [contract checks](../../docs/design/correctness-testing.md)
+separate configured selection, actual runs and judgments of design.
+
+| Subject | Closed on this pass | Still open |
+| --- | --- | --- |
+| Product security | Job and workflow selection | Required service and script results on the scored contract |
+| Testing | Discovery of declared targets and modules | Skipped and missing cases across all suites |
+| Testing rubric | Judgment and subject stability | None |
+| Rust crates | Duplicate test bodies | A test of the primary behavior and evidence it detects a defect |
+| Connectors | Vacuous assertions | Dynamic resync kinds and assessment of the operator decision |
+| npm packages | Lockfile selection and publish intent | None |
+
+The workspace comparison found 148 distinct Rust cases across ten contracts.
+Two of those contracts also require their own mutation workflow. The CLI
+exercises all 15 connector fixture examples. It checks observations in the
+report data, including the difference between missing telemetry and zero.
+An accurate observation can still lead to bad advice. Review that decision
+against the guide before crediting its operator outcome.
+
+For the negative controls, use a disposable copy. Run
+`cargo test --locked --lib -p seikika-connect-core -p seikika-model --no-fail-fast -- entries::tests:: closing_only_the_first_advertised_kind`.
+All seven cases passed. Change the repeated entry flag to false in
+`crates/seikika-model/src/entries.rs` and remove the snapshot condition
+from the success predicate in `crates/seikika-connect-core/src/conformance.rs`.
+Repeat the command. Only `each_rule_keeps_where_it_was_written` and
+`closing_only_the_first_advertised_kind_fails_the_second_exchange` failed.
+These two controls give no credit to an unexamined crate.
 
 #### Replay the remaining shortcuts
 
@@ -345,10 +370,10 @@ diagnostic substitutes each pair of facts into the current CEL predicate
 in a temporary portal. It expects rejection of the challenge and acceptance
 of the repair. It leaves the normal regression suite unchanged.
 
-All 50 repairs pass and **37 challenges still get credit**, down from 46.
+All 50 repairs pass and **36 challenges still get credit**, down from 46.
 The separate repository policy tests can reject a change even when a
-shared predicate gives the same result. Conversely, rejecting an empty
-connector test still leaves a vacuous assertion unchallenged.
+shared predicate gives the same result. Conversely, rejecting a literal
+assertion still leaves an irrelevant assertion about a helper unchallenged.
 Expect a nonzero exit. Identical inputs are intentional when a producer
 loses the distinction. A changed producer needs a new capture. A passing
 challenge rejection covers just that shortcut. For instance, rejecting

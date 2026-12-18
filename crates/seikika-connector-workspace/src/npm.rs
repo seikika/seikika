@@ -5,7 +5,6 @@
 //! can run, and whether CI runs an install that may rewrite the lockfile (`npm install`, or
 //! `pnpm install` without `--frozen-lockfile`). Thresholds live in the manifest.
 
-use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
@@ -14,6 +13,8 @@ pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
     let pkg: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     let (requirements, wildcard_ranges, git_ranges) = ranges(&pkg);
     let dir = package_dir(rel);
+    let lock = lockfile(root, Path::new(&dir));
+    let (unlocked, frozen) = installs(root, &dir, &lock);
     json!({
         "path": rel,
         "name": pkg["name"].as_str().unwrap_or("").trim(),
@@ -25,9 +26,10 @@ pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
         "requirements": requirements,
         "wildcardRanges": wildcard_ranges,
         "gitRanges": git_ranges,
-        "lockfile": lockfile(root, Path::new(&dir)),
+        "lockfile": lock,
         "checkScripts": check_scripts(pkg["scripts"].as_object()),
-        "ciUsesInstall": ci_uses_install(root, &dir),
+        "ciUsesInstall": unlocked,
+        "ciFrozenInstalls": frozen,
         "secretHits": secrets(rel, &text),
     })
 }
@@ -208,79 +210,151 @@ fn package_dir(rel: &str) -> String {
         .unwrap_or_else(|| ".".into())
 }
 
-fn ci_uses_install(root: &Path, dir: &str) -> bool {
-    let Ok(entries) = std::fs::read_dir(root.join(".github/workflows")) else {
-        return false;
-    };
-    entries.flatten().any(|entry| {
+/// Inspect literal run steps. An unrelated sibling never inherits a step's working directory.
+fn installs(root: &Path, dir: &str, lock: &str) -> (bool, Vec<String>) {
+    let workspace = lock == "pnpm-lock.yaml" && workspace_member(root, dir);
+    let mut unlocked = false;
+    let mut frozen = Vec::new();
+    for entry in std::fs::read_dir(root.join(".github/workflows"))
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
         let path = entry.path();
-        is_yaml(&path) && blocks_install(&std::fs::read_to_string(&path).unwrap_or_default(), dir)
+        if !matches!(
+            path.extension().and_then(|e| e.to_str()),
+            Some("yml" | "yaml")
+        ) {
+            continue;
+        }
+        let Ok(doc) =
+            serde_norway::from_str::<Value>(&std::fs::read_to_string(&path).unwrap_or_default())
+        else {
+            continue;
+        };
+        for (name, job) in doc["jobs"].as_object().into_iter().flatten() {
+            if super::data::disabled(job) {
+                continue;
+            }
+            for step in job["steps"].as_array().into_iter().flatten() {
+                if super::data::disabled(step) {
+                    continue;
+                }
+                let workflow = format!("{}/{name}", entry.file_name().to_string_lossy());
+                let cwd = [
+                    &step["working-directory"],
+                    &job["defaults"]["run"]["working-directory"],
+                    &doc["defaults"]["run"]["working-directory"],
+                ]
+                .into_iter()
+                .find_map(Value::as_str)
+                .unwrap_or(".");
+                let strict =
+                    step["continue-on-error"].is_null() && job["continue-on-error"].is_null();
+                let (unsafe_step, commands) =
+                    step_installs(step, cwd, dir, workspace, lock, strict, &workflow);
+                unlocked |= unsafe_step;
+                frozen.extend(commands);
+            }
+        }
+    }
+    frozen.sort();
+    (unlocked, frozen)
+}
+
+fn step_installs(
+    step: &Value,
+    cwd: &str,
+    dir: &str,
+    workspace: bool,
+    lock: &str,
+    strict: bool,
+    workflow: &str,
+) -> (bool, Vec<String>) {
+    let mut unlocked = false;
+    let mut frozen = Vec::new();
+    let cwd = cwd.strip_prefix("./").unwrap_or(cwd).trim_end_matches('/');
+    let run = step["run"].as_str().unwrap_or("").trim();
+    let standalone = !run.contains('\n') && strict;
+    for line in run.lines().flat_map(|l| l.split([';', '&', '|'])) {
+        let line = line.split('#').next().unwrap_or("").trim();
+        let words: Vec<_> = line.split_whitespace().collect();
+        if cwd != dir && !(workspace && cwd == "." && words.first() == Some(&"pnpm")) {
+            continue;
+        }
+        unlocked |= unlocked_install(line);
+        if standalone && line == run && frozen_install(&words, lock) {
+            frozen.push(format!("{} ({cwd}): {}", workflow, words.join(" ")));
+        }
+    }
+    (unlocked, frozen)
+}
+
+// Only attribute whole installs in the supported literal syntax. Do not expose arbitrary
+// shell text or registry credentials in evidence.
+fn frozen_install(words: &[&str], lock: &str) -> bool {
+    let flags = match words {
+        ["npm", "ci", flags @ ..]
+            if matches!(lock, "package-lock.json" | "npm-shrinkwrap.json") =>
+        {
+            flags
+        }
+        ["pnpm", "install" | "i", flags @ ..]
+            if lock == "pnpm-lock.yaml" && flags.contains(&"--frozen-lockfile") =>
+        {
+            flags
+        }
+        _ => return false,
+    };
+    flags.iter().all(|f| {
+        matches!(
+            *f,
+            "--frozen-lockfile" | "--ignore-scripts" | "--no-audit" | "--no-fund"
+        )
     })
 }
 
-fn is_yaml(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|e| e.to_str()),
-        Some("yml" | "yaml")
-    )
-}
-
-/// Lines that belong to a `working-directory:` block for `dir`, until the next directory or job.
-fn blocks_install(text: &str, dir: &str) -> bool {
-    let mut capture = false;
-    let mut install = false;
-    for line in text.lines() {
-        if let Some(value) = working_directory(line) {
-            capture = value == dir;
-            continue;
-        }
-        if capture && job_boundary(line) {
-            capture = false;
-            continue;
-        }
-        if capture && unlocked_install(line) {
-            install = true;
-        }
-    }
-    install
-}
-
-/// An install that may rewrite the lockfile (`npm install`, or pnpm without `--frozen-lockfile`).
-fn unlocked_install(line: &str) -> bool {
-    if compile(r"\bnpm install\b").is_match(line) {
+fn workspace_member(root: &Path, dir: &str) -> bool {
+    if dir == "." {
         return true;
     }
-    if compile(r"\bpnpm\s+i(nstall)?\b").is_match(line) {
-        return !compile(r"(^|[\s])--frozen-lockfile\b").is_match(line);
-    }
-    false
-}
-
-fn working_directory(line: &str) -> Option<String> {
-    let rest = line.split_once("working-directory:")?.1;
-    let token = rest
-        .trim()
-        .trim_matches(|c: char| matches!(c, '"' | '\'' | '{' | '}'))
-        .split(|c: char| c == '}' || c.is_whitespace())
-        .next()
-        .unwrap_or("");
-    let token = token.trim_matches(|c: char| matches!(c, '"' | '\''));
-    (!token.is_empty()).then(|| token.to_owned())
-}
-
-fn job_boundary(line: &str) -> bool {
-    let Some(rest) = line.strip_prefix("  ") else {
+    if root.join(dir).join("pnpm-lock.yaml").exists() {
         return false;
-    };
-    !rest.starts_with(' ') && rest.contains(':')
+    }
+    let text = std::fs::read_to_string(root.join("pnpm-workspace.yaml")).unwrap_or_default();
+    let doc = serde_norway::from_str::<Value>(&text).unwrap_or_default();
+    let mut included = false;
+    for pattern in doc["packages"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+    {
+        if seikika_connect::files::glob(pattern.trim_start_matches('!'))
+            .is_ok_and(|g| g.is_match(dir))
+        {
+            if pattern.starts_with('!') {
+                return false;
+            }
+            included = true;
+        }
+    }
+    included
+}
+
+fn unlocked_install(line: &str) -> bool {
+    let words: Vec<_> = line.split_whitespace().collect();
+    match words.as_slice() {
+        ["npm", "install" | "i", ..] => true,
+        ["pnpm", "install" | "i", rest @ ..] => {
+            !rest.contains(&"--frozen-lockfile") || rest.contains(&"--no-frozen-lockfile")
+        }
+        _ => false,
+    }
 }
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
     seikika_connect::facts::hygiene::secrets(rel, text)
-}
-
-fn compile(pat: &str) -> Regex {
-    Regex::new(pat).unwrap_or_else(|_| panic!("static regex {pat}"))
 }
 
 #[cfg(test)]
@@ -436,6 +510,54 @@ mod tests {
     }
 
     #[test]
+    fn frozen_install_tracks_membership_and_step_scope() {
+        let tmp = scratch(
+            "membership",
+            &[
+                ("pnpm-workspace.yaml", "packages: ['apps/*', '!apps/extra']"),
+                (
+                    ".github/workflows/check.yml",
+                    r#"jobs:
+  build:
+    steps:
+      - run: pnpm install --frozen-lockfile
+      - working-directory: app
+        run: npm ci
+      - run: npm install
+      - run: echo npm ci
+      - if: false
+        working-directory: other
+        run: npm ci
+      - run: pnpm install --frozen-lockfile --filter foo
+      - run: |
+          cd other
+          pnpm install --frozen-lockfile
+      - run: echo start && pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+        continue-on-error: true
+"#,
+                ),
+            ],
+        );
+        let check = |dir| installs(&tmp.0, dir, "pnpm-lock.yaml");
+        assert_eq!(
+            check("apps/web"),
+            (
+                false,
+                vec!["check.yml/build (.): pnpm install --frozen-lockfile".into()]
+            )
+        );
+        assert!(check("apps/extra").1.is_empty());
+        assert!(check("nested").1.is_empty());
+        assert!(check(".").0);
+        assert_eq!(
+            installs(&tmp.0, "app", "package-lock.json"),
+            (false, vec!["check.yml/build (app): npm ci".into()])
+        );
+        assert!(installs(&tmp.0, "other", "package-lock.json").1.is_empty());
+    }
+
+    #[test]
     fn pnpm_install_without_frozen_lockfile_is_unlocked() {
         let tmp = scratch(
             "pnpm-unlocked",
@@ -451,13 +573,11 @@ mod tests {
         let rec = analyse(&tmp.0, "apps/web/package.json");
         assert_eq!(rec["lockfile"], "pnpm-lock.yaml");
         assert_eq!(rec["ciUsesInstall"], true);
-        assert!(unlocked_install("      - run: pnpm install"));
-        assert!(unlocked_install("      - run: pnpm i"));
-        assert!(!unlocked_install(
-            "      - run: pnpm install --frozen-lockfile"
-        ));
-        assert!(!unlocked_install("      - run: pnpm i --frozen-lockfile"));
-        assert!(!unlocked_install("      - run: npm ci"));
+        assert!(unlocked_install("pnpm install"));
+        assert!(unlocked_install("pnpm i"));
+        assert!(!unlocked_install("pnpm install --frozen-lockfile"));
+        assert!(!unlocked_install("pnpm i --frozen-lockfile"));
+        assert!(!unlocked_install("npm ci"));
     }
 
     #[test]
@@ -474,6 +594,13 @@ mod tests {
         assert_eq!(ui["gitRanges"], json!([]));
         // CI uses the frozen workspace lockfile.
         assert_eq!(ui["ciUsesInstall"], false);
+        assert!(
+            ui["ciFrozenInstalls"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|x| x == "ci.yml/ui (.): pnpm install --frozen-lockfile")
+        );
         for manifest in ["npm/ui-kit/package.json", "npm/report-ui/package.json"] {
             let package = analyse(&root, manifest);
             assert_eq!(package["private"], false);

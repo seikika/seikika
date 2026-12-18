@@ -1,0 +1,97 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: blog
+  title: Seikika blog publication
+  owner: group:maintainers
+  seikika: "0.1"
+tracks: [{name: docs, title: Documentation, owner: group:maintainers}]
+connectors:
+  - name: articles
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: articles
+          command: [node, npm/report-ui/scripts/blog.mjs]
+          kinds: [article]
+          parse: ndjson
+    records: [article]
+kinds:
+  - name: BlogPost
+    description: One published article measured in the built site.
+    identityFrom: [connector:articles]
+    sources: {default: [connector:articles]}
+    fields:
+      audience: {type: string}
+      purpose: {type: string}
+      role: {type: string}
+      author: {type: string}
+      contribution: {type: string}
+      words: {type: integer}
+      examples: {type: integer}
+      citations: {type: integer}
+      broken: {type: list, items: string}
+    map:
+    - from: articles/article
+      id: "'post:' + record.slug"
+      set: >-
+        {'audience': record.audience, 'purpose': record.purpose, 'role': record.role,
+         'author': record.author, 'contribution': record.contribution,
+         'words': record.words, 'examples': record.examples,
+         'citations': record.citations, 'broken': record.broken}
+scorecards:
+  - name: blog-publication
+    kind: BlogPost
+    title: Blog publication checks
+    owner: group:maintainers
+    track: docs
+    levels: [checked]
+    description: Check the published reading path before editorial review.
+    rationale: A correct source file can still lose credit or evidence when rendered.
+    links:
+    - {title: Editorial guide, url: https://seikika.com/maintainers/blog/}
+    rules:
+    - name: audience
+      level: checked
+      check: entity.audience.size() >= 10
+      evidence: "[entity.audience]"
+      rationale: Readers need to recognize whose decision the article addresses.
+      fix: Name the reader and their task in post.audience.
+    - name: purpose
+      level: checked
+      check: entity.purpose.size() >= 30 && entity.purpose.size() <= 180
+      evidence: "[entity.purpose]"
+      rationale: A short summary lets a reader decide whether to open the post.
+      fix: Use 30 to 180 characters to describe the decision in the index.
+    - name: credit
+      level: checked
+      check: >-
+        entity.author.size() > 0 && (entity.role == 'human' || (entity.role in
+        ['agent', 'assisted'] && entity.contribution.size() >= 15))
+      evidence: "[entity.author, entity.role, entity.contribution]"
+      rationale: Readers should know who wrote the post and what an agent did.
+      fix: >-
+        Name the author and describe any agent contribution in at least 15
+        characters.
+    - name: length
+      level: checked
+      check: entity.words >= 400 && entity.words <= 1200
+      evidence: "[string(entity.words) + ' words']"
+      rationale: Leave room for a worked example while keeping one decision in focus.
+      fix: Keep the article body between 400 and 1200 words.
+    - name: show-work
+      level: checked
+      check: entity.examples > 0 && entity.citations > 0
+      evidence: >-
+        [string(entity.examples) + ' exhibits', string(entity.citations) + '
+        sources']
+      rationale: An inspectable example and a source let a reader challenge the claim.
+      fix: Add a code block or results table and link to primary evidence.
+    - name: links
+      level: checked
+      check: entity.broken.size() == 0
+      evidence: entity.broken
+      rationale: A broken citation prevents readers from checking the result.
+      fix: Repair the listed destination or fragment and rebuild both editions.
+tests: [standards.test.yaml]

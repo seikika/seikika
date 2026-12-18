@@ -10,6 +10,7 @@ import { docsChannel, readInventory, releaseProvides, stableRelease } from './sr
 
 process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
 const channel = docsChannel();
+const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
@@ -64,6 +65,18 @@ export default defineConfig({
               'start', 'start/openclausespec', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
               'start/versions', 'start/troubleshooting',
             ] },
+            ...(showData ? [{ label: 'Collect and reuse data', collapsed: true, items: [
+              'data', 'data/model',
+              { label: 'Tutorials', items: ['data/learn', 'data/changes'] },
+              { label: 'How-to guides', items: [
+                'data/collect', 'data/snapshots', 'data/share', 'data/workers', 'data/trust',
+                'data/refresh', 'data/diagnose',
+              ] },
+              { label: 'Reference', items: [
+                'data/formats', 'data/plan', 'data/origins', 'data/grants', 'data/protocol',
+                'data/derivation', 'data/compatibility',
+              ] },
+            ] }] : []),
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
@@ -122,6 +135,7 @@ export default defineConfig({
             { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },
           ],
         },
+        { label: 'Blog', items: [{ autogenerate: { directory: 'blog' } }] },
         { label: 'Demo', items: [{ autogenerate: { directory: 'demo' } }] },
       ],
     }),

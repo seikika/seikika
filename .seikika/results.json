@@ -2785,11 +2785,6 @@
           "d2da8e5e"
         ]
       },
-      "scorecard:seikika/maintainer-package": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
       "scorecard:seikika/maintainer-plugin": {
         "fixtures-reach-every-level": [
           "d2da8e5e"
@@ -6666,7 +6661,7 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 250
+          "lines-covered": 241
         },
         "level": "bronze"
       },
@@ -6740,6 +6735,12 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/authors/secrets.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/blog/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/blog/testing-the-checker.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/acknowledgments.md": {
@@ -6973,6 +6974,60 @@
       "site-page:npm/site/src/content/docs/connectors/workspace/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/data/changes.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/collect.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/compatibility.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/derivation.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/diagnose.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/formats.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/grants.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/learn.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/model.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/origins.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/plan.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/protocol.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/refresh.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/share.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/snapshots.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/trust.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/workers.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/demo/observability.md": {
         "level": "gold"
       },
@@ -6989,6 +7044,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/maintainers/blog.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/maintainers/index.md": {
@@ -8193,6 +8251,9 @@
       "task:mise:test:assessment-pr": {
         "level": "gold"
       },
+      "task:mise:test:blog": {
+        "level": "gold"
+      },
       "task:mise:test:check-scripts": {
         "level": "gold"
       },
@@ -8245,6 +8306,9 @@
         "level": "gold"
       },
       "task:mise:test:mutation:rust": {
+        "level": "gold"
+      },
+      "task:mise:test:mutation:rust:baseline": {
         "level": "gold"
       },
       "task:mise:test:open-code-review": {
@@ -8305,6 +8369,9 @@
         "level": "gold"
       },
       "task:mise:test:rust:crate": {
+        "level": "gold"
+      },
+      "task:mise:test:rust:receipts": {
         "level": "gold"
       },
       "task:mise:test:sarif": {
@@ -8376,6 +8443,9 @@
         "level": "silver"
       },
       "testing-contract:docs-federation-simulators": {
+        "level": "silver"
+      },
+      "testing-contract:docs-input-journey": {
         "level": "silver"
       },
       "testing-contract:docs-standards-playground": {
@@ -9819,6 +9889,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Connector.unclosedKinds": {
+        "level": "gold"
+      },
       "field:seikika/Crate.clippy": {
         "failing": {
           "described": 1,
@@ -9864,6 +9937,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Crate.duplicateTestBodies": {
+        "level": "gold"
       },
       "field:seikika/Crate.explainedIgnores": {
         "level": "gold"
@@ -10716,6 +10792,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/PackageJson.ciFrozenInstalls": {
+        "level": "gold"
       },
       "field:seikika/PackageJson.ciUsesInstall": {
         "failing": {
@@ -11781,6 +11860,9 @@
         "level": "gold"
       },
       "field:seikika/TestingContract.ci": {
+        "level": "gold"
+      },
+      "field:seikika/TestingContract.ciCommands": {
         "level": "gold"
       },
       "field:seikika/TestingContract.contract": {
@@ -13659,10 +13741,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-package": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-package-contract": {
         "level": "gold"

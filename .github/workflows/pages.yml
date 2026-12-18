@@ -165,6 +165,7 @@ jobs:
           SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/tools/openfga
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
+      - {name: Verify blog articles with Seikika, run: mise run test:blog}
       - name: Test the docs simulators in a browser
         run: mise run test:docs-simulators
       - name: upload

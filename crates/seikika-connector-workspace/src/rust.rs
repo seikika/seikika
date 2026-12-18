@@ -25,6 +25,7 @@ struct Metrics {
     undocumented: Vec<String>,
     functions: Vec<Function>,
     unit_tests: usize,
+    test_bodies: Vec<String>,
     /// Tests whose body asserts nothing: no `assert*!`/`panic!` other than a trivial one
     /// (`assert!(true)`, `assert_eq!(x, x)`), no `.unwrap()`/`.expect()`, no `?`, no call to a
     /// helper in the same file that asserts, and no `#[should_panic]`. `#[test] fn t() {}` passes
@@ -202,6 +203,15 @@ impl Walker<'_> {
         let line = signature.span().start().line;
         if is_test_fn(attrs) {
             self.m.unit_tests += 1;
+            // Tokenization discards comments and whitespace without changing literals.
+            // Only count confirmed duplicates, never collapse unknown spans together.
+            if let Some(tokens) = block
+                .span()
+                .source_text()
+                .and_then(|s| s.parse::<proc_macro2::TokenStream>().ok())
+            {
+                self.m.test_bodies.push(tokens.to_string());
+            }
             if self.disabled || is_cfg_disabled(attrs) {
                 let q = self.qualified(&name);
                 self.m
@@ -450,6 +460,15 @@ fn rust_files(dir: &Path) -> Vec<std::path::PathBuf> {
     v
 }
 
+fn duplicate_bodies(m: &Metrics, it: &Metrics) -> usize {
+    let mut bodies = HashSet::new();
+    m.test_bodies
+        .iter()
+        .chain(&it.test_bodies)
+        .filter(|body| !bodies.insert(*body))
+        .count()
+}
+
 fn parse(path: &Path, m: &mut Metrics, rel: &str) -> Option<syn::File> {
     let text = std::fs::read_to_string(path).ok()?;
     m.files += 1;
@@ -542,6 +561,7 @@ pub fn analyse(dir: &Path, entry: Option<&Path>, root: &Path, name: &str) -> Val
         }
     }
     integration_tests += it.unit_tests;
+    let duplicates = duplicate_bodies(&m, &it);
     m.parse_errors.extend(it.parse_errors);
     m.functions
         .sort_by(|a, b| b.lines.cmp(&a.lines).then(a.name.cmp(&b.name)));
@@ -565,6 +585,7 @@ pub fn analyse(dir: &Path, entry: Option<&Path>, root: &Path, name: &str) -> Val
         "explainedIgnores": explained,
         "unexplainedIgnores": unexplained,
         "integrationTests": integration_tests,
+        "duplicateTestBodies": duplicates,
         "unwraps": m.unwraps,
         "parseErrors": m.parse_errors,
         "hash": source_hash(dir),
@@ -574,6 +595,19 @@ pub fn analyse(dir: &Path, entry: Option<&Path>, root: &Path, name: &str) -> Val
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renamed_copies_across_targets_are_not_distinct_cases() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        std::fs::create_dir(dir.join("src")).unwrap();
+        std::fs::create_dir(dir.join("tests")).unwrap();
+        let lib = dir.join("src/lib.rs");
+        std::fs::write(&lib, "#[test] fn original() { assert_eq!(parse(1),1); }").unwrap();
+        std::fs::write(dir.join("tests/copy.rs"),"#[test] fn copy(){/* moved */assert_eq!( parse(1), 1 );} #[test] fn other(){assert_eq!(parse(2),2);}").unwrap();
+        let facts = analyse(dir, Some(&lib), dir, "example");
+        assert_eq!(facts["duplicateTestBodies"], 1);
+    }
 
     #[test]
     fn blank_and_hidden_attributes_do_not_document_public_items() {

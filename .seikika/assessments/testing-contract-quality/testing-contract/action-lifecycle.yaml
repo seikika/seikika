@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: c41d71e49a99
-rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.11.0 release assessor, model: GPT-6}
+subjectHash: bf73d35cedb7
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -14,7 +14,7 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+at: 2026-12-18T16:32:01Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,25 +28,22 @@ verdicts:
       line: 194
       text: a refused approval or forged grant changed the origin branch
   - criterion: meaningful-oracles
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The fixture compares the child HEAD, worktree status and origin ref
-      after refused requests. For an approved push it checks the author,
-      requester and approver trailers as well as the landed file.
+      An unchanged commit on both sides of a refusal is stronger than the
+      action's own status. A handler could report refusal after pushing to the
+      wrong repository. The fixture compares the child HEAD, worktree status
+      and origin ref after refused requests. For an approved push it checks
+      the author, requester and approver trailers as well as the landed file.
     quotes:
     - path: scripts/m5-acceptance.sh
       line: 195
       text: a refused approval or forged grant changed the child checkout
   - criterion: reliable-execution
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The acceptance job builds the CLI and runs acceptance:m5 against
-      temporary Git origins. The local scripts/m5-acceptance.sh replay at
-      RUST_LOG=info passed all stages including recovery after a lost
-      response.
-    quotes:
-    - path: .github/workflows/ci.yml
-      line: 536
-      text: 'run: mise run acceptance:m5'
+      scripts/m5-acceptance.sh uses independent local Git origins and actual
+      ref updates. That keeps the distinction between a proposal and its
+      merge, which an in-memory success callback would erase.

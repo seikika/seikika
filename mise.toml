@@ -74,6 +74,19 @@ description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
 run = "cargo test --locked"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:rust:receipts"]
+description = "Verify RUNNER_TEMP/workspace.log against Cargo binaries and write execution.json"
+run = [
+    "cargo test --locked -p seikika-maintainer-facts --example execution",
+    "cargo run --locked -p seikika-maintainer-facts --example execution",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:mutation:rust:baseline"]
+description = "Run the plan and manifest tests without mutations"
+run = ["cargo test --locked -p seikika-derive --test reference", "cargo test --locked -p seikika-model"]
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:mutation:rust"]
 description = "Mutate the plan diff and manifest entry expansion using Cargo tests"
 run = ["mkdir -p target/mutation/rust", """
@@ -990,6 +1003,14 @@ tags = ["seikika:maintainer:test"]
 description = "Smoke test published reports, federation, and branding (after build:docs)"
 run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs", "node npm/report-ui/scripts/branding.mjs"]
 tags = ["seikika:maintainer:design-review"]
+
+[tasks."test:blog"]
+description = "Check the blog scorecard fixtures and both published editions after build:docs"
+run = [
+  { task = "test:portal", args = [".seikika/blog"] },
+  "node npm/report-ui/scripts/blog.mjs --check",
+]
+tags = ["seikika:maintainer:test"]
 
 [tasks."test:docs-simulators"]
 description = "Test the docs site's islands and simulators in a browser (after build:docs)"
