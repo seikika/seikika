@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 56fe560850ef
+subjectHash: dcf2916095dc
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex boundary reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -15,7 +15,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
   - Codex boundary reviewer
-at: 2026-12-14
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -45,9 +46,10 @@ verdicts:
     verdict: pass
     reason: >-
       CI runs the coupling gate, the synthetic fixture and the built Storybook
-      probe with Chromium. The expanded fixture passed on the local checkout.
-      The workspace run inspected 47 modules and found 90 internal edges.
+      probe with Chromium. Detecting the injected cycle locally verifies the
+      detector only, leaving the repository coupling obligation to its own
+      evidence.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 909
+      line: 976
       text: 'run: mise run test:check-scripts'

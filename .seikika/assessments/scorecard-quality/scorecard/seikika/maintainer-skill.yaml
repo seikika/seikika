@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-skill
 rubric: scorecard-quality
-subjectHash: 002559becf04
+subjectHash: e00fd515abf4
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 at: 2026-12-18
 verdicts:
   - criterion: one-concern
@@ -29,10 +29,10 @@ verdicts:
     revision: 2
     verdict: fail
     reason: >-
-      states-boundaries — A single incidental boundary cue gets credit just as
-      a real redirect does. The rule sees the list length without the
-      instruction around the cue. See .seikika/obligations/challenges.json and
-      .seikika/standards/skills.yaml.
+      In a temporary portal, avoid and instead left states-boundaries unmet
+      under .seikika/standards/skills.yaml. A bare Prerequisite line with
+      fenced placeholder text earned gold just as a specific prerequisite and
+      a validation command did.
     suggestion: >-
       Check sample boundary statements in the skill review, including a cue
       with no limit.
@@ -41,10 +41,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The unsafe and partial fixtures in docs/design/skill-standards.md
-      exhibit the exact frontmatter, missing-link and portability defects.
-      .seikika/standards/skills.yaml names the offending locations and gives
-      the format of the eval array.
+      For the unsafe fixture in .seikika/tests/standards.test.yaml,
+      description-says-when reports the observed 12 characters, expected range
+      of 20 to 1024 and missing cue. The guidance in
+      .seikika/standards/skills.yaml explains what to supply.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -66,10 +66,12 @@ verdicts:
       leave that part to the grounded skill review.
     since: 2026-12-05
 summary: >-
-  An incidental boundary cue and a fenced placeholder can stand in for
-  useful guidance.
+  Length feedback helps authors repair descriptions. The skill can still
+  reach gold with an empty instruction and an irrelevant example.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-01
   - Codex release assessor B
   - Codex v0.12.0 release assessor
+  - Codex internal standards review
+  - Codex v0.14.0 release assessor

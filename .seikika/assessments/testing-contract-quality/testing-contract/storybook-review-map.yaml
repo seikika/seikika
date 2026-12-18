@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: b70d7fe85441
+subjectHash: aaeba58553fd
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -15,7 +15,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-14
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -39,17 +40,16 @@ verdicts:
       navigate to the expected story.
     quotes:
     - path: npm/report-ui/scripts/probe.mjs
-      line: 214
+      line: 267
       text: Every scenario links to its declared story
   - criterion: reliable-execution
     revision: 1
     verdict: pass
     reason: >-
-      The UI job installs Chromium and runs storybook:build and
-      storybook:probe on the built pages. All three
-      npm/report-ui/scripts/review-map.test.mjs cases passed locally on the
-      0.12.1 candidate.
+      The UI job installs Chromium, builds Storybook and runs storybook:probe
+      on the output to check names, destinations and keyboard focus. All three
+      review-map.test.mjs cases passed in the v0.14.0 rehearsal.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 931
+      line: 998
       text: 'run: mise run storybook:probe'

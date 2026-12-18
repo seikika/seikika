@@ -1,20 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 828b570c2ed8
+subjectHash: fb5c8f798157
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-17
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      The two parameters a consumer sets for the measurement are the checkout
-      to read and the SDLC stages that must have a task; the fragment builds
-      the adapter's argv from them. The earlier `command` parameter, which
-      carried the adapter's path and its `--stage` flags, is gone. name, kind
-      and owner name the portal's own entities, not the adapter's.
+      Consumers name the checkout and required stages while name, taskKind,
+      runnerKind and owner identify portal objects. The fragment builds the
+      adapter arguments.
     quotes:
     - path: packages/task-runner/seikika-package.yaml
       line: 44
@@ -43,10 +41,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Every parameter has a default, so an include with no `with:` reads the
-      checkout Seikika runs in and scores every task and runner. Only the gold
-      stage rule depends on stages, and with none listed it has nothing to
-      require. No parameter is a threshold, so there is nothing to loosen.
+      With the default root and empty stages, the package checks discovered
+      tasks and applies stage coverage to the primary runner. The empty list
+      adds no required stages and consumers cannot lower a threshold.
     quotes:
     - path: packages/task-runner/README.md
       line: 41
@@ -58,41 +55,44 @@ verdicts:
       text: 'default: []'
   - criterion: compatibility-stated
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The guide in packages/task-runner/README.md keeps the checkout and stage
-      parameters and the compatibility policy. The 0.12.1 manifest changes
-      only the version. All nineteen fixtures passed, including the negative
-      controls for direct CI calls and missing stages.
+      The package README and public guide specify Python 3 with PyYAML, but
+      list-tasks.py unconditionally imports tomllib. Python versions before
+      3.11 lack that standard library module, so a documented setup can fail
+      before listing tasks.
     quotes:
     - path: packages/task-runner/README.md
-      line: 57
+      line: 30
       text: >-
-        - The public surface is the parameters above, the two scorecards and
-        their rule names, the `Task`
-    - path: packages/task-runner/README.md
-      line: 59
+        It needs Python 3 with PyYAML, Git, and each runner the repository uses
+        on `PATH`. Seikika runs
+    - path: npm/site/src/content/docs/packages/task-runner.md
+      line: 40
       text: >-
-        `deprecated:` with its replacement, until the next major version. It
-        needs a Seikika that
+        [Runner connector](/connectors/runner/). You also need Python 3 with
+        PyYAML,
+    - path: packages/task-runner/list-tasks.py
+      line: 28
+      text: import tomllib
+    suggestion: >-
+      Require Python 3.11 or newer in both guides and test the minimum
+      supported interpreter.
   - criterion: limits-stated
     revision: 1
     verdict: pass
     reason: >-
-      The README says a missing runner produces no records rather than a pass,
-      and that commands hidden in scripts or remote actions are not seen.
-      packages/task-runner/fragments/task-runner.yaml adds the preflight
-      command. packages/task-runner/README.md explains that the doctor detects
-      a missing runner or PyYAML before report collection.
+      The README explains how a missing runner leaves no records and which
+      scripts and remote actions the adapter cannot see. The preflight in
+      packages/task-runner/fragments/task-runner.yaml checks runner and PyYAML
+      availability.
     quotes:
     - path: packages/task-runner/README.md
       line: 52
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  The guide in packages/task-runner/README.md keeps the checkout and stage
-  parameters and the compatibility policy. The 0.12.1 manifest changes
-  only the version. All nineteen fixtures passed, including the negative
-  controls for direct CI calls and missing stages.
+  The package keeps the same inputs and scoring rules. Its adapter needs a
+  newer Python than the instructions specify.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -103,3 +103,4 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 release assessor
+  - Codex v0.14.0 release assessor

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 96ecf8090f95
+subjectHash: edd2b26f1953
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -18,7 +18,8 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex portable observations crate-design assessor
   - Codex v0.13.0 crate-design assessor
-at: 2026-12-17
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -41,6 +42,7 @@ verdicts:
       text: .load(&options.portal, &options.skip, options.fixtures, trace)
     - path: crates/seikika-cli/src/model.rs
       text: let local = used.len() - imported;
+      line: 467
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -51,7 +53,7 @@ verdicts:
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/report.rs
-      line: 28
+      line: 29
       text: pub(crate) mod portable;
     - path: crates/seikika-cli/src/report/portable.rs
       line: 124
@@ -63,25 +65,24 @@ verdicts:
     verdict: pass
     reason: >-
       In crates/seikika-cli/src/server.rs the binary selects memory or
-      PostgreSQL behind Store and starts OpenFGA behind Authorizer. Neither
-      choice appears in the CLI observation plan in
-      src/report/portable/plan.rs.
+      PostgreSQL and supplies a concrete PostgreSQL handle to the server. The
+      portable plan stays independent of these choices behind the Store and
+      Authorizer interfaces.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/server.rs
       line: 416
-      text: "let (store, pg): (Arc<dyn Store>, _) = match database_url {"
+      text: 'let (store, pg): (Arc<dyn Store>, _) = match database_url {'
     - path: crates/seikika-cli/src/server.rs
       line: 187
       text: ) -> Result<Option<Arc<dyn seikika_authz::Authorizer>>, String> {
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Tests cover remote authentication, duplicate keys, replay without a
-      producer, equal traces and changed plans. In
-      crates/seikika-cli/tests/init.rs a stale local override adds six
-      verdicts to a portal with only inherited reviews. A release label change
-      preserves the portable definition digest while changing the local
+      At c81a984d input_bundles.rs, store_bundle.rs and assess_bundle.rs cover
+      expiry, component identity, reset rejection and trace equality alongside
+      the authentication and replay tests. In init.rs a local override
+      displaces one imported review and a version label changes the local
       subject hash.
     revision: 1
     quotes:
@@ -112,11 +113,15 @@ verdicts:
     - path: crates/seikika-cli/tests/observations.rs
       line: 550
       text: refused(assess(&queue).args(["--observations-sha256", &pin]));
-    - {path: crates/seikika-cli/tests/init.rs, text: 'usage(0, 18);'}
-    - {path: crates/seikika-cli/tests/init.rs, text: 'usage(1, 17);'}
     - path: crates/seikika-cli/tests/init.rs
-      line: 410
+      text: usage(0, 18);
+      line: 438
+    - path: crates/seikika-cli/tests/init.rs
+      text: usage(1, 17);
+      line: 476
+    - path: crates/seikika-cli/tests/init.rs
+      line: 484
       text: assert_eq!(row["state"], "stale");
     - path: crates/seikika-cli/tests/init.rs
-      line: 452
+      line: 556
       text: assert_ne!(original["subjectHash"], bumped["subjectHash"]);

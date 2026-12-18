@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 230da756105e
+subjectHash: 171821f9c023
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex v0.13.0 crate-design assessor
-at: 2026-12-17
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -38,7 +39,7 @@ verdicts:
         PathBuf> {
     - path: crates/seikika-model/src/forge.rs
       line: 153
-      text: "pub fn resolve(forges: &[Forge], git: &str) -> Option<Resolved> {"
+      text: 'pub fn resolve(forges: &[Forge], git: &str) -> Option<Resolved> {'
     - path: crates/seikika-model/src/rebellion/storage.rs
       line: 206
       text: fs::rename(tmp, path)?;
@@ -89,11 +90,11 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The reference tests check schema diagnostics and trait_validation.rs
-      checks privacy for computed and authority observations. In
-      crates/seikika-model/src/load.rs the package test rejects a string
-      permission, checks opt-out and limits review sources to the two imported
-      definitions.
+      At c81a984d reference tests check schema diagnostics and
+      trait_validation.rs checks privacy for computed and authority
+      observations. The package test in crates/seikika-model/src/load.rs
+      rejects a string permission, checks opt-out and limits review sources to
+      the imported scorecard and rubric.
     revision: 1
     quotes:
     - path: crates/seikika-model/tests/reference.rs
@@ -105,20 +106,20 @@ verdicts:
         fn
         privacy_of_computed_and_authority_observations_follows_their_sources() {
     - path: crates/seikika-model/src/load.rs
-      line: 906
+      line: 916
       text: assert!(portal(json!(false)).unwrap().review_sources().is_empty());
     - path: crates/seikika-model/src/load.rs
-      line: 908
+      line: 918
       text: portal(json!("true"))
     - path: crates/seikika-model/src/load.rs
-      line: 911
+      line: 921
       text: .contains("boolean")
     - path: crates/seikika-model/src/load.rs
-      line: 914
+      line: 924
       text: assert_eq!(sources.len(), 2);
     - path: crates/seikika-model/src/load.rs
-      line: 915
+      line: 925
       text: assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
     - path: crates/seikika-model/src/load.rs
-      line: 916
+      line: 926
       text: assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);

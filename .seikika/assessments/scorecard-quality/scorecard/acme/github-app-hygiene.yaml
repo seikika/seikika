@@ -2,10 +2,14 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:acme/github-app-hygiene
 rubric: scorecard-quality
 subjectHash: 55972be40167
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-18]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-18
+  - codex-release-rule-review-a
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,18 +32,20 @@ verdicts:
     suggestion: >-
       Evaluate per-repository eligibility for installed apps or narrow the
       rule and add a companion eligibility check.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      only-approved-apps accepts a key in approvedApps without inspecting its
-      approval metadata. An entry without a usable review record provides the
-      same inventory result as a reviewed app. See
-      examples/reference-portal/seikika.yaml,
-      examples/reference-portal/tests/apps.test.yaml.
+      checkout-web failed with sketchy-bot installed, but adding an empty
+      sketchy-bot mapping to approvedApps earned bronze just as removing the
+      installation did. only-approved-apps in
+      examples/reference-portal/seikika.yaml cannot distinguish an empty
+      record from approval.
     suggestion: >-
       Require a validated approved record and add a fixture for an incomplete
       entry.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -51,6 +57,7 @@ verdicts:
     suggestion: >-
       Supply the actual review route and identify the unapproved slugs in the
       failure evidence.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -73,7 +80,7 @@ verdicts:
     suggestion: >-
       Represent those risks as explicit checks where their observations are
       available and identify their owner.
+    since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  The installation list catches unknown apps. Empty approvals, repository
+  eligibility and grant expiry remain gaps.
