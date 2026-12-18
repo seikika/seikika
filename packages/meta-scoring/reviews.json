@@ -55,11 +55,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Naming the assessor and quoting the source at the failing criterion repairs the reported omissions.",
+          "reason": "The placeholder TBD fails assessor-named. The named fixture-agent passes. Setting assessor.name to the actual reviewer supplies the missing attribution.",
           "quotes": [
             {
               "path": "fragments/assessments.yaml",
               "text": "Set `assessor.name` to the agent harness or person who made the assessment."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-assessment', 'assessment:rule-quality/rule:demo/placeholder-review').rules['assessor-named'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-assessment', 'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['assessor-named'] == 'pass'"
             }
           ]
         },
@@ -147,11 +155,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The tested fix gives the literal result to assert. The fixture repair points directly at the missing record.",
+          "reason": "Both fixes name config.yaml. The request to resolve a matter fails explains-fix. Naming the field and setting present to true supplies a concrete operation and passes.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "Write at least five words naming the edit and its location."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-rule','rule:demo/sprawling/vacuous').rules['explains-fix'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-rule','rule:demo/sprawling/repair').rules['explains-fix'] == 'pass'"
             }
           ]
         },
@@ -235,7 +251,7 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The compact-unassigned case still fails with the focused track present. Setting the reference on compact passes, matching the two steps in the revised repair.",
+          "reason": "The existing track leaves compact-unassigned failing in-track. Setting the reference on compact passes. The repair explicitly names the assignment step.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -243,7 +259,11 @@
             },
             {
               "path": "tests/tests/meta-standards.yaml",
-              "text": "creating a track leaves the card failing until it names the track"
+              "text": "score('meta-scorecard', 'scorecard:demo/compact-unassigned').rules['in-track'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-scorecard', 'scorecard:demo/compact').rules['in-track'] == 'pass'"
             }
           ]
         },
@@ -327,11 +347,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The fixture instruction gives the author somewhere to add a representative entity and the description diagnostic lists omissions.",
+          "reason": "The Crate diagnostic names codeLines as an undescribed field. Tiny reaches gold with its field described. Adding a distinct description to each listed field addresses the reported gap.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "Give each listed field a `description:`: what it means, its unit, and where it comes from."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-kind', 'kind:seikika/Crate').rules['fields-described'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-kind', 'kind:demo/Tiny').level == 'gold'"
             }
           ]
         },
@@ -415,11 +443,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The shape repair replaces an opaque value with a declaration the validator can inspect.",
+          "reason": "Rule.check fails has-shape as an opaque object. Crate.hash passes with a declared scalar type. Splitting the object into typed fields removes the opacity that the check reports.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Add a `description:` to the field: what it means, its unit, and where it comes from."
+              "text": "Replace the object with typed fields (or a list of strings), so CEL, validation and agents know its shape."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-field', 'field:seikika/Rule.check').rules['has-shape'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-field', 'field:seikika/Crate.hash').rules['has-shape'] == 'pass'"
             }
           ]
         },
@@ -507,11 +543,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The repair names the fixture directory and requires a record to survive ingestion.",
+          "reason": "Both connectors retain ten records. Partial lacks an extra record and fails. Complete covers both kinds and passes. Adding the missing kind and retaining it through ingest closes that gap.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "Add a representative record for each listed kind to fixtures/<connector>.ndjson and keep them in the fixture after ingest."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-connector', 'connector:demo/partial').rules['has-fixtures'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-connector', 'connector:demo/complete').rules['has-fixtures'] == 'pass'"
             }
           ]
         },
@@ -595,11 +639,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Revisiting the current question and attaching a source directly address the two failure states.",
+          "reason": "The unquoted tests-match-risk finding fails shows-evidence. The quoted replaceable-defaults finding passes. Adding an excerpt and its source makes the supporting passage available for inspection.",
           "quotes": [
             {
               "path": "fragments/findings.yaml",
               "text": "Under the verdict, quote the text the finding rests on with its repository path, so the owner can find it without re-reading the subject."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-finding', 'finding:crate-design/crate:seikika-expr#tests-match-risk').rules['shows-evidence'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-finding', 'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['shows-evidence'] == 'pass'"
             }
           ]
         },
@@ -687,11 +739,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Assigning coverage to the named missing paths reduces the count and a full assignment clears it.",
+          "reason": "The Python fixture fails on scripts/gap.py. Rust passes with all eligible files assigned. Covering the named gap with a matching profile or dialect brings the uncovered count to zero.",
           "quotes": [
             {
               "path": "fragments/languages.yaml",
               "text": "Resolve an example path with `seikika resolve PATH --portal .seikika`. In `languages.profiles`, add a scorecard under `standards.viaLanguage` or `standards.viaUnit` on the language or on a dialect whose paths match the affected files. Consult `seikika tools coverage --path PATH` for candidate tools and rerun the report after saving the assignment."
+            },
+            {
+              "path": "tests/tests/languages.yaml",
+              "text": "score('meta-language', 'language:python').rules['has-standards'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/languages.yaml",
+              "text": "score('meta-language', 'language:rust').rules['has-standards'] == 'pass'"
             }
           ]
         },
@@ -775,11 +835,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The diagnostic lists missing families and the nesting repair identifies where to consolidate judgment.",
+          "reason": "The nested portal lacks coverage for campaigns. The costly portal passes scores-every-part despite a separate budget failure. A card with both fixture outcomes on the campaign kind supplies the missing coverage.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
               "text": "Declare a scorecard on the kind each listed family maps into. Test one rule on both sides of its boundary."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-portal', 'portal:demo-nested').rules['scores-every-part'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-portal', 'portal:demo-costly').rules['scores-every-part'] == 'pass'"
             }
           ]
         },
@@ -867,11 +935,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Adding missing guidance and exercising a named one-sided criterion address the reported defects.",
+          "reason": "The rule-quality fixture stops at silver because fix-leads-to-pass lacks a pair. Sharp passes discriminates. The repair specifies both examples, their minimum lengths and the fact that must differ.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "Under each listed criterion in the rubric's YAML, add `examples:` with a representative `case` whose `verdict` is pass and one whose verdict is fail. Describe each subject in at least 8 words and give a `reason` of at least 3 words saying why it lands on that side. Remove contradictory labels for the same case. Change the decisive fact between examples."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-rubric', 'rubric:seikika/rule-quality').evidence['discriminates'] == ['fix-leads-to-pass needs a passing and a failing fixture example, each with a case of 8 or more words and a reason of 3 or more']"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-rubric', 'rubric:demo/sharp').rules['discriminates'] == 'pass'"
             }
           ]
         },
@@ -955,11 +1031,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Adding a goal document and closing excess campaigns directly affect the counts in the failures.",
+          "reason": "Unlinked fails explains-why and focused passes. Adding the requested link supplies a document the portal reviewer can inspect for alignment.",
           "quotes": [
             {
               "path": "fragments/programs.yaml",
               "text": "Add a `links:` entry to the track in the portal's manifest pointing at the design document or decision that states its goal."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-track', 'track:demo/unlinked').rules['explains-why'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-track', 'track:demo/focused').rules['explains-why'] == 'pass'"
             }
           ]
         },
@@ -992,7 +1076,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-campaign",
-      "definitionSha256": "17767cc714af00a10c6e322dcf5a66cfca7c69a3d3cc91ec35eb28a33a181923",
+      "definitionSha256": "6dbdb749a0e8dfd6142682a1532cfe9b00a1b2d9359e3492a0689998ba0903f0",
       "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
@@ -1047,11 +1131,23 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The example gives a valid intermediate percentage. With the same campaign length and one milestone, only the intermediate threshold passes.",
+          "reason": "Both campaigns run 60 days and have one milestone. Repeating the final goal fails while the intermediate percentage passes. The suggested 40 percent checkpoint sits strictly inside an 80 percent goal. A one percent goal has no intermediate whole percentage. A short, dated campaign satisfies the duration alternative.",
           "quotes": [
             {
               "path": "fragments/programs.yaml",
               "text": "For an 80 percent goal, try a checkpoint at 40 percent."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-campaign','campaign:demo/final-only').rules['has-milestone'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-campaign', 'campaign:demo/sprint').rules['has-milestone'] == 'pass'"
+            },
+            {
+              "path": "fragments/programs.yaml",
+              "text": "Set both `start:` and `end:` in chronological order."
             }
           ]
         },
@@ -1139,11 +1235,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Closing the campaign addresses both overdue work and a fulfilled goal without changing the measured target.",
+          "reason": "The overdue draft fails closed-on-time even after meeting its goal. Keeping the same dates and recording ended restores bronze and clears both closure checks.",
           "quotes": [
             {
               "path": "fragments/programs.yaml",
               "text": "In the portal's `campaigns:`, move the campaign's `end:`, remove the campaign (git keeps its history), or set `status: ended` and record its outcome in the description."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('health-campaign','campaign:demo/overdue-draft').rules['closed-on-time'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('health-campaign','campaign:demo/ended-draft').level == 'bronze'"
             }
           ]
         },
@@ -1231,11 +1335,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The charter gap list identifies missing provisions and the overdue list identifies cases to answer.",
+          "reason": "The incomplete charter names a missing appeal owner. The complete charter passes. The repair includes that assignment and tells the operator how to check it.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
-              "text": "Fix or narrow each rule contested on more than the package's contestedRulePercent of its entities, or retire it. With an empty journal, invite the teams the standards bind to file their objections."
+              "text": "Commit rebellion-policy.json in the portal directory with an assignment naming stewards, appeal owners, acknowledgeWithinSeconds and decideWithinSeconds"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-voice', 'portal:seikika-stale').evidence['charter-adopted'] == ['standards names no appeal owner']"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-voice', 'portal:seikika').rules['charter-adopted'] == 'pass'"
             }
           ]
         },
@@ -1268,7 +1380,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-waiver",
-      "definitionSha256": "ec5665887a57264df19341c3235c0aa1cb862c73c97bd1c5d3f3b8535a60d1df",
+      "definitionSha256": "f9753cb2105594ff4e608404334c99ee70c425abf1b17e576a9d8aad02ebf47d",
       "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
@@ -1323,11 +1435,23 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Renewing or removing an expired exception and verifying the named controls address separate failures.",
+          "reason": "The uncovered waiver stops at silver when ready/owned fails. The covered waiver reaches gold with that control passing under the same mitigation category. Repairing the listed control preserves the original risk decision. Accepting the risk instead requires removing the controls when changing category.",
           "quotes": [
             {
               "path": "fragments/waivers.yaml",
-              "text": "Fix the listed mitigation rules on the entity, or change the waiver's `category:` to `waiver` with a reason that accepts the risk outright."
+              "text": "Fix the listed mitigation rules on the entity"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-waiver', 'waiver:demo/ready/tested/service:uncovered').evidence['mitigated-is-checked'] == ['ready/owned is listed as a mitigation; not all pass on service:uncovered']"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('meta-waiver', 'waiver:demo/ready/tested/service:covered').level == 'gold'"
+            },
+            {
+              "path": "fragments/waivers.yaml",
+              "text": "When accepting the risk, remove the `mitigations:` list as well."
             }
           ]
         },
@@ -1411,11 +1535,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Reassessing the changed definition and replacing broken citations restore the specific missing evidence.",
+          "reason": "An empty verdict list fails passes-review. The cited current assessment reaches gold. Reassessing against the current rubric and supplying the missing reasons and citations restores the required evidence.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
               "text": "Act on each finding in the assessment file under `assessments/`. Add resolving citations for uncited reasons. If the assessment predates the current rubric, run `seikika assess brief <id> --portal <manifest>` and re-assess."
+            },
+            {
+              "path": "tests/tests/reviews.yaml",
+              "text": "score('review-scorecard', 'scorecard:meta-package-test/incomplete').rules['passes-review'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/reviews.yaml",
+              "text": "score('review-scorecard', 'scorecard:meta-package-test/fresh').level == 'gold'"
             }
           ]
         },
@@ -1499,11 +1631,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The repair directs the reviewer to the rubric and asks for renewed evidence on its present version.",
+          "reason": "The flagged rubric fails no-open-findings on right-grain. The clean assessment passes. Correcting the rubric and reassessing the finding removes the failing verdict when the reviewer confirms the change.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Act on each finding in the rubric's YAML, add resolving citations for uncited reasons in the assessment under `assessments/rubric-quality/`, then re-assess."
+              "text": "A rubric-quality assessment failed the listed criteria: act on its suggestions in the rubric's YAML, then re-assess"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('review-rubric', 'rubric:seikika/judged-flagged').rules['no-open-findings'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('review-rubric', 'rubric:seikika/judged-clean').rules['no-open-findings'] == 'pass'"
             }
           ]
         },
@@ -1591,11 +1731,19 @@
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Taking a fresh root brief and addressing each open concern satisfies the currentness and verdict checks.",
+          "reason": "A favorable but uncited serves-the-goals verdict leaves the portal at silver. A complete cited assessment passes passes-review. Quoting the goal evidence addresses the listed omission.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
               "text": "Act on each failing or unsure criterion in the assessment under `assessments/portal-quality/`. Quote the sources for each conclusion, correct broken quotations and run `seikika assess check` again."
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('review-portal', 'portal:seikika-uncited').rules['passes-review'] == 'fail'"
+            },
+            {
+              "path": "tests/tests/meta-standards.yaml",
+              "text": "score('review-portal', 'portal:seikika').rules['passes-review'] == 'pass'"
             }
           ]
         },

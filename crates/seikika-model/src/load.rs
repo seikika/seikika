@@ -77,6 +77,17 @@ pub struct Origin {
 impl Source {
     /// Keep source authority outside the canonical manifest.
     pub(crate) fn review_sources(&self) -> BTreeMap<(String, String), PathBuf> {
+        self.review_paths(|o| o.review_root.as_ref())
+    }
+
+    pub(crate) fn review_files(&self) -> BTreeMap<(String, String), PathBuf> {
+        self.review_paths(|o| o.package_file.as_ref())
+    }
+
+    fn review_paths(
+        &self,
+        path: fn(&Origin) -> Option<&PathBuf>,
+    ) -> BTreeMap<(String, String), PathBuf> {
         let mut sources = BTreeMap::new();
         for (list, kind) in [("scorecards", "Scorecard"), ("rubrics", "Rubric")] {
             for (i, definition) in self.document[list]
@@ -85,9 +96,7 @@ impl Source {
                 .flatten()
                 .enumerate()
             {
-                if let Some(root) = self
-                    .origin(&format!("/{list}/{i}"))
-                    .and_then(|o| o.review_root.as_ref())
+                if let Some(root) = self.origin(&format!("/{list}/{i}")).and_then(path)
                     && let Some(name) = definition["name"].as_str()
                 {
                     sources.insert((kind.to_owned(), name.to_owned()), root.clone());
@@ -592,6 +601,7 @@ fn include_package(
                 origin.package_file = Some(fragment.path.clone());
             } else if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
                 origin.review_root = Some(dir.clone());
+                origin.package_file = Some(fragment.path.clone());
             }
         }
         included.push(fragment.label);

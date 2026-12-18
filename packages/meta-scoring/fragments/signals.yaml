@@ -164,7 +164,8 @@ kindExtensions:
           in the repository: a review that can't be checked.
         computed: >-
           inbound.reviewsScorecard.size() == 0 ? [] :
-          inbound.reviewsScorecard[0].uncited
+          inbound.reviewsScorecard[0].uncited +
+          inbound.reviewsScorecard[0].unverifiedQuotes
     map:
     - from: meta-signals/scorecard
       id: "'scorecard:' + record.portal + '/' + record.name"
@@ -272,7 +273,8 @@ kindExtensions:
           resolves in the repository.
         computed: >-
           inbound.reviewsRubric.size() == 0 ? [] :
-          inbound.reviewsRubric[0].uncited
+          inbound.reviewsRubric[0].uncited +
+          inbound.reviewsRubric[0].unverifiedQuotes
       reviewClear:
         type: boolean
         description: A current rubric review with cited reasons and no unresolved verdicts.
@@ -280,7 +282,7 @@ kindExtensions:
           inbound.reviewsRubric.size() == 1 && inbound.reviewsRubric.all(r,
           r.subjectHash == entity.hash && r.rubricValid && r.rubricCurrent &&
           r.reasons.size() > 0 && r.failing.size() == 0 && r.unsure.size() == 0 &&
-          r.uncited.size() == 0)
+          r.uncited.size() == 0 && r.unverifiedQuotes.size() == 0)
     map:
     - from: meta-signals/rubric
       id: "'rubric:' + record.portal + '/' + record.name"

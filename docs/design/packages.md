@@ -496,6 +496,8 @@ bytes. Publisher authentication and independent review remain separate responsib
    criterion revisions from the brief and retain the actual author and date.
 3. Follow [the shipped example](../../packages/meta-scoring/reviews.json). The format is
    `seikika.definition-reviews/2`. Each verdict needs a quote from the reviewed definition.
+   Cite its declaring fragment. A duplicate in another file cannot supply that quote.
+   Keep additional evidence in test files. A bundle cannot cite itself.
    Choose text that survives parameter substitution. Quote the rule, its repair or rationale,
    the definition's description, or the rubric question, guidance or example. Explain why
    that evidence supports the verdict. Copying the question, criterion name or quote as the

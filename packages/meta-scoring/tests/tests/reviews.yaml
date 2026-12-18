@@ -51,3 +51,12 @@ assert:
     expect: >-
       entity('assessment:scorecard-quality/scorecard:meta-package-test/open-finding').finding.open
       .size() == 2
+  - name: a fabricated quote cannot qualify unused examples or earn review gold
+    expect: >-
+      score('review-scorecard',
+      'scorecard:meta-package-test/broken-quote').rules['passes-review'] ==
+      'fail' && score('review-rubric',
+      'rubric:meta-package-test/broken-quote-rubric').rules['passes-review']
+      == 'fail' && score('meta-rubric',
+      'rubric:meta-package-test/broken-quote-rubric').rules['exercised'] ==
+      'fail'

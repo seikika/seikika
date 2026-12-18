@@ -155,7 +155,9 @@ scorecards:
       fix: >-
         Add a `milestones:` entry with a `targetPercent` to the campaign in the
         portal's `campaigns:` strictly above zero and below the final target.
-        For an 80 percent goal, try a checkpoint at 40 percent.
+        For an 80 percent goal, try a checkpoint at 40 percent. Set both
+        `start:` and `end:` in chronological order. If no whole percentage fits,
+        shorten the campaign to at most ${param:milestoneAfterDays} days.
       rationale: >-
         Restating the final target gives no intermediate signal. Milestones
         measure progress by percentage. The operator schedules the review. The

@@ -96,7 +96,7 @@ fn confined(root: &Path, file: &str) -> bool {
         && root
             .join(path)
             .canonicalize()
-            .is_ok_and(|p| p.starts_with(root) && p.is_file())
+            .is_ok_and(|p| p.starts_with(root) && p != root.join("reviews.json") && p.is_file())
 }
 
 // Use only the reviewed content. Owner, placement and URLs are not evidence
@@ -147,8 +147,17 @@ fn words(text: &str) -> String {
 fn check_support(
     doc: &Value,
     rubric: &seikika_model::manifest::Rubric,
-    texts: &[String],
+    m: &Manifest,
+    key: &(String, String),
+    root: &Path,
 ) -> Result<(), String> {
+    let texts = subject_excerpts(m, &key.0, &key.1);
+    let fragment = m
+        .review_files
+        .get(key)
+        .ok_or("missing definition origin")?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
     for c in &rubric.criteria {
         let Some(v) = super::verdict_for(c, doc) else {
             continue;
@@ -160,7 +169,12 @@ fn check_support(
             if reason == words(&text) {
                 return Err(format!("{}: explain the quote in the reason", c.name));
             }
-            anchored |= texts.iter().any(|s| s.contains(&text));
+            // Supplementary examples may come from tests. Only the actual
+            // fragment can establish that this definition supports the verdict.
+            anchored |= quote["path"]
+                .as_str()
+                .is_some_and(|p| root.join(p) == fragment)
+                && texts.iter().any(|s| s.contains(&text));
         }
         if !anchored {
             return Err(format!("{}: quote the reviewed definition", c.name));
@@ -250,8 +264,7 @@ impl Review {
             }
         }
         if require_support {
-            check_support(&doc, r, &subject_excerpts(m, &self.kind, &self.name))
-                .map_err(|error| format!("{source}: {error}"))?;
+            check_support(&doc, r, m, &key, root).map_err(|error| format!("{source}: {error}"))?;
         }
         errors.extend(quote_problems(&doc, root));
         if !errors.is_empty() {
