@@ -1088,7 +1088,7 @@
     "meta-campaign": {
       "campaign:seikika/ci-security-gold": {
         "has-milestone": [
-          "089ff568"
+          "0b6fbb6f"
         ]
       },
       "campaign:seikika/cli-skill-coverage": {
@@ -1096,7 +1096,7 @@
           "0987923f"
         ],
         "has-milestone": [
-          "089ff568"
+          "0b6fbb6f"
         ]
       },
       "campaign:seikika/maintainer-advisories-zero": {
@@ -1134,12 +1134,12 @@
       },
       "campaign:seikika/product-security-evidence": {
         "has-milestone": [
-          "089ff568"
+          "0b6fbb6f"
         ]
       },
       "campaign:seikika/raise-line-coverage": {
         "has-milestone": [
-          "089ff568"
+          "0b6fbb6f"
         ]
       },
       "campaign:seikika/reduce-module-coupling": {
@@ -1158,7 +1158,7 @@
           "0987923f"
         ],
         "has-milestone": [
-          "089ff568"
+          "0b6fbb6f"
         ]
       }
     },
@@ -1187,7 +1187,7 @@
     "meta-field": {
       "field:acme/GitHubApp.permissions": {
         "described": [
-          "ed8c4e30"
+          "cad96e49"
         ],
         "has-shape": [
           "7d9a7652"
@@ -1195,37 +1195,37 @@
       },
       "field:acme/GitHubApp.slug": {
         "described": [
-          "a050b8cb"
+          "f42c9312"
         ]
       },
       "field:acme/GitHubApp.vendor": {
         "described": [
-          "19f2d700"
+          "827b07b9"
         ]
       },
       "field:acme/GitHubAppInstallation.app": {
         "described": [
-          "98f6e50d"
+          "d9c6da74"
         ]
       },
       "field:acme/GitHubAppInstallation.selection": {
         "described": [
-          "0a51f2d6"
+          "73086c1f"
         ]
       },
       "field:acme/Repository.admins": {
         "described": [
-          "c5c18cc2"
+          "7448583b"
         ]
       },
       "field:acme/Repository.archived": {
         "described": [
-          "da68f21c"
+          "3b1a6bf5"
         ]
       },
       "field:acme/Repository.codeowners": {
         "described": [
-          "82fd16cd"
+          "85db69b4"
         ],
         "has-shape": [
           "0c6ee576"
@@ -1233,27 +1233,27 @@
       },
       "field:acme/Repository.defaultBranchProtected": {
         "described": [
-          "dca669f9"
+          "ede458e0"
         ]
       },
       "field:acme/Repository.installedApps": {
         "described": [
-          "ba96c756"
+          "ed15249f"
         ]
       },
       "field:acme/Repository.lifecycle": {
         "described": [
-          "f4391930"
+          "a8fc1149"
         ]
       },
       "field:acme/Repository.ownerClaim": {
         "described": [
-          "729a5f4d"
+          "b8563634"
         ]
       },
       "field:acme/Repository.ownership": {
         "described": [
-          "b58cc887"
+          "f4e3888e"
         ],
         "has-shape": [
           "db6b94f9"
@@ -1261,32 +1261,32 @@
       },
       "field:acme/Repository.tier": {
         "described": [
-          "4699126e"
+          "e584bb87"
         ]
       },
       "field:acme/Repository.title": {
         "described": [
-          "2d0d3296"
+          "68dbb15f"
         ]
       },
       "field:repo/Doc.brokenLinks": {
         "described": [
-          "bc8603fe"
+          "268f68f7"
         ]
       },
       "field:repo/Doc.path": {
         "described": [
-          "42507abf"
+          "a012f156"
         ]
       },
       "field:repo/Doc.title": {
         "described": [
-          "b68aebd6"
+          "3553ad1f"
         ]
       },
       "field:repo/Repository.codeowners": {
         "described": [
-          "82fd16cd"
+          "85db69b4"
         ],
         "has-shape": [
           "706ef6a3"
@@ -1294,117 +1294,117 @@
       },
       "field:repo/Repository.files": {
         "described": [
-          "4776ff05"
+          "b305d75c"
         ]
       },
       "field:repo/Repository.license": {
         "described": [
-          "349add11"
+          "97ed6208"
         ]
       },
       "field:repo/Repository.name": {
         "described": [
-          "8f58be9f"
+          "a0b92bb6"
         ]
       },
       "field:repo/Repository.owners": {
         "described": [
-          "02e2fcda"
+          "ab7f2b43"
         ]
       },
       "field:repo/Repository.readme": {
         "described": [
-          "6ebcec78"
+          "f6321101"
         ]
       },
       "field:repo/Repository.readmeWords": {
         "described": [
-          "4111cd9d"
+          "5f31c9a4"
         ]
       },
       "field:seikika/ActionDependency.name": {
         "described": [
-          "e508259c"
+          "3b05fb75"
         ]
       },
       "field:seikika/ActionDependency.owner": {
         "described": [
-          "b6eb8df0"
+          "dec0ac89"
         ]
       },
       "field:seikika/ActionDependency.pins": {
         "described": [
-          "df6c6d21"
+          "ed90efb8"
         ]
       },
       "field:seikika/ActionDependency.refs": {
         "described": [
-          "7690796b"
+          "eb5fc1b2"
         ]
       },
       "field:seikika/ActionDependency.usedBy": {
         "described": [
-          "97f176e1"
+          "ec1a91f8"
         ]
       },
       "field:seikika/AgentDoc.canonical": {
         "described": [
-          "9ffae4dd"
+          "24ea3e64"
         ]
       },
       "field:seikika/AgentDoc.commandLines": {
         "described": [
-          "5a7e2d83"
+          "5153337a"
         ]
       },
       "field:seikika/AgentDoc.hiddenChars": {
         "described": [
-          "700327ac"
+          "f8f238a5"
         ]
       },
       "field:seikika/AgentDoc.lines": {
         "described": [
-          "c524d032"
+          "557c204b"
         ]
       },
       "field:seikika/AgentDoc.mentionsDecisions": {
         "described": [
-          "e1d30631"
+          "c7d8d128"
         ]
       },
       "field:seikika/AgentDoc.missingFiles": {
         "described": [
-          "4eb9b5d2"
+          "0662b7eb"
         ]
       },
       "field:seikika/AgentDoc.name": {
         "described": [
-          "57edc0c2"
+          "e8882c3b"
         ]
       },
       "field:seikika/AgentDoc.path": {
         "described": [
-          "14a25efa"
+          "1a3c37e3"
         ]
       },
       "field:seikika/AgentDoc.pointsAtAgents": {
         "described": [
-          "cbda0b43"
+          "e0c3c7ba"
         ]
       },
       "field:seikika/AgentDoc.secretHits": {
         "described": [
-          "16c3d2b9"
+          "a947e320"
         ]
       },
       "field:seikika/Command.about": {
         "described": [
-          "0bce9e62"
+          "7493cc5b"
         ]
       },
       "field:seikika/Command.args": {
         "described": [
-          "4f6e6e22"
+          "afddc29b"
         ],
         "has-shape": [
           "aaa3352d"
@@ -1412,132 +1412,132 @@
       },
       "field:seikika/Command.documentedIn": {
         "described": [
-          "01a9f018"
+          "448970a1"
         ]
       },
       "field:seikika/Command.exercisedBy": {
         "described": [
-          "2f43d89c"
+          "a8d2c675"
         ]
       },
       "field:seikika/Command.layer": {
         "described": [
-          "318fbeda"
+          "2beefd43"
         ]
       },
       "field:seikika/Command.mcpTool": {
         "described": [
-          "c75b1fd7"
+          "fd01cd3e"
         ]
       },
       "field:seikika/Command.name": {
         "described": [
-          "4bd126d4"
+          "3785a9fd"
         ]
       },
       "field:seikika/Command.structuredOutput": {
         "described": [
-          "773d898f"
+          "db049c46"
         ]
       },
       "field:seikika/Command.undocumentedArgs": {
         "described": [
-          "d191549b"
+          "80d71dc2"
         ]
       },
       "field:seikika/Connector.ciMentions": {
         "described": [
-          "f4bdda4a"
+          "189ace93"
         ]
       },
       "field:seikika/Connector.configDocumented": {
         "described": [
-          "64846ea5"
+          "00533f7c"
         ]
       },
       "field:seikika/Connector.conformanceMentions": {
         "described": [
-          "58f54dd1"
+          "77c75f48"
         ]
       },
       "field:seikika/Connector.crateDoc": {
         "described": [
-          "8ff95402"
+          "ca85c7fb"
         ]
       },
       "field:seikika/Connector.description": {
         "described": [
-          "3ee625e5"
+          "fc08443c"
         ]
       },
       "field:seikika/Connector.descriptionChars": {
         "described": [
-          "06bc5cea"
+          "f35227b3"
         ]
       },
       "field:seikika/Connector.dir": {
         "described": [
-          "22d7dafa"
+          "cae393e3"
         ]
       },
       "field:seikika/Connector.documentedKinds": {
         "described": [
-          "4eb93e3a"
+          "9cd3e3a3"
         ]
       },
       "field:seikika/Connector.genericKinds": {
         "described": [
-          "54420663"
+          "496ebdda"
         ]
       },
       "field:seikika/Connector.lastChange": {
         "described": [
-          "5013616f"
+          "260cdda6"
         ]
       },
       "field:seikika/Connector.name": {
         "described": [
-          "6525d43a"
+          "4e4429a3"
         ]
       },
       "field:seikika/Connector.path": {
         "described": [
-          "3e113c02"
+          "0b80effb"
         ]
       },
       "field:seikika/Connector.pushOnly": {
         "described": [
-          "7bb60395"
+          "2d71ff4c"
         ]
       },
       "field:seikika/Connector.reportsNotFound": {
         "described": [
-          "a0870f3f"
+          "dcff69d6"
         ]
       },
       "field:seikika/Connector.secretHits": {
         "described": [
-          "eb305971"
+          "1403c3e8"
         ]
       },
       "field:seikika/Connector.snapshotComplete": {
         "described": [
-          "44bbb336"
+          "2b41f2ff"
         ]
       },
       "field:seikika/Connector.tests": {
         "described": [
-          "c9fd5750"
+          "3f7d84e9"
         ]
       },
       "field:seikika/Connector.transport": {
         "described": [
-          "891b7514"
+          "f8aa29bd"
         ]
       },
       "field:seikika/Crate.clippy": {
         "described": [
-          "9679eb0c"
+          "63886b85"
         ],
         "has-shape": [
           "988b9f1e"
@@ -1545,42 +1545,42 @@
       },
       "field:seikika/Crate.codeLines": {
         "described": [
-          "a5baf777"
+          "299ecd5e"
         ]
       },
       "field:seikika/Crate.complexFunctions": {
         "described": [
-          "5336a994"
+          "01b0423d"
         ]
       },
       "field:seikika/Crate.crateDoc": {
         "described": [
-          "4129cf72"
+          "39d7d00b"
         ]
       },
       "field:seikika/Crate.dependents": {
         "described": [
-          "57d47343"
+          "7af56fba"
         ]
       },
       "field:seikika/Crate.description": {
         "described": [
-          "c9eeeff5"
+          "f05e6fac"
         ]
       },
       "field:seikika/Crate.docCoverage": {
         "described": [
-          "931837fb"
+          "211676a2"
         ]
       },
       "field:seikika/Crate.externalDeps": {
         "described": [
-          "aca8cdb0"
+          "743aa9c9"
         ]
       },
       "field:seikika/Crate.functions": {
         "described": [
-          "cd5e2bdc"
+          "1a653a35"
         ],
         "has-shape": [
           "d65229d7"
@@ -1588,62 +1588,62 @@
       },
       "field:seikika/Crate.integrationTests": {
         "described": [
-          "2983cb0a"
+          "47be2fd3"
         ]
       },
       "field:seikika/Crate.lastChange": {
         "described": [
-          "f6b993df"
+          "f951aa76"
         ]
       },
       "field:seikika/Crate.longFunctions": {
         "described": [
-          "740c5316"
+          "e50315df"
         ]
       },
       "field:seikika/Crate.maxComplexity": {
         "described": [
-          "9dd14445"
+          "3f1abf1c"
         ]
       },
       "field:seikika/Crate.maxFnLines": {
         "described": [
-          "4b187570"
+          "93199009"
         ]
       },
       "field:seikika/Crate.path": {
         "described": [
-          "bacf1d72"
+          "25328e0b"
         ]
       },
       "field:seikika/Crate.pubDocumented": {
         "described": [
-          "d44ce23a"
+          "288ea7a3"
         ]
       },
       "field:seikika/Crate.pubItems": {
         "described": [
-          "ae4ab358"
+          "29c95961"
         ]
       },
       "field:seikika/Crate.readme": {
         "described": [
-          "62db7ee1"
+          "6d48d9f8"
         ]
       },
       "field:seikika/Crate.targets": {
         "described": [
-          "033130b1"
+          "f0488fa8"
         ]
       },
       "field:seikika/Crate.testCodeLines": {
         "described": [
-          "53fb7457"
+          "cd0605be"
         ]
       },
       "field:seikika/Crate.tests": {
         "described": [
-          "bd496260"
+          "8b0b8f19"
         ],
         "has-shape": [
           "d5b78942"
@@ -1651,77 +1651,77 @@
       },
       "field:seikika/Crate.undocumented": {
         "described": [
-          "fb8e399a"
+          "a5c61783"
         ]
       },
       "field:seikika/Crate.unitTests": {
         "described": [
-          "1fc26f7a"
+          "8e240c63"
         ]
       },
       "field:seikika/Crate.unwraps": {
         "described": [
-          "ab936c2b"
+          "0e9e27f2"
         ]
       },
       "field:seikika/Dependency.ecosystem": {
         "described": [
-          "5a9d4247"
+          "d20c1ace"
         ]
       },
       "field:seikika/Dependency.git": {
         "described": [
-          "8b5e638b"
+          "31e85952"
         ]
       },
       "field:seikika/Dependency.inherited": {
         "described": [
-          "10c51745"
+          "ff30aa1c"
         ]
       },
       "field:seikika/Dependency.name": {
         "described": [
-          "8d0167d6"
+          "4ec4091f"
         ]
       },
       "field:seikika/Dependency.requirements": {
         "described": [
-          "38a6cf8b"
+          "a1d22552"
         ]
       },
       "field:seikika/Dependency.sources": {
         "described": [
-          "539e7219"
+          "6d13b300"
         ]
       },
       "field:seikika/Dependency.usedBy": {
         "described": [
-          "0c8acb67"
+          "abd58fee"
         ]
       },
       "field:seikika/Dependency.versions": {
         "described": [
-          "aa553fb8"
+          "977eb6c1"
         ]
       },
       "field:seikika/Dependency.wildcard": {
         "described": [
-          "be71f015"
+          "150a8fcc"
         ]
       },
       "field:seikika/Doc.area": {
         "described": [
-          "48dbfde1"
+          "daced0f8"
         ]
       },
       "field:seikika/Doc.brokenLinks": {
         "described": [
-          "bc8603fe"
+          "268f68f7"
         ]
       },
       "field:seikika/Doc.counts": {
         "described": [
-          "9a99162a"
+          "43047573"
         ],
         "has-shape": [
           "23c6ae48"
@@ -1729,142 +1729,142 @@
       },
       "field:seikika/Doc.hasSources": {
         "described": [
-          "3ffedcc8"
+          "acfb35b1"
         ]
       },
       "field:seikika/Doc.hasStatus": {
         "described": [
-          "4bc6ab5a"
+          "ae5a8dc3"
         ]
       },
       "field:seikika/Doc.lastChange": {
         "described": [
-          "c3716296"
+          "9019615f"
         ]
       },
       "field:seikika/Doc.path": {
         "described": [
-          "42507abf"
+          "a012f156"
         ]
       },
       "field:seikika/Doc.title": {
         "described": [
-          "b68aebd6"
+          "3553ad1f"
         ]
       },
       "field:seikika/Doc.words": {
         "described": [
-          "984864eb"
+          "a815c932"
         ]
       },
       "field:seikika/Example.citesDesign": {
         "described": [
-          "5b2f8e06"
+          "a2964d6f"
         ]
       },
       "field:seikika/Example.commandLines": {
         "described": [
-          "7297b3ea"
+          "5745b6b3"
         ]
       },
       "field:seikika/Example.lines": {
         "described": [
-          "491bc19d"
+          "bb9d5da4"
         ]
       },
       "field:seikika/Example.missingFiles": {
         "described": [
-          "fcae0dab"
+          "643b9572"
         ]
       },
       "field:seikika/Example.path": {
         "described": [
-          "ca03ce13"
+          "3b323a6a"
         ]
       },
       "field:seikika/Example.secretHits": {
         "described": [
-          "8dcd70ac"
+          "8b6149a5"
         ]
       },
       "field:seikika/Example.title": {
         "described": [
-          "9b0ddc8a"
+          "be1e8d53"
         ]
       },
       "field:seikika/File.extension": {
         "described": [
-          "1668ab89"
+          "d162a4d0"
         ]
       },
       "field:seikika/File.lastChange": {
         "described": [
-          "027bd068"
+          "4a0d8251"
         ]
       },
       "field:seikika/File.lines": {
         "described": [
-          "d22fa607"
+          "f6f1120e"
         ]
       },
       "field:seikika/File.path": {
         "described": [
-          "1eb9c309"
+          "d8b93850"
         ]
       },
       "field:seikika/JsonSchema.descriptionChars": {
         "described": [
-          "20756cf6"
+          "eca5c13f"
         ]
       },
       "field:seikika/JsonSchema.dialect": {
         "described": [
-          "f8b78279"
+          "8eb97560"
         ]
       },
       "field:seikika/JsonSchema.draft202012": {
         "described": [
-          "9b5bb5bf"
+          "b9df8456"
         ]
       },
       "field:seikika/JsonSchema.externalRefs": {
         "described": [
-          "f48e0ae0"
+          "ef58bb99"
         ]
       },
       "field:seikika/JsonSchema.name": {
         "described": [
-          "919ca716"
+          "219809df"
         ]
       },
       "field:seikika/JsonSchema.path": {
         "described": [
-          "afdae9ee"
+          "bc320f07"
         ]
       },
       "field:seikika/JsonSchema.schemaId": {
         "described": [
-          "06cea6b5"
+          "462931ec"
         ]
       },
       "field:seikika/JsonSchema.secretHits": {
         "described": [
-          "7ee8af35"
+          "59e6be6c"
         ]
       },
       "field:seikika/JsonSchema.titleChars": {
         "described": [
-          "740c15ae"
+          "6d99e547"
         ]
       },
       "field:seikika/JsonSchema.wired": {
         "described": [
-          "9e369f06"
+          "b6fc666f"
         ]
       },
       "field:seikika/Lockfile.findings": {
         "described": [
-          "f08b4ce5"
+          "315c233c"
         ],
         "has-shape": [
           "b7a5b02e"
@@ -1872,12 +1872,12 @@
       },
       "field:seikika/Lockfile.path": {
         "described": [
-          "aa12f33e"
+          "156e0cb7"
         ]
       },
       "field:seikika/McpTool.annotations": {
         "described": [
-          "074c562e"
+          "ee5b69c7"
         ],
         "has-shape": [
           "32465d4c"
@@ -1885,27 +1885,27 @@
       },
       "field:seikika/McpTool.description": {
         "described": [
-          "7bbdb176"
+          "88a969bf"
         ]
       },
       "field:seikika/McpTool.documentedIn": {
         "described": [
-          "ac0f1e87"
+          "f6778e8e"
         ]
       },
       "field:seikika/McpTool.exercisedBy": {
         "described": [
-          "f65f16d1"
+          "3791f048"
         ]
       },
       "field:seikika/McpTool.name": {
         "described": [
-          "1b556197"
+          "fecd387e"
         ]
       },
       "field:seikika/McpTool.observed": {
         "described": [
-          "0d652e96"
+          "a8f98d5f"
         ],
         "has-shape": [
           "50a2bfd4"
@@ -1913,112 +1913,112 @@
       },
       "field:seikika/McpTool.properties": {
         "described": [
-          "af8af789"
+          "4d2550d0"
         ]
       },
       "field:seikika/McpTool.undescribedProperties": {
         "described": [
-          "2aff09b9"
+          "70ca5220"
         ]
       },
       "field:seikika/McpTool.viaCli": {
         "described": [
-          "69ea8090"
+          "0082cba9"
         ]
       },
       "field:seikika/Observability.missingAssessment": {
         "described": [
-          "27a8d7cf"
+          "52838706"
         ]
       },
       "field:seikika/Observability.missingCatalog": {
         "described": [
-          "5223397c"
+          "04f761d5"
         ]
       },
       "field:seikika/Observability.missingOtlpTestbed": {
         "described": [
-          "614ac517"
+          "077877fe"
         ]
       },
       "field:seikika/Observability.missingPromTest": {
         "described": [
-          "ed81ae7f"
+          "68117896"
         ]
       },
       "field:seikika/Observability.missingServiceNameDoc": {
         "described": [
-          "c1f077a3"
+          "7537469a"
         ]
       },
       "field:seikika/Observability.missingStructuredLogTest": {
         "described": [
-          "a70c7b84"
+          "c1a031cd"
         ]
       },
       "field:seikika/PackageJson.checkScripts": {
         "described": [
-          "97f29512"
+          "1bf4b0ab"
         ]
       },
       "field:seikika/PackageJson.ciUsesInstall": {
         "described": [
-          "eff365ed"
+          "61b91154"
         ]
       },
       "field:seikika/PackageJson.descriptionChars": {
         "described": [
-          "a0da870b"
+          "8c3058d2"
         ]
       },
       "field:seikika/PackageJson.engines": {
         "described": [
-          "441ef1f1"
+          "2c626068"
         ]
       },
       "field:seikika/PackageJson.gitRanges": {
         "described": [
-          "acb18a32"
+          "c7d7aa4b"
         ]
       },
       "field:seikika/PackageJson.lockfile": {
         "described": [
-          "afe3817d"
+          "f11bfb84"
         ]
       },
       "field:seikika/PackageJson.name": {
         "described": [
-          "bb68108b"
+          "507bee52"
         ]
       },
       "field:seikika/PackageJson.path": {
         "described": [
-          "064aec5b"
+          "95deb602"
         ]
       },
       "field:seikika/PackageJson.private": {
         "described": [
-          "f9af73c5"
+          "5cc32a9c"
         ]
       },
       "field:seikika/PackageJson.requirements": {
         "described": [
-          "e02dc44a"
+          "8d2b0893"
         ]
       },
       "field:seikika/PackageJson.secretHits": {
         "described": [
-          "93ce0ac4"
+          "f996cc8d"
         ]
       },
       "field:seikika/PackageJson.version": {
         "described": [
-          "a511f4ec"
+          "efb22665"
         ]
       },
       "field:seikika/PackageJson.wildcardRanges": {
         "described": [
-          "02b3ca8e"
+          "fb1cc7a7"
         ]
       },
       "field:seikika/ProseFile.findings": {
@@ -2028,7 +2028,7 @@
       },
       "field:seikika/PythonScript.findings": {
         "described": [
-          "2b727099"
+          "79e9e580"
         ],
         "has-shape": [
           "5cd32f6a"
@@ -2036,107 +2036,107 @@
       },
       "field:seikika/PythonScript.path": {
         "described": [
-          "86267f62"
+          "cd99355b"
         ]
       },
       "field:seikika/Skill.bodyLines": {
         "described": [
-          "51b34b34"
+          "4482e45d"
         ]
       },
       "field:seikika/Skill.boundaryCues": {
         "described": [
-          "5de4f803"
+          "372091fa"
         ]
       },
       "field:seikika/Skill.codeFences": {
         "described": [
-          "ca69b39c"
+          "459ef975"
         ]
       },
       "field:seikika/Skill.description": {
         "described": [
-          "1634afc7"
+          "57dab44e"
         ]
       },
       "field:seikika/Skill.descriptionChars": {
         "described": [
-          "6bfe69c4"
+          "aafba38d"
         ]
       },
       "field:seikika/Skill.dir": {
         "described": [
-          "69a43c84"
+          "4d147acd"
         ]
       },
       "field:seikika/Skill.estimatedTokens": {
         "described": [
-          "ccaf11a1"
+          "1bd1f838"
         ]
       },
       "field:seikika/Skill.evalCases": {
         "described": [
-          "855ad558"
+          "28a78b61"
         ]
       },
       "field:seikika/Skill.frontmatterErrors": {
         "described": [
-          "ed3ea042"
+          "b330c7bb"
         ]
       },
       "field:seikika/Skill.hiddenChars": {
         "described": [
-          "aee61fca"
+          "423d0013"
         ]
       },
       "field:seikika/Skill.lastChange": {
         "described": [
-          "22a2a0a9"
+          "36ab56f0"
         ]
       },
       "field:seikika/Skill.linkDepth": {
         "described": [
-          "cc4c1b86"
+          "fa6306ef"
         ]
       },
       "field:seikika/Skill.missingFiles": {
         "described": [
-          "4a75896c"
+          "a9b39ee5"
         ]
       },
       "field:seikika/Skill.name": {
         "described": [
-          "16a38270"
+          "8f298509"
         ]
       },
       "field:seikika/Skill.numberedSteps": {
         "described": [
-          "fd24d598"
+          "16234221"
         ]
       },
       "field:seikika/Skill.path": {
         "described": [
-          "cd919d84"
+          "1c1b63cd"
         ]
       },
       "field:seikika/Skill.plugin": {
         "described": [
-          "b4f4b010"
+          "c4b73729"
         ]
       },
       "field:seikika/Skill.pronouns": {
         "described": [
-          "b201a841"
+          "86973dd8"
         ]
       },
       "field:seikika/Skill.secretHits": {
         "described": [
-          "cf63ee83"
+          "2c857c7a"
         ]
       },
       "field:seikika/Skill.supportFiles": {
         "described": [
-          "7fbe612b"
+          "ae7144f2"
         ]
       },
       "field:seikika/Skill.trialState": {
@@ -2146,17 +2146,17 @@
       },
       "field:seikika/Skill.triggerCues": {
         "described": [
-          "13888d1d"
+          "1f5f4524"
         ]
       },
       "field:seikika/Skill.windowsPaths": {
         "described": [
-          "56a4ac04"
+          "4191264d"
         ]
       },
       "field:seikika/Workflow.actionlint": {
         "described": [
-          "430d5c86"
+          "3d0ccfef"
         ],
         "has-shape": [
           "4b0d8204"
@@ -2164,47 +2164,47 @@
       },
       "field:seikika/Workflow.concurrency": {
         "described": [
-          "a7892d3e"
+          "0ebf16b7"
         ]
       },
       "field:seikika/Workflow.jobs": {
         "described": [
-          "fdacc167"
+          "a59635ee"
         ]
       },
       "field:seikika/Workflow.jobsWithWrite": {
         "described": [
-          "95f90982"
+          "7f92e97b"
         ]
       },
       "field:seikika/Workflow.jobsWithoutPermissions": {
         "described": [
-          "78d3d967"
+          "39520dee"
         ]
       },
       "field:seikika/Workflow.jobsWithoutTimeout": {
         "described": [
-          "c8fdd9ae"
+          "ae73c947"
         ]
       },
       "field:seikika/Workflow.name": {
         "described": [
-          "b7d028d2"
+          "91c042eb"
         ]
       },
       "field:seikika/Workflow.path": {
         "described": [
-          "ce0643ca"
+          "c1284413"
         ]
       },
       "field:seikika/Workflow.riskyTriggers": {
         "described": [
-          "00070ce6"
+          "89783f4f"
         ]
       },
       "field:seikika/Workflow.runs": {
         "described": [
-          "c82a8d69"
+          "75dff730"
         ],
         "has-shape": [
           "98bd720f"
@@ -2212,27 +2212,27 @@
       },
       "field:seikika/Workflow.topPermissions": {
         "described": [
-          "0d7dd498"
+          "5c05b921"
         ]
       },
       "field:seikika/Workflow.triggers": {
         "described": [
-          "87abd838"
+          "bb855341"
         ]
       },
       "field:seikika/Workflow.type": {
         "described": [
-          "e0a0cfc7"
+          "cb77d44e"
         ]
       },
       "field:seikika/Workflow.unpinned": {
         "described": [
-          "f7207d20"
+          "94238b59"
         ]
       },
       "field:seikika/Workflow.zizmor": {
         "described": [
-          "582c0cc4"
+          "e361de8d"
         ],
         "has-shape": [
           "1090d6d6"
@@ -2551,31 +2551,31 @@
     "meta-portal": {
       "portal:acme": {
         "scores-every-part": [
-          "02c05cbd",
-          "22897bc1",
-          "6f2d162f",
-          "953800c3",
-          "e868884b",
-          "eb994a92"
+          "10fef2a6",
+          "235cbae9",
+          "38ed0dca",
+          "bc08de42",
+          "d0dc2b76",
+          "f2c99e4a"
         ],
         "scores-standards": [
-          "22897bc1",
-          "953800c3"
+          "10fef2a6",
+          "bc08de42"
         ]
       },
       "portal:repo": {
         "scores-every-part": [
-          "02c05cbd",
-          "16d880d6",
-          "22897bc1",
-          "6f2d162f",
-          "953800c3",
-          "e868884b",
-          "eb994a92"
+          "10fef2a6",
+          "235cbae9",
+          "38ed0dca",
+          "4073b66d",
+          "bc08de42",
+          "d0dc2b76",
+          "f2c99e4a"
         ],
         "scores-standards": [
-          "22897bc1",
-          "953800c3"
+          "10fef2a6",
+          "bc08de42"
         ]
       }
     },
@@ -2597,7 +2597,7 @@
     "meta-rule": {
       "rule:acme/app-approval/permissions-match-snapshot": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "evidence-tracks-check": [
           "008967fe"
@@ -2612,7 +2612,7 @@
       },
       "rule:acme/github-app-hygiene/only-approved-apps": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "evidence-tracks-check": [
           "6396b043"
@@ -2630,7 +2630,7 @@
       },
       "rule:acme/ownership/branch-protected": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "evidence-tracks-check": [
           "23d2f502"
@@ -2644,7 +2644,7 @@
       },
       "rule:acme/ownership/claim-verified": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "evidence-tracks-check": [
           "4bca08ec"
@@ -2655,7 +2655,7 @@
       },
       "rule:acme/ownership/has-owner": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "evidence-tracks-check": [
           "ae072aa2"
@@ -2666,7 +2666,7 @@
       },
       "rule:acme/ownership/has-tier": {
         "always-explains": [
-          "e3f1d173"
+          "dbd2ce04"
         ],
         "both-outcomes-on-fixtures": [
           "735442e8"
@@ -11316,6 +11316,9 @@
       "field:seikika/Rubric.meta.notOneQuestion": {
         "level": "gold"
       },
+      "field:seikika/Rubric.meta.reviewClear": {
+        "level": "gold"
+      },
       "field:seikika/Rubric.meta.reviewFailing": {
         "level": "gold"
       },
@@ -13289,10 +13292,10 @@
       "rule:seikika/meta-rubric/discriminates": {
         "level": "gold"
       },
-      "rule:seikika/meta-rubric/guided": {
+      "rule:seikika/meta-rubric/exercised": {
         "level": "gold"
       },
-      "rule:seikika/meta-rubric/in-use": {
+      "rule:seikika/meta-rubric/guided": {
         "level": "gold"
       },
       "rule:seikika/meta-rubric/judgement-only": {

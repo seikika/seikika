@@ -1,20 +1,27 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-rubric
 rubric: scorecard-quality
-subjectHash: cb0566e1d9df
+subjectHash: b71cd78d09e5
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex
+  model: GPT-6
+  config: local challenge and repair recheck
 at: 2026-12-17
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The meta-rubric group in packages/meta-scoring/fragments/catalog.yaml
-      still concerns a single audience maintaining judgment contracts. The
-      0.12.1 manifest bump leaves those criteria and the form checks in
-      crates/seikika-cli/src/model.rs and the question check in
-      crates/seikika-meta-signals/src/rubric.rs unchanged.
+      The rubric maintainer can see who pays to repeat the review. The budget
+      distinguishes our 61 local assessments from six imported reviews without
+      changing the other form checks.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Charge imported reviews and local assessments separately at the same
+        limit.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -33,46 +40,65 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      discriminates accepts paired examples based on verdict labels and
-      minimum word counts. Opposite labels on the same sufficiently long case
-      with the same explanation pass the check in
-      crates/seikika-cli/src/model.rs.
+      A copied case with conflicting verdicts now fails even alongside a valid
+      pair. A deliberately easy negative case can still make an ambiguous
+      criterion look useful. The example test alone cannot establish reviewer
+      agreement.
     suggestion: >-
-      Add a negative control for indistinguishable opposed examples and
-      request semantic assessment of their boundary.
+      Replay a plausible borderline case and check independent readings
+      against its rationale.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: Remove contradictory labels for the same case.
+    - path: crates/seikika-cli/src/model.rs
+      text: fn opposing_labels_need_distinct_cases_even_with_a_good_pair()
     since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      guided's fix asks for guidance saying what counts as fail but omits the
-      minimum length and lexical condition signal in
-      crates/seikika-cli/src/model.rs. Concise, accurate guidance can still
-      fail.
-    suggestion: >-
-      Include the measured minimum and required signal, with a short worked
-      example.
-    since: 2026-12-05
+      Adding missing guidance and exercising a named one-sided criterion
+      address the reported defects.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Under each listed criterion in the rubric's YAML, add `examples:` with a
+        representative `case` whose `verdict` is pass and one whose verdict is
+        fail. Describe each subject in at least 8 words and give a `reason` of
+        at least 3 words saying why it lands on that side. Remove contradictory
+        labels for the same case. Change the decisive fact between examples.
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Write at least ten words of `guidance:` for each listed criterion. Name
+        a verdict and a condition.
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/thresholds.md derives the eight-word case and three-word
-      reason floors from the actual example population.
-      docs/design/meta-standards.md B6–B8 explains the criteria and refresh
-      budgets and the cost rationale.
+      The floor requires actual use and the top level requires evidence that a
+      criterion can change the decision.
+    quotes:
+    - path: docs/design/packages.md
+      text: >-
+        A rubric decides what agents judge, so a vague one yields reviews that
+        disagree or pass everything. Described and used once is the floor for a
+        new rubric; guidance on what counts as fail lets assessors agree; gold
+        needs representative fixtures showing each criterion both passing and
+        failing.
   - criterion: covers-the-concern
     revision: 1
     verdict: fail
     reason: >-
-      The rationale asks for representative examples showing distinct
-      verdicts. discriminates never compares the two cases or asks an assessor
-      to discriminate them, permitting contradictory examples.
-      (crates/seikika-cli/src/model.rs)
+      The example check rejects opposite labels on the same normalized case.
+      Different wording can still describe the same situation, and no blinded
+      classification tests whether assessors distinguish it.
     suggestion: >-
       Link a blinded calibration or independent rubric review verifying the
       example pair actually distinguishes the outcomes.
     since: 2026-12-05
+    quotes:
+    - path: crates/seikika-cli/src/model.rs
+      text: 'fn contrasting_examples(c: &seikika_model::manifest::Criterion) -> bool'
 contributors:
   - Codex
   - claude-code

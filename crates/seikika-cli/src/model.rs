@@ -113,34 +113,48 @@ fn readers(m: &Manifest) -> Readers {
     out
 }
 
-/// Per kind: fixture entity ids, and per field how many of them have a value.
+/// Presence alone is insufficient for typed input. Empty collections, zero
+/// and false are legitimate observations, but a blank identifier is not.
+fn fixture_value(ty: &str, items: Option<&str>, value: &Value) -> bool {
+    match ty {
+        "string" | "ref" | "enum" => value.as_str().is_some_and(|s| !s.trim().is_empty()),
+        "integer" => value.is_i64() || value.is_u64(),
+        "number" => value.is_number(),
+        "boolean" => value.is_boolean(),
+        "object" => value.is_object(),
+        "list" => value.as_array().is_some_and(|values| {
+            items.is_none_or(|item| values.iter().all(|v| fixture_value(item, None, v)))
+        }),
+        _ => false,
+    }
+}
+
+/// Per kind: fixture entity ids and counts of usable values by declared field.
 pub(crate) fn population(local: &Local) -> BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> {
     let mut out: BTreeMap<String, (Vec<String>, BTreeMap<String, u64>)> = BTreeMap::new();
-    // Each kind's extension namespaces, whose values are objects of their own fields.
-    let namespaces: BTreeSet<(&str, &str)> = local
-        .manifest
-        .kinds
-        .iter()
-        .flat_map(|k| {
-            k.fields
-                .values()
-                .filter_map(|f| f.namespace.as_deref())
-                .map(|ns| (k.name.as_str(), ns))
-        })
-        .collect();
+    let kinds: BTreeMap<_, _> = local.manifest.kinds.iter().map(|k| (&k.name, k)).collect();
     for (id, e) in &local.derived.entities {
         let slot = out.entry(e.kind.clone()).or_default();
         slot.0.push(id.clone());
-        for (f, v) in &e.fields {
-            // An extension namespace is an object of its own fields, counted as `ns.field`.
-            match v {
-                Value::Object(ns) if namespaces.contains(&(e.kind.as_str(), f.as_str())) => {
-                    for name in ns.iter().filter(|(_, v)| !v.is_null()).map(|(n, _)| n) {
-                        *slot.1.entry(format!("{f}.{name}")).or_default() += 1;
-                    }
-                }
-                Value::Null => {}
-                _ => *slot.1.entry(f.clone()).or_default() += 1,
+        let Some(k) = kinds.get(&e.kind) else {
+            continue;
+        };
+        for (name, f) in &k.fields {
+            let value = match f.namespace.as_deref() {
+                Some(ns) => e
+                    .fields
+                    .get(ns)
+                    .and_then(|obj| obj.get(name.strip_prefix(ns)?.strip_prefix('.')?)),
+                None => e.fields.get(name),
+            };
+            if value.is_some_and(|v| {
+                fixture_value(&f.ty, f.items.as_deref(), v)
+                    && (f.ty != "enum"
+                        || f.values
+                            .as_ref()
+                            .is_some_and(|options| options.iter().any(|opt| v == opt)))
+            }) {
+                *slot.1.entry(name.clone()).or_default() += 1;
             }
         }
     }
@@ -152,6 +166,7 @@ fn field_record(
     kind: &str,
     name: &str,
     f: &seikika_model::manifest::Field,
+    described: bool,
     ctx: &Ctx,
 ) -> Value {
     let shipped = ctx.evidence.field(kind, name, f).map(|e| e.fixture);
@@ -183,7 +198,7 @@ fn field_record(
         _ => (entities, with),
     };
     json!({
-        "portal": portal, "kind": kind, "name": name, "type": f.ty, "described": model_description(name, &f.description),
+        "portal": portal, "kind": kind, "name": name, "type": f.ty, "described": described,
         "computed": f.computed.is_some(), "sources": if f.computed.is_some() { vec![] } else { sources },
         "opaque": f.ty == "object" || (f.ty == "list" && f.items.as_deref() == Some("object")),
         "readBy": read, "fixture": {"entities": entities, "withValue": with}, "hash": hash(f),
@@ -204,6 +219,7 @@ struct Ctx<'a> {
 fn kind_record(
     portal: &str,
     k: &seikika_model::manifest::Kind,
+    described_fields: usize,
     ctx: &Ctx,
     tested_entities: &BTreeSet<String>,
 ) -> Value {
@@ -236,7 +252,7 @@ fn kind_record(
         .collect();
     json!({
         "portal": portal, "name": k.name, "described": model_description(&k.name, &k.description),
-        "fields": k.fields.len(), "fieldsDescribed": k.fields.iter().filter(|(name, f)| model_description(name, &f.description)).count(),
+        "fields": k.fields.len(), "fieldsDescribed": described_fields,
         "identityFrom": k.identity_from, "scorecards": scorecards, "relationsOut": k.relations.keys().collect::<Vec<_>>(),
         "relationsIn": related_in, "fixtureEntities": fixture_entities, "tested": tested, "hash": hash(k),
         "owner": k.owner,
@@ -267,9 +283,21 @@ fn connector_record(
         })
         .collect();
     let freshness: BTreeSet<&str> = c.freshness.keys().map(String::as_str).collect();
-    let fixtures: usize = local
-        .fixture_records
-        .get(&c.name)
+    // Package evidence is credited only for an identical interface with every kind retained.
+    let counts = local.fixture_records.get(&c.name);
+    let missing: Vec<_> = c
+        .records
+        .iter()
+        .filter(|kind| {
+            shipped == 0
+                && counts
+                    .and_then(|by_kind| by_kind.get(*kind))
+                    .copied()
+                    .unwrap_or_default()
+                    == 0
+        })
+        .collect();
+    let fixtures: usize = counts
         .into_iter()
         .flat_map(|counts| c.records.iter().filter_map(|kind| counts.get(kind)))
         .sum();
@@ -280,7 +308,7 @@ fn connector_record(
         "refreshable": c.refresh.iter()
             .filter(|(_, modes)| modes.iter().any(|mode| mode == "external_ids"))
             .map(|(kind, _)| kind).collect::<Vec<_>>(),
-        "fixtureRecords": fixtures.max(shipped), "hash": connector_hash(c),
+        "withoutFixtures": missing, "fixtureRecords": fixtures.max(shipped), "hash": connector_hash(c),
     })
 }
 
@@ -298,13 +326,20 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
     hash(&declared)
 }
 
-/// Valid local assessments, each with whether it answers the current version of its rubric. Omit
+/// Source is determined by the loader after local precedence, never by a document field.
+pub(crate) struct AssessmentUse {
+    pub(crate) doc: Value,
+    current: bool,
+    pub(crate) package: bool,
+}
+
+/// Valid assessments, each with whether it answers the current version of its rubric. Omit
 /// ambiguous subjects entirely when more than one file claims the same rubric and entity.
-pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
+pub(crate) fn valid_assessments(local: &Local) -> Vec<AssessmentUse> {
     let mut subjects = BTreeMap::new();
-    for doc in crate::assess::local_documents(&local.root, &local.manifest, false)
+    for (path, doc) in crate::assess::assessment_files(&local.root, &local.manifest)
         .into_iter()
-        .filter_map(|(_, doc)| doc.ok())
+        .filter_map(|(path, doc)| doc.ok().map(|d| (path, d)))
     {
         let valid = seikika_api::assess::problems(&local.manifest, &doc).is_empty();
         let key = seikika_connect::assessment::external_id(&doc);
@@ -321,26 +356,13 @@ pub(crate) fn valid_assessments(local: &Local) -> Vec<(Value, bool)> {
         subjects
             .entry(key)
             .and_modify(|value| *value = None)
-            .or_insert(valid.then_some((doc, current)));
+            .or_insert(valid.then_some(AssessmentUse {
+                doc,
+                current,
+                package: path.starts_with("package:"),
+            }));
     }
     subjects.into_values().flatten().collect()
-}
-
-/// Include only valid, unambiguous assessments on the current rubric.
-fn assessments(local: &Local) -> Vec<Value> {
-    valid_assessments(local)
-        .into_iter()
-        .filter_map(|(doc, current)| current.then_some(doc))
-        .collect()
-}
-
-/// Valid committed assessments per rubric, whichever version of the rubric they answered: each is a
-/// use of the rubric and a re-assessment its next refresh pays for.
-pub(crate) fn committed(local: &Local) -> BTreeMap<String, usize> {
-    crate::standards_graph::tallies(local)
-        .into_iter()
-        .map(|(rubric, (n, _))| (rubric, n))
-        .collect()
 }
 
 /// How often the children of one parent got the same verdict, for a rubric whose kind has a to-one
@@ -434,13 +456,14 @@ pub(crate) fn roll_ups(
 fn rubric_record(
     portal: &str,
     r: &seikika_model::manifest::Rubric,
-    docs: &[Value],
-    committed: usize,
+    docs: &[AssessmentUse],
 ) -> Value {
-    let used: Vec<&Value> = docs
+    let used: Vec<_> = docs
         .iter()
-        .filter(|d| d["rubric"] == r.name.as_str())
+        .filter(|d| d.doc["rubric"] == r.name.as_str())
         .collect();
+    let imported = used.iter().filter(|d| d.package).count();
+    let local = used.len() - imported;
     // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
     // score: a standard whose subjects all pass is a success, not a weaker rubric. An example
     // counts when its case describes a subject and its reason says why it lands on that side, so
@@ -448,13 +471,7 @@ fn rubric_record(
     let one_sided: Vec<_> = r
         .criteria
         .iter()
-        .filter(|c| {
-            !["pass", "fail"].iter().all(|outcome| {
-                c.examples
-                    .iter()
-                    .any(|e| e.verdict == *outcome && illustrates(&e.case, e.reason.as_deref()))
-            })
-        })
+        .filter(|c| !contrasting_examples(c))
         .map(|c| &c.name)
         .collect();
     json!({
@@ -464,10 +481,11 @@ fn rubric_record(
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
         // Every committed assessment is a use and a future re-assessment; only those on the current
         // rubric say how its criteria behave, so the two counts differ after an edit.
-        "assessments": committed, "currentAssessments": used.len(), "oneSided": one_sided, "hash": hash(r),
+        "assessments": local, "packageAssessments": imported,
+        "currentAssessments": used.iter().filter(|d| !d.package && d.current).count(), "oneSided": one_sided, "hash": hash(r),
         // What re-assessing every subject it has judged costs, in verdicts: the measured scope
         // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
-        "refreshVerdicts": committed * r.criteria.len(),
+        "refreshVerdicts": local * r.criteria.len(),
     })
 }
 
@@ -530,6 +548,7 @@ fn campaign_record(portal: &str, c: &seikika_model::manifest::Campaign, today: &
     json!({
         "portal": portal, "name": c.name, "title": c.title, "owner": c.owner, "track": c.track,
         "described": filled(&c.description), "start": c.start, "end": c.end, "days": days,
+        "intermediateMilestones": c.milestones.iter().filter(|m| m.target_percent > 0 && m.target_percent < c.target_percent()).count(),
         "milestones": c.milestones.len(), "includes": c.includes.len(),
         "targetPercent": c.target_percent(), "draft": c.draft, "declaredStatus": c.status,
         "daysPastEnd": past_end, "hash": hash(c),
@@ -563,15 +582,63 @@ pub(crate) fn filled(text: &Option<String>) -> bool {
     text.as_deref().is_some_and(|t| !t.trim().is_empty())
 }
 
+fn normalized_text(text: &str) -> String {
+    text.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .trim_end_matches(['.', ':', '!'])
+        .trim_end()
+        .to_lowercase()
+}
+
 fn model_description(name: &str, description: &Option<String>) -> bool {
     description.as_deref().is_some_and(|text| {
-        let text = text.trim().trim_end_matches(['.', ':', '!']).trim_end();
-        !text.is_empty()
-            && !text.eq_ignore_ascii_case(name)
-            && !["todo", "tbd"]
-                .iter()
-                .any(|placeholder| text.eq_ignore_ascii_case(placeholder))
+        let key = normalized_text(text);
+        !matches!(
+            key.as_str(),
+            "" | "todo" | "tbd" | "information" | "description" | "field value" | "value"
+        ) && key != normalized_text(name)
+            && key != format!("{} value", normalized_text(name))
     })
+}
+
+/// A copied definition cannot distinguish siblings. Reject every copy so the
+/// result is independent of traversal order and agrees on Field and Kind.
+fn described_fields(k: &seikika_model::manifest::Kind) -> BTreeSet<&str> {
+    let mut unique = BTreeMap::new();
+    for (name, field) in &k.fields {
+        if model_description(name, &field.description) {
+            // Independent extensions can legitimately use the same definition.
+            let key = (
+                field.namespace.as_deref(),
+                normalized_text(field.description.as_deref().unwrap_or_default()),
+            );
+            unique
+                .entry(key)
+                .and_modify(|slot| *slot = None)
+                .or_insert(Some(name.as_str()));
+        }
+    }
+    unique.into_values().flatten().collect()
+}
+
+fn contrasting_examples(c: &seikika_model::manifest::Criterion) -> bool {
+    let mut labels = BTreeMap::new();
+    let mut supported = BTreeSet::new();
+    for e in &c.examples {
+        let verdict = e.verdict.as_str();
+        if !matches!(verdict, "pass" | "fail") {
+            continue;
+        }
+        let key = normalized_text(&e.case);
+        if labels.insert(key, verdict).is_some_and(|v| v != verdict) {
+            return false;
+        }
+        if illustrates(&e.case, e.reason.as_deref()) {
+            supported.insert(verdict);
+        }
+    }
+    supported.len() == 2
 }
 
 /// Guidance that tells assessors when to give a verdict: at least ten words, an outcome as a word
@@ -612,11 +679,12 @@ fn kind_records(
     for k in &ctx.m.kinds {
         // A reserved kind is the core's, the same in every portal (D01M91JBXQ58ZQ5ECCKPE4DJB9W):
         // only the namespaced fields this portal's extensions add to it are the portal's.
+        let described = described_fields(k);
         if !k.reserved {
             out.push((
                 "kind".into(),
                 format!("kind:{portal}/{}", k.name),
-                kind_record(portal, k, ctx, tested_entities),
+                kind_record(portal, k, described.len(), ctx, tested_entities),
             ));
         }
         for (name, f) in k
@@ -627,7 +695,14 @@ fn kind_records(
             out.push((
                 "field".into(),
                 format!("field:{portal}/{}.{name}", k.name),
-                field_record(portal, &k.name, name, f, ctx),
+                field_record(
+                    portal,
+                    &k.name,
+                    name,
+                    f,
+                    described.contains(name.as_str()),
+                    ctx,
+                ),
             ));
         }
     }
@@ -650,13 +725,12 @@ pub fn records(
         pop: population(local),
     };
     let mut out = kind_records(portal, &ctx, tested_entities);
-    let docs = assessments(local);
-    let counts = committed(local);
+    let docs = valid_assessments(local);
     for r in &m.rubrics {
         out.push((
             "rubric".into(),
             format!("rubric:{portal}/{}", r.name),
-            rubric_record(portal, r, &docs, counts.get(&r.name).copied().unwrap_or(0)),
+            rubric_record(portal, r, &docs),
         ));
     }
     for t in &m.tracks {
@@ -778,6 +852,61 @@ rubrics:
     }
 
     #[test]
+    fn typed_fixtures_reject_blank_or_mistyped_values_but_count_zero() {
+        use super::fixture_value;
+        use serde_json::json;
+        assert!(!fixture_value("string", None, &json!("  ")));
+        assert!(!fixture_value("integer", None, &json!("42")));
+        assert!(!fixture_value("list", Some("string"), &json!(["ok", 3])));
+        assert!(fixture_value("integer", None, &json!(0)));
+        assert!(fixture_value("boolean", None, &json!(false)));
+        assert!(fixture_value("list", Some("string"), &json!([])));
+    }
+
+    #[test]
+    fn sibling_descriptions_must_distinguish_the_fields() {
+        let mut k: seikika_model::manifest::Kind = serde_json::from_value(serde_json::json!({
+            "name":"Timer", "identityFrom":[], "sources":{"default":[]},
+            "fields":{"start":{"type":"integer","description":"Clock reading."},
+                      "end":{"type":"integer","description":" CLOCK   reading!"},
+                      "duration":{"type":"integer","description":"Field value."}}
+        }))
+        .unwrap();
+        assert!(super::described_fields(&k).is_empty());
+        k.fields.get_mut("end").unwrap().description = Some("Stop time in UTC seconds.".into());
+        k.fields.get_mut("duration").unwrap().description = Some("Elapsed milliseconds.".into());
+        assert_eq!(super::described_fields(&k).len(), 3);
+    }
+
+    #[test]
+    fn opposing_labels_need_distinct_cases_even_with_a_good_pair() {
+        let mut c: seikika_model::manifest::Criterion = serde_json::from_value(serde_json::json!({
+            "name":"restore", "question":"Can we recover?",
+            "examples":[
+                {"case":"A restore recovered every file with its original checksum.", "reason":"Every file matches.", "verdict":"pass"},
+                {"case":"A restore omitted the last file in the archive.", "reason":"A file vanished.", "verdict":"fail"}]
+        })).unwrap();
+        assert!(super::contrasting_examples(&c));
+        let mut conflict = c.examples[1].clone();
+        conflict.case = "a restore  RECOVERED every file with its original checksum".into();
+        c.examples.push(conflict);
+        assert!(!super::contrasting_examples(&c));
+    }
+
+    #[test]
+    fn milestones_must_mark_progress_before_the_goal() {
+        let c = serde_json::from_value(serde_json::json!({
+            "name":"delivery", "owner":"group:x", "includes":[], "targetPercent":80,
+            "milestones":[{"name":"zero","targetPercent":0},{"name":"goal","targetPercent":80},
+                          {"name":"beyond","targetPercent":90},{"name":"half","targetPercent":40}]
+        }))
+        .unwrap();
+        let record = super::campaign_record("demo", &c, "2026-01-01");
+        assert_eq!(record["milestones"], 4);
+        assert_eq!(record["intermediateMilestones"], 1);
+    }
+
+    #[test]
     fn day_numbers_count_days() {
         assert_eq!(super::day_number("1970-01-01"), Some(0));
         assert_eq!(
@@ -813,8 +942,16 @@ rubrics:
             "verdicts": [{"criterion": "answerable", "verdict": "fail"}]
         });
         let own = seikika_api::assess::rubric_hash(&rubric);
-        let before = super::rubric_record("seikika", &rubric, &[], 0);
-        let after = super::rubric_record("seikika", &rubric, &[assessment], 1);
+        let before = super::rubric_record("seikika", &rubric, &[]);
+        let after = super::rubric_record(
+            "seikika",
+            &rubric,
+            &[super::AssessmentUse {
+                doc: assessment,
+                current: true,
+                package: false,
+            }],
+        );
         assert_eq!(before["hash"], after["hash"]);
         assert_eq!(seikika_api::assess::rubric_hash(&rubric), own);
         assert_eq!(

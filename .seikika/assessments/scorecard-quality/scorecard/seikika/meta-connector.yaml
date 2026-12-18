@@ -1,67 +1,85 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-connector
 rubric: scorecard-quality
-subjectHash: 2f8cc81d6324
+subjectHash: 47e76e5ed6fa
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
-  name: Codex release assessor B
+  name: Codex
   model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+  config: local recheck of retained records and declaration boundaries
+at: 2026-12-17
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/scorecards-for-scorecards.md §5 lists exactly the portal
-      operator's four connector concerns: usable records, fixture coverage,
-      freshness and refresh after a fix.
+      The integrator sees whether a declared producer has a usable path into
+      the portal.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Each connector a portal configures: a mapping and retained fixture for
+        each record kind, declared freshness and declared refresh by id
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      refreshable reads external_ids from manifest refresh declarations in
-      crates/seikika-cli/src/model.rs, without checking actual runtime
-      support. A declaration can pass when the connector rejects targeted
-      refresh.
-    suggestion: >-
-      Join the declaration to conformance results, or name the rule as a
-      declaration check.
+      Each check compares declared kinds with mapping, retained records or
+      declared capabilities. The refresh rule explicitly directs runtime
+      verification to conformance tests.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Only a conformance test can establish whether the connector honors that
+        request.
   - criterion: hard-to-game
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      has-fixtures uses the sum of fixture records across declared kinds in
-      crates/seikika-cli/src/model.rs. One unrelated record for a second kind
-      can satisfy the floor without exercising a particular mapping.
-    suggestion: Require a representative ingested fixture for each declared kind.
+      Holding the total at ten, the partial connector fails on extra and the
+      complete connector passes. Repeating one kind cannot buy coverage for
+      another. The check establishes retained examples only, so mapped values
+      still need assertions.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0
+    - path: packages/meta-scoring/tests/tests/meta-standards.yaml
+      text: >-
+        score('meta-connector',
+        'connector:demo/partial').evidence['has-fixtures'] == ['extra']
+    - path: crates/seikika-cli/tests/assess.rs
+      text: assert_eq!(partial["withoutFixtures"], serde_json::json!(["extra"]));
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The fixes in packages/meta-scoring/fragments/catalog.yaml specify the
-      fixture location, record mapping, freshness keys and refresh scope. The
-      refreshable fix additionally names the conformance command needed to
-      confirm the runtime.
+      The repair names the fixture directory and requires a record to survive
+      ingestion.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        Add a representative record for each listed kind to
+        fixtures/<connector>.ndjson and keep them in the fixture after ingest.
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/scorecards-for-scorecards.md §5 and
-      packages/meta-scoring/fragments/catalog.yaml justify mapping and
-      fixtures as the floor, a freshness bound next and targeted refresh after
-      a fix at gold.
+      The floor establishes a data path before imposing freshness and targeted
+      refresh obligations.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: >-
+        a mapping and fixtures are the floor, freshness and refresh sit above
+        it.
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The rationale warns about untested mappings. has-fixtures does not
-      ensure a multi-kind connector's individual mappings run, and refreshable
-      does not establish the live refresh behavior.
-      crates/seikika-cli/src/model.rs supplies only aggregate fixtures and
-      manifest scopes.
-    suggestion: >-
-      Expose missing kinds individually and link current runtime conformance
-      evidence to refreshable.
-contributors: [Codex, cursor-assessor-03]
+      The declaration covers mapping, per-kind fixture availability, freshness
+      and refresh scope. The card distinguishes a declared capability from a
+      successful refresh.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      text: entity.records.all(r, r in entity.refreshable)
+contributors: [Codex, cursor-assessor-03, Codex release assessor B]

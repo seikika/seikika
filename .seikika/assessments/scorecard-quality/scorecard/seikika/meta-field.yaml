@@ -1,68 +1,74 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/meta-field
 rubric: scorecard-quality
-subjectHash: 2d6cf3a088ad
+subjectHash: 0053c212c015
 rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
 assessor:
   kind: agent
-  name: Codex release assessor B
+  name: Codex
   model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+  config: local challenge and repair recheck
+at: '2026-12-17'
 verdicts:
-  - criterion: one-concern
-    revision: 1
-    verdict: pass
-    reason: >-
-      packages/meta-scoring/fragments/catalog.yaml asks whether a field has an
-      exercised value, understandable meaning, a usable shape and a reviewable
-      computation: one field contract for portal operators.
-  - criterion: rules-measure-intent
-    revision: 1
-    verdict: fail
-    reason: >-
-      described delegates to model_description in
-      crates/seikika-cli/src/model.rs. The text Information passes for a
-      duration field without giving readers its unit or source as the fix
-      requires.
-    suggestion: >-
-      State that the rule checks for non-placeholder text, and judge meaning
-      and units in a field-description review.
-  - criterion: hard-to-game
-    revision: 1
-    verdict: fail
-    reason: >-
-      populated-in-fixtures counts any non-null value in
-      crates/seikika-cli/src/model.rs. An empty string can satisfy it while
-      leaving a field intended to contain a real identifier unexercised.
-    suggestion: >-
-      Require a representative fixture assertion for identifiers or validate
-      the field's declared constraints as part of the test.
-  - criterion: fixes-lead-to-pass
-    revision: 1
-    verdict: pass
-    reason: >-
-      The fixes in packages/meta-scoring/fragments/catalog.yaml map directly
-      to the failed signals: populate source fields for an actual fixture,
-      describe the field, give objects typed structure or simplify computed
-      CEL.
-  - criterion: levels-justified
-    revision: 1
-    verdict: pass
-    reason: >-
-      docs/design/meta-standards.md F5 names 60 nodes and one loop, and
-      packages/meta-scoring/fragments/catalog.yaml explains the larger budget
-      compared with a rule. The fixture, description and shape levels are
-      explicitly motivated.
-  - criterion: covers-the-concern
-    revision: 1
-    verdict: fail
-    reason: >-
-      The declared concern includes values suitable for validation and CEL.
-      has-shape only examines declared type and populated-in-fixtures counts
-      non-null values, without comparing a representative fixture value with
-      that type. (crates/seikika-cli/src/model.rs)
-    suggestion: >-
-      Add a typed fixture assertion, or reference the separate validation
-      result that proves per-value conformance.
-contributors: [codex-release-scorecard-assessor, cursor-assessor-03]
+- criterion: one-concern
+  revision: 1
+  verdict: pass
+  reason: The schema maintainer gets one decision about a field's usability as typed
+    input.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: "Each field: populated in the fixtures, described and given a shape, so\
+      \ CEL, validation and agents know what it holds (docs/design/scorecards-for-scorecards.md\
+      \ \xA75)."
+- criterion: rules-measure-intent
+  revision: 1
+  verdict: pass
+  reason: A fixture must contain a typed example. Zero, false and empty lists can
+    be valid values. Blank text and mixed item types do not establish population.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: Supply a value of the declared type
+- criterion: hard-to-game
+  revision: 1
+  verdict: pass
+  reason: Field value, a repeated name and copied sibling prose no longer count.
+    A nonblank description of elapsed milliseconds does. A blank identifier or string
+    standing in for a number no longer supplies fixture credit.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: Replace placeholders and descriptions copied from siblings.
+  - path: crates/seikika-cli/src/model.rs
+    text: fn typed_fixtures_reject_blank_or_mistyped_values_but_count_zero()
+- criterion: fixes-lead-to-pass
+  revision: 1
+  verdict: pass
+  reason: The shape repair replaces an opaque value with a declaration the validator
+    can inspect.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: 'Add a `description:` to the field: what it means, its unit, and where
+      it comes from.'
+- criterion: levels-justified
+  revision: 1
+  verdict: pass
+  reason: A fixture value comes first because even an excellent description cannot
+    expose a broken mapping.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: 'Fields are what rules, evidence and agents read: one never populated
+      in fixtures has an untested mapping, an undescribed one is guessed at, and
+      an opaque object can''t be type-checked or validated. A value in some fixture
+      is the floor for a new field; a description and a declared shape sit above
+      it.'
+- criterion: covers-the-concern
+  revision: 1
+  verdict: pass
+  reason: The checks cover absent examples, opaque input and computation complexity
+    at the same field boundary.
+  quotes:
+  - path: packages/meta-scoring/fragments/catalog.yaml
+    text: entity.computedNodes <= 60 && entity.computedLoops <= 1
+contributors:
+- codex-release-scorecard-assessor
+- cursor-assessor-03
+- Codex release assessor B

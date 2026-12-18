@@ -23,8 +23,7 @@ verdicts:
       settles; fails-when-it-should reads the alwaysPass fact first and judges
       only when it lists a criterion.
     quotes:
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      line: 1030
+    - path: docs/design/packages.md
       text: >-
         Would two assessors who read only the sources the rubric names reach the
         same verdict on each criterion?
@@ -55,13 +54,11 @@ verdicts:
       because small-contract reads callers, so the example and the guidance
       point different ways.
     quotes:
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      line: 1126
+    - path: docs/design/packages.md
       text: >-
         on nothing, or misses content a criterion reads, so a verdict stays
         fresh after it stops being true
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      line: 1132
+    - path: docs/design/packages.md
       text: >-
         The subject hash covers a crate's sources, tests and manifest, which the
         criteria read to judge its design.
@@ -102,8 +99,7 @@ verdicts:
       portal-quality's single assessment must, so the record can't show
       whether it would fail a soft criterion.
     quotes:
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      line: 1079
+    - path: docs/design/packages.md
       text: >-
         Read the rubric's alwaysPass fact: criteria every one of three or more
         assessments passed. Pass when it is empty.
@@ -141,10 +137,8 @@ verdicts:
       rubric's assessment stays fresh.
     quotes:
     - path: crates/seikika-cli/src/model.rs
-      line: 440
-      text: >-
-        "assessments": committed, "currentAssessments": used.len(), "oneSided":
-        one_sided, "hash": hash(r),
+      line: 473
+      text: '"oneSided": one_sided, "hash": hash(r),'
     - path: packages/meta-scoring/fragments/catalog.yaml
       line: 978
       text: >-
@@ -164,3 +158,4 @@ summary: >-
 contributors:
   - claude-code-rubric-assessor-2
   - Codex v0.6 release evidence reviewer
+  - Codex citation recheck

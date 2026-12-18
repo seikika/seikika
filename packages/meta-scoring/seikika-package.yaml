@@ -47,8 +47,9 @@ parameters:
     type: integer
     default: 400
     description: >-
-      Most verdicts a rubric's full re-assessment should cost: its assessments
-      times its criteria (meta-rubric within-budget).
+      Most verdicts per rubric for each group of assessments, local and
+      imported. Each count multiplies assessments by criteria (meta-rubric
+      within-budget).
   portalVerdictBudget:
     type: integer
     default: 1000
