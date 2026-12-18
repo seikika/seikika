@@ -2,6 +2,7 @@
 //! debounce, take a consistent snapshot, recompute, swap the result in atomically, and (on the
 //! publishing instance) record the snapshot and the tuple delta in Postgres.
 
+use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
 use seikika_store::{PgStore, PublicationHead, Store};
@@ -11,6 +12,35 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, watch};
+
+// Read the operator's selection once per snapshot loop. Each loop owns its cache.
+fn incremental_engine(manifest: &Arc<Manifest>, mode: Option<&str>) -> Option<Arc<Incremental>> {
+    match mode {
+        Some("incremental") => Some(Arc::new(Incremental::new(manifest.clone()))),
+        Some("verify") => Some(Arc::new(Incremental::verifying(manifest.clone()))),
+        None | Some("full") => None,
+        Some(_) => {
+            tracing::warn!("unknown SEIKIKA_DERIVATION setting, using full recomputation");
+            None
+        }
+    }
+}
+
+fn derive_snapshot(
+    manifest: &Manifest,
+    inputs: &seikika_store::InputSnapshot,
+    engine: Option<&Incremental>,
+) -> Derived {
+    let Some(engine) = engine else {
+        return FullRecompute.recompute(manifest, inputs);
+    };
+    let (derived, report) = engine.evaluate(manifest, inputs);
+    if report.mismatch {
+        tracing::error!("incremental verification failed, using full recomputation until restart");
+    }
+    tracing::info!(version = inputs.version, ?report, "incremental derivation");
+    derived
+}
 
 /// One published snapshot.
 #[derive(Debug)]
@@ -269,6 +299,7 @@ impl AppState {
 
     async fn recompute_and_publish(
         &self,
+        engine: Option<Arc<Incremental>>,
         previous_snapshot: &mut Option<PublicationHead>,
         previous_tuples: &mut Option<BTreeSet<(String, String, String)>>,
         synced: &mut BTreeSet<seikika_authz::Tuple>,
@@ -279,10 +310,11 @@ impl AppState {
         };
         let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
-        let derived =
-            tokio::task::spawn_blocking(move || FullRecompute.recompute(&manifest, &inputs))
-                .await
-                .expect("recompute task");
+        let derived = tokio::task::spawn_blocking(move || {
+            derive_snapshot(&manifest, &inputs, engine.as_deref())
+        })
+        .await
+        .expect("recompute task");
         let input_version: u64 = derived.snapshot.parse().unwrap_or(0);
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
@@ -440,6 +472,8 @@ impl AppState {
 
     /// The snapshot loop. Runs until the process exits.
     pub async fn run_snapshot_loop(self: Arc<Self>) {
+        let mode = std::env::var("SEIKIKA_DERIVATION").ok();
+        let engine = incremental_engine(&self.manifest, mode.as_deref());
         // Bind an authorized rollout to the lifetime of the policy first observed.
         let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
@@ -488,6 +522,7 @@ impl AppState {
             if needs_publication {
                 self.debounce_inputs(latest, current.is_some()).await;
                 self.recompute_and_publish(
+                    engine.clone(),
                     &mut previous_snapshot,
                     &mut previous_tuples,
                     &mut synced,
@@ -506,6 +541,30 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn incremental_refresh_requires_explicit_opt_in() {
+        let manifest = Arc::new(
+            serde_json::from_value(json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name":"test", "owner":"group:cto", "seikika":"0.5"}
+            }))
+            .unwrap(),
+        );
+        let inputs = seikika_store::InputSnapshot {
+            version: 7,
+            ..Default::default()
+        };
+        for mode in [None, Some("full"), Some("unrecognized")] {
+            assert!(incremental_engine(&manifest, mode).is_none());
+        }
+        for mode in ["verify", "incremental"] {
+            let engine = incremental_engine(&manifest, Some(mode)).unwrap();
+            let expected = derive_snapshot(&manifest, &inputs, None);
+            assert_eq!(derive_snapshot(&manifest, &inputs, Some(&engine)), expected);
+            assert_eq!(expected.snapshot, "7");
+        }
+    }
 
     #[test]
     fn policy_revision_includes_the_referenced_model() {

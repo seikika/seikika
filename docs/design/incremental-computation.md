@@ -4,8 +4,9 @@
 
 ## v1 design
 
-**Derived state is recomputed in full from a consistent snapshot whenever inputs change.** It sits
-behind the Seikika-owned `DerivedState` contract, so an incremental engine can replace it (G3).
+**By default, Seikika recomputes all derived state from a consistent snapshot when inputs change.**
+The server can [reuse unchanged CEL evaluations](./incremental-derivation.md) behind the same
+`DerivedState` contract (G3). Each refresh still reads a complete input snapshot.
 **Side effects run in executors; Seikika durably records them but does not durably execute them**
 ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)). A run and its spent token are committed before dispatch, a Postgres advisory-lock lease fences
 each run's owner, and an interrupted dispatch fails with its effect unknown instead of being

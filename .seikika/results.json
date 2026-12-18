@@ -5049,6 +5049,9 @@
       "doc:docs/design/incremental-computation.md": {
         "level": "silver"
       },
+      "doc:docs/design/incremental-derivation.md": {
+        "level": "silver"
+      },
       "doc:docs/design/input-planner.md": {
         "level": "silver"
       },
@@ -6668,7 +6671,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 696
+          "lines-covered": 289
         },
         "level": "bronze"
       },
