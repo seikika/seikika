@@ -19,6 +19,7 @@ use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
 mod baseline_diff;
+pub(crate) mod bundle;
 mod cache;
 mod compare;
 mod connector;
@@ -37,6 +38,16 @@ use ratchet::{Verdict, against, ratchet};
 pub struct Options {
     #[command(flatten)]
     portable: portable::Arguments,
+    #[command(flatten)]
+    reader: bundle::Reader,
+    /// Save a private same-version bundle outside all web roots. Reads assessments and
+    /// runs public child report sources even for JSON. Use a new file per attempt.
+    #[arg(long,value_name="FILE",requires="input_state",conflicts_with_all=["replay_inputs","observations"])]
+    capture_inputs: Option<PathBuf>,
+    /// Trusted local JSON map of component paths to store adapter commands, epochs and versions.
+    /// Read these stores during capture in place of running their portal connectors.
+    #[arg(long,value_name="FILE",requires="capture_inputs",conflicts_with_all=["fixtures","skip"])]
+    input_stores: Option<PathBuf>,
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
     pub path: PathBuf,
@@ -1297,6 +1308,9 @@ fn verdict_json(o: &Options, v: &Verdict, publish_case: impl Fn(&str) -> bool) -
         "accepted": list(&v.accepted),
         "changes": list(&v.comparison.other),
     });
+    if let Some(pin) = o.reader.digest() {
+        doc["inputBundleSha256"] = json!(pin);
+    }
     if !v.coverage.is_empty() {
         doc["coverage"] = json!(v.coverage);
     }
@@ -1379,6 +1393,13 @@ fn timing(what: &str, since: std::time::Instant, note: &str) {
 /// Run `seikika report` with `o` and return its exit code: 0 when the gate passes, 1 on a
 /// regression or incomplete coverage, 2 on an error (the verdict file says which).
 pub fn run(o: &Options) -> ExitCode {
+    if o.bundled()
+        && let Err(e) = bundle::validate_options(o)
+    {
+        // Even an error verdict could overwrite the private input.
+        eprintln!("error: {e}");
+        return ExitCode::from(2);
+    }
     TIMINGS.store(o.timings, std::sync::atomic::Ordering::Relaxed);
     CACHE.store(o.cache, std::sync::atomic::Ordering::Relaxed);
     let started = std::time::Instant::now();
@@ -1411,6 +1432,10 @@ fn save_verdict(o: &Options, doc: &Value) {
 }
 
 impl Options {
+    fn bundled(&self) -> bool {
+        self.capture_inputs.is_some() || self.reader.requested()
+    }
+
     fn proposes_update(&self) -> bool {
         self.update || self.preview_update
     }
@@ -1427,13 +1452,14 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
     let plan = evidence::Plan::read(
         o.fixtures || o.cache || o.against.is_some() || o.proposes_update() || !o.accept.is_empty(),
     )?;
-    if o.tree {
-        if o.output
+    if o.tree
+        && o.output
             .as_deref()
             .is_some_and(|format| !matches!(format, "snapshot" | "html" | "web"))
-        {
-            return Err("--tree supports -o snapshot, html or web".into());
-        }
+    {
+        return Err("--tree supports -o snapshot, html or web".into());
+    }
+    if o.tree || o.bundled() {
         return tree::evaluate(o, &plan);
     }
     let (root, manifest, inputs) = if o.portable.enabled() {
@@ -1452,6 +1478,7 @@ fn evaluate_report(o: &Options) -> Result<tree::Evaluation, String> {
         children: Vec::new(),
         as_of: seikika_store::oldest_observation(&inputs),
         federated: None,
+        publications: None,
     })
 }
 
@@ -1512,8 +1539,35 @@ pub(crate) fn offline_snapshot(
     children: Vec<Value>,
     as_of: Option<&str>,
 ) -> Result<Value, String> {
-    let publications = read_publications(root, m);
-    let mut report = component_snapshot(m, d, starts, &publications, children)?;
+    snapshot(m, d, starts, children, as_of, &read_publications(root, m))
+}
+
+fn publish(
+    root: &std::path::Path,
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    children: Vec<Value>,
+    as_of: Option<&str>,
+    frozen: Option<&ReportPublications>,
+) -> Result<Value, String> {
+    let Some(publications) = frozen else {
+        return offline_snapshot(root, m, d, starts, children, as_of);
+    };
+    let mut report = snapshot(m, d, starts, children, as_of, publications)?;
+    seikika_api::report::remove_child_actions(&mut report);
+    Ok(report)
+}
+
+fn snapshot(
+    m: &seikika_model::Manifest,
+    d: &Derived,
+    starts: &Map<String, Value>,
+    children: Vec<Value>,
+    as_of: Option<&str>,
+    publications: &ReportPublications,
+) -> Result<Value, String> {
+    let mut report = component_snapshot(m, d, starts, publications, children)?;
     report["publication"] =
         seikika_api::report::publication_block(&m.portal.name, None, as_of, &report);
     Ok(report)
@@ -1609,6 +1663,31 @@ fn standard_only(o: &Options) -> Result<ExitCode, String> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// Return true when web output or the summary completes the report.
+fn write_web_or_summary(o: &Options, output: &str, web: &str, v: &Verdict) -> Result<bool, String> {
+    let summary = &v.summary;
+    if let Some(p) = &o.html {
+        std::fs::write(p, html_page(web)).map_err(|e| format!("{}: {e}", p.display()))?;
+    }
+    if output == "web" {
+        let dir = o
+            .out
+            .as_ref()
+            .ok_or("-o web writes a directory; pass --out DIR")?;
+        write_web_parts(dir, web)?;
+        eprint!("{summary}");
+        return Ok(true);
+    }
+    if o.summary_only() {
+        print!("{summary}");
+        if v.code != 0 && !o.preview_update {
+            println!("every scorecard: add -o md, or --out FILE");
+        }
+        return Ok(true);
+    }
+    Ok(false)
+}
+
 fn execute(o: &Options) -> Result<ExitCode, String> {
     if o.output.as_deref() == Some("standard") && !o.tree {
         return standard_only(o);
@@ -1620,6 +1699,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         children,
         as_of,
         federated,
+        publications,
     } = evaluate_report(o)?;
     let now = results(&m, &d, &advisory(&m))?;
     let decisions = LocalDecisions::load(&root, decision_time())
@@ -1634,11 +1714,20 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
         .as_deref()
         .unwrap_or(if o.tree { "snapshot" } else { "md" });
     let web = if o.html.is_some() || matches!(output, "web" | "html" | "snapshot") {
-        let mut snapshot = offline_snapshot(&root, &m, &d, &v.starts, children, as_of.as_deref())?;
+        let mut snapshot = publish(
+            &root,
+            &m,
+            &d,
+            &v.starts,
+            children,
+            as_of.as_deref(),
+            publications.as_ref(),
+        )?;
         // Who published this report, when the portal declares an identity and its provider's
         // environment is here (docs/design/portal-identity.md). A local run claims nothing.
-        if let Some(publisher) =
-            seikika_api::identity::claim(&m, &root).map_err(|e| format!("portal identity: {e}"))?
+        if !o.bundled()
+            && let Some(publisher) = seikika_api::identity::claim(&m, &root)
+                .map_err(|e| format!("portal identity: {e}"))?
         {
             snapshot["publication"]["publisher"] = publisher;
         }
@@ -1649,23 +1738,7 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     } else {
         String::new()
     };
-    if let Some(p) = &o.html {
-        std::fs::write(p, html_page(&web)).map_err(|e| format!("{}: {e}", p.display()))?;
-    }
-    if output == "web" {
-        let dir = o
-            .out
-            .as_ref()
-            .ok_or("-o web writes a directory; pass --out DIR")?;
-        write_web_parts(dir, &web)?;
-        eprint!("{summary}");
-        return Ok(code);
-    }
-    if o.summary_only() {
-        print!("{summary}");
-        if v.code != 0 && !o.preview_update {
-            println!("every scorecard: add -o md, or --out FILE");
-        }
+    if write_web_or_summary(o, output, &web, &v)? {
         return Ok(code);
     }
     let body = match output {
@@ -1726,7 +1799,7 @@ fn report_json(
         options.path.parent()
     };
     let revision = dir
-        .filter(|_| !options.portable.enabled())
+        .filter(|_| !options.portable.enabled() && !options.bundled())
         .and_then(|p| {
             Command::new("git")
                 .arg("-C")
@@ -1748,6 +1821,9 @@ fn report_json(
         "results":now,
         "campaigns":campaign_defs(m,d,&v.starts)
     });
+    if let Some(pin) = options.reader.digest() {
+        doc["inputBundleSha256"] = json!(pin);
+    }
     if !v.coverage.is_empty() {
         doc["coverage"] = json!(v.coverage);
     }

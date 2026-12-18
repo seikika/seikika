@@ -32,13 +32,13 @@ verdicts:
       line: 1
       text: //! The `seikika` binary (docs/v1-spec.md §7.7).
     - path: crates/seikika-cli/src/assess.rs
-      line: 114
-      text: let (root, m, d) = match replay.load(portal, skip, &mut trace) {
-    - path: crates/seikika-cli/src/assess.rs
-      line: 656
+      line: 118
       text: >-
-        let (root, m, inputs) = match options.replay.load(&options.portal,
-        &options.skip, trace) {
+        let (root, m, d) = match replay.load(portal, skip, fixtures, &mut trace)
+        {
+    - path: crates/seikika-cli/src/assess.rs
+      line: 688
+      text: .load(&options.portal, &options.skip, options.fixtures, trace)
     - path: crates/seikika-cli/src/model.rs
       text: let local = used.len() - imported;
   - criterion: small-contract

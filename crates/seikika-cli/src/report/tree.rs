@@ -9,15 +9,15 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-struct Node {
+pub(super) struct Node {
     key: String,
-    source: String,
+    pub(super) source: String,
     parent: Option<usize>,
-    directory: PathBuf,
+    pub(super) directory: PathBuf,
     file: PathBuf,
-    manifest: Manifest,
+    pub(super) manifest: Manifest,
     /// The loaded source: the merged document and the files each part came from.
-    loaded: load::Source,
+    pub(super) loaded: load::Source,
 }
 
 fn canonical(path: &Path) -> Result<PathBuf, String> {
@@ -47,7 +47,7 @@ fn load_node(file: &Path) -> Result<(Manifest, load::Source), String> {
     Ok((crate::portal::manifest_from(&source)?, source))
 }
 
-fn plan(path: &Path) -> Result<Vec<Node>, String> {
+pub(super) fn plan(path: &Path, recurse: bool) -> Result<Vec<Node>, String> {
     let file = manifest_file(path)?;
     let portal = file.parent().ok_or("manifest needs a parent directory")?;
     let root = if portal.ends_with(".seikika") {
@@ -67,7 +67,7 @@ fn plan(path: &Path) -> Result<Vec<Node>, String> {
         file,
     }];
     let mut index = 0;
-    while index < nodes.len() {
+    while recurse && index < nodes.len() {
         let parent = &nodes[index];
         let mut children = Vec::new();
         for (key, component) in parent
@@ -165,7 +165,7 @@ fn vocabularies(nodes: &[Node]) -> Vec<(String, seikika_model::vocabulary::Vocab
 
 pub(crate) fn validate(path: &Path, format: Format) -> ExitCode {
     let mut vocab = Vec::new();
-    let result = plan(path).and_then(|nodes| {
+    let result = plan(path, true).and_then(|nodes| {
         vocab = vocabularies(&nodes);
         nodes
             .into_iter()
@@ -231,46 +231,72 @@ pub(super) struct Evaluation {
     /// With components: the federation keys the root's pages gain from composing the tree
     /// (`seikika_api::view::federated::federated_overlay`).
     pub federated: Option<Value>,
+    pub publications: Option<super::ReportPublications>,
 }
 
 /// One portal of the tree, derived from its own inputs.
 struct Evaluated {
     derived: Derived,
     inputs: seikika_store::InputSnapshot,
+    publications: Option<super::ReportPublications>,
     as_of: Option<String>,
+}
+
+// Admit the complete bundle before deriving any node. Keep ordinary live
+// collection in its original child-first order, including the root pilot.
+fn derive_nodes(
+    o: &Options,
+    evidence: &super::evidence::Plan,
+    nodes: &[Node],
+) -> Result<Vec<Evaluated>, String> {
+    if o.bundled() {
+        let ready = super::bundle::prepare(o, nodes)?;
+        return Ok(nodes
+            .iter()
+            .zip(ready)
+            .map(|(n, entry)| evaluate_node(n, entry.inputs, Some(entry.publications)))
+            .collect());
+    }
+    evidence.directory(&o.path)?;
+    let batches = evidence.prepare(&nodes[0].manifest, &o.skip, &[])?;
+    let mut evaluated = Vec::with_capacity(nodes.len());
+    for node in nodes.iter().rev() {
+        let store = inputs(
+            o.fixtures,
+            &o.skip,
+            &node.loaded.root,
+            &node.manifest,
+            Some(&node.directory),
+            (node.source == ".").then_some(&batches),
+        )
+        .map_err(|e| format!("{}: {}", node.source, e.message))?;
+        evaluated.push(evaluate_node(node, store.snapshot(), None));
+    }
+    evaluated.reverse();
+    Ok(evaluated)
+}
+
+fn evaluate_node(
+    node: &Node,
+    inputs: seikika_store::InputSnapshot,
+    publications: Option<super::ReportPublications>,
+) -> Evaluated {
+    let as_of = seikika_store::oldest_observation(&inputs);
+    let derived = derive_live(&node.manifest, &inputs);
+    Evaluated {
+        derived,
+        inputs,
+        as_of,
+        publications,
+    }
 }
 
 pub(super) fn evaluate(
     o: &Options,
     evidence: &super::evidence::Plan,
 ) -> Result<Evaluation, String> {
-    let nodes = plan(&o.path)?;
-    evidence.directory(&o.path)?;
-    let batches = evidence.prepare(&nodes[0].manifest, &o.skip, &[])?;
-    // Derive every portal first, then compose the tree from the root, then publish each child's
-    // report; the root's report carries the federation keys of every page below it.
-    let mut evaluated = Vec::with_capacity(nodes.len());
-    for node in nodes.iter().rev() {
-        let root = node.file.parent().expect("resolved manifest");
-        let store = inputs(
-            o.fixtures,
-            &o.skip,
-            root,
-            &node.manifest,
-            Some(&node.directory),
-            (node.source == ".").then_some(&batches),
-        )
-        .map_err(|e| format!("{}: {}", node.source, e.message))?;
-        let inputs = store.snapshot();
-        let as_of = seikika_store::oldest_observation(&inputs);
-        let derived = derive_live(&node.manifest, &inputs);
-        evaluated.push(Evaluated {
-            derived,
-            inputs,
-            as_of,
-        });
-    }
-    evaluated.reverse();
+    let nodes = plan(&o.path, o.tree)?;
+    let mut evaluated = derive_nodes(o, evidence, &nodes)?;
     let mut federated = compose::overlay(&nodes, &mut evaluated);
     let mut children: Vec<Vec<Value>> = (0..nodes.len()).map(|_| Vec::new()).collect();
     for (index, (node, e)) in nodes.into_iter().zip(evaluated).enumerate().rev() {
@@ -285,15 +311,17 @@ pub(super) fn evaluate(
                 children: nested,
                 as_of: e.as_of,
                 federated: federated.take(),
+                publications: e.publications,
             });
         };
-        let report = super::offline_snapshot(
+        let report = super::publish(
             root,
             &node.manifest,
             &e.derived,
             &Map::new(),
             nested,
             e.as_of.as_deref(),
+            e.publications.as_ref(),
         )
         .map_err(|error| format!("{}: {error}", node.source))?;
         let mut child = json!({"key": node.key, "title": report["portal"]});
