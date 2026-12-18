@@ -10,7 +10,7 @@
     "check": "node --input-type=module -e \"await import('lighthouse'); await import('puppeteer-core');\""
   },
   "dependencies": {
-    "lighthouse": "13.0.1",
-    "puppeteer-core": "24.43.1"
+    "lighthouse": "13.7.0",
+    "puppeteer-core": "26.0.0"
   }
 }
