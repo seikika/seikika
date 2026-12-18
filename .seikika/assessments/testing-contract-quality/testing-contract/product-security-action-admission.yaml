@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: b11f4a173811
+subjectHash: 1aed55c192ee
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -12,7 +12,9 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+  - Codex v0.15.0 release assessor
+at: 2026-12-18T20:27:27Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -40,5 +42,9 @@ verdicts:
       scripts/m2-acceptance.sh and scripts/action-durability-acceptance.py
       share one PostgreSQL database across replicas. That creates real
       contention on the admission record. In-memory replicas would each see an
-      unused token.
+      unused token. At 87f30cd8 both replicas must observe each new input
+      version before the next trial. The executor still holds the preview open
+      across publication. The test requires the superseded request to fail
+      without adding a run, exposing command output or writing an effect. A
+      retry of the request would hide that risk.
     revision: 2
