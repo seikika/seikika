@@ -11,6 +11,10 @@ They can contain raw fields, review documents and confidential source data.
 
 ## Approve a read
 
+For remote copies, [select a trusted origin](dataset-transport.md).
+To combine independent publishers, [configure signed grants](dataset-trust.md).
+The following instructions describe approval by a single operator.
+
 One operator controls the collection and the readers. Before import, verify
 the job, issuer, scope, complete inventory, data types, source freshness and
 permission to share each component. A trusted controller approves the exact

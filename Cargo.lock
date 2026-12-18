@@ -3376,6 +3376,7 @@ name = "seikika-cli"
 version = "0.13.0"
 dependencies = [
  "async-trait",
+ "aws-lc-rs",
  "clap",
  "docker_credential",
  "flate2",
@@ -3391,6 +3392,7 @@ dependencies = [
  "seikika-derive",
  "seikika-exec",
  "seikika-expr",
+ "seikika-identity",
  "seikika-languages",
  "seikika-model",
  "seikika-org",

@@ -4,6 +4,7 @@ mod io;
 mod profiles;
 mod read;
 pub(super) mod remote;
+mod trust;
 mod wire;
 mod write;
 

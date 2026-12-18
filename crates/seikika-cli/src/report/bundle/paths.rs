@@ -59,6 +59,7 @@ impl Reader {
             .iter()
             .chain(&self.dataset)
             .chain(&self.dataset_origin)
+            .chain(&self.dataset_grants)
             .chain(&directory)
         {
             separate(file, output, false)?;
@@ -108,6 +109,7 @@ pub(super) fn check(o: &Options) -> Result<(), String> {
         .chain(&o.input_cache)
         .chain(&o.reader.dataset)
         .chain(&o.reader.dataset_origin)
+        .chain(&o.reader.dataset_grants)
         .chain(&directory)
         .chain(o.export.paths());
     for file in private {
