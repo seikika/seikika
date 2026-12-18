@@ -141,6 +141,10 @@ test("both share buttons pin only individual findings and preserve links to othe
   assert.deepEqual(findingLink(route,""),{route,state:"unbound"});
   const pinned = findingLink(route,"original");
   assert.equal(pinned.state,"match");
+  assert.equal(pinned.route,"overview?view=finding&card=x&rule=y&outcome=fail&entity=a%2Fb&edition=original");
+  assert.equal(parseHash(pinned.route).query.view,"outcomes");
+  assert.equal(findingLink(route+"&edition=original","original").route,pinned.route);
+  assert.equal(findingLink(pinned.route.split("&edition")[0],"other").state,"different");
   assert.deepEqual(findingLink(pinned.route,"original"),pinned);
   assert.deepEqual(findingLink(pinned.route,"other"),{...pinned,state:"different"});
   assert.equal(findingLink(route.split("&entity")[0],"original"),undefined);

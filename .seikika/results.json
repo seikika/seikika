@@ -5127,6 +5127,9 @@
       "doc:docs/design/ratchets.md": {
         "level": "silver"
       },
+      "doc:docs/design/reader-rollback.md": {
+        "level": "silver"
+      },
       "doc:docs/design/relational-exploration.md": {
         "level": "silver"
       },

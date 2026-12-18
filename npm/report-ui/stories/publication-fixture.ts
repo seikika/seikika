@@ -26,7 +26,9 @@ function publisher(key:string, title:string, state:string) {
 export const publications = {
   portal:"Community services", catalog:{},scorecards:{},scores:{},
   children:[
-    {...publisher("garden","Garden","pass"),commit:"ab21ce702968ed45c90123c39e240e158773e48c"},
+    {...publisher("garden","Garden","pass"),
+      source:{status:"stale",asOf:"2026-10-01T08:00:00Z",acceptedAt:"2026-11-02T08:00:00Z",maxStaleness:"7d"},
+      commit:"ab21ce702968ed45c90123c39e240e158773e48c"},
     publisher("harbor","Harbor","skipped"),publisher("stream","Stream","fail"),
     publisher("east","East","unknown"),publisher("west","West","pass"),
     {key:"missing",title:"Unavailable service",error:"No snapshot published."},

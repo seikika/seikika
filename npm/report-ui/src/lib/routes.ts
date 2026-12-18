@@ -44,6 +44,9 @@ export interface Route {
   catalogId?: string;
 }
 
+// A wire alias for the existing check map. Old readers ignore this selector.
+export const pinnedFindingView = "finding";
+
 export function parseHash(hash: string, extraViews: readonly string[] = []): Route {
   let h = hash.replace(/^#/, "");
   const query: Query = {};
@@ -54,6 +57,10 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);
+    if (h === "overview" && query.view === pinnedFindingView) {
+      query.view = "outcomes";
+      query.edition ??= ""; // A lost pin must never silently become an unbound link.
+    }
   }
   try {
     return { ...(extraViews.includes(h) ? { mode: h } : parsePath(h)), query };

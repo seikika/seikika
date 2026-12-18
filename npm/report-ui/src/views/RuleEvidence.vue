@@ -5,7 +5,7 @@ import { fieldLabel } from "../lib/kind-display";
 import type { Practice, Result } from "../lib/practices";
 import ObservationFields from "./ObservationFields.vue";
 
-const props = defineProps<{ group: Practice; item: Result; compact?: boolean }>();
+const props = defineProps<{ group: Pick<Practice,"rule"|"when">; item: Result; compact?: boolean }>();
 const input = computed(() => directInput(props.group,props.item));
 const unknownInput = computed(() => props.item.state === "skipped" && input.value?.value === "unknown");
 const evidence = computed(() => props.item.evidence
@@ -15,8 +15,10 @@ const evidence = computed(() => props.item.evidence
 
 <template>
   <div>
+    <p v-if="item.exception === 'unassessed'">No assessment was recorded for this judgment. It cannot establish a pass.</p>
+    <p v-if="item.exception === 'waived'">This rule was waived. The waiver supplies no verdict on the work.</p>
     <p v-if="input && unknownInput">The source marked <strong>{{ fieldLabel(input.field) }}</strong> as “unknown” and skipped this check. It counts under <strong>Not evaluated</strong>.</p>
-    <p v-else-if="input" class="fd-small">Reported input · <strong>{{ fieldLabel(input.field) }}</strong> · {{ input.value }}</p>
+    <p v-else-if="input" class="fd-small">Reported input · <strong>{{ fieldLabel(input.field) }}</strong> · {{ input.value }}<span v-if="input.origin"> · Source <code>{{ input.origin }}</code></span></p>
     <p v-if="item.state === 'skipped' && !unknownInput">The source skipped this check. Evidence may be missing or outside its scope.</p>
     <details v-if="item.state === 'skipped' && group.when && !compact">
       <summary>When this check applies</summary>

@@ -9,7 +9,8 @@
 import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import { catalogEntityPath, type Query } from "../lib/routes";
-import { browse, guideHref, inventory, pathOverlap, scopedHref } from "../lib/guide";
+import { inventory, inventorySummary, inventoryPage } from "../model/inventory";
+import { guideHref, scopedHref } from "../lib/guide";
 import { kindDescription, kindGroupsOf, kindTitle } from "../lib/kinds";
 import { entityMapHref } from "../lib/entity-connections";
 import { sourceLabel } from "../lib/federation";
@@ -22,22 +23,10 @@ import UnitGuide from "./UnitGuide.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
 const entries = computed(() => inventory(props.data));
-const excluded = computed(() => Object.values(props.data.catalog).reduce((n,ids) => n+ids.length,0) - entries.value.length);
-const counts = computed(() => {
-  const result = new Map<string,number>();
-  for (const row of entries.value) result.set(row.kind,(result.get(row.kind) ?? 0) + 1);
-  return result;
-});
+const summary = computed(() => inventorySummary(props.data,entries.value));
 const groups = computed(() => kindGroupsOf(props.data).map(group =>
-  ({...group,kinds:group.kinds.filter(k => counts.value.has(k))})).filter(g => g.kinds.length));
-const hasPaths = computed(() => entries.value.some(e => e.path));
-const results = computed(() => browse(entries.value,props.query));
-const filtering = computed(() => Boolean(props.query.q || props.query.group || props.query.focus));
-const overlap = computed(() => !filtering.value && pathOverlap(results.value.rows));
-const pageSize = 12;
-const pages = computed(() => Math.ceil(results.value.rows.length / pageSize));
-const page = computed(() => Math.max(1,Math.min(pages.value,Math.floor(Number(props.query.page)) || 1)));
-const rows = computed(() => results.value.rows.slice((page.value-1)*pageSize,page.value*pageSize));
+  ({...group,kinds:group.kinds.filter(k => Object.hasOwn(summary.value.counts,k))})).filter(g => g.kinds.length));
+const results = computed(() => inventoryPage(entries.value,props.query));
 const link = (changes: Query = {}) => guideHref("guide",props.query,changes);
 function refine(changes: Query) {
   const {q,focus,group} = props.query;
@@ -52,44 +41,44 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
   <section class="guide" aria-labelledby="inside">
     <header>
       <h2 id="inside">Inside {{ data.portal }}</h2>
-      <p v-if="!filtering && hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
-      <p v-else-if="!filtering">Find a record by name or description. Open it for details, checks and available actions.</p>
-      <GuideFilter view="guide" :query="query" :label="hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
+      <p v-if="!results.filtering && summary.hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
+      <p v-else-if="!results.filtering">Find a record by name or description. Open it for details, checks and available actions.</p>
+      <GuideFilter view="guide" :query="query" :label="summary.hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
-    <ReadingPath v-if="!filtering" :data="data" :entries="entries" :scope="query.scope" />
-    <p v-if="overlap" class="overlap"><strong>Counts overlap.</strong> <a :href="link({group:overlap.first})">{{ kindTitle(data,overlap.first) }}</a> covers {{ plural(overlap.size,'path') }}.
-      <a :href="link({group:overlap.second})">{{ kindTitle(data,overlap.second) }}</a> covers {{ fmt(overlap.other) }}.
-      They share {{ plural(overlap.shared,'path') }}. Each check can cover a different set of files.</p>
-    <UnitGuide v-if="!filtering" :data="data" :entries="entries" :query="query" />
+    <ReadingPath v-if="!results.filtering" :data="data" :entries="entries" :scope="query.scope" />
+    <p v-if="results.overlap" class="overlap"><strong>Counts overlap.</strong> <a :href="link({group:results.overlap.first})">{{ kindTitle(data,results.overlap.first) }}</a> covers {{ plural(results.overlap.size,'path') }}.
+      <a :href="link({group:results.overlap.second})">{{ kindTitle(data,results.overlap.second) }}</a> covers {{ fmt(results.overlap.other) }}.
+      They share {{ plural(results.overlap.shared,'path') }}. Each check can cover a different set of files.</p>
+    <UnitGuide v-if="!results.filtering" :data="data" :entries="entries" :query="query" />
     <div class="layout">
       <aside aria-label="Inventory by area">
         <h3>Explore by area</h3>
-        <a v-if="filtering" :href="link()">Clear all filters</a>
+        <a v-if="results.filtering" :href="link()">Clear all filters</a>
         <details v-for="(g,i) in groups" :key="g.name" :open="query.group ? g.kinds.includes(query.group) : i === 0 && groups.length < 10">
           <summary>{{ g.title }}</summary>
           <p v-if="g.description">{{ g.description }}</p>
           <div v-for="kind in g.kinds" :key="kind">
             <a :href="refine({group:query.group === kind ? undefined : kind})" :aria-current="query.group === kind ? 'true' : undefined">
-            {{ kindTitle(data,kind) }} <span>{{ fmt(counts.get(kind)) }}</span>
+            {{ kindTitle(data,kind) }} <span>{{ fmt(summary.counts[kind]) }}</span>
             </a>
             <p v-if="kindDescription(data,kind)">{{ kindDescription(data,kind) }}</p>
           </div>
         </details>
-        <p>Totals count records of each type before filtering. <template v-if="hasPaths">Several checks can describe the same path.</template></p>
+        <p>Totals count records of each type before filtering. <template v-if="summary.hasPaths">Several checks can describe the same path.</template></p>
         <a :href="scopedHref('catalog',query.scope)">Open full catalog →</a>
       </aside>
       <div class="places">
         <h3 v-if="query.group">{{ kindTitle(data,query.group) }}
           <a :href="refine({group:undefined})">All types</a>
         </h3>
-        <p v-if="query.group && counts.has(query.group)">{{ kindDescription(data,query.group) }}</p>
+        <p v-if="query.group && Object.hasOwn(summary.counts,query.group)">{{ kindDescription(data,query.group) }}</p>
         <p v-if="query.focus">Within <strong>{{ query.focus }}/</strong> · <a :href="refine({focus:undefined})">All folders</a></p>
         <h3 aria-live="polite">{{ plural(results.records,"record") }}<template v-if="results.paths"> · {{ plural(results.paths,"distinct path") }}</template></h3>
-        <p v-if="!filtering && excluded">This guide covers work records. Another {{ fmt(excluded) }} records describe standards and portal configuration. <a :href="scopedHref('catalog',query.scope)">See all types →</a></p>
+        <p v-if="!results.filtering && summary.excluded">This guide covers work records. Another {{ fmt(summary.excluded) }} records describe standards and portal configuration. <a :href="scopedHref('catalog',query.scope)">See all types →</a></p>
         <UnitFileNote v-if="query.group === 'Unit'" :data="data" />
-        <p v-if="results.records && hasPaths && !results.paths">No individual paths are listed for these records. Records at the repository root can still describe many files.</p>
+        <p v-if="results.records && summary.hasPaths && !results.paths">No individual paths are listed for these records. Records at the repository root can still describe many files.</p>
         <p v-else-if="results.paths">Each source counts its own paths. Some records have no path. Shared paths don’t prove a dependency.</p>
-        <details v-if="results.folders.length" :key="query.q" :open="!filtering">
+        <details v-if="results.folders.length" :key="query.q" :open="!results.filtering">
           <summary>Browse folders · Share of {{ plural(results.paths,"path") }}</summary>
           <nav aria-label="Folders by distinct path count" class="folders">
             <a v-for="[name,n] in results.folders.slice(0,6)" :key="name" :href="folder(name)">
@@ -102,9 +91,9 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
             <div class="folders"><a v-for="[name,n] in results.folders.slice(6)" :key="name" :href="folder(name)">{{ name }}/ <span>{{ fmt(n) }}</span></a></div>
           </details>
         </details>
-        <p v-if="!rows.length">No visible records match. <a :href="link()">Start over</a> or <a :href="scopedHref('catalog',query.scope)">browse the catalog</a>.</p>
+        <p v-if="!results.rows.length">No visible records match. <a :href="link()">Start over</a> or <a :href="scopedHref('catalog',query.scope)">browse the catalog</a>.</p>
         <ul>
-          <li v-for="group in rows" :key="group[0].id">
+          <li v-for="group in results.rows" :key="group[0].id">
             <small v-if="data.sources">{{ sourceLabel(data,group[0].source) || data.portal }}</small>
             <strong>{{ group[0].path || group[0].label }}</strong>
             <div v-for="item in group" :key="item.id" class="record">
@@ -114,15 +103,15 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
                 <a :href="detail(item.id)">{{ kindTitle(data,item.kind) }} record →</a>
                 <a v-if="data.entities?.[item.id]?.relations" :href="entityMapHref(item.id,query.scope)">Connections</a>
                 <a v-if="hasActions.has(item.id)" :href="scopedHref('actions?entity=' + encodeURIComponent(item.id),query.scope)">Preview actions</a>
-                <ItemChecks v-if="filtering" :id="item.id" compact :data="data" :scope="query.scope" />
+                <ItemChecks v-if="results.filtering" :id="item.id" compact :data="data" :scope="query.scope" />
               </div>
             </div>
           </li>
         </ul>
-        <nav v-if="pages>1" aria-label="Inventory pages" class="actions">
-          <a v-if="page>1" :href="refine({page:String(page-1)})">← Previous</a>
-          Page {{ page }} of {{ pages }}
-          <a v-if="page<pages" :href="refine({page:String(page+1)})">Next →</a>
+        <nav v-if="results.pages>1" aria-label="Inventory pages" class="actions">
+          <a v-if="results.page>1" :href="refine({page:String(results.page-1)})">← Previous</a>
+          Page {{ results.page }} of {{ results.pages }}
+          <a v-if="results.page<results.pages" :href="refine({page:String(results.page+1)})">Next →</a>
         </nav>
       </div>
     </div>

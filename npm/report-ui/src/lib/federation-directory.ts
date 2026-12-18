@@ -1,8 +1,11 @@
 import type { CatalogReport } from "../types";
-import { entityLabel, lineage } from "./explore";
+import { entityLabel, publications } from "../model/subjects";
+import { slicePage } from "../model/page";
+import { count } from "../model/practices";
+export { count };
 import { kindTitle } from "./kind-title";
 import { hrefTo } from "./nav";
-import { practices, type Practice, type Result, type State } from "./practices";
+import { practices, type Practice, type Result } from "./practices";
 
 export const labels = { pass: "Passed", fail: "Failed", unknown: "Unknown", skipped: "Not evaluated" };
 export type Fields = Record<string, unknown>;
@@ -20,14 +23,10 @@ export function link(path: string, params: Record<string, string> = {}) {
   return hrefTo(path + "?" + new URLSearchParams({ scope: "", ...params }));
 }
 export const publication = (source: string) => link("overview", { source });
+export const checkLink = (card: string, rule: string, options: Record<string, string> = {}) =>
+  link("overview", { view: "practices", card, rule, ...options });
 export const compare = (group: Practice, options: Record<string, string> = {}) =>
-  link("overview", { view: "practices", card: group.items[0].card, rule: group.key, ...options });
-export function count(rows: { state: State }[]) {
-  const counts = { pass: 0, fail: 0, unknown: 0, skipped: 0 };
-  for (const row of rows) counts[row.state]++;
-  return counts;
-}
-
+  checkLink(group.items[0].card,group.key,options);
 // Prefer a directory when readers would otherwise browse the same check
 // across independent publications. Don't replace a portal's own workflows.
 export function directoryFirst(data: CatalogReport) {
@@ -60,8 +59,7 @@ export function directory(data: CatalogReport, scope = "") {
   const subjects = new Map<string, Subject>();
   const bySource = new Map<string, Subject[]>();
   const kinds = new Map<string, Subject[]>();
-  const sources = Object.entries(data.sources ?? {}).filter(([key, s]) =>
-    !s.repository && (!scope || key === scope || scope !== "local" && lineage(data, key).includes(scope)));
+  const sources = publications(data,scope);
   for (const [kind, ids] of Object.entries(data.catalog)) {
     for (const id of ids) {
       if (data.metaDetails[id]) continue;
@@ -110,9 +108,7 @@ export function breakdown(rows: Result[], field: string) {
 export const includes = (value: string, q: string) => value.toLowerCase().includes(q.trim().toLowerCase());
 export const pageSize = 16;
 export function paginate<T>(items: T[], requested?: string) {
-  const pages = Math.max(1, Math.ceil(items.length / pageSize));
-  const page = Math.min(pages, Math.max(1, Math.floor(Number(requested)) || 1));
-  return { page, pages, rows: items.slice((page - 1) * pageSize, page * pageSize) };
+  return slicePage(items,pageSize,requested);
 }
 
 // Prefer a complete, repeated dimension with a small number of groups.
@@ -124,15 +120,7 @@ export function initialGroup(rows: Result[], fields = facets(rows)) {
     .sort((a,b) => a[1].size - b[1].size)[0]?.[0];
 }
 
-// Presentation only. Show a field as a direct input only for a simple
-// comparison, never guess at dependencies in nested or compound expressions.
-export function directInput(group: Practice, item: Result) {
-  const field = /^entity\.([a-zA-Z_]\w*)\s*(?:==|!=|<=|>=|<|>)\s*(?:'[^']*'|"[^"]*"|true|false|-?\d+(?:\.\d+)?)$/.exec(group.rule.check)?.[1];
-  if (!field || !Object.hasOwn(item.fields,field)) return;
-  const value = item.fields[field];
-  if (value == null || typeof value === "object") return;
-  return { field, value: String(value) };
-}
+export { directInput } from "../model/practices";
 
 // Shorten only the visible text. Keep the domain and location on the link.
 // A non-URL evidence string must remain literal, including malformed URLs.

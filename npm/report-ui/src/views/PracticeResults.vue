@@ -6,6 +6,8 @@
  * @task compare-results
  * @alternative overview.practices - The index groups checks across the population.
  */
+import PublicationTrace from "./PublicationTrace.vue";
+import { publicationTrace } from "../model/subjects";
 import { go, routeOfUrl } from "../lib/nav";
 import { computed, ref } from "vue";
 import { plural } from "../lib/words";
@@ -20,7 +22,7 @@ import RuleEvidence from "./RuleEvidence.vue";
 import ScopeSummary from "./ScopeSummary.vue";
 import PracticeBar from "./PracticeBar.vue";
 
-const props = defineProps<{ group: Practice; query: Query; title: string }>();
+const props = defineProps<{ data: import("../types").CatalogReport; group: Practice; query: Query; title: string }>();
 const { text, page, change } = directoryQuery(() => "overview", () => props.query);
 const fields = computed(() => facets(props.group.items));
 const dimension = computed(() => props.query.group || initialGroup(props.group.items,fields.value));
@@ -114,6 +116,7 @@ const reset = computed(() => change({q:"", focus:"", outcome:"", group:""}));
         <span><i :data-state="r.state" />{{ labels[r.state] }}</span></div>
       <div class="fd-links"><a :href="publication(r.source)">Publication · {{ r.publisher }}</a>
         <a :href="link('rule/'+encodeURIComponent(r.card)+'/'+encodeURIComponent(group.key))">Rule and result</a></div>
+      <PublicationTrace :trace="publicationTrace(data,r.source)" compact />
       <details><summary>What supports this result?</summary>
         <RuleEvidence :group="group" :item="r" />
       </details>

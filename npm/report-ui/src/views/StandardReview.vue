@@ -14,38 +14,21 @@ import { guideHref, scopedHref } from "../lib/guide";
 import { catalogEntityPath, type Query } from "../lib/routes";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
-import type { StandardReview } from "../lib/standard-review";
+import { qualityDetail, type StandardReview } from "../model/quality";
 import type { CatalogReport } from "../types";
 import RichText from "../components/RichText.vue";
 
 const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query; inline?: boolean }>();
-// Follow only published relationships. A rubric name alone cannot identify
-// which assessment concerns this definition. Multiple edges can refer to one run.
-const assessments = computed(() => {
-  const edges = props.data.entities?.[props.item.id]?.relations?.in ?? [];
-  return [...new Set(edges.map(edge => edge.from))].flatMap(id => {
-    if (props.data.metaDetails?.[id]?.kind !== "Assessment") return [];
-    const fields = props.data.entities?.[id]?.fields;
-    const label = typeof fields?.rubric === "string" ? fields.rubric : id;
-    const failing = Array.isArray(fields?.failing) ? fields.failing : [];
-    const verdict = typeof fields?.verdict === "string" ? fields.verdict : "";
-    return [{id,label,failing,verdict,at:typeof fields?.at === "string" ? fields.at : ""}];
-  });
-});
+const detail = computed(() => qualityDetail(props.data,props.item));
 const prefix = useId();
-const groups = computed(() => props.item.reviews.map((review,i) => {
+const groups = computed(() => detail.value.reviews.map((review,i) => {
   const checks = review.checks.map((check,j) => ({
     ...check, anchor:prefix + "-" + i + "-" + j,
-    // Matching names establish overlap, not which assessment decided a check.
-    related: check.outcome === "fail" ? assessments.value.filter(run =>
-      check.evidence.some(line => run.failing.includes(line))) : [],
   }));
   const failed = checks.filter(c => c.outcome === "fail");
   const passed = checks.filter(c => c.outcome === "pass");
   const other = checks.filter(c => c.outcome !== "pass");
-  const shared = failed.length > 1 ? [...new Set(failed[0].evidence)].filter(line =>
-    failed.every(c => c.evidence.includes(line))) : [];
-  return { ...review, failed, passed, shared, sections:[
+  return { ...review, failed, passed, sections:[
     {fold:false,rows:other}, {fold:true,rows:passed},
   ].filter(section => section.rows.length) };
 }));
@@ -58,11 +41,6 @@ function inspect(anchor:string) {
 }
 const share = inject(shareView);
 const digest = useIdentity();
-const parent = computed(() => props.item.parent && props.data.metaDetails &&
-  Object.keys(props.data.metaDetails).find(id => {
-    const detail = props.data.metaDetails[id];
-    return detail.kind === "Scorecard" && detail.name === props.item.parent;
-  }));
 </script>
 
 <template>
@@ -80,13 +58,13 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
         <p v-if="group.shared.length" class="overlap">The {{ group.failed.length }} failed checks in this group cite the same {{ group.shared.length === 1 ? "item" : group.shared.length + " items" }} · {{ group.shared.join(", ") }}</p>
       </div>
     </div>
-    <div v-if="assessments.length">
-      <a v-for="run in assessments" :key="run.id" class="assessment-link"
+    <div v-if="detail.assessments.length">
+      <a v-for="run in detail.assessments" :key="run.id" class="assessment-link"
         :href="scopedHref(catalogEntityPath(data,run.id),query.scope)">Read assessment · {{ run.label }}{{ run.verdict ? " · " + run.verdict : "" }}{{ run.at ? " · " + run.at : "" }} →</a>
     </div>
     <p class="definition-links"><a v-if="!inline" :href="scopedHref(catalogEntityPath(data,item.id)+'?panel=definition',query.scope)">Open definition →</a>
       <a v-else :href="guideHref('standards',query,{entity:item.id})">Compare with other definitions →</a>
-      <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
+      <a v-if="detail.parent" :href="guideHref('standards',query,{entity:detail.parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
     </p>
     <p v-if="!item.totals.total">No applicable quality results here. The quality of this definition is unknown.</p>
     <section v-for="review in groups" :key="review.name">

@@ -8,7 +8,9 @@
  */
 import { computed } from "vue";
 import PublicationComparison from "./PublicationComparison.vue";
-import { chooseSource, comparePublications } from "../lib/publication-comparison";
+import { comparisonPage } from "../model/comparison";
+import { flaggedSources, publications } from "../model/subjects";
+import { chooseSource } from "../lib/publication-comparison";
 import { plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import type { Query, Route } from "../lib/routes";
@@ -34,15 +36,14 @@ const scope = computed(() => query.value.scope || "");
 const index = computed(() => directory(props.data,scope.value));
 const catalog = computed(() => props.route?.mode === "catalog" || query.value.source || ["map","sources"].includes(query.value.view || ""));
 const checks = computed(() => props.route?.mode === "scorecards" || query.value.view === "practices");
-const subject = computed(() => index.value.subjects.get(props.route?.id ?? ""));
+const subject = computed(() => props.route?.id ? index.value.subjects.get(props.route.id) : undefined);
 const definition = computed(() => props.route?.name || props.route?.scorecard);
 const { text, change, page } = directoryQuery(() => props.route?.mode === "scorecards" ? "scorecards" : "overview", () => query.value);
-const missing = computed(() => index.value.sources.filter(([,s]) => s.error).length);
+const flagged = computed(() => flaggedSources(props.data,scope.value));
+const missing = computed(() => publications(props.data,scope.value).filter(([,s]) => s.error).length);
 const pairing = computed(() => query.value.left !== undefined || query.value.right !== undefined);
-const pair = computed(() => comparePublications(index.value,query.value.left,query.value.right));
-const candidates = computed(() => pair.value
-  ? pair.value.rows.map(row => row.practice)
-  : searchPractices(index.value.groups, query.value.filter || ""));
+const pair = computed(() => pairing.value ? comparisonPage(props.data,query.value) : undefined);
+const candidates = computed(() => searchPractices(index.value.groups, query.value.filter || ""));
 const active = computed(() => query.value.card && candidates.value.find(g =>
   g.key === query.value.rule && g.items.some(item => item.card === query.value.card)) || undefined);
 const results = computed(() => searchPractices(index.value.groups,text.value || query.value.filter || ""));
@@ -70,6 +71,10 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
   <div class="fd" data-focus>
     <div v-if="scope" class="fd-scope">Showing only {{ data.sources?.[scope]?.title }} · <a :href="link('overview')">Return to whole federation</a></div>
     <div v-if="missing" class="fd-scope">{{ missing }} unavailable. <a :href="link('overview',{view:'sources'})">Inspect sources</a></div>
+    <div v-if="(route || query.view) && !pairing && !catalog && !subject && !definition && flagged.length" class="fd-scope">
+      {{ plural(flagged.length,'publication') }} in this scope affected by stale data or refresh issues.
+      <a :href="chooseSource('',scope)">Inspect sources →</a>
+    </div>
     <FieldGuide v-if="query.view === 'guide' && route" :data="data" :index="index" :query="query" />
     <FederationCatalog v-else-if="catalog && route" :index="index" :route="route" :data="data" />
     <FederationSubject v-else-if="subject" :key="subject.id" :index="index" :subject="subject" :data="data" :page="query.page" />
@@ -79,10 +84,10 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
       <p>Choose two different publications available in this scope. No results were substituted.</p>
       <a :href="chooseSource('',scope)">Choose publications</a>
     </div>
-    <PublicationComparison v-else-if="pair" :pair="pair" :active="active" :data="data" :query="query" />
+    <PublicationComparison v-else-if="pair" :pair="pair" :data="data" :query="query" />
     <template v-else-if="query.card">
       <p><a :href="indexLink">← All published checks</a> <span v-if="query.filter"> · Matching “{{ query.filter }}”</span></p>
-      <PracticeResults v-if="active" :key="JSON.stringify([query.card,query.rule])" :group="active" :query="query" :title="kindTitle(data,active.kind)" />
+      <PracticeResults v-if="active" :key="JSON.stringify([query.card,query.rule])" :data="data" :group="active" :query="query" :title="kindTitle(data,active.kind)" />
       <h2 v-else>This check has no results in the selected scope.</h2>
     </template>
     <template v-else>

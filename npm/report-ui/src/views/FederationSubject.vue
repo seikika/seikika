@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import PublicationTrace from "./PublicationTrace.vue";
+import { publicationTrace } from "../model/subjects";
 import { computed, ref } from "vue";
 import type { CatalogReport } from "../types";
 import { kindTitle } from "../lib/kind-title";
@@ -66,6 +68,7 @@ const section = (evidence: string) => change(props.page ? {evidence, page:props.
     <p class="fd-overline"><a :href="link('catalog/'+encodeURIComponent(subject.kind))">{{ kind(subject) }}</a></p>
     <h2>{{ subject.label }}</h2>
     <p class="fd-lead">{{ data.kinds?.[subject.kind]?.description }}</p>
+    <PublicationTrace v-if="publisher" :trace="publicationTrace(data,subject.source)" />
     <p class="fd-small">Source report · <a :href="publication(subject.source)">{{ publisher?.title || subject.source }}</a></p>
     <p class="fd-small">Observer identity is unverified. A report name does not establish endorsement.</p>
     <div v-if="matching.length" class="fd-links">
@@ -102,6 +105,7 @@ const section = (evidence: string) => change(props.page ? {evidence, page:props.
       <article v-for="{group,item} in subject.findings" :key="JSON.stringify([item.card,group.key])" class="fd-result">
         <div class="fd-between"><a :href="link('rule/'+encodeURIComponent(item.card)+'/'+encodeURIComponent(group.key))"><strong>{{ group.title }}</strong></a>
           <strong><i :data-state="item.state" />{{ labels[item.state] }}</strong></div>
+        <PublicationTrace v-if="item.source !== subject.source" :trace="publicationTrace(data,item.source)" compact />
         <RuleEvidence :group="group" :item="item" compact />
         <p v-if="group.description">{{ group.description }}</p>
         <p v-if="item.state === 'fail' && group.rule.fix"><strong>Next step</strong> · {{ group.rule.fix }}</p>

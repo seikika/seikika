@@ -346,7 +346,8 @@ export interface ReportData {
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];
   rubrics?: Record<string, Rubric>;
-  sources?: Record<string, { title: string; parent?: string; name?: string; portal?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; snapshot?: string | number | null; error?: string; standardRole?: "issuer" | "adopter" }>;
+  publication?: { asOf?: string };
+  sources?: Record<string, { receipt?: Receipt; title: string; parent?: string; name?: string; portal?: string; local?: boolean; repository?: boolean; commit?: string; digest?: string; snapshot?: string | number | null; error?: string; standardRole?: "issuer" | "adopter" }>;
   sharedStandards?: Record<string, SharedStandard>;
   standardLinks?: Record<string, { authority?: string | null; adopters: string[] }>;
   standardStatuses?: StandardStatus[];
@@ -462,13 +463,24 @@ export interface ReportAction {
   catalogId?: string;
 }
 
+/** A receiving portal's statement about this publication at report time. */
+export interface Receipt {
+  status?: string;
+  error?: string;
+  asOf?: string;
+  acceptedAt?: string;
+  maxStaleness?: string;
+  transport?: string;
+  commit?: string;
+}
+
 export interface ReportChild {
   key: string;
   title: string;
   commit?: string;
   digest?: string;
   error?: string;
-  source?: { status?: string; error?: string; asOf?: string };
+  source?: Receipt;
   report?: ReportData;
 }
 

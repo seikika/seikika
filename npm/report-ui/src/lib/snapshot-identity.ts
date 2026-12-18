@@ -1,5 +1,5 @@
 import { inject, provide, ref, toRaw, watch, type InjectionKey, type Ref } from "vue";
-import { parseHash } from "./routes";
+import { parseHash, pinnedFindingView } from "./routes";
 import type { ReportData } from "../types";
 
 type Identity = string | undefined;
@@ -44,9 +44,16 @@ export function findingLink(route: string, digest: Identity) {
   const { mode, query } = parseHash(route);
   if (mode !== "overview" || query?.view !== "outcomes" ||
       !query.card || !query.rule || !query.outcome || !query.entity) return;
-  if (query.edition !== undefined) return { route, state:matchEdition(query.edition,digest) };
-  return digest ? {route:route+"&edition="+digest,state:"match"} :
-    {route,state:digest === undefined ? "pending" : "unbound"};
+  // Legacy readers understand "outcomes" but ignore edition. Give pinned
+  // findings a distinct selector so rollback cannot silently show a new result.
+  const params = new URLSearchParams(route.slice(route.indexOf("?")+1));
+  params.set("view",pinnedFindingView);
+  const edition = query.edition ?? (digest || undefined);
+  if (edition !== undefined) {
+    params.set("edition",edition);
+    return { route:"overview?" + params, state:matchEdition(edition,digest) };
+  }
+  return {route,state:digest === undefined ? "pending" : "unbound"};
 }
 
 export function matchEdition(requested: string | undefined, current: Identity) {

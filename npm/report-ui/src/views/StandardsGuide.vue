@@ -10,7 +10,7 @@ import { computed } from "vue";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
 import { mapHref } from "../lib/briefing";
-import { recurringFailures, standardReviews } from "../lib/standard-review";
+import { qualityPage, qualityIndex, standardReviews } from "../model/quality";
 import { guideHref, scopedHref } from "../lib/guide";
 import type { Query } from "../lib/routes";
 import type { CatalogReport } from "../types";
@@ -19,21 +19,10 @@ import GuideFilter from "./GuideFilter.vue";
 import StandardReview from "./StandardReview.vue";
 
 const props = defineProps<{ data: CatalogReport; query: Query }>();
-const all = computed(() => standardReviews(props.data));
-const patterns = computed(() => recurringFailures(all.value));
-const filters = computed(() => [
-  { key:"",label:"All",items:all.value },
-  { key:"fail",label:"Failed checks",items:all.value.filter(x => x.totals.fail) },
-  { key:"missing",label:"Not run or pending",items:all.value.filter(x => x.totals.unknown || x.totals.vacuous) },
-  { key:"unrated",label:"Unrated",items:all.value.filter(x => !x.totals.total) },
-]);
-const filtered = computed(() => filters.value.find(f => f.key === (props.query.outcome ?? ""))?.items ?? []);
-const matches = computed(() => filtered.value.filter(x => x.terms.includes(props.query.q?.trim().toLowerCase() ?? "")));
-const size = 15;
-const pages = computed(() => Math.ceil(matches.value.length / size));
-const page = computed(() => Math.max(1,Math.min(pages.value,Math.floor(Number(props.query.page)) || 1)));
-const visible = computed(() => matches.value.slice((page.value-1)*size,page.value*size));
-const item = computed(() => all.value.find(row => row.id === props.query.entity));
+const index = computed(() => qualityIndex(standardReviews(props.data)));
+const result = computed(() => qualityPage(index.value,props.query));
+const labels = { "":"All", fail:"Failed checks", missing:"Not run or pending", unrated:"Unrated" };
+const filters = computed(() => result.value.filters.map(row => ({ ...row, label:labels[row.key] })));
 function link(changes: Query = {}) {
   const {q,outcome,page} = props.query;
   return guideHref("standards",props.query,{q,outcome,page,...changes});
@@ -46,34 +35,34 @@ function link(changes: Query = {}) {
     <p v-if="!query.q && !query.entity">These checks rate how rules and scorecards are written, tested and reviewed. A well-tested rule can still measure the wrong thing. Its results on the work are counted separately.</p>
     <template v-if="query.entity">
       <a :href="link()">← {{ query.q || query.outcome ? 'Matching definitions' : 'All definitions' }}</a>
-      <StandardReview v-if="item" :item="item" :query="query" :data="data" />
+      <StandardReview v-if="result.item" :item="result.item" :query="query" :data="data" />
       <p v-else role="status">That definition is unavailable in this scope.</p>
     </template>
     <template v-else>
-      <p v-if="!all.some(s => s.totals.total)" class="note">No quality results for these definitions. Publish a meta-standard that evaluates rules or scorecards to see coverage. Start by testing a rule against examples that should pass and fail.</p>
-      <p v-else-if="!query.q"><b>{{ plural(filters[1].items.length,"definition") }} with failures</b> out of {{ fmt(all.length) }} in the inventory.
+      <p v-if="!result.rated" class="note">No quality results for these definitions. Publish a meta-standard that evaluates rules or scorecards to see coverage. Start by testing a rule against examples that should pass and fail.</p>
+      <p v-else-if="!query.q"><b>{{ plural(filters[1].total,"definition") }} with failures</b> out of {{ fmt(filters[0].total) }} in the inventory.
         <a :href="scopedHref('meta',query.scope)">All meta-standards →</a></p>
       <GuideFilter view="standards" :query="query" label="Find a rule or scorecard" />
       <details :open="!query.q">
         <summary>Filter by quality{{ query.outcome ? ' · '+filters.find(f => f.key === query.outcome)?.label : '' }}</summary>
       <nav aria-label="Quality filters">
         <a v-for="f in filters" :key="f.key" :aria-current="(query.outcome ?? '') === f.key ? 'true' : undefined"
-          :href="link({outcome:f.key || undefined,page:undefined})">{{ f.label }} · {{ fmt(f.items.length) }}</a>
+          :href="link({outcome:f.key || undefined,page:undefined})">{{ f.label }} · {{ fmt(f.total) }}</a>
       </nav>
       <p>Counts before search. A definition can have failed checks and pending results. Unrated means no applicable results.</p>
       </details>
-      <details v-if="patterns.length && !query.q && !query.outcome" class="patterns">
-        <summary>Recurring failures · {{ plural(patterns.length,"check") }}</summary>
+      <details v-if="result.patterns.length && !query.q && !query.outcome" class="patterns">
+        <summary>Recurring failures · {{ plural(result.patterns.length,"check") }}</summary>
         <p>Each row counts definitions with a result for that check. Rows can overlap. A check may fail because a review is missing or out of date. Open its evidence before judging the work.</p>
-        <a v-for="group in patterns" :key="JSON.stringify([group.card,group.rule])"
+        <a v-for="group in result.patterns" :key="JSON.stringify([group.card,group.rule])"
           :href="mapHref({scope:query.scope,role:'meta'},group.card,'fail',group.rule)">
           <span>{{ ruleTitle(group.card,group.rule) }}<small>{{ title(data,group.card) }}</small></span>
           <b>{{ fmt(group.failed) }} of {{ fmt(group.total) }} failed</b>
         </a>
       </details>
-      <p role="status">{{ plural(matches.length,"match","matches") }} · Most failed checks first</p>
+      <p role="status">{{ plural(result.matches,"match","matches") }} · Most failed checks first</p>
       <ul>
-        <li v-for="row in visible" :key="row.id">
+        <li v-for="row in result.rows" :key="row.id">
           <a :href="link({entity:row.id})"><strong>{{ row.label }}</strong><small>{{ row.id }}</small></a>
           <div v-if="row.totals.total">
             <span>{{ row.totals.pass }} of {{ row.totals.total }} passed</span>
@@ -85,10 +74,10 @@ function link(changes: Query = {}) {
           <span v-else>Unrated</span>
         </li>
       </ul>
-      <nav v-if="pages>1" aria-label="Definition pages">
-        <a v-if="page>1" :href="link({page:String(page-1)})">← Previous</a>
-        Page {{ page }} of {{ pages }}
-        <a v-if="page<pages" :href="link({page:String(page+1)})">Next →</a>
+      <nav v-if="result.pages>1" aria-label="Definition pages">
+        <a v-if="result.page>1" :href="link({page:String(result.page-1)})">← Previous</a>
+        Page {{ result.page }} of {{ result.pages }}
+        <a v-if="result.page<result.pages" :href="link({page:String(result.page+1)})">Next →</a>
       </nav>
     </template>
   </section>
