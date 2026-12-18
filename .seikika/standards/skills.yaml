@@ -188,7 +188,11 @@ scorecards:
       check: >-
         entity.descriptionChars >= 20 && entity.descriptionChars <= 1024 &&
         entity.triggerCues.size() > 0
-      evidence: entity.triggerCues + [string(entity.descriptionChars) + ' characters']
+      evidence: >-
+        (entity.descriptionChars < 20 || entity.descriptionChars > 1024 ?
+        [string(entity.descriptionChars) + ' characters (expected 20 to 1024)']
+        : []) + (entity.triggerCues.size() == 0 ? ['missing a usage cue such as
+        when, whenever, before or after'] : [])
       fix: >-
         Say what the skill does and when to use it in the description (20 to
         1024 characters), including when, whenever, before, or after.

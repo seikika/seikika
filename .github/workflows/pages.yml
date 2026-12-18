@@ -58,7 +58,8 @@ jobs:
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
           # The baseline gives each campaign its recorded start, so the report shows progress since then.
           self_report() {
-            mise run report:self -- --tree --skip "$1" --baseline .seikika/results.json -o web --out npm/site/.generated
+            mise run report:self -- --tree --skip "$1" --baseline .seikika/results.json -o web --out npm/site/.generated &&
+              printf 'SEIKIKA_REPORT_EDITION=Source revision %.12s · Skipped connectors: %s.\n' "$GITHUB_SHA" "$1" >> "$GITHUB_ENV"
           }
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             self_report runner,github-actions

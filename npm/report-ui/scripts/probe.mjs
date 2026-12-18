@@ -434,6 +434,38 @@ const contracts = {
     assert.equal(await body.locator("h2").first().innerText(), "Not scored yet");
     assert.equal(await body.locator(".briefing").count(), 0);
   },
+  "pages-openfga--software-guide": async page => {
+    const guide = page.locator(".guide");
+    assert.match(await guide.innerText(), /493 files in the language inventory/);
+    await guide.getByRole("link",{name:/All 2 units/}).click();
+    await guide.getByText(/Unit totals include tracked files across languages/).waitFor();
+    assert.doesNotMatch(await guide.innerText(),/0 distinct paths/);
+    await guide.getByRole("link",{name:"Reset filters"}).click();
+    await guide.getByRole("textbox").fill("check");
+    await guide.getByRole("button", {name:"Search",exact:true}).click();
+    await guide.getByText("docs/check/README.md",{exact:true}).waitFor();
+    await guide.getByText("internal/graph/check.go",{exact:true}).waitFor();
+  },
+  "pages-seikika-for-seikika--quality-of-standards": async page => {
+    const review = page.locator(".quality");
+    await review.getByRole("textbox").fill("cites-sources");
+    await review.getByRole("button",{name:"Search",exact:true}).click();
+    await review.getByRole("link",{name:/maintainer-docs\/cites-sources/}).click();
+    const article = review.getByRole("article");
+    await article.waitFor();
+    assert.match(await article.innerText(), /no expectation pins maintainer-docs\/cites-sources == 'pass'/);
+    assert.match(await article.innerText(), /10 of 11 checks passed/);
+    await article.getByRole("button",{name:"Share finding"}).click();
+    const drawer = page.getByRole("dialog",{name:"Share finding"});
+    const link = await drawer.getByLabel("View link").inputValue();
+    assert.match(link,/role=meta/);
+    assert.match(link,/rule=pins-both-outcomes/);
+    assert.match(link,/entity=.*cites-sources&edition=[a-f0-9]{64}/);
+  },
+  "pages-seikika-for-seikika--action-definitions": async page => {
+    assert.match(await page.locator(".report-actions").innerText(), /No action can be submitted/);
+    assert.equal(await page.locator(".report-actions button").count(),0);
+  },
   "pages-openfga--check-map": async page => {
     const first = page.locator(".outcomes tbody tr").first();
     assert.match(await first.innerText(), /CI security/);
@@ -459,13 +491,17 @@ const contracts = {
     await release.getByRole("button",{name:"Share finding"}).click();
     const address = await page.getByLabel("View link").inputValue();
     const target = new URL(address, page.url());
-    assert.match(target.hash, /entity=.*release.yaml/);
+    assert.match(target.hash, /entity=.*release.yaml&edition=[a-f0-9]{64}$/);
     await page.keyboard.press("Escape");
     await page.evaluate(hash => { location.hash = hash; }, target.hash);
     const back = branch.getByRole("link",{name:/Back to all 2 items/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);
+    await page.evaluate(hash => { location.hash = hash; }, target.hash.replace(/edition=.*/, "edition=wrong"));
+    await page.getByText("Different report data",{exact:true}).waitFor();
+    assert.equal(await branch.count(),0);
+    await page.evaluate(hash => { location.hash = hash; }, target.hash);
     await back.click();
     await branch.locator("li").nth(1).waitFor();
   },

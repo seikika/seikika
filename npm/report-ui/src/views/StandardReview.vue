@@ -1,0 +1,69 @@
+<script setup lang="ts">
+import { inject, computed } from "vue";
+import { shareView } from "../lib/share-view";
+import { useIdentity } from "../lib/snapshot-identity";
+import { labels, mapHref, mapRoute } from "../lib/briefing";
+import { guideHref, scopedHref } from "../lib/guide";
+import { catalogEntityPath, type Query } from "../lib/routes";
+import { title } from "../lib/rings";
+import { ruleTitle } from "../lib/rules";
+import type { StandardReview } from "../lib/standard-review";
+import type { CatalogReport } from "../types";
+import RichText from "../components/RichText.vue";
+
+const props = defineProps<{ data: CatalogReport; item: StandardReview; query: Query }>();
+const share = inject(shareView);
+const digest = useIdentity();
+const parent = computed(() => props.item.parent && props.data.metaDetails &&
+  Object.keys(props.data.metaDetails).find(id => {
+    const detail = props.data.metaDetails[id];
+    return detail.kind === "Scorecard" && detail.name === props.item.parent;
+  }));
+</script>
+
+<template>
+  <article>
+    <h3>{{ item.part === "rule" ? "Rule" : "Scorecard" }} · {{ item.label }}</h3>
+    <div>{{ item.id }}</div>
+    <p>These checks rate the definition. A well-tested rule can still measure the wrong thing.</p>
+    <p class="definition-links"><a :href="scopedHref(catalogEntityPath(data,item.id),query.scope)">Open definition →</a>
+      <a v-if="parent" :href="guideHref('standards',query,{entity:parent})">Review parent scorecard · {{ item.description || item.parent }}</a>
+    </p>
+    <p v-if="!item.totals.total">No applicable quality results here. The quality of this definition is unknown.</p>
+    <section v-for="review in item.reviews" :key="review.name">
+      <h4>{{ title(data,review.name) }} · {{ review.pending ? "Review pending" : review.level }}</h4>
+      <p>{{ review.checks.filter(c => c.outcome === 'pass').length }} of {{ review.checks.length }} checks passed
+        <span v-if="review.excluded"> · {{ review.excluded }} excluded</span></p>
+      <details v-for="check in review.checks" :key="check.rule" :open="check.outcome !== 'pass'">
+        <summary>{{ labels[check.outcome] }} · {{ ruleTitle(review.name,check.rule) }}</summary>
+        <p v-if="check.outcome === 'vacuous'">No assessment establishes that this requirement holds.</p>
+        <p v-else-if="check.outcome === 'unknown'">The check did not run. Quality remains unknown.</p>
+        <template v-else>
+          <p v-if="check.definition?.rationale"><RichText :text="check.definition.rationale" /></p>
+          <p v-for="(line,i) in check.evidence" :key="i">{{ line }}</p>
+          <p v-if="!check.evidence.length">The evaluator supplied the result without a separate evidence note.</p>
+        </template>
+        <p v-if="check.outcome === 'fail' && check.definition?.fix"><b>How to improve it</b> · <RichText :text="check.definition.fix" /></p>
+        <button v-if="share && check.outcome === 'fail'" type="button" class="sk-button" data-size="sm"
+          aria-haspopup="dialog" :disabled="digest === undefined" @click="share({
+            route:mapRoute({scope:query.scope,role:'meta'},review.name,check.outcome,check.rule,1,item.id),
+            label:[title(data,review.name),ruleTitle(review.name,check.rule),labels[check.outcome],item.id].join(' · '),
+          })">Share finding</button>
+        <a :href="mapHref({scope:query.scope,role:'meta'},review.name,check.outcome,check.rule,1,item.id)">Inspect this check and its scope →</a>
+      </details>
+    </section>
+  </article>
+</template>
+
+<style scoped>
+article { max-width:76ch; }
+h3,h4 { font-weight:650; color:var(--fg); text-transform:none; letter-spacing:-.015em; font-size:20px; margin:1.2rem 0 .35rem; }
+h4 { font-size:18px; }
+.definition-links { display:flex; flex-wrap:wrap; gap:6px 14px; }
+button { margin-right:12px; }
+a { display:inline-flex; align-items:center; min-height:36px; }
+details { border-top:1px solid var(--line); padding:0 12px; }
+details[open] { background:var(--color-tint); padding-bottom:8px; }
+summary { font-weight:600; cursor:pointer; padding:12px 0; }
+p { margin:.35rem 0 .8rem; }
+</style>

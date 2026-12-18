@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DefinitionQuality from "./DefinitionQuality.vue";
 /** One rule of one scorecard: why it exists, how it is decided, its outcomes and who is not passing. */
 import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
@@ -93,7 +94,8 @@ const cardLinks = computed(() => sc.value.links || []);
         </div>
         <BasisBadge :basis="basis" />
       </div>
-      <h3>Outcomes</h3>
+      <DefinitionQuality v-if="route.catalogId" :id="route.catalogId" :data="data" :scope="route.query?.scope" />
+      <h3>Outcomes on the items this rule checks</h3>
       <template v-if="outcomes.all">
         <div class="bar lg" role="img" :aria-label="outcomes.parts.map(p => p.n + ' ' + p.t).join(', ')"><span v-for="p in outcomes.parts" :key="p.k"
           :style="{ flexGrow: grown ? p.n : 0, flexBasis: 0, background: p.c }" :title="p.n + ' ' + p.t"></span></div>

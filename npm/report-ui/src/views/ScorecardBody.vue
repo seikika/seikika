@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DefinitionQuality from "./DefinitionQuality.vue";
 /**
  * A scorecard's page below its heading (`scorecard`): its status, what holds it, its most common
  * failures, its entities with filters, and what each level needs. Its parent supplies the enclosing
@@ -294,6 +295,7 @@ function toCatalog(event: MouseEvent, target: string) {
 </script>
 
 <template>
+  <DefinitionQuality v-if="catalogId" :id="catalogId" :data="data" :scope="route.query?.scope" />
   <nav class="jumpbar" aria-label="On this page">
     <span class="sub">On this page:</span>
     <button v-if="standNotes" class="link" @click="go(hStand)">What holds it</button>
@@ -368,7 +370,7 @@ function toCatalog(event: MouseEvent, target: string) {
     <div v-for="s in segs" :key="s.label" class="seg" role="group" :aria-label="s.label"><button v-for="o in s.options" :key="o.value" :aria-pressed="s.current === o.value" @click="s.set(o.value); draw()">{{ o.label }}</button></div>
     <button v-if="ruleFilter" class="chip-filter" :aria-label="'Remove filter: not passing ' + ruleFilter" @click="ruleFilter = null; draw()">Not passing <b>{{ ruleFilter }}</b><span aria-hidden="true"> ×</span></button>
   </div>
-  <input v-if="rows.length" type="search" placeholder="Filter by entity or rule…" aria-label="Filter entities" v-model="search" @input="draw">
+  <input v-if="rows.length" v-model="search" type="search" placeholder="Filter by entity or rule…" aria-label="Filter entities" @input="draw">
   <div>
     <template v-for="gen in [generation]" :key="gen">
       <div v-if="!rows.length" class="empty">{{ (sc.trait ? "No entities implementing " + targetTitle(data, sc) + " have been collected yet." : "No " + kindTitle(data, sc.kind).toLowerCase() + " has been collected yet.") + " Run " }}<code>seikika doctor</code> to see whether a connector for it is listed under <code>connectors:</code> in the portal's <code>seikika.yaml</code> and installed, then <code>seikika report</code> again.</div>
@@ -380,7 +382,7 @@ function toCatalog(event: MouseEvent, target: string) {
         <div class="sub" style="margin:6px 0">{{ list.count }}</div>
         <template v-for="item in list.items" :key="item.group ? 'g:' + item.members[0][0] : item.pair[0]">
           <ScorecardEntityGroup v-if="item.group" :data="data" :active="active" :members="item.members" :worst="item.worst" />
-          <ScorecardEntityRow v-else :data="data" :active="active" :id="item.pair[0]" :score="item.pair[1]" />
+          <ScorecardEntityRow v-else :id="item.pair[0]" :data="data" :active="active" :score="item.pair[1]" />
         </template>
         <div v-if="list.rest > 0" class="more"><button class="link" @click="limit = Infinity; draw()">{{ "Show all " + fmt(list.shown) + " (" + fmt(list.rest) + " more)" }}</button></div>
       </template>

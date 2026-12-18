@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue";
+import { matchEdition, useIdentity } from "../lib/snapshot-identity";
+import EditionLabel from "./EditionLabel.vue";
 import { shareView } from "../lib/share-view";
 import { entityLabel } from "../lib/explore";
 import { matches } from "../lib/list-filter";
@@ -18,6 +20,9 @@ import RichText from "../components/RichText.vue";
 const props = defineProps<{ data: ReportData; brief: Brief; query: Query }>();
 const size = 10;
 const share = inject(shareView);
+const digest = useIdentity();
+const edition = computed(() => matchEdition(props.query.edition,digest.value));
+const blocked = computed(() => edition.value !== "match" && edition.value !== "unbound");
 const search = ref(props.query.q ?? "");
 watch(() => props.query, q => { search.value = q.q ?? ""; });
 const context = computed(() => ({scope:props.query.scope, role:props.query.role, q:search.value}));
@@ -73,10 +78,27 @@ function shareFinding(id: string) {
       <a v-if="query.card" :href="mapHref(context)">All scorecards</a>
       <span>{{ data.portal }} <template v-if="data.snapshot != null">· #{{ data.snapshot }}</template></span>
     </div>
+    <EditionLabel />
+    <p v-if="data.editionNote">{{ data.editionNote }}</p>
     <p v-if="query.scope">{{ data.sources?.[query.scope]?.title ?? query.scope }}</p>
+    <div v-if="blocked" role="status">
+      <h2 v-if="edition === 'pending'">Checking report data…</h2>
+      <template v-else>
+        <h2>{{ edition === 'different' ? "Different report data" : "Cannot compare report data" }}</h2>
+        <div v-if="edition === 'different'">
+          <p>Link needs <code>{{ query.edition?.slice(0,12) }}</code> · Open file <code>{{ digest?.slice(0,12) }}</code></p>
+          <details><summary>Compare full IDs</summary><p>Link · {{ query.edition }}</p><p>File · {{ digest }}</p></details>
+        </div>
+        <p>The shared finding is hidden. Ask the sender for the original report file or open the current check map separately.</p>
+        <a :href="mapHref(context)">Check map for this report →</a>
+      </template>
+    </div>
+    <template v-else>
     <p v-if="!brief.sum.total">No check results in this scope.</p>
     <p v-else-if="query.card && !selection" role="status">That selection is unavailable in this snapshot. Choose a count below.</p>
     <div v-if="selection" class="branch" :data-bucket="selection.key">
+      <p v-if="selection.entity && edition === 'match'" role="status"><strong>Matching report data.</strong> The full data ID matches the shared link.</p>
+      <p v-else-if="selection.entity" role="status">This view follows the current report. <template v-if="digest && share">Use Share finding to link this exact data.</template></p>
       <h2>{{ title(data, selection.row.name) }}</h2>
       <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
         across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>
@@ -93,6 +115,16 @@ function shareFinding(id: string) {
         <p>{{ fmt(selection.ids.length) }} of {{ plural(selection.population.result.total, "item") }} {{ labels[selection.key].toLowerCase() }} for this rule.
           <span v-if="selection.population.excluded">{{ fmt(selection.population.excluded) }} outside this count (skipped or no result).</span>
         </p>
+        <ul :class="{selected:selection.entity}">
+          <li v-for="id in selection.visible" :key="id">
+            <div class="item">
+              <a :href="hrefTo('entity/' + enc(id))">{{ entityLabel(data,id) }}</a>
+              <button v-if="share" :disabled="digest === undefined" class="sk-button" data-size="sm" type="button" @click="shareFinding(id)">Share finding</button>
+            </div>
+            <div v-if="id !== entityLabel(data,id)">{{ id }}</div>
+            <div v-for="(line,i) in evidence(selection.row.name,id,selection.name)" :key="i">{{ line }}</div>
+          </li>
+        </ul>
         <ScopeSummary :total="selection.population.result.total" :states="buckets" :counts="selection.population.result"
           :labels="labels" :current="selection.key" :link="selection.link" />
         <p v-if="data.scorecards[selection.row.name].description"><RichText :text="data.scorecards[selection.row.name].description!" /></p>
@@ -107,16 +139,7 @@ function shareFinding(id: string) {
         <a v-if="selection.entity" :href="mapHref(context,selection.row.name,selection.key,selection.name,selection.at)">
           ← Back to all {{ plural(selection.ids.length, "item") }} · {{ labels[selection.key] }}
         </a>
-        <ul>
-          <li v-for="id in selection.visible" :key="id">
-            <div class="item">
-              <a :href="hrefTo('entity/' + enc(id))">{{ entityLabel(data,id) }}</a>
-              <button v-if="share" class="sk-button" data-size="sm" type="button" @click="shareFinding(id)">Share finding</button>
-            </div>
-            <div v-if="id !== entityLabel(data,id)">{{ id }}</div>
-            <div v-for="(line,i) in evidence(selection.row.name,id,selection.name)" :key="i">{{ line }}</div>
-          </li>
-        </ul>
+
         <div v-if="!selection.entity && selection.pages > 1" class="crumbs">
           <a v-if="selection.at > 1" :href="mapHref(context, selection.row.name, selection.key, selection.name, selection.at - 1)">← Previous</a>
           {{ selection.start + 1 }}–{{ selection.start + selection.visible.length }} of {{ fmt(selection.ids.length) }}
@@ -148,10 +171,12 @@ function shareFinding(id: string) {
         </tbody>
       </table>
     </template>
+    </template>
   </section>
 </template>
 
 <style scoped>
+summary { cursor:pointer; min-height:32px; }
 .outcomes { overflow-wrap:anywhere; font-size:14px; font-variant-numeric:tabular-nums; }
 .crumbs,.choices { display:flex; align-items:center; gap:6px 14px; flex-wrap:wrap; margin-bottom:12px; }
 .crumbs a,li a,th a { display:inline-block; min-height:26px; }

@@ -5,6 +5,38 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, globSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+// A newcomer can reach a particular finding from inventory alone, without
+// knowing the scorecard name or the syntax of a report link.
+export async function checkReadingJourney(page, origin) {
+  await page.goto(new URL("reports/openfga.html", origin).href);
+  await page.getByRole("link", { name: "Software guide", exact: true }).first().click();
+  const tour = page.getByRole("region", { name: /Can Sam read this document/ });
+  await tour.waitFor();
+  assert.equal(await tour.getByRole("link", { name: /Read source/ }).count(), 4);
+  const search = page.getByRole("search", { name: "Find a topic, name or path" }).locator("input");
+  await search.fill("release.yaml");
+  await search.press("Enter");
+  const workflow = page.locator(".guide li").filter({ hasText: ".github/workflows/release.yaml" });
+  await workflow.getByRole("link", { name: "Connections", exact: true }).click();
+  // Search results also have a checks disclosure. Wait for the destination
+  // before pressing Enter so we cannot activate a control about to unmount.
+  const checks = page.locator(".connections .item-checks");
+  await checks.locator("summary").press("Enter");
+  await checks.getByRole("link", { name: /Failed · Pinned to SHA/i }).click();
+  const item = page.locator(".tree li").filter({ hasText: "release.yaml" });
+  await item.getByRole("button", { name: "Share finding" }).click();
+  const url = new URL(await page.getByLabel("View link").inputValue());
+  assert.match(url.hash, /&edition=[a-f0-9]{64}$/);
+  assert.equal(url.origin, new URL(origin).origin);
+  await page.goto(url.href);
+  await page.getByText("Matching report data.", { exact: true }).waitFor();
+  await item.waitFor();
+  url.hash = url.hash.replace(/edition=.+/, "edition=other");
+  await page.goto(url.href);
+  await page.getByText("Different report data", { exact: true }).waitFor();
+  assert.equal(await item.count(), 0);
+}
+
 export async function checkPublicGuides(page, origin, root) {
   const source = join(root, 'npm/site/src/content/docs');
   const dist = join(root, 'npm/site/dist');
@@ -51,6 +83,14 @@ export async function checkPublicGuides(page, origin, root) {
     if (path === '/report/' || path === '/organization-report/') continue;
     const anchors = [...fragments.keys()].filter(Boolean);
     if (!anchors.length) continue;
+    if (path === '/reports/openfga.html') {
+      for (const hash of anchors) {
+        assert.equal(hash, '#overview?view=guide');
+        await page.goto(new URL(path + hash, origin).href);
+        await page.getByRole('region', { name: /Can Sam read this document/ }).waitFor();
+      }
+      continue;
+    }
     if (path === '/standards/verification.html') {
       for (const hash of anchors) {
         assert.equal(hash, '#catalog/Verification?view=cards');

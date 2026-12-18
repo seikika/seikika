@@ -1,30 +1,28 @@
 ---
 name: report-ux
 description: >-
-  Designs and reviews the hosted seikika report UI whenever the scorecard HTML,
-  catalog browse, or rule-outcome presentation changes. Use when improving
-  report -o html/web, auditing scorecard exploration, or judging whether a VP
-  of engineering can assess portal quality from the static page alone.
+  Designs and reviews the hosted seikika report UI when changing inventory,
+  scorecards, rule quality, self-service or evidence sharing in saved reports,
+  hosted portals and federations.
 ---
 
 # Hosted report UX
 
-Judgement first. A visitor who opens the report must answer "is this portal healthy?"
-before they pick a scorecard. Catalogue what exists, show time-bound campaigns,
-then score continuous standards. Show every
-rule outcome, not only failures. Drill from fleet → area → entity → check →
-evidence and fix. Never hide the bar the portal already clears.
+Start with the reader’s question. Someone exploring unfamiliar software needs
+a way to learn its parts and purpose. An owner needs evidence, a safe next step
+and a way back. Authors need to know whether their standards work. Give these
+jobs the same attention as the executive decision about quality.
 
 ## When to use
 
-1. Changing `crates/seikika-cli/src/seikika-report.js` or `report_json`.
+1. Changing the reader in `npm/report-ui`, a catalog projection or the published report data.
 2. Reviewing whether the published page is explorable without the live UI.
 3. Comparing Seikika's static report to Cortex, OpsLevel, Port, or OpenSSF Scorecard.
 
 ## Procedure
 
-1. Name the primary reader for the change (VP, platform owner, entity owner, agent).
-2. Check the first viewport answers one decision: the repository level, what holds it there and the next level, not inventory vanity.
+1. State the decision, reader and costly wrong answer before looking at the page.
+2. Check the first viewport against that decision. Use the examples below to cover all four jobs for a shared report change.
 3. Confirm modes exist and deep-link: Overview, Catalog, Campaigns, Scorecards.
 4. Confirm Scorecards opens ranked by `none` debt (not an equal pill wall) and Campaigns by lowest progress.
 5. Confirm an expanded entity lists pass, fail, unknown, and skipped outcomes.
@@ -42,10 +40,20 @@ seikika report .seikika --skip runner,github-actions -o web --out npm/site/.gene
 
 | Reader | First question | Must see without hunting |
 |---|---|---|
+| New contributor | What lives here and where do I start reading? | A named unit, purpose, source path, connection and the boundary of the inventory |
+| Operator | Can I do this here? | Target, preview, authority, confirmation and evidence of completion, or a specific handoff |
+| Standard author | What could this rule miss? | Its own assessment, the example that would expose the gap and the separate work results |
 | VP of engineering | Are we meeting our own bar? | Fleet summary, worst scorecards, catalog size by kind |
 | Platform / standards owner | Where is debt concentrated? | Per-scorecard level bars, filter to `none` / failing |
 | Entity owner | What do I fix next, and what already passes? | Entity page across scorecards; every rule outcome |
 | Agent | What is the evidence and the fix? | Rule, outcome, fix, evidence list |
+
+### Try the handoffs
+
+- On an unfamiliar project, look up a concept in the guide. Follow a document and a source path into a record. Distinguish a declared connection from a shared name. Count one path once within a publication even when several tools report it.
+- Share one finding, then open it against another edition with the same snapshot label. A mismatch must be visible before relying on the evidence. A data ID alone cannot authenticate its source.
+- Pair a saved report with a request-capable sandbox. Use a harmless target. A definition describes the action, a preview describes the request, approval permits the change, and only a run with a checked outcome demonstrates success.
+- Start from a passing work result. Inspect the rule’s own quality and find a missing test or unresolved review. Try a positive and negative fixture. Report an unrated definition as unknown. Even complete coverage cannot establish that the author chose the right policy.
 
 ## Patterns adopted
 

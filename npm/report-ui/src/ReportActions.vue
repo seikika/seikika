@@ -4,6 +4,7 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { hrefTo } from "./lib/nav";
 import { kindTitle } from "./lib/kind-title";
 import { actionRunHref, type ActionRequest } from "./action-request";
+import ActionDefinitions from "./views/ActionDefinitions.vue";
 import ActionValues from "./ActionValues.vue";
 import { entityLabel } from "./lib/explore";
 import type { ActionInput, ReportAction, ReportData } from "./types";
@@ -21,7 +22,7 @@ interface ActionPreview {
   executor?: string; entity?: string; postcondition?: { check: string; within: string } | null;
   child?: ActionPreview;
 }
-const preview = ref<ActionPreview>();
+const preview = ref<ActionPreview & { entered?: Record<string, unknown> }>();
 const executionPreview = computed(() => {
   let current = preview.value;
   // A forwarding portal wraps its child's own preview.
@@ -151,6 +152,11 @@ function show(v: unknown) {
   return typeof v === "string" ? v : JSON.stringify(v, null, 2);
 }
 
+function reviewPreview() {
+  previewHeading.value?.focus({ preventScroll:true });
+  previewHeading.value?.scrollIntoView({ block:"start" });
+}
+
 async function submit(dispatch: boolean) {
   const item = action.value;
   if (!item || busy.value || (dispatch && (!live.value || !preview.value?.confirm_token || preview.value.blockers?.length))) return;
@@ -171,7 +177,7 @@ async function submit(dispatch: boolean) {
       preview.value = { effects: { action: item.name, target: target.value && label(target.value), inputs: parameters, executor: item.executor },
         approval: item.approval, executor_preview: false };
       await nextTick();
-      previewHeading.value?.focus();
+      if (id === revision) reviewPreview();
       return;
     }
     const uri = "/v1/actions/" + encodeURIComponent(item.name) + (dispatch ? "/runs" : "/previews");
@@ -198,9 +204,10 @@ async function submit(dispatch: boolean) {
       await nextTick();
       if (id === revision) receiptHeading.value?.focus();
     } else {
-      preview.value = body;
+      if (!body || typeof body !== "object" || Array.isArray(body)) throw new Error("The portal did not return a preview.");
+      preview.value = { ...body, entered:parameters };
       await nextTick();
-      if (id === revision) previewHeading.value?.focus();
+      if (id === revision) reviewPreview();
     }
   } catch (reason) {
     if (id === revision) {
@@ -247,7 +254,8 @@ async function checkRun() {
       <p>Target <a :href="hrefTo('entity/' + encodeURIComponent(entity))">{{ label(entity) }}</a></p>
       <a :href="hrefTo('actions')">All actions</a>
     </div>
-    <p v-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
+    <ActionDefinitions v-if="!actions.length && !entity && !id" :data="data" :connected="Boolean(request)" />
+    <p v-else-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
     <template v-else>
       <label v-if="actions.length > 1" class="report-field">Find actions
         <input v-model="actionSearch" type="search" placeholder="Name, description, target kind or portal" :disabled="busy" />
@@ -263,6 +271,7 @@ async function checkRun() {
       <p v-if="!action" class="empty">This action is unavailable in this snapshot.</p>
       <SectionCard v-else :title="action.name" heading="h3">
         <p v-if="action.description" class="action-description">{{ action.description }}</p>
+        <p v-if="live" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
         <details class="action-config">
           <summary>Action configuration</summary>
           <dl class="action-facts">
@@ -320,12 +329,17 @@ async function checkRun() {
         <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" class="action-preview" role="region" aria-labelledby="action-preview-heading">
           <h3 id="action-preview-heading" ref="previewHeading" tabindex="-1">Review request</h3>
+          <p v-if="live && !busy && !run && !uncertainSubmission">Preview only. No request has been submitted yet.</p>
           <dl v-if="preview.entity || target" class="action-facts">
             <dt>Target</dt><dd>{{ label(target || preview.entity || "") }}</dd>
             <template v-if="target && preview.entity && preview.entity !== target">
               <dt>Portal execution target</dt><dd>{{ preview.entity }}</dd>
             </template>
           </dl>
+          <details v-if="live && preview.entered && Object.keys(preview.entered).length" :open="Object.keys(preview.entered).length <= 3">
+            <summary>Values for this request</summary>
+            <ActionValues :value="preview.entered" />
+          </details>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
           <p v-else-if="executionPreview?.executor_preview === false" class="sub">The executor did not provide a preview of its effects.</p>
           <template v-if="preview.blockers?.length">

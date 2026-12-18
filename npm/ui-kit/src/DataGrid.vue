@@ -680,7 +680,7 @@ thead th.pin { z-index: 4; }
 thead th { white-space: nowrap; }
 .head-cell { display: flex; align-items: center; gap: .25rem; min-block-size: 1.5rem; }
 .head-cell > button:first-child, .head-cell > span { flex: 1; text-align: start; background: transparent; border-color: transparent; color: inherit; white-space: nowrap; }
-.head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.25rem; block-size: 1.5rem; min-inline-size: 1.25rem; min-block-size: 1.5rem; border-color: transparent; background-color: transparent; color: var(--faint); opacity: .45; letter-spacing: -.2em; }
+.head-cell .grip, .head-cell .resize { flex: none; padding: 0; inline-size: 1.5rem; block-size: 1.5rem; min-inline-size: 1.5rem; min-block-size: 1.5rem; border-color: transparent; background-color: transparent; color: var(--faint); opacity: .45; letter-spacing: -.2em; }
 .head-cell .grip { opacity: 0; }
 th:is(:hover, :focus-within) .resize, th:hover .grip { opacity: 1; }
 .grip { cursor: grab; }

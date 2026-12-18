@@ -65,6 +65,14 @@ brought them here, the decision, what they already know, the costly wrong answer
 the minimum evidence, the next action and what must survive interruption.
 A platform lead can be a first-time visitor in one portal and an expert in another.
 
+For a shared report, reserve tasks for learning the software, tracing check
+evidence, requesting an action and reviewing the standard itself. Pair a
+saved report with a request-capable sandbox. Collect separate outcomes for
+each job, including whether a newcomer can explain a relationship in their
+own words. A short time to find a score says little about these other tasks.
+Use screenshots for recognition and real interactions for completion. Report
+simulated walkthroughs separately from observed use by people.
+
 | Reader and trigger | Decision and misleading shortcut | Smallest useful interaction | Evidence of benefit |
 |---|---|---|---|
 | Executive opening a meeting | Where should we invest? A high pass rate can hide missing checks. | One number beside its denominator, evidence gaps and a printable handoff | The page still makes sense away from the app. |

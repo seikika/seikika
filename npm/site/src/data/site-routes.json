@@ -2,6 +2,7 @@
   "report": "/report",
   "organization": "/organization-report",
   "previousReport": "/report-hosted",
+  "openfga": "/reports/openfga.html",
   "handbook": "/standards/handbook.html",
   "verification": "/standards/verification.html",
   "storybook": "/storybook"

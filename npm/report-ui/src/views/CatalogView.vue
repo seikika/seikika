@@ -3,6 +3,7 @@
  * The catalog: every kind by group, or one kind's entities with a level per scorecard that rates it.
  * `catalogIds`, from a CEL filter, narrows the list to the entities it matched.
  */
+import UnitFileNote from "./UnitFileNote.vue";
 import VerificationSummary from "./VerificationSummary.vue";
 import { decisionFor } from "../lib/verification";
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
@@ -146,6 +147,7 @@ const kind = computed(() => {
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
+      <UnitFileNote v-if="selected === 'Unit'" :data="data" />
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <VerificationSummary v-if="kind.decisions" :kind="selected" :data="data" />
       <template v-else>
@@ -159,6 +161,11 @@ const kind = computed(() => {
       <p v-else class="sub">No scorecard rates this kind.</p>
       </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
+      <p v-if="selected === 'Action' && data.kinds?.Action?.reserved && !data.publicCatalog" class="lede">
+        These are definitions. “Verification configured” means a check is planned. Open a run to see what actually happened.
+        <span v-if="!data.actions?.length">This report offers no requests.</span>
+        <br /><a :href="hrefTo('actions')">Check availability and next steps →</a>
+      </p>
       <CatalogKindCollection :data="data" :kind="selected" :route="route" :q="q" :catalog-ids="catalogIds" :worst="summary.worst" :worst-state="summary.worstState" @search="search" />
     </section>
   </div>

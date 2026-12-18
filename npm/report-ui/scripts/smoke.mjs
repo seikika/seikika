@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkInventoryExport } from "./portal-collections.mjs";
-import { checkPublicGuides } from "./public-guides.mjs";
+import { checkPublicGuides, checkReadingJourney } from "./public-guides.mjs";
 import { checkPackageGuides } from "../../site/scripts/check-package-guides.mjs";
 import { checkConnectorGuides } from "./connector-guides.mjs";
 import { checkDocsChannels } from "./docs-channels.mjs";
@@ -163,6 +163,7 @@ try {
   await page.goto(new URL('packages/', nextOrigin).href);
   await checkPackageGuides(page, nextOrigin, root);
   await checkPublicGuides(page, docsOrigin, root);
+  await checkReadingJourney(page, docsOrigin);
 
   await openDocsFromHome();
   await page.getByRole("main").getByRole("link", { name: "Browse Reference", exact: true }).click();

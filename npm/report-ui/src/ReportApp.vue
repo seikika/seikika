@@ -25,9 +25,11 @@ import { fmt, plural } from "./lib/words";
 import { routingMode } from "./lib/nav";
 import FederationSummary from "./views/FederationSummary.vue";
 import { directoryFirst, link } from "./lib/federation-directory";
+import { provideIdentity } from "./lib/snapshot-identity";
 import { shareView, type Destination } from "./lib/share-view";
 import SavedViews from "./views/SavedViews.vue";
 import ReportView from "./ReportView.vue";
+import ReportJourneys from "./views/ReportJourneys.vue";
 import ReportActions from "./ReportActions.vue";
 import ActionRunView from "./ActionRunView.vue";
 import FederationExplorer from "./FederationExplorer.vue";
@@ -66,6 +68,8 @@ interface Props {
 }
 
 const props = defineProps<Props>();
+provideIdentity(() => props.pending || props.requestAction || props.filterCatalog || props.extraViews?.length ||
+  props.data.viewer || props.data.publicCatalog ? undefined : props.data);
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));
 const brandingColors = useBrandingColors(root, branding);
@@ -176,6 +180,7 @@ const directoryRoute = computed(() => {
 const directoryPage = computed(() => {
   if (!directoryAvailable.value) return false;
   const r = directoryRoute.value;
+  if (r.mode === "overview" && r.query?.view === "guide") return true;
   if (!["","practices","sources","map","full","names"].includes(r.query?.view ?? "")) return false;
   if (r.mode === "assessments") return !data.value.assessmentIds?.length;
   if (r.mode === "catalog") return !r.kind || Array.isArray(data.value.catalog[r.kind]) && data.value.catalog[r.kind].some(id => !data.value.metaDetails[id]);
@@ -184,12 +189,13 @@ const directoryPage = computed(() => {
 });
 const directoryTab = computed(() => {
   const r = directoryRoute.value;
+  if (r.query?.view === "guide") return "Guide";
   if (r.query?.source || ["map","sources"].includes(r.query?.view ?? "")) return "Sources";
   if (r.mode === "catalog" || r.mode === "entity") return "Catalog";
   return r.mode === "overview" && !r.query?.card && r.query?.view !== "practices" ? "Overview" : "Checks";
 });
 const directoryLinks = {
-  Overview: link("overview"), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
+  Overview: link("overview"), Guide: link("overview",{view:"guide"}), Catalog: link("catalog"), Checks: link("scorecards"), Sources: link("overview",{view:"sources"}),
 };
 const sharing = ref(false);
 const destination = ref<Destination>();
@@ -688,7 +694,9 @@ onUnmounted(() => {
         <button v-if="tabs.length > 1" ref="sectionsButton" type="button" class="section-picker sk-button"
           :aria-expanded="sectionsOpen" aria-controls="report-sections" @click="sectionsOpen = !sectionsOpen"
           @keydown.esc="closeSections">
-          <strong>{{ metaInside ? "Meta · " : "" }}{{ currentSection?.label ?? "Report" }}</strong>
+          <strong>{{ metaInside ? "Meta · " : "" }}{{ route.mode === 'overview' && route.query?.view === 'guide' ? 'Software guide' :
+            route.mode === 'overview' && route.query?.view === 'standards' ? 'Review standards' :
+            actionsMode ? 'Actions' : currentSection?.label ?? "Report" }}</strong>
           <span>All sections <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" />
           </svg></span>
@@ -769,6 +777,9 @@ onUnmounted(() => {
             <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">{{ "The " + plural(roleCounts(located).meta, "meta-standard") + " that rate these standards →" }}</a></p>
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
+          <ReportJourneys v-if="!pending && !data.publicCatalog && !extra && ((route.mode === 'overview' &&
+            ['', 'brief', 'guide', 'standards'].includes(route.query?.view ?? '')) || (actionsMode && !requestAction))"
+            :data="data" :query="route.query ?? {}" :live="Boolean(requestAction)" :actions="actionsMode" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
           <div v-else-if="pending" class="view"><slot name="pending" /></div>
           <ActionRunView v-else-if="actionsMode && requestAction && (route.query?.view === 'runs' || route.query?.run)"
@@ -801,7 +812,7 @@ onUnmounted(() => {
         </div>
       </component>
     </AppShell>
-    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" title="Share this view" size="narrow"
+    <SideSheet v-if="!embedded && !data.publicCatalog" v-model:open="sharing" :title="destination ? 'Share finding' : 'Share this view'" size="narrow"
       description="The recipient needs access to the same report. Check for sensitive search terms before sharing.">
       <SavedViews v-if="sharing" :storage="savedKey" :destination="destination" />
     </SideSheet>

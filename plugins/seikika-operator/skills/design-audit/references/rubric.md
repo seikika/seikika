@@ -17,7 +17,7 @@ Adapted from Nielsen's ten heuristics, Few's dashboard rules, and WCAG 2.2 AA.
 
 | Id | Dimension | A 4 looks like | Common failures |
 |---|---|---|---|
-| U1 | Answer first | The first viewport states the verdict for the primary reader in one glance (a big number, a status word, a sentence) | Inventory or a table leads; the verdict is a run-on sentence; the key number is in small grey text |
+| U1 | Answer first | The first viewport answers the reader’s question in one glance, such as a learning path, result, permission boundary or missing test | A generic score displaces the reader’s task, a verdict runs on, or a list lacks a starting point |
 | U2 | Reader's language | Human titles and plain words; machine ids are secondary; jargon is explained where it appears | Every label is a code identifier; levels and terms are never defined |
 | U3 | Recognition over recall | Legends, units and "what this means" sit beside the data; nothing must be remembered between views | A level name without its meaning; counts without a denominator |
 | U4 | Hierarchy and scent | Size, weight, colour and spacing rank content; headings say what the section answers; the eye has a path | Every section is the same white card at the same size; equal weight for primary and tertiary content |

@@ -3,6 +3,8 @@ import FederationSummary from "./views/FederationSummary.vue";
 import CheckHistory from "./views/CheckHistory.vue";
 import RelationshipPaths from "./views/RelationshipPaths.vue";
 import ReaderEvidence from "./views/ReaderEvidence.vue";
+import StandardsGuide from "./views/StandardsGuide.vue";
+import SoftwareGuide from "./views/SoftwareGuide.vue";
 import Briefing from "./views/ReportBriefing.vue";
 import OutcomeMap from "./views/OutcomeMap.vue";
 import { briefing } from "./lib/briefing";
@@ -18,6 +20,7 @@ import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
 import { entityOverview } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
+import ItemChecks from "./views/ItemChecks.vue";
 import EntityConnections from "./EntityConnections.vue";
 import { entityMapHref } from "./lib/entity-connections";
 import type { BlockContext } from "./entity-page/types";
@@ -248,6 +251,7 @@ const scoredBy = computed(() => {
         <template v-if="!data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
         <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
+      <ItemChecks v-if="scoredBy.length && !decision" :id="entity.id" :data="data" :scope="route.query?.scope" />
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
       <VerificationDecision v-if="decision" :result="decision" detail />
       <span v-if="goal && !data.publicCatalog && scoredBy.length">Campaign quality</span>
@@ -326,6 +330,12 @@ const scoredBy = computed(() => {
         <slot name="entity-tools" v-bind="context" />
       </template>
     </MetaCatalogDetails>
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'standards'" class="view">
+    <StandardsGuide :data="data" :query="route.query" />
+  </div>
+  <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'guide'" class="view">
+    <SoftwareGuide :data="data" :query="route.query" />
   </div>
   <div v-else-if="overview && !data.publicCatalog && route.query?.view === 'outcomes'" class="view">
     <OutcomeMap v-if="route.query.role === 'meta'" :data="data" :brief="meta" :query="route.query" />

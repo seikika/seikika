@@ -100,14 +100,14 @@
     {
       "kind": "Scorecard",
       "name": "meta-rule",
-      "definitionSha256": "543fd9f79d07161d9853d76f5c6413e87ffa51866408d3cefb63e14f27802bf2",
+      "definitionSha256": "ed813d960c41bf54cec8c2392705e16ae39c8aafcf0a78350a637d9c31ba7276",
       "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
         "name": "Codex",
         "model": "GPT-6",
-        "config": "package author recheck of shortcuts and controls"
+        "config": "Package author recheck on the tested rule fixture with three ineffective fixes and a paired repair"
       },
       "at": "2026-12-18",
       "verdicts": [
@@ -115,11 +115,11 @@
           "criterion": "one-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The author of one rule gets a construction check independent of whether any live entity happens to pass.",
+          "reason": "Rule authors get one answer about how they constructed a rule. The quality of a live project cannot change the answer.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Whether each rule is built properly: explained, tested, seen both passing and failing on fixtures, with evidence and a readable check. Gold here means well-formed, not good; whether a rule is good is the agents' review, Rules, reviewed by agents (D71, D01M831P5QWJQ4A2FT85N5MXJQF)."
+              "text": "Whether each rule is built properly"
             }
           ]
         },
@@ -127,7 +127,19 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The floor rejects a short or unfinished fix. The gold check asks for a location. The separate fixes-lead-to-pass review must still try the operation.",
+          "reason": "The rule projection reads the fix from the definition and the asserted outcomes from the test record. A failure-only fixture failed pins-both-outcomes even though the rule had been exercised. The prose leaves the effectiveness of a repair to review.",
+          "quotes": [
+            {
+              "path": "fragments/catalog.yaml",
+              "text": "The scorecard reviewer still needs to try the repair."
+            }
+          ]
+        },
+        {
+          "criterion": "hard-to-game",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "In a copy of rule:seikika/meta-rule/tested, explains-fix rejected \u201cfix this\u201d, \u201cPlease do something about this\u201d and \u201cPlease resolve this matter in config.yaml\u201d. It accepted \u201cAssert the passing case in tests/meta-standards.yaml\u201d. Other vague instructions may slip through. Reviewers still have to exercise them.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -136,38 +148,14 @@
           ]
         },
         {
-          "criterion": "hard-to-game",
-          "revision": 2,
-          "verdict": "pass",
-          "reason": "\u201cPlease resolve this matter in config.yaml\u201d now fails with the same file and evidence as the passing instruction to set present to true. Other vague paraphrases may pass the form check. The repair trial in fixes-lead-to-pass tests their meaning.",
-          "quotes": [
-            {
-              "path": "fragments/catalog.yaml",
-              "text": "Replace placeholder instructions with a concrete operation such as setting the field named in the evidence."
-            },
-            {
-              "path": "tests/tests/meta-standards.yaml",
-              "text": "a path cannot rescue padded advice or an empty evidence list"
-            }
-          ]
-        },
-        {
           "criterion": "fixes-lead-to-pass",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Both fixes name config.yaml. The request to resolve a matter fails explains-fix. Naming the field and setting present to true supplies a concrete operation and passes.",
+          "reason": "The tested fixture pinned only failure. Adding pass to testedOutcomes cleared pins-both-outcomes and broke the original negative assertion as expected. Restoring the original fixture reproduced the failure. The concrete edit named in the new fix also cleared explains-fix.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Write at least five words naming the edit and its location."
-            },
-            {
-              "path": "tests/tests/meta-standards.yaml",
-              "text": "score('meta-rule','rule:demo/sprawling/vacuous').rules['explains-fix'] == 'fail'"
-            },
-            {
-              "path": "tests/tests/meta-standards.yaml",
-              "text": "score('meta-rule','rule:demo/sprawling/repair').rules['explains-fix'] == 'pass'"
+              "text": "'pass' in entity.testedOutcomes && 'fail' in entity.testedOutcomes"
             }
           ]
         },
@@ -175,11 +163,11 @@
           "criterion": "levels-justified",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The rationale explains the cost of running untested checks and reserves exhaustive outcome assertions for gold.",
+          "reason": "Bronze catches incomplete instructions and untested rules. Silver requires both results on fixtures. Gold requires explicit assertions for each because a rule that always rejects can satisfy a failure-only suite.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Every score in the portal is only as trustworthy as the rule behind it, and an untested or unexplained rule can pass everything, or fail for the wrong reason, unnoticed. Bronze is the floor every new rule must meet (tested, explained, decided on fixtures); silver adds both outcomes, evidence and a cost bound; gold asks for tests that pin both outcomes and for evidence and a fix that lead an agent to the change."
+              "text": "A rule that rejects every example can still pass tests that expect only failures."
             }
           ]
         },
@@ -187,11 +175,11 @@
           "criterion": "covers-the-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Coverage spans missing explanations, unknown results, nested iteration and tests that never require the stated result.",
+          "reason": "A rule can produce both results without anyone checking them. The assertion requirement covers that gap alongside explanation, evidence, evaluation cost and the location of a repair.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.meta.fixNamesPlace"
+              "text": "Assert both outcomes so either regression breaks a test"
             }
           ]
         }

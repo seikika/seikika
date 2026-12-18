@@ -100,13 +100,13 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 <template>
   <div class="own-block" :data-own="ctx.kind">
     <div v-if="view?.mode === 'scorecard' || view?.mode === 'compare'" class="own-embed">
-      <ScorecardBody :data="ctx.data" :summary="ctx.summary" :route="{ mode: 'scorecard', name: view.name, query: ctx.query }" :active="view.name!" described />
+      <ScorecardBody :data="ctx.data" :summary="ctx.summary" :route="{ mode: 'scorecard', name: view.name, query: ctx.query }" :active="view.name!" :catalog-id="ctx.id" described />
       <p v-if="view.mode === 'compare'"><a :href="hrefTo('compare/' + encodeURIComponent(view.name!))">Open the comparison →</a></p>
     </div>
-    <div v-else-if="view?.mode === 'rule'" class="own-embed"><RuleView :data="ctx.data" :summary="ctx.summary" :route="view" /></div>
+    <div v-else-if="view?.mode === 'rule'" class="own-embed"><RuleView :data="ctx.data" :summary="ctx.summary" :route="{...view, catalogId:ctx.id, query:ctx.query}" /></div>
     <div v-else-if="view?.mode === 'tracks'" class="own-embed"><TrackView :data="ctx.data" :summary="ctx.summary" :name="view.name!" /></div>
     <div v-else-if="view?.mode === 'campaign'" class="own-embed"><CampaignView :data="ctx.data" :summary="ctx.summary" :route="view" /></div>
-    <div v-else-if="assessmentMode" class="own-embed"><AssessmentView :data="ctx.data" :mode="assessmentMode" :id="view!.id" /></div>
+    <div v-else-if="assessmentMode" class="own-embed"><AssessmentView :id="view!.id" :data="ctx.data" :mode="assessmentMode" /></div>
 
     <template v-else-if="group">
       <OwnRows :rows="group.owned" title="Owns" empty="Nothing in this snapshot names this group as its owner." />
@@ -149,7 +149,8 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
         <template v-if="list(f.inputs).length"><dt>Inputs</dt><dd><code v-for="(i, n) in list(f.inputs)" :key="i">{{ (n ? ", " : "") + i }}</code></dd></template>
         <dt>Verified</dt><dd>{{ f.verified ? "Yes: a postcondition checks the result" + (str(f.postcondition) ? " (" + f.postcondition + ")" : "") + "." : "No postcondition checks the result." }}</dd>
       </dl>
-      <p><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview or run it →</a></p>
+      <p v-if="ctx.data.actions?.some(a => a.catalogId === ctx.id)"><a :href="hrefTo('action/' + encodeURIComponent(ctx.id))">Preview this action →</a></p>
+      <p v-else>This definition is unavailable for requests here. <a :href="hrefTo('actions')">Check action availability →</a></p>
     </template>
 
     <template v-else-if="ctx.kind === 'Language' && language">

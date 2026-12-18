@@ -6,6 +6,7 @@ import { campaignStanding } from "../lib/campaigns";
 import { hrefTo } from "../lib/nav";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
+import EditionLabel from "./EditionLabel.vue";
 import ScopeSummary from "./ScopeSummary.vue";
 import OutcomeHighlights from "./OutcomeHighlights.vue";
 import { enc } from "../lib/href";
@@ -55,6 +56,7 @@ function printBrief() { window.print(); }
       <h2>{{ category }} <span v-if="data.snapshot != null">· Snapshot #{{ data.snapshot }}</span></h2>
       <button type="button" class="sk-button" data-size="sm" @click="printBrief">Print brief / PDF</button>
     </div>
+    <EditionLabel />
     <p v-if="data.editionNote">{{ data.editionNote }}</p>
     <p v-if="scope">{{ data.sources?.[scope]?.title ?? scope }}</p>
     <div class="spread">
@@ -65,7 +67,7 @@ function printBrief() { window.print(); }
         </div>
         <ScopeSummary :total="brief.sum.total" :counts="brief.sum" :states="brief.columns" :labels="labels"
           :link="k => mapHref({scope},undefined,k)" />
-        <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Skips are excluded.</p>
+        <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded. <template v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but its evidence is missing.</template></p>
       </div>
       <div class="priority">
         <template v-if="repo">

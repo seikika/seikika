@@ -5,6 +5,7 @@ import { title } from "./rings";
 import type { AssessmentFilters } from "./assessments";
 
 export interface Query extends AssessmentFilters {
+  edition?: string;
   evidence?: string;
   edge?: string;
   card?: string;
@@ -40,12 +41,12 @@ export interface Route {
 }
 
 export function parseHash(hash: string, extraViews: readonly string[] = []): Route {
-  var h = hash.replace(/^#/, "");
-  var query: Query = {};
-  var qi = h.indexOf("?");
+  let h = hash.replace(/^#/, "");
+  const query: Query = {};
+  const qi = h.indexOf("?");
   if (qi >= 0) {
-    var params = new URLSearchParams(h.slice(qi + 1));
-    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus", "card", "page", "evidence", "edge"].forEach(function (k) {
+    const params = new URLSearchParams(h.slice(qi + 1));
+    ["q", "level", "outcome", "rule", "entity", "run", "run_target", "group", "source", "scope", "rubric", "verdict", "filter", "role", "view", "collection", "focus", "card", "page", "evidence", "edge", "edition"].forEach(function (k) {
       if (params.has(k)) query[k as keyof Query] = params.get(k) || "";
     });
     h = h.slice(0, qi);
@@ -71,8 +72,8 @@ export function parsePath(h: string): Route {
   if (h === "tracks") return { mode: "tracks" };
   if (h.indexOf("track/") === 0) return { mode: "tracks", name: decodeURIComponent(h.slice(6)) };
   if (h.indexOf("rule/") === 0) {
-    var rest = h.slice(5);
-    var cut = rest.indexOf("/");
+    const rest = h.slice(5);
+    const cut = rest.indexOf("/");
     return { mode: "rule", scorecard: decodeURIComponent(rest.slice(0, cut)), rule: decodeURIComponent(rest.slice(cut + 1)) };
   }
   if (h === "campaigns") return { mode: "campaigns" };
@@ -93,9 +94,9 @@ export function slugOf(text) {
 
 // Track links read as their titles; the manifest name still resolves, so older links keep working.
 export function trackPath(D: ReportData, name) {
-  var def = (D.tracks || {})[name] || {};
-  var slug = def.title ? slugOf(def.title) : "";
-  var clash = Object.keys(D.tracks || {}).some(function (n) {
+  const def = (D.tracks || {})[name] || {};
+  const slug = def.title ? slugOf(def.title) : "";
+  const clash = Object.keys(D.tracks || {}).some(function (n) {
     return n !== name && (n === slug || slugOf(((D.tracks || {})[n] || {}).title || "") === slug);
   });
   return "track/" + enc(slug && !clash ? slug : name);
@@ -103,7 +104,7 @@ export function trackPath(D: ReportData, name) {
 
 export function trackByPath(D: ReportData, key) {
   if ((D.tracks || {})[key]) return key;
-  var hit = Object.keys(D.tracks || {}).filter(function (n) {
+  const hit = Object.keys(D.tracks || {}).filter(function (n) {
     return trackPath(D, n) === "track/" + enc(key);
   })[0];
   return hit || key;
@@ -252,8 +253,8 @@ export function missingTarget(D: ReportData, route: Route) {
   if (route.mode === "scorecard" && route.name && !(D.scorecards || {})[route.name]) return "No scorecard is named “" + route.name + "”.";
   if (route.mode === "tracks" && route.name && !(D.tracks || {})[route.name]) return "No track is named “" + route.name + "”.";
   if (route.mode === "rule") {
-    var card = route.scorecard || "";
-    var rsc = (D.scorecards || {})[card];
+    const card = route.scorecard || "";
+    const rsc = (D.scorecards || {})[card];
     if (!rsc) return "No scorecard is named “" + card + "”.";
     if (!(rsc.rules || {})[route.rule || ""]) return title(D, card) + " has no rule named “" + route.rule + "”.";
   }
@@ -261,7 +262,7 @@ export function missingTarget(D: ReportData, route: Route) {
   if (route.mode === "compare" && route.name && !(D.comparisons || {})[route.name]) return "No comparison is named “" + route.name + "”.";
   if (route.mode === "catalog" && route.kind && route.query?.view !== "map" && !(D.catalog || {})[route.kind]) return "No kind is named “" + route.kind + "”.";
   if (route.mode === "entity") {
-    var known = Object.values(D.catalog || {}).some(function (ids) {
+    const known = Object.values(D.catalog || {}).some(function (ids) {
       return ids.indexOf(route.id || "") >= 0;
     });
     if (!known) return "No entity has the id “" + route.id + "” in this snapshot.";
