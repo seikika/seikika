@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: a020932ae53f
+subjectHash: a05e7171e813
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
 at: 2026-12-18

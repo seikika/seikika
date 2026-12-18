@@ -825,7 +825,7 @@
   },
   "scorecard:seikika/maintainer-site": {
     "disposition": "improve",
-    "hash": "a020932ae53f",
+    "hash": "a05e7171e813",
     "open": [
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"

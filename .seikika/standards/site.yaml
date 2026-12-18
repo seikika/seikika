@@ -169,7 +169,7 @@ scorecards:
       level: bronze
       check: >-
         entity.title.size() >= 3 &&
-        entity.title.matches('[\\p{L}\\p{N}]')
+        entity.title.matches(r'[\p{L}\p{N}]')
       evidence: >-
         [entity.title == '' ? 'no top-level title' : 'title "' + entity.title +
         '" needs at least 3 characters including a letter or number']

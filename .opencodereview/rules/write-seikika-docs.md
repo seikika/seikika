@@ -8,7 +8,7 @@ Each public docs page: titled, described, linked, reachable from the sidebar, fr
 
 CI fails a change that breaks one of these rules, and a tool reports the exact finding. A review comment that repeats one adds nothing; spend the review on the criteria after this list.
 
-- **titled**: passes when `entity.title.size() >= 3 && entity.title.matches('[\\p{L}\\p{N}]')`. Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
+- **titled**: passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`. Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
 - **described**: passes when `entity.descriptionChars > 0`. Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
 - **links-resolve**: passes when `entity.missingFiles.size() == 0`. Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
 - **reachable**: passes when `entity.inSidebar`. Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Clear `draft`, `hidden` and `sidebar.hidden` in the page frontmatter.
