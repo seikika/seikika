@@ -29,13 +29,13 @@ jobs:
             ~/.cargo/git/db
             ${{ runner.temp }}/codeql-rust-target
           key: codeql-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', '**/Cargo.lock', '**/Cargo.toml') }}
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: rust,javascript-typescript,python
           build-mode: none
           config: |
             paths-ignore: ["experiments/**/*.rs"]
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         env:
           CODEQL_EXTRACTOR_RUST_OPTION_CARGO_TARGET_DIR: ${{ runner.temp }}/codeql-rust-target
   # Scan the standalone Rust experiments in parallel with the application.
@@ -60,7 +60,7 @@ jobs:
           restore-keys: |
             codeql-rust-experiments-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'experiments/**/Cargo.lock', 'experiments/**/Cargo.toml') }}
             codeql-rust-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', '**/Cargo.lock', '**/Cargo.toml') }}
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           languages: rust
           build-mode: none
@@ -68,6 +68,6 @@ jobs:
             ${{ matrix.workspace == 'build-cost'
             && '{"paths":["experiments/build-cost"]}'
             || '{"paths":["experiments"],"paths-ignore":["experiments/build-cost"]}' }}
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         env:
           CODEQL_EXTRACTOR_RUST_OPTION_CARGO_TARGET_DIR: ${{ runner.temp }}/codeql-rust-target
