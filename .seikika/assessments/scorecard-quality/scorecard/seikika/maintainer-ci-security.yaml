@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-ci-security
 rubric: scorecard-quality
 subjectHash: 5e3b0c3d3f9d
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors:
-  - codex-release-scorecard-assessor
-  - cursor-assessor-12
-  - codex-release-rule-review-a
-  - Codex v0.12.0 release assessor
-at: 2026-12-13
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -40,14 +35,14 @@ verdicts:
       test an excessive explicit declaration.
     since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      least-privilege-token counts declarations; it does not require that
-      writes be limited to the job that needs them. A broad explicit
-      declaration can satisfy that predicate without reducing exposure. See
-      packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs.
+      least-privilege-token — A workflow with top-level write permission and
+      an unscoped publish job passes alongside explicit job permissions. The
+      rule consumes declaration presence. See
+      .seikika/obligations/challenges.json and
+      packages/github-actions/fragments/github-actions.yaml.
     suggestion: >-
       Require justified write scopes and expose the effective inherited grants
       in the finding.
@@ -82,6 +77,10 @@ verdicts:
       .github/workflows/security-monitoring.yml fails on zizmor’s
       known-vulnerable-actions signal.
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  The card mixes workflow validity with security and can reward an
+  unnecessarily broad write grant.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-12
+  - codex-release-rule-review-a
+  - Codex v0.12.0 release assessor

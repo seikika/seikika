@@ -2,29 +2,15 @@ apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/maintainer-shell-review
 rubric: rubric-quality
 subjectHash: e6069dda8012
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-6}
-at: 2026-12-06
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
     revision: 2
     verdict: fail
-    reason: >-
-      behaviour-tested asks whether each behaviour change has a Bats case that
-      "would fail without it", which is a prediction of a run that can be made
-      in a checkout: run the script's Bats cases against the script with the
-      change reverted (or under a mutation run). D01M960H1N0PSBTJ428TSZG1PFF
-      names "whether an eval fails without the subject" as exactly this shape.
-      documented-contract's guidance also asks for usage on stderr and status
-      2 on an unknown argument, which one invocation settles. The other
-      criteria judge intent and adequacy (which failures are expected, whether
-      a guard fits the action, whether a suppression's reason holds); the
-      "narrow" and "explained" halves of justified-suppressions are a pattern
-      over directives (file-scope versus line-scope, a trailing comment),
-      though the reason's adequacy is judgement. guarded-side-effects' fail
-      example (`rm -rf "$build_dir"/*` with a possibly empty variable) is what
-      ShellCheck's SC2115 reports, which shellcheck-clean already gates:
-      ShellCheck 0.11.0 reports SC2115 on that line in a three-line script.
+    reason: |-
+      behaviour-tested asks whether each behaviour change has a Bats case that "would fail without it", which is a prediction of a run that can be made in a checkout: run the script's Bats cases against the script with the change reverted (or under a mutation run). D01M960H1N0PSBTJ428TSZG1PFF names "whether an eval fails without the subject" as exactly this shape. documented-contract's guidance also asks for usage on stderr and status 2 on an unknown argument, which one invocation settles. The other criteria judge intent and adequacy (which failures are expected, whether a guard fits the action, whether a suppression's reason holds); the "narrow" and "explained" halves of justified-suppressions are a pattern over directives (file-scope versus line-scope, a trailing comment), though the reason's adequacy is judgement. guarded-side-effects' fail example (`rm -rf "$build_dir"/*` with a possibly empty variable) is what ShellCheck's SC2115 reports, which shellcheck-clean already gates: ShellCheck 0.11.0 reports SC2115 on that line in a three-line script.
     quotes:
     - path: packages/shell/fragments/shell.yaml
       line: 185
@@ -35,33 +21,14 @@ verdicts:
     - path: packages/shell/fragments/shell.yaml
       line: 168
       text: the usage on stderr and status 2.
-    suggestion: >-
-      Replace behaviour-tested with a run: a CI job that runs each script's
-      Bats cases against the base revision of a changed script (or a mutation
-      run such as deleting each branch) and reports, per ShellScript, whether
-      some case fails, as a fact a rule checks. Keep in the rubric only the
-      judgement left over, such as whether a case asserts the outcome a caller
-      relies on. Move the unknown-argument check into a Bats case, and
-      consider a connector field for ShellCheck directives with their scope so
-      a rule decides "narrow and explained" and the criterion keeps only "is
-      the reason sound".
+    suggestion: |-
+      Replace behaviour-tested with a run: a CI job that runs each script's Bats cases against the base revision of a changed script (or a mutation run such as deleting each branch) and reports, per ShellScript, whether some case fails, as a fact a rule checks. Keep in the rubric only the judgement left over, such as whether a case asserts the outcome a caller relies on. Move the unknown-argument check into a Bats case, and consider a connector field for ShellCheck directives with their scope so a rule decides "narrow and explained" and the criterion keeps only "is the reason sound".
+    since: 2026-12-06
   - criterion: answerable
-    revision: 1
+    revision: 2
     verdict: fail
-    reason: >-
-      The subjects are files, but the guidance judges "the change": "Fail the
-      change if the header does not describe a new or changed argument", "Fail
-      a changed branch". A brief on a file names no diff, so one assessor
-      reviews the last commit and another the whole file (the one existing
-      assessment, of scripts/sync-main.sh, read behaviour-tested as "a case
-      for each outcome"). The rubric also says it reviews "a shell script or
-      Bats suite", and Seikika's include selects tests/shell/*.bats and
-      sourced libraries (actions/lib/portal.sh, scripts/fixtures/grafana.sh)
-      among its 34 subjects, yet no criterion says how documented-contract
-      (usage, exit status) or behaviour-tested applies to a Bats suite or a
-      sourced library, so assessors will split between fail, pass and not
-      applicable. behaviour-tested also needs the script's Bats suite, which
-      the rubric does not name or link to the subject.
+    reason: |-
+      The subjects are files, but the guidance judges "the change": "Fail the change if the header does not describe a new or changed argument", "Fail a changed branch". A brief on a file names no diff, so one assessor reviews the last commit and another the whole file (the one existing assessment, of scripts/sync-main.sh, read behaviour-tested as "a case for each outcome"). The rubric also says it reviews "a shell script or Bats suite", and Seikika's include selects tests/shell/*.bats and sourced libraries (actions/lib/portal.sh, scripts/fixtures/grafana.sh) among its 34 subjects, yet no criterion says how documented-contract (usage, exit status) or behaviour-tested applies to a Bats suite or a sourced library, so assessors will split between fail, pass and not applicable. behaviour-tested also needs the script's Bats suite, which the rubric does not name or link to the subject.
     quotes:
     - path: packages/shell/fragments/shell.yaml
       line: 106
@@ -69,13 +36,14 @@ verdicts:
     - path: packages/shell/fragments/shell.yaml
       line: 192
       text: credentials. Fail a changed branch, argument or exit status that no case
-    - {path: .seikika/seikika.yaml, line: 509, text: "- tests/shell/*.bats"}
+    - {path: .seikika/seikika.yaml, line: 913, text: '- tests/shell/*.bats'}
     suggestion: >-
       Phrase each criterion against the file as it stands (or have the brief
       carry the diff since the last fresh assessment), say what each criterion
       means for a Bats suite and for a sourced library (or exclude those
       subjects from the rubric), and name where the script's tests are found,
       for example a kind field listing the .bats files that invoke it.
+    since: 2026-12-06
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
@@ -94,19 +62,34 @@ verdicts:
         and substitutes for external commands. New behavior and bug fixes need a
         Bats
     - path: packages/shell/README.md
-      line: 15
+      line: 17
       text: >-
         Tools decide what can be decided mechanically. The rubric covers the
         rest.
   - criterion: fails-when-it-should
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The alwaysPass fact is empty: only one assessment (scripts/sync-main.sh)
-      has been written with this rubric, fewer than the three the criterion
-      needs. That assessment passed all five criteria, and its reason notes
-      the rubric's own passing example was drawn from that script, so the
-      rubric has not yet been shown to fail a subject.
+      A swallowed fetch failure, a merge on a dirty tree, an undocumented
+      flag, a test that only checks exit status or an unexplained disable each
+      flips one decision. The sync can return success while violating its
+      working-tree guard.
+    quotes:
+    - path: packages/shell/fragments/shell.yaml
+      line: 125
+      text: The script runs `git fetch` under `set -euo pipefail`, and when `git
+    - path: packages/shell/fragments/shell.yaml
+      line: 149
+      text: The sync script refuses to merge while tracked files have uncommitted
+    - path: packages/shell/fragments/shell.yaml
+      line: 174
+      text: The header lists `[BASE]`, the `SEIKIKA_SYNC_REGENERATE` override, and
+    - path: packages/shell/fragments/shell.yaml
+      line: 197
+      text: A new refusal on a dirty working tree has a case that dirties a
+    - path: packages/shell/fragments/shell.yaml
+      line: 217
+      text: '`# shellcheck disable=SC2016 # the single quotes keep $HOME for the'
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -122,7 +105,7 @@ verdicts:
       line: 108
       text: whether a test would catch a regression. Cite the line for each verdict.
   - criterion: stable-subject
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
       The subject hash is a digest of the script's own bytes only, but
@@ -144,9 +127,8 @@ verdicts:
       the hash, or give behaviour-tested a separate subject over the script
       plus its suite; or drop behaviour-tested in favour of the run suggested
       under needs-judgement, after which the file-only hash fits.
+    since: 2026-12-06
 summary: >-
-  Four of five criteria judge intent and adequacy at the right grain, but
-  behaviour-tested predicts a run that CI can make, the questions are
-  written for a change while the subject is a file (and include Bats
-  suites and sourced libraries with no guidance), and the file-only hash
-  misses the Bats suite behaviour-tested reads.
+  The shell rubric needs a comparison revision and test-suite evidence to
+  judge a change from a script snapshot.
+contributors: [claude-code-rubric-assessor-6]

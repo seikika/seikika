@@ -65,8 +65,8 @@ scorecards:
     - name: scope-declared
       level: ready
       check: >-
-        entity.audience.matches('[^[:space:]]') &&
-        entity.purpose.matches('[^[:space:]]')
+        entity.audience.matches('[\\p{L}\\p{N}]') &&
+        entity.purpose.matches('[\\p{L}\\p{N}]')
       evidence: "[entity.audience, entity.purpose]"
       fix: Name the intended reviewer and the decisions or tasks the map supports.
       rationale: A reviewer needs context before judging a screen.
@@ -88,7 +88,7 @@ scorecards:
         evidence.
     - name: limits-declared
       level: ready
-      check: entity.limitations.matches('[^[:space:]]')
+      check: entity.limitations.matches('[\\p{L}\\p{N}]')
       evidence: "[entity.limitations]"
       fix: State what fixtures and automated checks do not establish.
       rationale: >-
@@ -101,7 +101,9 @@ rubrics:
     kind: StorybookReview
     description: >-
       Independent review of the rendered Storybook and its design-review
-      context.
+      context. Use docs/design/storybook-review.md for navigation and
+      accessibility risks. Record the rendered revision and rerun after
+      component, theme or viewport changes.
     criteria:
     - name: reader-navigation
       revision: 1

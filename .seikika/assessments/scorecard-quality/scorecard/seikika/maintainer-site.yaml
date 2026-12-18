@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: c100d39eca66
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-08
+subjectHash: a05e7171e813
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -31,28 +31,24 @@ verdicts:
       to a renamed route.
     since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      titled accepts any three characters, including punctuation, and
-      described accepts any nonblank summary. .seikika/standards/site.yaml
-      therefore accepts a placeholder title and description that tell readers
-      nothing.
+      described — A punctuation title now fails. A one-character description
+      still gets the same credit as 52 characters of explanation. See
+      .seikika/obligations/challenges.json and .seikika/standards/site.yaml.
     suggestion: >-
-      Add a negative fixture for placeholder metadata or restrict the claim to
-      the presence of metadata.
+      Add a punctuation control to the page description producer and expose
+      missing summaries separately.
     since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      For reachable, adding the named slug and clearing draft still leaves a
-      hidden page unreachable. crates/seikika-maintainer-facts/src/site.rs
-      checks sidebar.hidden and hidden explicitly.
-    suggestion: >-
-      Add the hidden flags to the evidence and instructions alongside draft
-      and sidebar configuration.
-    since: 2026-12-05
+      The reachable repair clears both hidden keys and draft before checking
+      the sidebar. That covers the early return in
+      crates/seikika-maintainer-facts/src/site.rs even when a page already has
+      a sidebar entry.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -69,6 +65,9 @@ verdicts:
       docs/design/site-standards.md scopes links-resolve to existence of pages
       or files. Navigation quality and procedural accuracy are judged on the
       writing rubric.
+summary: >-
+  Title and sidebar checks improved. A one-character summary still passes
+  without describing the page.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-13
