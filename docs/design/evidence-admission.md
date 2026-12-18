@@ -1,6 +1,8 @@
 # Measure once within the self-portal CI job
 
-*Status: internal experiment in the debug CLI. [Decision D01M9ZWZK2XX72EYER1X4DBZCXS](../decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md).*
+**Status — Internal CI optimization in the debug CLI.** The [pilot decision](../decisions/D01M9ZWZK2XX72EYER1X4DBZCXS.md)
+applies only to the self-portal job. For external producers see the
+[supported formats](data-maintenance.md).
 
 This is about the box. Several evaluations of this repository need identical inputs.
 Run the measurement once, keep its observation time and attempt, and apply the
@@ -50,21 +52,16 @@ together. Live collection then resumes. No data migration or rollback of a publi
 protocol is needed. A previous policy decision still needs a fresh evaluation if
 its inputs prove invalid.
 
-Before committing to external interchange, validate version negotiation, measurement
-identity, independent attempts, completeness, authorization, revocation, retention
-and recovery. A scheduler, transport and storage backend must remain replaceable.
-Keep external writers and destructive reconciliation disabled until those decisions
-have evidence from different deployments.
+The [public file readers](data-maintenance.md) and this pilot have separate
+lifetimes. Replacing the pilot requires matching source rosters, original times,
+attempts and all four consumers' decisions under the same job isolation.
+Keep external writers and destructive reconciliation disabled until
+[independent deployments](evidence-contract.md#before-opening-hosted-admission)
+demonstrate authorization, revocation, retention and recovery.
 
 The [contract trial](./evidence-contract.md) exercises those decisions separately
 in a disposable database. Its CI test reads the existing Rust capture. Remove
 that test step too when rolling back the publisher.
-
-## Sources
-
-- [Publisher](../../scripts/self_evidence.py) and [CI workflow](../../.github/workflows/ci.yml)
-- [Private reader](../../crates/seikika-cli/src/report/evidence.rs) and [isolation tests](../../crates/seikika-cli/tests/evidence.rs)
-- [Local cache](../../crates/seikika-cli/src/report/cache.rs) and [component portals](./component-portals.md)
 
 ## Opt-in report observations
 
@@ -122,3 +119,9 @@ shared capture, and zero for replay. Every report must preserve the clean
 and failing controls. The diagnostic times and memory totals describe
 different execution schedules. They cannot predict savings on a production
 repository. The packet size excludes native artifacts, which stay local.
+
+## Sources
+
+- [Publisher](../../scripts/self_evidence.py) and [CI workflow](../../.github/workflows/ci.yml)
+- [Private reader](../../crates/seikika-cli/src/report/evidence.rs) and [isolation tests](../../crates/seikika-cli/tests/evidence.rs)
+- [Local cache](../../crates/seikika-cli/src/report/cache.rs) and [component portals](./component-portals.md)

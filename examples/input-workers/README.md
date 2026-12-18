@@ -45,7 +45,7 @@ python3 -B examples/input-workers/lab.py benchmark --consumers 5
 | --- | --- |
 | `local` | Empty and expired slots stop required reads. Two successful reports need one query. |
 | `sql` | The API passes at tier 1. Add `--tier 2` to make it fail. |
-| `ci` | A second directory replays the export without a database and rejects a corrupt cache. |
+| `ci` | An unavailable worker stops publication. After a retry, a second directory replays the export without the database and rejects a corrupt cache. |
 | `remote` | The simulated relay returns the wrong attempt. A retry costs a second query. |
 | `federation` | Billing and the root disagree about the same ID. Both results survive replay. |
 
@@ -78,6 +78,27 @@ python3 -B examples/input-workers/refresh.py
 
 [Follow the complete data tutorial](../../npm/site/src/content/docs/data/learn.md)
 from saved coverage and lint reports to federated SQL inventory.
+
+## Rehearse storage revocation
+
+On a disposable Linux host, put Garage 2.1.0, AWS CLI 1.46.3, OpenSSL 3
+and a trusted Seikika build with `--dataset-origin` and `--dataset-grants`
+on your PATH. Run this optional [S3 test](s3.py) from the checkout root
+with Python 3.11 or later. It needs local sockets and creates a temporary
+bucket, credentials and certificates. Leave cloud credentials unset.
+
+```sh
+python3 -B examples/input-workers/s3.py -v
+```
+
+Expect one passing test. A missing manifest or interrupted download stops
+the report. Revoking bucket access leaves cached data readable. Revoking
+the publisher key blocks that same read. After key rotation and cache
+removal, the reader needs storage access again.
+
+If those checks fail, keep the dataset private. Check the tool versions
+and repeat in a clean environment. See the [local results and limits](../../docs/research-log/2026-12-18-data-recovery.md)
+before using an [S3 origin](../../docs/design/dataset-transport.md).
 
 ## Route a source
 

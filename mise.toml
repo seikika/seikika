@@ -408,6 +408,44 @@ arg "<inputs>" help="Directory of verified observations and results"
 run = "node experiments/evidence-contract/candidate/shadow.mjs {{usage.inputs | quote}}"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:data-release"]
+description = "Check reader identity, cold replay, pin rejection and self-portal capture wiring"
+depends = ["build:rust"]
+run = ["python3 -B scripts/data_compat_test.py", "python3 -B scripts/test_data_release.py"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:data-compat"]
+description = "Fetch pinned Linux x86-64 releases into a temporary directory and exchange v1 data with this build"
+depends = ["build:rust"]
+run = "python3 -B scripts/data_release.py matrix"
+tags = ["seikika:maintainer:test"]
+
+[tasks."data:write-fixture"]
+description = "Write synthetic Payments records into a new directory and print the independent pin"
+usage = 'arg "<directory>" help="Private destination to create outside the checkout"'
+run = "python3 -B scripts/data_release.py publish {{usage.directory | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."data:read-fixture"]
+description = "Read a synthetic GitHub Actions artifact twice in cold caches with Actions read permission"
+usage = '''
+arg "<artifact>" help="Numeric artifact ID in GITHUB_REPOSITORY"
+arg "<pin>" help="Independently supplied SHA-256 digest"
+'''
+run = "python3 -B scripts/data_release.py read {{usage.artifact | quote}} {{usage.pin | quote}}"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:data-guides"]
+description = "Test deployment controls and fingerprint the built data guides"
+run = ["node --test npm/site/scripts/data-deployment.test.mjs >&2", "node npm/site/scripts/data-deployment.mjs built"]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:live-guides"]
+description = "Verify public data guides and release inventory against the digest of a Pages build"
+usage = 'arg "<digest>" help="Approved data guides SHA-256 from the Pages build"'
+run = "node npm/site/scripts/data-deployment.mjs live {{usage.digest | quote}}"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:evidence-contract"]
 description = "Check portable observations and rehearse experimental evidence delivery"
 run = """

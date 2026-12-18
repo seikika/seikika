@@ -208,6 +208,13 @@ class Lab(demo.Inventory):
         return ["--inputs-sha256", pin, "--max-input-age", "3600"]
 
     def ci(self):
+        binding = self.workers["bindings"][0]
+        command = binding["command"]
+        binding["command"] = [str(self.root / "unavailable")]
+        self.collect(*EXPORT, refusal="cannot start input worker")
+        self.assertFalse((self.root / "export" / "dataset.json").exists())
+        self.assertEqual(self.reads(), [])
+        binding["command"] = command
         original = self.check_scores(self.collect(*EXPORT), "pass")
         pin = self.replay_args()
         self.db.unlink()

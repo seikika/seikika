@@ -101,7 +101,16 @@ test("recovery and Stable docs follow the approved revision across main changes"
   const delivery = measure([docs, dispatched]);
   assert.equal(delivery.candidateMinutes, 963);
   assert.equal(delivery.distributionMinutes, 124);
-  assert.equal(delivery.docsMinutes, 135);
+  assert.equal(delivery.docsMinutes, 135); // Historical deployment without a live guide check.
+  const publish = job("publish-pages", "2026-12-01T18:24:00Z");
+  const verify = job("verify-guides", "2026-12-01T18:25:00Z");
+  const minutes = (steps: Job[]) =>
+    measure([docs, dispatched], id => id === 301 ? steps : jobs(id)).docsMinutes;
+  assert.equal(minutes([publish, verify]), 134);
+  assert.equal(minutes([publish]), null);
+  assert.equal(minutes([verify]), null);
+  assert.equal(minutes([publish, verify, verify]), null);
+  assert.equal(minutes([publish, { ...verify, conclusion: "failure" }]), null);
   assert.equal(delivery.reruns, 1);
   assert.deepEqual(delivery.runs.map((r: { sourceRun?: number }) => r.sourceRun), [undefined, 101, 201]);
 

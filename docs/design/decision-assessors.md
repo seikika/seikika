@@ -1,7 +1,9 @@
 # From judgment to repeatable checks
 
-*Status: assessment replay and package reviews implemented on this branch.
-The optional provider experiment runs offline. Live inference and automatic promotion remain proposals.*
+**Status — Assessment replay and package reviews shipped in CLI 0.13.0.**
+The box carries pinned inputs to reviewers. The optional provider
+experiment runs offline. Live inference and automatic promotion remain
+proposals. See the [maintenance checks](data-maintenance.md).
 
 **Let the standard outlive the method that checks it.** Use judgment to investigate unfamiliar
 failures. Save the evidence and the counterexample. When a tool can reliably answer part of the

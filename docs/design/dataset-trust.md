@@ -1,8 +1,8 @@
 # Reading datasets from independent publishers
 
-*Status: opt-in development CLI feature for trusted, read-only jobs. The local
-policy and signing profile are experimental. The [dataset v1
-format](portable-datasets.md) stays unchanged.*
+**Status — Opt-in verification in builds with `--dataset-grants`.** The box
+checks [dataset v1](portable-datasets.md) for trusted, read-only jobs.
+The local policy and signing profile remain [experimental](data-maintenance.md).
 
 A central job can combine a CI inventory at `tree:a` with a sales team's SQL
 snapshot at `sql:sales-15`. Each publisher signs its own manifest for a

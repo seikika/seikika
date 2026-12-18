@@ -1,0 +1,161 @@
+"""Verify pinned Linux readers or send a synthetic inventory through an Actions artifact."""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from data_compat import SKIP, check_builds, demo, exchange, produce, replay
+
+ROOT = Path(__file__).resolve().parents[1]
+CLI = ROOT / "target/debug/seikika"
+EXPECTED = {"service:api": "pass", "service:worker": "fail"}
+ARCHIVE = "seikika-cli-x86_64-unknown-linux-gnu"
+# The first readers for each v1 format. Changing the current release must
+# never move these pins or replace the retained examples.
+PINNED = {
+    "0.13.0": "cf71c261de2bdcf9f4d0d2c66b2ef4841d852c0783e62ad65f83e9932c08a9a7",
+    "0.14.0": "cbf50243072a5a4e4feb7f62d959e64b34a3062020e74c7d1556db31e100c8f7",
+}
+
+
+def verify(archive, expected):
+    with archive.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != expected:
+            raise ValueError(f"release archive checksum mismatch for {archive}")
+
+
+def install(root, version):
+    dest = root / version
+    dest.mkdir()
+    archive = dest / "cli.tar.xz"
+    url = f"https://github.com/seikika/seikika/releases/download/v{version}/{ARCHIVE}.tar.xz"
+    subprocess.run(
+        [
+            "curl",
+            "--proto",
+            "=https",
+            "-fsSL",
+            "--retry",
+            "3",
+            "--max-time",
+            "90",
+            "-o",
+            archive,
+            url,
+        ],
+        check=True,
+    )
+    verify(archive, PINNED[version])
+    subprocess.run(
+        ["tar", "-xJf", archive, "-C", dest, f"{ARCHIVE}/seikika"], check=True
+    )
+    return dest / ARCHIVE / "seikika"
+
+
+def matrix(candidate):
+    with tempfile.TemporaryDirectory() as work:
+        subprocess.run(
+            [
+                sys.executable,
+                "-B",
+                ROOT / "scripts/data_compat.py",
+                "--observation-cli",
+                install(Path(work), "0.13.0"),
+                "--dataset-cli",
+                install(Path(work), "0.14.0"),
+                "--candidate",
+                candidate,
+            ],
+            check=True,
+        )
+
+
+def read(origin, pin):
+    # Always use a cold cache and no local producer. Never pass the token
+    # to the installer, legacy CLI, publisher or unrelated connectors.
+    with tempfile.TemporaryDirectory() as work:
+        root = Path(work)
+        (root / "seikika.yaml").write_text(demo.PORTAL)
+        (root / "origin.json").write_text(json.dumps(origin))
+        env = {"PATH": os.environ["PATH"], "SEIKIKA_CONNECTORS_DIR": str(root / "none")}
+        if origin["kind"] == "github":
+            env["GH_TOKEN"] = os.environ["GH_TOKEN"]
+        result = subprocess.run(
+            [
+                CLI,
+                "report",
+                ".",
+                "-o",
+                "json",
+                *SKIP,
+                *replay(root / "cache", pin),
+                "--dataset-origin",
+                "origin.json",
+            ],
+            env=env,
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        if (
+            result.returncode == 2
+            and not result.stdout
+            and "dataset origin digest mismatch" in result.stderr
+        ):
+            return None
+        if result.returncode:
+            raise ValueError(f"unexpected dataset read failure: {result.stderr}")
+        scores = json.loads(result.stdout)["scores"]["quality"]
+        return {name: score["rules"]["critical"] for name, score in scores.items()}
+
+
+def rehearse(origin, pin):
+    if read(origin, pin) != EXPECTED:
+        raise ValueError("expected API to pass and worker to fail")
+    changed = ("0" if pin[0] != "0" else "1") + pin[1:]
+    if read(origin, changed) is not None:
+        raise ValueError("wrong digest reached scoring")
+    print("Cold replay passed both decisions and refused an altered pin")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="operation", required=True)
+    sub.add_parser("matrix").add_argument("--candidate", type=Path, default=CLI)
+    adjacent = sub.add_parser("adjacent")
+    adjacent.add_argument("stable", type=Path)
+    adjacent.add_argument("version")
+    adjacent.add_argument("candidate", type=Path)
+    sub.add_parser("publish").add_argument("directory", type=Path)
+    reader = sub.add_parser("read")
+    reader.add_argument("artifact", type=int)
+    reader.add_argument("pin")
+    args = parser.parse_args()
+    if args.operation == "matrix":
+        matrix(args.candidate)
+    elif args.operation == "adjacent":
+        candidate = args.candidate.resolve(strict=True)
+        stable = args.stable.resolve(strict=True)
+        check_builds(candidate, [(stable, args.version)])
+        exchange(stable, stable, candidate)
+    elif args.operation == "publish":
+        print(f"pin={produce(args.directory)}")
+    else:
+        rehearse(
+            {
+                "kind": "github",
+                "repository": os.environ["GITHUB_REPOSITORY"],
+                "artifactId": args.artifact,
+            },
+            args.pin,
+        )
+
+
+if __name__ == "__main__":
+    main()
