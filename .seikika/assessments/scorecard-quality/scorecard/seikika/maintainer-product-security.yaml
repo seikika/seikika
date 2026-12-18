@@ -4,17 +4,23 @@ rubric: scorecard-quality
 subjectHash: 183bf8178bde
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:38:00Z
+at: 2026-12-18T20:22:57Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The card applies to all four product-security contracts in
-      .seikika/testing/contracts.yaml: deployment defaults, connector
-      isolation, shared publication and durable action admission. They give
-      maintainers one coverage question about whether CI exercises the
-      promised security behavior, during startup and runtime.
+      The prefix in .seikika/standards/product-security.yaml selects nine
+      contracts in .seikika/testing/contracts.yaml. One question applies
+      throughout. Does CI select the required checks? Deployment defaults and
+      connector isolation combine Rust and smoke checks. Publication and
+      action admission use acceptance tests. Identity provisioning, credential
+      transport, data visibility and resource limits use Rust. Dependency
+      advisories use the separate security monitoring workflow.
+    quotes:
+    - path: .seikika/standards/product-security.yaml
+      line: 14
+      text: "appliesTo: entity.id.startsWith('testing-contract:product-security-')"
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
@@ -32,9 +38,9 @@ verdicts:
     reason: >-
       In crates/seikika-connector-workspace/src/data.rs an action label, a
       matrix run key, an echo and a similarly named backup file all leave the
-      test unselected. An actual Python invocation selects it. The job log
-      check in .seikika/standards/product-security.yaml remains necessary for
-      runtime coverage.
+      test unselected. An actual Python invocation selects it. The card checks
+      selection. Release sign-off still needs the matching run as specified in
+      docs/design/security-operations.md.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
