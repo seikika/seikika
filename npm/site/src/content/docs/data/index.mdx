@@ -1,0 +1,45 @@
+---
+title: Collect, share and reuse data
+description: Choose where to run a query or check, what to share with other readers and when to recompute a portal.
+availability:
+  requires: [distributed-inputs]
+---
+
+import InputJourney from '../../../components/InputJourney.vue';
+
+Three teams need reports from the same portal definition. They can share one export
+even if only one job can reach the database. Start with the [SQLite tutorial](/data/learn/)
+or [follow one record into a score](/data/model/).
+
+## How often does the query run?
+
+Try three reports with an empty cache. Then choose an expired measurement.
+This model covers one unpinned connector, one private directory and sequential reports
+on the same state. It assumes a successful query whenever collection is allowed.
+It runs in your browser and never contacts a database.
+
+<InputJourney client:load />
+
+[Count the queries in SQLite](/data/learn/#count-the-queries-for-five-reports)
+to check the model. Each report still evaluates its rules. To understand which
+work a running server can skip, [change one service](/data/changes/).
+
+## Choose where to run the work
+
+| You have | Start here | Look up |
+| --- | --- | --- |
+| Coverage and lint results from CI | [Score saved files](/data/collect/#score-saved-coverage-and-lint-files-in-ci) | [Observations](/data/formats/) |
+| Several reports in one checkout | [Plan local reuse](/data/collect/) | [Policy decisions](/data/plan/) |
+| A tree with relations, native edits and reviews | [Capture a complete tree](/data/snapshots/) | [Snapshot formats](/data/formats/) |
+| Separate jobs, cloud storage or an offline reader | [Transfer a dataset](/data/share/) | [Origins and limits](/data/origins/) |
+| A private database or existing scheduler | [Delegate a query](/data/workers/) | [Worker messages](/data/protocol/) |
+| Several service exports | [Combine exports](/data/share/#combine-service-exports-across-a-federation) | [State and inventory](/data/plan/) |
+| Independent publishers | [Authorize a tree](/data/trust/) | [Grants and signatures](/data/grants/) |
+| Frequent small edits to a served portal | [Verify reuse on a server](/data/refresh/) | [Derivation modes](/data/derivation/) |
+
+## Before you switch
+
+Check [reader and producer compatibility](/data/compatibility/) before changing a job.
+Keep raw inputs outside web roots. A dataset can include private fields,
+review documents and records the public report would omit.
+If a job stops or repeats work, [trace the decision and recover](/data/diagnose/).

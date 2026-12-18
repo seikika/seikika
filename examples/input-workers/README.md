@@ -31,6 +31,54 @@ The API earns gold at tier 1 and the web project misses gold at tier 2.
 Offline replay gives the same scores. Both tests use temporary directories
 and local processes. They need no network or server.
 
+## Count the database reads
+
+With the same tools on Linux, run the [lab](lab.py) at the checkout root.
+It creates temporary databases and worker bindings. No server is required.
+
+```bash
+python3 -B examples/input-workers/lab.py all
+python3 -B examples/input-workers/lab.py benchmark --consumers 5
+```
+
+| Scenario | What to look for |
+| --- | --- |
+| `local` | Empty and expired slots stop required reads. Two successful reports need one query. |
+| `sql` | The API passes at tier 1. Add `--tier 2` to make it fail. |
+| `ci` | A second directory replays the export without a database and rejects a corrupt cache. |
+| `remote` | The simulated relay returns the wrong attempt. A retry costs a second query. |
+| `federation` | Billing and the root disagree about the same ID. Both results survive replay. |
+
+Replace `all` with one scenario to isolate it. The final command counts
+SQLite statements against the inventory table. All five scores agree across
+policies. Use this comparison for work counts only.
+
+```text
+benchmark: 5 reports per policy, identical scores
+inventory SELECTs: live=5, prefer-existing=1, saved=4
+```
+
+## Check the next boundary
+
+Try each exercise separately. Both use temporary data and require the
+matching checkout and binary.
+
+```bash
+python3 -B examples/input-workers/sign.py
+python3 -B examples/input-workers/refresh.py
+```
+
+- [Authorize two publishers](sign.py) needs OpenSSL 3 with Ed25519.
+  Expect a successful read, four refusals on a warm cache and a successful
+  key rotation while the origin is empty.
+- [Verify a native edit](refresh.py) needs loopback sockets. Two disposable
+  servers compare fields and scorecards. Look for three reused mappings
+  and one reused computed group after the edit. This example checks
+  the current diagnostic text. It can change between builds.
+
+[Follow the complete data tutorial](../../npm/site/src/content/docs/data/learn.md)
+from saved coverage and lint reports to federated SQL inventory.
+
 ## Route a source
 
 The demo generates two files. Keep them under operator control. The

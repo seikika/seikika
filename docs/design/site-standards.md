@@ -124,6 +124,30 @@ owns missing guides and incorrect return links.
 - Link status of `https` URLs. Those change outside the repository.
 - The Pages environment existing in the GitHub repository settings. The workflow is the part this repo owns.
 
+## Data guides
+
+A change to collection, exchange, federation or refresh needs a reader path
+from [the data map](../../npm/site/src/content/docs/data/index.mdx). Keep the
+four Diátaxis purposes distinct. Let a developer predict and check a result
+in a tutorial. Give a platform operator a procedure with failure and recovery.
+Let a data engineer look up exact limits and formats. Explain which authority
+a security reviewer must trust, including on cache hits.
+
+- Show the boundary with concrete inputs, a diagram or an interactive trace.
+  Include the resulting score or refusal and an equivalent text explanation.
+  Measure work directly. A count of skipped queries cannot establish latency.
+- Map new report and assessment input options to tasks and references in
+  [the guide tests](../../npm/site/scripts/data-guides.test.mjs).
+  Check the installed release before promoting material from Next to Stable.
+  Review new commands, environment variables, wire changes and defaults by
+  hand. The option-name check cannot discover all of them.
+- The Pages build checks the command catalog and runs the Linux examples
+  against source and supported Stable formats. The [browser tests](../../npm/report-ui/scripts/docs-simulators.mjs)
+  compare the simulator with SQLite, check keyboard operation, phone width
+  and both themes. Record external services replaced by fixtures, mixed
+  version results and remaining limits in the PR. A passing test cannot
+  establish whether a reader understood a decision or finished the task.
+
 ## Sources
 
 - Astro Starlight, content pages and sidebar: the [site config](../../npm/site/astro.config.mjs), built with `pnpm docs:build`.

@@ -6973,6 +6973,60 @@
       "site-page:npm/site/src/content/docs/connectors/workspace/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/data/changes.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/collect.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/compatibility.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/derivation.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/diagnose.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/formats.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/grants.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/learn.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/model.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/origins.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/plan.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/protocol.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/refresh.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/share.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/snapshots.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/trust.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/data/workers.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/demo/observability.md": {
         "level": "gold"
       },
@@ -8376,6 +8430,9 @@
         "level": "silver"
       },
       "testing-contract:docs-federation-simulators": {
+        "level": "silver"
+      },
+      "testing-contract:docs-input-journey": {
         "level": "silver"
       },
       "testing-contract:docs-standards-playground": {
