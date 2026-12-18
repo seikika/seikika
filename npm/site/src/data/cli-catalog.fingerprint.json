@@ -54,6 +54,11 @@
           "positional": false
         },
         {
+          "name": "dataset_grants",
+          "long": "dataset-grants",
+          "positional": false
+        },
+        {
           "name": "inputs_sha256",
           "long": "inputs-sha256",
           "positional": false
@@ -167,6 +172,11 @@
         {
           "name": "dataset_origin",
           "long": "dataset-origin",
+          "positional": false
+        },
+        {
+          "name": "dataset_grants",
+          "long": "dataset-grants",
           "positional": false
         },
         {
@@ -1507,6 +1517,11 @@
         {
           "name": "dataset_origin",
           "long": "dataset-origin",
+          "positional": false
+        },
+        {
+          "name": "dataset_grants",
+          "long": "dataset-grants",
           "positional": false
         },
         {

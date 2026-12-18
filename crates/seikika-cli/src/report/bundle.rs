@@ -33,16 +33,19 @@ pub(crate) struct Reader {
     /// Read a private input bundle from the same trusted operator. No live fallback.
     #[arg(long, value_name="FILE", group="input_replay", requires_all=["inputs_sha256","input_state","max_input_age"], conflicts_with="observations")]
     replay_inputs: Option<PathBuf>,
-    /// Read a portable dataset directory, with no live fallback. The pin authorizes the entire tree.
+    /// Read a portable dataset directory, with no live fallback. Add --dataset-grants for independent publishers.
     #[arg(long,value_name="DIR",group="input_replay",requires_all=["inputs_sha256","input_state","max_input_age"],conflicts_with="observations")]
     dataset: Option<PathBuf>,
     /// Fetch missing blobs into --dataset from trusted operator settings. Recheck all cached bytes.
     #[arg(long, value_name = "FILE", requires = "dataset")]
     dataset_origin: Option<PathBuf>,
+    /// Require local per-component grants and detached publisher signatures, including at the root.
+    #[arg(long, value_name = "FILE", requires = "dataset")]
+    dataset_grants: Option<PathBuf>,
     /// Independently trusted SHA-256 of dataset.json or the entire private bundle.
     #[arg(long, requires = "input_replay")]
     inputs_sha256: Option<String>,
-    /// Operator's expected snapshot identity (SCHEME:VALUE) for all inputs and portals.
+    /// Operator's expected snapshot identity (SCHEME:VALUE) at the root. Grants bind child states.
     #[arg(long)]
     input_state: Option<String>,
     /// Maximum seconds since capture began. Check source freshness separately.
