@@ -49,7 +49,7 @@ This is what I take [Seikika’s goal of turning professional judgment into exec
 
 Sometimes the best use of a check is to leave an earlier decision alone.
 
-In a [rehearsal for Seikika 0.12](https://github.com/seikika/seikika/blob/c5b3070e613a946a30793e1711cf2a72a1e8f282/docs/design/assurance.md#what-changed-the-release-decision), the existing process flagged 28 judgments for another review. For 18 of them, the team could show that only documentation links had changed. Ten needed another look.
+In a [rehearsal for the 0.12 release](https://github.com/seikika/seikika/blob/c5b3070e613a946a30793e1711cf2a72a1e8f282/docs/design/assurance.md#what-changed-the-release-decision), the existing process flagged 28 judgments for another review. For 18 of them, the team could show that only documentation links had changed. Ten needed another look.
 
 The revealing detail is what happened to the 18. Eight were failures and three were uncertain. Those judgments stayed exactly as the reviewers had recorded them. Nobody had to reread a page to rediscover a known problem, and the problem stayed visible.
 
