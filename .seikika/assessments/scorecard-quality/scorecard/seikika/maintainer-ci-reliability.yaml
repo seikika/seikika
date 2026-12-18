@@ -2,10 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-ci-reliability
 rubric: scorecard-quality
 subjectHash: 25a2998f3248
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [cursor-cloud-agent, Codex]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,18 +27,19 @@ verdicts:
     suggestion: >-
       Require a recent applicable default-branch run or explicitly label the
       rule enabled-state only.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      fail-rate-under-20 is calculated over decided runs; cancelled and
-      skipped conclusions are excluded. A high cancellation rate can leave a
-      few green results representing the whole branch. See
-      packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-github/src/runs.rs.
+      fail-rate-under-20 — The rule accepts 0% decided failures with
+      cancellations left out and 10% with a healthy sample. It has no measure
+      of abandoned attempts. See .seikika/obligations/challenges.json and
+      packages/github-actions/fragments/github-actions.yaml.
     suggestion: >-
       Add minimum coverage or a separate cancellation measure before
       interpreting the fraction as reliability.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -53,6 +53,7 @@ verdicts:
     suggestion: >-
       Provide a separate remedy for insufficient evidence, including the
       required sample and branch.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -74,6 +75,8 @@ verdicts:
     suggestion: >-
       Track expected trigger activity or last successful observation and
       exercise an active but silent workflow.
+    since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by cursor-cloud-agent on 2026-11-28.
+  An active workflow can stop checking the branch. Cancellation also hides
+  failed attempts from the rate.
+contributors: [cursor-cloud-agent, Codex, codex-release-rule-review-a]

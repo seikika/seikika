@@ -1,15 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/review-testing
 rubric: scorecard-quality
-subjectHash: bc9316435614
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex]
-at: 2026-12-05
+subjectHash: f8bf361b06a0
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -20,27 +15,21 @@ verdicts:
       contract scorecard. (.seikika/standards/testing.yaml)
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      .seikika/standards/testing.yaml can report a matching testing contract
-      subject as fresh when the assessment has no rubricHash, regardless of
-      rubricCurrent. A revision-2 criterion can therefore pass current-review
-      with a valid legacy record whose verdict answered revision 1. Editorial
-      guidance changes correctly keep the revisioned rubric current.
-    suggestion: >-
-      Require rubricCurrent for revisioned records even when a legacy
-      whole-rubric hash is absent.
+      The testing contract review now requires a matching subject, a valid
+      rubric record, a rubric pin and a current rubric. A missing pin cannot
+      satisfy freshness even with zero findings. See
+      .seikika/standards/testing.yaml.
   - criterion: hard-to-game
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      risks-addressed receives an empty reviewGaps when there is no inbound
-      assessment. Evaluated alone it passes even though nobody reviewed the
-      tests; the bronze requirement prevents silver overall.
-      (.seikika/standards/testing.yaml)
-    suggestion: >-
-      Require a fresh review in risks-addressed itself and add a
-      missing-review negative case.
+      risks-addressed — The absent review with no gaps now fails. The verified
+      contract passes. The portal also rejects stale, unpinned and uncertain
+      controls. The testing-contract-quality reviewer judges the actual
+      assertions. See .seikika/obligations/challenges.json and
+      .seikika/standards/testing.yaml.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -58,15 +47,13 @@ verdicts:
       docs/design/correctness-testing.md. (.seikika/standards/testing.yaml)
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      current-review is intended to cover currentness, but the no-hash branch
-      in .seikika/standards/testing.yaml does not account for a due criterion
-      revision. Current subject hashes and syntactically valid records do not
-      cover that case.
-    suggestion: >-
-      Test a legacy record with the same subject and an older criterion
-      revision.
+      The testing contract card covers both subject and rubric drift. It also
+      exposes failed, uncertain and uncited judgments. The review itself is
+      responsible for weighing the cited evidence. See
+      .seikika/standards/testing.yaml.
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex on 2026-11-30.
+  Risk closure now requires a current, pinned review without outstanding
+  gaps.
+contributors: [codex, Codex release assessor C]

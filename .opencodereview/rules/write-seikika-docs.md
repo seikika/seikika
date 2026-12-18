@@ -8,10 +8,10 @@ Each public docs page: titled, described, linked, reachable from the sidebar, fr
 
 CI fails a change that breaks one of these rules, and a tool reports the exact finding. A review comment that repeats one adds nothing; spend the review on the criteria after this list.
 
-- **titled**: passes when `entity.title.size() >= 3`. Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
+- **titled**: passes when `entity.title.size() >= 3 && entity.title.matches('[\\p{L}\\p{N}]')`. Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
 - **described**: passes when `entity.descriptionChars > 0`. Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
 - **links-resolve**: passes when `entity.missingFiles.size() == 0`. Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
-- **reachable**: passes when `entity.inSidebar`. Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+- **reachable**: passes when `entity.inSidebar`. Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Clear `draft`, `hidden` and `sidebar.hidden` in the page frontmatter.
 - **no-hardcoded-secrets**: passes when `entity.secretHits.size() == 0`. Remove the credential in the evidence. A docs page is published to GitHub Pages.
 - **current-release**: passes when `entity.staleReleases.size() == 0`. Name the current release in pins, install commands and availability claims (the version in the root `Cargo.toml`). Drop the version where the reader doesn't need it: link to the install page instead of writing "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a release yet" once the release is out.
 - **short-commands**: passes when `entity.longCommandLines.size() == 0`. Shorten the command first: drop flags that repeat a default, put a long value in a variable, or split a pipeline into steps. Then break what is left at a space with a trailing backslash (a backtick in PowerShell), one flag or argument per line.

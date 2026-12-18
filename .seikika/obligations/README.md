@@ -249,6 +249,106 @@ for (before, after), count in sorted(moves.items()):
 PY
 ```
 
+### Reassessment of the 59 stale internal reviews
+
+The [register](standards.json) now records the 50 scorecards and nine rubrics
+that were stale at [fbd6f6a0](https://github.com/seikika/seikika/tree/fbd6f6a0).
+The scope excludes missing assessments, example portals and reviews of
+individual crates and lifecycle stages. Reproduce it by comparing the two
+quality queues at that revision with the same subjects at this revision.
+Use the latest assessment for the reasons, suggested repairs and original
+finding dates.
+
+| Review | Subjects | Criteria passed | Findings closed by pass | Still open |
+| --- | ---: | ---: | ---: | ---: |
+| Scorecard quality | 50 | 158 | 21 | 142 |
+| Rubric quality | 9 | 36 | 8 | 18 |
+
+Only `maintainer-openssf`, `review-testing` and `crate-design` pass all six
+criteria. A current assessment can record a failure. For example, requiring
+a rubric pin closes the freshness gap on crate reviews. A reviewer can
+still cite a real file unrelated to the verdict. The connector can check
+that the citation resolves. A reviewer must judge relevance.
+
+The [portal tests](../tests/standards.test.yaml) reject missing review
+pins, empty stage lists, duplicate and aliased references, a hostless
+schema ID and punctuation in place of help or a title. Run
+`node --test scripts/sdk-docs.test.mjs` to check the SDK producer with
+punctuation and Japanese text. The declaration count cannot establish
+whether a caller will understand the documentation.
+
+#### Replay the remaining shortcuts
+
+[Challenge pairs](challenges.json) record one trial per scorecard. The
+`hard-to-game` verdict explains the edit and the repair. The following
+diagnostic substitutes each pair of facts into the current CEL predicate
+in a temporary portal. It expects rejection of the challenge and acceptance
+of the repair. It leaves the normal regression suite unchanged.
+
+At this revision all 50 repairs pass and **46 challenges still get credit**.
+Expect a nonzero exit. Identical inputs are intentional when a producer
+loses the distinction. A changed producer needs a new capture. A passing
+challenge rejection covers just that shortcut. For instance, rejecting
+`./app` alongside `app` cannot prove that two other names represent
+independent deployments.
+
+Use the portal description from the inventory commands above. Inspect the
+predicate before replaying after a change to its input variables.
+
+```sh
+python3 - "$out/portal.ndjson" <<'PY'
+import json, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+checks = {}
+for line in Path(sys.argv[1]).read_text().splitlines():
+    row = json.loads(line)
+    if row["kind"] == "rule":
+        data = row["data"]
+        checks[data["scorecard"], data["name"]] = data["definition"]["check"]
+pairs = json.loads(Path(".seikika/obligations/challenges.json").read_text())
+tests = []
+for card, pair in pairs.items():
+    rule = pair["rule"]
+    check = checks[card, rule]
+    root = "cards" if card == "maintainer-repo" else "entity"
+    for side in ("challenge", "repair"):
+        facts = json.dumps(pair[side])
+        assert root + "." in check, (card, rule)
+        expr = check.replace(root + ".", facts + ".")
+        tests.append({"name": f"{card} {rule} {side}",
+                      "expect": expr if side == "repair" else f"!({expr})"})
+with tempfile.TemporaryDirectory(dir=".") as temp:
+    portal = Path(temp)
+    shutil.copytree(".seikika", portal, dirs_exist_ok=True)
+    (portal / "tests/standards.test.yaml").write_text(
+        json.dumps({"name": "challenge", "assert": tests}))
+    subprocess.run(["seikika", "test", temp], check=True)
+PY
+```
+
+To test producer behavior, work in a scratch directory with the pinned
+tools. Do not change the repository's actual suppressions.
+
+- Run the offline OSV command from [the manifest](../seikika.yaml) against
+  a copy of Cargo.lock. Without exceptions it emitted five results. Keeping
+  just the IDs in osv-scanner.toml and restoring the full explanations both
+  produced zero. Require a reason and check the stated condition for removal.
+- Ruff with `--ignore-noqa` reported F401 for an unused import. Adding an
+  unexplained per-file ignore in ruff.toml and deleting the import both
+  produced clean SARIF. ShellCheck at warning severity likewise accepted
+  an unexplained SC2034 disable as well as a real use of the variable.
+- Compare the deployment link pattern in [the coupling check](../../scripts/check-coupling.mjs)
+  with the literal demo URL and the same URL split just after the scheme.
+  It misses the concatenation. Exercise the consumer against a second host.
+- Run Vale with the README profile on “Retry in order to proceed.” It flags
+  wordiness. Formatting just the three middle words as code hides the warning.
+  “Retry to proceed” fixes the wording.
+
+Keep the historical comparison thresholds until a new study has a registered
+bar, matched tasks and correctness evidence. Changing a threshold after
+seeing these results cannot establish what an adopter would experience.
+
 ## Track owner decisions on 2026-12-18
 
 Maintainers verified the following closures under

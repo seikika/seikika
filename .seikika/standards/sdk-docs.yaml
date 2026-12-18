@@ -82,7 +82,9 @@ scorecards:
       measure: entity.referenceGaps.size()
       fix: >-
         Repair the rustdoc diagnostics or fill the named missing export, slot,
-        or token in the package README.
+        or token in the package README. Restore missing export targets and their
+        package.json mappings. Set the documentation URL to the crate's docs.rs
+        page in Cargo.toml when that link is missing.
       rationale: >-
         A consumer needs working links and a reference for entry points and
         options that editors cannot fully describe.

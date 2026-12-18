@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-writing
 rubric: scorecard-quality
 subjectHash: 0b499c65f5cc
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex
-  model: GPT-6
-  config: assess-entity@c98948f8
-at: 2026-12-17
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -24,17 +20,21 @@ verdicts:
       The no-findings rule counts the errors and warnings that Vale emits.
       scripts/test-writing.mjs compares the Git inventory and native JSON
       diagnostics against the SARIF records, including location and severity.
+      See .seikika/standards/writing.yaml.
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      scripts/test-writing.mjs rejects inline Vale switches and checks
-      same-count substitutions. A writer can still hide ordinary prose from
-      no-findings by formatting it as code. The code control in
-      .vale/styles/Shared/Wordiness.yml demonstrates this boundary.
+      With the README.md profile, Vale flagged Shared.Wordiness on "Retry in
+      order to proceed." Marking just "in order to" as inline code hid the
+      warning as effectively as rewriting it to "Retry to proceed." The phrase
+      is still prose. See scripts/test-writing.mjs and
+      .vale/styles/Shared/Wordiness.yml. See
+      .seikika/obligations/challenges.json.
     suggestion: >-
       Inspect changes from plain text to code spans for real identifiers or
       commands. Preserve a misuse example if one escapes review.
+    since: 2026-12-17
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -56,3 +56,7 @@ verdicts:
       scripts/test-writing.mjs exercises all three profiles and the boundary
       with historical records. docs/design/writing.md reserves the reader's
       actual result and the quality of evidence for review.
+summary: >-
+  Marking a wordy phrase as code hid the Vale warning without improving
+  the sentence.
+contributors: [Codex]

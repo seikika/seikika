@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
 subjectHash: 0f9db378728e
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-assessor-16]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -30,18 +25,19 @@ verdicts:
     suggestion: >-
       Specify and test the intended non-administrative client roles for each
       supported interface, reporting them separately.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      experiments/backstage-compare/facts.yaml supplies several manual
-      positives, including field access. The scoring predicate accepts the
-      Boolean without requiring a current as-shipped control test or binding
-      it to a particular image digest.
-      (.seikika/standards/backstage-comparison.yaml)
+      owner-only-fields — A true ownerOnlyFields flag passes whether backed by
+      a negative access test or a declaration. The scorer gets no denied
+      response. See .seikika/obligations/challenges.json and
+      .seikika/standards/backstage-comparison.yaml.
     suggestion: >-
       Bind the observation to the shipped artifact and require the
       corresponding access-control test result.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -53,6 +49,7 @@ verdicts:
     suggestion: >-
       Check the effective bind address of each built image and correct the
       configuration that determines that image's default.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -72,7 +69,11 @@ verdicts:
     suggestion: >-
       Add an as-installed frontend observation and record the required
       configuration steps.
+    since: 2026-12-05
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  An owner-only access flag can pass without demonstrating a denied
+  request.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-16
+  - Codex release assessor C

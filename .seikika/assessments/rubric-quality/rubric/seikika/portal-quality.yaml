@@ -1,13 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/portal-quality
 rubric: rubric-quality
-subjectHash: 1edf6d96ffd0
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-4}
-at: 2026-12-06
+subjectHash: de962b986b74
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
-    since: 2026-12-05
     revision: 2
     verdict: fail
     reason: >-
@@ -21,13 +20,8 @@ verdicts:
       log` rather than predict it, and none asks for a prediction of a
       command, test, agent or eval run.
     quotes:
-    - path: packages/meta-scoring/fragments/portal.yaml
-      line: 373
-      text: >-
-        Fail and name the campaign when its goal is met (0 short) and it is
-        still open, or when it has no end date.
     - path: packages/meta-scoring/fragments/programs.yaml
-      line: 118
+      line: 119
       text: "check: has(entity.end) && entity.end != null && entity.end != ''"
     - path: docs/design/root-findings.md
       line: 278
@@ -40,9 +34,9 @@ verdicts:
       to cite meta-campaign/dated and health-campaign/closes-when-met through
       gatedBy; keep the question to whether each waiver names the condition
       that ends it.
-  - criterion: answerable
     since: 2026-12-05
-    revision: 1
+  - criterion: answerable
+    revision: 2
     verdict: fail
     reason: >-
       judges-at-the-root fails a candidate rubric only when its children share
@@ -51,22 +45,17 @@ verdicts:
       child of a judged kind (standards_graph.rs owner_facts; model.rs
       roll_ups). The description also says to open a child only to cite a
       finding, so for a rubric above the threshold one assessor opens the
-      children to compare them and another passes on the rate alone.
+      children to compare them and another passes on the rate alone. See
+      packages/meta-scoring/fragments/portal.yaml.
     quotes:
     - path: packages/meta-scoring/fragments/portal.yaml
-      line: 323
-      text: >-
-        Only a rubric at or above ${param:rollUpAgreement}% is a candidate. Fail
-        and name a candidate whose children share one owner and source
-    - path: packages/meta-scoring/fragments/portal.yaml
-      line: 256
-      text: >-
-        don't open rules, fields or assessments one by one: open a child only to
-        cite a finding.
+      line: 330
+      text: 'measures the rest: rollUps gives, for each rubric on a kind with a'
     suggestion: >-
       Add each candidate group's child owners and sources to the rollUps line
       in the portal brief, or say in judges-at-the-root that the assessor
       opens a candidate's children to compare them.
+    since: 2026-12-05
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
@@ -80,21 +69,36 @@ verdicts:
       meta-rubric/judgement-only, meta-campaign, health-campaign and
       meta-voice decide the mechanical ones; serves-the-goals,
       judges-what-needs-it, judges-at-the-root, worth-its-cost and
-      honest-exceptions ask the rest. I found no named risk left unasked.
+      honest-exceptions ask the rest. I found no named risk left unasked. See
+      packages/meta-scoring/fragments/portal.yaml.
     quotes:
-    - path: docs/design/standards-graph.md
-      line: 57
-      text: >-
-        The root names a goal, a track, a rubric, a waiver or a campaign.
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 249
+      text: '- name: portal-quality'
   - criterion: fails-when-it-should
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The brief's alwaysPass fact is empty: there is one committed assessment
-      (.seikika/assessments/portal-quality/portal/seikika.yaml), below the
-      three the fact needs, and it fails honest-exceptions and leaves
-      judges-what-needs-it unsure, so no criterion is shown passing
-      everywhere.
+      Remove the sole standard for a goal, spend a review on a count, split a
+      shared repair across agreeing siblings, retain a costly rubric without
+      useful findings, or leave a met campaign open. In particular zero short
+      is good performance but fails the open-campaign case.
+    quotes:
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 292
+      text: The charter asks for maintainable software built by agents, and the
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 314
+      text: meta-rule notes that a check can't tell whether a rule measures its
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 341
+      text: 'rollUps lists sdlc-stage-quality under SdlcLayer at 5%: stages of one'
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 367
+      text: The costliest rubric's review card is in a campaign that is 14 of 310
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 390
+      text: A waiver on judgement-only says the criterion becomes a rule once stages
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -102,15 +106,14 @@ verdicts:
       portal-quality judges the one Portal entity per portal, the root of the
       standards graph; nothing is coarser, and each criterion's finding names
       the goal, track, rubric, waiver or campaign to act on
-      (standards-graph.md §2).
+      (standards-graph.md §2). See
+      packages/meta-scoring/fragments/portal.yaml.
     quotes:
-    - path: docs/design/standards-graph.md
-      line: 57
-      text: >-
-        The root names a goal, a track, a rubric, a waiver or a campaign.
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 249
+      text: '- name: portal-quality'
   - criterion: stable-subject
-    since: 2026-12-05
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
       The Portal hash is shape(m) in
@@ -124,25 +127,19 @@ verdicts:
       judging never stales the root, but a worth-its-cost or serves-the-goals
       pass stays fresh after those inputs change.
     quotes:
-    - path: docs/design/standards-graph.md
-      line: 63
-      text: >-
-        Rule text, fixtures, scores and assessments are left out, so judging
-        never makes the root due.
     - path: packages/meta-scoring/fragments/portal.yaml
-      line: 274
-      text: >-
-        Read the goals in the tracks' linked documents and in the portal's
+      line: 281
+      text: Read the goals in the tracks' linked documents and in the portal's
     suggestion: >-
       Hash the content of the goal documents the tracks link and the charter,
       and scorecard rationales; for worth-its-cost, hash each rubric's
       refreshVerdicts band and open-finding count rather than raw assessments,
       so judging still doesn't stale the root.
+    since: 2026-12-05
 summary: >-
-  The charter questions are substantive and at the root, but
-  honest-exceptions still re-judges two campaign facts that rules decide,
-  judges-at-the-root needs per-child owners and sources the brief lacks,
-  and the shape hash misses the goal text and costs the criteria read.
+  The portal rubric repeats campaign checks and lacks the ownership
+  evidence needed to judge a rollup.
 contributors:
   - claude-code independent assessor
   - Codex v0.6 release evidence reviewer
+  - claude-code-rubric-assessor-4

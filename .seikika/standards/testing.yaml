@@ -51,7 +51,7 @@ kinds:
           inbound.assessesTestingContract.size() == 0 ? 'missing' :
           (inbound.assessesTestingContract[0].subjectHash == entity.hash &&
           inbound.assessesTestingContract[0].rubricValid &&
-          (!has(inbound.assessesTestingContract[0].rubricHash) ||
+          (has(inbound.assessesTestingContract[0].rubricHash) &&
           inbound.assessesTestingContract[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewGaps:
         type: list
@@ -161,9 +161,13 @@ scorecards:
         judgments.
     - name: risks-addressed
       level: silver
-      check: entity.reviewGaps.size() == 0
-      evidence: entity.reviewGaps
-      fix: Read the assessment, close or clarify the cited gaps, and reassess.
+      check: entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0
+      evidence: >-
+        entity.reviewState == 'fresh' ? entity.reviewGaps :
+        ['testing-contract-quality assessment: ' + entity.reviewState]
+      fix: >-
+        Brief the contract, close or clarify any cited gaps and reassess against
+        the current contract and rubric.
       rationale: >-
         Missing evidence and weak assertions deserve investigation before
         claiming coverage.
@@ -172,7 +176,11 @@ scorecards:
 rubrics:
   - name: testing-contract-quality
     kind: TestingContract
-    description: Read the declared contract, implementation, tests and workflow.
+    description: >-
+      Read the declared contract, implementation, tests and workflow.
+      docs/design/correctness-testing.md explains how a passing test can miss
+      a broken contract. Recheck when CI discovery or the specified behavior
+      changes.
     criteria:
     - name: risk-coverage
       revision: 1

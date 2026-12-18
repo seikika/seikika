@@ -1,15 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-cli
 rubric: scorecard-quality
-subjectHash: d16fd582afa6
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [cursor-assessor-14, Codex]
-at: 2026-12-05
+subjectHash: b979d3623110
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,27 +23,26 @@ verdicts:
     suggestion: >-
       Run each applicable command in JSON mode and parse its output against
       the promised shape.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      exercised relies on inbound.exercisesCommand from captures in
-      .seikika/standards/docs.yaml. A no-op occurrence of the command can
-      create the relation. (.seikika/standards/cli.yaml)
+      exercised — A captured literal in an inert script and an actual
+      invocation produce the same nonempty exercisedBy. The predicate accepts
+      both. See .seikika/obligations/challenges.json and
+      .seikika/standards/cli.yaml.
     suggestion: >-
       Require a recorded invocation that asserts an expected response and exit
       code.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      exercised says to run the command in an acceptance file, but the input
-      is a static capture. An indirect invocation through a helper can succeed
-      without creating a recognized command edge.
-      (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Use runtime observations or give a concrete supported capture pattern
-      and a command to verify the resulting edge.
+      The exercised remedy names the literal invocation and source location to
+      produce a capture. It asks for an assertion and a check of exercisedBy,
+      addressing indirect invocations missed by .seikika/standards/docs.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -67,6 +61,8 @@ verdicts:
     suggestion: >-
       Add a consumer fixture that parses the result and compares it with the
       corresponding public operation where one exists.
+    since: 2026-12-05
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by cursor-assessor-14 on 2026-11-28.
+  Output flags and command mentions cannot prove that a client can parse a
+  successful invocation.
+contributors: [cursor-assessor-14, Codex, Codex release assessor C]
