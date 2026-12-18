@@ -1,22 +1,22 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 13b80f0502fd
+subjectHash: 8d115bec8da7
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-17
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      A consumer says which package directories to score and where their
-      guides live; neither carries the adapter's flags or files. The fragment
-      turns them into the adapter's --packages and --guides arguments.
+      Consumers choose package directories and a guide location. Only the
+      fragment translates these into --packages and --guides.
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 38
-      text: Globs for the package directories to score. A directory counts when it
+      text: Globs for the package directories to score. A directory counts when
+        it
     - path: packages/package-contract/seikika-package.yaml
       line: 44
       text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
@@ -24,10 +24,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The adapter runs from the package directory and no consumer example
-      names it; the README's direct command is the take-it-out path, not
-      configuration. The record fields describe the contract (parameters,
-      examples, leaked files), not how the Python reads them.
+      The fragment locates its adapter in the package directory so consumers
+      can keep the same parameters when it changes. The README also shows how
+      to run it independently.
     quotes:
     - path: packages/package-contract/fragments/package-contract.yaml
       line: 13
@@ -51,10 +50,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The public surface and deprecation rules in
-      packages/package-contract/README.md survive the setup link addition. The
-      0.12.1 manifest changes only the version. All eleven package fixture
-      tests passed in the rehearsal.
+      The manifest change from v0.13.0 updates the version alone.
+      packages/package-contract/README.md names the public parameters,
+      records, rules and deprecation policy.
     quotes:
     - path: packages/package-contract/README.md
       line: 62
@@ -68,30 +66,35 @@ verdicts:
         `deprecated:` with its
   - criterion: limits-stated
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The README says examples are only fenced YAML blocks with an include
-      key, that "used" means a fragment reads the parameter, and leaves
-      whether a name is an intent to this review.
+      The README says a fragment must read a parameter, yet
+      inspect-packages.py searches raw text. In
+      fragments/package-contract.yaml replacing the root argument with a dot
+      alone flagged root as unused, while a dot followed by a comment
+      containing ${param:root} cleared that finding.
     quotes:
-    - path: packages/package-contract/README.md
-      line: 48
-      text: >-
-        - An example is a fenced `yaml` block with an `include:` key in the
-        README or a guide page. Setup
     - path: packages/package-contract/README.md
       line: 50
       text: >-
         - A parameter counts as used when a fragment reads it. Whether its name
         says what the consumer
+    - path: packages/package-contract/inspect-packages.py
+      line: 223
+      text: >-
+        fragment_text = "\n".join(p.read_text(encoding="utf-8") for p in
+        fragments)
+    - path: packages/package-contract/inspect-packages.py
+      line: 275
+      text: >-
+        "unusedParameters": sorted(k for k in params if k not in referenced and
+        k not in deprecated),
+    suggestion: >-
+      Document the textual approximation or exclude comments when finding
+      references. Add a comment-only fixture.
 summary: >-
-  The 0.8.0 version bump preserves the package inputs, scorecard and
-  stated limits. The second reader confirmed the bundled adapter can be
-  replaced without changing consumer configuration. The 0.10.0 version
-  bump also preserves those inputs, scorecard and limits. The 0.12.0
-  fixture passes all 11 assertions with the same contract. In 0.12.1 the
-  guide links to the package page. The parameters and rule names remain
-  unchanged and all 11 fixture tests passed again.
+  The configuration is portable. A comment can still mask an unused
+  parameter.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -102,3 +105,4 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 release assessor
+  - Codex v0.14.0 release assessor

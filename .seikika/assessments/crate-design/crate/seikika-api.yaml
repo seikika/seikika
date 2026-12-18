@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: cde162078746
+subjectHash: efb40a17178f
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -15,7 +15,8 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-15
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -64,12 +65,10 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      In crates/seikika-api/src/report/collections.rs the restricted snapshot
-      and offline copy omit relations for pkg:alpha. The administrator sees
-      the private reference and its reverse edge. These checks exercise both
-      data minimization for isolated entities and retention of authorized
-      edges. The storage test covers cancellation while both file locks remain
-      held. The API test verifies remote resync after deletions.
+      At c81a984d the publication tests cover expiry, digest mismatches,
+      redaction and failed sources while collections.rs checks restricted and
+      authorized edges in reports. Storage and API tests exercise cancellation
+      under both locks and resync after deletions.
     revision: 1
     quotes:
     - path: crates/seikika-api/src/report/collections.rs

@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 76235b831a97
+subjectHash: 1ebf818b98e4
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
-assessor:
-  kind: agent
-  name: Codex v0.11.0 documentation and portal assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - claude-code
   - Codex v0.6 release evidence reviewer
@@ -14,39 +11,46 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: reader-navigation
+    revision: 1
     verdict: pass
     reason: >-
-      On the candidate Storybook, the Start here review map let a keyboard
-      user jump to the assessment journey and focus its section. The
-      start-here probe in npm/report-ui/scripts/probe.mjs exercised the map
-      and width comparison at 390px and 1280px in both themes, with eight
-      passing views.
-    revision: 1
+      At c81a984d I followed the keyboard path in
+      npm/report-ui/scripts/probe.mjs at 390 × 844 and 1280 × 800. Enter on
+      Examine an assessment visibly focused review-journey-4, then Tab reached
+      Find a recent assessment in both layouts, each with 68 interactive story
+      links.
   - criterion: task-and-state-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      The built map resolved its story IDs. The candidate's
-      hosted-portal--entity-ownership-restricted and
-      hosted-portal--action-dispatch-uncertain stories each passed all four
-      views in npm/report-ui/scripts/probe.mjs, including the restricted
-      explanation and uncertain execution outcome.
-    revision: 1
+      The built map resolved the story IDs in
+      npm/report-ui/stories/review-map.json. On identical sources in the #717
+      rehearsal, hosted-portal--entity-ownership-restricted and
+      hosted-portal--action-dispatch-uncertain showed the expected restriction
+      and uncertain outcome messages in all four width and theme combinations
+      in npm/report-ui/scripts/probe.mjs.
   - criterion: responsive-and-accessible
+    revision: 1
     verdict: pass
     reason: >-
       npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
-      and desktop widths. The candidate map and comparison passed focus,
-      overflow and axe checks at 390 × 844 and 1280 × 800 in light and dark.
-      Screen-reader and representative-reader sessions remain unverified.
-    revision: 1
+      and desktop widths and found no serious or critical axe violations in
+      the comparison in either theme. At c81a984d the focused assessment
+      section in the map fit without horizontal overflow at 390 × 844 and 1280
+      × 800.
   - criterion: evidence-honesty
+    revision: 1
     verdict: pass
     reason: >-
       The coverage note in npm/report-ui/stories/review-board.stories.ts
       identifies real approvals and reader research as open.
       docs/design/storybook-review.md distinguishes the linked fixture and
       probe evidence from those outstanding checks.
-    revision: 1
+summary: >-
+  Keyboard and viewport checks cover the fixture journey. Screen-reader
+  sessions, representative reader studies and real approvals remain
+  unverified.

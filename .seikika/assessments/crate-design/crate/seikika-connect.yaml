@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: c17d0f67c94f
+subjectHash: 9b9c2bda1580
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.13.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -14,7 +14,8 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.13.0 crate-design assessor
-at: 2026-12-17
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -34,13 +35,13 @@ verdicts:
       line: 1
       text: //! Write and test connectors that supply records to a Seikika portal.
     - path: crates/seikika-cli/src/report/portable.rs
-      line: 163
+      line: 177
       text: >-
         seikika_connect::assessment::criterion_input(rubric, c, id,
         &entity.fields);
     - path: crates/seikika-connect/src/assessment/package.rs
-      line: 184
-      text: "pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {"
+      line: 283
+      text: 'pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {'
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -59,37 +60,40 @@ verdicts:
       line: 124
       text: let problems = seikika_connect::assessment::schema_problems(&doc);
     - path: crates/seikika-cli/src/assess.rs
-      line: 191
+      line: 194
       text: let list = if offline { walk_disk } else { walk };
     - path: crates/seikika-cli/src/assess.rs
-      line: 233
+      line: 248
       text: match seikika_connect::assessment::package::reviews(manifest) {
   - criterion: replaceable-defaults
-    verdict: pass
+    verdict: fail
     reason: >-
-      The Source trait and run_stdio/run_remote entry points in
-      crates/seikika-connect/src/sdk.rs allow one source implementation to
-      switch transport. Its on-wire boundary is the connector messages schema.
+      With github-app enabled, token_for_org requires a reqwest client and
+      request_failure accepts a reqwest error. The GitHub connector passes its
+      HTTP client directly, so replacing the library changes the public
+      contract.
     revision: 1
     quotes:
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 613
-      text: "pub async fn run_stdio(mut src: impl Source) {"
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 788
-      text: pub async fn run_remote(
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 789
-      text: "mut src: impl Source,"
+    - path: crates/seikika-connect/src/github_app.rs
+      line: 49
+      text: 'http: &reqwest::Client,'
+    - path: crates/seikika-connect/src/github_app.rs
+      line: 179
+      text: "pub fn request_failure(error: &reqwest::Error) -> &'static str {"
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 107
+      text: .token_for_org(&self.http, &self.api, &self.version, &self.org)
+    suggestion: >-
+      Expose a token provider with SDK-owned inputs and errors and keep the
+      HTTP adapter private.
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Tests in crates/seikika-connect/src/sdk.rs check cancellation,
-      deadlines, partial results and batch numbering after a lost batch. The
-      package consumer test in crates/seikika-cli/tests/init.rs checks that
-      changed definitions lose review credit and rejects fabricated quotes and
-      duplicate reviews. A procedure edit withdraws the inherited review. The
-      version label alone affects only the local subject and legacy pins.
+      At c81a984d the SDK tests cover cancellation, deadlines and lost
+      batches. crates/seikika-cli/tests/init.rs exercises 21 imported reviews,
+      withdrawal on a changed definition, rejection of fabricated quotes and
+      duplicates, and the separate effects of a procedure edit and a version
+      label change.
     revision: 1
     quotes:
     - path: crates/seikika-connect/src/sdk.rs
@@ -102,20 +106,20 @@ verdicts:
       line: 1237
       text: async fn a_batch_after_a_dropped_one_takes_its_number() {
     - path: crates/seikika-cli/tests/init.rs
-      line: 303
+      line: 312
       text: assert_eq!(changed.len(), 20);
     - path: crates/seikika-cli/tests/init.rs
-      line: 319
+      line: 379
       text: ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
     - path: crates/seikika-cli/tests/init.rs
-      line: 327
+      line: 387
       text: assert!(reviews().is_err(), "{pointer}");
     - path: crates/seikika-cli/tests/init.rs
-      line: 332
+      line: 392
       text: assert!(reviews().is_err());
     - path: crates/seikika-cli/tests/init.rs
-      line: 453
+      line: 557
       text: assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
     - path: crates/seikika-cli/tests/init.rs
-      line: 462
+      line: 566
       text: assert_eq!(reviews(&m).unwrap().len(), 20);

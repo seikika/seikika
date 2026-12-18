@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 0251a0173a79
+subjectHash: 4c8ca6335ebc
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
-assessor: {kind: agent, name: Codex internal governance review, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 at: 2026-12-18
 verdicts:
   - criterion: serves-the-goals
@@ -14,7 +14,9 @@ verdicts:
       documentation, product controls and operator surfaces have direct
       checks. The standards track combines structural checks with rubric
       reviews, the evidence track covers the SDLC and benchmarks, and the
-      comparison cards cover the documented Backstage experiment.
+      comparison cards cover the documented Backstage experiment. The page
+      inventory distinguishes mapping from illustration. Neither establishes
+      successful use by a reader.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 60
@@ -83,19 +85,18 @@ verdicts:
     verdict: pass
     reason: >-
       The thiserror waiver expires and a dependency change forces another
-      check. The report at ca8dc577 confirmed seven completed campaigns. Their
-      declarations now say ended, including the three package campaigns. The
-      other five have end dates and still have shortfalls of 49, 69, 10, 5 and
-      6 entities in manifest order.
+      check. The ca8dc577 report confirmed seven completed campaigns, now
+      marked ended. The other five have end dates. Their historical shortfalls
+      describe that snapshot only.
     quotes:
     - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
     - path: .seikika/waivers.yaml
       line: 18
       text: '- file: ../crates/seikika-connector-tokei/Cargo.toml'
     - path: .seikika/obligations/README.md
-      line: 257
+      line: 357
       text: Every included entity met the target.
-    - {path: .seikika/seikika.yaml, line: 892, text: 'campaignStatus: ended'}
+    - {path: .seikika/seikika.yaml, line: 898, text: 'campaignStatus: ended'}
     - {path: .seikika/campaigns.yaml, line: 160, text: 'end: 2027-03-27'}
 summary: >-
   Campaign endings and the scope of the hearing standard are explicit.
@@ -110,3 +111,4 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 portal and ratchet assessor
   - Codex internal governance review
+  - Codex v0.14.0 release assessor

@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: c71884a10f2f
+subjectHash: 2839c3231c39
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex portable observations testing assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -18,72 +15,74 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex portable observations testing assessor
-at: 2026-12-17
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
-  - criterion: risk-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      dist-host.test.ts rejects moved tags, changed manifests, extra, missing
-      and substituted files, and conflicting local or remote digests. It waits
-      for a delayed draft, resumes uploads after a rate limit, and
-      test-publication-integrity.py checks the recovered installer revision
-      reaches the Stable inventory step.
-    quotes:
-    - path: scripts/release/dist-host.test.ts
-      line: 123
-      text: refused(producer, /release tag changed/);
-    - path: scripts/release/dist-host.test.ts
-      line: 169
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
-        differs from manifest/);
-    - path: scripts/test-publication-integrity.py
-      line: 164
-      text: 'self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")'
-  - criterion: meaningful-oracles
-    revision: 1
-    verdict: pass
-    reason: >-
-      dist-host.test.ts now catches removal of either the manifest digest
-      check or the checksum file check, each with the other intact. The
-      earlier fixture missed both faults, and separate inventory cases now
-      catch omitted, one-sided and count-only file comparisons.
-    quotes:
-    - path: scripts/release/dist-host.test.ts
-      line: 173
-      text: >-
-        const incomplete = { ...manifest, artifacts: { ...manifest.artifacts,
-        "missing.txt": {} } };
-    - path: scripts/release/dist-host.test.ts
-      line: 183
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
-        differs: cli\.tar\.gz/);
-    - path: scripts/release/dist-host.test.ts
-      line: 186
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /checksum file
-        differs: cli\.tar\.gz/);
-    - path: scripts/release/dist-host.test.ts
-      line: 269
-      text: assert.equal(done.publishes, 1);
-    - path: scripts/release/dist-host.test.ts
-      line: 272
-      text: assert.match(readFileSync(pauses, "utf8"), /137000/);
-  - criterion: reliable-execution
-    revision: 1
-    verdict: pass
-    reason: >-
-      The rust-rehearsals job runs the release package's Node tests via
-      test:release:planning and the Python suite via test:release:workflows.
-      All three host tests and all three publication checks passed locally
-      with temporary Git state, a simulated GitHub client and a loopback
-      registry.
-    quotes:
-    - path: .github/workflows/ci.yml
-      line: 223
-      text: mise run test:release:planning
-    - path: .github/workflows/ci.yml
-      line: 224
-      text: mise run test:release:workflows
+- criterion: risk-coverage
+  revision: 1
+  verdict: pass
+  reason: >-
+    dist-host.test.ts rejects moved tags, changed manifests, extra, missing
+    and substituted files, and conflicting local or remote digests. It waits
+    for a delayed draft, resumes uploads after a rate limit, and
+    test-publication-integrity.py checks the recovered installer revision
+    reaches the Stable inventory step.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 123
+    text: refused(producer, /release tag changed/);
+  - path: scripts/release/dist-host.test.ts
+    line: 169
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
+      differs from manifest/);
+  - path: scripts/test-publication-integrity.py
+    line: 164
+    text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha
+      }}")
+- criterion: meaningful-oracles
+  revision: 1
+  verdict: pass
+  reason: >-
+    dist-host.test.ts independently exercises manifest and checksum
+    mismatches. npm/site/scripts/docs-release-inventory.test.mjs rejects a
+    wrong SHA and scripts/test-publication-integrity.py checks the exact
+    recovered installer revision passed to inventory.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 173
+    text: >-
+      const incomplete = { ...manifest, artifacts: { ...manifest.artifacts,
+      "missing.txt": {} } };
+  - path: scripts/release/dist-host.test.ts
+    line: 183
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
+      differs: cli\.tar\.gz/);
+  - path: scripts/release/dist-host.test.ts
+    line: 186
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /checksum file
+      differs: cli\.tar\.gz/);
+  - path: scripts/release/dist-host.test.ts
+    line: 269
+    text: assert.equal(done.publishes, 1);
+  - path: scripts/release/dist-host.test.ts
+    line: 272
+    text: assert.match(readFileSync(pauses, "utf8"), /137000/);
+- criterion: reliable-execution
+  revision: 1
+  verdict: pass
+  reason: >-
+    The rust-rehearsals job runs the release package's Node tests via
+    test:release:planning and the Python suite via test:release:workflows.
+    All three host tests and all three publication checks passed locally
+    with temporary Git state, a simulated GitHub client and a loopback
+    registry.
+  quotes:
+  - path: .github/workflows/ci.yml
+    line: 223
+    text: mise run test:release:planning
+  - path: .github/workflows/ci.yml
+    line: 224
+    text: mise run test:release:workflows

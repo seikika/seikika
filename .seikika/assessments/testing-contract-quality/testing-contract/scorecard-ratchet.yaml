@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 1105bed4d75b
+subjectHash: a13182b0d917
 rubricHash: a5f85355f3f248fbc4b6fc69a02f43cf12ed1db582fd738c443f0bc417fb80c2
-assessor:
-  kind: agent
-  name: Codex v0.13.0 portal and ratchet assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -19,7 +16,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex portable observations testing assessor
   - Codex v0.13.0 portal and ratchet assessor
-at: 2026-12-17
+  - Codex v0.14.0 release assessor
+at: 2026-12-18
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -58,13 +56,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The rust-workspace job runs cargo test --locked through test:rust in
-      mise.toml. I ran the compiled ratchet suite against the 0.13.0 CLI using
-      temporary fixture portals and all 21 tests passed.
+      The rust-workspace job runs test:rust from mise.toml, which invokes
+      cargo test --locked. All 21 ratchet tests passed at 3045723e after
+      report.rs added dataset export to the bundled evaluation path.
     quotes:
     - path: .github/workflows/ci.yml
       line: 514
-      text: "run: mise run test:rust"
+      text: 'run: mise run test:rust'
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 54
       text: let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
