@@ -92,6 +92,24 @@ Use an **adopter–assignment–revision** as the exposure unit. One team’s ma
 
 Example: 20 assigned teams, 16 fresh capable reports, three active rejections, two ordinary delays and four teams without usable observations gives coverage of 16/20 and observed active rejection of 3/16 (18.75%). Across all 20, active rejection could range from 3/20 to 7/20 given the missing observations. A retry, three findings on one team, or a second path to its report leaves those counts intact. A high rate calls for examination of the defect and exposure. A low rate can reflect sound standards, fear of speaking, or poor reporting. Set no target rate or leaderboard. One reproducible material defect warrants review at any rate.
 
+### What the internal portal can claim
+
+[Maintainers require a genuine answered case](../decisions/D01MA3ME4T13K16QTKGZ26R80NN.md)
+and compliance with the contest limit for gold. Route real objections through
+[the hearing channel](https://github.com/seikika/seikika/issues/211).
+Acknowledge within one day and decide within seven days. Use fixtures to rehearse
+routing and appeals. Keep rehearsals out of the live journal.
+
+The internal portal evaluates use of the process. Perceived safety is a
+separate, currently unassessed question. An independent reviewer should invite
+voluntary confidential feedback from affected contributors, including people
+who have never filed a case. Ask whether they could challenge a standard
+without repercussions and what prevented them. Disclose the audience and use
+before collection. Keep raw responses out of the repository, portal and
+journal. Share only an aggregate conclusion when respondents cannot be
+identified. Otherwise leave it unassessed. Revisit after changes to the
+hearing route or reports of retaliation.
+
 ## 8. Adoption and acceptance
 
 Start with declaration, acknowledgment and read-only reporting on a local rule and a consumed package. Then exercise federation with two sources and a legacy reader. Enable local enforcement effects only after operators have tested delegation, reversal, baseline preservation and visibility to the accountable gate owner. Each portal sets and publishes its own acknowledgment and decision deadlines, backup reviewer and hold-expiry policy. Adopted policy should appear in the filing preview.

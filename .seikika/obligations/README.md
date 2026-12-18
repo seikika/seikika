@@ -114,7 +114,7 @@ credit those 48 as newly automated judgments or independently confirmed fixes.
 
 ## Decide what to improve
 
-[The standards register](standards.json) records the internal definitions at
+[The standards register](standards.json) updates the campaign, track and portal entries from
 [f2c8c720](https://github.com/seikika/seikika/tree/f2c8c72047a5d18d7cc25f17a89437394d7a7027). It covers the
 portal, 81 scorecards, 12 rubrics, eight tracks and 12 campaigns. Each of
 the 381 rules belongs to its parent card. `open` lists nonpassing checks
@@ -130,8 +130,8 @@ for the exact evidence and repair. The example portals have their own scope.
   subject, the relevant producer and a near miss.
 - **Keep** means retain the current definition. Revisit it when its inputs,
   operating scope or decisions change, even if the hash stays fixed.
-- **Decide** reserves changes to campaign scope, commitments or capacity for
-  the steward. The existing failures stay visible pending a decision.
+- **Ended** records a verified campaign closure. The original checks continue
+  and historical failures stay visible. The steward owns changes to scope.
 
 The register also leaves the following schema work with maintainers. Improve
 all 174 fields flagged for descriptions by tracing the value to its producer
@@ -213,7 +213,7 @@ The source comparison shows eight moves from local to package. The findings
 audit against the inventory branch reported 11 closures, all by pass, and
 294 findings still open. The 11 IDs match the original nonpassing criteria
 of the five superseded reviews. These were publisher judgments accepted after
-review of the changes. The three retained challenges remain stale. Recheck
+review of the changes. The three retained challenges remained stale at that comparison. Recheck
 the claims about cosmetic suggestions, rubric overlap and missing hashes
 before considering further reuse.
 
@@ -248,3 +248,48 @@ for (before, after), count in sorted(moves.items()):
     print(before, "->", after, count)
 PY
 ```
+
+## Track owner decisions on 2026-12-18
+
+Maintainers verified the following closures under
+[the governance decision](../../docs/decisions/D01MA3ME4T13K16QTKGZ26R80NN.md).
+The live run at [ca8dc577](https://github.com/seikika/seikika/tree/ca8dc5775ad0ff08e0e6a17fd5517b6640df9909)
+used the report command above. Every included entity met the target. No
+included rule was unknown or waived. The skipped runner and GitHub history
+affect other cards. CI security here measures offline workflow analysis.
+The skills goal requires silver, so higher-level failures remain visible.
+
+| Ended campaign | Met / eligible | Continuing scorecard |
+| --- | ---: | --- |
+| skill-silver | 73 / 73 | maintainer-skill |
+| cli-skill-coverage | 63 / 63 | cli-skill |
+| ci-security-gold | 33 / 33 | maintainer-ci-security |
+| reduce-module-coupling | 47 / 47 | maintainer-module-coupling |
+| maintainer-advisories-zero | 1 / 1 | maintainer-advisories |
+| maintainer-openssf-ten | 10 / 10 | maintainer-openssf |
+| maintainer-python-zero | 184 / 184 | maintainer-python |
+
+The package campaigns originally had no dates. Their first includes were
+[Python](https://github.com/seikika/seikika/commit/2d8f8d1a) on November 21,
+[OpenSSF](https://github.com/seikika/seikika/commit/9c51976e) on November 22
+and [advisories](https://github.com/seikika/seikika/commit/839aabe1) on
+November 24, 2026. Adding those dates can restart baseline progress. The
+original snapshots had zero of 11 Python files short, five of 11 OpenSSF
+checks short and zero of one lockfile short. The local OpenSSF selection
+[excludes Vulnerabilities](../../docs/design/openssf-template.md) because
+an unavailable service could produce a misleading ten. The advisory result
+uses the pinned offline snapshot and documented exceptions.
+
+The five remaining goals keep their original subjects and thresholds.
+Review standard coverage now ends March 27, 2027, 120 days after its start.
+Use the halfway checkpoints to inspect remaining gaps. No historical
+milestone was added to an ended goal.
+
+For review scope, apply the [project checklist](../../.opencodereview/rules/maintained-languages.md)
+according to the file's use. The tokei edge for `language:pan` comes from
+[a Helm template](../../examples/infrastructure/stacks/regional-edge/templates/configmap.tpl).
+Review its rendered YAML under the template checklist. The missing language
+edge remains a classification limitation. Do not count it as reviewed Pan code.
+
+The [hearing policy](../../docs/design/standard-rebellion.md) separates
+observed cases from confidential feedback. No case or survey was created.

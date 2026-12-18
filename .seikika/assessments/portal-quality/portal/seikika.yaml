@@ -1,97 +1,105 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 5ce554c634de
-rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
-assessor:
-  kind: agent
-  name: Codex v0.13.0 portal and ratchet assessor
-  model: GPT-6
-at: 2026-12-17
+subjectHash: 0251a0173a79
+rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
+assessor: {kind: agent, name: Codex internal governance review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: serves-the-goals
+    revision: 2
     verdict: pass
     reason: >-
-      All eight tracks link their scorecards to goals in the portal brief. The
-      docs track now checks Vale findings per file and the standards track
-      requires cited evidence for a gold portal review, two ways to turn the
-      charter's professional judgments into repeatable checks.
+      The eight track assignments match their purposes. Code health, delivery,
+      documentation, product controls and operator surfaces have direct
+      checks. The standards track combines structural checks with rubric
+      reviews, the evidence track covers the SDLC and benchmarks, and the
+      comparison cards cover the documented Backstage experiment.
     quotes:
+    - path: .seikika/campaigns.yaml
+      line: 60
+      text: The portal's scorecards, rules, kinds and assessments, scored for form
+    - path: .seikika/campaigns.yaml
+      line: 71
+      text: 'Whether Seikika delivers on its claims: every SDLC layer and stage'
     - path: .seikika/standards/writing.yaml
       line: 101
       text: 'check: entity.total == 0'
-    - path: packages/meta-scoring/fragments/portal.yaml
-      line: 228
-      text: entity.meta.reviewEvidenceGaps.size() == 0
-    revision: 1
   - criterion: judges-what-needs-it
-    verdict: unsure
-    reason: >-
-      The meta-voice rationale excludes whether people feel safe to object.
-      The Portal rubric leaves that scope unclear, and an empty journal cannot
-      distinguish agreement from fear of speaking up.
-    quotes:
-    - path: packages/meta-scoring/fragments/portal.yaml
-      line: 111
-      text: Whether people feel safe to object is not
-    suggestion: >-
-      State whether the portal covers perceived safety. If it does, name the
-      judgment and collect evidence from people who use the process.
-    revision: 1
     since: 2026-12-05
+    revision: 1
+    verdict: fail
+    reason: >-
+      The hearing policy now separates confidential feedback from the portal.
+      A different gap remains in the docs track. No rubric judges whether a
+      reader can follow an Example or its parent. A command line and valid
+      links can earn credit even if the procedure omits a prerequisite. The
+      SitePage writing rubric does not cover Example.
+    quotes:
+    - path: docs/design/standard-rebellion.md
+      line: 103
+      text: The internal portal evaluates use of the process.
+    - path: .seikika/standards/examples.yaml
+      line: 48
+      text: write-up a reader can follow
+    - path: .seikika/standards/examples.yaml
+      line: 84
+      text: 'check: entity.commandLines > 0'
+    - {path: .seikika/writing-rubric.yaml, line: 3, text: 'kind: SitePage'}
+    suggestion: >-
+      Replay the advertised procedure on a clean consumer, then assess whether
+      its prerequisites and expected result are clear. Link the judgment to
+      the example and keep a case that omits a necessary step.
   - criterion: judges-at-the-root
+    revision: 1
     verdict: pass
     reason: >-
-      The brief shows no nested rubrics and only SdlcStage has a parent. Of 82
-      pairs of stages within the same layer, just eight share every criterion
-      verdict across the 27 stage assessments, so a layer review would obscure
-      which stage needs repair.
+      No rubric sits beneath another judged kind. The stage rubric is the only
+      one with a to-one parent. Siblings agreed on 5% of layer and criterion
+      pairs, below the 80% threshold. A layer verdict would hide the
+      particular stage needing repair.
     quotes:
     - path: .seikika/standards/sdlc.yaml
       line: 152
       text: 'relations: {stageOf: {to: SdlcLayer, many: false}}'
-    - {path: .seikika/standards/sdlc.yaml, line: 471, text: 'kind: SdlcStage'}
-    revision: 1
   - criterion: worth-its-cost
+    revision: 2
     verdict: pass
     reason: >-
-      Scorecard and stage reviews account for 366 and 135 of 745 local refresh
-      verdicts in the brief. The close-review-findings campaign includes
-      review-scorecard, and commit bdf790c3 answered the release stage's
-      feedback question with measured time from merge to delivery.
+      From December 5 through December 18, 2026, the scorecard and stage
+      reviews accounted for 330 and 135 of the current 697 local verdicts. The
+      open findings campaign targets review-scorecard. Commit bdf790c3
+      supplied measured merge-to-delivery evidence in response to the release
+      feedback question.
     quotes:
     - path: .seikika/campaigns.yaml
-      line: 145
+      line: 151
       text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
     - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
       line: 59
       text: records 69 minutes from merge to delivery.
-    revision: 1
   - criterion: honest-exceptions
-    verdict: fail
+    revision: 1
+    verdict: pass
     reason: >-
-      The thiserror waiver expires and a dependency change reopens it. The
-      brief lists cli-skill-coverage and reduce-module-coupling as open with 0
-      of 27 and 0 of 23 short respectively, and maintainer-openssf-ten still
-      has no deadline.
+      The thiserror waiver expires and a dependency change forces another
+      check. The report at ca8dc577 confirmed seven completed campaigns. Their
+      declarations now say ended, including the three package campaigns. The
+      other five have end dates and still have shortfalls of 49, 69, 10, 5 and
+      6 entities in manifest order.
     quotes:
     - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
-    - path: .seikika/campaigns.yaml
-      line: 124
-      text: '- name: cli-skill-coverage'
-    - path: .seikika/campaigns.yaml
-      line: 198
-      text: '- name: reduce-module-coupling'
-    - path: packages/openssf-scorecard/fragments/openssf-scorecard.yaml
-      line: 113
-      text: '- name: ${param:name}-ten'
-    suggestion: Close completed campaigns and add an end date to maintainer-openssf-ten.
-    revision: 1
-    since: 2026-12-05
+    - path: .seikika/waivers.yaml
+      line: 18
+      text: '- file: ../crates/seikika-connector-tokei/Cargo.toml'
+    - path: .seikika/obligations/README.md
+      line: 257
+      text: Every included entity met the target.
+    - {path: .seikika/seikika.yaml, line: 892, text: 'campaignStatus: ended'}
+    - {path: .seikika/campaigns.yaml, line: 160, text: 'end: 2027-03-27'}
 summary: >-
-  The eight tracks support the charter and stage findings remain specific.
-  Clarify how the portal addresses perceived safety and review campaigns
-  that met their targets or have no deadline.
+  Campaign endings and the scope of the hearing standard are explicit.
+  Example procedures still need evidence that a reader can follow them.
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
@@ -101,3 +109,4 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 portal and ratchet assessor
+  - Codex internal governance review

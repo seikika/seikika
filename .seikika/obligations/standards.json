@@ -1,145 +1,118 @@
 {
   "campaign:seikika/ci-security-gold": {
-    "disposition": "decide",
-    "hash": "79895f0f11fe",
+    "disposition": "ended",
+    "hash": "3e7b57d33621",
     "liveScope": 33,
     "liveShort": 0,
-    "open": [
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "campaign:seikika/cli-skill-coverage": {
-    "disposition": "decide",
-    "hash": "b70182c0dad4",
+    "disposition": "ended",
+    "hash": "9c264dde5585",
     "liveScope": 63,
     "liveShort": 0,
     "open": [
-      "health-campaign/closes-when-met",
-      "meta-campaign/bounded",
       "meta-campaign/has-milestone"
     ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "reason": "The original campaign ran 47 days without an intermediate milestone. Preserve the miss and require a checkpoint before a future launch.",
+    "status": "ended"
   },
   "campaign:seikika/close-review-findings": {
     "disposition": "keep",
     "hash": "a54ca6e55545",
     "liveScope": 81,
     "liveShort": 49,
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "active"
   },
   "campaign:seikika/maintainer-advisories-zero": {
-    "disposition": "decide",
-    "hash": "a7a6239a9ce1",
+    "disposition": "ended",
+    "hash": "b869a6df1d55",
     "liveScope": 1,
     "liveShort": 0,
-    "open": [
-      "health-campaign/closes-when-met",
-      "meta-campaign/bounded",
-      "meta-campaign/dated",
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "campaign:seikika/maintainer-openssf-ten": {
-    "disposition": "decide",
-    "hash": "49f12f878aa2",
+    "disposition": "ended",
+    "hash": "97c61dd4d2a0",
     "liveScope": 10,
     "liveShort": 0,
-    "open": [
-      "meta-campaign/bounded",
-      "meta-campaign/dated",
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "campaign:seikika/maintainer-python-zero": {
-    "disposition": "decide",
-    "hash": "ad68a9389622",
+    "disposition": "ended",
+    "hash": "652ed810461d",
     "liveScope": 184,
     "liveShort": 0,
-    "open": [
-      "health-campaign/closes-when-met",
-      "meta-campaign/bounded",
-      "meta-campaign/dated",
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "campaign:seikika/product-security-evidence": {
-    "disposition": "decide",
-    "hash": "2d6b2d263b55",
+    "disposition": "keep",
+    "hash": "1a8c4dbeee1a",
     "liveScope": 9,
     "liveShort": 5,
-    "open": [
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "active"
   },
   "campaign:seikika/raise-line-coverage": {
-    "disposition": "decide",
-    "hash": "a7621db1a8b9",
+    "disposition": "keep",
+    "hash": "1631bb555cb9",
     "liveScope": 9,
     "liveShort": 6,
-    "open": [
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "active"
   },
   "campaign:seikika/reduce-module-coupling": {
-    "disposition": "decide",
-    "hash": "29af1c21ac8d",
+    "disposition": "ended",
+    "hash": "8489a3931431",
     "liveScope": 47,
     "liveShort": 0,
-    "open": [
-      "health-campaign/closes-when-met",
-      "meta-campaign/bounded",
-      "meta-campaign/dated",
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "campaign:seikika/review-standard-coverage": {
-    "disposition": "decide",
-    "hash": "7df90c678f9f",
+    "disposition": "keep",
+    "hash": "099b454f942c",
     "liveScope": 81,
     "liveShort": 69,
-    "open": [
-      "meta-campaign/bounded",
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "active"
   },
   "campaign:seikika/sharpen-rubrics": {
     "disposition": "keep",
     "hash": "5802c1ad9d13",
     "liveScope": 12,
     "liveShort": 10,
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "active"
   },
   "campaign:seikika/skill-silver": {
-    "disposition": "decide",
-    "hash": "1af81ef1554a",
+    "disposition": "ended",
+    "hash": "39c6ca9fc532",
     "liveScope": 73,
     "liveShort": 0,
-    "owner": "group:maintainers"
+    "owner": "group:maintainers",
+    "status": "ended"
   },
   "portal:seikika": {
     "disposition": "improve",
-    "hash": "5ce554c634de",
+    "hash": "0251a0173a79",
     "open": [
       "meta-voice/rules-heard",
-      "review-portal/assessed",
       "review-portal/no-open-findings",
       "review-portal/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "State whether the portal covers perceived safety. If it does, name the judgment and collect evidence from people who use the process.",
+    "priorSuggestion": "Try a runnable example without its required prerequisite. Check whether the guidance explains how a reader can reproduce the result.",
     "retest": [
-      "judges-what-needs-it",
-      "honest-exceptions"
+      "judges-what-needs-it"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/crate-design": {
     "disposition": "improve",
@@ -1648,11 +1621,8 @@
     "owner": "group:maintainers"
   },
   "track:seikika/maintainer": {
-    "disposition": "decide",
+    "disposition": "keep",
     "hash": "57de5eee50ae",
-    "open": [
-      "meta-track/focused"
-    ],
     "owner": "group:maintainers"
   },
   "track:seikika/operator": {
