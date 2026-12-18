@@ -124,7 +124,7 @@ kinds:
           inbound.assessesSdlcStage.size() == 0 ? 'missing' :
           (inbound.assessesSdlcStage[0].subjectHash == entity.hash &&
           inbound.assessesSdlcStage[0].rubricValid &&
-          (!has(inbound.assessesSdlcStage[0].rubricHash) ||
+          (has(inbound.assessesSdlcStage[0].rubricHash) &&
           inbound.assessesSdlcStage[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewFailing:
         type: list
@@ -221,15 +221,20 @@ scorecards:
         exist yet.
     - name: has-exit-criterion
       level: bronze
-      check: entity.exitCriterion.size() >= 20
+      check: >-
+        entity.exitCriterion.size() >= 20 &&
+        entity.exitCriterion.matches('[\\p{L}\\p{N}]')
       evidence: "['exit criterion: ' + entity.exitCriterion]"
       fix: >-
-        Write the exit criterion as something checkable: the command that
-        passes, or the artifact that exists.
+        Use at least 20 characters including a letter or number. Name the
+        command that passes, or the artifact that exists.
       rationale: >-
         Without an exit criterion no agent or person can tell when the stage is
         done; the maintainer SDLC works because every exit criterion can be
-        proved without someone checking by eye.
+        proved without someone checking by eye. The 20-character floor admits a
+        short command and outcome such as `cargo test exits zero` while
+        rejecting a bare `cargo test`. The executable-exit review checks whether
+        the outcome proves the claim.
       links:
       - title: Maintainer SDLC
         url: https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md
@@ -293,13 +298,19 @@ scorecards:
         change.
     - name: beyond-one-reference
       level: silver
-      check: entity.references.size() >= 2
+      check: >-
+        entity.references.all(r,
+        r.matches('^([^[:space:].]|[.][^/[:space:]])(.*[^[:space:]])?$')) &&
+        entity.references.exists(r, r != entity.references[0])
       evidence: >-
-        [entity.references.size() == 0 ? 'no reference is declared' : 'only ' +
-        entity.references[0] + ' is exercised']
+        entity.references.size() > 1 ? ['use distinct references without ./
+        prefixes or surrounding whitespace'] : [entity.references.size() == 0 ?
+        'no reference is declared' : 'only ' + entity.references[0] + ' is
+        exercised']
       fix: >-
         Exercise the stage on a second portal, repository, package or platform,
         and list each under `references:` in .seikika/sdlc/stages/<layer>.yaml.
+        Use canonical paths without ./ prefixes or surrounding whitespace.
       rationale: >-
         A stage proven on one example can pass by fitting it. The determinism
         grader found the former rubric criterion countable once stages declare
@@ -338,11 +349,16 @@ scorecards:
     rules:
     - name: stages-declared
       level: bronze
-      check: entity.stages.all(s, s in entity.definedStages)
-      evidence: entity.stages.filter(s, !(s in entity.definedStages))
+      check: >-
+        entity.stages.size() > 0 && entity.stages.all(s, s in
+        entity.definedStages)
+      evidence: >-
+        entity.stages.size() == 0 ? ['empty stage list'] :
+        entity.stages.filter(s, !(s in entity.definedStages))
       fix: >-
-        Declare each listed stage in .seikika/sdlc/stages/<layer>.yaml, even if
-        its status is missing.
+        List the required stages in .seikika/sdlc/layers.yaml. Declare each
+        listed stage in .seikika/sdlc/stages/<layer>.yaml, even if its status is
+        missing.
       rationale: >-
         An undeclared stage is invisible to every other rule, so a layer could
         reach gold while skipping it; declaring it, even as missing, puts the
@@ -443,8 +459,10 @@ scorecards:
         entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
         that resolves')
       fix: >-
-        Act on the failing criteria's suggestions in the assessment
-        (.seikika/assessments/), then re-assess.
+        Get a new `seikika assess brief` for a stale or unpinned review. Resolve
+        failed criteria using their suggestions. For uncited verdicts quote the
+        relevant current source at its path and line. Reassess against
+        sdlc-stage-quality and run `seikika assess check .seikika`.
       rationale: >-
         Gold means a reviewer found the stage sound and every reason cites
         something that resolves, so the verdict can be checked rather than taken
@@ -471,7 +489,12 @@ rubrics:
     kind: SdlcStage
     description: >-
       Can this SDLC stage be carried out well, by an agent? Read the stage in
-      .seikika/sdlc/stages/, its docs and checks, and try its commands.
+      .seikika/sdlc/stages/, its docs and checks, and try its commands. Use
+      docs/design/meta-standards-review.md for the risk of accepting
+      self-reported completion. Record the tested revision and revisit changes
+      to linked checks, commands or docs. Include maintainer CI jobs among
+      artifact consumers. Check the built claim against a run of the exit
+      check, including the result and the revision tested.
     criteria:
     - name: executable-exit
       revision: 1

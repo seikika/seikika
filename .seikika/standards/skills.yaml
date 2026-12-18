@@ -432,7 +432,9 @@ rubrics:
     kind: Skill
     description: >-
       Read SKILL.md, its evals and the files it links, the sibling skills'
-      descriptions, and the help or source of each command it runs.
+      descriptions, and the help or source of each command it runs. Record the
+      CLI revision and sibling list. Recheck changed help, shared links or
+      sibling routing before relying on the review.
     requireQuotes: true
     calibration: {cases: calibration/skill-quality}
     criteria:

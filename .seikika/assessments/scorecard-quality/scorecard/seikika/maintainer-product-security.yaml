@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-product-security
 rubric: scorecard-quality
 subjectHash: eb80f8656f2f
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -30,17 +26,20 @@ verdicts:
     suggestion: >-
       Verify the selected package and target, or record the actual executed
       case names.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      checks-in-ci trusts path mentions anywhere under a workflow action's
-      with values, even when the parameter is only display text. The fixture
-      distinguishing an unwired script cannot disprove this case.
-      (crates/seikika-connector-workspace/src/data.rs)
+      checks-in-ci — One test path, a CI file and empty missing lists clear
+      the rule even if the workflow only names the test as a parameter. A real
+      invocation gets identical credit. See
+      .seikika/obligations/challenges.json and
+      .seikika/standards/product-security.yaml.
     suggestion: >-
       Require executable references for the test type and add a display-only
       input as a negative control.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -66,4 +65,8 @@ verdicts:
     suggestion: >-
       Link the contract to a successful case-level execution receipt showing
       the required services were present.
-contributors: [codex]
+    since: 2026-12-05
+summary: >-
+  A workflow that names a different Rust target can count as running the
+  security check.
+contributors: [codex, Codex release assessor B]

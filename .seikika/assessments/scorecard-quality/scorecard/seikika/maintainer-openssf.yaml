@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-openssf
 rubric: scorecard-quality
 subjectHash: d4c967dfdc07
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -26,12 +22,14 @@ verdicts:
       the inconclusive fixture is unknown.
       (packages/openssf-scorecard/fragments/openssf-scorecard.yaml)
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The job runs the configured Scorecard command against a tracked-file
-      export. Editing the portal fixture does not alter that command's live
-      score. (packages/openssf-scorecard/fragments/openssf-scorecard.yaml)
+      ten — A nine fails and ten passes. The tracked-file scan supplies the
+      score independently of the fixture. Upstream check details expose the
+      remaining judgment to maintainers. See
+      .seikika/obligations/challenges.json and
+      packages/openssf-scorecard/fragments/openssf-scorecard.yaml.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -55,4 +53,7 @@ verdicts:
       vulnerability checks to a separate offline lane. The stated local check
       scores, intermediate regressions and inconclusive cases are represented
       here.
-contributors: [Codex, cursor-assessor-12]
+summary: >-
+  The selected OpenSSF checks enforce the upstream maximum and expose the
+  underlying warnings.
+contributors: [Codex, cursor-assessor-12, Codex release assessor B]

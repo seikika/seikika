@@ -25,16 +25,16 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:c100d39eca662bf672173b9b7080db61973a850bca5cc0218fc485618a6567ff`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:a05e7171e813df4e449d8c7756d009749c20e0e26c5c62d3f725686ee215e630`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
 See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md), [Decision: a Starlight docs site](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X0RYD00000000000000000.md).
 
 - **titled** (bronze)
-  Passes when `entity.title.size() >= 3`.
+  Passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`.
   Why: An untitled page reaches readers, browser tabs and search results with no name, so nobody can recognise it before opening it.
-  On failure: Set a top-level `title:` of at least 3 characters in the page's frontmatter. Starlight uses it as the page heading and the document title.
+  On failure: Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **described** (bronze)
@@ -51,7 +51,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 - **reachable** (silver)
   Passes when `entity.inSidebar`.
   Why: The sidebar is how a reader of the site finds a page. One it does not list exists only for someone who already has the URL.
-  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Leave `draft` unset.
+  On failure: Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Clear `draft`, `hidden` and `sidebar.hidden` in the page frontmatter.
 
 - **no-hardcoded-secrets** (bronze)
   Passes when `entity.secretHits.size() == 0`.
