@@ -48,11 +48,29 @@ try {
   // A local override may have a versioned filename. Never fall back to Next.
   if (process.platform === 'linux' && process.env.SEIKIKA_BIN) {
     await symlink(binary, join(temp, 'seikika'));
-    const replay = script => execFileSync('python3', ['-B', 'examples/' + script], {
+    const replay = (script, ...args) => execFileSync('python3', ['-B', 'examples/' + script, ...args], {
       cwd: repo, stdio: 'inherit', timeout: 90000, env: { PATH: temp + ':' + process.env.PATH },
     });
     if (releaseProvides(stable, ['portable-observations'])) replay('portable-observations/smoke.py');
-    if (compareVersions(stable.version, '0.14.0') >= 0) replay('portable-datasets/demo.py');
+    if (compareVersions(stable.version, '0.14.0') >= 0) {
+      replay('portable-datasets/demo.py');
+      replay('portable-observations/federation.py');
+    }
+    if (releaseProvides(stable, ['distributed-inputs'])) {
+      replay('input-workers/lab.py', 'all', '--consumers', '5');
+      replay('input-workers/sign.py');
+      replay('input-workers/refresh.py');
+      // CI pins the first readers. On subsequent release PRs also test
+      // the immediately preceding Stable edition installed by this build.
+      if (process.env.GITHUB_HEAD_REF === 'changeset-release/version-packages') {
+        execFileSync('python3', ['-B', 'scripts/data_release.py', 'adjacent', binary,
+          stable.version, resolve(process.env.SEIKIKA_BIN)], { cwd: repo, stdio: 'inherit' });
+      }
+      if (process.env.RELEASE_RUN) {
+        execFileSync('python3', ['-B', 'scripts/data_release.py', 'matrix', '--candidate', binary],
+          { cwd: repo, stdio: 'inherit' });
+      }
+    }
   }
   build('stable', binary);
   build('next', binary);

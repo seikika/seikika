@@ -167,3 +167,13 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/dataset_tree.rs
     scope: [crates/seikika-cli/src/report/bundle]
+  - id: distinct-dataset-readers
+    name: test_copied_release_cannot_stand_in_for_candidate
+    decision: D01MA5AXGH33H3HV6SXA4EH1J9T
+    decisionDoc: docs/decisions/D01MA5AXGH33H3HV6SXA4EH1J9T.md
+    statement: >-
+      The compatibility check rejects a copy of the historical dataset reader
+      in place of a distinct candidate binary.
+    basis: measured
+    check: scripts/data_compat_test.py
+    scope: [scripts/data_compat.py, crates/seikika-cli/src/report/bundle]

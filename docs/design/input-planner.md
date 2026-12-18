@@ -1,6 +1,9 @@
 # Plan input collection
 
-*Status: Experimental. The controller file and local cache are private to the CLI.*
+**Status — Experimental collection in builds with `--input-plan`.** The box keeps the
+controller file, worker protocol and local cache private to the build.
+Check [which versions support each handoff](data-maintenance.md) before
+moving a job.
 
 Two processes that evaluate the same checkout can share a connector measurement. Each
 report still maps records, evaluates rules and resolves federation with its own portal.
@@ -72,3 +75,4 @@ of a snapshot. Roll back by dropping the planner flags.
 
 - [Planner](../../crates/seikika-cli/src/report/bundle/planner.rs)
 - [Concurrent collection and failure tests](../../crates/seikika-cli/tests/input_planner.rs)
+- [Worker response and replay tests](../../crates/seikika-cli/tests/input_workers.rs)

@@ -1,8 +1,8 @@
 # Read a dataset from a trusted origin
 
-*Status: development CLI. The origin settings and cache layout are local
-implementation details. The [version 1 dataset](portable-datasets.md)
-stays the interchange format.*
+**Status — Opt-in retrieval in builds with `--dataset-origin`.** The box uses
+[dataset v1](portable-datasets.md) for interchange. Origin settings
+and cache layout are [local to the build](data-maintenance.md).
 
 One inventory job can run SQL once and share a private export with local
 reports and CI. Publish the flat directory under a unique prefix and upload

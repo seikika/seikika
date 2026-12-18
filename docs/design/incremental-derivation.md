@@ -1,6 +1,9 @@
 # Reusing derivation work during portal refresh
 
-*Status: implemented as an opt-in optimization for the server snapshot loop. Full recomputation remains the default under [D37](../decisions/D01M7V8P2VM0000000000000000.md).*
+**Status — Opt-in server optimization.** The box recomputes the complete snapshot
+by default under [D37](../decisions/D01M7V8P2VM0000000000000000.md).
+Check the [server build](data-maintenance.md) and its verification log
+before relying on reuse.
 
 A native edit to one service can change a dependent's score and revoke a permission.
 The server still needs a consistent catalog and a complete set of desired permissions.

@@ -206,9 +206,15 @@ export function observation(
           if (installed) observation.installerVerifiedAt = installed;
           const image = exactChecks(details, ["custom-image / image"]);
           if (installed && image) observation.verifiedAt = installed > image ? installed : image;
+        } else if (run.path === stablePages) {
+          // Historical releases had only "deploy". The new publisher has a
+          // distinct name so an absent or queued verifier cannot count as delivery.
+          const checks = details.some(job => ["publish-pages", "verify-guides"].includes(job.name))
+            ? ["publish-pages", "verify-guides"] : ["deploy"];
+          const verified = exactChecks(details, checks);
+          if (verified) observation.verifiedAt = verified;
         } else {
-          const name = run.path === stablePages ? "deploy" :
-            run.path === pythonPublication ? "registry-smoke" : "registry-smoke / smoke";
+          const name = run.path === pythonPublication ? "registry-smoke" : "registry-smoke / smoke";
           const smoke = details.filter(job => job.name === name);
           const verified = smoke.length === 1 ? lastSuccessfulCheck(smoke) : undefined;
           if (verified) observation.verifiedAt = verified;

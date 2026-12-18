@@ -661,6 +661,48 @@ tagging. For a high-risk pull request, apply `require-fresh-assessments` to run 
 in CI. Adding or removing that label re-runs ci on the head commit; other labels don't start
 or cancel it.
 
+## Verify the portable data handoff
+
+On Linux x86-64, build the candidate with the embedded UI and run the
+[compatibility matrix](design/data-maintenance.md#before-a-release) from
+the checkout root. Python 3.11 or later, SQLite with JSON support,
+`curl` and GNU tar with xz support are required. Use a temporary directory
+outside the checkout for downloads.
+
+```sh
+python3 -B scripts/data_release.py matrix
+```
+
+The command downloads the first observation and dataset readers into a
+private temporary directory. It checks the pinned archive digests before
+extracting either executable. Retain the first readers when adding new
+ones. Compare both export directions, independent Python and SQL results,
+preserved packets, refusal of unknown requirements and rollback. If a
+reader is unavailable, stop the release check. Substituting the checkout
+CLI can conceal a regression.
+
+For each Version Packages PR, record the following in the release review.
+
+| Evidence | Required result |
+| --- | --- |
+| `rust-rehearsals` in [CI](../.github/workflows/ci.yml) | The matrix ran with distinct executables. The synthetic Actions artifact produced both expected verdicts and a changed pin stopped before scoring. |
+| [Pages build](../npm/site/scripts/build-docs-channels.mjs) | Once Stable passes 0.14, the release candidate must also exchange data with the installed Stable CLI. Keep both directions green before changing producers. |
+| Self-portal measurements | Inspect the completed job's raw log using the [cost check](research-log/2026-12-18-data-cost.md). Investigate a repeated capture or a missing receipt. Keep private logs outside the repository. |
+| Release-triggered Pages run | With CLI 0.15 or later and Runner, the installed CLI must pass the SQL, signing, refresh and historical reader checks. Check the release revision and the `verify-guides` job after publication. |
+
+To repeat the last check with Node 24, use the digest from the corresponding
+Pages build (`guides` output). A digest from a different build can differ
+even when the release version matches.
+
+```sh
+node npm/site/scripts/data-deployment.mjs live "${EXPECTED:?supply the approved guides digest}"
+```
+
+A mismatch can indicate a stale edge, an unexpected release or missing
+pages. Compare `/docs-release.json` with the approved release and inspect
+the affected routes before retrying. A successful upload alone leaves
+delivery unverified. Reconcile it with the release ledger below.
+
 ## Follow a release through delivery
 
 Use the merged Version Packages PR number from the release you are operating.

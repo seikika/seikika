@@ -192,6 +192,8 @@ jobs:
           mise run check:connector-sandbox
   rust-rehearsals:
     # Release, benchmark, writing and adoption rehearsals through the built CLI.
+    # The synthetic handoff fetches only this run's short-lived artifact.
+    permissions: {contents: read, actions: read}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -223,6 +225,44 @@ jobs:
           mise run test:release:planning
           mise run test:release:workflows
           mise run test:release:npm-selection
+      - name: Exercise compatibility controls and select historical readers
+        id: readers
+        run: |
+          mise run test:data-release
+          if [[ "$GITHUB_HEAD_REF" == changeset-release/version-packages ]] ||
+            ! git diff --quiet HEAD^ HEAD -- Cargo.toml .changeset/release-plan.json \
+              scripts/data_*.py scripts/test_data_release.py crates/seikika-cli/src/report \
+              crates/seikika-cli/src/assess examples/portable-* examples/input-workers \
+              experiments/evidence-contract .github/workflows/ci.yml; then
+            echo "selected=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Read and roll back with pinned observation and dataset releases
+        if: steps.readers.outputs.selected == 'true'
+        run: mise run test:data-compat
+      - name: Generate only the synthetic Payments inventory
+        id: inventory
+        if: >-
+          steps.readers.outputs.selected == 'true' && (github.event_name == 'push'
+          || github.event.pull_request.head.repo.id == github.event.repository.id)
+        run: >-
+          mise run data:write-fixture "$RUNNER_TEMP/payments" >>
+          "$GITHUB_OUTPUT"
+      - name: Transfer the synthetic inventory
+        if: steps.inventory.outcome == 'success'
+        id: transfer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: payments-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/payments
+          if-no-files-found: error
+          retention-days: 1
+      - name: Read through the GitHub origin and refuse a changed pin
+        if: steps.inventory.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ steps.transfer.outputs.artifact-id }}
+          PIN: ${{ steps.inventory.outputs.pin }}
+        run: mise run data:read-fixture "$ARTIFACT" "$PIN"
       - name: Review tooling for file types introduced by a pull request
         if: ${{ github.event_name == 'pull_request' }}
         env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}

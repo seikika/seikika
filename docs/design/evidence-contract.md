@@ -3,9 +3,11 @@
 **Status — [Supported from 0.13.0](../decisions/D01MA2HE135BKQ76GT8Q2Q7FKBG.md).**
 The box accepts [version 1 observation files and plans](../../experiments/evidence-contract/compatibility/profile.md)
 for opt-in [offline reports](./evidence-admission.md#opt-in-report-observations).
-This supports local capture and trusted job imports under one operator.
-See the [operator guide](../../npm/site/src/content/docs/operators/observations.md).
-Delivery protocols, hosted admission and changes to stored inventory remain experiments.
+One operator can share the measurements with [assessment reviewers](decision-assessors.md).
+CLI 0.14.0 added [dataset v1](portable-datasets.md) for independent producers
+and offline portal trees. See the [operator guide](../../npm/site/src/content/docs/operators/observations.md)
+and [support boundaries](data-maintenance.md). The delivery trials below
+grant no authority to admit hosted writes or change stored inventory.
 
 The box needs to distinguish **what ran**, **what arrived** and **what policy decided**.
 For example, one Rust coverage run can supply a staging report, an assessment queue
@@ -36,8 +38,8 @@ a remote worker built that digest or that a signer ran a tool honestly.
 
 The [private checkpoint decision](../decisions/D01MA3NWJJEG1SGCNRK8FSGHAX5.md)
 lets one operator capture a set of inputs and evaluate it several times
-with the same build. This is an experiment in the box. Use the public v1
-observation contract for independent producers. Keep any checkpoint,
+with the same build. The box has supported this private handoff since 0.14.0.
+Use public observations or datasets between builds. Keep any checkpoint,
 including its review documents, outside the served tree.
 
 | Input | What capture keeps | What runs at evaluation |
@@ -104,6 +106,10 @@ and [verification record](../research-log/2026-12-18-private-input-bundles.md)
 with the change.
 
 ## Candidate invariants
+
+These are experiments in the [delivery lab](../../experiments/evidence-contract/README.md).
+The released file readers do not negotiate draft minors, run a delivery ledger
+or accept deletes.
 
 | Concern | Rule exercised in the trial |
 | --- | --- |

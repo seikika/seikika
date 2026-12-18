@@ -1,7 +1,9 @@
 # Portable datasets, version 1
 
-*Status: implemented in the development CLI for trusted offline reads.
-[Decision D01MA3Z6KGVYKDSGGEX0YFN07RV](../decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md).*
+**Status — Supported for trusted offline reads from CLI 0.14.0.** The
+[dataset decision](../decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md) covers the
+bytes the box exchanges. See the [0.14.0 example](https://github.com/seikika/seikika/tree/v0.14.0/examples/portable-datasets)
+and the [separate requirements for collection and delivery](data-maintenance.md).
 
 A Python inventory job can send records to Seikika and SQLite. A report job
 can also collect a portal tree once for several report and assessment jobs.
@@ -11,11 +13,12 @@ They can contain raw fields, review documents and confidential source data.
 
 ## Approve a read
 
-To collect once before sharing, [plan the connector inputs](input-planner.md)
-and optionally [delegate collection to a worker](../../examples/input-workers/README.md).
-For remote copies, [select a trusted origin](dataset-transport.md).
-To combine independent publishers, [configure signed grants](dataset-trust.md).
-The following instructions describe approval by a single operator.
+The following instructions cover a single operator. The 0.14.0 reader
+uses files staged in a private directory. Later builds can
+[plan collection](input-planner.md), [delegate to workers](../../examples/input-workers/README.md),
+[retrieve a remote copy](dataset-transport.md) or
+[check publisher signatures against local grants](dataset-trust.md).
+Never give restricted inputs to a reader that cannot enforce the required policy.
 
 One operator controls the collection and the readers. Before import, verify
 the job, issuer, scope, complete inventory, data types, source freshness and
@@ -218,10 +221,15 @@ list. Reject unknown fields outside extension and payload objects, unsupported
 types, versions or requirements anywhere in the tree. Never strip a
 requirement for an older reader.
 
-Retain original fixtures, test both directions against the independent
-reader and check older observation consumers before release. To roll back,
-withdraw the digest and use live collection or the retained observation
-plan and packets. The [private checkpoint](evidence-contract.md#reuse-a-private-portal-tree)
+Keep v1 readable throughout the supporting CLI major line, including 0.x.
+Preserve meanings and defaults. Announce retirement at least two minor
+releases ahead. Verify offline migration and rollback before removal.
+The [retirement decision](../decisions/D01MA5AXGH33H3HV6SXA4EH1J9T.md)
+also requires distinct binaries for the [release checks](data-maintenance.md#before-a-release).
+
+To roll back, withdraw the digest and use authorized live collection or
+the retained observation plan and packets. The
+[private checkpoint](evidence-contract.md#reuse-a-private-portal-tree)
 remains available for same-build jobs.
 
 ## Sources

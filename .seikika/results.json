@@ -4934,6 +4934,9 @@
       "doc:docs/design/dashboards.md": {
         "level": "silver"
       },
+      "doc:docs/design/data-maintenance.md": {
+        "level": "silver"
+      },
       "doc:docs/design/dataset-transport.md": {
         "level": "silver"
       },
@@ -7981,6 +7984,9 @@
       "task:mise:check:language-coverage": {
         "level": "gold"
       },
+      "task:mise:check:live-guides": {
+        "level": "gold"
+      },
       "task:mise:check:mise": {
         "level": "gold"
       },
@@ -8099,6 +8105,12 @@
         "level": "gold"
       },
       "task:mise:check:yaml": {
+        "level": "gold"
+      },
+      "task:mise:data:read-fixture": {
+        "level": "gold"
+      },
+      "task:mise:data:write-fixture": {
         "level": "gold"
       },
       "task:mise:dev:storybook": {
@@ -8282,6 +8294,15 @@
         "level": "gold"
       },
       "task:mise:test:coverage-records": {
+        "level": "gold"
+      },
+      "task:mise:test:data-compat": {
+        "level": "gold"
+      },
+      "task:mise:test:data-guides": {
+        "level": "gold"
+      },
+      "task:mise:test:data-release": {
         "level": "gold"
       },
       "task:mise:test:docs-simulators": {
