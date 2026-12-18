@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 8d115bec8da7
+subjectHash: 9b686c8bd266
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+at: 2026-12-18T20:35:40Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -50,7 +50,7 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The manifest change from v0.13.0 updates the version alone.
+      Only the manifest version changed from v0.14.0 to 0.15.0.
       packages/package-contract/README.md names the public parameters,
       records, rules and deprecation policy.
     quotes:
@@ -67,12 +67,13 @@ verdicts:
   - criterion: limits-stated
     revision: 1
     verdict: fail
+    since: 2026-12-18
     reason: >-
-      The README says a fragment must read a parameter, yet
-      inspect-packages.py searches raw text. In
-      fragments/package-contract.yaml replacing the root argument with a dot
-      alone flagged root as unused, while a dot followed by a comment
-      containing ${param:root} cleared that finding.
+      The 0.15 package still scans fragment text. I replaced the root argument
+      with a dot in a temporary copy. The adapter flagged root as unused.
+      Adding a comment containing ${param:root} cleared the finding without
+      changing the command. The README describes a parameter read, which the
+      text search cannot establish.
     quotes:
     - path: packages/package-contract/README.md
       line: 50
@@ -106,3 +107,4 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 release assessor
   - Codex v0.14.0 release assessor
+  - Codex v0.15.0 release assessor
