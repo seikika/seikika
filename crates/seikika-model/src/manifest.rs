@@ -87,6 +87,9 @@ pub struct Manifest {
     /// Only the operator's source include can grant this permission.
     #[serde(skip)]
     pub review_sources: BTreeMap<(String, String), std::path::PathBuf>,
+    /// Installed fragment declaring each opted-in definition, resolved by the loader.
+    #[serde(skip)]
+    pub review_files: BTreeMap<(String, String), std::path::PathBuf>,
 }
 
 /// The declaration behind a report field, in portal- or package-relative terms.

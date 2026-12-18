@@ -150,7 +150,7 @@ kinds:
           inbound.assessesCrate.size() == 0 ? 'missing' :
           (inbound.assessesCrate[0].subjectHash == entity.hash &&
           inbound.assessesCrate[0].rubricValid &&
-          (!has(inbound.assessesCrate[0].rubricHash) ||
+          (has(inbound.assessesCrate[0].rubricHash) &&
           inbound.assessesCrate[0].rubricCurrent) ? 'fresh' : 'stale')
       reviewFailing:
         type: list
@@ -542,8 +542,10 @@ scorecards:
         entity.reviewFailing + entity.reviewUncited.map(c, c + ' cites nothing
         that resolves')
       fix: >-
-        Act on the failing criteria's suggestions in the assessment
-        (.seikika/assessments/), then re-assess.
+        Get a new `seikika assess brief` for a stale or unpinned review. Resolve
+        failed criteria using their suggestions. For uncited verdicts quote the
+        relevant current source at its path and line. Reassess against
+        crate-design and run `seikika assess check .seikika`.
       rationale: >-
         Gold claims the design holds up under review, so the current review must
         pass every criterion with reasons that cite something real: a reason
@@ -570,7 +572,12 @@ rubrics:
     kind: Crate
     description: >-
       Is this crate well designed for its place in Seikika? Read its crate
-      docs, public API and tests, and docs/v1-spec.md §4.
+      docs, public API and tests, and docs/v1-spec.md §4. Record the workspace
+      revision. Recheck caller imports and dependency features when consumers
+      change. Include storage and UI choices when tracing defaults across the
+      public boundary. The examples of defaults are illustrative. Trace any
+      swappable implementation named in the charter in AGENTS.md, including
+      the derived-state engine and the current Astro and Vue UI.
     links:
     - title: Seikika workspace and crate boundaries
       url: https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#4-architecture-and-crates

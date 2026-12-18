@@ -39,6 +39,26 @@
       "mcpTool": null,
       "args": [
         {
+          "name": "replay_inputs",
+          "long": "replay-inputs",
+          "positional": false
+        },
+        {
+          "name": "inputs_sha256",
+          "long": "inputs-sha256",
+          "positional": false
+        },
+        {
+          "name": "input_state",
+          "long": "input-state",
+          "positional": false
+        },
+        {
+          "name": "max_input_age",
+          "long": "max-input-age",
+          "positional": false
+        },
+        {
           "name": "observations",
           "long": "observations",
           "positional": false
@@ -124,6 +144,26 @@
       "about": "Validate the portal's assessments/ files and list, per rubric, which entities are assessed (fresh), assessed against an older version (stale), or not assessed (missing)",
       "mcpTool": null,
       "args": [
+        {
+          "name": "replay_inputs",
+          "long": "replay-inputs",
+          "positional": false
+        },
+        {
+          "name": "inputs_sha256",
+          "long": "inputs-sha256",
+          "positional": false
+        },
+        {
+          "name": "input_state",
+          "long": "input-state",
+          "positional": false
+        },
+        {
+          "name": "max_input_age",
+          "long": "max-input-age",
+          "positional": false
+        },
         {
           "name": "observations",
           "long": "observations",
@@ -1417,6 +1457,36 @@
         {
           "name": "capture_observations",
           "long": "capture-observations",
+          "positional": false
+        },
+        {
+          "name": "replay_inputs",
+          "long": "replay-inputs",
+          "positional": false
+        },
+        {
+          "name": "inputs_sha256",
+          "long": "inputs-sha256",
+          "positional": false
+        },
+        {
+          "name": "input_state",
+          "long": "input-state",
+          "positional": false
+        },
+        {
+          "name": "max_input_age",
+          "long": "max-input-age",
+          "positional": false
+        },
+        {
+          "name": "capture_inputs",
+          "long": "capture-inputs",
+          "positional": false
+        },
+        {
+          "name": "input_stores",
+          "long": "input-stores",
           "positional": false
         },
         {

@@ -140,9 +140,10 @@ scorecards:
         directory and sidebar'] : [entity.publicGuide]
       fix: >-
         Add a titled and described page at
-        `npm/site/src/content/docs/connectors/<name>.md`. The directory and
-        sidebar pick up published guides automatically. Remove draft or hidden
-        flags when the guide is ready to publish.
+        `npm/site/src/content/docs/connectors/<name>.md`. Check the guide and
+        connectors/index.mdx for title, description and default slug. Clear
+        draft, hidden and sidebar.hidden on both pages and include connectors in
+        the sidebar in npm/site/astro.config.mjs.
       rationale: >-
         Operators need to find the guide before they can judge whether the
         connector suits their portal or learn how to run and verify it.

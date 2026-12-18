@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-shell
 rubric: scorecard-quality
 subjectHash: d386ae5e0e15
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -23,25 +19,29 @@ verdicts:
     reason: >-
       packages/shell/check-shell.py reads ShellCheck JSON comments at the
       selected severity and compares actual bytes with shfmt output. An
-      invocation error is distinct from a result with zero findings.
+      invocation error is distinct from a result with zero findings. See
+      packages/shell/fragments/shell.yaml.
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      shellcheck-clean accepts inline disables honored by ShellCheck. The
-      operational guide asks for narrow, explained suppressions, but
-      packages/shell/check-shell.py records neither their scope nor their
-      reason.
+      ShellCheck reported SC2034 for unused=1 under the warning threshold in
+      packages/shell/check-shell.py. An unexplained disable for SC2034 and a
+      real use of the variable both produced an empty comments list. The
+      separate rubric can challenge a suppression only when a review runs. See
+      .seikika/obligations/challenges.json.
     suggestion: >-
       Detect broad or unexplained disables and test a script whose only
       warning was suppressed without a reason.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
       I ran packages/shell/check-shell.py on a misformatted shell fixture,
       applied the emitted shfmt command and ran it again. formatted changed
-      from false to true with no lint findings on either run.
+      from false to true with no lint findings on either run. See
+      packages/shell/fragments/shell.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -59,4 +59,8 @@ verdicts:
     suggestion: >-
       Expose suppression declarations and check their scope and explanation,
       or state that this requirement is reviewed separately.
-contributors: [codex]
+    since: 2026-12-05
+summary: >-
+  An unexplained SC2034 disable earned the same result as using the
+  variable.
+contributors: [codex, Codex release assessor B]

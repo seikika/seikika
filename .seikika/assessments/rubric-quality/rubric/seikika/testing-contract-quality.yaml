@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/testing-contract-quality
 rubric: rubric-quality
-subjectHash: 8f57030b1829
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-5}
-at: 2026-12-06
+subjectHash: f7d5f784e0bd
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -21,11 +21,6 @@ verdicts:
     quotes:
     - path: .seikika/standards/testing.yaml
       line: 218
-      text: >-
-        Will CI exercise these cases with controlled dependencies and visible
-        failures?
-    - path: .seikika/standards/testing.yaml
-      line: 210
       text: planting an unrelated commit makes it fail.
     - path: docs/design/correctness-testing.md
       line: 43
@@ -36,7 +31,7 @@ verdicts:
       line: 39
       text: Check the run itself for execution and outcomes.
     - path: .seikika/assessments/testing-contract-quality/testing-contract/product-security-connector-isolation.yaml
-      line: 49
+      line: 54
       text: Main CI 47757331733 passed these paths.
     suggestion: >-
       Replace reliable-execution with a fact from the CI run: per-contract
@@ -46,8 +41,9 @@ verdicts:
       targeted mutation or negative-control run over the contract's
       implementation paths, reporting surviving mutants as a fact; keep in the
       rubric only whether the surviving cases matter to the contract.
+    since: 2026-12-06
   - criterion: answerable
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       The description names the contract, implementation, tests and workflow,
@@ -59,54 +55,42 @@ verdicts:
       steps.
     quotes:
     - path: .seikika/standards/testing.yaml
-      line: 175
-      text: >-
-        description: Read the declared contract, implementation, tests and
-        workflow.
-    - path: .seikika/standards/testing.yaml
-      line: 204
+      line: 212
       text: Fail when the test can pass despite a wrong result or unintended side
   - criterion: covers-the-risks
-    since: 2026-12-05
-    revision: 1
-    verdict: unsure
-    reason: >-
-      The rubric names no source for its risks: it has no links and its
-      description names only the contract's own files. The failure modes in
-      docs/design/correctness-testing.md (wrong branches, replay, drift,
-      caller-visible results, wiring, browser pages, skips and flakes) appear
-      to fall under its three criteria, but only the scorecards on the kind
-      link that table.
-    quotes:
-    - path: docs/design/correctness-testing.md
-      line: 15
-      text: "| Failure mode | Test and oracle | Seikika example |"
-    suggestion: >-
-      Link docs/design/correctness-testing.md from the rubric and say its
-      failure-mode table is what risk-coverage checks against.
-  - criterion: fails-when-it-should
     revision: 1
     verdict: pass
     reason: >-
-      alwaysPass lists all three criteria across 11 assessments. I read two
-      and their sources. product-security-deployment-defaults passes
-      reliable-execution, and its OpenFGA tests skip without the binary only
-      outside CI: authz.rs asserts when SEIKIKA_REQUIRE_OPENFGA is set and
-      ci.yml sets it for those tests. scorecard-ratchet passes
-      meaningful-oracles, and ratchet.rs asserts the exact exit code and
-      result string on a regression. The passes are earned.
+      The rubric now names docs/design/correctness-testing.md. A missed
+      refusal, a passing test with an unintended side effect, and a skipped CI
+      case map respectively to risk coverage, meaningful oracles and reliable
+      execution. See .seikika/standards/testing.yaml.
     quotes:
-    - path: crates/seikika-api/tests/authz.rs
-      line: 33
+    - path: .seikika/standards/testing.yaml
+      line: 108
       text: >-
-        CI sets SEIKIKA_REQUIRE_OPENFGA, so a missing binary fails there instead
-        of passing.
-    - path: .github/workflows/ci.yml
-      line: 80
-      text: 'env: {SEIKIKA_REQUIRE_OPENFGA: "1", SEIKIKA_REQUIRE_LANDLOCK: "1"}'
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 99
-      text: assert_eq!((code, v["result"].as_str()), (1, Some("regressed")));
+        url:
+        https://github.com/seikika/seikika/blob/main/docs/design/correctness-testing.md
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      Drop one refusal, check only the status while allowing a write, or
+      return early without the dependency. I sampled action-lifecycle and
+      module-coupling across all three criteria. The former checks child and
+      origin state after refusal in the acceptance job. The latter checks
+      exact cycles and boundaries in the CI fixture. Matching output alone
+      would miss an unintended write.
+    quotes:
+    - path: .seikika/standards/testing.yaml
+      line: 196
+      text: Every refusal the contract names (stale preview, unlisted approver,
+    - path: .seikika/standards/testing.yaml
+      line: 217
+      text: A refusal compares the target branch's commit before and after, and
+    - path: .seikika/standards/testing.yaml
+      line: 236
+      text: A named CI job builds the binaries and runs the acceptance script
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -117,11 +101,10 @@ verdicts:
       contract, which a per-crate or per-file subject could not locate.
     quotes:
     - path: .seikika/testing/contracts.yaml
-      line: 99
-      text: "- id: product-security-connector-isolation"
+      line: 146
+      text: '- id: product-security-connector-isolation'
   - criterion: stable-subject
-    since: 2026-12-05
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
       hashPaths includes `specification`, and the connector drops a `#anchor`
@@ -133,13 +116,13 @@ verdicts:
       no workflow runs.
     quotes:
     - path: .seikika/seikika.yaml
-      line: 221
-      text: "hashPaths: [specification, implementation, tests, fixtures]"
+      line: 598
+      text: 'hashPaths: [specification, implementation, tests, fixtures]'
     - path: crates/seikika-connector-workspace/src/data.rs
       line: 76
       text: let file = path.split('#').next().unwrap_or(path);
     - path: .seikika/seikika.yaml
-      line: 218
+      line: 595
       text: >-
         # Not `ci`: one workflow serves every contract, so any CI edit would
         stale them all.
@@ -148,8 +131,8 @@ verdicts:
       `specification` from hashPaths and rely on the hashed contract text),
       and move reliable-execution to a CI-result fact so the unhashed workflow
       is no longer read by a criterion.
+    since: 2026-12-05
 summary: >-
-  A clear rubric at the right grain whose always-passing criteria are
-  earned, but two of its three criteria predict runs (CI execution and
-  mutation) that should become facts, it names no source for its risks,
-  and its hash versions whole specifications while missing the workflow.
+  The review points to the testing risks. CI execution can be observed and
+  unrelated specification edits can trigger review.
+contributors: [claude-code-rubric-assessor-5]

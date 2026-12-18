@@ -2,13 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-python
 rubric: scorecard-quality
 subjectHash: 486ff553f19f
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -26,15 +22,17 @@ verdicts:
       packages/sarif/tests/coverage.py distinguishes a clean file from an
       omitted file.
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      no-findings resists inline noqa, but a broad per-file ignore in
-      ruff.toml removes findings before SARIF is emitted, and the scorecard
-      never checks whether the required reason exists.
+      Ruff reported F401 for an unused import in sample.py. Adding a per-file
+      F401 ignore to ruff.toml without a reason produced the same empty SARIF
+      results as removing the import, even with --ignore-noqa. The no-findings
+      check accepts both. See .seikika/obligations/challenges.json.
     suggestion: >-
       Validate per-file exceptions against a narrowly scoped, reasoned
       allowance and add an unexplained ignore as a negative case.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -56,5 +54,8 @@ verdicts:
       The stated risk is accumulating configured Ruff findings or silently
       losing covered files. .seikika/maintained-python-inventory.py and
       packages/sarif/tests/coverage.py support the separate coverage
-      prerequisite.
-contributors: [Codex release readiness assessor]
+      prerequisite. See packages/sarif/fragments/sarif.yaml.
+summary: >-
+  An unexplained per-file ignore hid F401 even with inline noqa
+  suppression disabled.
+contributors: [Codex release readiness assessor, Codex release assessor B]

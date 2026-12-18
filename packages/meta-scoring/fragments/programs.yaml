@@ -7,7 +7,8 @@ scorecards:
     kind: Track
     description: >-
       Each track states its goal, holds scorecards that measure it, and keeps
-      few campaigns open at once (meta-standards T1–T5).
+      few campaigns open at once (meta-standards T1–T5). This checks for a
+      goal link. The portal reviewer reads it and checks alignment.
     rationale: >-
       A track is the why of a group of standards: goal before question before
       metric (Basili's GQM). A track with no scorecard measures nothing, and
@@ -145,18 +146,23 @@ scorecards:
       level: gold
       check: >-
         has(entity.days) && entity.days != null && entity.days >= 0 &&
-        (entity.days <= ${param:milestoneAfterDays} || entity.milestones > 0)
+        (entity.days <= ${param:milestoneAfterDays} ||
+        entity.intermediateMilestones > 0)
       evidence: >-
         [has(entity.days) && entity.days != null ? string(entity.days) + ' days
-        with no milestone; add one when a campaign runs over
+        with no intermediate milestone; add one when a campaign runs over
         ${param:milestoneAfterDays}' : 'set both start and end']
       fix: >-
         Add a `milestones:` entry with a `targetPercent` to the campaign in the
-        portal's `campaigns:`, so progress is checked before the end date.
+        portal's `campaigns:` strictly above zero and below the final target.
+        For an 80 percent goal, try a checkpoint at 40 percent. Set both
+        `start:` and `end:` in chronological order. If no whole percentage fits,
+        shorten the campaign to at most ${param:milestoneAfterDays} days.
       rationale: >-
-        A long campaign with no checkpoint shows its slippage only at the
-        deadline. The threshold is chosen and is the package's
-        `milestoneAfterDays` parameter (meta-standards C2).
+        Restating the final target gives no intermediate signal. Milestones
+        measure progress by percentage. The operator schedules the review. The
+        threshold is chosen and is the package's `milestoneAfterDays` parameter
+        (meta-standards C2).
     facets: {summary: public, details: public}
 
   # Reads the clock (daysPastEnd), so it is advisory and kept out of the ratchet: a day passing
@@ -184,8 +190,8 @@ scorecards:
     - name: closed-on-time
       level: bronze
       check: >-
-        entity.draft || (has(entity.declaredStatus) && entity.declaredStatus ==
-        'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null ||
+        (has(entity.declaredStatus) && entity.declaredStatus == 'ended') ||
+        !has(entity.daysPastEnd) || entity.daysPastEnd == null ||
         entity.daysPastEnd <= ${param:campaignGraceDays}
       evidence: >-
         [string(entity.daysPastEnd) + ' days past its end date ' + entity.end +
@@ -200,9 +206,9 @@ scorecards:
     - name: closes-when-met
       level: bronze
       check: >-
-        entity.draft || (has(entity.declaredStatus) && entity.declaredStatus ==
-        'ended') || (!has(entity.short) || entity.short == null ? null :
-        entity.short > 0 || entity.inScope == 0)
+        (has(entity.declaredStatus) && entity.declaredStatus == 'ended') ||
+        (!has(entity.short) || entity.short == null ? null : entity.short > 0 ||
+        entity.inScope == 0)
       evidence: >-
         ['all ' + string(entity.inScope) + ' entities in scope meet it; close it
         with status: ended']

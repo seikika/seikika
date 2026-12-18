@@ -32,6 +32,77 @@ The [executable draft](../../experiments/evidence-contract/README.md) tests deli
 and admission. It models task identity with an opaque digest. It does not verify how
 a remote worker built that digest or that a signer ran a tool honestly.
 
+## Reuse a private portal tree
+
+The [private checkpoint decision](../decisions/D01MA3NWJJEG1SGCNRK8FSGHAX5.md)
+lets one operator capture a set of inputs and evaluate it several times
+with the same build. This is an experiment in the box. Use the public v1
+observation contract for independent producers. Keep any checkpoint,
+including its review documents, outside the served tree.
+
+| Input | What capture keeps | What runs at evaluation |
+| --- | --- | --- |
+| Local connector or fixture | Ordered records, original timestamps and any fixture native values | Local mapping, field precedence, calculations and relations |
+| Store adapter | Snapshot version, epoch, records from push and pull sources and native revisions | The same derivation, without a store connection |
+| Assessment | Local, shared and opted-in package documents, quote checks and calibration | Brief, queue and review validation |
+| Local component | A separate entry for each full component path | Composition over the validated tree |
+| Public report source | The accepted child report and its original receipt | Source binding, freshness and public projection |
+
+### Choose the store for each component
+
+On a trusted capture host, pass `--input-stores stores.json` alongside
+`--capture-inputs`. The operator writes the map. Each key names a component
+path in the local plan. Use `.` for the root and `./payments` for its child.
+Each selected store supplies that node's complete record and native snapshot.
+Other nodes run their in-image connectors. Use a store for push-only records
+or explicitly skip the remote connector in a collection without stores.
+
+For example, a controller that already verified epoch `ledger-a` and
+version 7 could select a child in a tree with this map. Replace the example
+values and adapter arguments with the ones for the intended store.
+
+```json
+{
+  "./payments": {
+    "command": ["python3", "examples/federated-storage/adapters/sqlite_store.py", "payments.db"],
+    "epoch": "ledger-a",
+    "version": 7
+  }
+}
+```
+
+Commands use the invocation directory. The [store protocol](../../crates/seikika-store/src/exec.rs)
+reader requests the epoch and version on both sides of one snapshot.
+It sends no mutations. A trusted adapter may have its own startup behavior.
+Isolate it and give it read access to a consistent copy. The bundle omits
+the command map. An epoch check cannot detect rollback to an identical
+epoch and version. Keep trusted grants and the expected digest outside
+the checkpoint. A controller must coordinate a consistent cut across
+stores, connector jobs and reviews. This command cannot create a global
+transaction across them.
+
+### Check before sharing
+
+The operator supplies the expected state and SHA-256 out of band. The
+reader checks the exact private encoding, CLI version, capture age, source
+selection and complete local component plan before evaluation. It binds
+manifest files, includes, package contents and review grants. Use identical
+declarations on a different worker. Recollect after an edit or upgrade.
+A capture has a 128 MiB limit. It can contain raw confidential data.
+Keep current policy files, coverage inventories, holds and comparison
+baselines under the reader's control.
+
+The age bound starts before collection. Check each source's completeness
+and original measurement age independently. A store may retain historical
+native values. Local kind declarations still decide which fields they can
+supply. A current receipt alone cannot establish current data. Sources
+requiring identity verification need a live path. Replay cannot refresh
+publications, invoke a store adapter, or confirm a publisher's current
+authority. To roll back, withdraw the digest and rerun the ordinary live
+report. Keep the [worked example](../../examples/portable-observations/federation.py)
+and [verification record](../research-log/2026-12-18-private-input-bundles.md)
+with the change.
+
 ## Candidate invariants
 
 | Concern | Rule exercised in the trial |

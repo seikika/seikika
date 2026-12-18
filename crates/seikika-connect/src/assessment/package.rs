@@ -96,16 +96,121 @@ fn confined(root: &Path, file: &str) -> bool {
         && root
             .join(path)
             .canonicalize()
-            .is_ok_and(|p| p.starts_with(root) && p.is_file())
+            .is_ok_and(|p| p.starts_with(root) && p != root.join("reviews.json") && p.is_file())
+}
+
+// Use only the reviewed content. Owner, placement and URLs are not evidence
+// about the rule or criterion. Match one value, never across field boundaries.
+fn subject_excerpts(m: &Manifest, kind: &str, name: &str) -> Vec<String> {
+    let mut texts = Vec::new();
+    let mut add = |s: &str| texts.push(super::squeeze(s));
+    if kind == "Scorecard" {
+        if let Some(card) = m.scorecards.iter().find(|s| s.name == name) {
+            for s in card.description.iter().chain(&card.rationale) {
+                add(s);
+            }
+            for rule in &card.rules {
+                add(&rule.check);
+                for s in rule.fix.iter().chain(&rule.evidence).chain(&rule.rationale) {
+                    add(s);
+                }
+            }
+        }
+    } else if let Some(r) = m.rubrics.iter().find(|r| r.name == name) {
+        if let Some(s) = &r.description {
+            add(s);
+        }
+        for c in &r.criteria {
+            add(&c.question);
+            if let Some(s) = &c.guidance {
+                add(s);
+            }
+            for e in &c.examples {
+                add(&e.case);
+                if let Some(s) = &e.reason {
+                    add(s);
+                }
+            }
+        }
+    }
+    texts
+}
+
+fn words(text: &str) -> String {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+fn check_support(
+    doc: &Value,
+    rubric: &seikika_model::manifest::Rubric,
+    m: &Manifest,
+    key: &(String, String),
+    root: &Path,
+) -> Result<(), String> {
+    let texts = subject_excerpts(m, &key.0, &key.1);
+    let fragment = m
+        .review_files
+        .get(key)
+        .ok_or("missing definition origin")?
+        .canonicalize()
+        .map_err(|e| e.to_string())?;
+    for c in &rubric.criteria {
+        let Some(v) = super::verdict_for(c, doc) else {
+            continue;
+        };
+        let reason = words(v["reason"].as_str().unwrap_or_default());
+        let mut anchored = false;
+        for quote in v["quotes"].as_array().into_iter().flatten() {
+            let text = super::squeeze(quote["text"].as_str().unwrap_or_default());
+            if reason == words(&text) {
+                return Err(format!("{}: explain the quote in the reason", c.name));
+            }
+            // Supplementary examples may come from tests. Only the actual
+            // fragment can establish that this definition supports the verdict.
+            anchored |= quote["path"]
+                .as_str()
+                .is_some_and(|p| root.join(p) == fragment)
+                && texts.iter().any(|s| s.contains(&text));
+        }
+        if !anchored {
+            return Err(format!("{}: quote the reviewed definition", c.name));
+        }
+        if reason.is_empty() || reason == words(&c.question) || reason == words(&c.name) {
+            return Err(format!(
+                "{}: the reason must go beyond the question",
+                c.name
+            ));
+        }
+    }
+    Ok(())
 }
 
 impl Review {
+    fn matches_definition(&self, m: &Manifest, pin: &Value) -> bool {
+        if pin["definitionSha256"] == self.definition_sha256 {
+            return true;
+        }
+        // Early bundles pinned the version too. Require the exact legacy digest.
+        self.kind == "Scorecard"
+            && m.scorecards
+                .iter()
+                .find(|s| s.name == self.name)
+                .and_then(|card| scorecard_digest(card, true))
+                .as_deref()
+                == Some(self.definition_sha256.as_str())
+    }
+
     fn bind(
         self,
         m: &Manifest,
         dir: &Path,
         root: &Path,
         sha: &str,
+        require_support: bool,
     ) -> Result<Option<BoundReview>, String> {
         let key = (self.kind.clone(), self.name.clone());
         if m.review_sources.get(&key).map(PathBuf::as_path) != Some(dir)
@@ -122,17 +227,8 @@ impl Review {
         if pin["rubricSha256"] != self.rubric_sha256 {
             return Ok(None);
         }
-        // Early bundles pinned the version too. Recompute that exact digest from
-        // the loaded card so those reviews still bind only to the original inputs.
-        if pin["definitionSha256"] != self.definition_sha256 {
-            let legacy = m
-                .scorecards
-                .iter()
-                .find(|s| self.kind == "Scorecard" && s.name == self.name)
-                .and_then(|card| scorecard_digest(card, true));
-            if legacy.as_deref() != Some(self.definition_sha256.as_str()) {
-                return Ok(None);
-            }
+        if !self.matches_definition(m, &pin) {
+            return Ok(None);
         }
         let r = seikika_model::rubrics::rubric(m, &self.kind, Some(&self.rubric))?;
         let entity = format!(
@@ -167,6 +263,9 @@ impl Review {
                 ));
             }
         }
+        if require_support {
+            check_support(&doc, r, m, &key, root).map_err(|error| format!("{source}: {error}"))?;
+        }
         errors.extend(quote_problems(&doc, root));
         if !errors.is_empty() {
             return Err(format!("{source}: {}", errors.join("; ")));
@@ -197,9 +296,11 @@ pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {
         let sha = hex(&bytes);
         let bundle: Bundle =
             serde_json::from_slice(&bytes).map_err(|e| format!("reviews.json: {e}"))?;
-        if bundle.format != "seikika.definition-reviews/1" {
-            return Err("unsupported package review format".into());
-        }
+        let require_support = match bundle.format.as_str() {
+            "seikika.definition-reviews/1" => false,
+            "seikika.definition-reviews/2" => true,
+            _ => return Err("unsupported package review format".into()),
+        };
         for review in bundle.reviews {
             if !seen.insert((
                 review.kind.clone(),
@@ -208,7 +309,7 @@ pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {
             )) {
                 return Err("duplicate package assessment".into());
             }
-            if let Some(row) = review.bind(m, dir, &root, &sha)? {
+            if let Some(row) = review.bind(m, dir, &root, &sha, require_support)? {
                 result.push(row)
             }
         }
