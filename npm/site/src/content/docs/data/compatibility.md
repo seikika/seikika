@@ -30,8 +30,8 @@ Look for the exact flags your job uses. If a flag is missing, check the
 | [Independent publishers](/data/grants/) | Each publisher signs an attestation. The reader must enforce `--dataset-grants` on every read. |
 | [Server refresh](/data/derivation/) | One server process. [Verify the log entry](/data/refresh/) for an edited snapshot. Older builds may ignore the setting. |
 
-The [0.13 observation profile](https://github.com/seikika/seikika/tree/v0.13.0/examples/portable-observations)
-predates complete datasets. The [0.14 source](https://github.com/seikika/seikika/tree/c9e0bbbb/examples/portable-datasets)
+The [0.13 observation profile](https://github.com/seikika/seikika/tree/8c9d261e0b58db59968e1fda7b22cc664f551bef/examples/portable-observations)
+predates complete datasets. The [0.14 source](https://github.com/seikika/seikika/tree/v0.14.0/examples/portable-datasets)
 includes checkpoints and datasets. Planning, remote storage, grants,
 incremental refresh and worker dispatch came later.
 

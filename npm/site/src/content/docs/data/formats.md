@@ -70,7 +70,8 @@ time. Give that interpretation a new packet ID and identify its procedure.
 
 ## Observation plan
 
-Since Seikika 0.13.0, `--observations FILE` reads an operator's
+Version 0.13.0 introduced [observation plans](https://github.com/seikika/seikika/blob/8c9d261e0b58db59968e1fda7b22cc664f551bef/examples/portable-observations/README.md).
+Use `--observations FILE` to read the operator's
 `seikika.plan/1` object with `format`, `scope`, `portal`, `state` and
 `sources`. Supply `--observation-state SCHEME:VALUE` separately.
 For a transferred plan, use `--observations-sha256` with the approved
