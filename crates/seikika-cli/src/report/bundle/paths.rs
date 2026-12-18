@@ -3,7 +3,7 @@
 use super::{Options, Reader};
 use std::path::{Path, PathBuf};
 
-fn location(path: &Path) -> Result<PathBuf, String> {
+pub(super) fn location(path: &Path) -> Result<PathBuf, String> {
     if let Ok(meta) = path.symlink_metadata() {
         if meta.is_symlink() {
             return Err("use a direct path for private inputs and outputs".into());
@@ -83,6 +83,8 @@ pub(super) fn check(o: &Options) -> Result<(), String> {
         .iter()
         .chain(o.reader.replay_inputs.iter())
         .chain(&o.input_stores)
+        .chain(&o.input_plan)
+        .chain(&o.input_cache)
         .chain(&o.reader.dataset)
         .chain(o.export.paths());
     for file in private {

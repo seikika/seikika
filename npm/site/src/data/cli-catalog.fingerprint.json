@@ -1470,6 +1470,21 @@
           "positional": false
         },
         {
+          "name": "plan_inputs",
+          "long": "plan-inputs",
+          "positional": false
+        },
+        {
+          "name": "input_plan",
+          "long": "input-plan",
+          "positional": false
+        },
+        {
+          "name": "input_cache",
+          "long": "input-cache",
+          "positional": false
+        },
+        {
           "name": "replay_inputs",
           "long": "replay-inputs",
           "positional": false

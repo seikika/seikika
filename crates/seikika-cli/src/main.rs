@@ -134,7 +134,7 @@ enum Command {
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
     /// compare against a committed results file (a ratchet): regressions exit 1, --update records
     /// improvements, --ci also fails when the file is out of date.
-    Report(report::Options),
+    Report(Box<report::Options>),
     /// Discover assessment obligations and verify judgments for a lifecycle moment.
     Lifecycle {
         #[command(subcommand)]

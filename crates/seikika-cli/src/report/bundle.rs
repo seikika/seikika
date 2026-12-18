@@ -4,6 +4,7 @@ mod codec;
 mod dataset;
 pub(crate) use dataset::Export;
 mod paths;
+mod planner;
 mod stores;
 use stores::Stores;
 
@@ -162,6 +163,7 @@ impl Entry {
         node: &Node,
         o: &Options,
         stores: &Stores,
+        schedule: &planner::Schedule,
         definition: String,
     ) -> Result<Self, String> {
         let root = &node.loaded.root;
@@ -171,8 +173,15 @@ impl Entry {
             (inputs, Some(epoch))
         } else {
             let cwd = o.tree.then_some(node.directory.as_path());
-            let store =
-                super::inputs(o.fixtures, &o.skip, root, m, cwd, None).map_err(|e| e.message)?;
+            let store = super::inputs(
+                o.fixtures,
+                &o.skip,
+                root,
+                m,
+                cwd,
+                Some(&schedule.batches(node)?),
+            )
+            .map_err(|e| e.message)?;
             (store.snapshot(), None)
         };
         let assessments = crate::assess::freeze_documents(root, m)?;
@@ -386,7 +395,8 @@ fn capture(o: &Options, nodes: &[Node]) -> Result<Bundle, String> {
         .iter()
         .map(definition)
         .collect::<Result<Vec<_>, _>>()?;
-    Ok(Bundle {
+    let schedule = planner::Schedule::build(o, nodes, &definitions, &stores)?;
+    let mut bundle = Bundle {
         format: FORMAT.into(),
         state: o.reader.state()?.into(),
         started: now(),
@@ -397,10 +407,30 @@ fn capture(o: &Options, nodes: &[Node]) -> Result<Bundle, String> {
             .iter()
             .zip(definitions)
             .map(|(n, d)| {
-                Entry::capture(n, o, &stores, d).map_err(|e| format!("{}: {e}", n.source))
+                Entry::capture(n, o, &stores, &schedule, d)
+                    .map_err(|e| format!("{}: {e}", n.source))
             })
             .collect::<Result<_, _>>()?,
-    })
+    };
+    schedule.finish(o, &bundle, nodes)?;
+    bundle.started = schedule.earliest(bundle.started);
+    Ok(bundle)
+}
+
+pub(super) fn explain(o: &Options) -> std::process::ExitCode {
+    match planner::preview(o) {
+        Ok(plan) => {
+            println!("{plan}");
+            std::process::ExitCode::SUCCESS
+        }
+        Err(e) => {
+            println!(
+                "{}",
+                json!({"format":"seikika.input-plan/1","blocked":true,"reason":e})
+            );
+            std::process::ExitCode::from(2)
+        }
+    }
 }
 
 pub(super) fn prepare(o: &Options, nodes: &[Node]) -> Result<Vec<Ready>, String> {
@@ -421,6 +451,9 @@ pub(super) fn prepare(o: &Options, nodes: &[Node]) -> Result<Vec<Ready>, String>
             json!({"event":"inputs","outcome":"reused","sha256":reader.digest(),"portals":nodes.len()})
         );
         return Ok(result);
+    }
+    if o.input_plan.is_some() && o.capture_inputs.is_none() {
+        return capture(o, nodes)?.bind(nodes);
     }
     let path = o
         .capture_inputs
@@ -453,7 +486,8 @@ pub(super) fn validate_options(o: &Options) -> Result<(), String> {
     {
         return Err("private inputs require a read-only report without cache, observations or revision comparison".into());
     }
-    if o.capture_inputs.is_none()
+    if o.input_plan.is_none()
+        && o.capture_inputs.is_none()
         && o.reader.replay_inputs.is_none()
         && o.reader.dataset.is_none()
         && !o.export.requested()

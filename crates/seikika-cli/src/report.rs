@@ -38,6 +38,15 @@ use ratchet::{Verdict, against, ratchet};
 pub struct Options {
     #[command(flatten)]
     portable: portable::Arguments,
+    /// Explain the selected inputs as JSON without starting jobs or writing files.
+    #[arg(long, conflicts_with_all=["observations","out","verdict","html","cache","against","baseline","ci","update","accept","fail_on_unknown"])]
+    plan_inputs: bool,
+    /// Trusted per-source execution and reuse policies for this portal or component tree.
+    #[arg(long,value_name="FILE",requires="input_state",conflicts_with_all=["observations","input_replay","fixtures","dataset_plan"])]
+    input_plan: Option<PathBuf>,
+    /// Existing private directory owned by the operator for coordinated local reuse.
+    #[arg(long, value_name = "DIR", requires = "input_plan")]
+    input_cache: Option<PathBuf>,
     #[command(flatten)]
     reader: bundle::Reader,
     #[command(flatten)]
@@ -1402,6 +1411,9 @@ pub fn run(o: &Options) -> ExitCode {
         eprintln!("error: {e}");
         return ExitCode::from(2);
     }
+    if o.plan_inputs {
+        return bundle::explain(o);
+    }
     TIMINGS.store(o.timings, std::sync::atomic::Ordering::Relaxed);
     CACHE.store(o.cache, std::sync::atomic::Ordering::Relaxed);
     let started = std::time::Instant::now();
@@ -1435,7 +1447,10 @@ fn save_verdict(o: &Options, doc: &Value) {
 
 impl Options {
     fn bundled(&self) -> bool {
-        self.capture_inputs.is_some() || self.reader.requested() || self.export.requested()
+        self.input_plan.is_some()
+            || self.capture_inputs.is_some()
+            || self.reader.requested()
+            || self.export.requested()
     }
 
     fn proposes_update(&self) -> bool {

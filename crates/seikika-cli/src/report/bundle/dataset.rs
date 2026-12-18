@@ -8,7 +8,15 @@ mod write;
 
 use super::{Node, Options, Reader, Ready, codec, validate_records};
 use crate::report::portable;
-use io::strict;
+pub(super) fn strict(bytes: &[u8]) -> Result<serde_json::Value, String> {
+    io::strict(bytes)
+}
+pub(super) fn read_records(source: &str, bytes: &[u8]) -> Result<Vec<Record>, String> {
+    profiles::read_records(source, bytes)
+}
+pub(super) fn records(rows: &[&Record]) -> Result<Vec<u8>, String> {
+    profiles::records(rows)
+}
 pub(super) use read::Incoming;
 use seikika_connect::hub::now;
 use seikika_store::{InputSnapshot, Record};
