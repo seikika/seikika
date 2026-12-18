@@ -386,6 +386,7 @@
   - npm/report-ui/scripts/docs-simulators.mjs
   - npm/site/scripts/data-guides.test.mjs
   ci: .github/workflows/pages.yml
+  ciCommands: {build: [mise run build:docs, mise run test:docs-simulators]}
 
 - id: docs-cli-reference
   title: CLI reference filter
