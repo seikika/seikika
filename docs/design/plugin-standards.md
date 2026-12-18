@@ -18,9 +18,10 @@ need a harness:
 
 | Question | What answers it | In this repo |
 |---|---|---|
-| Does the manifest match 1.0.0, and do skills sit in the one legal place? | `$schema`, the name grammar, a description, `skills/<name>/SKILL.md` | bronze |
+| Does the manifest match 1.0.0, and do skills sit in the one legal place? | `$schema`, the name grammar, a description with a letter or number, `skills/<name>/SKILL.md` | bronze |
 | Is the MCP server declared in `mcp.json`, and is its stdio command one token? | The 1.0.0 mcp schema, a command with no shell | silver |
-| Does the package keep secrets and paths inside itself? | Header values, `..` segments, secret shapes | gold |
+| Are credentials present? | Authentication headers and secret patterns | bronze |
+| Do paths stay inside the package? | `..` segments | gold |
 
 A `license` field is not required (Q1). Hooks from the 1.1.0 proposal are not required. Two
 harnesses loading the same package is not a gate.
@@ -36,18 +37,18 @@ harnesses loading the same package is not a gate.
 ## 3. The catalog
 
 Glob: `plugins/*/plugin.json`. Id `plugin:<directory>`. `mcp.json` is read from the same directory
-when it exists. The facts are `schemaOk`, `nameOk`, `descriptionChars`, `misplacedSkills`,
+when it exists. The facts are `schemaOk`, `nameOk`, `descriptionChars`, `descriptionHasText`, `misplacedSkills`,
 `hasMcp`, `mcpSchemaOk`, `commandToken`, `headerSecrets`, `pathEscapes` and `secretHits`.
 
 | Level | Rule | Passes when |
 |---|---|---|
-| bronze | `manifest-valid` | The 1.0.0 plugin schema, a legal name, a description |
+| bronze | `manifest-valid` | The 1.0.0 plugin schema, a legal name and a description with a letter or number |
 | bronze | `portable-components` | No `SKILL.md` outside `skills/<name>/` |
 | silver | `mcp-declared` | `mcp.json` is present and uses the 1.0.0 mcp schema |
 | silver | `stdio-command` | Every stdio `command` is one token, optionally under `./`, `${PLUGIN_ROOT}/` or `${PLUGIN_DATA}/` |
-| gold | `no-secret-headers` | No header value matches a secret shape |
+| bronze | `no-secret-headers` | No populated authentication header and no value that matches a secret pattern |
 | gold | `paths-stay-inside` | No `..` segment in a command or argument |
-| gold | `no-hardcoded-secrets` | No secret shape in the two JSON files |
+| bronze | `no-hardcoded-secrets` | No secret shape in the two JSON files |
 
 ## 4. Where this repository lands
 

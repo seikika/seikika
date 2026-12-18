@@ -28,15 +28,21 @@ kinds:
       codeScanning:
         type: boolean
         description: A workflow uses github/codeql-action.
+      scanningGaps:
+        type: list
+        items: string
+        description: >-
+          Workflow steps with floating CodeQL refs, unreadable files or a missing
+          scan.
       codeScanningPinned:
         type: boolean
-        description: That use is pinned to a 40-character commit.
+        description: Every CodeQL step uses a 40-hex reference.
       securityPolicy:
         type: boolean
         description: SECURITY.md exists at the root, under .github, or under docs.
       workflowOwners:
         type: boolean
-        description: A CODEOWNERS rule covers .github/workflows/ci.yml.
+        description: Every tracked workflow has a recognizable owner after overrides.
       watchOverride:
         type: list
         items: string
@@ -56,6 +62,7 @@ kinds:
       id: "'repo:' + record.name"
       set: >-
         {'name': record.name, 'dependabotGaps': record.dependabotGaps,
+         'scanningGaps': has(record.scanningGaps) ? record.scanningGaps : [],
          'codeScanning': record.codeScanning, 'codeScanningPinned': record.codeScanningPinned,
          'securityPolicy': record.securityPolicy, 'workflowOwners': record.workflowOwners,
          'watchOverride': has(record.watchOverride) ? record.watchOverride : []}
@@ -110,7 +117,7 @@ scorecards:
     - name: workflows-have-owners
       level: silver
       check: entity.workflowOwners
-      evidence: "['no CODEOWNERS rule covers .github/workflows/ci.yml']"
+      evidence: "['check the last matching CODEOWNERS rule for each tracked workflow']"
       fix: >-
         Add a CODEOWNERS rule that covers .github/workflows (a catch-all *
         does). Workflow changes should have an owner.
@@ -124,7 +131,9 @@ scorecards:
     - name: code-scanning-pinned
       level: gold
       check: entity.codeScanningPinned
-      evidence: "['code scanning action is missing or not pinned to a commit']"
+      evidence: >-
+        entity.scanningGaps.size() > 0 ? entity.scanningGaps : ['check for
+        missing CodeQL steps or a non-SHA ref']
       fix: >-
         If absent, add a CodeQL workflow with github/codeql-action init and
         analyze steps. Pin each action to a full 40-character commit and replace

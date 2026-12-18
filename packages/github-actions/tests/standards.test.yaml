@@ -92,3 +92,10 @@ assert:
       && score('ci-speed',
       'workflow:.github/workflows/ci.yml').evidence['cancels-superseded-runs']
       == ['no concurrency group on a workflow triggered by pull_request']
+  - name: Top-level writes fail even with explicit permissions
+    expect: >-
+      score('ci-security',
+      'workflow:.github/workflows/broad.yml').evidence['least-privilege-token']
+      == ['workflow write scope: contents'] && score('ci-security',
+      'workflow:.github/workflows/ci.yml').rules['least-privilege-token'] ==
+      'pass'

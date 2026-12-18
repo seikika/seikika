@@ -132,7 +132,10 @@ scorecards:
       check: entity.notInCi.size() == 0
       evidence: entity.notInCi
       fix: Wire the listed test paths into CI using the suite's normal entry point.
-      rationale: Tests that CI never discovers cannot catch regressions before merge.
+      rationale: >-
+        A test outside the configured selection cannot catch regressions. Static
+        discovery checks conventional Cargo targets and script paths. Confirm
+        the cases and their outcomes in the job log.
     facets: {summary: public, details: public}
 
   - name: review-testing

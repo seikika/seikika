@@ -277,6 +277,66 @@ schema ID and punctuation in place of help or a title. Run
 punctuation and Japanese text. The declaration count cannot establish
 whether a caller will understand the documentation.
 
+#### Recheck the first 50 findings on 2026-12-18
+
+The comparison starts at [66b9a31f](https://github.com/seikika/seikika/tree/66b9a31f).
+Count once per subject and criterion. These 50 findings span 19 scorecards
+and three rubrics. The replay below has a different denominator. It samples
+one shortcut on each of 50 scorecards, including cards outside this triage.
+
+| Priority | Findings | Closed by pass | Open |
+| --- | ---: | ---: | ---: |
+| A. Review integrity | 11 | 4 | 7 |
+| A. Scanner exceptions | 8 | 3 | 5 |
+| B. Security and supply chain | 14 | 11 | 3 |
+| B. Test execution | 17 | 3 | 14 |
+
+Read the [current reviews](../assessments/scorecard-quality/scorecard/seikika/)
+and the [rubric reviews](../assessments/rubric-quality/rubric/seikika/) for
+the criterion, original date and next trial. Six scorecards now pass every
+criterion. The other nine reassessments retain open findings. The remaining
+subjects in this group still have the original evidence against them.
+
+The [workspace tests](../../crates/seikika-connector-workspace/tests/evidence.rs)
+check repository policy separately from the shared packages. A consumer that
+installs only a package does not inherit this protection. Run
+`cargo test --locked -p seikika-connector-workspace --test evidence`.
+When changing a policy, explain the reason in the review and test a rejected
+alternative. In particular, show the previous and proposed rollup ranks before
+removing any constituent. For each write grant name the job, operation and
+scope it needs. Review the exit condition of each advisory exception when the
+RustSec snapshot changes.
+
+The five tests also protect Ruff and ShellCheck configuration. Independent
+review found that a nested directory escaped the first shell inventory and
+that Ruff could discover a second configuration. The guard now uses the
+package's Git pathspecs and the Ruff command selects the root configuration.
+
+Use these acceptance tests for the remaining work.
+
+- **Review integrity.** For scorecards, crates and stages, substitute a real
+  but unrelated citation. Have another reviewer identify the observation
+  that supports each verdict and try the suggested repair. Separate external
+  links from resolved sources. For portal quality, keep campaign checks in
+  rules, show child owners and sources, and invalidate judgment when the
+  cited goals and rationales change.
+- **Scanner exceptions.** The shell card still lacks suppression evidence.
+  Bind the shell review to the relevant Bats suites and distinguish scripts,
+  libraries and suites. Replay a behavior change against its negative case.
+  For Vale, distinguish real inline code from prose hidden by backticks.
+- **Supply chain.** Reject job-level overreach in the shared package,
+  separate general syntax checks from security findings and verify the
+  upstream Git object during action updates. For plugin descriptions, compare
+  the stated capability with the installed commands. The form check cannot
+  establish whether the description is useful.
+- **Execution.** Compare the actual CI cases, skips and service availability
+  with each declared contract. Static selection can find an excluded Cargo
+  target, but it cannot prove a module compiled or a case ran. Exercise
+  crate and connector behavior with known defects, check completion for
+  each advertised kind and run the documented examples. Bind test reviews
+  to the cited sections. For npm, prove a frozen install took place and
+  compare publication settings with an explicit release inventory.
+
 #### Replay the remaining shortcuts
 
 [Challenge pairs](challenges.json) record one trial per scorecard. The
@@ -285,7 +345,10 @@ diagnostic substitutes each pair of facts into the current CEL predicate
 in a temporary portal. It expects rejection of the challenge and acceptance
 of the repair. It leaves the normal regression suite unchanged.
 
-At this revision all 50 repairs pass and **46 challenges still get credit**.
+All 50 repairs pass and **37 challenges still get credit**, down from 46.
+The separate repository policy tests can reject a change even when a
+shared predicate gives the same result. Conversely, rejecting an empty
+connector test still leaves a vacuous assertion unchallenged.
 Expect a nonzero exit. Identical inputs are intentional when a producer
 loses the distinction. A changed producer needs a new capture. A passing
 challenge rejection covers just that shortcut. For instance, rejecting

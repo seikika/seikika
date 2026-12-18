@@ -3422,6 +3422,7 @@ dependencies = [
  "seikika-model",
  "serde",
  "serde_json",
+ "serde_norway",
  "sha2",
  "tempfile",
  "tokio",
@@ -3630,6 +3631,7 @@ dependencies = [
  "syn 3.0.10",
  "tempfile",
  "tokio",
+ "toml",
  "walkdir",
 ]
 

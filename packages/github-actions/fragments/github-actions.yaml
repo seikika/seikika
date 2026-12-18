@@ -95,6 +95,12 @@ kinds:
       triggers: {type: list, items: string}
       riskyTriggers: {type: list, items: string}
       topPermissions: {type: boolean}
+      topWriteScopes:
+        type: list
+        items: string
+        description: >-
+          Workflow default write scopes, including * for write-all and unknown for
+          older records.
       jobs: {type: integer}
       jobsWithoutTimeout: {type: list, items: string}
       jobsWithoutPermissions: {type: list, items: string}
@@ -131,7 +137,8 @@ kinds:
       id: "'workflow:' + record.path"
       set: >-
         {'path': record.path, 'type': record.type, 'name': record.name, 'triggers': record.triggers,
-         'riskyTriggers': record.riskyTriggers, 'topPermissions': record.topPermissions, 'jobs': record.jobs,
+         'riskyTriggers': record.riskyTriggers, 'topPermissions': record.topPermissions,
+         'topWriteScopes': has(record.topWriteScopes) ? record.topWriteScopes : ['unknown'], 'jobs': record.jobs,
          'jobsWithoutTimeout': record.jobsWithoutTimeout, 'jobsWithoutPermissions': record.jobsWithoutPermissions,
          'jobsWithWrite': record.jobsWithWrite, 'concurrency': record.concurrency,
          'cancelsSuperseded': record.cancelsSuperseded, 'hiddenFailures': record.hiddenFailures,
@@ -253,12 +260,15 @@ scorecards:
     - name: least-privilege-token
       level: bronze
       check: >-
-        entity.type == 'action' || entity.topPermissions ||
-        entity.jobsWithoutPermissions.size() == 0
-      evidence: entity.jobsWithoutPermissions
+        entity.type == 'action' || (entity.topWriteScopes.size() == 0 &&
+        (entity.topPermissions || entity.jobsWithoutPermissions.size() == 0))
+      evidence: >-
+        entity.jobsWithoutPermissions + entity.topWriteScopes.map(s, 'workflow
+        write scope: ' + s)
       fix: >-
         Declare `permissions:` at the top of the workflow (read-only, e.g.
-        `contents: read`) and grant writes per job.
+        `contents: read`) and grant writes per job. Review each job's need for
+        write access separately. For unknown scopes refresh the workspace facts.
       rationale: >-
         A job without `permissions:` gets the token's default scopes, which can
         include write access, so any compromised step can push code or change
@@ -566,8 +576,9 @@ scorecards:
     title: Third-party actions pinned
     kind: ActionDependency
     description: >-
-      Each third-party action across every workflow that uses it: pinned to a
-      commit SHA everywhere (D70, docs/design/github-actions-standards.md).
+      Every third-party action reference must use a full 40-hex SHA. This
+      offline check verifies syntax. Confirm the commit and its origin during
+      the pin update (D70, docs/design/github-actions-standards.md).
     rationale: >-
       A compromised action reaches every workflow that runs it, so in an
       incident the question is which workflows use it and at which refs.
@@ -584,14 +595,15 @@ scorecards:
     rules:
     - name: pinned-everywhere
       level: bronze
-      check: entity.pins.all(p, p == 'sha')
+      check: entity.pins.size() > 0 && entity.pins.all(p, p == 'sha')
       evidence: >- # only what to change, and the pin the repository already writes for it
         entity.pinHints
       fix: >-
         Pin this action to a full commit SHA in every workflow that uses it.
         Resolve the tag with `git ls-remote https://github.com/<owner>/<repo>
         refs/tags/<tag>` and peel an annotated tag (`^{}`) so the SHA is the
-        commit.
+        commit. Reject an unresolved reference. A 40-hex string alone cannot
+        establish that an upstream has that commit.
       rationale: >-
         One unpinned use is enough for a moved tag to run new code with that
         workflow's token, so an action counts as pinned only when every workflow

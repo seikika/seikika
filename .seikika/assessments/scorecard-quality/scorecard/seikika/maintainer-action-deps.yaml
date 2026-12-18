@@ -1,35 +1,27 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-action-deps
 rubric: scorecard-quality
-subjectHash: 281bd1670125
+subjectHash: 5caaf8cdc4f9
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      pinned-everywhere groups third-party GitHub Action references by action
-      and answers whether all consuming workflows select immutable commits. No
-      run-time or job-duration signal enters this card. See
-      packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
-      docs/design/github-actions-standards.md.
+      The single question in
+      packages/github-actions/fragments/github-actions.yaml concerns the form
+      of every third-party action pin. It is independent of workflow health.
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      pinned-everywhere distinguishes 40 hexadecimal characters from a movable
-      tag, but workflows.rs does not resolve that revision in the upstream
-      repository. A nonexistent 40-hex reference can be classified as an
-      immutable commit. See
-      packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs.
-    suggestion: >-
-      Verify the referenced Git object in a separate pinned-inventory update
-      or narrow the rule's claim to SHA syntax.
-    since: 2026-12-05
+      packages/github-actions/fragments/github-actions.yaml checks a nonempty
+      collection of full SHA references. The rule and repair distinguish
+      offline syntax from resolving and peeling the upstream tag. The pin
+      parser in crates/seikika-connector-workspace/src/workflows.rs
+      distinguishes tag, branch and full SHA.
   - criterion: hard-to-game
     revision: 2
     verdict: fail
@@ -73,8 +65,11 @@ verdicts:
       packages/github-actions/fragments/github-actions.yaml,
       crates/seikika-connector-workspace/src/workflows.rs,
       docs/design/github-actions-standards.md.
-summary: A syntactically valid pin can still refer to a nonexistent commit.
+summary: >-
+  The offline check establishes SHA syntax. An invented commit still needs
+  an independent resolution check.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-12
   - codex-release-rule-review-a
+  - Codex internal standards review

@@ -3,8 +3,8 @@ entity: scorecard:seikika/review-scorecard
 rubric: scorecard-quality
 subjectHash: ba351e01b7f4
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,17 +15,12 @@ verdicts:
       unresolved findings. (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      packages/meta-scoring/fragments/signals.yaml can report a matching
-      scorecard subject as fresh when the assessment has no rubricHash,
-      regardless of rubricCurrent. A revision-2 criterion can therefore pass
-      assessed with a valid legacy record whose verdict answered revision 1.
-      Editorial guidance changes correctly keep the revisioned rubric current.
-    suggestion: >-
-      Require rubricCurrent for revisioned records even when a legacy
-      whole-rubric hash is absent.
-    since: 2026-12-05
+      The assessed rule now follows rubricCurrent in
+      packages/meta-scoring/fragments/signals.yaml. A matching subject with a
+      missing or matching rubric hash stays stale while the connector reports
+      a due criterion. The current complete review reaches gold.
   - criterion: hard-to-game
     revision: 2
     verdict: fail
@@ -58,20 +53,16 @@ verdicts:
       (packages/meta-scoring/fragments/catalog.yaml)
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      assessed is intended to cover currentness, but the no-hash branch in
-      packages/meta-scoring/fragments/signals.yaml does not account for a due
-      criterion revision. Current subject hashes and syntactically valid
-      records do not cover that case.
-    suggestion: >-
-      Test a legacy record with the same subject and an older criterion
-      revision.
-    since: 2026-12-05
+      packages/meta-scoring/tests/tests/reviews.yaml exercises a missing hash
+      and an obsolete criterion despite a matching hash. Both require review.
+      The earlier no-hash shortcut can no longer satisfy assessed.
 summary: >-
-  The shared freshness calculation still accepts an unpinned review at
-  silver.
+  Currentness follows criterion revisions. The relevance of a citation
+  still requires review.
 contributors:
   - codex-release-scorecard-assessor
   - codex
   - Codex release assessor C
+  - Codex internal standards review

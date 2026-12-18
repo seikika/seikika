@@ -19,7 +19,7 @@ GitHub API. Counts of alerts need that API and stay unknown.
 | Question | What answers it | In this repo |
 |---|---|---|
 | Are Dependabot, code scanning and a security policy configured? | `dependabot.yml` for cargo, npm and github-actions; a workflow that uses `github/codeql-action`; `SECURITY.md` | bronze |
-| Does someone own the CI workflow? | The last CODEOWNERS rule that matches `.github/workflows/ci.yml` | silver |
+| Does every tracked workflow have an owner? | Last matching CODEOWNERS rule for each workflow | silver |
 | Is the code-scanning action pinned to a commit? | `github/codeql-action/…@` plus 40 hex digits | gold |
 
 This checkout now has the bronze files, a CODEOWNERS rule for `.github/`, and
@@ -34,7 +34,7 @@ they existed, and is not rewritten.
 | **GitHub Dependabot** | `package-ecosystem` entries in `.github/dependabot.yml` | The three ecosystems this repo builds with: cargo, npm, github-actions |
 | **GitHub code scanning** | A workflow that uses `github/codeql-action` | Presence of that action. Pinning it to a commit is gold, the same shape as other action pins (D70) |
 | **A security policy** | `SECURITY.md` at the root, under `.github/`, or under `docs/` | The file's existence. Its prose is not scored |
-| **CODEOWNERS** | The last matching rule wins | A rule that covers `.github/workflows/ci.yml` and names an owner |
+| **CODEOWNERS** | The last matching rule wins | Each workflow has a recognizable owner after overrides |
 
 Secret scanning, push protection and alert counts stay ungated.
 
@@ -48,14 +48,14 @@ One `repo` record per checkout, id `repo:<name>`. The facts are `dependabotGaps`
 | bronze | `dependabot` | No gap among cargo, npm and github-actions |
 | ~~bronze~~ | ~~`code-scanning`~~ | Retired: OpenSSF Scorecard's SAST check (D01M82E93XAPNE0WFXEPJZ59WG4) |
 | ~~bronze~~ | ~~`security-policy`~~ | Retired: OpenSSF Scorecard's Security-Policy check, which also asks for linked content |
-| silver | `workflows-have-owners` | CODEOWNERS covers `.github/workflows/ci.yml` |
-| gold | `code-scanning-pinned` | That action is pinned to a 40-character commit |
+| silver | `workflows-have-owners` | CODEOWNERS covers every tracked workflow |
+| gold | `code-scanning-pinned` | Every CodeQL step uses a full 40-hex SHA. Failures identify the workflow, job and zero-based step |
 
 ## 4. Where this repository lands
 
 | Repository | Level | Notes |
 |---|---|---|
-| This checkout | gold | Dependabot for cargo, npm and github-actions; `codeql.yml` pins `github/codeql-action`; `SECURITY.md`; CODEOWNERS covers `.github/workflows/ci.yml` |
+| This checkout | gold | Dependabot for cargo, npm and github-actions; `codeql.yml` pins `github/codeql-action`; `SECURITY.md`; CODEOWNERS covers every tracked workflow |
 
 Fixtures: `repo:acme/focused` at gold, `repo:acme/partial` failing the pin and one ecosystem,
 `repo:acme/unsafe` at none. Every rule passes on one fixture and fails on another (D71).

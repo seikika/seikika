@@ -36,6 +36,7 @@ pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
         "name": name,
         "nameOk": name_ok(&name),
         "descriptionChars": description.chars().count() as i64,
+        "descriptionHasText": description.chars().any(char::is_alphanumeric),
         "schemaOk": schema::agent_plugin_manifest_valid(&doc),
         "hasMcp": has_mcp,
         "mcpSchemaOk": has_mcp && schema::agent_plugin_mcp_valid(&mcp),
@@ -97,7 +98,18 @@ fn mcp_facts(mcp: &Value) -> (bool, Vec<String>, Vec<String>) {
         if let Some(headers) = server["headers"].as_object() {
             for (header, value) in headers {
                 let value = value.as_str().unwrap_or("");
-                if secret_shape(value) {
+                if secret_shape(value)
+                    || (!value.trim().is_empty()
+                        && matches!(
+                            header.trim().to_ascii_lowercase().as_str(),
+                            "authorization"
+                                | "proxy-authorization"
+                                | "cookie"
+                                | "x-api-key"
+                                | "api-key"
+                                | "x-auth-token"
+                        ))
+                {
                     header_secrets.push(format!("{name} header {header}"));
                 }
             }
@@ -238,6 +250,7 @@ mod tests {
         let rec = analyse(&tmp.0, "plugins/example/plugin.json");
         assert_eq!(rec["nameOk"], true);
         assert_eq!(rec["descriptionChars"], 0);
+        assert_eq!(rec["descriptionHasText"], false);
         assert_eq!(rec["schemaOk"], false);
         assert_eq!(rec["hasMcp"], true);
         assert_eq!(rec["mcpSchemaOk"], false);
@@ -294,6 +307,12 @@ mod tests {
     }
 
     #[test]
+    fn authentication_headers_are_sensitive_even_without_known_token_shapes() {
+        let doc = json!({"mcpServers":{"demo":{"headers":{"aUtHoRiZaTiOn":"opaque", "Accept":"application/json"}}}});
+        assert_eq!(mcp_facts(&doc).1, ["demo header aUtHoRiZaTiOn"]);
+    }
+
+    #[test]
     fn a_shell_command_a_secret_header_and_a_skill_outside_skills_fail() {
         let plugin = r#"{
             "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
@@ -328,6 +347,7 @@ mod tests {
         let rec = analyse(&tmp.0, "plugins/demo/unsafe/plugin.json");
         assert_eq!(rec["nameOk"], false);
         assert_eq!(rec["descriptionChars"], 0);
+        assert_eq!(rec["descriptionHasText"], false);
         assert_eq!(rec["commandToken"], false);
         assert_eq!(rec["pathEscapes"], json!(["dev arg", "dev cwd"]));
         assert_eq!(rec["headerSecrets"], json!(["dev header Authorization"]));

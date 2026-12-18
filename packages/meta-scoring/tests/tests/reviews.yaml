@@ -9,6 +9,16 @@ assert:
       entity('scorecard:meta-package-test/stale-rubric').meta.reviewState ==
       'stale' && score('review-scorecard',
       'scorecard:meta-package-test/stale-rubric').rules['assessed'] == 'fail'
+  - name: An obsolete revision without a rubric hash needs review
+    expect: >-
+      entity('scorecard:meta-package-test/legacy-revision').meta.reviewState
+      == 'stale' && score('review-scorecard',
+      'scorecard:meta-package-test/legacy-revision').rules['assessed'] ==
+      'fail'
+  - name: Even a matching rubric hash cannot excuse an obsolete criterion
+    expect: >-
+      entity('scorecard:meta-package-test/obsolete-criterion').meta.reviewState
+      == 'stale'
   - name: A stale finding stays visible until reviewed
     expect: >-
       score('review-scorecard',

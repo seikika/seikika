@@ -538,7 +538,10 @@ pub fn record_in(doc: &Value, path: Option<&str>, root: Option<&std::path::Path>
             .collect()
     };
     let unsuggested = names(&|v| {
-        v["verdict"] != "pass" && v["suggestion"].as_str().is_none_or(|s| s.trim().is_empty())
+        v["verdict"] != "pass"
+            && v["suggestion"]
+                .as_str()
+                .is_none_or(|s| !s.chars().any(char::is_alphanumeric))
     });
     // A verdict that quotes its evidence cites it, path and text; `quotes-hold` checks the quote.
     let uncited = names(&|v| {
@@ -775,6 +778,15 @@ mod tests {
                                          {"criterion": "a", "verdict": "fail"}]});
         assert_eq!(record(&failed, None)["verdict"], "fail");
         assert_eq!(record(&failed, None)["unsuggested"], json!(["b", "a"]));
+    }
+
+    #[test]
+    fn punctuation_alone_does_not_supply_a_repair() {
+        let doc = json!({"verdicts":[
+            {"criterion":"empty","verdict":"fail","suggestion":"..."},
+            {"criterion":"concrete","verdict":"unsure","suggestion":"ログを確認"}
+        ]});
+        assert_eq!(record(&doc, None)["unsuggested"], json!(["empty"]));
     }
 
     #[test]

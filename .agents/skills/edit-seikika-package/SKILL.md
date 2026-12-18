@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:df1aa16cc65f8e012995df14eb20f3ff2eee18b9396e12d0c8e341012ddc8748`.
+Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:de50333770b06af3d5554c8027a3598f5cb71ca6e3c269412e269afcee68bf6c`.
 
 Entity kind `PackageJson`. Scorecard owner `group:maintainers`.
 Track `maintainer`.
@@ -61,7 +61,7 @@ See [Package standards](https://github.com/seikika/seikika/blob/main/docs/design
 - **has-a-check** (silver)
   Passes when `entity.checkScripts > 0`.
   Why: A package with no test, build or check script gives CI nothing to run, so a change that breaks it can merge unnoticed.
-  On failure: Give a test, build, check or typecheck script a nonblank command. npm's guidance is to keep a smoke test, and this repository runs build and check in CI.
+  On failure: Declare a test, build, check or typecheck script. Replace a no-op such as true with a command that fails on a known regression. Review that failure separately because this rule inspects the declaration.
 
 - **described** (gold)
   Passes when `entity.descriptionChars > 0`.

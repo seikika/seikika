@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-ci-security
 rubric: scorecard-quality
-subjectHash: 5e3b0c3d3f9d
+subjectHash: ec3deadddd85
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -25,28 +25,27 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      least-privilege-token accepts a workflow simply because a top-level
-      permissions block exists. That alone says nothing about whether the
-      requested privileges are necessary for the jobs that inherit them. See
-      packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs.
+      The top-level write trial now fails and
+      crates/seikika-connector-workspace/tests/evidence.rs bounds grants by
+      job in this checkout. The shared rule in
+      packages/github-actions/fragments/github-actions.yaml still permits an
+      explicit job-level write-all. The package alone cannot establish least
+      privilege.
     suggestion: >-
-      Compare effective job permissions with a justified per-job policy and
-      test an excessive explicit declaration.
+      Expose excessive per-job grants in the shared rule and test a job with
+      write-all against a scoped publishing job.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      least-privilege-token — A workflow with top-level write permission and
-      an unscoped publish job passes alongside explicit job permissions. The
-      rule consumes declaration presence. See
-      .seikika/obligations/challenges.json and
-      packages/github-actions/fragments/github-actions.yaml.
-    suggestion: >-
-      Require justified write scopes and expose the effective inherited grants
-      in the finding.
-    since: 2026-12-05
+      packages/github-actions/tests/standards.test.yaml rejects an explicit
+      workflow contents write with no missing declarations and accepts the
+      read-only control. In this repository
+      crates/seikika-connector-workspace/tests/evidence.rs also rejects
+      inherited writes to build and a job with write-all while accepting the
+      scoped Pages deployment. New recipients require a change to the reviewed
+      job list.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -77,10 +76,11 @@ verdicts:
       .github/workflows/security-monitoring.yml fails on zizmor’s
       known-vulnerable-actions signal.
 summary: >-
-  The card mixes workflow validity with security and can reward an
-  unnecessarily broad write grant.
+  Workflow writes now fail. Job-level policy is enforced separately here.
+  The package still mixes syntax and security checks.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-12
   - codex-release-rule-review-a
   - Codex v0.12.0 release assessor
+  - Codex internal standards review

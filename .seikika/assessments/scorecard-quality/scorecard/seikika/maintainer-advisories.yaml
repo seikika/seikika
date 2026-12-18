@@ -3,8 +3,8 @@ entity: scorecard:seikika/maintainer-advisories
 rubric: scorecard-quality
 subjectHash: f93694afad74
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -24,17 +24,13 @@ verdicts:
       See packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      The offline OSV scan reported five entries for Cargo.lock with no
-      exceptions. Keeping only the IDs in osv-scanner.toml removed all five,
-      just like the documented exceptions. The scanner even printed "(no
-      reason given)". The no-findings score cannot distinguish the two
-      outcomes. See .seikika/obligations/challenges.json.
-    suggestion: >-
-      Review changes to osv-scanner.toml against explicit acceptance criteria
-      and surface ignored IDs with that evidence.
-    since: 2026-12-05
+      OSV still reports zero for the bare IDs. The workspace test in
+      crates/seikika-connector-workspace/tests/evidence.rs rejects both a bare
+      ID and a reason without the reviewed exit. The four transitive notices
+      in osv-scanner.toml pass. Maintainers still need to revisit the
+      dependencies at each RustSec update.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -62,9 +58,10 @@ verdicts:
       packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml,
       docs/design/openssf-template.md.
 summary: >-
-  OSV suppressed all five results even when I removed every explanation
-  from the exception file.
+  The repository checks the allowed advisory notices and their exit
+  conditions independently of OSV.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-24
   - codex-release-rule-review-a
+  - Codex internal standards review

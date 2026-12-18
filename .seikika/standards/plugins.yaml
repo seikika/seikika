@@ -28,6 +28,9 @@ kinds:
         description: >-
           Name matches the 1.0.0 rule: 1-64 chars, a-z, digits, dot and hyphen,
           alphanumeric ends, no double hyphen or double dot.
+      descriptionHasText:
+        type: boolean
+        description: Contains a letter or number.
       descriptionChars: {type: integer, description: Length of the description.}
       schemaOk:
         type: boolean
@@ -44,7 +47,7 @@ kinds:
       headerSecrets:
         type: list
         items: string
-        description: MCP headers whose values match a high-precision secret shape.
+        description: Authentication headers or values matching a secret pattern.
       pathEscapes:
         type: list
         items: string
@@ -63,6 +66,7 @@ kinds:
       id: "'plugin:' + record.dir"
       set: >-
         {'path': record.path, 'dir': record.dir, 'name': record.name, 'nameOk': record.nameOk,
+         'descriptionHasText': record.descriptionHasText,
          'descriptionChars': record.descriptionChars, 'schemaOk': record.schemaOk,
          'hasMcp': record.hasMcp, 'mcpSchemaOk': record.mcpSchemaOk, 'commandToken': record.commandToken,
          'headerSecrets': record.headerSecrets, 'pathEscapes': record.pathEscapes,
@@ -81,8 +85,8 @@ scorecards:
       The package is what a plugin manager installs into an agent harness: a
       manifest that breaks Agent Plugins 1.0.0 is not installed at all, and a
       credential pasted into it ships to every machine that installs it.
-      Bronze is installable, silver declares the MCP server portably, and gold
-      keeps credentials and paths inside the package. Loading it in each
+      Bronze checks installability and credentials. Silver declares the MCP
+      server portably. Gold keeps paths inside the package. Loading it in each
       harness is not gated.
     links:
     - title: Plugin standards
@@ -98,14 +102,14 @@ scorecards:
     rules:
     - name: manifest-valid
       level: bronze
-      check: entity.schemaOk && entity.nameOk && entity.descriptionChars > 0
+      check: entity.schemaOk && entity.nameOk && entity.descriptionHasText
       evidence: >-
         [!entity.schemaOk ? 'schema is not Agent Plugins 1.0.0' :
-        (!entity.nameOk ? 'name ' + entity.name : 'description is empty')]
+        (!entity.nameOk ? 'name ' + entity.name : 'description needs words')]
       fix: >-
         Validate plugin.json against the 1.0.0 plugin schema. Use a name of 1–64
         lowercase letters, digits, dots and hyphens with alphanumeric ends, no
-        double dots or double hyphens, and write a description.
+        double dots or double hyphens. Describe the capability in words.
       rationale: >-
         The 1.0.0 manifest schema is closed and the name has a fixed grammar, so
         a plugin manager that validates the manifest rejects the whole package,
@@ -148,7 +152,7 @@ scorecards:
         Agent Plugins 1.0.0 clients resolve the executable directly and use the
         argument array for the remaining invocation.
     - name: no-secret-headers
-      level: gold
+      level: bronze
       check: entity.headerSecrets.size() == 0
       evidence: entity.headerSecrets
       fix: >-

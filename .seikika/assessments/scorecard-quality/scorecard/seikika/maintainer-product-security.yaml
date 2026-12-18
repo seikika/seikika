@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-product-security
 rubric: scorecard-quality
-subjectHash: eb80f8656f2f
+subjectHash: e59577335c0a
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex evidence review, model: GPT-6}
+at: 2026-12-18T14:41:26Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -19,27 +19,23 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      checks-in-ci treats any cargo test substring as discovery for every
-      listed Rust path under crates. A job selecting a different crate can
-      therefore count as coverage for this contract.
-      (crates/seikika-connector-workspace/src/data.rs)
+      crates/seikika-connector-workspace/src/data.rs rejects the wrong package
+      and integration target. It still pools commands across workflows. A test
+      selected only by a different workflow can satisfy checks-in-ci while the
+      named security job omits it.
     suggestion: >-
-      Verify the selected package and target, or record the actual executed
-      case names.
+      Require a run receipt for the declared security job and its selected
+      targets, including service availability.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      checks-in-ci — One test path, a CI file and empty missing lists clear
-      the rule even if the workflow only names the test as a parameter. A real
-      invocation gets identical credit. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/product-security.yaml.
-    suggestion: >-
-      Require executable references for the test type and add a display-only
-      input as a negative control.
-    since: 2026-12-05
+      In crates/seikika-connector-workspace/src/data.rs an action label, a
+      matrix run key, an echo and a similarly named backup file all leave the
+      test unselected. An actual Python invocation selects it. The job log
+      check in .seikika/standards/product-security.yaml remains necessary for
+      runtime coverage.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -67,6 +63,6 @@ verdicts:
       the required services were present.
     since: 2026-12-05
 summary: >-
-  A workflow that names a different Rust target can count as running the
-  security check.
-contributors: [codex, Codex release assessor B]
+  Display-only inputs no longer establish selection. The named job and
+  service-backed execution remain unverified.
+contributors: [codex, Codex release assessor B, Codex internal standards review]

@@ -2775,11 +2775,6 @@
           "b2c06f55"
         ]
       },
-      "scorecard:seikika/maintainer-dependency": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
       "scorecard:seikika/maintainer-example": {
         "fixtures-reach-every-level": [
           "d2da8e5e"
@@ -10058,6 +10053,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Dependency.independent": {
+        "level": "gold"
+      },
       "field:seikika/Dependency.inherited": {
         "failing": {
           "described": 1
@@ -10797,6 +10795,9 @@
       "field:seikika/Plugin.descriptionChars": {
         "level": "gold"
       },
+      "field:seikika/Plugin.descriptionHasText": {
+        "level": "gold"
+      },
       "field:seikika/Plugin.dir": {
         "level": "gold"
       },
@@ -11069,6 +11070,9 @@
         "level": "gold"
       },
       "field:seikika/Repository.name": {
+        "level": "gold"
+      },
+      "field:seikika/Repository.scanningGaps": {
         "level": "gold"
       },
       "field:seikika/Repository.securityPolicy": {
@@ -11966,6 +11970,9 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Workflow.topWriteScopes": {
+        "level": "gold"
       },
       "field:seikika/Workflow.triggers": {
         "failing": {
@@ -13604,10 +13611,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-dependency": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-docs": {
         "level": "gold"

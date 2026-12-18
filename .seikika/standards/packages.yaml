@@ -197,9 +197,9 @@ scorecards:
       check: entity.checkScripts > 0
       evidence: "[string(entity.checkScripts) + ' check scripts']"
       fix: >-
-        Give a test, build, check or typecheck script a nonblank command. npm's
-        guidance is to keep a smoke test, and this repository runs build and
-        check in CI.
+        Declare a test, build, check or typecheck script. Replace a no-op such
+        as true with a command that fails on a known regression. Review that
+        failure separately because this rule inspects the declaration.
       rationale: >-
         A package with no test, build or check script gives CI nothing to run,
         so a change that breaks it can merge unnoticed.
