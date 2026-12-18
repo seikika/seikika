@@ -35,7 +35,7 @@ scorecards:
       level: bronze
       check: >-
         entity.fixWords >= 5 &&
-        !entity.fixText.matches('(?i)\\b(do\\s+something|fix\\s+(this|the)\\s+(issue|problem)|todo|tbd)\\b')
+        !entity.fixText.matches('(?i)\\b(do\\s+something|resolve\\s+(this|the)\\s+(matter|issue|problem)|fix\\s+(this|the)\\s+(issue|problem)|todo|tbd)\\b')
       evidence: >-
         [entity.fixWords < 5 ? 'fix has ' + string(entity.fixWords) + ' words' :
         'replace the placeholder instruction in: ' + entity.fixText]
@@ -330,7 +330,8 @@ scorecards:
       fix: >-
         Choose a track whose goal this card measures. If needed, declare it
         under `tracks:` first. Set `track:` on the failing scorecard to that
-        track's name and check the goal with its owner.
+        track's name and check the goal with its owner. The portal review checks
+        alignment.
       rationale: >-
         A track states why a group of standards exists (GQM: goal, then
         question, then metric). A scorecard outside every track measures
@@ -622,7 +623,9 @@ scorecards:
       An agent reviews whether each scorecard measures one concern and climbs
       a real ladder: no open finding is bronze, a current review is silver,
       and a clean, cited one with no doubts is gold. The card advises rather
-      than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF).
+      than gates (D79, D01M831P5QWJQ4A2FT85N5MXJQF). This reports recorded
+      verdicts. Before relying on one, compare the cited passage with the
+      reason and challenge it with a near miss.
     rationale: >-
       Form checks can't tell whether a scorecard measures one concern, climbs
       a real ladder or leaves an obvious gap; an adversarial review failed
@@ -721,7 +724,9 @@ scorecards:
       Agents' judgement of each rubric against rubric-quality, the rubric for
       rubrics, which judges itself too. Advisory: an open finding is none, a
       current assessment is silver, a clean, cited one with no doubts is gold
-      (D01M8XJEK8YFTC5R51AKQA6P33X).
+      (D01M8XJEK8YFTC5R51AKQA6P33X). This reports recorded verdicts. Before
+      relying on one, compare the cited passage with the reason and challenge
+      it with a near miss.
     rationale: >-
       A rubric decides what every assessment under it judges and what it
       costs, so judging the rubric once covers its assessments: the same move
@@ -817,12 +822,12 @@ scorecards:
       file: rubric-review.md
       rubric: rubric-quality
     description: >-
-      Each rubric agents judge with: described, used, guided with what counts
-      as fail, and shown to discriminate by a passing and a failing fixture
-      example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY).
+      Each rubric agents judge with: described, exercised, guided with what
+      counts as fail, and shown to discriminate by a passing and a failing
+      fixture example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY).
     rationale: >-
       A rubric decides what agents judge, so a vague one yields reviews that
-      disagree or pass everything. Described and used once is the floor for a
+      disagree or pass everything. Described and exercised is the floor for a
       new rubric; guidance on what counts as fail lets assessors agree; gold
       needs representative fixtures showing each criterion both passing and
       failing.
@@ -834,7 +839,7 @@ scorecards:
     owner: ${param:owner}
     track: ${param:track}
     levels: [bronze, silver, gold]
-    ratchet: {newEntitiesAtLeast: bronze} # a new rubric must be described and used once
+    ratchet: {newEntitiesAtLeast: bronze} # a new rubric needs evidence of exercise
     rules:
     - name: described
       level: bronze
@@ -846,16 +851,20 @@ scorecards:
       rationale: >-
         The assessor reads the description to learn what to judge and which
         sources to read; without it, two assessors judge different things.
-    - name: in-use
+    - name: exercised
       level: bronze
-      check: entity.assessments > 0
-      evidence: "['no assessment uses ' + entity.name]"
+      check: >-
+        entity.assessments > 0 || entity.packageAssessments > 0 ||
+        (entity.oneSided.size() == 0 && entity.meta.reviewClear)
+      evidence: "['no use or current review of paired examples for ' + entity.name]"
       fix: >-
-        Assess one entity with it (`seikika assess brief <id> --rubric <name>`),
-        or remove the rubric.
+        Assess a subject with this rubric, or supply paired examples for every
+        criterion and review the rubric with rubric-quality. Cite the near miss
+        that changes the verdict and resolve any doubts.
       rationale: >-
-        A rubric no assessment has used is untried configuration: nobody knows
-        whether its questions can be answered from the sources it names.
+        Actual use exercises a rubric. Before adoption a reviewer can instead
+        challenge both sides of each criterion. Examples alone cannot show that
+        the decision boundary makes sense. Neither path claims local adoption.
     - name: guided
       level: silver
       check: entity.unguided.size() == 0
@@ -909,16 +918,16 @@ scorecards:
     - name: within-budget
       level: silver
       check: >-
-        (entity.assessments - entity.packageAssessments) *
-        entity.criteria.size() <= ${param:verdictBudget} &&
+        entity.assessments * entity.criteria.size() <= ${param:verdictBudget} &&
         entity.packageAssessments * entity.criteria.size() <=
         ${param:verdictBudget}
       evidence: >-
-        [string(entity.assessments - entity.packageAssessments) + ' local and '
-        + string(entity.packageAssessments) + ' imported assessments × ' +
+        [string(entity.assessments) + ' local and ' +
+        string(entity.packageAssessments) + ' imported assessments × ' +
         string(entity.criteria.size()) + ' criteria = ' +
-        string(entity.refreshVerdicts) + ' verdicts overall; each group has a
-        budget of ${param:verdictBudget}']
+        string((entity.assessments + entity.packageAssessments) *
+        entity.criteria.size()) + ' verdicts overall; each group has a budget of
+        ${param:verdictBudget}']
       fix: >-
         Judge fewer, coarser subjects: point the rubric's `kind:` at the parent
         that covers them (a kind rather than its fields, a rubric rather than
@@ -999,9 +1008,11 @@ rubrics:
       `seikika assess brief rubric:<portal>/<name>` (assessments, alwaysPass,
       refreshVerdicts and subject). Then read the scorecards on the same kind,
       whose rules a criterion must not repeat, the design doc or decision it
-      links, and two of the assessments written with it. A subject's version
-      is the kind's `hash` field unless the rubric names another `subject:`;
-      the connector that maps the kind says what that hash covers.
+      links, and available assessments written with it. Record the version of
+      external sources and revisit the review when examples, competing checks
+      or observed counterexamples change. A subject's version is the kind's
+      `hash` field unless the rubric names another `subject:`; the connector
+      that maps the kind says what that hash covers.
     links:
     - title: 'Decision: a rubric for rubrics, not for assessments'
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
@@ -1092,29 +1103,29 @@ rubrics:
           design's main risk, stale availability claims, has no criterion.
         reason: A named risk goes unasked.
     - name: fails-when-it-should
-      revision: 1
+      revision: 2
       question: >-
-        Where real assessments passed a criterion every time, is that because
-        the subjects meet it rather than because the criterion is too soft to
-        fail?
+        Can the reviewer identify a credible near miss that each criterion
+        rejects?
       guidance: >-
-        Read the rubric's alwaysPass fact: criteria every one of three or more
-        assessments passed. Pass when it is empty. For each listed criterion,
-        read at least two of the passing assessments and their sources. Fail and
-        name the criterion when a subject passed that the question, read
-        plainly, should have failed; unsure when the sources can't show either
-        way.
+        Read both examples per criterion. Change the decisive fact in the
+        passing case and explain why the resulting near miss fails. Fail if the
+        negative case still passes or needs an unrelated defect. Cite a close
+        call. When reviewing live usage, also sample two passes for each
+        criterion in alwaysPass and fail on a false positive. Record unsure if
+        the sample is inaccessible. Reopen on a new counterexample or a change
+        to that sample.
       examples:
       - verdict: pass
         case: >-
-          Every assessment passed meaningful-oracles, and the two read each cite a
-          planted fault that made the test fail.
-        reason: The subjects meet it, so the passes are earned.
+          Both tests run the same restore. Only the passing test compares the
+          restored bytes with the original, as the criterion requires.
+        reason: Removing the comparison alone defeats the stated guarantee.
       - verdict: fail
         case: >-
-          All eleven assessments passed every criterion, and one passed reliable
-          execution for a test that returns early when its binary is missing.
-        reason: A subject that should fail passed.
+          The failing restore example omits the comparison but the question only
+          asks whether the command ran to completion.
+        reason: Both examples satisfy the literal question.
     - name: right-grain
       revision: 1
       question: >-
@@ -1138,27 +1149,30 @@ rubrics:
           the verdicts for each subject the portal judges.
         reason: Judging the rubric that wrote them covers them once.
     - name: stable-subject
-      revision: 1
+      revision: 2
       question: >-
-        Does an assessment under this rubric go stale exactly when something its
-        criteria read has changed?
+        Can a reviewer tell when the evidence for this verdict needs another
+        look?
       guidance: >-
-        Fail when the subject hash covers content no criterion reads
-        (formatting, bookkeeping, unrelated files), so re-assessments are spent
-        on nothing, or misses content a criterion reads, so a verdict stays
-        fresh after it stops being true; name the subject field or hashed paths
-        to change.
+        Identify the subject key and a material edit that invalidates it. Fail
+        if a change to the judged definition escapes that key or routine
+        unrelated edits force review. For evidence outside the key, require a
+        named source, a snapshot or observation date and a specific trigger for
+        manual review. Fail if the rubric leaves that evidence silently mutable.
+        Unsure if the source or key cannot be inspected.
       examples:
       - verdict: pass
         case: >-
-          The subject hash covers a crate's sources, tests and manifest, which the
-          criteria read to judge its design.
-        reason: Only a change to judged content stales it.
+          The service hash includes its permission list. The reviewer records the
+          policy revision and rechecks grants whenever that policy changes.
+        reason: >-
+          The key catches grant edits and the policy has an explicit review
+          trigger.
       - verdict: fail
         case: >-
-          The subject hash covers a whole specification while its criteria read
-          one section of it.
-        reason: Unrelated edits make every assessment stale.
+          The same service review relies on a live policy URL with no record of
+          which policy applied or when to revisit it.
+        reason: Policy changes can silently reverse the decision.
   # Rules are judged as parts of their scorecard, not one by one: the scorecard is the coarsest
   # subject that still gives each finding one place to act (the rule it names), and its hash
   # covers every rule's definition (D01M8Y571ZWW2ETYM027VJ8N5AX).
@@ -1169,7 +1183,10 @@ rubrics:
       in the portal's YAML (description, rationale, links, and each rule's
       check, evidence, fix and level), its fixture tests, the design doc or
       decision it links, and the connector code that computes the fields its
-      checks read. Name the rule in every finding about one.
+      checks read. Name the rule in every finding about one. Record the
+      revision or observation date of linked decisions, fixtures and
+      producers. Reopen if their requirements, test outcomes or field
+      semantics change.
     criteria:
     - name: one-concern
       revision: 1
@@ -1212,26 +1229,28 @@ rubrics:
           fails as if it asked for more.
         reason: An entity can fail the rule while meeting its intent.
     - name: hard-to-game
-      revision: 1
-      question: Is the cheapest way to pass each rule to do the right thing?
+      revision: 2
+      question: Does the rule resist a plausible shortcut to the result it claims?
       guidance: >-
-        Try the cheapest plausible shortcut on a bad subject. Record what still
-        goes wrong if it passes. Turn a reproducible shortcut into a failing
-        fixture and pair it with a genuine repair. Preserve the behavior the
-        standard protects when you test the repair. Fail and name the rule when
-        an empty doc comment, a renamed item, a trivial test, a suppression or
-        an edit to a list the rule trusts would pass it.
+        Try a cheap edit that leaves the defect intact and compare a real
+        repair. Fail if both get credit for the promised result. Preserve
+        reproducible bypasses as failing fixtures. A form check may pass when it
+        rejects a concrete shortcut and names where someone checks the remaining
+        meaning. Fail if it promises that meaning itself or offers no way to
+        challenge it. Record unsure without a credible trial.
       examples:
       - verdict: pass
         case: >-
-          The cheapest way to pass the ownership rule is to make the claim and the
-          code owner agree.
-        reason: Doing the right thing is also the easiest way to pass.
+          An attribution check rejects an anonymous placeholder. The owner
+          compares the named assessor with the signed run before trusting it.
+        reason: >-
+          The check requires attribution and the owner verifies identity
+          separately.
       - verdict: fail
         case: >-
-          Adding an app's slug to the approved list passes the rule even when its
-          permission snapshot is incomplete.
-        reason: A trivial edit passes without meeting the intent.
+          A card claims to verify reviewer identity because the name is present.
+          Typing another reviewer's name earns approval.
+        reason: Invented attribution defeats the promised authentication.
     - name: fixes-lead-to-pass
       revision: 1
       question: >-

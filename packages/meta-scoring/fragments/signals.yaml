@@ -273,6 +273,14 @@ kindExtensions:
         computed: >-
           inbound.reviewsRubric.size() == 0 ? [] :
           inbound.reviewsRubric[0].uncited
+      reviewClear:
+        type: boolean
+        description: A current rubric review with cited reasons and no unresolved verdicts.
+        computed: >-
+          inbound.reviewsRubric.size() == 1 && inbound.reviewsRubric.all(r,
+          r.subjectHash == entity.hash && r.rubricValid && r.rubricCurrent &&
+          r.reasons.size() > 0 && r.failing.size() == 0 && r.unsure.size() == 0 &&
+          r.uncited.size() == 0)
     map:
     - from: meta-signals/rubric
       id: "'rubric:' + record.portal + '/' + record.name"

@@ -5,6 +5,8 @@ name: meta-standards
 assert:
   - name: a path cannot rescue padded advice or an empty evidence list
     expect: >-
+      score('meta-rule','rule:demo/sprawling/vacuous').rules['explains-fix']
+      == 'fail' &&
       score('meta-rule','rule:demo/sprawling/padding').rules['explains-fix']
       == 'fail' &&
       score('meta-rule','rule:demo/sprawling/padding').rules['always-explains']
@@ -624,14 +626,15 @@ assert:
       == 'pass' && score('meta-assessment',
       'assessment:rule-quality/rule:seikika/maintainer-ci-security/no-medium-findings').rules['cites-everything']
       == 'pass'
-  - name: rubrics climb from described and used, to guided, to discriminating
+  - name: rubrics climb from described and exercised, to guided, to discriminating
     expect: >-
       score('meta-rubric', 'rubric:demo/vague').level == 'none' &&
       score('meta-rubric', 'rubric:demo/vague').rules['described'] == 'fail'
-      && score('meta-rubric', 'rubric:demo/vague').rules['in-use'] == 'fail'
-      && score('meta-rubric', 'rubric:seikika/crate-design').level == 'bronze'
-      && score('meta-rubric', 'rubric:seikika/crate-design').rules['guided']
-      == 'fail' && score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
+      && score('meta-rubric', 'rubric:demo/vague').rules['exercised'] ==
+      'fail' && score('meta-rubric', 'rubric:seikika/crate-design').level ==
+      'bronze' && score('meta-rubric',
+      'rubric:seikika/crate-design').rules['guided'] == 'fail' &&
+      score('meta-rubric', 'rubric:demo/sharp').level == 'gold'
   - name: >-
       a criterion without a passing and a failing fixture example keeps a
       rubric from gold, however many assessments use it
@@ -646,7 +649,7 @@ assert:
       'rubric:demo/sharp').rules['discriminates'] == 'pass' &&
       score('meta-rubric', 'rubric:seikika/rule-quality').rules['described']
       == 'pass' && score('meta-rubric',
-      'rubric:seikika/rule-quality').rules['in-use'] == 'pass'
+      'rubric:seikika/rule-quality').rules['exercised'] == 'pass'
   - name: >-
       a rubric with fixture examples for every criterion needs only one
       assessment for gold
@@ -792,3 +795,13 @@ assert:
       'scorecard:demo/compact-unassigned').evidence['in-track'] == ['scorecard
       compact-unassigned names no track'] && score('meta-scorecard',
       'scorecard:demo/compact').rules['in-track'] == 'pass'
+  - name: >-
+      unused paired examples need a current cited review without unresolved
+      findings
+    expect: >-
+      score('meta-rubric', 'rubric:seikika/judged-clean').rules['exercised']
+      == 'pass' && score('meta-rubric',
+      'rubric:seikika/judged-stale').rules['exercised'] == 'fail' &&
+      score('meta-rubric', 'rubric:seikika/judged-doubt').rules['exercised']
+      == 'fail' && score('meta-rubric',
+      'rubric:seikika/judged-flagged').rules['exercised'] == 'fail'

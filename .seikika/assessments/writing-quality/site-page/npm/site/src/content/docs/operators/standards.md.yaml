@@ -1,54 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: ef0d0b511e52
+subjectHash: 69827c75959d
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
-at: 2026-12-13
-verdicts:
-  - criterion: audience-fit
-    verdict: pass
-    reason: >-
-      The opening in npm/site/src/content/docs/operators/standards.md explains
-      when an operator needs a campaign or a scorecard. The hearing section
-      identifies the steward and adopter by their actions and names the
-      information each needs.
-    revision: 1
-  - criterion: task-completion
-    verdict: unsure
-    reason: >-
-      In the earlier replay, seikika init --yes produced the
-      docs/links-resolve starter. The updated
-      npm/site/src/content/docs/operators/standards.md points to the
-      repo-portal starter. With a clean copy, validation, report update and
-      the campaign command completed and reported 0 of 1 at silver. The
-      hearing and waiver procedures still need a full replay.
-    suggestion: >-
-      Run the hearing and waiver procedures on a disposable portal to verify
-      their end states.
-    revision: 1
-    since: 2026-12-08
-  - criterion: example-accuracy
-    verdict: unsure
-    reason: >-
-      The campaign block from npm/site/src/content/docs/operators/standards.md
-      validated against a clean copy of examples/repo-portal-starter and
-      seikika campaign repository-basics evaluated repo-hygiene at silver. The
-      hearing and waiver examples were outside that replay.
-    suggestion: Replay the hearing and waiver examples and record their current output.
-    revision: 1
-    since: 2026-12-08
-  - criterion: accessibility
-    verdict: unsure
-    reason: >-
-      .seikika/writing-evidence/standards.json explicitly records no rendered
-      accessibility check. The current standards.md blob also differs from the
-      recorded pageGitBlob.
-    suggestion: >-
-      Re-run the keyboard and viewport checks on the current rendered page and
-      record its blob.
-    revision: 1
-    since: 2026-12-05
+assessor: {kind: agent, name: Codex v0.13.0 writing assessor, model: GPT-6}
 contributors:
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
@@ -56,7 +11,69 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.12.0 release assessor
+  - Codex v0.13.0 writing assessor
+at: 2026-12-17
+verdicts:
+  - criterion: audience-fit
+    verdict: pass
+    reason: >-
+      The opening distinguishes an ongoing scorecard from a campaign goal. The
+      hearing steps tell stewards how to record a decision and adopters how to
+      check the remedy.
+    revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 8
+      text: Keep a **scorecard** for an ongoing standard.
+  - criterion: task-completion
+    verdict: unsure
+    reason: >-
+      In the earlier replay, seikika init --yes produced the
+      docs/links-resolve starter. The repo-portal starter reached the campaign
+      summary with zero of one at silver. The historical hearing check covered
+      a correction and verification. Neither shows that a reader can finish
+      the full hearing and waiver procedures with 0.13.0.
+    suggestion: >-
+      Run the hearing and waiver procedures on a disposable portal to verify
+      their end states.
+    revision: 1
+    since: 2026-12-08
+    quotes:
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 36
+      text: seikika campaign repository-basics --portal .seikika
+  - criterion: example-accuracy
+    verdict: unsure
+    reason: >-
+      The 0.13.0 rebellion command still accepts correct and verify with a
+      previous event ID. The recorded hearing used 0.2.1. The receipt in
+      .seikika/writing-evidence/standards.json excludes waiver behavior,
+      including restoration of the failure after a pinned file changes.
+    suggestion: >-
+      Replay the hearing and waiver examples and record their current
+      output.
+    revision: 1
+    since: 2026-12-08
+    quotes:
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 135
+      text: the waiver stops applying
+  - criterion: accessibility
+    verdict: unsure
+    reason: >-
+      The headings identify the campaign, hearing and waiver tasks. The
+      recorded pageGitBlob starts with 5bda05ee and the current blob starts
+      with 7707c2bc. No matching keyboard or viewport check establishes that
+      readers can use the rendered examples.
+    suggestion: >-
+      Re-run the keyboard and viewport checks on the current rendered page and
+      record its blob.
+    revision: 1
+    since: 2026-12-05
+    quotes:
+    - path: .seikika/writing-evidence/standards.json
+      line: 14
+      text: No fresh rendered accessibility receipt for this page.
 summary: >-
-  The campaign works with the linked starter. Hearing and waiver examples
-  still need a full replay, and the accessibility evidence needs the
-  current rendered page.
+  The prior campaign replay reached its goal summary. A full hearing,
+  waiver and accessibility check remains open for the current page.

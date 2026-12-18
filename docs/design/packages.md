@@ -514,12 +514,25 @@ bytes. Publisher authentication and independent review remain separate responsib
 The [reader](../../crates/seikika-connect/src/assessment/package.rs) admits only a scorecard
 or rubric and an evaluating rubric from the same opted-in package. It supports the default
 hash subject without scope fields, lifecycle or calibration. It ignores scorecard ownership
-and track placement for reuse. Adopters judge local goal alignment separately. Scope,
+and track placement for reuse. For a scorecard with guidance, the portable review
+covers the procedure, package name and file. Changing only the package version keeps
+that review and changes the consumer's subject hash. Earlier bundles that included
+the version in the digest still require an exact match.
+Adopters judge local goal alignment separately. Scope,
 threshold, remediation and question changes withdraw credit. Each matching document gets
 the consumer's subject ID and hash. Its package citations stay rooted at the package.
 The queue lists local work first and points repairs to a local assessment path.
 A local assessment takes precedence even when stale. A duplicate, escaped citation or other
 malformed matching review fails validation. Keep the bundle under 4 MiB.
+
+The publisher maintains the reviews it ships. A consumer can see inherited findings
+in the assessment queue. For local usage and refresh costs, `seikika describe portal`
+counts the portal's own assessment files, including shared assessment directories.
+The rubric's `packageAssessments` counts inherited uses separately. A local override
+transfers one use to the local refresh budget even when stale. In meta-scoring,
+`exercised` replaces `in-use`. An assessment using the rubric or a current, cited,
+passing review of the rubric with paired examples qualifies. The latter shows that
+a reviewer examined the decision boundary. It adds no uses to the local count.
 
 Fixture counts for connector records transfer when name, runtime, package and declared
 record kinds match and every declared kind has an example. This measures coverage of the

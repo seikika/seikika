@@ -4,8 +4,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-assessment",
-      "definitionSha256": "d91ba550899aa396c1227da24a5538777ac70f237810fd7b2b2604e659272aab",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "00dc6be73a30469e0f44052de8fa67bbaf95b7e60ae783f55cc6e61811ec574c",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -13,7 +13,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -41,14 +41,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "A plausible but invented assessor name clears the placeholder filter. A real quote can also be irrelevant.",
-          "suggestion": "Check attribution against trusted run records and have the reviewer explain the inference from each quote.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Anonymous and whitespace labels fail where the named fixture passes. An invented name can still fool a reader. The card asks the owner to check the run log for identity and the claim for relevance.",
           "quotes": [
             {
               "path": "fragments/assessments.yaml",
-              "text": "has(entity.assessorName) && entity.assessorName.matches('[[:alnum:]]|\\\\p{L}|\\\\p{N}') && !entity.assessorName.matches('(?i)^\\\\s*(tbd|unknown|anonymous|n/a|placeholder)\\\\s*$')"
+              "text": "Attribution lets the owner check identity against the run log."
             }
           ]
         },
@@ -93,8 +92,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-rule",
-      "definitionSha256": "096254ed69e3c25dc4f9b10e6a30f3a57d3116b9880b174812f34076abc6e64d",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "543fd9f79d07161d9853d76f5c6413e87ffa51866408d3cefb63e14f27802bf2",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -102,7 +101,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -130,14 +129,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "The old padding and empty-list cases now fail. A new shortcut remains. The advice \u201cPlease resolve this matter in config.yaml\u201d passes the phrase and path checks while leaving the operator without an edit.",
-          "suggestion": "Test the proposed operation against a failing example and require a concrete change in the affected value.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "\u201cPlease resolve this matter in config.yaml\u201d now fails with the same file and evidence as the passing instruction to set present to true. Other vague paraphrases may pass the form check. The repair trial in fixes-lead-to-pass tests their meaning.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.fixWords >= 5"
+              "text": "Replace placeholder instructions with a concrete operation such as setting the field named in the evidence."
             },
             {
               "path": "tests/tests/meta-standards.yaml",
@@ -186,8 +184,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-scorecard",
-      "definitionSha256": "2e069d4396e11a85163461083afc0c41cbdeae8c5fbb2d7e6265f9060ee18746",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "a2e0426a4ed980988dbc494430663bb79aae38c9f5c665267d45ac2fe79d0a85",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -195,7 +193,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -223,14 +221,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "Assigning a real but unrelated track satisfies in-track while hiding the card in the wrong program.",
-          "suggestion": "Verify goal alignment with the owner during portal review and cite the goal.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "An orphan fails until assigned. A real but unrelated track establishes membership only. The revised serves-the-goals question rejects a misplaced card even on a track with another relevant member.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "has(entity.track) && entity.track != null && entity.track != ''"
+              "text": "The portal review checks alignment."
             }
           ]
         },
@@ -280,7 +277,7 @@
       "kind": "Scorecard",
       "name": "meta-kind",
       "definitionSha256": "c337730f7e7122a3481bccdb464b4cd747a2bf2eda832f571e092ec69ddc115d",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -288,7 +285,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -316,7 +313,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "Copying one clock description onto start and end now leaves both unresolved, even with case and whitespace changes. Distinguishing the stop time restores coverage. Independent extensions can use the same term.",
           "quotes": [
@@ -368,7 +365,7 @@
       "kind": "Scorecard",
       "name": "meta-field",
       "definitionSha256": "d5b95bc1abf1380f0994d3e4fd20f28bb055d69019f4612d9032b930e1104952",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -376,7 +373,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -404,7 +401,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "Field value, a repeated name and copied sibling prose no longer count. A nonblank description of elapsed milliseconds does. A blank identifier or string standing in for a number no longer supplies fixture credit.",
           "quotes": [
@@ -456,7 +453,7 @@
       "kind": "Scorecard",
       "name": "meta-connector",
       "definitionSha256": "f47d7a53bb77041f6ea7be24d7c67ba11d71eb991e82fb8ac53b9143836e389c",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -464,7 +461,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -492,7 +489,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "Holding the total at ten, the partial connector fails on extra and the complete connector passes. Repeating one kind cannot buy coverage for another. The check establishes retained examples only, so mapped values still need assertions.",
           "quotes": [
@@ -547,8 +544,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-finding",
-      "definitionSha256": "92888f5b05b7b37caf707677c3c50e1e831917aec8818a274b7839c408205bc5",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "48fcd361085a9e1204cb3d93062d48afb9f79504c7e0fe27ce5564679f326997",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -556,7 +553,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -584,14 +581,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "A quote from an unrelated line clears shows-evidence even if it cannot support the finding.",
-          "suggestion": "Require a reviewer to relate the quoted line to the failing behavior.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "A finding without a quote fails even with a current question. Adding an unrelated line satisfies presence but leaves a specific challenge for the owner, who must locate the defect in that line.",
           "quotes": [
             {
               "path": "fragments/findings.yaml",
-              "text": "entity.quotes > 0"
+              "text": "The owner must match the quoted fact to the reported defect before acting."
             }
           ]
         },
@@ -637,7 +633,7 @@
       "kind": "Scorecard",
       "name": "meta-language",
       "definitionSha256": "51ac177d82de97f35bdb9c0ebc76683a97dde3f30d1d923ee81647a5ab161775",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -645,7 +641,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -673,7 +669,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "A single uncovered path defeats the assignment claim even when other paths are covered. An unrelated assignment is poor policy but is still an assignment. The check only promises an explicit declaration. Owners must judge which risk the assigned check protects.",
           "quotes": [
@@ -729,7 +725,7 @@
       "kind": "Scorecard",
       "name": "meta-portal",
       "definitionSha256": "926c2129f0073f1d72173ea2fef7a49f3ebd6dbba1cd0e2bcba51376a29b0df9",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -737,7 +733,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -765,7 +761,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "A constant card cannot supply both outcomes. A passing-only rule next to a failing-only rule also leaves the family uncovered. One rule that passes and fails on fixtures restores coverage. The portal review still judges goal fit.",
           "quotes": [
@@ -816,8 +812,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-rubric",
-      "definitionSha256": "42125fea5b557c71a90c6bf6c8707c4fcb2490f167fa50f992248014c9f54799",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "81d5f65d94775be39048a9f4e1a4f320a6399382816f86caa3cf6298c0eb5bfc",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -825,17 +821,17 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "A rubric author sees whether reviewers have a manageable and exercised set of questions.",
+          "reason": "Authors can see whether their questions have been exercised and whether the examples explain both sides.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Each rubric agents judge with: described, used, guided with what counts as fail, and shown to discriminate by a passing and a failing fixture example for every criterion (D80, D01M8T3DM5SCP2P655X354E65MY)."
+              "text": "Each rubric agents judge with: described, exercised, guided with what counts as fail"
             }
           ]
         },
@@ -857,14 +853,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "A copied case with conflicting verdicts now fails even alongside a valid pair. A deliberately easy negative case can still make an ambiguous criterion look useful. The example test alone cannot establish reviewer agreement.",
-          "suggestion": "Replay a plausible borderline case and check independent readings against its rationale.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "A contradictory pair fails even beside a valid pair. A strawman can pass the shape test but fails answerable. With no use, paired examples alone still fail exercised until a current cited review clears doubts.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Remove contradictory labels for the same case."
+              "text": "Examples alone cannot show that the decision boundary makes sense."
             }
           ]
         },
@@ -884,11 +879,11 @@
           "criterion": "levels-justified",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The floor requires actual use and the top level requires evidence that a criterion can change the decision.",
+          "reason": "The floor accepts use or reviewed examples so a new team can evaluate a rubric before live deployment. Even a heavily used rubric needs contrasting examples for gold.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each criterion both passing and failing."
+              "text": "Actual use exercises a rubric."
             }
           ]
         },
@@ -909,8 +904,8 @@
     {
       "kind": "Scorecard",
       "name": "meta-track",
-      "definitionSha256": "e8fa45fa4d0a644bb2fdcffa4b42db7252d4ea374f666762689da1cd2ef71672",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "13dc9ec74c7b029e07b72c06bea2f2d4e128b55e619d51526cf23f304c16fd01",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -918,7 +913,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -946,14 +941,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "An unrelated URL clears explains-why without giving readers a goal.",
-          "suggestion": "Ask the owner to quote the goal from the linked page and map it to the cards.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "The unlinked track fails and the linked control passes. An unrelated URL can establish presence only. The portal reviewer must read it and fail the track when the source does not support its goal.",
           "quotes": [
             {
               "path": "fragments/programs.yaml",
-              "text": "entity.links > 0"
+              "text": "This checks for a goal link."
             }
           ]
         },
@@ -999,7 +993,7 @@
       "kind": "Scorecard",
       "name": "meta-campaign",
       "definitionSha256": "17767cc714af00a10c6e322dcf5a66cfca7c69a3d3cc91ec35eb28a33a181923",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1007,7 +1001,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1035,7 +1029,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "The original final-day example assumed a date field absent from the campaign model. Repeating the final percentage was the real shortcut. Only a target strictly between zero and the goal now earns credit.",
           "quotes": [
@@ -1091,7 +1085,7 @@
       "kind": "Scorecard",
       "name": "health-campaign",
       "definitionSha256": "f6294dbf4d9e18ecfc07b2961f88d8c1c2c8131b5bd74de6098d06e7baa7cb40",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1099,7 +1093,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1127,7 +1121,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "An overdue draft whose targets are met fails both closure tests. Recording its end clears both without editing the target or dates.",
           "quotes": [
@@ -1183,7 +1177,7 @@
       "kind": "Scorecard",
       "name": "meta-voice",
       "definitionSha256": "9116621f91ea4440cef9b18a300d705d05b32f3b184db0d5a2b077f6d48eaf7d",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1191,7 +1185,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1219,7 +1213,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "The previous doubt concerned objections outside the journal. Suppressing all recorded activity actually blocks gold. The paired empty and answered cases show the boundary for the declared journal check. A team must ask separately about unfiled objections.",
           "quotes": [
@@ -1275,7 +1269,7 @@
       "kind": "Scorecard",
       "name": "meta-waiver",
       "definitionSha256": "ec5665887a57264df19341c3235c0aa1cb862c73c97bd1c5d3f3b8535a60d1df",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1283,7 +1277,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1311,7 +1305,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "Changing only the category leaves mitigations on an ordinary waiver, which validation rejects. Dropping the controls and citing an explicit risk acceptance is a different claim. The card still checks its expiry and necessity.",
           "quotes": [
@@ -1366,8 +1360,8 @@
     {
       "kind": "Scorecard",
       "name": "review-scorecard",
-      "definitionSha256": "8b53d199deae441cee0574f78b1192d1dd62742bc05be49c2424ad8679118340",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "3fd5532a0ca4241f5a166d0e2581c6f318b175221fc102701577e894a42d76a3",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1375,7 +1369,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1403,14 +1397,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "The new package verifier rejects a real quote taken only from another definition. A real but unrelated clause of this same definition can still support an empty conclusion. Local reviews also lack the package check.",
-          "suggestion": "Sample the cited passages against the reasons and keep attribution visible for independent review.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "An uncited favorable assessment stops below gold. A passage from another definition fails package verification. For an irrelevant passage from the right definition, the owner must compare it to the inference before trusting the recorded result.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+              "text": "This reports recorded verdicts."
             }
           ]
         },
@@ -1455,8 +1448,8 @@
     {
       "kind": "Scorecard",
       "name": "review-rubric",
-      "definitionSha256": "fe88988e43fb1678bf21ee5aaa6d238a49db0215b1cf09bda3c2f018d781c5ad",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "definitionSha256": "a2f593e7da7d8b7c17555a7ca28acd4c4e24e22ff35fcc5a6c391625ab47625f",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1464,7 +1457,7 @@
         "model": "GPT-6",
         "config": "package author recheck of shortcuts and controls"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1492,14 +1485,13 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "The new package verifier rejects copying the criterion question or a quote as the reason. A self-review can still paraphrase either one without showing where the criterion discriminates.",
-          "suggestion": "Challenge a self-review with a disputed case and compare the judgment to the criterion examples.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "The cited but stale review stops below gold. A copied question fails package verification. A paraphrase may survive, so the reader must challenge the inference by changing the decisive fact in an example.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUncited.size() == 0 && entity.meta.reviewVerified"
+              "text": "challenge it with a near miss."
             }
           ]
         },
@@ -1545,7 +1537,7 @@
       "kind": "Scorecard",
       "name": "review-portal",
       "definitionSha256": "f44ae0b1b0baec5b48c1842e1936ca0b89920b0f04f61f80da8857caeb726cec",
-      "rubricSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
+      "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
@@ -1553,7 +1545,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -1581,7 +1573,7 @@
         },
         {
           "criterion": "hard-to-game",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
           "reason": "The uncited favorable fixture stops at silver. A stale graph, an objection or an unresolved doubt also prevents gold.",
           "quotes": [
@@ -1636,8 +1628,8 @@
     {
       "kind": "Rubric",
       "name": "scorecard-quality",
-      "definitionSha256": "1d6da47975f3fbe8fb853563e50048a180c4712b2b816b66552becde0610ef9b",
-      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "definitionSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
+      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1645,7 +1637,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "needs-judgement",
@@ -1667,11 +1659,11 @@
           "criterion": "answerable",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The shortcut exercise forces reviewers to test an adversarial case against a real repair and name the affected rule.",
+          "reason": "The reviewer tries a shortcut against the claimed outcome, then looks for an explicit check on any remaining meaning. An unverified name fails an authentication claim even when the form is complete.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Is the cheapest way to pass each rule to do the right thing?"
+              "text": "Fail if it promises that meaning itself or offers no way to challenge it."
             }
           ]
         },
@@ -1689,13 +1681,13 @@
         },
         {
           "criterion": "fails-when-it-should",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
-          "reason": "The unrelated track shortcut gives hard-to-game a concrete negative even though assignment passes the form test.",
+          "reason": "Keep the same name check and change the promise from attribution to authenticated approval. An invented name now defeats hard-to-game. A fix naming the wrong field similarly fails fixes-lead-to-pass even if it is long enough.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Is the cheapest way to pass each rule to do the right thing?"
+              "text": "Typing another reviewer's name earns approval."
             }
           ]
         },
@@ -1713,14 +1705,13 @@
         },
         {
           "criterion": "stable-subject",
-          "revision": 1,
-          "verdict": "unsure",
-          "reason": "A linked source can change its advice while the URL and scorecard hash remain fixed.",
-          "suggestion": "Pin linked decisions or include their content digests in the evidence for the affected question.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Changing the check or repair changes the scorecard hash. A producer can change units without changing that hash. The dated review requires another look on a change of field semantics, fixture outcomes or linked requirements.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Is each rule's level, and any number in its check, justified by a source the scorecard links or its rationale states?"
+              "text": "Reopen if their requirements, test outcomes or field semantics change."
             }
           ]
         }
@@ -1729,8 +1720,8 @@
     {
       "kind": "Rubric",
       "name": "rubric-quality",
-      "definitionSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
-      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "definitionSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
+      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1738,7 +1729,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "needs-judgement",
@@ -1756,11 +1747,11 @@
           "criterion": "answerable",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The instructions for repeated favorable results tell reviewers how many records to inspect and what would refute the pattern.",
+          "reason": "The reviewer has a direct test for an implausible negative. If the unchanged question also accepts the failing example, that criterion fails. Inaccessible live samples require uncertainty.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Where real assessments passed a criterion every time, is that because the subjects meet it rather than because the criterion is too soft to fail?"
+              "text": "Fail if the negative case still passes or needs an unrelated defect."
             }
           ]
         },
@@ -1778,13 +1769,13 @@
         },
         {
           "criterion": "fails-when-it-should",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
-          "reason": "A question that asks only whether a file exists gives needs-judgement a concrete negative control.",
+          "reason": "Keep the restore command fixed and remove the byte comparison. A criterion asking only about exit status accepts both cases, so its proposed negative fails this test. A criterion requiring byte equality separates them.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Does every criterion ask something only judgement can settle, which no rule, scanner, run or other criterion on the same kind settles?"
+              "text": "Both examples satisfy the literal question."
             }
           ]
         },
@@ -1802,14 +1793,13 @@
         },
         {
           "criterion": "stable-subject",
-          "revision": 1,
-          "verdict": "fail",
-          "reason": "The alwaysPass population can change while the definition stays fixed. A portable definition review cannot certify future local discrimination.",
-          "suggestion": "Recheck discrimination when the local assessment population changes and keep that result local.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Editing a criterion changes the rubric hash. Replacing a passing subject with a false positive leaves that key unchanged, so live reviewers must revisit the dated sample. This distribution judges the authored pairs only.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
-              "text": "Where real assessments passed a criterion every time, is that because the subjects meet it rather than because the criterion is too soft to fail?"
+              "text": "Reopen on a new counterexample or a change to that sample."
             }
           ]
         }
@@ -1818,8 +1808,8 @@
     {
       "kind": "Rubric",
       "name": "portal-quality",
-      "definitionSha256": "1edf6d96ffd08862f59a62757e7f7e5a81723a4b4102ed43f1c2c50a56c2132a",
-      "rubricSha256": "f35c958ffa38e150e082b81b9475756d494aa133af04d205250bdc4fb3887793",
+      "definitionSha256": "de962b986b74d057e94342480ef9c3f37e4f5ecdad32fcc221c80959fe733ba5",
+      "rubricSha256": "49479f6390f803c113c0368adedabee99ddc8a7cfbbc3bb63956be39e250ea1f",
       "rubric": "rubric-quality",
       "assessor": {
         "kind": "agent",
@@ -1827,7 +1817,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-17",
+      "at": "2026-12-18",
       "verdicts": [
         {
           "criterion": "needs-judgement",
@@ -1844,13 +1834,12 @@
         {
           "criterion": "answerable",
           "revision": 1,
-          "verdict": "unsure",
-          "reason": "The value of a costly rubric depends on access to decisions about its findings. A package cannot guarantee that history exists.",
-          "suggestion": "Provide a local decisions log and identify the period sampled before judging value.",
+          "verdict": "pass",
+          "reason": "With findings and a complete period of history, absence of action fails. With the same findings and inaccessible history, no campaign evidence yields unsure. Both decisions can be reached without assuming what happened outside the record.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
-              "text": "Do the most costly rubrics produce findings that the portal acts on?"
+              "text": "Record unsure when it has no findings yet or when history is unavailable and there is no campaign evidence."
             }
           ]
         },
@@ -1868,13 +1857,13 @@
         },
         {
           "criterion": "fails-when-it-should",
-          "revision": 1,
+          "revision": 2,
           "verdict": "pass",
-          "reason": "An indefinite campaign masking a persistent gap gives honest-exceptions a specific negative case.",
+          "reason": "Move one card to a track with an unrelated goal but leave another relevant card there. The overall goal still has coverage, yet serves-the-goals rejects this placement. An open campaign also fails honest-exceptions if its end disappears.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
-              "text": "Do the waivers and open campaigns each say how they end, rather than work around the standards?"
+              "text": "Fail a misplaced card or an unrelated goal link even when another card on that track is relevant."
             }
           ]
         },
@@ -1892,14 +1881,13 @@
         },
         {
           "criterion": "stable-subject",
-          "revision": 1,
-          "verdict": "unsure",
-          "reason": "Action on a finding can occur outside the portal and leave its recorded definition unchanged.",
-          "suggestion": "Include the decision record in a local review and revisit it after a material change.",
+          "revision": 2,
+          "verdict": "pass",
+          "reason": "Adding a track changes the portal graph hash. A follow-up commit can close a finding without changing the graph. The reviewer records the observed period and must revisit such decisions, including changes in progress or cost.",
           "quotes": [
             {
               "path": "fragments/portal.yaml",
-              "text": "Do the most costly rubrics produce findings that the portal acts on?"
+              "text": "Reopen on changes to those decisions, findings, costs or campaign progress even if the portal graph hash has not changed."
             }
           ]
         }

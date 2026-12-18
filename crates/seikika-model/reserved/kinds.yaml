@@ -534,7 +534,7 @@ kinds:
         description: Criteria without guidance.
       assessments:
         type: integer
-        description: All valid uses including imported reviews.
+        description: Local assessments the portal maintains for this rubric.
       packageAssessments:
         type: integer
         description: Uses refreshed by package authors after local overrides.

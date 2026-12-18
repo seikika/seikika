@@ -172,7 +172,7 @@ pub fn brief(
     }
 }
 
-/// Local documents visible to this portal, including explicitly shared rubric directories.
+/// Effective assessments, including opted-in package reviews with local precedence.
 pub(crate) fn assessment_files(
     root: &Path,
     manifest: &seikika_model::Manifest,
@@ -180,7 +180,9 @@ pub(crate) fn assessment_files(
     documents(root, manifest, false)
 }
 
-fn documents(
+/// Assessments maintained by this portal, including its shared rubric directories.
+/// The publisher owns the refresh of any reviews shipped with a package.
+pub(crate) fn local_documents(
     root: &Path,
     manifest: &seikika_model::Manifest,
     offline: bool,
@@ -214,6 +216,15 @@ fn documents(
             }
         }
     }
+    files
+}
+
+fn documents(
+    root: &Path,
+    manifest: &seikika_model::Manifest,
+    offline: bool,
+) -> Vec<(String, Result<Value, String>)> {
+    let mut files = local_documents(root, manifest, offline);
     let local: BTreeSet<_> = files
         .iter()
         .filter_map(|(_, doc)| doc.as_ref().ok())

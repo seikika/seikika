@@ -330,7 +330,7 @@ fn connector_hash(c: &seikika_model::manifest::Connector) -> String {
 pub(crate) struct AssessmentUse {
     pub(crate) doc: Value,
     current: bool,
-    package: bool,
+    pub(crate) package: bool,
 }
 
 /// Valid assessments, each with whether it answers the current version of its rubric. Omit
@@ -462,6 +462,8 @@ fn rubric_record(
         .iter()
         .filter(|d| d.doc["rubric"] == r.name.as_str())
         .collect();
+    let imported = used.iter().filter(|d| d.package).count();
+    let local = used.len() - imported;
     // Discrimination is shown by the rubric's own fixtures, not by how real subjects happen to
     // score: a standard whose subjects all pass is a success, not a weaker rubric. An example
     // counts when its case describes a subject and its reason says why it lands on that side, so
@@ -479,11 +481,11 @@ fn rubric_record(
         "unguided": r.criteria.iter().filter(|c| !guides(&c.guidance)).map(|c| &c.name).collect::<Vec<_>>(),
         // Every committed assessment is a use and a future re-assessment; only those on the current
         // rubric say how its criteria behave, so the two counts differ after an edit.
-        "assessments": used.len(), "packageAssessments": used.iter().filter(|d| d.package).count(),
-        "currentAssessments": used.iter().filter(|d| d.current).count(), "oneSided": one_sided, "hash": hash(r),
+        "assessments": local, "packageAssessments": imported,
+        "currentAssessments": used.iter().filter(|d| !d.package && d.current).count(), "oneSided": one_sided, "hash": hash(r),
         // What re-assessing every subject it has judged costs, in verdicts: the measured scope
         // (its committed assessments) times its criteria (docs/design/meta-standards.md B7).
-        "refreshVerdicts": used.len() * r.criteria.len(),
+        "refreshVerdicts": local * r.criteria.len(),
     })
 }
 

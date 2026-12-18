@@ -295,7 +295,17 @@ fn default_portal_inherits_only_package_definitions_and_tests_local_docs() {
             .all(|r| r.document["entity"] != "scorecard:portal/docs"
                 && r.document["entity"] != "portal:portal")
     );
+    // Publication gate for this package. The loader must still accept honest
+    // negative findings in other bundles.
+    for review in &bound {
+        let verdicts = review.document["verdicts"].as_array().unwrap();
+        assert_eq!(verdicts.len(), 6);
+        for verdict in verdicts {
+            assert_eq!(verdict["verdict"], "pass", "{} {verdict}", review.source);
+        }
+    }
     assert_local_priority(&temp, &bound);
+    check_guidance_versions(load(), &vendored.join("reviews.json"));
     manifest["include"][0]["with"]["titleChars"] = json!(15);
     save(&manifest);
     let changed = reviews().unwrap();
@@ -400,7 +410,7 @@ fn assert_local_priority(
         cmd.extend_from_slice(args);
         serde_json::from_str(&temp.ok(&cmd, "")).unwrap()
     };
-    let usage = || {
+    let usage = |local, imported| {
         let row = temp
             .ok(&["describe", "portal", ".seikika"], "")
             .lines()
@@ -408,25 +418,37 @@ fn assert_local_priority(
             .find(|r| r["externalId"] == "rubric:portal/scorecard-quality")
             .unwrap();
         let data = &row["data"];
-        assert_eq!(data["assessments"], 18);
-        assert_eq!(data["refreshVerdicts"], 108);
-        data["packageAssessments"].clone()
+        assert_eq!(data["assessments"], local);
+        assert_eq!(data["refreshVerdicts"], local * 6);
+        assert_eq!(data["packageAssessments"], imported);
     };
-    assert_eq!(usage(), 18);
+    usage(0, 18);
     let queue = read(&["--queue", "--with-briefs"]);
     let items = queue["queue"].as_array().unwrap();
     assert_eq!(items[0]["entity"], "scorecard:portal/docs");
-    let inherited = items
-        .iter()
-        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
-        .unwrap();
-    assert!(inherited["packageReview"].is_string());
     assert!(
-        inherited["assessmentPath"]
+        items
+            .iter()
+            .all(|r| r["entity"] != "scorecard:portal/meta-rule")
+    );
+    assert!(
+        items[0]["assessmentPath"]
             .as_str()
             .unwrap()
             .starts_with("assessments/")
     );
+    let current = read(&[]);
+    let inherited = current["rubrics"]["scorecard-quality"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["entity"] == "scorecard:portal/meta-rule")
+        .unwrap();
+    assert!(inherited["packageReview"].is_string());
+    assert_eq!(inherited["state"], "fresh");
+    assert_eq!(inherited["verdict"], "pass");
+    // The publisher refreshes inherited judgments. A local override transfers
+    // that obligation even when the local judgment is stale.
     let mut local = bound
         .iter()
         .find(|r| r.document["entity"] == inherited["entity"])
@@ -437,7 +459,7 @@ fn assert_local_priority(
     local["subjectHash"] = json!("000000000000");
     fs::create_dir_all(portal.join("assessments")).unwrap();
     fs::write(portal.join("assessments/local.json"), local.to_string()).unwrap();
-    assert_eq!(usage(), 17);
+    usage(1, 17);
     let listing = read(&[]);
     let row = listing["rubrics"]["scorecard-quality"]
         .as_array()
@@ -447,4 +469,54 @@ fn assert_local_priority(
         .unwrap();
     assert_eq!(row["state"], "stale");
     assert!(row.get("packageReview").is_none());
+}
+
+fn check_guidance_versions(mut m: seikika_model::Manifest, file: &Path) {
+    use seikika_connect::assessment::package::{pins, reviews};
+    use sha2::{Digest, Sha256};
+    let pin = |m: &seikika_model::Manifest| {
+        pins(m, "Scorecard", "meta-rubric", "scorecard-quality").unwrap()
+    };
+    let original = pin(&m);
+    let index = m
+        .scorecards
+        .iter()
+        .position(|s| s.name == "meta-rubric")
+        .unwrap();
+    let mut legacy = m.scorecards[index].clone();
+    legacy.owner.clear();
+    legacy.track = None;
+    let exact = Sha256::digest(serde_json::to_vec(&legacy).unwrap());
+    let bytes = fs::read(file).unwrap();
+    let mut bundle: Value = serde_json::from_slice(&bytes).unwrap();
+    let row = bundle["reviews"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["name"] == "meta-rubric")
+        .unwrap();
+    row["definitionSha256"] = json!(exact.iter().map(|b| format!("{b:02x}")).collect::<String>());
+    fs::write(file, bundle.to_string()).unwrap();
+    assert_eq!(reviews(&m).unwrap().len(), 21);
+
+    let guidance = m.scorecards[index].guidance.as_mut().unwrap();
+    guidance.source.as_mut().unwrap().version = "99.0.0".into();
+    assert_eq!(
+        reviews(&m).unwrap().len(),
+        20,
+        "legacy pins require an exact match"
+    );
+    fs::write(file, bytes).unwrap();
+    let bumped = pin(&m);
+    assert_ne!(original["subjectHash"], bumped["subjectHash"]);
+    assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
+    assert_eq!(reviews(&m).unwrap().len(), 21);
+
+    m.scorecards[index]
+        .guidance
+        .as_mut()
+        .unwrap()
+        .procedure
+        .push_str(" Changed.");
+    assert_eq!(reviews(&m).unwrap().len(), 20);
 }

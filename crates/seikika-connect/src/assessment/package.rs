@@ -50,8 +50,20 @@ fn digest(value: &impl serde::Serialize) -> Option<String> {
     Some(hex(&serde_json::to_vec(value).ok()?))
 }
 
-/// Full definition and rubric pins for authors. Ownership and track placement are
-/// local decisions. The check, scope, rationale, repair text and levels all matter.
+fn scorecard_digest(card: &seikika_model::manifest::Scorecard, legacy: bool) -> Option<String> {
+    let mut portable = card.clone();
+    portable.owner.clear();
+    portable.track = None;
+    // Only the package release label changes on a version bump. Keep the resolved
+    // procedure, package identity and source file in the reviewed definition.
+    if !legacy && let Some(source) = portable.guidance.as_mut().and_then(|g| g.source.as_mut()) {
+        source.version.clear();
+    }
+    digest(&portable)
+}
+
+/// Definition and rubric pins for authors. Ownership and track placement are
+/// local decisions. A guidance release label only affects the local subject hash.
 pub fn pins(m: &Manifest, kind: &str, name: &str, rubric: &str) -> Option<Value> {
     let r = seikika_model::rubrics::rubric(m, kind, Some(rubric)).ok()?;
     if r.subject() != "hash"
@@ -64,10 +76,7 @@ pub fn pins(m: &Manifest, kind: &str, name: &str, rubric: &str) -> Option<Value>
     let (definition, subject) = match kind {
         "Scorecard" => {
             let card = m.scorecards.iter().find(|s| s.name == name)?;
-            let mut portable = card.clone();
-            portable.owner.clear();
-            portable.track = None;
-            (digest(&portable)?, digest(card)?)
+            (scorecard_digest(card, false)?, digest(card)?)
         }
         "Rubric" => {
             let hash = digest(m.rubrics.iter().find(|s| s.name == name)?)?;
@@ -187,10 +196,20 @@ impl Review {
         let Some(pin) = pins(m, &self.kind, &self.name, &self.rubric) else {
             return Ok(None);
         };
-        if pin["definitionSha256"] != self.definition_sha256
-            || pin["rubricSha256"] != self.rubric_sha256
-        {
+        if pin["rubricSha256"] != self.rubric_sha256 {
             return Ok(None);
+        }
+        // Early bundles pinned the version too. Recompute that exact digest from
+        // the loaded card so those reviews still bind only to the original inputs.
+        if pin["definitionSha256"] != self.definition_sha256 {
+            let legacy = m
+                .scorecards
+                .iter()
+                .find(|s| self.kind == "Scorecard" && s.name == self.name)
+                .and_then(|card| scorecard_digest(card, true));
+            if legacy.as_deref() != Some(self.definition_sha256.as_str()) {
+                return Ok(None);
+            }
         }
         let r = seikika_model::rubrics::rubric(m, &self.kind, Some(&self.rubric))?;
         let entity = format!(

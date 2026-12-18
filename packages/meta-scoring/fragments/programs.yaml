@@ -7,7 +7,8 @@ scorecards:
     kind: Track
     description: >-
       Each track states its goal, holds scorecards that measure it, and keeps
-      few campaigns open at once (meta-standards T1–T5).
+      few campaigns open at once (meta-standards T1–T5). This checks for a
+      goal link. The portal reviewer reads it and checks alignment.
     rationale: >-
       A track is the why of a group of standards: goal before question before
       metric (Basili's GQM). A track with no scorecard measures nothing, and

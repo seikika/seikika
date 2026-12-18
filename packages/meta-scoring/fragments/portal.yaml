@@ -261,7 +261,10 @@ rubrics:
       rules, fields or assessments one by one: open a child only to cite a
       finding. gatedBy names the meta rule that already decides each fact;
       cite its committed level instead of judging the fact again. Use owners,
-      rollUps and deferredToJudgement as inputs, not findings.
+      rollUps and deferredToJudgement as inputs, not findings. Record the
+      observation date and cite the goal, waiver, assessment or commit read.
+      Reopen on changes to those decisions, findings, costs or campaign
+      progress even if the portal graph hash has not changed.
     scopeField: meta.inReview
     links:
     - title: 'Decision: judgement at the root, checks at the leaves'
@@ -270,17 +273,19 @@ rubrics:
       url: https://github.com/seikika/seikika/blob/main/docs/design/standards-graph.md
     criteria:
     - name: serves-the-goals
-      revision: 1
+      revision: 2
       question: >-
         Do the scorecards, taken together, measure what the portal's owners say
         the portal is for?
       guidance: >-
         Read the goals in the tracks' linked documents and in the portal's
         charter or README. A goal counts as measured when some scorecard
-        measures it, whichever track holds that scorecard. Fail and name the
-        goal when no scorecard measures it, or name the track when its
-        scorecards measure nothing a stated goal asks for. Unsure when neither
-        the goal documents nor a charter states the goals.
+        measures it. Match every assigned card to a goal of its track. Fail a
+        misplaced card or an unrelated goal link even when another card on that
+        track is relevant. Fail and name the goal when no scorecard measures it,
+        or name the track when its scorecards measure nothing a stated goal asks
+        for. Unsure when neither the goal documents nor a charter states the
+        goals.
       examples:
       - verdict: pass
         case: >-
@@ -344,7 +349,7 @@ rubrics:
           One assessment of the parent would give the same verdicts and could name
           the child that differs.
     - name: worth-its-cost
-      revision: 1
+      revision: 2
       question: >-
         Do the most costly rubrics produce findings that the portal acts on?
       guidance: >-
@@ -353,7 +358,9 @@ rubrics:
         campaign that includes its review card, or commits since its assessments
         that change what they flagged (`git log` on the cited files). Fail and
         name the rubric when it has findings and neither shows any acted on.
-        Unsure when it has no findings yet.
+        Record unsure when it has no findings yet or when history is unavailable
+        and there is no campaign evidence. Cite the period examined. Exclude
+        imported reviews from local refresh costs.
       examples:
       - verdict: pass
         case: >-

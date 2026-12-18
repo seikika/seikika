@@ -2,16 +2,16 @@ apiVersion: seikika.com/assessment/v1
 entity: portal:meta-package-test
 rubric: portal-quality
 subjectHash: eaef7fd7591c
-rubricHash: 493e7eb5fe1fc187d4a93fb4104aedc0306ede4bf7069300487eddf154f6ccc0
+rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
 assessor:
   kind: agent
   name: Codex
   model: GPT-6
   config: source checkout fixture portal review
-at: 2026-12-17
+at: 2026-12-18
 verdicts:
   - criterion: serves-the-goals
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       The single standards track asks for examples, counterexamples and
@@ -31,8 +31,8 @@ verdicts:
     reason: >-
       A word count cannot tell an author whether a repair works.
       Scorecard-quality asks the reviewer to try it and name the failing rule.
-      The open meta-rule finding records a case that passes form while still
-      leaving a reader stuck.
+      The vacuous repair fixture now catches one such shortcut. Other
+      paraphrases still need a trial.
     quotes:
     - path: packages/meta-scoring/fragments/catalog.yaml
       text: Run a failing example and the repair when available.
@@ -49,17 +49,19 @@ verdicts:
     - path: packages/meta-scoring/fragments/catalog.yaml
       text: Name the rule in every finding about one.
   - criterion: worth-its-cost
-    revision: 1
-    verdict: pass
+    revision: 2
+    verdict: unsure
     reason: >-
-      Scorecard-quality accounts for 108 of the 126 verdicts before this
-      review. Its connector finding led to commit 9bab641c, which replaced
-      total-only credit with per-kind coverage and tested equal totals.
+      On 2026-12-18 the only local refresh work was this five-verdict portal
+      review. It had no prior actionable findings. The connector repair in
+      9bab641c followed an author review and cannot establish a return on
+      local effort.
+    suggestion: >-
+      At the next review compare local findings with the intervening commits
+      or campaign progress and cite the action taken.
     quotes:
-    - path: packages/meta-scoring/tests/tests/meta-standards.yaml
-      text: ten records of one kind cannot substitute for the missing second kind
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      text: entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0
+    - path: packages/meta-scoring/fragments/portal.yaml
+      text: Exclude imported reviews from local refresh costs.
   - criterion: honest-exceptions
     revision: 1
     verdict: pass
