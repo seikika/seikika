@@ -6,6 +6,9 @@ the same lines and reaches the same verdicts. In the other direction, the
 See the [interchange design](../../docs/design/portable-datasets.md) for
 the trust boundary.
 
+To run the query near the database and share the result with multiple
+readers, try the [SQLite worker example](../input-workers/README.md).
+
 ## Run the example
 
 Use Python 3.11 or later with SQLite JSON functions. From the checkout root,

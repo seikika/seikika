@@ -1500,6 +1500,11 @@
           "positional": false
         },
         {
+          "name": "input_workers",
+          "long": "input-workers",
+          "positional": false
+        },
+        {
           "name": "input_cache",
           "long": "input-cache",
           "positional": false

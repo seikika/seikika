@@ -11,6 +11,8 @@ They can contain raw fields, review documents and confidential source data.
 
 ## Approve a read
 
+To collect once before sharing, [plan the connector inputs](input-planner.md)
+and optionally [delegate collection to a worker](../../examples/input-workers/README.md).
 For remote copies, [select a trusted origin](dataset-transport.md).
 To combine independent publishers, [configure signed grants](dataset-trust.md).
 The following instructions describe approval by a single operator.

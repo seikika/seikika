@@ -27,10 +27,10 @@ struct Document {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub(super) struct Source {
+pub(in crate::report::bundle) struct Source {
     pub component: String,
     pub connector: String,
-    pub policy: Option<Policy>,
+    pub(super) policy: Option<Policy>,
     pub procedure: Option<String>,
     pub max_age_seconds: Option<u64>,
     pub expected: Option<BTreeMap<String, Vec<String>>>,
@@ -97,7 +97,8 @@ impl Source {
         Ok(())
     }
 
-    pub(super) fn verify(&self, rows: &[Record]) -> Result<(), String> {
+    /// Enforce the operator's inventory and row freshness checks before ingestion.
+    pub(in crate::report::bundle) fn verify(&self, rows: &[Record]) -> Result<(), String> {
         if self.mode() != Policy::Live {
             for stamp in rows.iter().filter_map(|r| r.observed_at.as_deref()) {
                 super::cache::fresh(

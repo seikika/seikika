@@ -5350,6 +5350,9 @@
       "doc:examples/infrastructure/README.md": {
         "level": "silver"
       },
+      "doc:examples/input-workers/README.md": {
+        "level": "silver"
+      },
       "doc:examples/mixed-software-inventory/README.md": {
         "level": "silver"
       },
@@ -5833,6 +5836,9 @@
         "level": "gold"
       },
       "example:examples/infrastructure/README.md": {
+        "level": "gold"
+      },
+      "example:examples/input-workers/README.md": {
         "level": "gold"
       },
       "example:examples/mixed-software-inventory/README.md": {
