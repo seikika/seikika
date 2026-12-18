@@ -1,5 +1,14 @@
 # @seikika/ui
 
+## 0.5.3
+
+### Patch Changes
+
+- Explore software from its inventory, follow a record to its checks and available actions,
+  and review the standards themselves. Shared findings can verify a static report’s data ID.
+  
+  Correct the explanation of why a rule needs explicit tests for passing and failing examples.
+
 ## 0.5.2
 
 ### Patch Changes

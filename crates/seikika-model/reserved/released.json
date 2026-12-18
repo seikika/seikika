@@ -194,6 +194,9 @@
         "includes": {
           "type": "integer"
         },
+        "intermediateMilestones": {
+          "type": "integer"
+        },
         "milestones": {
           "type": "integer"
         },
@@ -608,6 +611,10 @@
           "items": "string",
           "type": "list"
         },
+        "withoutFixtures": {
+          "items": "string",
+          "type": "list"
+        },
         "withoutFreshness": {
           "items": "string",
           "type": "list"
@@ -636,6 +643,9 @@
         "oneSided": {
           "items": "string",
           "type": "list"
+        },
+        "packageAssessments": {
+          "type": "integer"
         },
         "portal": {
           "type": "string"
@@ -888,5 +898,5 @@
       "relations": {}
     }
   },
-  "release": "v0.13.0"
+  "release": "v0.14.0"
 }

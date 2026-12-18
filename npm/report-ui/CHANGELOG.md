@@ -1,5 +1,25 @@
 # @seikika/astro-report
 
+## 0.10.0
+
+### Minor Changes
+
+- Compare published checks across federated reports, filter by source fields and trace a result
+  back to its publication. Read-only federations with repeated checks open in a searchable
+  directory with group comparisons, shareable filters and a link to the operator layout.
+- Choose two publications in a federated report to compare matching checks, inspect one-sided coverage and follow each result to its evidence. Save or share the comparison using its URL.
+- Explore software from its inventory, follow a record to its checks and available actions,
+  and review the standards themselves. Shared findings can verify a static report’s data ID.
+  
+  Correct the explanation of why a rule needs explicit tests for passing and failing examples.
+- Read a scorecard or rule, explore its results and inspect the quality of the definition in three linked views. Keep filters when switching views and trace each failed quality check to its evidence.
+
+### Patch Changes
+
+- Keep shared findings from silently opening on a different edition after a reader downgrade. Limit comparison processing to the selected publications and separate report queries from presentation.
+- Updated dependencies
+  - @seikika/ui@0.5.3
+
 ## 0.9.1
 
 ### Patch Changes
