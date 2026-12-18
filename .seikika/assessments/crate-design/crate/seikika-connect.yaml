@@ -35,7 +35,7 @@ verdicts:
       line: 1
       text: //! Write and test connectors that supply records to a Seikika portal.
     - path: crates/seikika-cli/src/report/portable.rs
-      line: 174
+      line: 177
       text: >-
         seikika_connect::assessment::criterion_input(rubric, c, id,
         &entity.fields);
