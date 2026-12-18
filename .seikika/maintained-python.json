@@ -43,6 +43,8 @@
     "maintainer-python:examples/infrastructure/stacks/global-backup/app.py",
     "maintainer-python:examples/package-registries/check.py",
     "maintainer-python:examples/port-federation/oracle.py",
+    "maintainer-python:examples/portable-datasets/demo.py",
+    "maintainer-python:examples/portable-datasets/v1.py",
     "maintainer-python:examples/portable-observations/federation.py",
     "maintainer-python:examples/portable-observations/prepare.py",
     "maintainer-python:examples/portable-observations/smoke.py",

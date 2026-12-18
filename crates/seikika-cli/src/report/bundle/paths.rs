@@ -28,7 +28,7 @@ fn location(path: &Path) -> Result<PathBuf, String> {
 fn separate(private: &Path, output: &Path, web: bool) -> Result<(), String> {
     let file = location(private)?;
     let target = location(output)?;
-    if file == target || (web && file.starts_with(&target)) {
+    if target.starts_with(&file) || (web && file.starts_with(&target)) {
         return Err("keep private inputs outside all report outputs".into());
     }
     if web && target.exists() {
@@ -45,19 +45,46 @@ fn separate(private: &Path, output: &Path, web: bool) -> Result<(), String> {
 
 impl Reader {
     pub(crate) fn protect_output(&self, output: &Path) -> Result<(), String> {
-        if let Some(file) = &self.replay_inputs {
+        for file in self.replay_inputs.iter().chain(&self.dataset) {
             separate(file, output, false)?;
         }
         Ok(())
     }
 }
 
+// V1 plan packets live beside the plan. An early error verdict can run
+// before the plan or its pins have been validated, so reserve all digest names.
+fn protect_packets(o: &Options) -> Result<(), String> {
+    let Some(plan) = &o.export.dataset_plan else {
+        return Ok(());
+    };
+    let plan = location(plan)?;
+    for output in o.out.iter().chain(&o.html).chain(&o.verdict) {
+        let target = location(output)?;
+        if target.parent() == plan.parent()
+            && target
+                .extension()
+                .is_some_and(|s| s.eq_ignore_ascii_case("json"))
+            && target
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+        {
+            return Err("keep observation packets separate from report output".into());
+        }
+    }
+    Ok(())
+}
+
 pub(super) fn check(o: &Options) -> Result<(), String> {
+    protect_packets(o)?;
     let private = o
         .capture_inputs
         .iter()
         .chain(o.reader.replay_inputs.iter())
-        .chain(&o.input_stores);
+        .chain(&o.input_stores)
+        .chain(&o.reader.dataset)
+        .chain(o.export.paths());
     for file in private {
         location(file)?;
         if let Some(out) = &o.out {

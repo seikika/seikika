@@ -40,13 +40,15 @@ pub struct Options {
     portable: portable::Arguments,
     #[command(flatten)]
     reader: bundle::Reader,
+    #[command(flatten)]
+    export: bundle::Export,
     /// Save a private same-version bundle outside all web roots. Reads assessments and
     /// runs public child report sources even for JSON. Use a new file per attempt.
-    #[arg(long,value_name="FILE",requires="input_state",conflicts_with_all=["replay_inputs","observations"])]
+    #[arg(long,value_name="FILE",requires="input_state",group="input_capture",conflicts_with_all=["input_replay","observations"])]
     capture_inputs: Option<PathBuf>,
     /// Trusted local JSON map of component paths to store adapter commands, epochs and versions.
     /// Read these stores during capture in place of running their portal connectors.
-    #[arg(long,value_name="FILE",requires="capture_inputs",conflicts_with_all=["fixtures","skip"])]
+    #[arg(long,value_name="FILE",requires="input_capture",conflicts_with_all=["fixtures","skip","dataset_plan"])]
     input_stores: Option<PathBuf>,
     /// A portal directory (containing seikika.yaml) or a manifest file.
     #[arg(default_value = ".")]
@@ -1433,7 +1435,7 @@ fn save_verdict(o: &Options, doc: &Value) {
 
 impl Options {
     fn bundled(&self) -> bool {
-        self.capture_inputs.is_some() || self.reader.requested()
+        self.capture_inputs.is_some() || self.reader.requested() || self.export.requested()
     }
 
     fn proposes_update(&self) -> bool {

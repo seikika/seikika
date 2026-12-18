@@ -4982,6 +4982,9 @@
       "doc:docs/design/port-verification.md": {
         "level": "silver"
       },
+      "doc:docs/design/portable-datasets.md": {
+        "level": "silver"
+      },
       "doc:docs/design/portal-identity.md": {
         "level": "silver"
       },
@@ -5208,6 +5211,9 @@
         "level": "silver"
       },
       "doc:examples/port-federation/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/portable-datasets/README.md": {
         "level": "silver"
       },
       "doc:examples/portable-observations/README.md": {
@@ -5681,6 +5687,9 @@
         "level": "gold"
       },
       "example:examples/port-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/portable-datasets/README.md": {
         "level": "gold"
       },
       "example:examples/portable-observations/README.md": {
