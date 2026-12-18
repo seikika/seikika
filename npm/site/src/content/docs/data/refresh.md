@@ -1,66 +1,76 @@
 ---
-title: Verify faster refreshes on one server
-description: Compare full and incremental results on a representative portal, measure the cost and roll back safely.
+title: Test incremental refreshes on one server
+description: Compare full and incremental calculations on an isolated replica, measure latency and memory, and recover after a bad permission change.
 availability:
   requires: [distributed-inputs]
 ---
 
-Use this procedure when a long-running server spends time reevaluating
-unchanged records. If the expensive step is reading the database,
-profile the store first. The [input planner](/data/plan/) covers
-one-shot reports.
+Use this procedure if a server spends time recalculating scores or
+fields that rarely change. Each refresh still reads a complete snapshot.
+If the database read dominates, profile the store first.
+
+**Isolate the replica before starting it.** A replica sharing a Postgres
+store can publish permissions for the entire fleet. Use a disposable
+store and isolate external effects, including permission publication.
+You need control of the process and access to its logs.
+[Try the three-service exercise](/data/changes/) to practice locally.
 
 ## Establish a baseline
 
-Pick an isolated replica with the same manifest, data scale and permission
-rules as production. Use a disposable store and isolate external effects,
-including permission publication. You need control of the server process
-and access to its logs. [Rehearse the edit locally](/data/changes/) if
-you don't have a replica.
+Use the same manifest, data scale and permission rules as production.
 
 1. Start with `SEIKIKA_DERIVATION=full`. Record refresh latency and peak
-   memory for a cold load, a small edit, a deletion and a bulk replacement.
-2. Save the affected fields, local scores, aggregate scores and expected
-   permission changes after each edit. Check the snapshot includes the write.
-3. Restore the fixture before each run. Keep the same clock window for
-   campaigns, the same workload and the same server build.
+   memory for an initial load, a small edit, a deletion and a bulk replacement.
+2. After each change, check the snapshot version. Record the affected fields,
+   local and aggregate scores and expected permission changes. Test an
+   allowed operation and a denied one.
+3. Restore the fixture before each run. Keep the workload, server build
+   and campaign dates the same.
 
 ## Compare both calculations
 
-Set `SEIKIKA_DERIVATION=verify` in the service environment, set
-`RUST_LOG=info` and restart. Repeat the sequence. Look for
-`incremental derivation` and compare `report` with the [mode reference](/data/derivation/).
+Set `SEIKIKA_DERIVATION=verify` and `RUST_LOG=info` in the service
+environment and restart. The server runs both calculations on the same
+inputs and serves the full result. Repeat the baseline sequence.
 
-For example, after [one native edit](/data/changes/) you should see
-these numbers for the candidate.
+Match the write to the log before interpreting the counts. In the
+[local exercise](https://github.com/seikika/seikika/blob/main/examples/input-workers/refresh.py)
+one edit produced the following sequence.
 
-| Group | Reused on first load | Reused after edit |
-| --- | --- | --- |
-| Mappings | 0 of 3 | 3 of 3 |
-| Computed fields | 0 of 3 | 1 of 3 |
-| Local outputs | 0 of 3 | 1 of 3 |
+| Step | Value to match |
+| --- | --- |
+| Write `false` to the API's `active` field | The response gave `input_version = 2`. |
+| [Read the entity](/users/api/) | `min_snapshot=2` waited for version 2 or later. |
+| Find `incremental derivation` in the log | The entry for `version = 2` included `mismatch: false` and `bypassed: false`. |
 
-Require a log entry for the edited snapshot version with `mismatch: false`
-and `bypassed: false`. An older build might ignore the variable entirely.
-Stop if the entry is missing or either flag is true. Preserve the build, manifest, ordered
-edits and sanitized logs in a restricted location. The server serves
-the full result and stops trying the candidate after a mismatch.
-[Investigate before restarting](/data/diagnose/).
+Use the version from your own write. A newer read alone can't confirm
+that the server verified the edited snapshot.
+
+**Stop if the entry is missing or either flag is true.** An older build
+can ignore the setting. A mismatch disables reuse until restart.
+Preserve the build, manifest, ordered edits and sanitized logs privately.
+[Investigate before restarting](/data/diagnose/#handle-a-server-mismatch).
+
+When every comparison agrees, use the [counter reference](/data/derivation/)
+to see where work was saved. Compare with the [three-service result](/data/changes/#read-the-second-refresh)
+only if you're using that fixture.
 
 ## Measure the candidate alone
 
-If verification agrees throughout, restart the replica with
-`SEIKIKA_DERIVATION=incremental`. Repeat the baseline workload and compare
-results, latency and peak memory with `full`. Verification itself pays
-for both paths. Include busy periods when two generations fit in memory
-only briefly. Check that removing a service also removes its permissions.
+Set `SEIKIKA_DERIVATION=incremental` and restart the isolated replica.
+It now serves the incremental result directly. Repeat the baseline
+sequence and check the same fields, scores and permissions. Confirm
+that deleting a service removes its permissions.
 
-Move to production only if the savings justify the memory cost and all
-results agree. A replica sharing a Postgres store can publish permissions
-for the entire fleet. Test against an isolated store before allowing it
-to publish. Each restarted process starts cold.
-To roll back, set `SEIKIKA_DERIVATION=full` and restart. Repeat a known edit
-and check its score and permissions. No storage migration is required.
+Compare latency and peak memory with `full`. The server can hold both
+old and new results during a refresh. Verification timings include both
+calculations. Enable reuse in production only if results agree and the
+savings justify the memory cost.
+
+If you suspect an incorrect permission change, follow the recovery steps
+below. For an ordinary rollback, set `SEIKIKA_DERIVATION=full` and restart.
+Repeat a known edit and check the score, an allowed operation and a denied
+one. No storage migration is required.
 
 ## Recover after a suspected incorrect publication
 
@@ -71,7 +81,7 @@ for the same input version and manifest.
 1. Isolate affected readers and permission consumers. Pause all publishers
    and keep incremental writers out of the store.
 2. Follow your access incident procedure. Confirm the correct policy and
-   a new approved input version before starting a cold process in `full`
+   a new approved input version before starting a fresh process in `full`
    mode. Its first publication must install the complete desired set.
 3. Verify the new snapshot and permission set, including removals. Test
    actual allowed and denied operations before restoring traffic.

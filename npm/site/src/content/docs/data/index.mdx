@@ -7,39 +7,63 @@ availability:
 
 import InputJourney from '../../../components/InputJourney.vue';
 
-Three teams need reports from the same portal definition. They can share one export
-even if only one job can reach the database. Start with the [SQLite tutorial](/data/learn/)
-or [follow one record into a score](/data/model/).
+If five reports need the same inventory, how many times should you query
+the database? Try the browser example below, [count real queries in SQLite](/data/learn/)
+or [choose a guide for your task](#choose-where-to-run-the-work).
+
+The [data flow explanation](/data/model/) follows a single row from the
+database to a score. It shows how one missing row can stop an entire report.
 
 ## How often does the query run?
 
-Try three reports with an empty cache. Then choose an expired measurement.
-This model covers one unpinned connector, one private directory and sequential reports
-on the same state. It assumes a successful query whenever collection is allowed.
-It runs in your browser and never contacts a database.
+A **cache** stores the result of an earlier query. Imagine three separate
+reports in the same checkout. Each asks for the same inventory revision.
+The reports run one after another and share a private cache.
+
+With **Policy** set to `prefer-existing` and **Initial cache** set to
+**Empty**, which report will query the database? Then select **Expired**
+and predict whether Seikika will run another query.
 
 <InputJourney client:load />
 
-[Count the queries in SQLite](/data/learn/#count-the-queries-for-five-reports)
-to check the model. Each report still evaluates its rules. To understand which
-work a running server can skip, [change one service](/data/changes/).
+With an empty cache the first report runs the query. The next two reuse
+its result. An expired entry stops each request before scoring. Check
+the revision and [refresh the entry](/data/plan/#policies) when authorized.
+
+This simulation runs in your browser. It covers three of the five input
+policies, one connector and no required file digest. It assumes each
+query succeeds. For a real comparison, [set up the lab](/data/learn/#set-up-a-local-lab),
+[count five reports](/data/learn/#count-the-queries-for-five-reports)
+and [test expiry separately](/data/learn/#watch-the-first-query-populate-the-cache).
 
 ## Choose where to run the work
 
-| You have | Start here | Look up |
-| --- | --- | --- |
-| Coverage and lint results from CI | [Score saved files](/data/collect/#score-saved-coverage-and-lint-files-in-ci) | [Observations](/data/formats/) |
-| Several reports in one checkout | [Plan local reuse](/data/collect/) | [Policy decisions](/data/plan/) |
-| A tree with relations, native edits and reviews | [Capture a complete tree](/data/snapshots/) | [Snapshot formats](/data/formats/) |
-| Separate jobs, cloud storage or an offline reader | [Transfer a dataset](/data/share/) | [Origins and limits](/data/origins/) |
-| A private database or existing scheduler | [Delegate a query](/data/workers/) | [Worker messages](/data/protocol/) |
-| Several service exports | [Combine exports](/data/share/#combine-service-exports-across-a-federation) | [State and inventory](/data/plan/) |
-| Independent publishers | [Authorize a tree](/data/trust/) | [Grants and signatures](/data/grants/) |
-| Frequent small edits to a served portal | [Verify reuse on a server](/data/refresh/) | [Derivation modes](/data/derivation/) |
+### In one checkout
+
+- [Score saved coverage and lint files or reuse a local inventory](/data/collect/).
+  Look up [observation packets](/data/formats/) and [input plan policies](/data/plan/).
+- [Delegate a query to a worker](/data/workers/) when the database is on a
+  private network. Check the [job and reply formats](/data/protocol/).
+
+### Across jobs or teams
+
+- [Capture a portal tree](/data/snapshots/) to reproduce relations, native
+  edits and assessment queues. [Transfer the dataset](/data/share/) to
+  a second job or a disconnected reader. Check [storage options](/data/origins/).
+- [Collect from several services under one controller](/data/share/#collect-several-services-in-one-tree).
+  To share only public scores, [combine published reports](/concepts/federation/#share-a-standard-across-reports).
+- [Verify independent publishers](/data/trust/) before accepting their
+  records. Check [local grants and publisher signatures](/data/grants/).
+
+### On a running server
+
+[Change one service](/data/changes/) to see which calculations the server
+can reuse. [Test a replica](/data/refresh/) and interpret the
+[refresh counters](/data/derivation/) before enabling reuse.
 
 ## Before you switch
 
-Check [reader and producer compatibility](/data/compatibility/) before changing a job.
-Keep raw inputs outside web roots. A dataset can include private fields,
-review documents and records the public report would omit.
-If a job stops or repeats work, [trace the decision and recover](/data/diagnose/).
+Check [producer and reader compatibility](/data/compatibility/).
+Keep datasets private. They can contain fields and reviews omitted
+from public reports. If a report stops or repeats work,
+[find the cause and recover](/data/diagnose/).

@@ -6,9 +6,9 @@ availability:
 ---
 
 Capture a complete tree when a report and an assessment need the same inputs.
-The example below uses two directories as separate hosts. The reader has
-the portal declarations and approved inputs. It has no database, fixtures
-or running connectors.
+Use two directories on one machine to simulate a producer and reader.
+The reader rebuilds the API's database dependency and lists one pending
+review without a database, fixtures or running connectors.
 
 Use a [portable dataset](/data/formats/) for interchange.
 For two jobs under one operator using the same CLI build, you can also
@@ -21,36 +21,37 @@ Start in a trusted Seikika source checkout on Linux with Bash, Python 3.11
 or later, SQLite and `sha256sum`. Use an absolute directory on `PATH` for
 a matching [source build](/start/install/#build-from-source).
 Check that `seikika report --help` lists `--export-dataset` and
-`--input-stores`. Keep the same shell throughout.
+`--input-stores`. Start at the checkout root.
+Keep the same shell throughout. Stop if any command fails unexpectedly.
 
-The [federation fixture](https://github.com/seikika/seikika/blob/main/examples/portable-observations/federation.py)
-creates the company and its local component, Payments.
-Payments reads a public Gateway report through a command. You'll add
-one project for review at the company level.
+Use the [federation fixture](https://github.com/seikika/seikika/blob/main/examples/portable-observations/federation.py)
+to create this tree and add one project for review.
 
-```text
-Company                    one project and its rubric
-└── Payments               two service records
-    ├── API ──uses──► DB   one native tier
-    └── Gateway            one public report
-```
+- Company has one project and its review rubric.
+  - Payments has two service records. The API uses the database.
+    Its tier comes from a native value written directly to the portal.
+    - Gateway supplies a public report to Payments through a command.
+
+The export also includes a restricted note, `private-case`. The public
+report omits it. Limit access to the raw export before any transfer.
 
 Create the tree in a temporary directory. The fixture uses the same
 Python path on both sides.
 
 ```bash
 repo=$PWD
-work=$(mktemp -d)
+work=$(mktemp -d) &&
 (
-  cd examples/portable-observations
+  cd examples/portable-observations &&
   python3 -B - "$work" <<'PY'
 from pathlib import Path
 from sys import argv
 from federation import checkout
 checkout(Path(argv[1]) / "producer")
 PY
-)
-cd "$work"
+) &&
+cd "$work" &&
+pwd
 ```
 
 Add the project and a question about its tests. Copy only the two manifest
@@ -58,6 +59,8 @@ files to the reader. These declarations authorize local mapping and review.
 The producer keeps the project record and its example revision.
 
 ```bash
+(
+set -e
 mkdir producer/.seikika/fixtures
 cat >>producer/.seikika/seikika.yaml <<'YAML'
 connectors:
@@ -82,11 +85,13 @@ JSON
 mkdir -p reader/.seikika reader/payments/.seikika
 cp producer/.seikika/seikika.yaml reader/.seikika/
 cp producer/payments/.seikika/seikika.yaml reader/payments/.seikika/
+)
 ```
 
 ## Export the tree
 
-One operator controls this disposable example. The label `tree:demo`
+After [creating both workspaces](#set-up-two-workspaces), run the export
+from `$work`. One operator controls this disposable example. The label `tree:demo`
 identifies these fixtures. For production, bind the state to a verified
 revision of all effective inputs. Allocate a new ID for each export.
 Keep every output private and separate from any directory you publish.
@@ -95,14 +100,15 @@ Keep every output private and separate from any directory you publish.
 tree=(--tree --fixtures --input-state tree:demo)
 export_id=(--dataset-id team-7 --dataset-issuer ci --dataset-scope org)
 seikika report producer/.seikika "${tree[@]}" "${export_id[@]}" \
-  --export-dataset export >first.json
-pin=$(sha256sum export/dataset.json | cut -d' ' -f1)
+  --export-dataset export >first.json &&
+pin=$(sha256sum export/dataset.json) &&
+pin=${pin%% *} &&
+printf '%s\n' "$pin"
 ```
 
 Check the `exported` event on standard error. Its `sha256` must equal
 `$pin`. The event counts two portals. The Gateway report travels inside
-Payments as a receipt. The export also contains a restricted field that
-the public report omits.
+Payments as a receipt. Keep every part private.
 
 | Handoff | What the next job needs |
 | --- | --- |
@@ -114,17 +120,20 @@ On different hosts, [transfer the dataset privately](/data/share/).
 Authenticate the producer and verify the inventory, original measurement
 ages and permissions for every child before approving the digest.
 Computing the expected digest from a download would let the sender approve
-its own files. For independent publishers, [require signed grants](/data/trust/).
+its own files. For independent publishers,
+[check each publisher's signature against your local grant](/data/trust/)
+on every read.
 
 ## Rebuild and compare
 
-Replay with the original selection. Here `--fixtures` identifies how the
+Stay in `$work` after [exporting the tree](#export-the-tree).
+Replay on the reader with the original selection. Here `--fixtures` identifies how the
 producer collected the data. The CLI reads the approved parts even though
 the reader has no fixture files.
 
 ```bash
 read_args=(--dataset export --inputs-sha256 "$pin" --max-input-age 3600)
-seikika report reader/.seikika "${tree[@]}" "${read_args[@]}" >second.json
+seikika report reader/.seikika "${tree[@]}" "${read_args[@]}" >second.json &&
 python3 -B - <<'PY'
 import json
 from pathlib import Path
@@ -161,7 +170,7 @@ seikika assess check reader/.seikika --fixtures --input-state tree:demo \
 The reader validates the whole tree and lists work for the root portal.
 Expect `1 pending, 1 shown` and a `missing-assessment` for `project:api`.
 Under **Verified inputs**, check that `inputBundleSha256` equals `$pin`.
-The [assessment brief](/operators/assessments/) names the `tested`
+The [assessment brief](/operators/assessments/) lists the `tested`
 criterion and shows revision `0123456789ab`. A reviewer still needs
 to inspect the tests at that revision.
 
@@ -179,17 +188,24 @@ Expect `dataset source state differs` and `exit 2`. If a real job sees
 this error, check its approved revision. Request a new capture for the
 intended state. Never copy a new expectation from the rejected data.
 
+The portable replay is complete. [Clean up](#finish-safely) or continue
+with the optional store capture below.
+
 ## Capture a store in a private checkpoint
 
-For a second run, replace the fixtures with two SQLite stores. A store
+This optional example needs the producer fixtures and reader declarations.
+If you arrived here directly, [set up both workspaces](#set-up-two-workspaces)
+through the manifest copies. Skip the portable export and return here.
+Stay in `$work` with `$repo` set to the checkout root.
+
+Replace the fixtures with two SQLite stores. A store
 supplies **all** connector records and native fields for its component.
 This includes data from remote connectors that normally push to a server.
-A native field is a value written directly to the portal. The example
-changes the API tier from the fixture's gold to a stored silver.
+The example changes the API tier from the fixture's gold to a stored silver.
 
 In the temporary directory, create two disposable databases. The
 [example adapter](https://github.com/seikika/seikika/blob/main/examples/federated-storage/adapters/sqlite_store.py)
-initializes tables on startup. Use copies for this exercise. Only the
+initializes tables on startup. Use copies for real data. Only the
 setup code below writes records and a native value.
 
 ```bash
@@ -227,6 +243,8 @@ Coordinate a consistent read across the stores, reviews and child reports.
 The CLI checks each store separately.
 
 ```bash
+(
+set -eo pipefail
 seikika report producer/.seikika --tree --input-state sql:demo \
   --input-stores stores.json --capture-inputs stored >store.json
 bundle_pin=$(sha256sum stored | cut -d' ' -f1)
@@ -240,6 +258,7 @@ api = team["entities"]["service:api"]
 print(api["fields"]["tier"], api["provenance"]["tier"])
 assert api["relations"]["out"][0]["to"] == "service:db"
 PY
+)
 ```
 
 Expect `captured`, then `reused`, and `silver native` with the same
@@ -247,16 +266,30 @@ dependency. A changed epoch or version blocks capture. Check which store
 copy the adapter opened before authorizing a new snapshot. To use portable
 files for this run, replace `--capture-inputs stored` with the export options
 above, a fresh export ID and a new directory. Keep `sql:demo` on both sides
-and omit `--fixtures`.
+and omit `--fixtures`. [Clean up](#finish-safely) when finished.
 
 ## Package earlier coverage and lint results
 
-If you only need a score from [two saved measurements](/data/collect/),
-you can export the original packets without collecting a portal tree.
-Stay in the temporary directory. This example simulates the times and exit
-codes of two successful jobs. The controller prints the digest of its plan.
+This optional example needs no portal tree. To share
+[two saved measurements](/data/collect/), start at the trusted checkout
+root with the [same tools](#set-up-two-workspaces). If you ran either tree
+example, [finish it first](#finish-safely).
+
+Use a new temporary directory. The controller simulates the times and
+exit codes of two successful jobs. It prints the digest of its plan.
 
 ```bash
+repo=$PWD
+work=$(mktemp -d) &&
+cd "$work" &&
+pwd
+```
+
+Export the packets and replay them in this workspace.
+
+```bash
+(
+set -eo pipefail
 app="$repo/examples/portable-observations"
 now=$(date +%s)
 job=(--revision demo --attempt demo-1 --coverage-time "$now" --coverage-exit 0)
@@ -267,6 +300,7 @@ select_app+=(--dataset-plan packets/plan.json)
 seikika report "${select_app[@]}" --dataset-id run-1 --dataset-issuer ci --dataset-scope team \
   --export-dataset measurements >out.json
 app_pin=$(sha256sum measurements/dataset.json | cut -d' ' -f1)
+printf 'Dataset pin %s\n' "$app_pin"
 seikika report "${select_app[@]}" --dataset measurements \
   --inputs-sha256 "$app_pin" --max-input-age 3600 >replayed.json
 python3 -B - <<'PY'
@@ -277,12 +311,14 @@ for part in json.loads(Path("measurements/dataset.json").read_text())["parts"]:
     assert (Path("packets") / name).read_bytes() == (Path("measurements") / name).read_bytes()
 print(json.loads(Path("replayed.json").read_text())["scores"]["quality"]["file:app.py"])
 PY
+)
 ```
 
 Expect `gold`, with both `clean` and `covered` passing. The checks compare
 each packet byte for byte. For a real handoff, keep the trusted plan
 outside the export on both hosts. Verify it separately against the
-controller's digest. The plan and the dataset have different digests.
+controller's digest. Compare the printed dataset pin with the `reused`
+event. The plan and the dataset have different digests.
 
 ## Finish safely
 

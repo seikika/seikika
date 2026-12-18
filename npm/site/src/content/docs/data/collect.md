@@ -5,70 +5,73 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Choose the handoff that matches the work you already did. Each report still
-maps records and evaluates your rules.
+Run several reports on one machine without repeating a test or query.
+Each report still maps records and evaluates the rules. A pin is the SHA-256
+digest you approved for a specific file.
 
-| What you have | What to give `seikika report` | What happens on a miss |
-| --- | --- | --- |
-| A test or lint job with verified outputs | `--observations` and `--collection require-existing` | A missing packet stops the report. |
-| A connector that you can run here or [on a worker](/data/workers/) | `--input-plan` with `prefer-existing` and `--input-cache` | An empty slot without a pin triggers collection. |
-| All the inputs for a tree, ready to [share across jobs](/data/share/) | `--dataset` with an independent pin and age limit | Missing inputs stop replay. |
+| What you have | How to reuse it |
+| --- | --- |
+| Saved coverage and lint files | [Prepare observation packets](#score-saved-coverage-and-lint-files-in-ci). A missing packet stops the report. |
+| A local connector | [Cache its records](#reuse-a-local-inventory-across-reports). With `prefer-existing`, Seikika runs the connector if the entry is absent and the plan specifies no digest. |
+| A database query | [Bind a worker](/data/workers/) to run the query where it has access. |
+| All the inputs for another job | [Share a dataset](/data/share/) with an independent pin and age limit. Missing inputs stop replay. |
 
 Use one path per report. In particular, `--collection` sets the policy for
 [observation files](/operators/observations/). It can't control the private
 [input planner](/data/plan/). Even with `prefer-existing` neither path
 silently replaces a broken pinned input.
 
+## Before you start
+
 Start each recipe in Bash at the root of a trusted
 [Seikika checkout](https://github.com/seikika/seikika) on Linux. Use Python 3.11
 or later and a [source build](/start/install/#build-from-source) on your path.
 For the second recipe, check that `seikika report --help` lists `--input-plan`
-and install the matching Runner connector beside `seikika`.
+and install the matching Runner connector beside `seikika`. Keep its absolute
+directory on `PATH` when you change directories. Stop on any command error.
+
+Both examples skip the two reserved connectors `seikika` and
+`seikika-assessments` to isolate the job. Check your dependencies before
+copying those flags. Skipping a connector can leave rules unknown.
 
 ## Score saved coverage and lint files in CI
 
-Use the [example controller](https://github.com/seikika/seikika/tree/main/examples/portable-observations)
+From the [checkout root](#before-you-start), use the [example controller](https://github.com/seikika/seikika/tree/main/examples/portable-observations)
 to convert line coverage for `app.py` and a Ruff scan of that same file.
 Only this rehearsal simulates the revision, attempt, times and exit codes.
 
 ```bash
-cd examples/portable-observations
-work=$(mktemp -d)
-now=$(date +%s)
-job=(--revision demo --attempt "demo-$now")
-job+=(--coverage-time "$((now - 30))" --coverage-exit 0)
-job+=(--ruff-time "$now" --ruff-exit 0 --ruff-target app.py)
+repo=$PWD
+cd examples/portable-observations &&
+work=$(mktemp -d) &&
+printf '%s\n' "$work" &&
+now=$(date +%s) &&
+job=(--revision demo --attempt "demo-$now") &&
+job+=(--coverage-time "$((now - 30))" --coverage-exit 0) &&
+job+=(--ruff-time "$now" --ruff-exit 0 --ruff-target app.py) &&
 pin=$(python3 -B prepare.py . "$work/export" "${job[@]}")
 ```
 
-```text
-CI job                  Controller                  Report
-test ──► LCOV ────────► coverage packet ──┐
-                                          ├───────► file:app.py
-Ruff ──► SARIF ───────► lint packet ──────┘            ├── covered
-                        plan + approved pin            └── clean
-```
-
-The controller writes two packets and `plan.json`. It prints the SHA-256 of
-the plan into `pin`. Here one shell controls both ends. In CI, send the export
-directory to the reader. Deliver the authorized pin and revision independently
-through a protected channel. Run trusted code at both ends.
+The controller writes two observation packets and `plan.json`. The shell
+saves the plan's SHA-256 digest in `pin`. Here one shell controls both ends.
+In CI, send the export directory to the reader. Deliver the approved pin and
+revision separately through a protected channel. Run trusted code at both ends.
 
 ```bash
 packets=(--observations "$work/export/plan.json" --observations-sha256 "$pin")
 packets+=(--observation-state tree:demo --collection require-existing)
-seikika report . --skip seikika,seikika-assessments -o json "${packets[@]}" >"$work/scores.json"
+seikika report . --skip seikika,seikika-assessments -o json "${packets[@]}" >"$work/scores.json" &&
 python3 -c 'import json,sys; print(json.load(sys.stdin)["scores"])' <"$work/scores.json"
 ```
 
-Look for two `reused` events on standard error and a `gold` score for
-`file:app.py`. You can repeat the report without running tests or Ruff.
+Look for two `reused` events on standard error. Both rules contribute to
+one `gold` score for `file:app.py` in `scores.quality`.
 The one-hour age limit still starts at each original measurement.
 
-| Before preparation | Packet | Result in `scores.quality` |
-| --- | --- | --- |
-| `coverage.lcov.txt` lists three hits on three executable lines | `coverage` | `covered` passes |
-| `ruff.sarif` lists no findings for the verified scan | `lint` | `clean` passes |
+| Saved measurement | Packet and rule |
+| --- | --- |
+| `coverage.lcov.txt` shows three hits on three executable lines | `coverage` supplies the count. `covered` passes. |
+| `ruff.sarif` shows no findings for the verified scan | `lint` supplies the count. `clean` passes. |
 
 Run `python3 -B smoke.py -v` to check the failure paths. All five tests should
 pass. A missed line or a Ruff finding gives a report with a failing rule.
@@ -81,23 +84,29 @@ input. Check the executable lines against an independent list. An empty SARIF
 result alone can't prove that Ruff scanned a file. Adapt the controller to
 your inventory before using it on other files. Keep raw results private.
 
+Return to the checkout with `cd "$repo"` and remove the private directory
+printed at setup after you inspect the scores.
+
 ## Reuse a local inventory across reports
 
 Use the [payments example](https://github.com/seikika/seikika/tree/main/examples/mixed-software-inventory)
-to cache five kinds of records from one Runner job. Start a fresh shell at
-the checkout root.
+to cache five kinds of records from one Runner job. Start at the
+[checkout root](#before-you-start). Keep this shell in
+`examples/mixed-software-inventory` after changing directories.
 
 ```bash
-cd examples/mixed-software-inventory
-work=$(mktemp -d)
-mkdir "$work/cache"
+repo=$PWD
+cd examples/mixed-software-inventory &&
+work=$(mktemp -d) &&
+mkdir "$work/cache" &&
 echo "$work"
 ```
 
-In that temporary directory, save this as `plan.json`. List the external IDs
+Save the plan as `$work/plan.json`. List the external IDs
 that the job must return, including records that no rule scores directly.
 
-```json
+```bash
+cat >"$work/plan.json" <<'JSON'
 {
   "format": "seikika.inputs/1",
   "policy": "prefer-existing",
@@ -115,46 +124,63 @@ that the job must return, including records that no rule scores directly.
     }
   }]
 }
+JSON
 ```
 
 Here Runner reads just one fixed file. Use its digest for the state and
 preview each report before running it.
 
 ```bash
-state=$(sha256sum fixtures/inventory.ndjson | cut -d' ' -f1)
-args=(--input-state "tree:$state" --input-plan "$work/plan.json")
-args+=(--input-cache "$work/cache" --skip seikika,seikika-assessments)
-seikika report . "${args[@]}" --plan-inputs
-seikika report . "${args[@]}" -o json >"$work/first.json"
-seikika report . "${args[@]}" --plan-inputs
-seikika report . "${args[@]}" -o json >"$work/second.json"
-cmp "$work/first.json" "$work/second.json"
+(
+  set -eo pipefail
+  state=$(sha256sum fixtures/inventory.ndjson | cut -d' ' -f1)
+  args=(--input-state "tree:$state" --input-plan "$work/plan.json")
+  args+=(--input-cache "$work/cache" --skip seikika,seikika-assessments)
+  seikika report . "${args[@]}" --plan-inputs
+  seikika report . "${args[@]}" -o json >"$work/first.json"
+  seikika report . "${args[@]}" --plan-inputs
+  seikika report . "${args[@]}" -o json >"$work/second.json"
+  python3 - "$work/second.json" <<'CHECK'
+import json, sys
+with open(sys.argv[1]) as report:
+    service = json.load(report)["scores"]["source-location"]["service:payments-api"]
+print(service)
+assert service["level"] == "bronze" and service["rules"]["source-declared"] == "pass"
+CHECK
+  cmp "$work/first.json" "$work/second.json"
+)
 ```
 
-| Report | Preview action | What runs | What to check |
-| --- | --- | --- | --- |
-| First | `run` | Runner reads `fixtures/inventory.ndjson` | `input-stored` gives the digest |
-| Second within five minutes | `reuse` | Seikika checks the local records | `cmp` prints nothing |
+1. The first preview shows `run`. Runner reads `fixtures/inventory.ndjson`.
+   Look for the cache digest in `input-stored` on standard error.
+2. Within five minutes the second preview shows `reuse`. Check the
+   `source-location` score for `service:payments-api`. Expect `bronze`
+   with `source-declared` passing, then a silent `cmp`.
 
-Both examples skip two built-in connectors to isolate the job. Skips can leave
-rules unknown. Check your own dependencies before copying those flags.
-Remove each private temporary directory after use.
+If the preview blocks, check `$work/plan.json` and the cache directory.
+For an expired entry, confirm the intended state before using the
+[`refresh` policy](/data/plan/#policies). Return with `cd "$repo"` and
+remove the printed temporary directory when finished.
 
 ## Split work across a portal tree
 
 1. Preview your own tree with `seikika report . --tree --plan-inputs`.
-   Use its component keys and connector names in your plan.
-2. Give the plan a default policy. Set `policy` on individual sources to
-   override it. For example, use `live` for a root inventory,
+   Use the component paths and names of [eligible connectors](/data/plan/#plan-document).
+   The preview also lists work outside the plan. For example, the Payments
+   preview without skips includes `inventory`, `seikika` and `seikika-assessments`.
+   List only `inventory` in the plan. The two reserved connectors still run
+   unless you skip them. Listing either one blocks the plan.
+2. List every eligible source exactly once even when it uses the default policy.
+   Set `policy` on a source to override that default. For example, use `live` for a root inventory,
    `require-existing` for a costly test job in `./api` and `prefer-existing`
-   for a [SQL worker](/data/workers/) in `./ops`. Populate the test slot
-   with `refresh` before requiring it.
+   for a [SQL worker](/data/workers/) in `./ops`. Run the test job once
+   with `refresh` to create the cache entry.
 3. Compute a new [input state](/data/plan/#choose-the-state) whenever an
    effective input changes. Preview again with the same flags you will use
    for the report, including `--tree`, the plan, state, cache and any worker
    bindings. Check each action and reason before dropping `--plan-inputs`.
 4. If a source unexpectedly runs, compare the two task IDs. A different ID
-   means a different slot. Check the state, manifest, procedure and worker
+   means a different cache entry. Check the state, manifest, procedure and worker
    binding. For a blocked preview, check the [policy and pin](/data/plan/)
    before refreshing. Preserve the old digest for investigation.
 

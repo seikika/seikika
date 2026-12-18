@@ -5,10 +5,22 @@ availability:
   requires: [distributed-inputs]
 ---
 
-The experimental [report planner](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/src/report/bundle/planner.rs)
-selects how to get each connector's records. Keep plans and caches private
-to one trusted installation. Use a [dataset](/data/formats/) for interchange.
-For a complete example, see [Reuse test results and connector records](/data/collect/).
+`seikika report --input-plan FILE` selects how to collect or reuse each
+connector's records. Check `seikika report --help` for this experimental
+option in your build.
+
+Three documents have similar names. Check the `format` field.
+
+- `seikika.inputs/1` is the input plan. It sets a collection policy for each source.
+- `seikika.plan/1` is the [observation plan](/data/formats/#observation-plan).
+  It selects the measurements that `--observations` accepts.
+- `seikika.input-plan/1` is the [preview](#preview-and-events) the CLI prints.
+  It lists proposed actions. You can't pass it back as a plan.
+
+Keep input plans and caches private to one trusted installation.
+See [Reuse a local inventory](/data/collect/#reuse-a-local-inventory-across-reports)
+for setup and the [planner implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/src/report/bundle/planner.rs)
+for the selection rules. To transfer records, [export a dataset](/data/share/).
 
 ## Report flags
 
@@ -28,9 +40,10 @@ outputs and excludes `--skip`. Each store supplies a whole component.
 
 Use a read-only report. A plan excludes replay, fixtures, `--observations`,
 `--dataset-plan`, `--cache`, `--against`, baseline changes, connector overrides
-and the internal pilot. The CLI also rejects `-o standard`. The planner can't attest portal identities or report
-source publishers. Keep those checks in place and use your existing workflow
-if the portal declares either.
+and the [Rust coverage pilot](https://github.com/seikika/seikika/tree/main/examples/evidence-replay).
+The CLI also rejects `-o standard`. The planner can't verify portal
+identities or report publishers. If the portal requires either check,
+keep it in place and use your existing workflow.
 
 ## Choose the state
 
@@ -43,7 +56,12 @@ must be `git`, `tree`, `sql`, `image`, `window` or `publication`.
 The operator supplies this value. The CLI can't detect changes to your
 database, ignored files, environment, build options, tool versions or access
 scope. Include all relevant inputs in the state or procedure revision.
-Keep secrets out of both. For a tree, bind the state to all selected sources.
+Keep secrets out of both.
+
+The state covers all selected sources. The procedure describes one source's
+work. In the [SQLite example](/data/learn/#change-a-project-tier), changing
+the API tier changes `sql:inventory-17` to `sql:inventory-18`. The query
+stays the same. A change to the query itself needs a new `procedure`.
 
 ## Plan document
 
@@ -89,30 +107,47 @@ All policies except local `live` require `procedure`, `maxAgeSeconds` and
 Every worker needs all three fields and has
 [additional constraints](/data/protocol/).
 
-List each selected connector exactly once. Omit skipped and reserved connectors,
-`builtin:federation`, `builtin:workspace` and connectors in store components.
-An extra, duplicate or missing entry blocks the whole plan. For a selected
-remote connector, supply a worker even on a cache hit.
+### Which connectors belong in the plan?
+
+List each selected connector exactly once. The default policy applies to
+listed sources that omit `policy`. An extra, duplicate or missing source
+blocks the whole plan.
+
+- Omit skipped and reserved connectors, `builtin:federation`,
+  `builtin:workspace` and connectors in components supplied by a store.
+- Include a [worker binding](/data/protocol/#binding-file) for each selected
+  remote connector, even on a cache hit.
+
+For example, the local inventory preview can list `inventory`, `seikika`
+and `seikika-assessments`. Only `inventory` belongs in the plan. The other
+two are reserved and can still run unless you skip them.
 
 ## Policies
 
-Every policy except `live` requires `--input-cache`. A slot holds one
-measurement for one task.
+Every policy except `live` requires `--input-cache`. A cache entry
+(slot) holds one measurement for one task. A hit means the entry is valid.
+A miss means the entry is absent and the plan specifies no digest.
 
-| Effective policy | Valid slot | Absent slot without a pin | Writes |
-| --- | --- | --- | --- |
-| `live` | Ignore and run | Run | None |
-| `prefer-existing` | Reuse | Run | Fill a missing slot |
-| `require-existing` | Reuse | Stop | None |
-| `observe-only` | Run and compare | Stop | None |
-| `refresh` | Ignore and run | Run | Replace or create |
+| Policy | Hit | Miss |
+| --- | --- | --- |
+| `live` | Run | Run |
+| `prefer-existing` | Reuse | Run and save |
+| `require-existing` | Reuse | Stop |
+| `observe-only` | Compare | Stop |
+| `refresh` | Run and replace | Run and save |
 
-`live` and `refresh` reject a pin. When a policy reads a slot, a missing
-pinned file, wrong digest, corrupt file, future time or expired measurement
-stops collection. To renew an expired measurement, authorize an explicit
+Only `prefer-existing` on a miss and `refresh` write to the cache.
+
+A missing pinned file, wrong digest, corrupt entry, future timestamp or
+expired measurement stops any policy that reads the cache. This includes
+`prefer-existing`.
+
+`live` and `refresh` ignore existing entries and reject a pin. To renew an
+expired measurement, authorize an explicit
 `refresh` without a pin. Verify the result and update any pins before reuse.
 
-`observe-only` compares the serialized records, including order, explicit
+The `observe-only` policy appears as `compare` in the preview. It runs
+the source and compares the serialized records, including order, explicit
 row times and signed zeros. Any difference stops the report with
 `input drift`. An equal score alone can't satisfy this check.
 
@@ -123,7 +158,7 @@ an offline reader use a complete [snapshot](/data/snapshots/).
 ## Task identity and storage
 
 The task ID covers the component definition, input state, tree mode,
-component key, connector name, procedure and expected inventory. The
+component path, connector name, procedure and expected inventory. The
 definition includes manifest and included file bytes, package hashes and
 review source keys. Changing ID order in the inventory can change the task.
 Worker tasks also include the portal name and full binding, down to command
@@ -147,16 +182,20 @@ It validates local replay inputs but can't fetch remote datasets or preview
 export from pinned observation packets. Omit report output paths, baseline
 and CI gate flags. The preview reserves nothing. The next run checks again.
 
-A successful preview prints `seikika.input-plan/1` with `components` (count),
-`skipped` (names) and `sources`. Each source gives a component, action and
-reason. Connector entries include `connector`, `task` (null outside the plan)
-and `worker` (whether a binding exists). A public report entry names a
-`publication` instead.
+A successful preview prints `seikika.input-plan/1` with the component count
+in `components`, skipped names in `skipped` and one entry per source in
+`sources`. Each entry includes `component`, `action` and `reason`.
+
+- A connector entry includes `connector`, the task ID in `task` and a
+  `worker` boolean indicating whether a binding exists. A null `task`
+  means the input plan does not control that source.
+- A public report entry identifies the source in `publication`.
 
 | Action | Meaning |
 | --- | --- |
 | `run` | Collect live data or fill a missing slot. |
-| `compare` or `refresh` | Collect and check for drift or replace a slot. |
+| `compare` | Run the source and stop if the records differ from the cache. |
+| `refresh` | Run the source and create or replace the cache entry. |
 | `reuse` | Use a verified slot or snapshot. |
 | `store` or `fixtures` | Read the component store or local fixtures. |
 | `read` | Read a public report source. |
@@ -166,10 +205,41 @@ A blocked preview returns exit 2. With the plan above and an empty cache,
 the child stops the plan even though the root could run.
 
 ```json
-{"blocked":true,"format":"seikika.input-plan/1","reason":"./api tests: missing required input"}
+{
+  "blocked": true,
+  "format": "seikika.input-plan/1",
+  "reason": "./api tests: missing required input"
+}
 ```
 
-Earlier argument errors can appear on standard error instead. During
-collection, standard error carries `input` decisions, `input-worker` receipts and
-`input-stored` cache digests. Only the last supplies the cache pin.
+Earlier argument errors can appear on standard error instead.
+
+After an authorized `refresh`, the same plan with `require-existing`
+allows reuse while the entry remains valid. The root still has action
+`run`. This entry
+from `sources` shows the child's decision. Your task ID will depend on
+your portal definition and inputs.
+
+```json
+{
+  "component": "./api",
+  "connector": "tests",
+  "action": "reuse",
+  "reason": "verified local measurement",
+  "task": "41368664276b064c1ba542dcbdd3cb903c6fab5560b87d0f2134d49c1afc844e",
+  "worker": false
+}
+```
+
+### Which digest identifies the cache entry?
+
+During collection, the CLI writes `input` decisions and these events to
+standard error. Each `sha256` covers different bytes.
+
+| Event | Bytes covered |
+| --- | --- |
+| `input-stored` | Cache file. Use this digest for the source's `sha256` pin. |
+| [`input-worker`](/data/protocol/#receipts-and-errors) | Raw reply from a worker |
+| `dataset` with `outcome` set to `exported` | [Root manifest](/data/formats/#portable-dataset) in `dataset.json` |
+
 See [Troubleshooting](/data/diagnose/) for recovery steps.

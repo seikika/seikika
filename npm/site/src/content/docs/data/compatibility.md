@@ -1,13 +1,13 @@
 ---
 title: Producer and reader compatibility
-description: Check the capabilities needed at each end of a data handoff. Find upgrade order, extension behavior and safe rollback options.
+description: Check what each CLI can read, test an upgrade with two builds and find a safe rollback path.
 availability:
   requires: [distributed-inputs]
 ---
 
-Use the [installation guide](/start/install/) to select a release or
-a matching source build. Check both ends in Bash. A development build
-can print the same version as a release and include extra commands.
+Two builds can print the same version and support different options.
+Check the installed command-line interface (CLI) on **both** the producer
+and the reader. In Bash, run the following commands on each host.
 
 ```bash
 seikika --version
@@ -15,45 +15,44 @@ seikika report --help | grep -E -- 'observations|collection|dataset|input'
 seikika assess check --help | grep -E -- 'observations|dataset|input'
 ```
 
+Look for the exact flags your job uses. If a flag is missing, check the
+[CLI reference](/start/cli/) for your edition and [install a compatible build](/start/install/).
+
 ## Capability matrix
 
-| Handoff | Producer | Reader |
-| --- | --- | --- |
-| [Observation v1](/data/formats/) | External interpreter or `--capture-observations` | `--observations` and trusted plan, available since 0.13 |
-| Private checkpoint | `--capture-inputs` | `--replay-inputs` on the same build |
-| [Dataset v1](/data/snapshots/) | Independent producer or `--export-dataset` | `--dataset` with the right profile and source types |
-| [Local plan](/data/plan/) | `--input-plan`, optionally `--input-workers` | Same installation for cache reuse, dataset reader after export |
-| [Remote bytes](/data/origins/) | Unchanged dataset and approved pin | `--dataset-origin` or stage exact files privately first |
-| [Independent publishers](/data/grants/) | Detached component signatures | `--dataset-grants` and enforced local policy on every read |
-| [Server refresh](/data/derivation/) | Same source snapshot | One server process, no wire change |
+| Handoff | What the two ends need |
+| --- | --- |
+| [Observation v1](/data/formats/) | An external producer or `--capture-observations`. The reader uses `--observations` with an approved observation plan. |
+| Private checkpoint | The same build for `--capture-inputs` and `--replay-inputs`. |
+| [Dataset v1](/data/snapshots/) | An independent producer or `--export-dataset`. The `--dataset` reader must support the profile and source types. |
+| [Local plan](/data/plan/) | `--input-plan` and optionally `--input-workers` on the producer. Share a dataset between installations. Keep caches private. |
+| [Remote storage](/data/origins/) | A reader with `--dataset-origin`, or a trusted job that stages the exact files in a private directory first. |
+| [Independent publishers](/data/grants/) | Each publisher signs an attestation. The reader must enforce `--dataset-grants` on every read. |
+| [Server refresh](/data/derivation/) | One server process. [Verify the log entry](/data/refresh/) for an edited snapshot. Older builds may ignore the setting. |
 
-The [0.13 profile](https://github.com/seikika/seikika/tree/v0.13.0/examples/portable-observations)
+The [0.13 observation profile](https://github.com/seikika/seikika/tree/v0.13.0/examples/portable-observations)
 predates complete datasets. The [0.14 source](https://github.com/seikika/seikika/tree/c9e0bbbb/examples/portable-datasets)
-includes checkpoints and datasets. Planning, origins, grants, incremental
-refresh and dispatch came later. Check the [CLI reference](/start/cli/)
-for your edition. For a server, [verify the log entry](/data/refresh/)
-for an edited snapshot. An older process may ignore the setting.
+includes checkpoints and datasets. Planning, remote storage, grants,
+incremental refresh and worker dispatch came later.
 
-The planner, adapter configuration, grants, worker
-messages and private cache layout are outside the public v1 formats.
+The public v1 formats cover observations and datasets. Treat input plans,
+adapter configuration, grants, worker messages and private caches as
+specific to the builds that use them.
 
 ## What happens with different generations?
 
-| Change | Expected result |
+| Input | Expected result |
 | --- | --- |
-| Historical v1 bytes, supported sources and current pins | A newer reader can process them if still fresh and authorized |
-| Optional extension with no new semantics | An older v1 reader can ignore it and relay the original bytes |
-| Unknown required feature or part type | The reader stops before scoring |
-| Worker produces an ordinary in-image source | A compatible reader can replay its complete dataset without the worker |
-| Worker supplies a remote push source without a store snapshot | Readers expecting a store for that source reject it |
+| Historical v1 bytes | A newer reader accepts supported sources if the inputs are still fresh, pinned and authorized. |
+| Optional extension with no new semantics | An older v1 reader can ignore it and forward the original bytes. |
+| Unknown required feature or part type | The reader stops before scoring. |
+| Worker collects for an in-image connector | A compatible reader can replay the complete dataset without the worker. |
+| Worker supplies a remote push source without a store snapshot | Readers expecting a store for that source reject it. |
 
-Upgrade readers and policy enforcement first. Keep old producers while
-you test historical data and a fixture for every new source type. Reject
-a missing grant or revoked key in the consuming job even on a warm cache.
-An older reader that ignores a sidecar can't enforce its restrictions.
+## Test one build
 
-Run these regression fixtures from a trusted Seikika checkout on Linux
-with Python 3.11 or later, SQLite with JSON support and a matching build on your path.
+Start in a trusted Seikika checkout on Linux with Python 3.11 or later,
+SQLite with JSON support and a matching source build on your path.
 
 ```bash
 python3 -B examples/portable-observations/smoke.py -v
@@ -62,26 +61,39 @@ python3 -B examples/portable-datasets/demo.py -v
 
 Look for `OK` in both runs. The [dataset cases](https://github.com/seikika/seikika/blob/main/examples/portable-datasets/demo.py)
 include original bytes, a Python SQL producer and required and optional
-extensions. These tests use one CLI at a time.
+extensions. Each command uses one CLI. The [observation upgrade rehearsal](https://github.com/seikika/seikika/tree/main/experiments/evidence-contract#exercise-upgrades-and-rollback)
+pairs a frozen Go reader with a prospective Python reader.
 
-To test two CLI builds, follow [the snapshot exercise](/data/snapshots/)
-through export using the candidate build. Use only the disposable fixture.
-Put the deployed dataset reader first on your path for replay. Keep the
-same bytes and approved pin. Compare fields, relations, scores and the
-wrong-state rejection. Repeat with the builds reversed in a fresh directory.
-Never send grant-bound data to a reader that can't enforce the grants.
+## Rehearse an upgrade with two builds
 
-For observations, the [upgrade rehearsal](https://github.com/seikika/seikika/tree/main/experiments/evidence-contract#exercise-upgrades-and-rollback)
-also pairs a frozen Go reader with a prospective Python reader.
+**Upgrade readers first.** Keep the old producer until the new reader
+can process the current export and enforce your access policy.
+
+1. Use a disposable shell. Put the absolute directory of the deployed
+   CLI first on `PATH`. Follow the [two-workspace exercise](/data/snapshots/)
+   through **Export the tree**.
+2. Put the new CLI first on `PATH`. Keep the same directory, files and pin.
+   Follow **Rebuild and compare**. Expect `gold service:db` and exit 2 for
+   the wrong revision. If the reader supports assessment replay, check
+   for the missing review of `project:api` with the same digest.
+3. Clean up the fixture. Repeat in a fresh shell with the two builds
+   reversed. Use only the disposable fixture for this test.
+4. Before switching producers, test every new source type. For independent
+   publishers, [test a revoked key on a warm cache](/data/trust/).
+   Require a refusal. Never send restricted data to a reader that
+   can't enforce the grants.
+
+Close the test shell to restore your original path. A failed reverse
+test can rule out a reader rollback while the new producer is active.
 
 ## Rollback boundaries
 
-Keep the last independently approved, still-fresh export and the matching
-definitions. Roll back the producer first when an older reader needs an
-older source shape. If no export meets current policy, stop and collect
-again. Never strip a requirement, reset a clock or drop a grant to let an
-older reader in. A signed tree may require the new reader until every
-publisher can issue a separately authorized alternative.
+Keep the last approved, still-fresh export and matching definitions.
+Roll back the producer first if an older reader needs an older source
+shape. If no export meets current policy, stop and collect again.
+Never strip a requirement, reset a clock or drop a grant to make a file
+load. You may need the new reader until every publisher can issue a
+separately authorized alternative.
 
 For local reuse, restore the trusted live job and isolate the old cache.
 For server reuse, [return to full calculation](/data/refresh/). Neither

@@ -98,3 +98,43 @@ links and fragments on all 18 pages. Inspected the simulator at 390 and
 those pages. The [browser suite](../../npm/report-ui/scripts/docs-simulators.mjs)
 exercises keyboard selection and axe-core in both themes. The [maintenance
 rules](../design/site-standards.md#data-guides) describe what remains manual.
+
+## Editorial review of the collection
+
+Four independent agents read all 18 guides at `bd51f21e` before editing.
+A fifth agent reconciled the reviews, then checked the revised guides.
+They covered different risks.
+
+| Review | Finding | Editorial decision |
+| --- | --- | --- |
+| Developmental | A reader looking for the five-report comparison had to finish an unrelated file exercise first. | Start with SQLite immediately after setup. Keep coverage, lint and other handoffs as independent exercises. |
+| Copy | “Signed grants” confused the publisher's proof with the reader's policy. | The publisher signs an attestation. The reader sets grants and checks revocations on every read. |
+| Visual | All seven fixed-width diagrams required sideways scrolling at 390 pixels. The accessibility tree omitted report decisions. | Use ordered steps, nested lists and narrow comparisons. Give the simulator a table with report and column headers and a static example. |
+| First-time reader | Copying every connector from a preview blocked the plan. Two failed commands could create matching empty files. | Select only eligible sources. Stop on failure and check an actual score before comparing files. |
+| Managing editor | The SQL handoff skipped setup. A failed S3 upload could let the job continue to publish its pin. | Start with worker setup. Require both uploads to succeed before releasing a digest. |
+
+### Checks after editing
+
+- Ran the changed Bash blocks in the order shown. In the Payments example,
+  listing both reserved connectors alongside `inventory` blocked the plan
+  with exit 2. Listing only `inventory` produced a valid preview. Removing
+  the plan stopped both local and worker comparisons with exit 2. The
+  successful Runner comparison checked the `source-declared` rule for
+  `service:payments-api` before comparing the two reports.
+- Passed the workflow through actionlint and ran the producer and reader
+  shell steps with a local transfer. With a local AWS CLI stand-in, forced
+  each upload to fail separately. Neither failure released a digest.
+  A successful transfer gave `reused` with the producer's manifest digest.
+- Repeated both directions of the two-build exercise. Both gave
+  `gold service:db`, one missing assessment for `project:api` and exit 2
+  for a changed state. The local server edit returned input version 2.
+  Its verification entry for version 2 showed both flags false.
+- The browser check initially found zero accessible SQL query cells.
+  It now reads the per-report decisions for all nine policy and cache
+  combinations. With JavaScript disabled the three controls stay disabled
+  and the default query and reuse rows remain readable.
+- Checked keyboard focus and layout in Chromium at 320, 390 and 1280 CSS
+  pixels across all 18 pages. Compared rendered heading targets with the
+  previous build and followed local links and fragments. These checks
+  inspect the browser accessibility tree. They do not measure a person's
+  experience with a screen reader.

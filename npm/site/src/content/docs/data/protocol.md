@@ -5,11 +5,14 @@ availability:
   requires: [distributed-inputs]
 ---
 
-This experimental interface connects the CLI to one trusted local command
-per dispatch. Keep the command and CLI on compatible builds. The `/1` suffix
-identifies the message format within this experiment. For a public handoff
-use the [dataset format](/data/formats/). For setup see
-[Run a query on a worker](/data/workers/).
+With `seikika report --input-workers FILE`, the CLI starts one trusted
+local command per job. The command reads one JSON job and returns one
+complete result. For setup, see [Run a query on a worker](/data/workers/).
+
+Check `seikika report --help` for this experimental option. Keep the command
+and CLI on compatible builds. The `/1` suffix identifies the message format
+within this experiment. To transfer records privately between installations,
+use a [portable dataset](/data/formats/#portable-dataset).
 
 ## Binding file
 
@@ -22,7 +25,7 @@ requires exactly these fields.
 
 | Field | Value |
 | --- | --- |
-| `component` | Component key path from the [input plan](/data/plan/), such as `.` or `./billing`. |
+| `component` | Component path from the [input plan](/data/plan/), such as `.` or `./billing`. |
 | `connector` | Exact connector name in that component. |
 | `issuer` | Operator's label for the expected producer. |
 | `command` | Array of strings. The first names a program and can't be blank. No string can contain a null byte. |
@@ -35,10 +38,12 @@ Each declared kind needs a list of unique external IDs. A list can be empty.
 
 A binding must match exactly one planned source. Duplicate or unused
 bindings block the entire tree before dispatch. A remote connector needs
-a binding unless a store supplies its component or you skip it. A binding
-on an in-image connector takes over collection. If it fails, the report
-stops. A cache hit can avoid starting the command but still needs the map
-to reproduce the same task ID.
+a binding unless a store supplies its component or you skip it.
+
+For an in-image connector, the bound command collects records in place of
+the connector. If the command fails, the report stops. A cache hit can
+avoid starting the command but still needs the binding to reproduce the
+same task ID.
 
 ## Process and framing
 
@@ -62,9 +67,17 @@ remote jobs can survive. Use leases and cancellation in the scheduler.
 ## Job and result
 
 The [receiver](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/src/report/bundle/workers/protocol.rs)
-requires one complete result. The nested `job` below is the full object the
-CLI sent on standard input. This example shows a historical snapshot of
-one project. Its timestamps would fail a current freshness check.
+checks the entire reply against the request.
+
+- Echo the complete job from standard input in `job`, including the
+  `attempt` for this dispatch. A retry gets a new `attempt`.
+- Return exactly the records listed in `job.expected`. The historical
+  example below requests only `project:api`. Its timestamps would fail a
+  current freshness check.
+
+The [standalone worker test](https://github.com/seikika/seikika/blob/main/examples/input-workers/demo.py)
+requests both `project:api` and `project:web`. Even with current times, the
+reply below would fail that test because the job and record list differ.
 
 ```json
 {
@@ -108,9 +121,9 @@ unsigned 64-bit value. Use strings for larger identifiers.
 | `portal` | Portal name from the component's manifest. |
 | `component`, `connector`, `procedure`, `expected` | Planned source and full inventory. |
 
-Both IDs use 64 lowercase hexadecimal digits. They correlate messages.
-They can't authenticate a caller, prove the origin of a result or guarantee
-that a query ran only once. The adapter must authorize the request and
+`task` and `attempt` each contain 64 lowercase hexadecimal digits. The CLI
+uses them to match the reply to the request. They can't authenticate a
+caller, prove the origin of a result or guarantee that a query ran only once. The adapter must authorize the request and
 authenticate any remote connection.
 
 ## Records and clocks
@@ -129,16 +142,22 @@ A complete empty result still needs `records: []` and the snapshot time.
   future. Both must fall within `maxAgeSeconds` of the reader's clock.
   The CLI checks the oldest time again when collection finishes.
 
-The example snapshot came 20 seconds after the row measurement. The older
-time governs reuse. Never reset either time during transfer or retry.
+In the example, the worker measured the row at 12:00:00 UTC and captured
+the snapshot at 12:00:20 UTC on January 1, 2026. The reader checks the age
+of the older time, 12:00:00 UTC, when reusing the result. Preserve both
+times during transfer and retry.
 
 ## Receipts and errors
 
-After accepting a reply the CLI emits `input-worker` on standard error.
-It includes `task`, `attempt`, `issuer`, `component`, `connector`, the record
-count in `records`, the oldest Unix time in `oldest` and the SHA-256 of the
-raw reply in `sha256`. A cache pin comes from a separate `input-stored`
-event. Other sources and report checks can still fail after a receipt.
+After accepting a reply, the CLI emits `input-worker` on standard error.
+The event includes `task`, `attempt`, `issuer`, `component` and `connector`.
+It also gives the record count in `records` and the oldest Unix time in
+`oldest`. Other sources and report checks can still fail after this receipt.
+
+| Event | What `sha256` covers |
+| --- | --- |
+| `input-worker` | Exact bytes of the worker reply |
+| `input-stored` | Cache file. Use this digest for the [input plan pin](/data/plan/#plan-document). |
 
 A nonzero worker exit, timeout, oversized output, mismatched job, invalid
 record or stale time stops the report with exit 2. Check the worker's

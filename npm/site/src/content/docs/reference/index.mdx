@@ -3,6 +3,7 @@ title: Reference
 description: Look up Seikika's HTTP endpoints, MCP tools, commands, SDKs, and configuration contracts.
 ---
 
+import AvailableDocs from '../../../components/AvailableDocs.astro';
 import { CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 If a script will read a running catalog, look up its HTTP endpoint or MCP tool. If a change will be reviewed in Git, start with the manifest or its schema. Each reference identifies the contract to check against your installed version. For a first catalog read with a known result, [explore a fixture portal](/start/portal/).
@@ -15,5 +16,13 @@ If a script will read a running catalog, look up its HTTP endpoint or MCP tool. 
   <LinkCard title="Portal manifest" href="/operators/manifest/" description="The fields that configure a portal and a minimal seikika.yaml." />
   <LinkCard title="Contracts and schemas" href="/reference/contracts/" description="JSON Schemas, connector options, and GitHub Action inputs and outputs." />
 </CardGrid>
+
+<AvailableDocs requires={['distributed-inputs']}>
+
+For [data collection and reuse](/data/), look up [observation and dataset formats](/data/formats/),
+[worker messages](/data/protocol/) or [publisher signatures and grants](/data/grants/).
+Check [reader compatibility](/data/compatibility/) before upgrading either end.
+
+</AvailableDocs>
 
 For connector-specific settings, open a [connector’s configuration reference](/connectors/). For connector messages on stdin and stdout, see the [v1 stdio protocol](/reference/connector-protocol/).

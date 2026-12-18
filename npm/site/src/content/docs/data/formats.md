@@ -5,19 +5,26 @@ availability:
   requires: [distributed-inputs]
 ---
 
-The CLI reads v1 observations and datasets for offline evaluation.
-Check `seikika report --help` or the [CLI reference](/start/cli/) for
-the options on your build. The local portal maps records into entities
-and relations, resolves fields and applies policy. A successful import
-can still produce a failing score.
+An observation plan selects measurements. A dataset manifest lists the
+files in one portable export. An [input plan](/data/plan/) controls how
+a report collects connector records. Check `seikika report --help` or the
+[CLI reference](/start/cli/) for the options on your build.
 
-| Input | Reader | What the operator approves |
-| --- | --- | --- |
-| [Observation packets](#observation-packet) | `--observations` | The plan and each packet it names |
-| [Portable dataset](#portable-dataset) | `--dataset` | The root manifest and every part and child it names |
-| [Private checkpoint](#private-checkpoint) | `--replay-inputs` | One file from the same operator and CLI build |
+| Reader option | What the operator approves |
+| --- | --- |
+| `--observations` | The [observation plan](#observation-plan) and its [packets](#observation-packet) |
+| `--dataset` | The [dataset manifest](#portable-dataset) and every part and child it lists |
+| `--replay-inputs` | A [private checkpoint](#private-checkpoint) from the same operator and CLI build |
 
-Keep all three private. Authenticate the producing job. Verify permissions,
+For a [complete snapshot](#complete-snapshot), see the
+[export and replay options](#export-and-replay-options) and
+[store map](#store-map). Check [encoding and limits](#encoding-and-limits)
+before producing files.
+
+The local portal maps records into entities and relations, resolves fields
+and applies policy. A successful import can still produce a failing score.
+
+Keep all inputs private. Authenticate the producing job. Verify permissions,
 completeness, source times and the expected state independently of the files.
 A pin is a trusted SHA-256 digest of exact bytes, written as 64 lowercase
 hexadecimal digits. It detects changes after approval. A sender can compute
@@ -31,22 +38,29 @@ for one connector. All fields below are required. The examples follow the
 
 | Fields | Meaning |
 | --- | --- |
-| `format`, `requires`, `extensions` | `seikika.observations/1`, an empty array and a metadata object |
+| `format` | The packet format shown above |
+| `requires` | An empty array |
+| `extensions` | A metadata object |
 | `scope`, `portal`, `connector`, `issuer` | The namespace for this packet, such as `team`, `app`, `coverage`, `ci` |
 | `id`, `attempt` | An immutable packet ID and a separate identity for the original execution |
-| `state` | Object with `scheme` and `value`, such as `{"scheme":"tree","value":"demo"}` |
-| `task`, `artifact` | SHA-256 of the effective task definition and of the input to the interpretation |
-| `procedure` | The versioned interpretation, such as `coverage.py.7.18.0.lines.v1` |
+| `state` | Object with `scheme` and `value`, for example `tree` and `demo` |
+| `task` | SHA-256 of the effective task definition |
+| `artifact` | SHA-256 of the bytes the producer interpreted |
+| `procedure` | Version of the procedure that interpreted those bytes |
 | `observed`, `records` | Capture time in positive Unix seconds and a nonempty array of rows |
 
 Each row has `kind`, `externalId`, `observed` and a `data` object.
 The pair of kind and external ID must be unique in the packet.
 Each row time is positive and no later than the capture time.
 
-| Artifact in the example | Row for `file:app.py` | Local rule |
-| --- | --- | --- |
-| LCOV with all three lines hit | `lines` with `{"missed":0}` | `covered` passes |
-| Ruff SARIF with zero results | `diagnostics` with `{"findings":0}` | `clean` passes |
+For example, the coverage procedure `coverage.py.7.18.0.lines.v1`
+reports the number of missed lines. The exercise supplies two rows
+for `file:app.py` in separate packets.
+
+| Artifact and row | Local result |
+| --- | --- |
+| LCOV with all three lines hit. The `lines` row has `{"missed":0}`. | `covered` passes |
+| Ruff SARIF with zero results. The `diagnostics` row has `{"findings":0}`. | `clean` passes |
 
 The [example producer](https://github.com/seikika/seikika/blob/main/examples/portable-observations/prepare.py)
 hashes each raw file for `artifact`. CLI live capture hashes the serialized
@@ -60,11 +74,47 @@ Since Seikika 0.13.0, `--observations FILE` reads an operator's
 `seikika.plan/1` object with `format`, `scope`, `portal`, `state` and
 `sources`. Supply `--observation-state SCHEME:VALUE` separately.
 For a transferred plan, use `--observations-sha256` with the approved
-**plan** digest. Keep the packets beside the plan as `<sha256>.json`.
+**plan** digest. Keep each packet beside the plan as `<sha256>.json`,
+using that packet's digest as the file name.
 
 Select one portal and at least one user-declared in-image connector.
 Use `--skip` for reserved, generated and remote connectors. Each selected
 connector needs exactly one entry in `sources`.
+
+### Matching a packet to a plan
+
+In the [coverage exercise](/data/collect/#score-saved-coverage-and-lint-files-in-ci),
+the first element of the packet's `records` array contains the measured
+value. These excerpts use a fixed historical time and added whitespace.
+
+```json
+{
+  "kind": "lines",
+  "externalId": "file:app.py",
+  "observed": 1767268800,
+  "data": {"missed": 0}
+}
+```
+
+The corresponding element of the plan's `sources` array specifies the
+expected ID and field type. Its `sha256` covers the entire original
+packet, including the fields outside `records`.
+
+```json
+{
+  "connector": "coverage",
+  "issuer": "ci",
+  "procedure": "coverage.py.7.18.0.lines.v1",
+  "task": "ff19bb246c1b027f905933341b0495e37a4f8ebb11e6fbf084a904124b0936dd",
+  "expected": {"lines": ["file:app.py"]},
+  "fields": {"missed": "integer"},
+  "maxAgeSeconds": 3600,
+  "timestamped": true,
+  "sha256": "2466466f9cce0917ee3912d23d8361fd2a6eecb2ca3051cd5a87e1fe1211656d"
+}
+```
+
+### Observation source fields
 
 | Source fields | Constraint |
 | --- | --- |
@@ -79,6 +129,8 @@ connector needs exactly one entry in `sources`.
 Additional data fields can affect policy. Verify their units and meanings
 as well as job completion. The reader reserves keys beginning with
 `$serde_json::private::` in observation data.
+
+### Observation collection policies
 
 | `seikika report --collection` | Behavior with an observation plan |
 | --- | --- |
@@ -95,9 +147,31 @@ For other parsers, use a checked NDJSON adapter. The
 
 ## Portable dataset
 
-A `seikika.dataset/1` directory starts with `dataset.json`. This example
-shows a single inventory part. The digest belongs to the inventory in the
-[Payments exercise](/data/snapshots/). The time illustrates the encoding.
+A `seikika.dataset/1` directory starts with the root manifest,
+`dataset.json`. All three profiles support `report`. Of these profiles,
+only a **complete snapshot** supports `assess brief` and `assess check`.
+
+| Profile | Parts and selection |
+| --- | --- |
+| Records only | One `seikika.records/1` per selected user connector, including remote sources. Skip reserved and generated connectors. |
+| Packets only | One original `seikika.observations/1` per selected connector. Supply the same trusted plan outside the dataset with `--dataset-plan FILE` on export and import. |
+| [Complete snapshot](#complete-snapshot) | All selected records plus native values, assessments, public receipts and any local children |
+
+The first two profiles cover one portal. They require at least one
+selected connector and identify each source by connector name. Packets
+must share a scope, issuer and state with the dataset. For mixed issuers,
+use an [observation plan](#observation-plan) directly.
+
+The CLI exports complete snapshots by default and packets with
+`--dataset-plan`. An [independent producer](https://github.com/seikika/seikika/blob/main/examples/portable-datasets/v1.py)
+can write a records-only dataset.
+
+### Records-only example
+
+This manifest contains only the inventory from the
+[Payments exercise](/data/snapshots/). The exercise itself exports a
+[complete snapshot](#complete-snapshot) with additional parts. The
+timestamp below illustrates the encoding.
 
 ```json
 {
@@ -124,18 +198,12 @@ All keys shown are required. The portal must match the local manifest.
 their digest plus `.ndjson` for records and native values or `.json` for
 other parts. A part cannot select a path, URL or command.
 
-| Profile | Parts and selection |
-| --- | --- |
-| Records only | One `seikika.records/1` per selected user connector, including remote sources. Skip reserved and generated connectors. |
-| Packets only | One original `seikika.observations/1` per selected connector. Supply the same trusted plan outside the dataset with `--dataset-plan FILE` on export and import. |
-| [Complete snapshot](#complete-snapshot) | All selected records plus native values, assessments, public receipts and any local children |
+The example directory contains two files.
 
-The first two profiles require at least one selected connector, name each
-source by connector and cover one portal. Packets must share a scope, issuer
-and state with the dataset. Keep mixed issuers on the observation path.
-The CLI exports complete snapshots by default and packets with
-`--dataset-plan`. An [independent producer](https://github.com/seikika/seikika/blob/main/examples/portable-datasets/v1.py)
-can write a records-only dataset.
+- `dataset.json` lists the part digest. The reader needs an independently
+  approved digest of this manifest for `--inputs-sha256`.
+- `<sha256>.ndjson` contains the inventory. Its file name uses the full
+  part digest above. The reader checks the file against that digest.
 
 Each record follows this subset of the [connector protocol](/reference/connector-protocol/).
 This example displays one line from Payments with whitespace added.
@@ -149,7 +217,8 @@ This example displays one line from Payments with whitespace added.
 }
 ```
 
-Only `observed_at` is optional. Preserve its original UTC RFC 3339 time
+Each record requires the four fields shown. A record may also include
+`observed_at`. Preserve its original UTC RFC 3339 time
 ending in `Z`. Future times fail. Rows can arrive in any order and must
 be unique by kind and external ID per connector. Only record rows are
 valid. The operator checks the complete subject list, including a claim of
@@ -188,10 +257,19 @@ even when empty.
 A tree adds a `seikika.dataset/1` part per local child. Its source is the
 component key. Follow the full path from the approved root, even if portal
 names repeat. One coordinated tree shares scope, issuer, ID, state,
-capture time and selection. [Signed grants](/data/grants/) can authorize
-separate child identities. The parent alone cannot grant that permission.
+capture time and selection.
+
+For independent publishers, the reader checks a [local grant and a
+publisher signature](/data/grants/) for every component, including the
+root. Each publisher signs a detached attestation covering its component
+digest and delivery terms. The reader controls grants and revocations.
+The parent alone cannot authorize separate child identities.
 
 ### Export and replay options
+
+See [Replay a portal tree](/data/snapshots/) for complete capture and
+[Package earlier coverage and lint results](/data/snapshots/#package-earlier-coverage-and-lint-results)
+for a packets-only export.
 
 | Operation | Options |
 | --- | --- |
@@ -234,12 +312,18 @@ separate from served directories. Invalid inputs stop evaluation with exit
 `--input-stores FILE` selects stores during complete capture or export.
 It conflicts with `--fixtures`, `--skip` and `--dataset-plan`.
 The trusted operator supplies a nonempty JSON object keyed by unique local
-component paths. This example selects just the Payments child.
+component paths. This example selects just the Payments child. For a
+working map with the actual epoch and version of each database, see
+[Capture a store in a private checkpoint](/data/snapshots/#capture-a-store-in-a-private-checkpoint).
 
 ```json
 {
   "./payments": {
-    "command": ["python3", "examples/federated-storage/adapters/sqlite_store.py", "payments.db"],
+    "command": [
+      "python3",
+      "examples/federated-storage/adapters/sqlite_store.py",
+      "payments.db"
+    ],
     "epoch": "ledger-a",
     "version": 7
   }
@@ -264,11 +348,23 @@ rollback.
 Use regular files in private directories without links or concurrent
 writers. JSON uses UTF-8 and unique keys at every depth.
 
-| File | Limits |
+| File or operation | Limit |
 | --- | --- |
-| Observation packet or plan | 32 MiB per packet, 4 MiB per plan. Up to 48 nested containers. No byte order mark. Decimal integers from −9007199254740991 through 9007199254740991 with no negative zero, fractions or exponents. |
-| Dataset | 4 MiB per manifest, 16 MiB per embedded report, 128 MiB and 4096 reads overall including the root and repeated references. Up to 64 nested containers. Finite binary64 decimals and integers from −2⁶³ through 2⁶⁴−1. Packets retain their stricter limits. |
-| Private files | 128 MiB per checkpoint, 1 MiB per store map |
+| Observation packet | 32 MiB |
+| Observation plan | 4 MiB |
+| Dataset manifest | 4 MiB |
+| Embedded report | 16 MiB |
+| Entire dataset, including root and repeated references | 128 MiB and 4,096 reads |
+| Private checkpoint | 128 MiB |
+| Store map | 1 MiB |
+
+Observation packets and plans allow up to 48 nested containers and no
+byte order mark. Numbers must be decimal integers from −9007199254740991
+through 9007199254740991. Negative zero, fractions and exponents are invalid.
+
+Datasets allow up to 64 nested containers, finite binary64 decimals and
+integers from −2⁶³ through 2⁶⁴−1. Packets inside a dataset retain their
+stricter limits.
 
 NDJSON uses one object per line, LF or CRLF, no blank lines and an optional
 final newline. Zero bytes means zero rows. Embedded reviews and reports
@@ -288,15 +384,15 @@ A retry preserves the original bytes, including whitespace. Quarantine
 conflicting IDs. The controller tracks prior approvals and revocations
 across calls. Never accept the files themselves as proof of authorization.
 
-Optional `extensions` metadata cannot change existing meanings. Readers
-reject unsupported formats, types and requirements, and unknown fields
+Packets and dataset manifests require an `extensions` object. Use `{}`
+when there is no optional metadata. Extensions cannot change existing
+meanings. Readers reject unsupported formats, types and requirements.
+They also reject unknown fields
 outside extensible objects and payloads. Keep `requires` empty for these
 readers. Never remove a requirement to bypass an older reader.
 
 The repository's [Rust coverage pilot](https://github.com/seikika/seikika/tree/main/examples/evidence-replay)
-is a separate debug-only experiment. Its six instrumented suites share
-measurements within one trusted CI attempt. The pilot's files and
-environment variables are private. Use the [portable v1 profile](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md)
+uses a separate private format. Use the [portable v1 profile](https://github.com/seikika/seikika/blob/main/experiments/evidence-contract/compatibility/profile.md)
 and [dataset specification](https://github.com/seikika/seikika/blob/main/docs/design/portable-datasets.md)
 for integrations. See [compatibility checks](/data/compatibility/) and
 [recovery steps](/data/diagnose/) before replacing a reader.

@@ -6,44 +6,48 @@ availability:
 ---
 
 A service stops running. Does its database still have a live consumer?
-You'll change a single field and see why the answer can change on a
-second entity whose own record stayed the same.
+You'll change one field and see why the answer can change for a second
+service whose own record stayed the same.
 
 ## Predict what will change
 
-The [three-service example](https://github.com/seikika/seikika/blob/main/examples/input-workers/refresh.py)
-starts with these values. The arrow runs from the consumer to its database.
+In the [three-service example](https://github.com/seikika/seikika/blob/main/examples/input-workers/refresh.py),
+the API depends on DB. Docs has no connection to either service.
+All three start with `active = true`.
 
-```text
-API  ──── dependsOn ────► DB             Docs
-active = true             needed = true  no consumers
-```
-
-The `health` scorecard tests the API's `active` field. The computed field
-`needed` on each service looks back along incoming edges.
+The `health` scorecard checks each service's `active` field.
+The server also computes `needed` for each service. A service has
+`needed = true` if an active service depends on it.
 
 ```text
 inbound.dependsOn.exists(s, s.active)
 ```
 
-Before running the example, pick the services that need a new `needed`
-calculation if the API becomes inactive. Keep Docs in your prediction.
+Only DB starts with `needed = true`. Imagine setting the API's `active`
+field to `false` while keeping its dependency on DB. Which services will
+need a new calculation? Which `needed` values will actually change?
 
 ## Run the edit
 
-From a trusted Seikika checkout on Linux, use Python 3.11 or later, a
-[matching source build](/start/install/#build-from-source) on your path
-and permission to bind loopback ports.
+Start at the root of a trusted Seikika checkout on Linux. Use Python 3.11
+or later, a [matching source build](/start/install/#build-from-source)
+on your path and a host that allows you to bind loopback ports.
+
+The script starts two disposable in-memory servers in turn. On each server
+it writes `false` directly to the API's `active` field. This direct edit is
+a **native value** in the portal. The script waits for a snapshot that
+includes the edit before comparing the results.
+
+- In `full` mode the server recalculates everything.
+- In `verify` mode the server also tries an incremental calculation that
+  reuses earlier work. It compares the two results and serves the full one.
 
 ```bash
 python3 -B examples/input-workers/refresh.py
 ```
 
-The script starts disposable in-memory servers with development authentication.
-It writes `false` to the API's native `active` field and waits for a snapshot
-that includes the write. It closes both servers on exit.
-If binding fails, use a host that allows local connections. Keep development
-authentication on loopback.
+The script closes each server on exit. If binding fails, use a host that
+allows local connections. Keep development authentication on loopback.
 
 ```text
 api.active true -> false, health.live pass -> fail
@@ -56,23 +60,34 @@ full and verify agree on all fields and scorecards
 
 ## Read the second refresh
 
-Each column represents one service. Follow the change from top to bottom.
+Compare your predictions with the first three lines.
 
-| Candidate work | API | DB | Docs |
+- The API becomes inactive and fails the `live` rule. Its own `needed`
+  value stays false because nothing depends on the API.
+- DB loses its only active consumer, so `needed` changes from true to false.
+- Docs stays active with `needed = false`.
+
+The `verify` lines give totals for the incremental calculation. On the
+first load the server has no earlier work to reuse. After the edit,
+`computed=1/3` means it reused one service's computed fields.
+The [reuse conditions](/data/derivation/#reuse-keys) explain which service
+that was. Follow each service down its column from mapping to
+computed fields and then to local outputs.
+
+| Step | API | DB | Docs |
 | --- | --- | --- | --- |
-| Map source record | Reuse | Reuse | Reuse |
-| Compute fields | Run | Run | Reuse |
-| Evaluate local outputs | Run | Run | Reuse |
+| Map | Reuse | Reuse | Reuse |
+| Fields | Run | Run | Reuse |
+| Output | Run | Run | Reuse |
 
-The native edit happens after mapping. The API has a new field value and
-DB has a consumer with new inputs. Both need computation. The changed
-`needed` value also makes DB's old local outputs unsafe to reuse.
-Only Docs can reuse all three groups.
+The server applies native edits after mapping, so all three source records
+still match. The API has a new field value and DB has a consumer with
+changed inputs. The server recomputes fields for both services, even
+though the API's `needed` value stays the same. Both services now have
+different final fields, so the server evaluates their local outputs again.
+Only Docs reuses all three steps.
 
-Both servers read a complete snapshot. The server in `verify` mode also
-runs a full calculation for comparison and serves that result. The counts
-describe its candidate. They tell you nothing about elapsed time or SQL
-queries saved. To measure the latter, [run five reports](/data/learn/).
-
-[Try verification on your server](/data/refresh/) or check the
-[exact reuse conditions](/data/derivation/).
+Both servers read the complete snapshot. The counters measure neither
+elapsed time nor SQL queries. To measure the cost on your own workload,
+[test incremental refreshes](/data/refresh/). To count inventory queries
+across separate CLI reports, [run the SQLite lab](/data/learn/).

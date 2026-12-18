@@ -5,7 +5,11 @@ availability:
   requires: [distributed-inputs]
 ---
 
-`--dataset-grants FILE` applies a local policy to a `--dataset` read.
+`--dataset-grants FILE` applies the reader's local policy to a `--dataset`
+read. For every component, the reader sets a **grant** that limits the
+publisher's authority. The publisher supplies a detached **attestation**
+with a signature over the component digest and its delivery terms.
+
 The `seikika.dataset-grants/1` policy and signing profile are experimental.
 [Dataset v1](/data/formats/) stays the interchange format. Check
 `seikika report --help` or the [CLI reference](/start/cli/) for support.
@@ -24,8 +28,9 @@ directory origin, cache and public outputs. Use no symbolic or hard links.
 All properties shown below are required. Extra properties, duplicate keys
 and mismatched paths fail the read.
 
-This template permits one standalone inventory with no other parts.
-Replace the public key, signature and both deadlines before use.
+This template covers one standalone inventory at the root (`.`) with no
+other parts. Replace the public key, signature and both zero deadlines
+before use. The template cannot authorize the [Sales tree](/data/trust/).
 
 ```json
 {
@@ -59,14 +64,20 @@ Replace the public key, signature and both deadlines before use.
 }
 ```
 
-`grants` and `attestations` each contain exactly one entry per local
-component path. The root is `.`. Children use component keys such as
-`./sales` and `./sales/eu`. A key cannot contain a slash. Every child
-manifest has its own grant, even when a parent signs its digest.
+`grants` and `attestations` each require exactly one entry per local
+component path. Use `.` for the root. Join component keys with `/` to form
+a path. For example, `./sales/eu` contains the keys `sales` and `eu`.
+An individual key cannot contain `/`.
+
+The [two-publisher example](https://github.com/seikika/seikika/blob/main/examples/input-workers/sign.py#L176-L208)
+uses `.` and `./sales` in both maps. Sales needs its own grant and signature
+even though the parent signs a manifest containing the Sales digest.
+
+### Identity and deadlines
 
 | Field | Accepted value |
 | --- | --- |
-| `reader` and `publisher` | Stable `provider:authority/subject` IDs. The controller authenticates both parties. |
+| `reader` and `publisher` | Stable IDs. The controller authenticates both parties. |
 | `key` | `ed25519:` followed by 64 lowercase hex digits encoding the raw 32-byte public key. Strip the public key container. |
 | `revokedKeys` | Array of keys in the same format. Any enrolled key on the list stops the read. |
 | `issuer` and `scope` | Exact manifest values. Each starts with an ASCII letter or digit and allows ASCII letters, digits and `_.:-` up to 128 characters. |
@@ -75,7 +86,9 @@ manifest has its own grant, even when a parent signs its digest.
 | `signature` | 128 lowercase hex digits encoding the raw 64-byte Ed25519 signature. |
 
 One publisher uses one key throughout the tree. One key can represent only
-one publisher and issuer pair. The [ID parser](https://github.com/seikika/seikika/blob/main/crates/seikika-identity/src/lib.rs)
+one publisher and issuer pair.
+
+Write each ID as `provider:authority/subject`. The [ID parser](https://github.com/seikika/seikika/blob/main/crates/seikika-identity/src/lib.rs)
 accepts ASCII. The provider starts with a lowercase letter and permits
 lowercase letters, digits and hyphens up to 40 characters. The authority
 permits lowercase letters, digits and `.-:` up to 253 characters. The subject
@@ -83,25 +96,42 @@ permits letters, digits and `._-` up to 200 characters. All three are required.
 
 ## Part permissions
 
-Each part other than a child manifest consumes exactly one permission.
-Missing and unused permissions both fail.
+Each part except a child manifest must match exactly one permission.
+The reader rejects missing and unused permissions.
 
-- `records[source][kind][externalId]` delegates user connector records or
-  observation packets. List every expected subject once. Use
-  `"inventory": {}` for zero records. A listed kind needs at least one subject.
-  `fields` lists the exact set of top-level `data` keys. Missing, extra
+| Part | Permission |
+| --- | --- |
+| User connector records or observation packets | Delegate raw fields in `records` or approve exact bytes in `pins`. |
+| Reserved or built-in connector | Pin the part even when empty. |
+| Native fields, assessments or public receipts | Pin each part under source `.`, including empty parts. |
+
+### Raw fields
+
+Use `records[source][kind][externalId]` for each raw subject. List every
+expected subject once. Use `"inventory": {}` for zero records. A listed
+kind requires at least one subject.
+
+- `fields` lists the exact set of top-level `data` keys. Missing, extra
   or duplicate names fail the check.
-  `fixed` maps field names to required string values. Use `{}` when no
-  values are fixed. The publisher controls other values, including nested
-  objects and valid observation times. Review local mappings separately.
-- `pins[partType][source]` specifies the exact approved lowercase SHA-256
-  digest of the original bytes. Use pins for any part requiring exact
-  contents. Omit empty groups. Reserved and built-in connectors require
-  pins, even for empty parts. For example, use
-  `pins["seikika.records/1"]["seikika"]`.
-  Native, assessment and publication parts also require pins under
-  `seikika.native/1`, `seikika.assessments/1` and `seikika.publications/1`
-  respectively, with source `.`.
+- `fixed` maps field names to required string values. Use `{}` when no
+  values are fixed.
+
+For `project:api` above, the publisher must supply `name` and `tier`.
+The grant fixes `name` to `api` and lets the publisher choose the tier.
+The publisher controls other permitted values, including nested objects
+and valid observation times. Review how your portal maps raw fields
+to entities and permissions.
+
+### Exact bytes
+
+`pins[partType][source]` specifies the approved lowercase SHA-256 digest
+of the original bytes. Omit empty groups. For example, the reserved
+`seikika` connector uses `pins["seikika.records/1"]["seikika"]`.
+A complete snapshot requires `seikika.native/1`, `seikika.assessments/1`
+and `seikika.publications/1` under `pins`, each with source `.`.
+The [fixture's grant builder](https://github.com/seikika/seikika/blob/main/examples/input-workers/sign.py#L90-L114)
+copies digests from its own manifests. In your policy, approve each
+digest independently of the download.
 
 Observation packets still need their trusted `--dataset-plan`. Grants
 supply no evidence for `portal.identity` or `reportSources.*.publisher`.

@@ -15,26 +15,29 @@ can't communicate during the report, [send a dataset](/data/share/) instead.
 Start in Bash at the root of a trusted
 [Seikika checkout](https://github.com/seikika/seikika) on Linux. Use Python 3.11
 or later with SQLite and a [source build](/start/install/#build-from-source)
-whose `seikika report --help` lists `--input-workers`.
+whose `seikika report --help` lists `--input-workers`. Keep its absolute
+directory on `PATH`. Stop on any error. Keep this shell for the optional
+[export to a second job](/data/share/#adapt-the-jobs-to-a-private-sqlite-query).
 
 Create a private working directory. Copy the example worker and use the
 [example portal](https://github.com/seikika/seikika/blob/main/examples/input-workers/demo.py)
 that declares `inventory` as a remote connector.
 
 ```bash
-cd examples/input-workers
-work=$(mktemp -d)
-cp worker.py "$work/"
-python3 -B -c 'import demo; print(demo.PORTAL)' >"$work/seikika.yaml"
-cd "$work"
+repo=$PWD
+cd examples/input-workers &&
+work=$(mktemp -d) &&
+cp worker.py "$work/" &&
+python3 -B -c 'import demo; print(demo.PORTAL)' >"$work/seikika.yaml" &&
+cd "$work" &&
 pwd
 ```
 
-In this directory, save `plan.json`. Ask for an exact list of projects
-and observations at most one hour old. Use `live` to check the worker
-before enabling reuse.
+In `plan.json`, list the two project IDs and set the maximum age to one
+hour. Start with `live` to check that the worker can read the database.
 
-```json
+```bash
+cat >plan.json <<'JSON'
 {
   "format": "seikika.inputs/1",
   "policy": "live",
@@ -46,6 +49,7 @@ before enabling reuse.
     "maxAgeSeconds": 3600
   }]
 }
+JSON
 ```
 
 Save `workers.json` beside the plan. This file chooses the executable and
@@ -53,7 +57,8 @@ the database. Only a trusted operator should control it. Here the command
 uses your current directory and `PATH`. In production use absolute paths
 and restrict write access to the command and its configuration.
 
-```json
+```bash
+cat >workers.json <<'JSON'
 {
   "format": "seikika.workers/1",
   "bindings": [{
@@ -64,6 +69,7 @@ and restrict write access to the command and its configuration.
     "timeoutSeconds": 10
   }]
 }
+JSON
 ```
 
 Preview the selection before creating the database.
@@ -80,10 +86,12 @@ Review the impact on other rules before using skips in your portal.
 
 ## Check the snapshot and the scores
 
-Create two rows. Keep the original time of each measurement separate from
+After [binding the worker](#bind-a-read-only-query), stay in `$work` and create two rows. Keep the original time of each measurement separate from
 the time of the snapshot. Only this example assigns synthetic times.
 
 ```bash
+(
+set -e
 python3 - <<'PY'
 import sqlite3, time
 
@@ -95,38 +103,53 @@ with sqlite3.connect("inventory.sqlite") as db:
     db.execute("CREATE TABLE inventory(name TEXT PRIMARY KEY, tier INTEGER, measured TEXT)")
     db.executemany("INSERT INTO inventory VALUES (?, ?, ?)",
                    [("api", 1, measured), ("web", 2, measured)])
+print("Expected oldest", captured - 20)
 PY
 seikika report . "${args[@]}" -o json >scores.json
 python3 -c 'import json; print(json.load(open("scores.json"))["scores"]["quality"])'
+)
 ```
 
 The [worker](https://github.com/seikika/seikika/blob/main/examples/input-workers/worker.py)
 checks the procedure and reads both tables in one read-only transaction.
-Find `input-worker` on standard error. Expect two records and an `oldest`
-time 20 seconds before capture.
+Look for an `input-worker` event on standard error with `records` equal
+to 2 and `oldest` equal to the printed Unix time. The `critical` rule
+tests `entity.tier == 1`.
 
-| SQLite row | Worker record | Portal field | Rule `entity.tier == 1` |
-| --- | --- | --- | --- |
-| `api, 1` | `project:api` | `tier = 1` | Pass, gold |
-| `web, 2` | `project:web` | `tier = 2` | Fail, below gold |
+| SQLite row | Mapped project and result |
+| --- | --- |
+| `api, 1` | `project:api` passes and earns `gold`. |
+| `web, 2` | `project:web` fails and has level `none`. |
 
-To reuse that query, change `policy` to `prefer-existing` and run the
-following commands within the hour.
+If you see `input worker failed`, check the database path, snapshot state
+and [row times](/data/protocol/#records-and-clocks). The CLI passes only
+`PATH` from its environment and discards the command's standard error.
+For your own worker, inspect its protected log.
+
+To reuse the query, change `policy` in `plan.json` from `live` to
+`prefer-existing`. Run this block before the oldest row reaches one hour.
+If it expires, [start again](#bind-a-read-only-query) in a new temporary directory.
 
 ```bash
-mkdir cache
 args+=(--input-cache cache)
+(
+set -e
+mkdir cache
 seikika report . "${args[@]}" -o json >first.json
 seikika report . "${args[@]}" --plan-inputs
 seikika report . "${args[@]}" -o json >second.json
+python3 -c 'import json; print(json.load(open("second.json"))["scores"]["quality"])'
 cmp first.json second.json
+)
 ```
 
-The first command after setup queries again because `live` wrote no slot.
+The first report queries SQLite again because `live` left the cache empty.
+Check for `input-stored`. Its digest covers the cache entry.
+The digest in `input-worker` covers the worker reply.
 Expect `reuse` in the preview and no `input-worker` event on the second report.
-`cmp` should print nothing. To [send the result to another job](/data/share/#adapt-the-jobs-to-a-private-sqlite-query),
+Check both scores again. `cmp` should print nothing. To [send the result to another job](/data/share/#adapt-the-jobs-to-a-private-sqlite-query),
 stay in this shell and keep the directory until export. Remove the private
-directory when finished.
+directory after returning with `cd "$repo"` when finished.
 
 ## Run inside a private network
 
@@ -151,11 +174,14 @@ If the CLI must run elsewhere, bind a local adapter to the same source.
 Keep the query on the private worker. Seikika supplies the
 [job and result messages](/data/protocol/). You supply the transport.
 
-```text
-Report host                      Private network
-CLI ── job ──► local adapter ───► scheduler ──► SQL worker
-CLI ◄─ reply ─ local adapter ◄─── scheduler ◄── checked rows
-```
+The request and reply cross the network in two steps.
+
+1. The report host sends a job through its local adapter to your scheduler.
+   The scheduler dispatches it to the SQL worker in the private network.
+2. The worker returns checked rows through the scheduler and adapter
+   to the CLI.
+
+### Connect your scheduler
 
 1. Configure the adapter with one approved endpoint and an authenticated
    channel. Allow the caller to request only the agreed portal, source,
@@ -167,19 +193,24 @@ CLI ◄─ reply ─ local adapter ◄─── scheduler ◄── checked rows
    result on standard output and exit zero. On timeout or a partial result,
    cancel the job and exit with an error. Never forward a late reply to a
    later attempt.
-4. Test the retry path from the checkout root in a fresh shell.
+4. In staging, force a timeout. Check that the scheduler cancels the job
+   and that the adapter rejects a late reply on the next attempt.
+
+### Rehearse a retry locally
+
+Return to the checkout root with the same CLI on `PATH`.
 
 ```bash
 python3 -B examples/input-workers/lab.py remote
 ```
 
-This uses two local processes to simulate a scheduler. It exercises the
-reply check without testing your network or authentication.
+Two local processes simulate the scheduler. The rehearsal checks the
+reply without testing your network or authentication.
 
-| Dispatch | Reply | Outcome |
-| --- | --- | --- |
-| First | Relay changes the attempt | CLI exits 2 after one query |
-| Retry | Worker echoes the new attempt | CLI accepts the second query |
+| Dispatch | Cumulative inventory queries |
+| --- | --- |
+| The relay changes the attempt. The CLI exits 2. | 1 |
+| The worker echoes the new attempt. The CLI accepts the reply. | 2 |
 
 A retry can cost another query. Use read-only jobs and check the
 [task and attempt fields](/data/protocol/) before adding retries.

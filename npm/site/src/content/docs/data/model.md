@@ -5,97 +5,108 @@ availability:
   requires: [distributed-inputs]
 ---
 
-A coverage tool can run once while a report, a reviewer and a second job
-all use its result. Each still needs to know **what ran, on which inputs,
-when, and who was allowed to provide the result**. Those questions also
-apply to database rows and to a service another team publishes.
+One SQLite row can supply five reports. Each report still needs to decide
+whether it can use that row and how the project scores. The
+[SQLite lab](/data/learn/) shows why a successful query can produce a
+failing score.
 
 ## Follow one record
 
-In the [SQLite lab](/data/learn/), a worker answers a query for two
-projects. Trace just the API row. Each step adds information the next
-step needs.
+In the lab, a worker runs a fixed query for the `inventory` connector.
+The worker returns one **record** per project, with an ID, measured values
+and the time of measurement. The **portal definition** specifies how to
+turn those records into entities, resolve competing values and score
+the results.
 
-```text
-SQLite at sql:inventory-17
-  │  api, tier 1
-  ▼
-Worker result for this attempt
-  │  inventory, project:api, observed time
-  ▼
-Controller checks task, time and both expected IDs
-  │  accepted records
-  ▼
-Portal maps the project kind
-  │  project:api { tier: 1 }
-  ▼
-quality checks entity.tier == 1
-  └─► pass → gold
-```
+1. SQLite supplies the API row with `name = api` and `tier = 1` at revision
+   `sql:inventory-17`.
+2. The worker returns the project records with the original job so the
+   controller running the report can match the reply to this attempt.
+3. The controller checks the job, the measurement times and the complete
+   inventory. It expects both `project:api` and `project:web`.
+4. The portal maps the API record to a project with `tier = 1`.
+   The `critical` rule on the `quality` scorecard checks `entity.tier == 1`.
+   The API passes and earns gold.
 
-Change the tier to 2 in a new revision. The query succeeds, the row is
-valid and the rule fails. Drop the web project from the reply instead.
-The controller rejects the inventory **before** scoring either project.
-A missing measurement must never look like a passing check.
+Three changes illustrate where a report can stop.
+
+| Change | Outcome |
+| --- | --- |
+| The API moves to tier 2 in the next revision. | The report runs. The API fails `critical`. |
+| The reply omits the web project. | The controller rejects the incomplete inventory before scoring either project. |
+| The requested revision differs from the database revision. | The worker stops before it queries the inventory table. |
+
+The [tier and revision exercises](/data/learn/#change-a-project-tier)
+let you compare the first and last cases.
 
 ## Choose the boundary to share
 
-| Keep this work | Save this input | What the next reader still does |
-| --- | --- | --- |
-| A test or lint run | [Observation](/data/collect/) for named subjects | Validate the plan and map measured fields |
-| A connector run | [Private cache entry](/data/plan/) for one task | Check the entry, fetch other inputs and score |
-| Collection across a portal tree | [Private checkpoint or portable dataset](/data/snapshots/) | Verify the tree against matching definitions and evaluate it |
-| Unchanged expressions on a server | [Previous generation in memory](/data/changes/) | Read all inputs and rebuild global results |
+Every CLI report applies the portal's rules again because the saved
+measurement supplies only the inputs to those rules. What else a reader
+needs depends on which work you want to reuse.
 
-The original [Rust coverage pilot](https://github.com/seikika/seikika/pull/708)
-separated running tests from evaluating their results. The
-[delivery experiments](https://github.com/seikika/seikika/tree/main/experiments/evidence-contract)
-also tried sharded CI, retries and independent readers. Their simulated
-queues and protocols are research tools. For the CLI, start with the
-[LCOV and Ruff files](/data/learn/). A missed line is a measured failure.
-A missing packet under `require-existing` stops the report.
+| Work to reuse | What the next reader does |
+| --- | --- |
+| A test or lint run | Check the plan and map the measurements in [observation packets](/data/collect/). |
+| A connector run | Check the [private cache entry](/data/plan/) for that task and collect other inputs. |
+| Collection across a portal tree | Verify a [complete dataset or private checkpoint](/data/snapshots/) against matching definitions. |
+| Calculations on a running server | Compare inputs with [previous results in memory](/data/changes/) and rebuild global results. |
 
-The same separation works for kinds other than files. A connector produces
-records. The portal definition says how to map those records to entities
-and resolve competing values. A query result alone can't reproduce a native
-edit, an assessment or an external child report.
+For example, a coverage packet can tell the reader that a test missed a line.
+The coverage rule fails. If the packet itself is missing, `require-existing`
+stops the report. The [coverage and lint exercise](/data/learn/#score-one-file-from-two-saved-measurements)
+shows how the reader uses results from two tools.
 
 ## Follow a tree across hosts
 
-In the [two-workspace example](/data/snapshots/), the consuming job
-can rebuild a relation and check an assessment queue with no source access.
+A query alone can't reproduce a value written directly to a portal, a
+review or an external child report. In the [two-workspace example](/data/snapshots/),
+a complete snapshot lets the second job rebuild a service relationship and
+check the assessment queue without contacting the original sources.
 
-| Producer input | Reader sees |
+| Producer input | What the reader sees |
 | --- | --- |
 | Two service records | `service:api` and `service:db` |
-| A relation declared by the portal | `service:api → uses → service:db` |
-| A native value stored for the API | `tier = silver` with `native` provenance in the store example |
+| A declared relation | The API uses DB. |
+| A native value for the API | The tier is `gold` in the fixture. In the separate store example it's `silver` with `native` provenance. |
 | Project revision and rubric | A missing review for `project:api` tied to the approved digest |
-| Gateway publication | A public child view, without Gateway's private records |
+| Gateway publication | A public child view without Gateway's private records |
 
-A complete snapshot carries the inputs for the declared tree. The reader supplies
-matching definitions, including the kinds, mappings and rules. Editing a
-rule can invalidate that match. To run different definitions against one
-database, share a source revision and produce inputs for each definition.
-To combine public views only, [compose service reports](/concepts/federation/#share-a-standard-across-reports).
+The reader supplies matching definitions, including the kinds, mappings
+and rules. Editing a rule can invalidate that match. To run different
+definitions against one database, share a source revision and produce
+inputs for each definition. To combine public views only,
+[compose service reports](/concepts/federation/#share-a-standard-across-reports).
 
 ## Separate authority from delivery
 
-```text
-Trusted controller ─── state, age, grant, digest ──┐
-                                                  ▼
-Producer ───► cache or object storage ───► verify ───► score
-                                             └──► stop
-```
+Someone who can write to a storage bucket can replace a file and its
+checksum together. In the [two-job workflow](/data/share/#pass-an-artifact-between-github-actions-jobs),
+the reader gets its expectations separately from the files.
 
-A digest from the same untrusted bucket as the bytes proves little.
-An operator chooses the expected revision, allowed age and digest through
-a separate channel. [Publisher grants](/data/trust/) can further limit
-which component, reader, route and raw fields a signer can supply.
-A valid signature still can't prove a query was honest or complete.
+1. The trusted producer sends the approved digest of `dataset.json`
+   through a protected job output.
+2. The reader checks the downloaded manifest against that digest and
+   verifies the parts listed in the manifest. The operator also sets
+   the expected revision and maximum age.
+3. If a digest differs, the reader stops before scoring. The job output
+   still identifies the original manifest.
 
-Treat a worker command as privileged and a cache read as a separate access
-decision. A hit can skip the worker's authorization code. Isolate caches
-by audience, restrict write access and protect raw inputs even when the
-resulting report is public. [Check the reader capabilities](/data/compatibility/)
-before moving any boundary between operators.
+For independent publishers, the reader checks [local grants and publisher
+signatures](/data/trust/) for each component. These checks limit who can
+supply which fields, for which reader and by which route. A valid signature
+still can't prove a query was honest or complete.
+
+A cache hit can skip the worker's authorization code. Restrict who can run
+worker commands, isolate caches by audience and limit write access. Protect
+raw inputs even when the resulting report is public.
+[Check reader compatibility](/data/compatibility/) before another team
+starts reading your exports.
+
+## Further reading
+
+The [Rust coverage pilot](https://github.com/seikika/seikika/pull/708)
+separated running tests from evaluating their results. The
+[delivery experiments](https://github.com/seikika/seikika/tree/main/experiments/evidence-contract)
+also explored splitting work across jobs, retries and independent readers.
+Their simulated queues and protocols are research tools.
