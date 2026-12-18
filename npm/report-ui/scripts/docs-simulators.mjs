@@ -352,6 +352,8 @@ await check("scenario page hydrates its views", "federation/acquisition/", async
   const n = s.result.assertions.length;
   const views = page.getByRole("tablist", { name: "Scenario views" });
   await views.scrollIntoViewIfNeeded();
+  // The server renders the tabs before Vue can handle the first click.
+  await page.locator("astro-island:not([ssr])").filter({ has: views }).waitFor();
   const tests = views.getByRole("tab", { name: `Tests (${n}/${n})` });
   await tests.click();
   await page.getByRole("tabpanel").getByText(s.result.assertions[0].name, { exact: false }).first().waitFor();
@@ -436,6 +438,62 @@ await check("standards playground loads its compiler in Next", "next/operators/c
   assert.equal((await wasm).status(), 200);
   const source = page.getByRole("region", { name: "Standard source" });
   await source.getByText("All three outputs updated.", { exact: true }).waitFor();
+});
+
+await check("inventory query count matches SQLite", "next/data/", async page => {
+  const lab = page.getByRole("region", { name: "Inventory query simulator" });
+  await page.locator("astro-island:not([ssr]) .pipeline").waitFor();
+  const status = lab.getByRole("status");
+  const decisions = lab.getByRole("table", { name: "Inventory decisions by report" });
+  const counts = async (query, reuse, rejected) => {
+    for (const [name, expected] of [["SQL query", query], ["Reuse", reuse], ["Rejected", rejected]]) {
+      assert.equal(await decisions.getByRole("cell", { name, exact: true }).count(), expected, name);
+    }
+  };
+  const reports = lab.getByLabel("Reports");
+  const policy = lab.getByLabel("Policy");
+  const state = lab.getByLabel("Initial cache");
+  await counts(1, 2, 0);
+  assert.ok(await reports.isEnabled(), "the model is interactive after hydration");
+  await reports.focus();
+  assert.match(await status.innerText(), /1 query, then reuse · 3 scored reports/);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  // The Pages build has already compared this example to real SQLite traces.
+  const lesson = await readFile(join(docs, "next/data/learn/index.html"), "utf8");
+  const [, live, reused, saved] = lesson.match(/live=(\d+), prefer-existing=(\d+), saved=(\d+)/);
+  assert.equal(await status.innerText(), reused + " query, then reuse · " + live + " scored reports · " + saved + " fewer queries than live");
+  await page.keyboard.press("Tab");
+  assert.ok(await policy.evaluate(el => el === document.activeElement));
+  await policy.selectOption("require-existing");
+  assert.match(await status.innerText(), /Stopped · 0 queries · 0 scores/);
+  await counts(0, 0, 5);
+  await state.selectOption("valid");
+  await counts(0, 5, 0);
+  assert.match(await status.innerText(), /0 queries, all reused · 5 scored reports/);
+  await state.selectOption("expired");
+  await counts(0, 0, 5);
+  await policy.selectOption("prefer-existing");
+  await counts(0, 0, 5);
+  assert.match(await status.innerText(), /Stopped .*expired/);
+  await state.selectOption("valid");
+  await counts(0, 5, 0);
+  await policy.selectOption("live");
+  for (const value of ["empty", "valid", "expired"]) {
+    await state.selectOption(value);
+    await counts(5, 0, 0);
+  }
+  assert.match(await status.innerText(), /5 queries · 5 scored reports .*ignores the cache/);
+  const staticPage = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+  try {
+    await staticPage.goto(origin + "next/data/");
+    const example = staticPage.getByRole("region", { name: "Inventory query simulator" });
+    assert.equal(await example.locator("select:disabled").count(), 3);
+    assert.equal(await example.getByRole("cell", { name: "Reuse", exact: true }).count(), 2);
+    assert.ok(await example.evaluate(e => e.scrollWidth <= e.clientWidth), "static example fits");
+  } finally {
+    await staticPage.close();
+  }
 });
 
 await check("CLI reference filters commands", "start/cli/", async page => {

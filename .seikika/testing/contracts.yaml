@@ -372,6 +372,21 @@
   ci: .github/workflows/pages.yml
   ciCommands: {build: [mise run test:docs-simulators]}
 
+- id: docs-input-journey
+  title: Reuse across inventory reports
+  contract: >-
+    The query simulator matches the SQLite exercise on an empty cache.
+    Expiry blocks reuse. Readers can operate the controls from the keyboard
+    in both themes and read the result at phone width.
+  specification: docs/design/site-standards.md#data-guides
+  implementation:
+  - npm/site/src/components/InputJourney.vue
+  - examples/input-workers/lab.py
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/data-guides.test.mjs
+  ci: .github/workflows/pages.yml
+
 - id: docs-cli-reference
   title: CLI reference filter
   contract: >-

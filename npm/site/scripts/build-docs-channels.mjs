@@ -1,9 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { miseConfig, portInstallTools, readInventory, stableRelease } from '../src/lib/doc-availability.mjs';
+import { compareVersions, miseConfig, portInstallTools, readInventory, releaseProvides, stableRelease } from '../src/lib/doc-availability.mjs';
 import { prepareNextOutput } from './prepare-next-output.mjs';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -44,6 +44,16 @@ try {
   const binary = process.env.SEIKIKA_STABLE_BIN ? resolve(process.env.SEIKIKA_STABLE_BIN) : await installStable();
   const observed = execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim();
   if (observed !== `seikika ${stable.version}`) throw new Error(`Expected the released Seikika ${stable.version} CLI. Received ${observed}`);
+  // Replay the checkout's public fixtures with the actual released reader.
+  // A local override may have a versioned filename. Never fall back to Next.
+  if (process.platform === 'linux' && process.env.SEIKIKA_BIN) {
+    await symlink(binary, join(temp, 'seikika'));
+    const replay = script => execFileSync('python3', ['-B', 'examples/' + script], {
+      cwd: repo, stdio: 'inherit', timeout: 90000, env: { PATH: temp + ':' + process.env.PATH },
+    });
+    if (releaseProvides(stable, ['portable-observations'])) replay('portable-observations/smoke.py');
+    if (compareVersions(stable.version, '0.14.0') >= 0) replay('portable-datasets/demo.py');
+  }
   build('stable', binary);
   build('next', binary);
   await prepareNextOutput(next);
