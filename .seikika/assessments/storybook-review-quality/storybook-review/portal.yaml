@@ -15,36 +15,41 @@ contributors:
 at: 2026-12-18
 verdicts:
   - criterion: reader-navigation
+    revision: 1
     verdict: pass
     reason: >-
-      In the built review map at c81a984d, Enter on Examine an assessment
-      focused its section and Tab reached Find a recent assessment. Both
-      layouts exposed 68 story links.
-    revision: 1
+      In the built review map at c81a984d, pressing Enter on Examine an
+      assessment moved focus to the section with the matching heading
+      (review-journey-4) at both 390 × 844 and 1280 × 800. Pressing Tab then
+      reached the Find a recent assessment story link in both layouts, each
+      with 68 links to interactive stories and a visible focus indicator on
+      the assessment section.
   - criterion: task-and-state-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      The built map resolved its story IDs. On the identical story sources in
-      the #717 rehearsal, hosted-portal--entity-ownership-restricted and
-      hosted-portal--action-dispatch-uncertain passed all four views including
-      the restriction and uncertain outcome messages.
-    revision: 1
+      The built map resolved the story IDs for restricted ownership and an
+      uncertain action outcome. In the #717 rehearsal on identical sources,
+      hosted-portal--entity-ownership-restricted and
+      hosted-portal--action-dispatch-uncertain showed the corresponding
+      messages in all four width and theme combinations.
   - criterion: responsive-and-accessible
+    revision: 1
     verdict: pass
     reason: >-
-      At c81a984d the focused assessment section fit without horizontal
-      overflow at 390 × 844 and 1280 × 800. On the same story sources,
-      npm/report-ui/scripts/probe.mjs checked both comparison frames and found
-      no serious or critical axe violations at either width in light and dark.
-    revision: 1
+      npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
+      and desktop widths and found no serious or critical axe violations in
+      the comparison in either theme. At c81a984d the focused assessment
+      section in the map fit without horizontal overflow at 390 × 844 and 1280
+      × 800.
   - criterion: evidence-honesty
+    revision: 1
     verdict: pass
     reason: >-
       The coverage note in npm/report-ui/stories/review-board.stories.ts
       identifies real approvals and reader research as open.
       docs/design/storybook-review.md distinguishes the linked fixture and
       probe evidence from those outstanding checks.
-    revision: 1
 summary: >-
   Keyboard and viewport checks cover the fixture journey. Screen-reader
   sessions, representative reader studies and real approvals remain
