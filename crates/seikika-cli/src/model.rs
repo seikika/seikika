@@ -425,17 +425,18 @@ pub(crate) fn roll_up_agreement(
 
 /// One line per rubric whose kind has a to-one parent, with how often siblings agree, for the
 /// root brief: a rubric at or above the meta-scoring package's `rollUpAgreement` is a candidate to
-/// judge at its parent instead (docs/design/root-findings.md §3.3). Reads the live graph, which
-/// `describe portal` does not have.
+/// judge at its parent instead (docs/design/root-findings.md §3.3). Read the same documents as
+/// the rest of the brief, including when both graph and assessments were captured together.
 pub(crate) fn roll_ups(
-    root: &std::path::Path,
+    files: &[(String, Result<Value, String>)],
     m: &Manifest,
     d: &seikika_derive::Derived,
 ) -> Vec<String> {
-    let docs: Vec<Value> = crate::assess::assessment_files(root, m)
-        .into_iter()
-        .filter_map(|(_, doc)| doc.ok())
+    let docs: Vec<Value> = files
+        .iter()
+        .filter_map(|(_, doc)| doc.as_ref().ok())
         .filter(|doc| seikika_api::assess::problems(m, doc).is_empty())
+        .cloned()
         .collect();
     m.rubrics
         .iter()

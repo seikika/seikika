@@ -147,3 +147,13 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/observations.rs
     scope: [crates/seikika-cli/src/report]
+  - id: private-tree-binding
+    name: three_levels_keep_native_values_relations_and_distinct_same_named_portals
+    decision: D01MA3NWJJEG1SGCNRK8FSGHAX5
+    decisionDoc: docs/decisions/D01MA3NWJJEG1SGCNRK8FSGHAX5.md
+    statement: >-
+      Each component keeps its own input snapshot. A changed descendant
+      invalidates replay of the entire private tree.
+    basis: measured
+    check: crates/seikika-cli/tests/input_bundles.rs
+    scope: [crates/seikika-cli/src/report]

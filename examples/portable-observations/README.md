@@ -74,3 +74,29 @@ original times against the reader's clock and a one-hour limit.
   digest-named JSON files. The example accepts a narrow export format and
   assumes trusted inputs. It supplies no transport, job authentication or
   protection against replay of an authorized pin within its freshness window.
+
+## Replay a private federation
+
+Use a source build whose `seikika report --help` lists `--capture-inputs`.
+From the checkout root, run the [three-level rehearsal](federation.py)
+with Python 3.11 or later.
+
+```sh
+python3 -B examples/portable-observations/federation.py
+```
+
+Expect one passing test. The company portal includes the payments team,
+which reads a public gateway report from a command. The test captures
+fixture records and a native tier, then moves only the manifests to a
+second checkout. Replay rebuilds the service dependency and tier, reads
+the captured gateway report and leaves the command’s call count at one.
+A wrong state, an expired capture and changed bytes each stop replay
+with exit 2 and no report.
+
+Keep the capture private and outside all directories you publish or serve.
+It contains a restricted field the public report omits. The test controls
+both checkouts and uses the same CLI build.
+Deliver the trusted digest, state and age limit independently across jobs.
+The age limit bounds time since capture. Verify the age and completeness
+of the original sources separately. Use the public observation format
+above for independent producers.

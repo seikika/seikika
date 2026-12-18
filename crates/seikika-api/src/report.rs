@@ -407,7 +407,10 @@ fn published_children(
     audience: Option<&Audience<'_>>,
     publications: &ReportPublications,
 ) -> Vec<Value> {
-    let mut children = children(m, d, audience);
+    let mut children = projected_children(m, d, audience, publications.frozen)
+        .iter()
+        .map(StaticChild::to_value)
+        .collect();
     publications.append(&mut children, &viewer_of(audience), publications::now());
     children
 }
@@ -1113,6 +1116,68 @@ pub(super) fn static_children<'a>(
     d: &'a Derived,
     audience: Option<&Audience<'_>>,
 ) -> Vec<StaticChild<'a>> {
+    projected_children(m, d, audience, false)
+}
+
+// Private checkpoints contain raw fields from other workers. A restricted
+// field is never implicit publication authority. Carry the reserved Portal
+// publication only from an actual federation or workspace record.
+fn frozen_child_report<'a>(
+    m: &Manifest,
+    e: &'a seikika_derive::Entity,
+    field: &str,
+) -> Option<&'a Value> {
+    if e.kind == "Repository" {
+        return public_child_field(m, e, field);
+    }
+    if e.kind != "Portal" || !matches!(field, "report" | "reportError") {
+        return None;
+    }
+    let source = e.provenance.get(field)?.strip_prefix("connector:")?;
+    let connector = m.connectors.iter().find(|c| c.name == source)?;
+    if matches!(
+        connector.package.as_str(),
+        "builtin:federation" | "builtin:workspace"
+    ) && e
+        .records
+        .iter()
+        .any(|(name, kind, _)| name == source && kind == "portal")
+    {
+        e.fields.get(field)
+    } else {
+        None
+    }
+}
+
+// A private checkpoint's child index is public too. Withhold restricted
+// fields from its metadata as well as from the entity detail.
+fn child_field<'a>(
+    m: &Manifest,
+    e: &'a seikika_derive::Entity,
+    field: &str,
+    frozen: bool,
+) -> Option<&'a Value> {
+    let value = e.fields.get(field)?;
+    if frozen {
+        let facet = m
+            .kinds
+            .iter()
+            .find(|k| k.name == e.kind)
+            .and_then(|k| k.fields.get(field))
+            .and_then(|f| f.facet.as_deref());
+        if facet_needs(facet).is_some() {
+            return None;
+        }
+    }
+    Some(value)
+}
+
+fn projected_children<'a>(
+    m: &Manifest,
+    d: &'a Derived,
+    audience: Option<&Audience<'_>>,
+    frozen: bool,
+) -> Vec<StaticChild<'a>> {
     let kind = m.federation.as_ref().and_then(|f| f.portals.as_deref());
     let github = organization(m).is_some();
     let guest = audience.is_some_and(|a| a.guest);
@@ -1126,12 +1191,14 @@ pub(super) fn static_children<'a>(
             })
         })
         .filter_map(|(id, e)| {
-            let f = &e.fields;
+            let visible = |field| child_field(m, e, field, frozen);
             let published = |field| {
                 (if guest {
                     public_child_field(m, e, field)
+                } else if frozen && e.fields.contains_key(field) {
+                    visible(field).or_else(|| frozen_child_report(m, e, field))
                 } else {
-                    f.get(field)
+                    visible(field)
                 })
                 .filter(|value| !value.is_null())
             };
@@ -1143,22 +1210,20 @@ pub(super) fn static_children<'a>(
             if !github_report && !child_portal {
                 return None;
             }
-            let key = f
-                .get("key")
-                .or_else(|| f.get("name"))
+            let key = visible("key")
+                .or_else(|| visible("name"))
                 .and_then(Value::as_str)
                 .unwrap_or(id);
             Some(StaticChild {
                 id,
                 key,
-                title: f.get("title").and_then(Value::as_str).unwrap_or(key),
-                commit: f
-                    .get("git")
+                title: visible("title").and_then(Value::as_str).unwrap_or(key),
+                commit: visible("git")
                     .and_then(|git| git["commit"].as_str())
-                    .or_else(|| f.get("commit").and_then(Value::as_str)),
+                    .or_else(|| visible("commit").and_then(Value::as_str)),
                 report,
                 error: error
-                    .or_else(|| f.get("error").and_then(Value::as_str))
+                    .or_else(|| visible("error").and_then(Value::as_str))
                     .map(|_| "The child snapshot could not be read.")
                     .or_else(|| {
                         report
@@ -1191,7 +1256,9 @@ fn public_child_field<'a>(
     }
 }
 
-fn remove_child_actions(report: &mut Value) {
+/// Strip action offers throughout an offline publication, including its own root.
+/// Only the authenticated federated-actions path may dispatch child actions.
+pub fn remove_child_actions(report: &mut Value) {
     let mut pending = vec![report];
     while let Some(value) = pending.pop() {
         let Some(report) = value.as_object_mut() else {
