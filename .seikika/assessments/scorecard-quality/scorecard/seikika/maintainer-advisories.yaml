@@ -2,10 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-advisories
 rubric: scorecard-quality
 subjectHash: f93694afad74
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-24]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -24,16 +23,18 @@ verdicts:
       local rule promises the result of the pinned OSV scan for Cargo.lock.
       See packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml.
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      no-findings trusts which advisories the configured scanner excludes. A
-      new ignored advisory changes the emitted findings without independently
-      demonstrating the recorded justification was accepted. See
-      packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml.
+      The offline OSV scan reported five entries for Cargo.lock with no
+      exceptions. Keeping only the IDs in osv-scanner.toml removed all five,
+      just like the documented exceptions. The scanner even printed "(no
+      reason given)". The no-findings score cannot distinguish the two
+      outcomes. See .seikika/obligations/challenges.json.
     suggestion: >-
       Review changes to osv-scanner.toml against explicit acceptance criteria
       and surface ignored IDs with that evidence.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -61,6 +62,9 @@ verdicts:
       packages/sarif/fragments/sarif.yaml, .seikika/seikika.yaml,
       docs/design/openssf-template.md.
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  OSV suppressed all five results even when I removed every explanation
+  from the exception file.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-24
+  - codex-release-rule-review-a

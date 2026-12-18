@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-standard-package
 rubric: scorecard-quality
-subjectHash: e1dae6217ef2
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+subjectHash: 4fbd012e4faf
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,28 +23,27 @@ verdicts:
     suggestion: >-
       Distinguish a discoverable landing page from an adoption guide verified
       against the package's consumer example.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      A page containing only a title and description can pass public-guide
-      when the directory is already published and reachable. The connector
-      never reads the guide body.
-      (crates/seikika-maintainer-facts/src/site.rs)
+      public-guide — A published page with an empty body and a complete guide
+      both supply the same nonempty publicGuide path. Title and sidebar checks
+      cannot establish a usable procedure. See
+      .seikika/obligations/challenges.json and
+      .seikika/standards/standard-packages.yaml.
     suggestion: >-
       Add an empty-body negative case and review the guide against the
       documented pilot steps.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      public-guide tells the maintainer to publish the package page.
-      crates/seikika-maintainer-facts/src/site.rs also requires the
-      packages/index.mdx directory to be published, so a correct page alone
-      can still fail.
-    suggestion: >-
-      Report which page or directory prerequisite failed and provide the
-      corresponding sidebar or publishing fix.
+      The package guide repair now includes packages/index.mdx. Clearing the
+      publication flags and making both routes navigable covers the directory
+      prerequisite in crates/seikika-maintainer-facts/src/site.rs.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -66,4 +61,8 @@ verdicts:
     suggestion: >-
       Add a content review tied to the actual consumer setup and verification
       steps.
-contributors: [codex]
+    since: 2026-12-05
+summary: >-
+  A page with an empty body can satisfy the publication check even though
+  it cannot guide a consumer.
+contributors: [codex, Codex release assessor B]

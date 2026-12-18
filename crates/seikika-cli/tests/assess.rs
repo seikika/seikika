@@ -992,24 +992,36 @@ fn a_cohort_file_replays_the_explicit_scope_and_rejects_empty_input() {
 
 #[test]
 fn connector_fixture_count_uses_records_that_survive_ingest() {
-    let root = portal_with("fixture-record-count", MANIFEST);
+    let manifest = MANIFEST.replace("records: [thing]", "records: [thing, extra]");
+    let root = portal_with("fixture-record-count", &manifest);
     let fixture = root.join("fixtures/things.ndjson");
     let original = std::fs::read_to_string(&fixture).unwrap();
     let deleted = r#"{"type":"delete","kind":"thing","externalId":"thing:a"}"#;
-    let record_count = || {
+    let coverage = || {
         let output = seikika(&["describe", "portal", root.to_str().unwrap()]);
         stdout(&output)
             .lines()
             .map(|line| serde_json::from_str::<Value>(line).unwrap())
             .find(|row| row["externalId"] == "connector:demo/things")
-            .unwrap()["data"]["fixtureRecords"]
-            .as_u64()
-            .unwrap()
+            .unwrap()["data"]
+            .clone()
     };
     std::fs::write(&fixture, format!("{original}\n{original}\n")).unwrap();
-    assert_eq!(record_count(), 1);
+    let partial = coverage();
+    assert_eq!(partial["fixtureRecords"], 1);
+    assert_eq!(partial["withoutFixtures"], serde_json::json!(["extra"]));
+    let extra = original
+        .replace(r#""thing""#, r#""extra""#)
+        .replace("thing:a", "extra:a");
+    std::fs::write(&fixture, format!("{original}\n{extra}\n")).unwrap();
+    assert_eq!(coverage()["withoutFixtures"], serde_json::json!([]));
     std::fs::write(&fixture, format!("{original}\n{deleted}\n")).unwrap();
-    assert_eq!(record_count(), 0);
+    let empty = coverage();
+    assert_eq!(empty["fixtureRecords"], 0);
+    assert_eq!(
+        empty["withoutFixtures"],
+        serde_json::json!(["thing", "extra"])
+    );
     std::fs::remove_dir_all(root).unwrap();
 }
 

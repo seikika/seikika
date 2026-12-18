@@ -10,7 +10,7 @@ explains how the organization assembles reports. This kit can check a single
 checkout without sending its results to that organization.
 
 From a clean Git checkout, unpack the archive into a new directory named
-`.public-practices`. Install Seikika 0.12.1 with its workspace connector,
+`.public-practices`. Install Seikika 0.13.0 with its workspace connector,
 Python 3.11 or newer and PyYAML 6.0.3. Run from the checkout root.
 
 ```sh

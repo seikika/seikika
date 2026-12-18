@@ -105,7 +105,10 @@ scorecards:
       measure: entity.entrypoints.size()
       dataFrom: module-coupling
       evidence: entity.entrypoints
-      fix: Declare the workspace dependency and import a public export.
+      fix: >-
+        Declare the workspace dependency and import a public export. Replace
+        unresolved or forbidden workspace aliases with the package name and
+        remove prohibited alias mappings from the configuration.
       rationale: The published interface controls which changes consumers can depend on.
     - name: deployment-links
       level: clean

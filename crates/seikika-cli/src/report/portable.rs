@@ -102,7 +102,7 @@ type Inputs = (
     seikika_store::InputSnapshot,
 );
 
-fn check_environment() -> Result<(), String> {
+pub(super) fn check_environment() -> Result<(), String> {
     if [
         "SEIKIKA_INTERNAL_SELF_PLAN",
         "SEIKIKA_INTERNAL_SELF_SHA256",
@@ -119,9 +119,11 @@ fn check_environment() -> Result<(), String> {
     Ok(())
 }
 
-/// Assessment consumers may only replay a complete, independently pinned plan.
+/// Assessment consumers may only replay complete, independently pinned inputs.
 #[derive(clap::Args)]
 pub(crate) struct Replay {
+    #[command(flatten)]
+    bundle: super::bundle::Reader,
     /// Trusted observation plan. Never starts measurement jobs.
     #[arg(long, requires_all=["observation_state","observations_sha256"], conflicts_with="fixtures")]
     observations: Option<PathBuf>,
@@ -135,6 +137,7 @@ pub(crate) struct Replay {
 
 #[derive(Default)]
 pub(crate) struct Trace {
+    pub(crate) frozen: Option<crate::assess::FrozenDocuments>,
     digest: Option<String>,
     packets: BTreeMap<String, Value>,
 }
@@ -147,9 +150,17 @@ impl Trace {
         rubric: &seikika_model::manifest::Rubric,
     ) -> Option<Value> {
         let digest = self.digest.as_ref()?;
-        let rows: Vec<_> = entity.records.iter().map(|(connector,kind,id)| {
-            json!({"connector":connector,"kind":kind,"externalId":id,"packet":self.packets.get(connector)})
-        }).collect();
+        let rows: Vec<_> = entity
+            .records
+            .iter()
+            .map(|(connector, kind, id)| {
+                let mut record = json!({"connector":connector,"kind":kind,"externalId":id});
+                if self.frozen.is_none() {
+                    record["packet"] = json!(self.packets.get(connector));
+                }
+                record
+            })
+            .collect();
         let criteria: BTreeMap<_, _> = rubric
             .criteria
             .iter()
@@ -164,23 +175,48 @@ impl Trace {
                 (&c.name, json!({"fields":fields,"inputHash":input}))
             })
             .collect();
+        let key = if self.frozen.is_some() {
+            "inputBundleSha256"
+        } else {
+            "planSha256"
+        };
         Some(
-            json!({"planSha256":digest,"criteria":criteria,"records":rows,"fieldSources":entity.provenance}),
+            json!({(key):digest,"criteria":criteria,"records":rows,"fieldSources":entity.provenance}),
         )
     }
 }
 
 impl Replay {
     pub(crate) fn digest(&self) -> Option<&str> {
-        self.observations_sha256.as_deref()
+        self.observations_sha256
+            .as_deref()
+            .or_else(|| self.bundle_digest())
+    }
+
+    pub(crate) fn protect_output(&self, output: &Path) -> Result<(), String> {
+        self.bundle.protect_output(output)
+    }
+
+    pub(crate) fn bundle_digest(&self) -> Option<&str> {
+        self.bundle.digest()
     }
 
     pub(crate) fn load(
         &self,
         path: &Path,
         skip: &[String],
+        fixtures: bool,
         trace: &mut Trace,
     ) -> Result<Option<Inputs>, String> {
+        if self.bundle.requested() {
+            let digest = self
+                .bundle_digest()
+                .ok_or("use --input-state with --replay-inputs and a trusted digest")?;
+            let (root, manifest, inputs, documents) = self.bundle.load(path, skip, fixtures)?;
+            trace.frozen = Some(crate::assess::FrozenDocuments::decode(&documents)?);
+            trace.digest = Some(digest.to_owned());
+            return Ok(Some((root, manifest, inputs)));
+        }
         let Some(file) = &self.observations else {
             return Ok(None);
         };

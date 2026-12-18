@@ -2,10 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-ci-speed
 rubric: scorecard-quality
 subjectHash: ed3e15286938
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors: [codex-release-scorecard-assessor, cursor-assessor-12]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -29,17 +28,20 @@ verdicts:
     suggestion: >-
       Validate the expression in a PR event context or use observed
       cancellation behavior with a positive control.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      crates/seikika-connector-workspace/src/workflows.rs treats any nonempty
-      expression other than literal false as potentially true. A
-      cancel-in-progress comparison that is always false for PRs can therefore
-      set the observed cancellation indicator if the group names a ref.
+      cancels-superseded-runs — The pull request predicate accepts
+      cancelsSuperseded=true. A conditional expression that is false for the
+      intended branch can supply the same flag as unconditional cancellation.
+      See .seikika/obligations/challenges.json and
+      packages/github-actions/fragments/github-actions.yaml.
     suggestion: >-
       Evaluate the expression in pull-request context or require a recorded
       supersession check.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -73,7 +75,11 @@ verdicts:
     suggestion: >-
       Report queue time and PR latency alongside the current execution-time
       percentile.
+    since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  A conditional cancellation setting can earn credit even when superseded
+  runs continue.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-12
+  - codex-release-rule-review-a

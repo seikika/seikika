@@ -95,5 +95,8 @@ campaigns:
     track: ${param:track}
     description: >-
       No ${param:tool} findings in any file. Progress is counted from the
-      starting point saved in the baseline.
+      starting point saved in the baseline. ${param:campaignOutcome}
+    start: ${param:campaignStart}
+    end: ${param:campaignEnd}
+    status: ${param:campaignStatus}
     includes: [{scorecard: '${param:name}', rules: [no-findings]}]

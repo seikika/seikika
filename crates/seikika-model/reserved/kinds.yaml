@@ -25,7 +25,9 @@ kinds:
       unscoredFamilies:
         type: list
         items: string
-        description: Families with nodes and no scorecard over the kind they map into.
+        description: >-
+          Populated families without a rule that both passes and fails on
+          fixtures.
       judgedFamilies:
         type: list
         items: string
@@ -489,6 +491,10 @@ kinds:
         type: list
         items: string
         description: Record kinds it can refresh by id.
+      withoutFixtures:
+        type: list
+        items: string
+        description: Declared record kinds without retained fixture evidence.
       fixtureRecords:
         type: integer
         description: Messages in the portal's fixture file for it.
@@ -504,7 +510,9 @@ kinds:
         record.runtime, 'package': record.package, 'records': record.records,
         'unmapped': record.unmapped, 'withoutFreshness':
         record.withoutFreshness, 'refreshable': record.refreshable,
-        'fixtureRecords': record.fixtureRecords, 'hash': record.hash}
+        'withoutFixtures': has(record.withoutFixtures) ? record.withoutFixtures
+        : record.records, 'fixtureRecords': record.fixtureRecords, 'hash':
+        record.hash}
     reserved: true
   - name: Rubric
     description: >-
@@ -526,7 +534,10 @@ kinds:
         description: Criteria without guidance.
       assessments:
         type: integer
-        description: Assessments made with it (the portal's assessments/ files).
+        description: Local assessments the portal maintains for this rubric.
+      packageAssessments:
+        type: integer
+        description: Uses refreshed by package authors after local overrides.
       oneSided:
         type: list
         items: string
@@ -547,9 +558,11 @@ kinds:
         {'portal': record.portal, 'name': record.name, 'rubricKind':
         record.kind, 'subject': record.subject, 'described': record.described,
         'criteria': record.criteria, 'unguided': record.unguided, 'assessments':
-        record.assessments, 'oneSided': has(record.oneSided) ? record.oneSided :
-        record.criteria, 'hash': record.hash, 'refreshVerdicts':
-        has(record.refreshVerdicts) ? record.refreshVerdicts : 0}
+        record.assessments, 'packageAssessments': has(record.packageAssessments)
+        ? record.packageAssessments : 0, 'oneSided': has(record.oneSided) ?
+        record.oneSided : record.criteria, 'hash': record.hash,
+        'refreshVerdicts': has(record.refreshVerdicts) ? record.refreshVerdicts
+        : 0}
     reserved: true
   - name: Track
     description: >-
@@ -615,6 +628,9 @@ kinds:
         type: integer
         description: Days from start to end, when both are set.
       milestones: {type: integer, description: Milestones declared.}
+      intermediateMilestones:
+        type: integer
+        description: Milestones strictly between zero and the campaign target percentage.
       includes: {type: integer, description: Scorecard goals it includes.}
       targetPercent:
         type: integer
@@ -647,12 +663,13 @@ kinds:
         {'portal': record.portal, 'name': record.name, 'title': record.title,
         'owner': record.owner, 'track': record.track, 'described':
         record.described, 'start': record.start, 'end': record.end, 'days':
-        record.days, 'milestones': record.milestones, 'includes':
-        record.includes, 'targetPercent': record.targetPercent, 'draft':
-        record.draft, 'declaredStatus': record.declaredStatus, 'daysPastEnd':
-        record.daysPastEnd, 'inScope': has(record.inScope) ? record.inScope :
-        null, 'short': has(record.short) ? record.short : null, 'hash':
-        record.hash}
+        record.days, 'milestones': record.milestones, 'intermediateMilestones':
+        has(record.intermediateMilestones) ? record.intermediateMilestones : 0,
+        'includes': record.includes, 'targetPercent': record.targetPercent,
+        'draft': record.draft, 'declaredStatus': record.declaredStatus,
+        'daysPastEnd': record.daysPastEnd, 'inScope': has(record.inScope) ?
+        record.inScope : null, 'short': has(record.short) ? record.short : null,
+        'hash': record.hash}
     reserved: true
   - name: Assessment
     description: >-

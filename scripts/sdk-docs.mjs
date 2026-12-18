@@ -63,7 +63,9 @@ function npmDocs() {
     const referenceGaps = [];
 
     function describe(node, label) {
-      if (!node.jsDoc?.some(doc => String(doc.comment ?? "").trim())) undocumented.push(label);
+      // An inline link is a structured JSDoc node. Avoid counting "[object Object]" as prose.
+      const text = doc => ts.getTextOfJSDocComment(doc.comment) ?? "";
+      if (!node.jsDoc?.some(doc => /[\p{L}\p{N}]/u.test(text(doc)))) undocumented.push(label);
     }
 
     function members(nodes, label) {

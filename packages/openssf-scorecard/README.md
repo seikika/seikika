@@ -101,6 +101,8 @@ upgrade path in-tree. After a **sqlx** major that clears a sqlite CVE, still run
 
 | Parameter | Default | Meaning |
 |---|---|---|
+| `campaignStart`, `campaignEnd` | unset | Inclusive UTC dates as YYYY-MM-DD. Set the start on adoption. Changing it restarts baseline progress. |
+| `campaignStatus`, `campaignOutcome` | automatic, empty | After checking a nonempty population, set the status to `ended` and record the date, result and evidence in the outcome. The scorecard still runs. |
 | `name`, `kind` | `openssf`, `OpenSSFCheck` | The connector, scorecard and campaign name; the entity kind |
 | `version` | `5.7.0` | The Scorecard version pinned under `tools:` |
 | `command` | `[scorecard, --local, ., --format, json, --show-details]` | Scorecard's own command |

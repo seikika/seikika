@@ -117,5 +117,8 @@ campaigns:
     description: >-
       Every Scorecard check at its maximum. Progress is counted from the
       starting point saved in the baseline, in checks below 10 and in points
-      short.
+      short. ${param:campaignOutcome}
+    start: ${param:campaignStart}
+    end: ${param:campaignEnd}
+    status: ${param:campaignStatus}
     includes: [{scorecard: '${param:name}', rules: [ten]}]

@@ -495,7 +495,16 @@ bytes. Publisher authentication and independent review remain separate responsib
    package-relative quotes. Include a proposed repair for each failure or doubt. Use the
    criterion revisions from the brief and retain the actual author and date.
 3. Follow [the shipped example](../../packages/meta-scoring/reviews.json). The format is
-   `seikika.definition-reviews/1`. Each row names the definition's `kind`, `name`, evaluating
+   `seikika.definition-reviews/2`. Each verdict needs a quote from the reviewed definition.
+   Cite its declaring fragment. A duplicate in another file cannot supply that quote.
+   Keep additional evidence in test files. A bundle cannot cite itself.
+   Choose text that survives parameter substitution. Quote the rule, its repair or rationale,
+   the definition's description, or the rubric question, guidance or example. Explain why
+   that evidence supports the verdict. Copying the question, criterion name or quote as the
+   reason fails verification. A reviewer still checks relevance. The CLI accepts earlier
+   `seikika.definition-reviews/1` bundles under their original citation rules.
+
+   Each row names the definition's `kind`, `name`, evaluating
    `rubric`, `assessor`, `at` and `verdicts`. Copy `definitionSha256` and `rubricSha256` from
    `definitionReview` in the brief. The latter covers the entire rubric including guidance.
    The ordinary `rubricHash` in a recorded assessment can remain stable across editorial edits.
@@ -521,10 +530,29 @@ malformed matching review fails validation. Keep the bundle under 4 MiB.
 The publisher maintains the reviews it ships. A consumer can see inherited findings
 in the assessment queue. For local usage and refresh costs, `seikika describe portal`
 counts the portal's own assessment files, including shared assessment directories.
-An inherited review alone leaves the local `in-use` check open. A local override counts
-once toward the refresh budget, even when stale.
+The rubric's `packageAssessments` counts inherited uses separately. A local override
+transfers one use to the local refresh budget even when stale. In meta-scoring,
+`exercised` replaces `in-use`. An assessment using the rubric or a current, cited,
+passing review of the rubric with paired examples qualifies. The latter shows that
+a reviewer examined the decision boundary. It adds no uses to the local count.
 
 Fixture counts for connector records transfer when name, runtime, package and declared
 record kinds match and every declared kind has an example. This measures coverage of the
 record interface. Exercise the actual deployment separately, including configuration,
 credentials and any command that produces those records.
+
+### Migrating older meta-scoring reviews
+
+The [previous catalog](https://github.com/seikika/seikika/blob/336f35a794f1c58db8e8a83c63c3b91e74bfceb5/packages/meta-scoring/fragments/catalog.yaml)
+used these tests. The excerpts preserve what earlier findings challenged.
+Keep those findings attached to their original subject and rubric hashes.
+
+- **Answerability.** “Would two assessors who read only the sources the rubric names reach the same verdict on each criterion?” Reviewers now identify the fact that separates
+  the examples. Measuring agreement requires independent observations.
+- **Freshness.** The old test rejected a key that spends effort
+  “on nothing, or misses content a criterion reads, so a verdict stays fresh after it stops being true”. Its example was “The subject hash covers a crate's sources, tests and manifest, which the criteria read to judge its design.” This misses decisions that rely on callers
+  outside the crate. Record external inputs and when to revisit them.
+- **Discrimination.** “Read the rubric's alwaysPass fact: criteria every one of three or more assessments passed. Pass when it is empty.” This rewarded an absence of observations.
+  Challenge a near miss even before the first deployment.
+- **Exercise.** “A rubric decides what agents judge, so a vague one yields reviews that disagree or pass everything. Described and used once is the floor for a new rubric; guidance on what counts as fail lets assessors agree; gold needs representative fixtures showing each criterion both passing and failing.” A review of paired examples can now establish exercise
+  without charging the adopter for the publisher's work.

@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-supply-chain
 rubric: scorecard-quality
-subjectHash: b424d8612083
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+subjectHash: 561dddc23517
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,26 +23,27 @@ verdicts:
     suggestion: >-
       Parse uses nodes for every CodeQL action and report each unpinned
       workflow and step.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      dependabot extracts ecosystem names with a regex over raw YAML. A
-      comment naming an otherwise missing ecosystem can satisfy the rule.
-      (crates/seikika-connect/src/facts/repo.rs)
+      dependabot — The predicate accepts no dependabot gaps. The raw ecosystem
+      matcher can also match a commented example, leaving the same list as an
+      active entry. See .seikika/obligations/challenges.json and
+      .seikika/standards/repository.yaml.
     suggestion: >-
       Parse updates entries and test that a commented-out ecosystem remains
       missing.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      code-scanning-pinned instructs maintainers to pin an action, but when
-      CodeQL is absent there is nothing to pin; its predicate also fails in
-      that state. (crates/seikika-connect/src/facts/repo.rs)
-    suggestion: >-
-      Distinguish absent scanning from floating references and give the
-      installation or pinning fix for each.
+      The code-scanning repair gives an installation path for an absent
+      workflow and a full SHA for floating uses. Both lead to the CodeQL
+      reference recognized by the repository scanner. See
+      .seikika/standards/repository.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -66,4 +63,11 @@ verdicts:
     suggestion: >-
       Resolve effective CODEOWNERS for each tracked workflow, or limit the
       stated risk and rule name to the CI workflow.
-contributors: [codex-release-scorecard-assessor, cursor-assessor-12]
+    since: 2026-12-05
+summary: >-
+  The repair now covers missing CodeQL installation. A single pinned
+  reference can mask other floating uses.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-12
+  - Codex release assessor B
