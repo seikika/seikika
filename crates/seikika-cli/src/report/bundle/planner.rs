@@ -2,20 +2,30 @@
 //! collection, reuse, or comparison against a previous measurement.
 mod cache;
 mod plan;
+use super::workers::{Worker, Workers};
 use super::{Bundle, Node, Options, Stores, dataset, hex, now};
-use plan::{Policy, Source};
+use plan::Policy;
+pub(super) use plan::Source;
 use seikika_store::Record;
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs::File};
+use std::{borrow::Cow, collections::BTreeMap, fs::File};
 
 struct Task {
     source: Source,
     key: String,
     previous: Option<(u64, Vec<Record>)>,
+    worker: Option<Worker>,
+    observed: Option<u64>,
 }
 
 impl Task {
-    fn new(o: &Options, node: &Node, definition: &str, source: Source) -> Result<Self, String> {
+    fn new(
+        o: &Options,
+        node: &Node,
+        definition: &str,
+        source: Source,
+        workers: &mut Workers,
+    ) -> Result<Self, String> {
         source.check(node, o)?;
         let bytes = serde_json::to_vec(&(
             "inputs/1",
@@ -28,7 +38,11 @@ impl Task {
             &source.expected,
         ))
         .map_err(|e| e.to_string())?;
-        let key = hex(&bytes);
+        let worker = workers.bind(&source, o.reader.state()?, &node.manifest.portal.name)?;
+        let mut key = hex(&bytes);
+        if let Some(worker) = &worker {
+            key = worker.key(&key)?;
+        }
         let previous = match source.mode() {
             Policy::Live | Policy::Refresh => None,
             _ => cache::load(
@@ -49,6 +63,8 @@ impl Task {
             source,
             key,
             previous,
+            worker,
+            observed: None,
         })
     }
 
@@ -62,8 +78,25 @@ impl Task {
         }
     }
 
+    fn batch(&mut self) -> Result<Option<Cow<'_, [Record]>>, String> {
+        if let Some((_, rows)) = &self.previous
+            && self.source.mode() != Policy::ObserveOnly
+        {
+            return Ok(Some(Cow::Borrowed(rows)));
+        }
+        let Some(worker) = &self.worker else {
+            return Ok(None);
+        };
+        let (at, rows) = worker.run(&self.key, &self.source)?;
+        self.observed = Some(at);
+        Ok(Some(Cow::Owned(rows)))
+    }
+
     fn verify(&self, rows: &[Record]) -> Result<(), String> {
         self.source.verify(rows)?;
+        if let Some(at) = self.observed {
+            cache::fresh(&self.source, at)?;
+        }
         if let Some((at, previous)) = &self.previous {
             cache::fresh(&self.source, *at)?;
             // JSON number equality folds positive and negative zero. Preserve the wire value.
@@ -96,6 +129,7 @@ impl Schedule {
         let Some(path) = &o.input_plan else {
             return Ok(Self::default());
         };
+        let mut workers = Workers::load(o.input_workers.as_deref())?;
         let mut pending = BTreeMap::new();
         for source in plan::load(path)? {
             let k = (source.component.clone(), source.connector.clone());
@@ -128,20 +162,54 @@ impl Schedule {
                 let source = pending
                     .remove(&k)
                     .ok_or_else(|| format!("{} {}: missing input route", node.source, c.name))?;
-                tasks.push(Task::new(o, node, definition, source)?);
+                tasks.push(Task::new(o, node, definition, source, &mut workers)?);
             }
         }
         if !pending.is_empty() {
             return Err("input plan contains unknown, reserved or skipped sources".into());
         }
+        workers.finish()?;
         Ok(Self { tasks, _lock })
     }
 
-    pub(super) fn batches(&self, node: &Node) -> Result<Batches, String> {
+    /// Remote push sources need a pull route at collection time. A complete
+    /// offline snapshot can be read without retaining its executable map.
+    pub(super) fn check_capture(
+        &self,
+        o: &Options,
+        nodes: &[Node],
+        stores: &Stores,
+    ) -> Result<(), String> {
+        for node in nodes {
+            let store = stores.contains(&node.source);
+            super::selection(&o.skip, o.fixtures, store)?;
+            if store || o.fixtures {
+                continue;
+            }
+            for c in &node.manifest.connectors {
+                if c.runtime != "in-image"
+                    && !o.skip.contains(&c.name)
+                    && !self.tasks.iter().any(|t| {
+                        t.worker.is_some()
+                            && t.source.component == node.source
+                            && t.source.connector == c.name
+                    })
+                {
+                    return Err(format!(
+                        "{}: supply a worker or store, or skip remote connector {}",
+                        node.source, c.name
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub(super) fn batches(&mut self, node: &Node) -> Result<Batches, String> {
         let mut batches = BTreeMap::new();
         for task in self
             .tasks
-            .iter()
+            .iter_mut()
             .filter(|t| t.source.component == node.source)
         {
             let (action, reason) = task.action();
@@ -150,12 +218,11 @@ impl Schedule {
                 json!({"event":"input","component":node.source,"connector":task.source.connector,
                 "action":action,"reason":reason,"task":task.key})
             );
-            if let Some((_, rows)) = &task.previous
-                && task.source.mode() != Policy::ObserveOnly
-            {
+            let connector = task.source.connector.clone();
+            if let Some(rows) = task.batch()? {
                 let bytes = dataset::records(&rows.iter().collect::<Vec<_>>())?;
                 batches.insert(
-                    task.source.connector.clone(),
+                    connector,
                     std::str::from_utf8(&bytes)
                         .map_err(|e| e.to_string())?
                         .lines()
@@ -172,6 +239,7 @@ impl Schedule {
         self.tasks
             .iter()
             .filter_map(|t| t.previous.as_ref().map(|(at, _)| *at))
+            .chain(self.tasks.iter().filter_map(|t| t.observed))
             .fold(start, u64::min)
     }
 
@@ -204,13 +272,18 @@ impl Schedule {
                 .unwrap_or_default();
             task.verify(&rows)?;
             if task.previous.is_none() && task.source.mode() != Policy::Live {
-                cache::fresh(&task.source, bundle.started)?;
+                cache::fresh(&task.source, task.observed.unwrap_or(bundle.started))?;
                 pending.push((task, rows));
             }
         }
         for (task, rows) in pending {
             let dir = o.input_cache.as_deref().ok_or("missing input cache")?;
-            let digest = cache::store(dir, &task.key, bundle.started, &rows)?;
+            let digest = cache::store(
+                dir,
+                &task.key,
+                task.observed.unwrap_or(bundle.started),
+                &rows,
+            )?;
             eprintln!(
                 "{}",
                 json!({"event":"input-stored","task":task.key,"sha256":digest})
@@ -235,16 +308,15 @@ pub(super) fn preview(o: &Options) -> Result<Value, String> {
     let stores = Stores::load(o.input_stores.as_deref(), &nodes)?;
     if replay {
         super::prepare(o, &nodes)?;
-    } else if o.bundled() {
-        for node in &nodes {
-            super::selection(node, &o.skip, o.fixtures, stores.contains(&node.source))?;
-        }
     }
     let definitions = nodes
         .iter()
         .map(super::definition)
         .collect::<Result<Vec<_>, _>>()?;
     let plan = Schedule::build(o, &nodes, &definitions, &stores)?;
+    if !replay && o.bundled() {
+        plan.check_capture(o, &nodes, &stores)?;
+    }
     let sources: Vec<_> = nodes
         .iter()
         .flat_map(|node| explain_node(o, node, &plan, replay, &stores))
@@ -288,7 +360,7 @@ fn explain_node(
         };
         sources.push(
             json!({"component":node.source,"connector":c.name,"action":action,"reason":reason,
-                "task":task.map(|t|&t.key)}),
+                "task":task.map(|t|&t.key),"worker":task.is_some_and(|t|t.worker.is_some())}),
         );
     }
     sources

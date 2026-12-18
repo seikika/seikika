@@ -41,6 +41,8 @@
     "maintainer-python:examples/infrastructure/integration/promotion.py",
     "maintainer-python:examples/infrastructure/integration/run.py",
     "maintainer-python:examples/infrastructure/stacks/global-backup/app.py",
+    "maintainer-python:examples/input-workers/demo.py",
+    "maintainer-python:examples/input-workers/worker.py",
     "maintainer-python:examples/package-registries/check.py",
     "maintainer-python:examples/port-federation/oracle.py",
     "maintainer-python:examples/portable-datasets/demo.py",

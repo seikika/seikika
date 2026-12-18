@@ -106,6 +106,7 @@ pub(super) fn check(o: &Options) -> Result<(), String> {
         .chain(o.reader.replay_inputs.iter())
         .chain(&o.input_stores)
         .chain(&o.input_plan)
+        .chain(&o.input_workers)
         .chain(&o.input_cache)
         .chain(&o.reader.dataset)
         .chain(&o.reader.dataset_origin)

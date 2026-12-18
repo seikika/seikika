@@ -50,7 +50,9 @@ A stale or invalid entry blocks reuse. Request refresh explicitly. An optional
 `sha256` pins the whole cache file. Missing pins on disk also block fallback.
 Use exact external IDs per declared kind, including empty lists. Age applies to
 collection and any supplied observation clocks. Export preserves the oldest capture
-time. A live route only needs the component and connector.
+time. A local live route only needs the component and connector.
+For delegated routes, supply the procedure, age and inventory even in live mode.
+See the [worker example](../../examples/input-workers/README.md).
 
 ## Boundaries
 

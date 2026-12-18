@@ -6,6 +6,7 @@ pub(crate) use dataset::Export;
 mod paths;
 mod planner;
 mod stores;
+mod workers;
 use stores::Stores;
 
 use super::{
@@ -144,22 +145,9 @@ fn preflight(nodes: &[Node], skip: &[String], fixtures: bool) -> Result<(), Stri
     Ok(())
 }
 
-fn selection(node: &Node, skip: &[String], fixtures: bool, store: bool) -> Result<(), String> {
+fn selection(skip: &[String], fixtures: bool, store: bool) -> Result<(), String> {
     if store && (fixtures || !skip.is_empty()) {
         return Err("store snapshots require a complete non-fixture selection".into());
-    }
-    if !fixtures
-        && !store
-        && node
-            .manifest
-            .connectors
-            .iter()
-            .any(|c| c.runtime != "in-image" && !skip.contains(&c.name))
-    {
-        return Err(format!(
-            "{}: supply a store or explicitly skip remote push connectors for local capture",
-            node.source
-        ));
     }
     Ok(())
 }
@@ -169,7 +157,7 @@ impl Entry {
         node: &Node,
         o: &Options,
         stores: &Stores,
-        schedule: &planner::Schedule,
+        schedule: &mut planner::Schedule,
         definition: String,
     ) -> Result<Self, String> {
         let root = &node.loaded.root;
@@ -215,7 +203,7 @@ impl Entry {
         let m = &node.manifest;
         let inputs = self.snapshot;
         codec::check(&inputs)?;
-        selection(node, skip, fixtures, self.store_epoch.is_some())?;
+        selection(skip, fixtures, self.store_epoch.is_some())?;
         if let Some(epoch) = &self.store_epoch {
             if epoch.trim().is_empty()
                 || epoch.chars().any(char::is_control)
@@ -394,14 +382,12 @@ fn private_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
 
 fn capture(o: &Options, nodes: &[Node]) -> Result<Bundle, String> {
     let stores = Stores::load(o.input_stores.as_deref(), nodes)?;
-    for node in nodes {
-        selection(node, &o.skip, o.fixtures, stores.contains(&node.source))?;
-    }
     let definitions = nodes
         .iter()
         .map(definition)
         .collect::<Result<Vec<_>, _>>()?;
-    let schedule = planner::Schedule::build(o, nodes, &definitions, &stores)?;
+    let mut schedule = planner::Schedule::build(o, nodes, &definitions, &stores)?;
+    schedule.check_capture(o, nodes, &stores)?;
     let mut bundle = Bundle {
         format: FORMAT.into(),
         state: o.reader.state()?.into(),
@@ -413,7 +399,7 @@ fn capture(o: &Options, nodes: &[Node]) -> Result<Bundle, String> {
             .iter()
             .zip(definitions)
             .map(|(n, d)| {
-                Entry::capture(n, o, &stores, &schedule, d)
+                Entry::capture(n, o, &stores, &mut schedule, d)
                     .map_err(|e| format!("{}: {e}", n.source))
             })
             .collect::<Result<_, _>>()?,

@@ -44,6 +44,9 @@ pub struct Options {
     /// Trusted per-source execution and reuse policies for this portal or component tree.
     #[arg(long,value_name="FILE",requires="input_state",conflicts_with_all=["observations","input_replay","fixtures","dataset_plan"])]
     input_plan: Option<PathBuf>,
+    /// Delegate selected input tasks to trusted worker commands in this local configuration.
+    #[arg(long, value_name = "FILE", requires = "input_plan")]
+    input_workers: Option<PathBuf>,
     /// Existing private directory owned by the operator for coordinated local reuse.
     #[arg(long, value_name = "DIR", requires = "input_plan")]
     input_cache: Option<PathBuf>,
