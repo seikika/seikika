@@ -4721,6 +4721,9 @@
       "doc:docs/audits/seikika-report-2026-11-24.md": {
         "level": "silver"
       },
+      "doc:docs/audits/software-guide-2026-12-16.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/test-coverage-market.md": {
         "level": "silver"
       },
