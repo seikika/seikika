@@ -6,6 +6,7 @@ import pages from "../fixtures/federation-pages.json";
 import { h } from "vue";
 import type { ReportData } from "../src/types";
 import FederationGallery from "./FederationGallery.vue";
+import { publications } from "./publication-fixture";
 import { component, fixture, page } from "./report";
 
 const reports = pages as unknown as Record<string, Record<string, ReportData>>;
@@ -28,3 +29,14 @@ export const DistinctTerms = page(report("monorepo-components", "company"), enti
 export const RestrictedViewer = page(report("acquisition", "enterprise-without-design-system"), entity("service:acme/commerce/checkout-web"));
 /** Every page of every scenario, for the exit check: each renders, with no block error. */
 export const EveryPage = component(() => h(FederationGallery, { reports }));
+
+const directory = fixture(publications);
+const pair = "overview?view=practices&left=child%3A%5B%22garden%22%5D&right=child%3A%5B%22harbor%22%5D";
+/** @pageId federation.guide */
+export const SharedTerm = page(directory,"overview?view=guide&group=Service&filter=tools&focus=go+test");
+export const Sources = page(directory,"overview?view=sources");
+export const Source = page(directory,"overview?source=child%3A%5B%22garden%22%5D");
+export const Practices = page(directory,"overview?view=practices");
+export const ComparedSources = page(directory,pair);
+export const ComparedEvidence = page(directory,pair+"&card=%40garden%2Finstructions&rule=documented");
+export const MissingSource = page(directory,"overview?view=practices&left=local&right=gone");

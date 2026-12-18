@@ -7,6 +7,8 @@
  * @alternative scorecards - The scorecard index starts from a single index of standards.
  */
 import { computed } from "vue";
+import PublicationComparison from "./PublicationComparison.vue";
+import { chooseSource, comparePublications } from "../lib/publication-comparison";
 import { plural } from "../lib/words";
 import type { CatalogReport } from "../types";
 import type { Query, Route } from "../lib/routes";
@@ -36,7 +38,12 @@ const subject = computed(() => index.value.subjects.get(props.route?.id ?? ""));
 const definition = computed(() => props.route?.name || props.route?.scorecard);
 const { text, change, page } = directoryQuery(() => props.route?.mode === "scorecards" ? "scorecards" : "overview", () => query.value);
 const missing = computed(() => index.value.sources.filter(([,s]) => s.error).length);
-const active = computed(() => query.value.card && searchPractices(index.value.groups, query.value.filter || "").find(g =>
+const pairing = computed(() => query.value.left !== undefined || query.value.right !== undefined);
+const pair = computed(() => comparePublications(index.value,query.value.left,query.value.right));
+const candidates = computed(() => pair.value
+  ? pair.value.rows.map(row => row.practice)
+  : searchPractices(index.value.groups, query.value.filter || ""));
+const active = computed(() => query.value.card && candidates.value.find(g =>
   g.key === query.value.rule && g.items.some(item => item.card === query.value.card)) || undefined);
 const results = computed(() => searchPractices(index.value.groups,text.value || query.value.filter || ""));
 // Keep the unit of comparison with the question, before the reader chooses a check.
@@ -67,6 +74,12 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
     <FederationCatalog v-else-if="catalog && route" :index="index" :route="route" :data="data" />
     <FederationSubject v-else-if="subject" :key="subject.id" :index="index" :subject="subject" :data="data" :page="query.page" />
     <PracticeDefinition v-else-if="definition" :data="data" :index="index" :card="definition" :rule="route?.rule" :query="query" />
+    <div v-else-if="pairing && !pair">
+      <h2>Comparison unavailable</h2>
+      <p>Choose two different publications available in this scope. No results were substituted.</p>
+      <a :href="chooseSource('',scope)">Choose publications</a>
+    </div>
+    <PublicationComparison v-else-if="pair" :pair="pair" :active="active" :data="data" :query="query" />
     <template v-else-if="query.card">
       <p><a :href="indexLink">← All published checks</a> <span v-if="query.filter"> · Matching “{{ query.filter }}”</span></p>
       <PracticeResults v-if="active" :key="JSON.stringify([query.card,query.rule])" :group="active" :query="query" :title="kindTitle(data,active.kind)" />
@@ -81,6 +94,7 @@ const captions = {fail:"Most failures",pass:"Most passes",skipped:"Most skipped"
         </div>
         <DirectorySearch v-model="text" label="Search checks and sources" placeholder="Find a record, check or source" />
       </div>
+      <a v-if="index.sources.length > 1" class="fd-compare" :href="chooseSource('',scope)">Compare two publications →</a>
       <template v-if="!text && !checks">
         <a v-if="route" :href="link('overview',{view:'guide',scope})">Software guide · Explore terms shared across projects →</a>
         <div class="fd-grid">

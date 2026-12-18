@@ -392,8 +392,8 @@ const scoredBy = computed(() => {
     <ReaderEvidence :study="data.readerEvidence" />
   </div>
   <FederationSummary v-else-if="overview && !data.publicCatalog && data.publishedCards &&
-    (route.query?.view === 'practices' || compareFirst)"
-    :data="data" :query="route.query" />
+    (route.query?.view === 'practices' || route.query?.view === 'sources' || route.query?.source || compareFirst)"
+    :data="data" :query="route.query" :route="route.query?.source || route.query?.view === 'sources' ? route : undefined" />
   <div v-else-if="overview" class="view report-overview">
     <a v-if="data.publishedCards && !data.publicCatalog" :href="hrefTo('overview?view=practices' + (route.query?.scope ? '&scope=' + encodeURIComponent(route.query.scope) : ''))">Compare published checks</a>
     <VerificationSummary :data="data" />

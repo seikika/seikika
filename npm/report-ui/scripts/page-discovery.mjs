@@ -70,6 +70,7 @@ function selector(path, key, value, add) {
   if (key === "collection" && path.endsWith("/CatalogView.vue")) add("catalog.collection","catalog?collection=:name");
   if (key === "entity" && path.endsWith("/StandardsGuide.vue")) add("overview.standards.detail","overview?view=standards&entity=:id");
   if (key === "source" && path.endsWith("/FederationCatalog.vue")) add("federation.source","overview?source=:id");
+  if (key === "right" && path.endsWith("/FederationSummary.vue")) add("federation.pair","overview?view=practices&left=:left&right=:right");
   if (key === "card" && path.endsWith("/FederationSummary.vue")) add("federation.practice","overview?card=:card&rule=:rule");
 }
 

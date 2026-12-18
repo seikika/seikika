@@ -74,9 +74,8 @@ const parent = computed(() => props.item.parent && props.data.metaDetails &&
       <div v-for="group in groups" :key="group.name">
         <strong>{{ title(data, group.name) }}</strong> · {{ group.pending ? "Review pending" : group.level }}
         <div v-if="group.failed.length" class="failed-links">
-          <span>Failed</span>
           <button v-for="check in group.failed" :key="check.rule" type="button" class="link"
-            :aria-controls="check.anchor" @click="inspect(check.anchor)">{{ ruleTitle(group.name,check.rule) }}</button>
+            :aria-controls="check.anchor" @click="inspect(check.anchor)">Failed · {{ ruleTitle(group.name,check.rule) }}</button>
         </div>
         <p v-if="group.shared.length" class="overlap">The {{ group.failed.length }} failed checks in this group cite the same {{ group.shared.length === 1 ? "item" : group.shared.length + " items" }} · {{ group.shared.join(", ") }}</p>
       </div>
