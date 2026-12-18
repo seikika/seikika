@@ -1,0 +1,1678 @@
+{
+  "campaign:seikika/ci-security-gold": {
+    "disposition": "decide",
+    "hash": "79895f0f11fe",
+    "liveScope": 33,
+    "liveShort": 0,
+    "open": [
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/cli-skill-coverage": {
+    "disposition": "decide",
+    "hash": "b70182c0dad4",
+    "liveScope": 63,
+    "liveShort": 0,
+    "open": [
+      "health-campaign/closes-when-met",
+      "meta-campaign/bounded",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/close-review-findings": {
+    "disposition": "keep",
+    "hash": "a54ca6e55545",
+    "liveScope": 81,
+    "liveShort": 49,
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/maintainer-advisories-zero": {
+    "disposition": "decide",
+    "hash": "a7a6239a9ce1",
+    "liveScope": 1,
+    "liveShort": 0,
+    "open": [
+      "health-campaign/closes-when-met",
+      "meta-campaign/bounded",
+      "meta-campaign/dated",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/maintainer-openssf-ten": {
+    "disposition": "decide",
+    "hash": "49f12f878aa2",
+    "liveScope": 10,
+    "liveShort": 0,
+    "open": [
+      "meta-campaign/bounded",
+      "meta-campaign/dated",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/maintainer-python-zero": {
+    "disposition": "decide",
+    "hash": "ad68a9389622",
+    "liveScope": 184,
+    "liveShort": 0,
+    "open": [
+      "health-campaign/closes-when-met",
+      "meta-campaign/bounded",
+      "meta-campaign/dated",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/product-security-evidence": {
+    "disposition": "decide",
+    "hash": "2d6b2d263b55",
+    "liveScope": 9,
+    "liveShort": 5,
+    "open": [
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/raise-line-coverage": {
+    "disposition": "decide",
+    "hash": "a7621db1a8b9",
+    "liveScope": 9,
+    "liveShort": 6,
+    "open": [
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/reduce-module-coupling": {
+    "disposition": "decide",
+    "hash": "29af1c21ac8d",
+    "liveScope": 47,
+    "liveShort": 0,
+    "open": [
+      "health-campaign/closes-when-met",
+      "meta-campaign/bounded",
+      "meta-campaign/dated",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/review-standard-coverage": {
+    "disposition": "decide",
+    "hash": "7df90c678f9f",
+    "liveScope": 81,
+    "liveShort": 69,
+    "open": [
+      "meta-campaign/bounded",
+      "meta-campaign/has-milestone"
+    ],
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/sharpen-rubrics": {
+    "disposition": "keep",
+    "hash": "5802c1ad9d13",
+    "liveScope": 12,
+    "liveShort": 10,
+    "owner": "group:maintainers"
+  },
+  "campaign:seikika/skill-silver": {
+    "disposition": "decide",
+    "hash": "1af81ef1554a",
+    "liveScope": 73,
+    "liveShort": 0,
+    "owner": "group:maintainers"
+  },
+  "portal:seikika": {
+    "disposition": "improve",
+    "hash": "5ce554c634de",
+    "open": [
+      "meta-voice/rules-heard",
+      "review-portal/assessed",
+      "review-portal/no-open-findings",
+      "review-portal/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "State whether the portal covers perceived safety. If it does, name the judgment and collect evidence from people who use the process.",
+    "retest": [
+      "judges-what-needs-it",
+      "honest-exceptions"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/crate-design": {
+    "disposition": "improve",
+    "hash": "63a47eb78278",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Make replaceable-defaults' list the charter's (drop React, add Astro/Vue and the derived-state engine) or define a default as a dependency the v1-spec §4 table names, and say that a leaked default type is replaceable-defaults' finding while small-contract covers internals and other third-party types.",
+    "retest": [
+      "answerable",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/maintainer-package-contract-review": {
+    "disposition": "improve",
+    "hash": "ca3628c7ffd5",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Cut survives-a-rewrite down to its judgement: whether output field names, parameter values and documented flags would change if the adapter were rewritten. Leave leaked files to ships-its-own-code, and make take-it-out a run in tested-at-contract (the test portal's fixture is regenerated by running the adapter alone and diffed). Do the same for the missing-input behaviour behind limits-stated: a fixture where the tool is absent, with a rule that the record reads unknown.",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "stable-subject"
+    ],
+    "review": "local stale fail",
+    "trial": "Replay a consumer break against the contract and check whether the judgment cites the affected caller."
+  },
+  "rubric:seikika/maintainer-review-checklist": {
+    "disposition": "improve",
+    "hash": "e85d6ebd3baa",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Give two reviewers the same borderline patch. Compare which line each flags and why."
+  },
+  "rubric:seikika/maintainer-shell-review": {
+    "disposition": "improve",
+    "hash": "e6069dda8012",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Replace behaviour-tested with a run: a CI job that runs each script's Bats cases against the base revision of a changed script (or a mutation run such as deleting each branch) and reports, per ShellScript, whether some case fails, as a fact a rule checks. Keep in the rubric only the judgement left over, such as whether a case asserts the outcome a caller relies on. Move the unknown-argument check into a Bats case, and consider a connector field for ShellCheck directives with their scope so a rule decides \"narrow and explained\" and the criterion keeps only \"is the reason sound\".",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/portal-quality": {
+    "disposition": "improve",
+    "hash": "de962b986b74",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Drop the campaign clauses from honest-exceptions and tell the assessor to cite meta-campaign/dated and health-campaign/closes-when-met through gatedBy; keep the question to whether each waiver names the condition that ends it.",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/rubric-quality": {
+    "disposition": "keep",
+    "hash": "fc4634da49ed",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "rubric:seikika/scorecard-quality": {
+    "disposition": "keep",
+    "hash": "5a524b8bfb71",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "rubric:seikika/sdlc-stage-quality": {
+    "disposition": "improve",
+    "hash": "e60fd5c8ebe2",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Replace agent-can-complete with a run: execute each stage's `commands:` (or an agent eval of the stage) from a fresh checkout and record pass, the failing step and any prompt for a secret as a stage fact a rule checks, next to agent-operable. Replace fast-feedback with a timed run of the fastest local gate recorded as a duration fact and a rule with a minutes threshold. Turn executable-exit into a negative-control run (a fixture that violates the exit, run through the listed check), keeping in the rubric only whether that fixture represents the exit criterion's meaning.",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "covers-the-risks",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/skill-quality": {
+    "disposition": "improve",
+    "hash": "41e836d455eb",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Replace routes-precisely with a trigger eval (the siblings' tasks given to an agent, recording which skill loads), and steps-reach-outcome and evals-discriminate with executed skill evals run with and without the skill, reported as Skill facts that maintainer-skill or review-skill rules check. Keep forbids-the-shortcut as the rubric's judgement criterion, as D01M960H1N0PSBTJ428TSZG1PFF §5 leaves the runner design open.",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/storybook-review-quality": {
+    "disposition": "improve",
+    "hash": "bab4f422f431",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Report the storybook:probe result (views probed per story, overflow, axe findings and the scripted keyboard paths) as a StorybookReview fact checked by a maintainer-storybook-review rule, and narrow responsive-and-accessible to what no run settles, such as whether the probed views and keyboard paths are the ones the review's readers need and whether a manual screen-reader pass was recorded.",
+    "retest": [
+      "needs-judgement",
+      "answerable",
+      "covers-the-risks",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/testing-contract-quality": {
+    "disposition": "improve",
+    "hash": "8f57030b1829",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Replace reliable-execution with a fact from the CI run: per-contract test results (JUnit or the suite's report, with skipped and not-run cases counted) for the contract's tests, checked by a maintainer-testing rule alongside ci-discovers-tests. Replace meaningful-oracles with a targeted mutation or negative-control run over the contract's implementation paths, reporting surviving mutants as a fact; keep in the rubric only whether the surviving cases matter to the contract.",
+    "retest": [
+      "needs-judgement",
+      "covers-the-risks",
+      "stable-subject"
+    ],
+    "review": "local stale fail"
+  },
+  "rubric:seikika/writing-quality": {
+    "disposition": "improve",
+    "hash": "6166a83fe6b2",
+    "open": [
+      "review-rubric/assessed",
+      "review-rubric/no-doubts",
+      "review-rubric/no-open-findings",
+      "review-rubric/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Replace task-completion and the command-output half of example-accuracy with an executed page replay from the stated starting point, recorded as a per-page fact (exit status and output diff per block) a SitePage rule checks; move phone-width overflow and keyboard reachability to a rendered-page probe fact. Keep in the rubric audience-fit, availability and version claims, and whether headings, link text and descriptions make sense to the reader.",
+    "retest": [
+      "needs-judgement"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/cli-skill": {
+    "disposition": "improve",
+    "hash": "80b8ebad9eed",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Test a command's documented options and outcomes against the current CLI or narrow the claimed behavior.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/health-campaign": {
+    "disposition": "keep",
+    "hash": "9d9b8131d40d",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/maintainer-action-deps": {
+    "disposition": "improve",
+    "hash": "281bd1670125",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Verify the referenced Git object in a separate pinned-inventory update or narrow the rule's claim to SHA syntax.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-advisories": {
+    "disposition": "improve",
+    "hash": "f93694afad74",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Review changes to osv-scanner.toml against explicit acceptance criteria and surface ignored IDs with that evidence.",
+    "retest": [
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-agent-doc": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "ec910f3d333d",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Match normalized full invocations in active run steps, with fixtures for different package selectors.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-benchmark": {
+    "disposition": "improve",
+    "hash": "b8dc725c832a",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Bind the pre-run commit and the specific hypothesis/bar in the registration, then compare the results to that frozen bar.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-ci-reliability": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "25a2998f3248",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require a recent applicable default-branch run or explicitly label the rule enabled-state only.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-ci-security": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "gold"
+    ],
+    "hash": "5e3b0c3d3f9d",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Put general syntax validity on the reliability card or select the security-relevant diagnostics.",
+    "retest": [
+      "one-concern",
+      "rules-measure-intent",
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-ci-speed": {
+    "disposition": "improve",
+    "hash": "ed3e15286938",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Validate the expression in a PR event context or use observed cancellation behavior with a positive control.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-connector": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "1a891ed89c51",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Check each announced resync kind against the conformance run and include a two-kind fixture with one missing completion.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-crate": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "bronze",
+      "gold"
+    ],
+    "hash": "ed7113a406b4",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Add behavior-specific review or meaningful negative controls for the crate's important contract.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-decision-coverage": {
+    "disposition": "improve",
+    "hash": "de96c653b3be",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Remove a guard from one accepted decision and verify that the uncovered decision surfaces."
+  },
+  "scorecard:seikika/maintainer-decision-guard": {
+    "disposition": "improve",
+    "hash": "bfe82a3486dd",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Try a guard that cites itself and a guard that detects a real rollback."
+  },
+  "scorecard:seikika/maintainer-decision-links": {
+    "disposition": "improve",
+    "hash": "eecbe6fd7d15",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Contrast a resolvable but unrelated decision with the decision that actually governs the change."
+  },
+  "scorecard:seikika/maintainer-dependency": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "6efe7a20ed50",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Inspect each dependent's resolved declaration and report the specific noninheriting member.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-docs": {
+    "disposition": "improve",
+    "hash": "3a56ddb88e0f",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require at least one valid source in the section and distinguish an empty heading from a sourced claim.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "levels-justified",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-example": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "49b7e682832e",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Distinguish reusable examples from archived experiment reports and score each against its reader's task.",
+    "retest": [
+      "one-concern",
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-js-coverage": {
+    "disposition": "improve",
+    "hash": "8aea40263faf",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Drop one workspace from a complete run. Require the missing workspace to stay visible."
+  },
+  "scorecard:seikika/maintainer-language-checks": {
+    "disposition": "improve",
+    "hash": "900e898a9e95",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Remove the tool for one detected language. Check that its absence cannot earn credit."
+  },
+  "scorecard:seikika/maintainer-module-coupling": {
+    "disposition": "improve",
+    "hash": "8bcef077853b",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Use the independent consumer probe as evidence of data-derived navigation in addition to static coupling findings.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-observability": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "e9e671d75dab",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Parse the catalog and compare its entries with the required metric contract.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-openssf": {
+    "disposition": "improve",
+    "hash": "d4c967dfdc07",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "local stale pass",
+    "trial": "Compare a dated score with an unavailable upstream result and inspect the advice for both."
+  },
+  "scorecard:seikika/maintainer-package": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "df1aa16cc65f",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Record the effective workspace install command, and distinguish a frozen install from no observed install.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-package-contract": {
+    "disposition": "improve",
+    "hash": "8fd4cb2a5841",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Change an exported field without changing the package version and inspect which check detects it."
+  },
+  "scorecard:seikika/maintainer-package-contract-review": {
+    "disposition": "improve",
+    "hash": "d5f555bc9be1",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Replay a consumer break against the contract and check whether the judgment cites the affected caller."
+  },
+  "scorecard:seikika/maintainer-plugin": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "51300e8260a7",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Treat authentication headers explicitly and exercise a representative non-pattern credential in a fixture.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "levels-justified"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-product-security": {
+    "disposition": "improve",
+    "hash": "eb80f8656f2f",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Verify the selected package and target, or record the actual executed case names.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-py-coverage": {
+    "disposition": "improve",
+    "hash": "95866002e027",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Exclude an unexecuted script and check that the maintained roster still exposes the omission."
+  },
+  "scorecard:seikika/maintainer-python": {
+    "disposition": "improve",
+    "hash": "486ff553f19f",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Validate per-file exceptions against a narrowly scoped, reasoned allowance and add an unexplained ignore as a negative case.",
+    "retest": [
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-repo": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "afc80c332840",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require a justified change to the declared cohort and report removed constituents alongside level improvements.",
+    "retest": [
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-review-languages": {
+    "disposition": "improve",
+    "hash": "873c3cef5b7e",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Resolve the dropped pan edge and test a language used solely in an example against the chosen scope."
+  },
+  "scorecard:seikika/maintainer-review-rules": {
+    "disposition": "improve",
+    "hash": "244cad2b247b",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Present a rule with a syntactically valid but empty checklist. Verify the repair adds a discriminating case."
+  },
+  "scorecard:seikika/maintainer-rust-coverage": {
+    "disposition": "improve",
+    "hash": "8116c1d84923",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Omit a crate from the measured build and compare the result with genuine zero coverage."
+  },
+  "scorecard:seikika/maintainer-schema": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "1bf883491008",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Parse the URI and require a host; add an invalid prefix-only identifier fixture.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-sdk-docs": {
+    "disposition": "improve",
+    "hash": "c8c96b1e0d64",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Add sampled content review or narrow the check to comment presence and route content adequacy to a separate rubric.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-shell": {
+    "disposition": "improve",
+    "hash": "d386ae5e0e15",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Detect broad or unexplained disables and test a script whose only warning was suppressed without a reason.",
+    "retest": [
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-site": {
+    "disposition": "improve",
+    "hash": "c100d39eca66",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Resolve internal links against the published slug table and test a link to a renamed route.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-skill": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "002559becf04",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Exercise at least one representative example or explicitly call this a structural code-block check.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-standard-package": {
+    "disposition": "improve",
+    "hash": "e1dae6217ef2",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Distinguish a discoverable landing page from an adoption guide verified against the package's consumer example.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-storybook-review": {
+    "disposition": "improve",
+    "hash": "7d79e0a6b76e",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Resolve an executable command or a verified CI run and include a wrong-file fixture.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-supply-chain": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "bronze",
+      "silver"
+    ],
+    "hash": "b424d8612083",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Parse uses nodes for every CodeQL action and report each unpinned workflow and step.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-task-runner": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver",
+      "gold"
+    ],
+    "hash": "a98d08fbc737",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Exercise a repository with two task runners and an undocumented task in only one."
+  },
+  "scorecard:seikika/maintainer-task-runner-tasks": {
+    "disposition": "improve",
+    "hash": "31614d14e16d",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Compare the npm exemption with a missing description in a justfile and verify the advice points to the right task."
+  },
+  "scorecard:seikika/maintainer-testing": {
+    "disposition": "improve",
+    "hash": "b2dce39c9145",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Resolve the CI test selection or consume a case-level execution report with negative coverage for excluded targets.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/maintainer-writing": {
+    "disposition": "improve",
+    "hash": "0b499c65f5cc",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Inspect changes from plain text to code spans for real identifiers or commands. Preserve a misuse example if one escapes review.",
+    "retest": [
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/meta-assessment": {
+    "disposition": "improve",
+    "hash": "a19c10385de8",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Separate unverified external references from locally resolved sources and expose that distinction in the evidence.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/meta-campaign": {
+    "disposition": "keep",
+    "hash": "5b74447ace57",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-connector": {
+    "disposition": "keep",
+    "hash": "47e76e5ed6fa",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-field": {
+    "disposition": "keep",
+    "hash": "0053c212c015",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-finding": {
+    "disposition": "keep",
+    "hash": "19f782222973",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-kind": {
+    "disposition": "keep",
+    "hash": "e6b29ae7ce1b",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-language": {
+    "disposition": "improve",
+    "hash": "4b832776c771",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Recheck the local enforcement change on an unmapped extension and inspect the ratchet response."
+  },
+  "scorecard:seikika/meta-portal": {
+    "disposition": "keep",
+    "hash": "7f96a499c14a",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-rubric": {
+    "disposition": "keep",
+    "hash": "754f67ea726a",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-rule": {
+    "disposition": "keep",
+    "hash": "65dbba40846f",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-scorecard": {
+    "disposition": "keep",
+    "hash": "47a498ce96b9",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-track": {
+    "disposition": "keep",
+    "hash": "84b3c085d143",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/meta-voice": {
+    "disposition": "improve",
+    "hash": "f3820712c380",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Keep an empty journal distinct from an answered case. Revisit the top level after a steward decision."
+  },
+  "scorecard:seikika/meta-waiver": {
+    "disposition": "keep",
+    "hash": "1db4296482b1",
+    "owner": "group:maintainers",
+    "review": "package fresh pass"
+  },
+  "scorecard:seikika/operator-cli": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "c4b088f1cbd8",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require an observed invocation and an assertion on its expected exit or result.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/release-security": {
+    "disposition": "improve",
+    "hash": "289ae00d1b5f",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Trace a released artifact back to the exact revision and try a valid receipt for another revision."
+  },
+  "scorecard:seikika/review-crate": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "b7659b107c97",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/review-portal": {
+    "disposition": "improve",
+    "hash": "cd928555c1cd",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Compare identical reviews inside and outside the local portal filter and confirm the exclusion is intended."
+  },
+  "scorecard:seikika/review-rubric": {
+    "disposition": "improve",
+    "hash": "ae2c87711ce2",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Test a changed criterion on the locally selected rubric and a package rubric with the same name."
+  },
+  "scorecard:seikika/review-scorecard": {
+    "disposition": "improve",
+    "hash": "ba351e01b7f4",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/review-sdlc-stage": {
+    "disposition": "improve",
+    "hash": "983a58c96d3a",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/review-skill": {
+    "disposition": "improve",
+    "hash": "a073f8a3765a",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "review": "missing",
+    "trial": "Contrast a successful trial with a failure on that same revision and check which finding blocks promotion."
+  },
+  "scorecard:seikika/review-testing": {
+    "disposition": "improve",
+    "hash": "bc9316435614",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/sdlc-layer": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "bronze"
+    ],
+    "hash": "97d41bc334bf",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Derive the layer rollup from each child's built check, including its gaps.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/sdlc-stage": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "c439bbe13ced",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Run a stage-specific fixture with an assertion on the promised output.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "levels-justified",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/user-cli": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "silver"
+    ],
+    "hash": "d16fd582afa6",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Run each applicable command in JSON mode and parse its output against the promised shape.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/user-mcp": {
+    "disposition": "improve",
+    "exerciseLevels": [
+      "gold"
+    ],
+    "hash": "ec338dc5885f",
+    "open": [
+      "meta-scorecard/fixtures-reach-every-level",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Compare the annotation with an operation-level read/write contract and test a deliberately wrong hint.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-agent-surface": {
+    "disposition": "improve",
+    "hash": "9bfde96b7fd9",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Label the measure as bytes or tokenize the actual messages with a pinned tokenizer and record the total for a fixed question.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-capabilities": {
+    "disposition": "improve",
+    "hash": "b796ae7a0edb",
+    "open": [
+      "meta-scorecard/short-levels",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Move contributor health to a separately named project sustainability card.",
+    "retest": [
+      "one-concern",
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "levels-justified"
+    ],
+    "review": "local stale fail",
+    "splitLevels": {
+      "bronze": 13
+    }
+  },
+  "scorecard:seikika/vs-backstage-change-safety": {
+    "disposition": "improve",
+    "hash": "507685d156fa",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Upgrade equivalent existing installations, run the same acceptance suite and count only necessary adopter edits.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "levels-justified",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-extensibility": {
+    "disposition": "improve",
+    "hash": "7ea313a19929",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Run one reference extension in another language against the same server image before and after registering it.",
+    "retest": [
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-footprint": {
+    "disposition": "improve",
+    "hash": "c34d9ff59669",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Measure an adopter maintenance task as well as raw source size and distinguish generated from maintained configuration.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "levels-justified",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-org-fit": {
+    "disposition": "improve",
+    "hash": "c831646e4a55",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Exercise the parent and child at documented versions and measure updates and disappearance over time.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-performance": {
+    "disposition": "improve",
+    "hash": "921931baa551",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Label the ceiling explicitly and exercise a longer specified arrival rate with representative cache state.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "scorecard:seikika/vs-backstage-security": {
+    "disposition": "improve",
+    "hash": "0f9db378728e",
+    "open": [
+      "meta-scorecard/short-levels",
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Specify and test the intended non-administrative client roles for each supported interface, reporting them separately.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail",
+    "splitLevels": {
+      "bronze": 8
+    }
+  },
+  "scorecard:seikika/vs-backstage-supply-chain": {
+    "disposition": "improve",
+    "hash": "d32f0ead39d3",
+    "open": [
+      "review-scorecard/assessed",
+      "review-scorecard/no-doubts",
+      "review-scorecard/no-open-findings",
+      "review-scorecard/passes-review"
+    ],
+    "owner": "group:maintainers",
+    "priorSuggestion": "Enumerate the released artifact inventory for each arm or label the measure as a named sample.",
+    "retest": [
+      "rules-measure-intent",
+      "hard-to-game",
+      "fixes-lead-to-pass",
+      "levels-justified",
+      "covers-the-concern"
+    ],
+    "review": "local stale fail"
+  },
+  "track:seikika/delivery": {
+    "disposition": "keep",
+    "hash": "339a7fc50e8e",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/docs": {
+    "disposition": "keep",
+    "hash": "bd9116c3ce74",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/evidence": {
+    "disposition": "keep",
+    "hash": "1095fb5207bf",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/maintainer": {
+    "disposition": "decide",
+    "hash": "57de5eee50ae",
+    "open": [
+      "meta-track/focused"
+    ],
+    "owner": "group:maintainers"
+  },
+  "track:seikika/operator": {
+    "disposition": "keep",
+    "hash": "5a1162d908cf",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/product-security": {
+    "disposition": "keep",
+    "hash": "d02b6ac416c2",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/standards": {
+    "disposition": "keep",
+    "hash": "d7baa7c2f670",
+    "owner": "group:maintainers"
+  },
+  "track:seikika/vs-backstage": {
+    "disposition": "keep",
+    "hash": "f91280e3509f",
+    "owner": "group:maintainers"
+  }
+}

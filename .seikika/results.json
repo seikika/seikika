@@ -2579,21 +2579,6 @@
         ]
       }
     },
-    "meta-rubric": {
-      "rubric:seikika/storybook-review-quality": {
-        "guided": [
-          "09338c55",
-          "b2d36adf",
-          "c593304c"
-        ]
-      },
-      "rubric:seikika/writing-quality": {
-        "guided": [
-          "3ec10c19",
-          "8fc7f1c1"
-        ]
-      }
-    },
     "meta-rule": {
       "rule:acme/app-approval/permissions-match-snapshot": {
         "always-explains": [
@@ -2701,304 +2686,6 @@
         "pins-both-outcomes": [
           "a3cd7cc4"
         ]
-      },
-      "rule:seikika/maintainer-action-deps/pinned-everywhere": {
-        "pins-both-outcomes": [
-          "caa1b0eb"
-        ]
-      },
-      "rule:seikika/maintainer-ci-reliability/every-job-has-timeout": {
-        "pins-both-outcomes": [
-          "a96f9e3e"
-        ]
-      },
-      "rule:seikika/maintainer-ci-reliability/fail-rate-under-5": {
-        "pins-both-outcomes": [
-          "ccc88b19"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/actionlint-clean": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "103d1910",
-          "8b3fde7b"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/least-privilege-token": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "557a95b1",
-          "56fc53f2"
-        ],
-        "tested": [
-          "993aa5f6"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/no-medium-findings": {
-        "pins-both-outcomes": [
-          "7ba8adae"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/no-write-tokens-on-risky-triggers": {
-        "pins-both-outcomes": [
-          "36bb4505"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/pinned-to-sha": {
-        "pins-both-outcomes": [
-          "af4ebe81"
-        ]
-      },
-      "rule:seikika/maintainer-ci-security/zizmor-clean": {
-        "pins-both-outcomes": [
-          "884da776",
-          "bc0483e5"
-        ],
-        "tested": [
-          "dbc284e2"
-        ]
-      },
-      "rule:seikika/maintainer-ci-speed/cancels-superseded-runs": {
-        "pins-both-outcomes": [
-          "6555f72c"
-        ]
-      },
-      "rule:seikika/maintainer-crate/bounded-complexity": {
-        "pins-both-outcomes": [
-          "6d39f94e",
-          "e4fb444d"
-        ],
-        "tested": [
-          "c0166501"
-        ]
-      },
-      "rule:seikika/maintainer-crate/clippy-clean": {
-        "pins-both-outcomes": [
-          "27173337"
-        ]
-      },
-      "rule:seikika/maintainer-crate/few-unwraps": {
-        "pins-both-outcomes": [
-          "2dd73d0c",
-          "53880167"
-        ],
-        "tested": [
-          "79c09454"
-        ]
-      },
-      "rule:seikika/maintainer-crate/fully-documented": {
-        "pins-both-outcomes": [
-          "30d715c5"
-        ]
-      },
-      "rule:seikika/maintainer-crate/no-huge-functions": {
-        "pins-both-outcomes": [
-          "a7156fb2",
-          "d1d2c271"
-        ],
-        "tested": [
-          "b031da2e"
-        ]
-      },
-      "rule:seikika/maintainer-crate/public-api-documented": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "2b286280",
-          "f42a268b"
-        ],
-        "tested": [
-          "5f453138"
-        ]
-      },
-      "rule:seikika/maintainer-crate/short-functions": {
-        "pins-both-outcomes": [
-          "59061d8e"
-        ]
-      },
-      "rule:seikika/maintainer-crate/simple-functions": {
-        "pins-both-outcomes": [
-          "a92a39f3",
-          "fbf47650"
-        ],
-        "tested": [
-          "e22bcd43"
-        ]
-      },
-      "rule:seikika/maintainer-docs/cites-sources": {
-        "pins-both-outcomes": [
-          "f301a065"
-        ]
-      },
-      "rule:seikika/maintainer-docs/links-resolve": {
-        "pins-both-outcomes": [
-          "fd721c16"
-        ]
-      },
-      "rule:seikika/maintainer-docs/names-sdlc-layer": {
-        "pins-both-outcomes": [
-          "d67ed7d5"
-        ]
-      },
-      "rule:seikika/maintainer-module-coupling/acyclic": {
-        "pins-both-outcomes": [
-          "96a1a93f"
-        ]
-      },
-      "rule:seikika/maintainer-module-coupling/deployment-independent": {
-        "pins-both-outcomes": [
-          "b3a185af"
-        ]
-      },
-      "rule:seikika/maintainer-module-coupling/deployment-links": {
-        "pins-both-outcomes": [
-          "53a8226c"
-        ]
-      },
-      "rule:seikika/maintainer-module-coupling/public-entrypoints": {
-        "pins-both-outcomes": [
-          "fe523ca4"
-        ]
-      },
-      "rule:seikika/maintainer-python/no-findings": {
-        "pins-both-outcomes": [
-          "258f97a7"
-        ]
-      },
-      "rule:seikika/maintainer-repo/constituents-at-least-bronze": {
-        "pins-both-outcomes": [
-          "0c34da1f"
-        ]
-      },
-      "rule:seikika/maintainer-repo/constituents-at-least-gold": {
-        "pins-both-outcomes": [
-          "cd004ece"
-        ]
-      },
-      "rule:seikika/maintainer-repo/constituents-at-least-silver": {
-        "pins-both-outcomes": [
-          "e28f8742"
-        ]
-      },
-      "rule:seikika/maintainer-supply-chain/workflows-have-owners": {
-        "pins-both-outcomes": [
-          "d7928223"
-        ]
-      },
-      "rule:seikika/meta-voice/answered-on-time": {
-        "pins-both-outcomes": [
-          "0730b51f"
-        ]
-      },
-      "rule:seikika/meta-voice/charter-adopted": {
-        "pins-both-outcomes": [
-          "6a52a2fb"
-        ]
-      },
-      "rule:seikika/operator-cli/args-described": {
-        "pins-both-outcomes": [
-          "becd7900",
-          "cfd4fac3"
-        ],
-        "tested": [
-          "24b38903"
-        ]
-      },
-      "rule:seikika/operator-cli/documented": {
-        "pins-both-outcomes": [
-          "02a4c8cf",
-          "30443b54"
-        ],
-        "tested": [
-          "7ea70634"
-        ]
-      },
-      "rule:seikika/operator-cli/exercised": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "497caa81"
-        ]
-      },
-      "rule:seikika/review-crate/no-open-findings": {
-        "pins-both-outcomes": [
-          "8b74bfd7"
-        ]
-      },
-      "rule:seikika/review-sdlc-stage/no-open-findings": {
-        "pins-both-outcomes": [
-          "03959567"
-        ]
-      },
-      "rule:seikika/user-cli/args-described": {
-        "pins-both-outcomes": [
-          "1e3b2dce",
-          "47c2c41d"
-        ],
-        "tested": [
-          "3f36112a"
-        ]
-      },
-      "rule:seikika/user-cli/exercised": {
-        "pins-both-outcomes": [
-          "28b3d536",
-          "5f26d9d5"
-        ],
-        "tested": [
-          "73699bf1"
-        ]
-      },
-      "rule:seikika/user-cli/has-help": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "c0fd2646",
-          "c4f311c5"
-        ],
-        "tested": [
-          "10851f71"
-        ]
-      },
-      "rule:seikika/user-mcp/annotated": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "59efca1a",
-          "9de8b299"
-        ],
-        "tested": [
-          "e060a59d"
-        ]
-      },
-      "rule:seikika/user-mcp/described": {
-        "both-outcomes-on-fixtures": [
-          "735442e8"
-        ],
-        "pins-both-outcomes": [
-          "35bb5f61",
-          "f7a4a642"
-        ],
-        "tested": [
-          "f62b44c6"
-        ]
-      },
-      "rule:seikika/user-mcp/documented": {
-        "pins-both-outcomes": [
-          "cf6813e4"
-        ]
-      },
-      "rule:seikika/user-mcp/inputs-described": {
-        "pins-both-outcomes": [
-          "9d643673"
-        ]
       }
     },
     "meta-scorecard": {
@@ -3046,10 +2733,6 @@
         ]
       },
       "scorecard:seikika/maintainer-ci-security": {
-        "every-rule-tested": [
-          "c39e1938",
-          "d34cf8d4"
-        ],
         "fixtures-reach-every-level": [
           "b2c06f55"
         ]
@@ -3060,13 +2743,6 @@
         ]
       },
       "scorecard:seikika/maintainer-crate": {
-        "every-rule-tested": [
-          "0b71e809",
-          "2cf14c7b",
-          "428c1960",
-          "68b64866",
-          "d836f05c"
-        ],
         "fixtures-reach-every-level": [
           "91f7a9f7",
           "b2c06f55"
@@ -3125,10 +2801,6 @@
         ]
       },
       "scorecard:seikika/operator-cli": {
-        "every-rule-tested": [
-          "49f17fae",
-          "67ee9e45"
-        ],
         "fixtures-reach-every-level": [
           "d2da8e5e"
         ]
@@ -3149,20 +2821,11 @@
         ]
       },
       "scorecard:seikika/user-cli": {
-        "every-rule-tested": [
-          "49f17fae",
-          "63d8becd",
-          "f04d554d"
-        ],
         "fixtures-reach-every-level": [
           "d2da8e5e"
         ]
       },
       "scorecard:seikika/user-mcp": {
-        "every-rule-tested": [
-          "22bd1887",
-          "322ef764"
-        ],
         "fixtures-reach-every-level": [
           "b2c06f55"
         ]
@@ -12357,19 +12020,13 @@
         "level": "gold"
       },
       "rubric:seikika/storybook-review-quality": {
-        "failing": {
-          "guided": 3
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "rubric:seikika/testing-contract-quality": {
         "level": "gold"
       },
       "rubric:seikika/writing-quality": {
-        "failing": {
-          "guided": 2
-        },
-        "level": "bronze"
+        "level": "gold"
       }
     },
     "meta-rule": {
@@ -12467,10 +12124,7 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-action-deps/pinned-everywhere": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-advisories/no-findings": {
         "level": "gold"
@@ -12530,10 +12184,7 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-ci-reliability/every-job-has-timeout": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-reliability/fail-rate-under-10": {
         "level": "gold"
@@ -12542,10 +12193,7 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-ci-reliability/fail-rate-under-5": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-reliability/failures-visible": {
         "level": "gold"
@@ -12557,53 +12205,28 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/actionlint-clean": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/least-privilege-token": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/no-high-findings": {
         "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/no-medium-findings": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/no-write-tokens-on-risky-triggers": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/pinned-to-sha": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-security/zizmor-clean": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-speed/cancels-superseded-runs": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-ci-speed/fast-feedback": {
         "level": "gold"
@@ -12639,64 +12262,34 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-crate/bounded-complexity": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/clippy-clean": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/crate-docs": {
         "level": "gold"
       },
       "rule:seikika/maintainer-crate/few-unwraps": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/fully-documented": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/has-tests": {
         "level": "gold"
       },
       "rule:seikika/maintainer-crate/no-huge-functions": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/public-api-documented": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/short-functions": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/simple-functions": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/maintainer-crate/tests-pass": {
         "level": "gold"
@@ -12738,22 +12331,13 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-docs/cites-sources": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-docs/links-resolve": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-docs/names-sdlc-layer": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-docs/status-banner": {
         "level": "gold"
@@ -12786,28 +12370,16 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/acyclic": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/deployment-independent": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/deployment-links": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-module-coupling/public-entrypoints": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-observability/assessed-monitor": {
         "level": "gold"
@@ -12927,28 +12499,16 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-python/no-findings": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-repo/constituents-at-least-bronze": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-repo/constituents-at-least-gold": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-repo/constituents-at-least-silver": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-review-languages/generated-skipped": {
         "level": "gold"
@@ -13116,10 +12676,7 @@
         "level": "gold"
       },
       "rule:seikika/maintainer-supply-chain/workflows-have-owners": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/maintainer-task-runner-tasks/args-declared": {
         "level": "gold"
@@ -13386,16 +12943,10 @@
         "level": "gold"
       },
       "rule:seikika/meta-voice/answered-on-time": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-voice/charter-adopted": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/meta-voice/rules-heard": {
         "level": "gold"
@@ -13413,25 +12964,13 @@
         "level": "gold"
       },
       "rule:seikika/operator-cli/args-described": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/operator-cli/documented": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/operator-cli/exercised": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "rule:seikika/operator-cli/has-help": {
         "level": "gold"
@@ -13449,10 +12988,7 @@
         "level": "gold"
       },
       "rule:seikika/review-crate/no-open-findings": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/review-crate/passes-review": {
         "level": "gold"
@@ -13497,10 +13033,7 @@
         "level": "gold"
       },
       "rule:seikika/review-sdlc-stage/no-open-findings": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/review-sdlc-stage/passes-review": {
         "level": "gold"
@@ -13554,60 +13087,31 @@
         "level": "gold"
       },
       "rule:seikika/user-cli/args-described": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/user-cli/exercised": {
-        "failing": {
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/user-cli/has-help": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/user-cli/structured-output": {
         "level": "gold"
       },
       "rule:seikika/user-mcp/annotated": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/user-mcp/contract-tested": {
         "level": "gold"
       },
       "rule:seikika/user-mcp/described": {
-        "failing": {
-          "both-outcomes-on-fixtures": 1,
-          "pins-both-outcomes": 2,
-          "tested": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "rule:seikika/user-mcp/documented": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/user-mcp/inputs-described": {
-        "failing": {
-          "pins-both-outcomes": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "rule:seikika/vs-backstage-agent-surface/get-entity-size": {
         "level": "gold"
@@ -13814,10 +13318,9 @@
       },
       "scorecard:seikika/maintainer-ci-security": {
         "failing": {
-          "every-rule-tested": 2,
           "fixtures-reach-every-level": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "scorecard:seikika/maintainer-ci-speed": {
         "level": "gold"
@@ -13830,10 +13333,9 @@
       },
       "scorecard:seikika/maintainer-crate": {
         "failing": {
-          "every-rule-tested": 5,
           "fixtures-reach-every-level": 2
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "scorecard:seikika/maintainer-decision-coverage": {
         "level": "gold"
@@ -14011,10 +13513,9 @@
       },
       "scorecard:seikika/operator-cli": {
         "failing": {
-          "every-rule-tested": 2,
           "fixtures-reach-every-level": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "scorecard:seikika/release-security": {
         "level": "gold"
@@ -14057,17 +13558,15 @@
       },
       "scorecard:seikika/user-cli": {
         "failing": {
-          "every-rule-tested": 3,
           "fixtures-reach-every-level": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "scorecard:seikika/user-mcp": {
         "failing": {
-          "every-rule-tested": 2,
           "fixtures-reach-every-level": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "scorecard:seikika/vs-backstage-agent-surface": {
         "level": "gold"

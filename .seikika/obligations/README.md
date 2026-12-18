@@ -111,3 +111,140 @@ PY
 The eight replacements move 48 criterion verdicts from local maintenance to
 package reuse. This reduces local maintenance from 745 to 697 verdicts. Do not
 credit those 48 as newly automated judgments or independently confirmed fixes.
+
+## Decide what to improve
+
+[The standards register](standards.json) records the internal definitions at
+[f2c8c720](https://github.com/seikika/seikika/tree/f2c8c72047a5d18d7cc25f17a89437394d7a7027). It covers the
+portal, 81 scorecards, 12 rubrics, eight tracks and 12 campaigns. Each of
+the 381 rules belongs to its parent card. `open` lists nonpassing checks
+on these definitions and their rules. Use the matching `outstanding` rows
+for the exact evidence and repair. The example portals have their own scope.
+
+- **Improve** means the named owner should reproduce the concern and try the
+  repair. For unassessed subjects, start with the proposed `trial` and use the
+  whole applicable quality rubric. For existing judgments, `retest` lists
+  contested criteria and `priorSuggestion` gives one starting point from the
+  original assessment. Read the other suggestions too. A stale suggestion is
+  a hypothesis to test. Publish a new verdict only after checking the current
+  subject, the relevant producer and a near miss.
+- **Keep** means retain the current definition. Revisit it when its inputs,
+  operating scope or decisions change, even if the hash stays fixed.
+- **Decide** reserves changes to campaign scope, commitments or capacity for
+  the steward. The existing failures stay visible pending a decision.
+
+The register also leaves the following schema work with maintainers. Improve
+all 174 fields flagged for descriptions by tracing the value to its producer
+and distinguishing its unit and source from its siblings. Supply a typed
+example or shape for each of the 13 shape failures. Recheck the 17 affected
+kinds after those edits. Simplify `Skill.trialState` with controls for
+conflicting trial results. Review the 53 stored fields of `Product` for a
+split by source before adding more. The inventory supplies the complete list
+of affected entities by filtering `meta-field` and `meta-kind` to internal rows.
+
+To check for drift, rerun the inventory and tests above and compare the
+definitions. The following check also rejects any rule that loses a paired
+assertion. A changed hash calls for review of that entry.
+
+```sh
+seikika test .seikika
+seikika test packages/meta-scoring/tests
+python3 - "$out/portal.ndjson" <<'PY'
+import json, sys
+from pathlib import Path
+
+entries = json.loads(Path(".seikika/obligations/standards.json").read_text())
+expected = {key: item["hash"] for key, item in entries.items()}
+seen = {}
+for line in Path(sys.argv[1]).read_text().splitlines():
+    row = json.loads(line)
+    kind, data = row["kind"], row["data"]
+    if kind == "rule":
+        if not {"pass", "fail"}.issubset(data["testedOutcomes"]):
+            sys.exit(f"Missing control for {data['scorecard']}/{data['name']}")
+    if kind in {"portal", "scorecard", "rubric", "track", "campaign"}:
+        key = kind + ":seikika" + ("" if kind == "portal" else "/" + data["name"])
+        seen[key] = data["hash"]
+if seen != expected:
+    sys.exit(sorted(k for k in seen.keys() | expected.keys() if seen.get(k) != expected.get(k)))
+PY
+```
+
+## Measure the change
+
+The initial description showed 337 of 381 rules with both outcomes pinned.
+[The portal tests](../tests/standards.test.yaml) now exercise both verdicts on
+381. Seven rules needed new fixture outcomes. For example, the workflow with
+an unscoped deploy job fails the token rule and the CI workflow with explicit
+permissions passes. The synthetic inspect tool lacks a read-only hint and
+fails where get passes. A passing test proves the encoded distinction only.
+Level coverage and whether the distinction predicts a real defect are separate
+questions. Five reworded guidance clauses now state the decision condition.
+No criterion revision changed.
+
+One historical example of judgment becoming executable is the local
+`meta-rule` challenge in [the decision record](decisions.json). A file name
+could make empty advice look actionable. The first
+[package test](../../packages/meta-scoring/tests/tests/meta-standards.yaml)
+rejects the vacuous and padded cases and accepts a concrete repair. That check
+already shipped. Count the 44 new pairs here as regression coverage. Claim
+no new automation of professional judgment from this change alone.
+
+For each later run, compare the same subject and criterion, preserving the
+finding ID and first observation. Use `seikika assess findings .seikika
+--changed-since BASE` to audit closures. Record which repair was tried,
+whether the same finding reappeared after a fresh pass and which regression
+case guards it. Count independent disagreements only among pairs reviewed
+against the same inputs and criterion revision. There is no measured
+recurrence or independent agreement rate in this baseline.
+
+### What still needs judgment
+
+In this run every internal rule and rubric cleared its structural checks.
+On `meta-scorecard`, 58 cards reached gold and 23 reached silver.
+For each of the 21 cards with `exerciseLevels`, build a realistic subject
+that reaches the indicated level and misses the next one, where applicable.
+For the two comparison cards with `splitLevels`, first check whether the
+measures belong to the same adopter decision. Separate unrelated decisions
+before revisiting the levels. Moving a rule simply to hit seven would change
+the award without establishing what it means.
+
+The source comparison shows eight moves from local to package. The findings
+audit against the inventory branch reported 11 closures, all by pass, and
+294 findings still open. The 11 IDs match the original nonpassing criteria
+of the five superseded reviews. These were publisher judgments accepted after
+review of the changes. The three retained challenges remain stale. Recheck
+the claims about cosmetic suggestions, rubric overlap and missing hashes
+before considering further reuse.
+
+For campaigns, `liveShort` counts entities below target in the live report.
+The self-description uses the committed snapshot. A zero with nonempty
+`liveScope` is a prompt to verify scope, measurement freshness and continued
+enforcement before closing. In particular, use the full CI evidence for
+workflow health and verify that package defaults will stay closed on upgrade.
+Do not silently turn an ended campaign into a new commitment.
+
+Use the same inventory file to count changes in workload and distinguish
+a source migration from a new judgment. Run this after passing `--previous`
+to the inventory command. Keep the initial inventory as the comparator for
+this comparison. Use the immediately preceding run for day-to-day triage.
+
+```sh
+python3 - "$out/inventory.json" <<'PY'
+from collections import Counter
+import json, sys
+from pathlib import Path
+
+now = json.loads(Path(sys.argv[1]).read_text())
+base = json.loads(Path(".seikika/obligations/baseline.json").read_text())
+delta = now["comparison"]
+if (delta["previousRevision"] != base["revision"]
+        or set(now["summary"]["skippedConnectors"]) != set(base["skippedConnectors"])):
+    sys.exit("Use the initial revision and matching connector scope.")
+for key in ("localRefreshVerdicts", "inheritedVerdicts", "missingVerdicts"):
+    print(key, base[key], "->", now["summary"][key])
+moves = Counter((r["before"][0], r["after"][0]) for r in delta["changes"])
+for (before, after), count in sorted(moves.items()):
+    print(before, "->", after, count)
+PY
+```
