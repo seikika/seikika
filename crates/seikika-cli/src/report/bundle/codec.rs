@@ -30,7 +30,7 @@ fn check_record(row: &Record) -> bool {
     seikika_model::schema::connector_messages().is_valid(&message)
 }
 
-fn check(inputs: &InputSnapshot) -> Result<(), String> {
+pub(super) fn check(inputs: &InputSnapshot) -> Result<(), String> {
     if !inputs.records.is_sorted_by(|a, b| key(a) < key(b))
         || !inputs
             .native
@@ -51,6 +51,25 @@ fn check(inputs: &InputSnapshot) -> Result<(), String> {
         return Err("invalid native input key".into());
     }
     Ok(())
+}
+
+// Only private checkpoints pass through this representation. Public
+// profiles decode directly to the same typed derivation inputs.
+pub(super) fn serialize<S: serde::Serializer>(
+    inputs: &InputSnapshot,
+    s: S,
+) -> Result<S::Ok, S::Error> {
+    use serde::Serialize;
+    encode(inputs)
+        .map_err(serde::ser::Error::custom)?
+        .serialize(s)
+}
+
+pub(super) fn deserialize<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<InputSnapshot, D::Error> {
+    use serde::Deserialize;
+    decode(&Value::deserialize(d)?).map_err(serde::de::Error::custom)
 }
 
 /// Keep raw records and all native metadata, including each original revision.

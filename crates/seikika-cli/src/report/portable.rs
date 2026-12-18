@@ -2,7 +2,10 @@
 //! discovery, global cache, server admission or mutation of the baseline.
 mod capture;
 mod codec;
+mod dataset;
 mod plan;
+
+pub(crate) use dataset::{dataset_records, export_packets};
 
 use super::Options;
 use crate::install::hex;

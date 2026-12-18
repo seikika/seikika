@@ -1,6 +1,8 @@
 //! A private checkpoint of the inputs to offline derivation. No packet may
 //! choose a connector, child, file or policy. Only the trusted local plan does.
 mod codec;
+mod dataset;
+pub(crate) use dataset::Export;
 mod paths;
 mod stores;
 use stores::Stores;
@@ -28,16 +30,19 @@ const LIMIT: u64 = 128 * 1024 * 1024;
 #[derive(clap::Args)]
 pub(crate) struct Reader {
     /// Read a private input bundle from the same trusted operator. No live fallback.
-    #[arg(long, value_name="FILE", requires_all=["inputs_sha256","input_state","max_input_age"], conflicts_with="observations")]
+    #[arg(long, value_name="FILE", group="input_replay", requires_all=["inputs_sha256","input_state","max_input_age"], conflicts_with="observations")]
     replay_inputs: Option<PathBuf>,
-    /// Trusted SHA-256 of the entire private bundle, obtained independently.
-    #[arg(long, requires = "replay_inputs")]
+    /// Read a portable dataset directory, with no live fallback. The pin authorizes the entire tree.
+    #[arg(long,value_name="DIR",group="input_replay",requires_all=["inputs_sha256","input_state","max_input_age"],conflicts_with="observations")]
+    dataset: Option<PathBuf>,
+    /// Independently trusted SHA-256 of dataset.json or the entire private bundle.
+    #[arg(long, requires = "input_replay")]
     inputs_sha256: Option<String>,
     /// Operator's expected snapshot identity (SCHEME:VALUE) for all inputs and portals.
     #[arg(long)]
     input_state: Option<String>,
     /// Maximum seconds since capture began. Check source freshness separately.
-    #[arg(long, value_name="SECONDS", requires="replay_inputs", value_parser=clap::value_parser!(u64).range(1..))]
+    #[arg(long, value_name="SECONDS", requires="input_replay", value_parser=clap::value_parser!(u64).range(1..))]
     max_input_age: Option<u64>,
 }
 
@@ -59,7 +64,8 @@ struct Entry {
     source: String,
     definition: String,
     store_epoch: Option<String>,
-    snapshot: Value,
+    #[serde(with = "codec")]
+    snapshot: InputSnapshot,
     assessments: Value,
     publications: Value,
 }
@@ -162,12 +168,12 @@ impl Entry {
         let m = &node.manifest;
         let (snapshot, store_epoch) = if stores.contains(&node.source) {
             let (inputs, epoch) = stores.capture(&node.source)?;
-            (codec::encode(&inputs)?, Some(epoch))
+            (inputs, Some(epoch))
         } else {
             let cwd = o.tree.then_some(node.directory.as_path());
             let store =
                 super::inputs(o.fixtures, &o.skip, root, m, cwd, None).map_err(|e| e.message)?;
-            (codec::encode(&store.snapshot())?, None)
+            (store.snapshot(), None)
         };
         let assessments = crate::assess::freeze_documents(root, m)?;
         let mut public = m.clone();
@@ -192,7 +198,8 @@ impl Entry {
             return Err("input bundle component or portal definition changed".into());
         }
         let m = &node.manifest;
-        let inputs = codec::decode(&self.snapshot)?;
+        let inputs = self.snapshot;
+        codec::check(&inputs)?;
         selection(node, skip, fixtures, self.store_epoch.is_some())?;
         if let Some(epoch) = &self.store_epoch {
             if epoch.trim().is_empty()
@@ -253,7 +260,7 @@ fn parse(bytes: &[u8]) -> Result<Bundle, String> {
 
 impl Reader {
     pub(crate) fn requested(&self) -> bool {
-        self.input_state.is_some() || self.replay_inputs.is_some()
+        self.input_state.is_some() || self.replay_inputs.is_some() || self.dataset.is_some()
     }
     pub(crate) fn digest(&self) -> Option<&str> {
         self.inputs_sha256.as_deref()
@@ -312,14 +319,23 @@ impl Reader {
         skip: &[String],
         fixtures: bool,
     ) -> Result<(PathBuf, Manifest, InputSnapshot, Value), String> {
-        let file = self
-            .replay_inputs
-            .as_ref()
-            .ok_or("expected --replay-inputs")?;
-        let bundle = self.read(file, skip, fixtures)?;
-        let nodes = tree::plan(path, bundle.tree)?;
-        preflight(&nodes, skip, fixtures)?;
-        let ready = bundle.bind(&nodes)?;
+        let (nodes, ready) = if let Some(dir) = &self.dataset {
+            let incoming = dataset::Incoming::open(dir, self)?;
+            let nodes = tree::plan(path, incoming.tree())?;
+            preflight(&nodes, skip, fixtures)?;
+            let ready = incoming.full(&nodes, skip, fixtures)?;
+            (nodes, ready)
+        } else {
+            let file = self
+                .replay_inputs
+                .as_ref()
+                .ok_or("expected --replay-inputs")?;
+            let bundle = self.read(file, skip, fixtures)?;
+            let nodes = tree::plan(path, bundle.tree)?;
+            preflight(&nodes, skip, fixtures)?;
+            let ready = bundle.bind(&nodes)?;
+            (nodes, ready)
+        };
         let root = nodes.into_iter().next().ok_or("missing root portal")?;
         let entry = ready.into_iter().next().ok_or("missing root inputs")?;
         Ok((
@@ -361,10 +377,39 @@ fn private_write(path: &Path, bytes: &[u8]) -> Result<(), String> {
     Ok(())
 }
 
+fn capture(o: &Options, nodes: &[Node]) -> Result<Bundle, String> {
+    let stores = Stores::load(o.input_stores.as_deref(), nodes)?;
+    for node in nodes {
+        selection(node, &o.skip, o.fixtures, stores.contains(&node.source))?;
+    }
+    let definitions = nodes
+        .iter()
+        .map(definition)
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(Bundle {
+        format: FORMAT.into(),
+        state: o.reader.state()?.into(),
+        started: now(),
+        fixtures: o.fixtures,
+        tree: o.tree,
+        skip: o.skip.clone(),
+        nodes: nodes
+            .iter()
+            .zip(definitions)
+            .map(|(n, d)| {
+                Entry::capture(n, o, &stores, d).map_err(|e| format!("{}: {e}", n.source))
+            })
+            .collect::<Result<_, _>>()?,
+    })
+}
+
 pub(super) fn prepare(o: &Options, nodes: &[Node]) -> Result<Vec<Ready>, String> {
     let reader = &o.reader;
-    let state = reader.state()?;
+    reader.state()?;
     preflight(nodes, &o.skip, o.fixtures)?;
+    if reader.dataset.is_some() || o.export.requested() {
+        return dataset::prepare(o, nodes);
+    }
     if let Some(file) = &reader.replay_inputs {
         let bundle = reader.read(file, &o.skip, o.fixtures)?;
         if bundle.tree != o.tree {
@@ -384,29 +429,7 @@ pub(super) fn prepare(o: &Options, nodes: &[Node]) -> Result<Vec<Ready>, String>
     if path.symlink_metadata().is_ok() {
         return Err("use a new private input bundle file".into());
     }
-    let stores = Stores::load(o.input_stores.as_deref(), nodes)?;
-    for node in nodes {
-        selection(node, &o.skip, o.fixtures, stores.contains(&node.source))?;
-    }
-    let definitions = nodes
-        .iter()
-        .map(definition)
-        .collect::<Result<Vec<_>, _>>()?;
-    let bundle = Bundle {
-        format: FORMAT.into(),
-        state: state.into(),
-        started: now(),
-        fixtures: o.fixtures,
-        tree: o.tree,
-        skip: o.skip.clone(),
-        nodes: nodes
-            .iter()
-            .zip(definitions)
-            .map(|(n, d)| {
-                Entry::capture(n, o, &stores, d).map_err(|e| format!("{}: {e}", n.source))
-            })
-            .collect::<Result<_, _>>()?,
-    };
+    let bundle = capture(o, nodes)?;
     let bytes = serde_json::to_vec(&bundle).map_err(|e| e.to_string())?;
     if bytes.len() as u64 > LIMIT {
         return Err("private input bundle exceeds 128 MiB".into());
@@ -430,8 +453,13 @@ pub(super) fn validate_options(o: &Options) -> Result<(), String> {
     {
         return Err("private inputs require a read-only report without cache, observations or revision comparison".into());
     }
-    if o.capture_inputs.is_none() && o.reader.replay_inputs.is_none() {
+    if o.capture_inputs.is_none()
+        && o.reader.replay_inputs.is_none()
+        && o.reader.dataset.is_none()
+        && !o.export.requested()
+    {
         return Err("use --input-state with --capture-inputs or --replay-inputs".into());
     }
+    o.export.validate(o)?;
     paths::check(o)
 }

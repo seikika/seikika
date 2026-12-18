@@ -157,3 +157,13 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/input_bundles.rs
     scope: [crates/seikika-cli/src/report]
+  - id: dataset-capabilities
+    name: future_optional_child_metadata_is_opaque_but_new_semantics_stop_all_consumers
+    decision: D01MA3Z6KGVYKDSGGEX0YFN07RV
+    decisionDoc: docs/decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md
+    statement: >-
+      A dataset reader accepts opaque optional metadata. An unsupported
+      requirement in any component stops replay of the entire tree.
+    basis: measured
+    check: crates/seikika-cli/tests/dataset_tree.rs
+    scope: [crates/seikika-cli/src/report/bundle]

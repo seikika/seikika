@@ -34,3 +34,14 @@ test('private replay moves a complete component tree without refreshing its publ
     env: { ...process.env, PATH: join(root, 'target/debug') + ':' + process.env.PATH },
   })
 })
+
+test('retained datasets cross-read with Python, SQLite and the CLI', {
+  skip: process.env.CI || existsSync(join(import.meta.dirname, '../../target/debug/seikika'))
+    ? false : 'build the CLI before running the portable dataset example',
+}, () => {
+  const root = join(import.meta.dirname, '../..')
+  execFileSync('python3', ['-B', 'examples/portable-datasets/demo.py'], {
+    cwd: root, timeout: 60000, stdio: 'inherit',
+    env: { ...process.env, PATH: join(root, 'target/debug') + ':' + process.env.PATH },
+  })
+})
