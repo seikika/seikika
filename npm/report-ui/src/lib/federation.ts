@@ -444,7 +444,7 @@ export function sourceLabel(data: ReportData, key: string | undefined): string {
   if (!source) return "";
   const label = source.local ? (source.standardRole === "adopter" ? "Team portal" : data.organization ? "Federation standard" : "Local")
     : source.repository ? "Source repository" : source.standardRole === "issuer" ? "Federal comparison"
-      : source.standardRole === "adopter" ? "Team portal" : "Child-defined";
+      : source.standardRole === "adopter" ? "Team portal" : "Child portal";
   return label + " · " + source.title;
 }
 

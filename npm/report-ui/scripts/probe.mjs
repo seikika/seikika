@@ -510,10 +510,53 @@ const contracts = {
   },
   "pages-openfga--filtered-scorecard": async page => {
     await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+    const tab = key => page.locator('[data-standard-tab="' + key + '"]');
+    await tab("definition").click();
+    await page.getByText(/A reference alone/).waitFor();
     // The longest recommendation previously enlarged the entire grid in wider system fonts.
     await page.addStyleTag({ content: "#report-body .entity-definition-rules * { font-family: monospace !important }" });
     await page.locator(".entity-definition-rules").first().waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), 0);
+    await tab("quality").click();
+    await page.getByRole("heading", {name:"Quality of this scorecard"}).waitFor();
+    await tab("results").click();
+    await page.locator(".chip-filter").filter({ hasText: "pinned-to-sha" }).waitFor();
+  },
+  "pages-seikika-for-seikika--security-quality": async page => {
+    const review = page.locator(".standard-views .review");
+    await review.getByText("least-privilege-token",{exact:true}).first().waitFor();
+    for (const name of ["Every rule tested","Fixtures reach every level","No open findings","Passes review"]) {
+      const jump = review.getByRole("button",{name,exact:true});
+      await jump.click();
+      assert.equal(await page.evaluate(() => document.activeElement?.parentElement?.id),await jump.getAttribute("aria-controls"));
+    }
+    assert.equal(await review.getByRole("link",{name:/Assessment with matching criteria/}).count(),2);
+    assert.match(await review.innerText(),/same 3 items/);
+    for (const passed of await review.locator("summary").filter({hasText:"Passed checks"}).all()) {
+      assert.equal(await passed.evaluate(el => el.parentElement.open),false);
+    }
+    const source = review.getByRole("link",{name:/Read assessment · scorecard-quality/});
+    assert.equal(await source.count(),1,"two published edges refer to one assessment");
+    await source.click();
+    await page.locator("#report-body").getByText(/one-concern/).first().waitFor({state:"attached"});
+    assert.ok(decodeURIComponent(new URL(page.url()).hash).includes("assessment:scorecard-quality/scorecard:seikika/maintainer-ci-security"));
+    const subject = page.locator(".assessment-subject");
+    assert.match(await subject.innerText(),/2 of 7 rules without test expectations. No fixture reaches gold/);
+    assert.equal(await subject.getByText("Tested",{exact:true}).isVisible(),false);
+    const verdict = await page.locator(".assessment-judgement .assessment-verdict").first().boundingBox();
+    assert.ok(verdict && verdict.y + verdict.height <= page.viewportSize().height,"verdict visible before scrolling");
+    assert.match(await page.locator(".assessment-review-summary").innerText(),/This snapshot does not establish/);
+    await subject.getByRole("link",{name:"Review scorecard quality"}).click();
+    await review.getByRole("button",{name:"Every rule tested"}).waitFor();
+  },
+  "pages-openfga--pinning-results": async page => {
+    const list = page.locator(".rule-outcome-row");
+    assert.equal(await list.count(),2);
+    assert.match(await list.first().innerText(),/@main at line 18/);
+    assert.equal(await list.last().locator("small").count(),2);
+    const result = await list.first().boundingBox();
+    const explanation = await page.getByRole("heading",{name:"How it is decided"}).boundingBox();
+    assert.ok(result.y < explanation.y);
   },
   "pages-openfga--incomplete-checks": async page => {
     const rows = await page.locator(".tally").allTextContents();
@@ -782,6 +825,8 @@ const contracts = {
     await page.waitForURL(url => url.hash === "#rule/maintainer-skill/has-example" || url.hash === rule);
     await body.getByRole("heading", { name: "How it is decided" }).waitFor();
     await navigate("entity/" + enc("scorecard:example/maintainer-skill"));
+    const fields = body.locator('details[data-section="fields"]:not([open]) > summary');
+    if (await fields.isVisible()) await fields.click();
     await body.getByText("Example portal catalog field", { exact: true }).waitFor();
     assert.equal(await body.getByRole("heading", { name: "Catalog details" }).count(), 0);
   },

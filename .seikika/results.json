@@ -767,11 +767,6 @@
           "fdcf6ad5"
         ]
       },
-      "page:rule": {
-        "review-journey": [
-          "263b7275"
-        ]
-      },
       "page:scorecards": {
         "review-journey": [
           "54901e34"
@@ -4887,6 +4882,9 @@
       "doc:docs/audits/software-guide-2026-12-16.md": {
         "level": "silver"
       },
+      "doc:docs/audits/standard-views-2026-12-16.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/test-coverage-market.md": {
         "level": "silver"
       },
@@ -6528,12 +6526,21 @@
         "level": "illustrated"
       },
       "page:rule": {
-        "failing": {
-          "review-journey": 1
-        },
-        "level": "illustrated"
+        "level": "mapped"
+      },
+      "page:rule.definition": {
+        "level": "mapped"
+      },
+      "page:rule.quality": {
+        "level": "mapped"
       },
       "page:scorecard": {
+        "level": "mapped"
+      },
+      "page:scorecard.definition": {
+        "level": "mapped"
+      },
+      "page:scorecard.quality": {
         "level": "mapped"
       },
       "page:scorecards": {

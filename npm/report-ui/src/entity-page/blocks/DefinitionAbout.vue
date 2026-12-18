@@ -17,8 +17,9 @@ import { hasBothRoles } from "../../lib/roles";
 import { ruleTitle } from "../../lib/rules";
 import type { Definition } from "../definition";
 import type { BlockContext } from "../types";
+import { panelRoute } from "../../lib/standard-panel";
 
-const props = defineProps<{ ctx: BlockContext; def: Definition }>();
+const props = defineProps<{ ctx: Pick<BlockContext,"data" | "query"> & Partial<Pick<BlockContext,"summary">>; def: Definition }>();
 const D = computed(() => props.ctx.data);
 const card = computed(() => props.def.card);
 const rated = computed(() => {
@@ -30,14 +31,15 @@ const rated = computed(() => {
 const owner = computed(() => {
   const o = card.value.owner;
   if (!o) return null;
-  return { label: principalLabel(o), href: props.ctx.summary.kindOf[o] ? hrefTo(catalogEntityPath(D.value, o)) : undefined };
+  return { label: principalLabel(o), href: props.ctx.summary?.kindOf[o] ? hrefTo(catalogEntityPath(D.value, o)) : undefined };
 });
 const track = computed(() => {
   const t = card.value.track;
   if (!t) return null;
   return { label: D.value.tracks?.[t]?.title || t, href: D.value.tracks?.[t] ? hrefTo(trackPath(D.value, t)) : undefined };
 });
-const ruleHref = (rule: string) => hrefTo("rule/" + enc(props.def.name) + "/" + enc(rule));
+const related = (path: string) => hrefTo(panelRoute(path,{scope:props.ctx.query?.scope},"definition"));
+const ruleHref = (rule: string) => related("rule/" + enc(props.def.name) + "/" + enc(rule));
 const ruleName = (rule: string) => card.value.rules[rule]?.title || ruleTitle(props.def.name, rule);
 const byLevel = computed(() => card.value.levels.map(level => ({
   level, rules: Object.keys(card.value.rules || {}).filter(r => card.value.rules[r].level === level),
@@ -54,7 +56,7 @@ const links = computed(() => (rule.value ? rule.value.links : card.value.links) 
     </template>
     <template v-else-if="rule">
       <p class="entity-definition-lead"><strong>{{ ruleName(def.rule) }}</strong>: a <span class="entity-definition-level" :data-level="rule.level">{{ rule.level }}</span> rule of
-        <a :href="hrefTo('scorecard/' + enc(def.name))">{{ title(D, def.name) }}</a>.</p>
+        <a :href="related('scorecard/' + enc(def.name))">{{ title(D, def.name) }}</a>.</p>
       <p v-if="rule.rationale" class="entity-definition-why"><b>Why.</b> <RichText :text="rule.rationale" :data="D" /></p>
     </template>
     <dl class="entity-about-facts">

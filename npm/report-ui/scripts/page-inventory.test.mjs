@@ -6,6 +6,15 @@ import { inspect } from "./page-discovery.mjs";
 import { examples, destination } from "./page-stories.mjs";
 import { inventory, reconcile } from "./page-inventory.mjs";
 
+test("a new standard view needs its own intent for each subject", () => {
+  const routes = new Map();
+  inspect("src/lib/standard-panel.ts",'export const panels = ["results","example"] as const;',routes,[]);
+  assert.deepEqual([...routes.keys()],["scorecard.example","rule.example"]);
+  assert.equal(destination("rule/a/b?scope=team&panel=example",routes),"rule.example");
+  assert.equal(destination("scorecard/a?panel=results",routes),"scorecard");
+  assert.throws(() => inspect("src/lib/standard-panel.ts","const panels = [dynamic];",routes,[]),/Unclassified/);
+});
+
 const doc = `/**
  * Find a project.
  * @pageId overview
@@ -102,7 +111,7 @@ test("real portal declares every observed page and the guide has a route-specifi
   assert.deepEqual(pages.flatMap(p=>p.problems),[]);
   assert.deepEqual(pages.filter(p=>!(p.task && p.audience && p.purpose && p.alternativeExists && p.reason)).map(p=>p.id),[]);
   const ids = new Set(pages.map(p=>p.id));
-  for (const id of ["overview.guide","federation.guide","actions.run","search","entity.map","catalog.map"]) assert.ok(ids.has(id),id);
+  for (const id of ["overview.guide","federation.guide","actions.run","search","entity.map","catalog.map","scorecard.definition","rule.definition","scorecard.quality","rule.quality"]) assert.ok(ids.has(id),id);
   assert.ok(pages.find(p=>p.id==="overview.guide").mapped.includes("pages-openfga--software-guide"));
   assert.equal(new Set(stories.map(s=>s.id)).size,stories.length);
   const routes = new Map(pages.map(p => [p.id,p]));

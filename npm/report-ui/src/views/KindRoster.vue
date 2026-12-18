@@ -44,8 +44,9 @@ function nameOf(id: string) {
 // A kind no scorecard rates has no levels: its list shows names alone, in name order.
 const levels = computed(() => !props.data.publicCatalog && kindRated(props.data, props.kind));
 // A scorecard or rule takes its scorecard's side; with both sides in the portal, the list keeps its own.
+const definition = computed(() => ["scorecard","rule"].includes(modelPart(props.kind,props.data.kinds) ?? ""));
 const side = computed(() => {
-  if (!hasBothRoles(props.data) || !["scorecard", "rule"].includes(modelPart(props.kind, props.data.kinds) ?? "")) return null;
+  if (!hasBothRoles(props.data) || !definition.value) return null;
   return roleForEntity(props.data, props.id) ?? "standard";
 });
 const ids = computed(() => {
@@ -103,10 +104,11 @@ const levelWords = (m: { level?: string; state?: string }) => m.level ? (m.state
     </div>
     <label v-if="!folded && members.length > 10" class="kr-filter"><span class="sr">Filter {{ plural }}</span>
       <input v-model="query" type="search" :placeholder="'Filter ' + plural" autocomplete="off" /></label>
+    <p v-if="!folded && levels && definition" class="kr-note">Dots show the lowest rating of each definition. Results on the work are separate.</p>
     <nav :aria-label="plural">
       <ul>
         <li v-for="m in shown.list" :key="m.id">
-          <a :href="m.href" :aria-current="m.id === id ? 'page' : undefined" :title="folded ? m.label + (m.level ? ' · ' + levelWords(m) : '') : undefined">
+          <a :href="m.href" :aria-current="m.id === id ? 'page' : undefined" :title="folded || definition ? m.label + (m.level ? ' · ' + levelWords(m) : '') : undefined">
             <i v-if="levels && !m.decision" class="kr-dot" :class="{ empty: !m.level }" :style="dot(m)" aria-hidden="true"></i><span v-if="m.decision && folded" aria-hidden="true">{{ m.decision.label[0] }}</span><span v-if="!folded" class="kr-name">{{ m.label }}</span><span class="sr">{{ (folded ? m.label : "") + (m.level ? ", " + levelWords(m) : "") }}</span>
           </a>
         </li>

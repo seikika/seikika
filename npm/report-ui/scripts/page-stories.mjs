@@ -70,6 +70,8 @@ export function destination(route, routes) {
   const [name, detail] = path.split("/");
   const params = new URLSearchParams(query);
   const view = params.get("view");
+  const panel = params.get("panel");
+  if (detail && (name === "rule" || name === "scorecard") && panel && panel !== "results") return name + "." + panel;
   if (name === "actions" && params.has("run")) return "actions.run";
   if (name === "overview" && view === "standards" && params.has("entity")) return "overview.standards.detail";
   if (name === "overview" && params.has("source")) return "federation.source";

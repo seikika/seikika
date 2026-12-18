@@ -1,12 +1,11 @@
 <script setup lang="ts">
 /**
- * Understand a requirement, how it is evaluated and how to resolve a failure.
+ * Trace failed records to evidence and see how to fix them.
  * @pageId rule
  * @audience maintainer
  * @task interpret-rule
- * @alternative overview.standards - The author review evaluates the quality of the requirement.
+ * @alternative rule.quality - The author review assesses the rule itself.
  */
-import DefinitionQuality from "./DefinitionQuality.vue";
 /** One rule of one scorecard: why it exists, how it is decided, its outcomes and who is not passing. */
 import { hrefTo } from "../lib/nav";
 import { computed, ref } from "vue";
@@ -67,12 +66,13 @@ const outcomes = computed(() => {
   const parts = [
     { k: "fail", n: tally.fail, c: "var(--fail)", t: "fail" },
     { k: "unknown", n: tally.unknown, c: UNRUN, t: "not run in this build" },
-    { k: "pass", n: tally.pass + tally.waived, c: level ? fill(level) : "var(--pass)", t: level ? "pass, toward " + level : "pass" },
+    { k: "waived", n: tally.waived, c: "var(--muted)", t: "waived" },
+    { k: "pass", n: tally.pass, c: level ? fill(level) : "var(--pass)", t: level ? "pass, toward " + level : "pass" },
   ].filter(p => p.n);
-  return { failing, measured, allFail, onlyUnrun, all, parts };
+  return { failing, measured, allFail, onlyUnrun, all, parts, waived:tally.waived };
 });
 const grown = useGrown();
-const limit = ref(40);
+const limit = ref(10);
 const shown = computed(() => outcomes.value.failing.slice(0, limit.value).map(id => {
   const row = scores.value[id];
   const ev = (row.evidence || {})[name.value];
@@ -81,7 +81,8 @@ const shown = computed(() => outcomes.value.failing.slice(0, limit.value).map(id
     id,
     outcome: row.rules[name.value] as string,
     label: id.indexOf(":") > 0 ? id.slice(id.indexOf(":") + 1) : shortId(id),
-    detail: items.length ? (typeof items[0] === "string" ? items[0] : JSON.stringify(items[0])) + (items.length > 1 ? " (+" + (items.length - 1) + ")" : "") : id,
+    details: items.slice(0,3).map(item => typeof item === "string" ? item : JSON.stringify(item)),
+    more: items.length - 3,
   };
 }));
 const ruleLinks = computed(() => def.value.links || []);
@@ -101,7 +102,6 @@ const cardLinks = computed(() => sc.value.links || []);
         </div>
         <BasisBadge :basis="basis" />
       </div>
-      <DefinitionQuality v-if="route.catalogId" :id="route.catalogId" :data="data" :scope="route.query?.scope" />
       <h3>Outcomes on the items this rule checks</h3>
       <template v-if="outcomes.all">
         <div class="bar lg" role="img" :aria-label="outcomes.parts.map(p => p.n + ' ' + p.t).join(', ')"><span v-for="p in outcomes.parts" :key="p.k"
@@ -109,6 +109,32 @@ const cardLinks = computed(() => sc.value.links || []);
         <div class="legend"><span v-for="p in outcomes.parts" :key="p.k"><span class="dot" :style="{ background: p.c }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.t }}</span></div>
       </template>
       <p v-else class="empty">No entity is in scope.</p>
+    </section>
+    <section v-if="outcomes.failing.length">
+      <div class="head">
+        <h2>{{ outcomes.onlyUnrun ? 'Checks that did not run' : 'Not passing' }}</h2>
+        <span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") + (outcomes.measured ? ", furthest off first" : outcomes.allFail || outcomes.onlyUnrun ? "" : ", failures first") }}</span>
+      </div>
+      <div>
+        <div v-for="row in shown" :key="row.id" class="rule-outcome-row">
+          <a :href="hrefTo('entity/' + enc(row.id))" class="erow">
+            <div class="name">{{ row.label }}<span class="chev" aria-hidden="true">›</span><small v-for="(detail,i) in row.details" :key="i">{{ detail }}</small><small v-if="row.more > 0">{{ row.more }} more in the record</small></div>
+          </a>
+          <div class="rule-outcome-meta">
+            <span :class="'outcome ' + row.outcome">{{ row.outcome === "unknown" ? "not run in this build" : row.outcome }}</span>
+            <RuleProvenance :data="data" :card="card" :rule="name" :score="scores[row.id]" :subject="row.label" />
+          </div>
+        </div>
+        <div v-if="outcomes.failing.length > limit" class="more"><button type="button" class="link" @click="limit = Infinity">Show all {{ outcomes.failing.length }}</button></div>
+      </div>
+    </section>
+    <section v-else-if="outcomes.waived"><p>Every record in scope passed or had a waiver.</p></section>
+    <section v-else-if="outcomes.all"><p class="empty good">✓ Every entity in scope passes this rule.</p></section>
+    <section>
+      <template v-if="def.fix && !outcomes.onlyUnrun">
+        <h3>How to fix a failure</h3>
+        <p style="margin:0"><RichText :text="def.fix" /></p>
+      </template>
       <div v-if="def.rationale || ruleLinks.length" class="rationale">
         <b>Why it exists</b>
         <div v-if="def.rationale"><RichText :text="def.rationale" /></div>
@@ -122,36 +148,14 @@ const cardLinks = computed(() => sc.value.links || []);
       <h3>How it is decided</h3>
       <p style="margin:0"><BasisBadge :basis="basis" />{{ " " + BASIS[basis].desc }}</p>
       <div class="cel">{{ def.check }}</div>
-      <template v-if="def.fix && !outcomes.onlyUnrun">
-        <h3>How to fix a failure</h3>
-        <p style="margin:0"><RichText :text="def.fix" /></p>
-      </template>
     </section>
-    <section v-if="outcomes.failing.length">
-      <div class="head">
-        <h2>{{ outcomes.onlyUnrun ? 'Checks that did not run' : 'Not passing' }}</h2>
-        <span class="sub">{{ plural(outcomes.failing.length, "entity", "entities") + (outcomes.measured ? ", furthest off first" : outcomes.allFail || outcomes.onlyUnrun ? "" : ", failures first") }}</span>
-      </div>
-      <div>
-        <div v-for="row in shown" :key="row.id" class="rule-outcome-row">
-          <a :href="hrefTo('entity/' + enc(row.id))" class="erow">
-            <div class="name">{{ row.label }}<span class="chev" aria-hidden="true">›</span><small>{{ row.detail }}</small></div>
-          </a>
-          <div class="rule-outcome-meta">
-            <span :class="'outcome ' + row.outcome">{{ row.outcome === "unknown" ? "not run in this build" : row.outcome }}</span>
-            <RuleProvenance :data="data" :card="card" :rule="name" :score="scores[row.id]" :subject="row.label" />
-          </div>
-        </div>
-        <div v-if="outcomes.failing.length > limit" class="more"><button type="button" class="link" @click="limit = Infinity">Show all {{ outcomes.failing.length }}</button></div>
-      </div>
-    </section>
-    <section v-else-if="outcomes.all"><p class="empty good">✓ Every entity in scope passes this rule.</p></section>
   </div>
 </template>
 
 <style scoped>
 .rule-outcome-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px; border-top:1px solid var(--color-line); }
 .rule-outcome-row .erow { display:block; border-top:0; }
+.rule-outcome-row a.erow .name small { white-space:normal; overflow-wrap:anywhere; overflow:visible; }
 .rule-outcome-meta { display:flex; align-items:center; gap:6px; padding-inline:8px; }
 @media (max-width:600px) {
   .rule-outcome-row { grid-template-columns:minmax(0,1fr); gap:0; }
