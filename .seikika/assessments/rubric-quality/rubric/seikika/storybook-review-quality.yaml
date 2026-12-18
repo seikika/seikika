@@ -22,7 +22,7 @@ verdicts:
       establishes.
     quotes:
     - path: .seikika/standards/storybook.yaml
-      line: 155
+      line: 156
       text: The reviewer checked keyboard focus and overflow at 390px and 1280px,
     - path: docs/design/storybook-review.md
       line: 50
@@ -47,10 +47,9 @@ verdicts:
       responsive-and-accessible joins viewports, keyboard behaviour and
       accessibility evidence in one verdict, the case rubric-quality's own
       fail example names, and scorecards-for-scorecards.md lists it as joining
-      independent questions. The guidance of task-and-state-coverage,
-      responsive-and-accessible and evidence-honesty says what to cite but
-      never says what fails (the brief's unguided fact), and the description
-      names no guide or source.
+      independent questions. The guidance now states how to decide an axe-only
+      case. It still leaves one verdict for a journey that works at both
+      widths but traps keyboard focus.
     quotes:
     - path: packages/meta-scoring/fragments/catalog.yaml
       line: 1048
@@ -61,15 +60,14 @@ verdicts:
       line: 483
       text: "`responsive-and-accessible`);"
     - path: .seikika/standards/storybook.yaml
-      line: 131
+      line: 147
       text: >-
-        Compare the map to the product; name missing states and do not count a
-        label as proof.
+        Can the reviewer inspect relevant viewports, keyboard behavior and
+        accessibility evidence?
     suggestion: >-
-      Split responsive-and-accessible (or move its run-shaped parts to the
-      probe fact), give each remaining criterion a fail line ("Fail when a
-      journey's error state is only labelled ..."), and link
-      docs/design/storybook-review.md from the rubric.
+      Move repeatable viewport and keyboard checks into the probe results. Ask
+      separately whether the evidence covers the interaction risks identified
+      in docs/design/storybook-review.md.
   - criterion: covers-the-risks
     since: 2026-12-05
     revision: 1
@@ -138,8 +136,9 @@ verdicts:
       built Storybook index) and npm/report-ui/scripts/probe.mjs under
       `stories:` so they are hashed, or move the rendered checks to a probe
       fact so the rubric reads only declared files.
+contributors: [Codex internal evidence review]
 summary: >-
   The right questions at the right grain for meaning and coverage, but
   responsive-and-accessible predicts what the Storybook probe already runs
-  and joins three asks. Three criteria lack fail lines, no source is named
-  for risks, and the hash misses the components the stories render.
+  and joins three asks. No source is named for risks, and the hash misses
+  the components the stories render.

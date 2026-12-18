@@ -9,7 +9,8 @@ scorecards:
       What every assessment must contain to be worth reading: a named
       assessor, suggestions for findings, quotes that hold, an assessor the
       rubric's calibration qualifies, and citations that resolve in the
-      repository (D80).
+      repository (D80). Attribution lets the owner check identity against the
+      run log. Compare each quote to the claim before trusting it.
     rationale: >-
       Agents act on assessments and review cards read them, so a malformed one
       misleads twice: a finding without a suggestion can't be acted on, and a

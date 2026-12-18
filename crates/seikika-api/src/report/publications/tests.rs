@@ -168,6 +168,7 @@ fn the_entry_is_the_same_between_reads_that_confirm_it() {
 fn each_audience_sees_only_its_sources() {
     let publications = ReportPublications {
         root: None,
+        frozen: false,
         writing: Default::default(),
         rollups: Default::default(),
         sources: RwLock::new(
@@ -240,6 +241,7 @@ fn each_audience_sees_only_its_sources() {
 fn an_explicit_source_replaces_a_git_child_of_the_same_key() {
     let publications = ReportPublications {
         root: None,
+        frozen: false,
         writing: Default::default(),
         rollups: Default::default(),
         sources: RwLock::new(vec![Source {
@@ -806,4 +808,153 @@ fn an_unpinned_source_reads_a_publisher_without_checking_it() {
     s.settle(Ok(published_by(Some(claim("github:github.com/1")))), T0);
     assert!(s.error.is_none());
     assert!(s.entry_meta(T0)["source"].get("publisher").is_none());
+}
+
+fn freeze_manifest() -> Manifest {
+    serde_json::from_value(json!({
+        "apiVersion":"seikika.com/v1alpha1",
+        "portal":{"name":"parent","owner":"group:owners","seikika":"0.13"},
+        "federation":{"reportSources":{
+            "child":{"title":"Child","audience":"public","path":"child.json","maxStaleness":"1h"},
+            "private":{"title":"Secret","path":"private.json"}
+        }}
+    }))
+    .unwrap()
+}
+
+#[tokio::test]
+async fn frozen_publications_preserve_receipts_without_private_data_or_refresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let mut manifest = freeze_manifest();
+    let bytes = serde_json::to_vec_pretty(&json!({
+        "portal":"child","catalog":{},"scorecards":{},"scores":{},
+        "actions":[{"name":"root-action"}],
+        "children":[{"report":{"actions":[{"name":"nested-action"}]}}],
+        "publication":{"epoch":"e1","inputVersion":42,"asOf":seikika_connect::hub::rfc3339(now()-120)}
+    })).unwrap();
+    let pin = format!(
+        "sha256:{}",
+        fetch::hex(std::str::from_utf8(&bytes).unwrap())
+    );
+    manifest
+        .federation
+        .as_mut()
+        .unwrap()
+        .report_sources
+        .get_mut("child")
+        .unwrap()
+        .digest = Some(pin);
+    std::fs::write(root.join("child.json"), bytes).unwrap();
+    std::fs::write(
+        root.join("private.json"),
+        br#"{"portal":"secret-portal","catalog":{},"scorecards":{},"scores":{}}"#,
+    )
+    .unwrap();
+    let live = ReportPublications::load(root, &manifest);
+    let frozen = live.freeze_public().unwrap();
+    let json = frozen.to_string();
+    for forbidden in [
+        "secret-portal",
+        "private.json",
+        "root-action",
+        "nested-action",
+    ] {
+        assert!(!json.contains(forbidden), "{forbidden} exported");
+    }
+    std::fs::remove_file(root.join("child.json")).unwrap();
+    let restored = ReportPublications::from_frozen_public(root, &manifest, &frozen).unwrap();
+    assert_eq!(restored.refresh(true, root).await, 0);
+    restored.remember(root).await;
+    assert_eq!(restored.freeze_public().unwrap(), frozen);
+    let viewer = Viewer::default();
+    assert_eq!(
+        live.visible_entry("child", &viewer, now()),
+        restored.visible_entry("child", &viewer, now())
+    );
+    assert!(
+        restored
+            .visible_entry(
+                "private",
+                &Viewer {
+                    admin: true,
+                    ..viewer
+                },
+                now()
+            )
+            .is_none()
+    );
+}
+
+#[test]
+fn frozen_publications_require_the_exact_public_roster_and_binding() {
+    let root = Path::new(".");
+    let manifest = freeze_manifest();
+    let mut source = source("path: child.json\naudience: public\nmaxStaleness: 1h");
+    source.settle(
+        Ok(body("e1", 7, &seikika_connect::hub::rfc3339(now()))),
+        now(),
+    );
+    let pubs = ReportPublications {
+        sources: RwLock::new(vec![source]),
+        ..Default::default()
+    };
+    let original = pubs.freeze_public().unwrap();
+    let restore =
+        |m: &Manifest, value: &Value| ReportPublications::from_frozen_public(root, m, value);
+    assert!(restore(&manifest, &original).is_ok());
+    assert!(restore(&manifest, &json!({})).is_err());
+    let mut expired = original.clone();
+    expired["child"]["acceptedAt"] = json!(now() - 7200);
+    expired["child"]["confirmedAt"] = json!(now() - 7200);
+    assert!(restore(&manifest, &expired).unwrap_err().contains("fresh"));
+    let mut addition = original.clone();
+    addition["private"] = original["child"].clone();
+    assert!(restore(&manifest, &addition).is_err());
+    for (key, value) in [
+        ("path", json!("another.json")),
+        ("audience", json!("admins")),
+        ("publisher", json!({"id":"github:github.com/acme/child"})),
+        ("digest", json!(format!("sha256:{}", "1".repeat(64)))),
+    ] {
+        let mut changed = serde_json::to_value(&manifest).unwrap();
+        changed["federation"]["reportSources"]["child"][key] = value;
+        let changed = serde_json::from_value(changed).unwrap();
+        assert!(restore(&changed, &original).is_err(), "{key}");
+    }
+    for (key, value) in [
+        ("acceptedAt", json!(now() + 3600)),
+        ("confirmedAt", json!(now() - 7200)),
+        ("publisher", json!({"verified":true})),
+        ("reportSha256", json!("0".repeat(64))),
+        ("report", json!("{}")),
+        ("tokenExpires", json!("2000-01-01T00:00:00Z")),
+    ] {
+        let mut changed = original.clone();
+        changed["child"][key] = value;
+        assert!(restore(&manifest, &changed).is_err(), "{key}");
+    }
+}
+
+#[test]
+fn frozen_publications_reject_unavailable_stale_and_failed_reads() {
+    let mut s = source("path: child.json\naudience: public\nmaxStaleness: 1h");
+    let freeze = |s: &Source| {
+        ReportPublications {
+            sources: RwLock::new(vec![s.clone()]),
+            ..Default::default()
+        }
+        .freeze_public()
+    };
+    assert!(freeze(&s).is_err());
+    s.settle(Ok(body("e1", 1, "2020-01-01T00:00:00Z")), now());
+    assert!(freeze(&s).is_err());
+    s.settle(
+        Ok(body("e1", 2, &seikika_connect::hub::rfc3339(now()))),
+        now(),
+    );
+    assert!(freeze(&s).is_ok());
+    s.settle(Err("read refused".into()), now());
+    assert_eq!(s.status(now()), "fresh");
+    assert!(freeze(&s).is_err());
 }

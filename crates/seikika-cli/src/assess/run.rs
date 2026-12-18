@@ -97,7 +97,7 @@ fn common(options: &Check, started: Instant, code: u8) -> Value {
     json!({
         "schemaVersion": 1,
         "seikikaVersion": env!("CARGO_PKG_VERSION"),
-        "mode": if options.fixtures {"fixtures"} else if options.replay.digest().is_some() {"observations"} else {"live"},
+        "mode": if options.replay.bundle_digest().is_some() {"inputs"} else if options.fixtures {"fixtures"} else if options.replay.digest().is_some() {"observations"} else {"live"},
         "skippedConnectors": options.skip,
         "scope": {
             "campaign": options.campaign, "rubric": options.rubric, "entities": options.entities,
@@ -159,10 +159,11 @@ fn connector_coverage(
                 }
             } else if options.skip.contains(&connector.name) {
                 "skipped"
+            } else if options.replay.digest().is_some() {
+                // Store snapshots can include push-only connectors.
+                "replayed"
             } else if connector.runtime != "in-image" {
                 "remote"
-            } else if options.replay.digest().is_some() {
-                "replayed"
             } else {
                 "collected"
             };
@@ -215,7 +216,10 @@ pub(super) fn write(path: &Path, run: Record<'_>) -> Result<(), String> {
         .collect();
     let mut doc = common(options, started, code);
     doc["status"] = json!("checked");
-    if let Some(digest) = options.replay.digest() {
+    if let Some(digest) = options.replay.bundle_digest() {
+        doc["inputBundleSha256"] = json!(digest);
+        doc["fixtures"] = json!(options.fixtures);
+    } else if let Some(digest) = options.replay.digest() {
         doc["observationPlanSha256"] = json!(digest);
     }
     doc["portal"] = json!(manifest.portal.name);

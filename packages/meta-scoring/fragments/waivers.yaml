@@ -143,6 +143,7 @@ scorecards:
       fix: >-
         Fix the listed mitigation rules on the entity, or change the waiver's
         `category:` to `waiver` with a reason that accepts the risk outright.
+        When accepting the risk, remove the `mitigations:` list as well.
       rationale: >-
         A mitigated waiver claims other controls cover the risk; Kyverno
         re-checks those controls on every evaluation and denies the exception

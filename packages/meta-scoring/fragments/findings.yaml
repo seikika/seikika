@@ -83,7 +83,9 @@ scorecards:
     kind: Finding
     description: >-
       Each open finding asks the current rubric's question and shows the
-      evidence it rests on, so its owner can act on it or waive it.
+      evidence it rests on, so its owner can act on it or waive it. The count
+      establishes that a quote is present. The owner must match the quoted
+      fact to the reported defect before acting.
     rationale: >-
       A finding is work for its subject's owner. One whose criterion the
       rubric has since revised may no longer apply, and one that quotes

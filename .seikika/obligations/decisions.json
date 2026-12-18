@@ -1,0 +1,208 @@
+{
+  "revision": "0f78081f2620f5204a3055289d45324ca2ea7f37",
+  "reviewedBundleSha256": "edc873a85c4b4c6101d5ebe1b5b19cadda1d39cfe5c73c0b9c228e0f62c0572b",
+  "decisions": [
+    {
+      "entity": "scorecard:seikika/meta-field",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-field.yaml",
+      "priorSha256": "4beb67096c510705ba59c210e85c008ba98f4ceb626f5142f74ea032aaa5cdf5",
+      "assessed": "2026-12-17",
+      "previousFindings": [],
+      "disposition": "inherit",
+      "reason": "Both reviews require a distinct description and a typed example. Keep the zero and false controls. Reopen if a new field type admits a wrong value."
+    },
+    {
+      "entity": "scorecard:seikika/meta-kind",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-kind.yaml",
+      "priorSha256": "c2caebae800e4ae01438f4e6c9db1efaccfba636304fdc4e745db84abb7a9583",
+      "assessed": "2026-12-17",
+      "previousFindings": [],
+      "disposition": "inherit",
+      "reason": "The local pass and the distributed pass both require reachable entities and meaningful sibling descriptions. Reopen on a copied description receiving credit."
+    },
+    {
+      "entity": "scorecard:seikika/meta-connector",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-connector.yaml",
+      "priorSha256": "1d9a6de442e59405bf5731d8493fea06d16c6d773c5e2efe3a58be0ee62d679f",
+      "assessed": "2026-12-17",
+      "previousFindings": [],
+      "disposition": "inherit",
+      "reason": "The total-only shortcut now fails the two-kind fixture. Both reviews accept the per-kind rule. Reopen if dropping one kind keeps credit."
+    },
+    {
+      "entity": "scorecard:seikika/meta-rule",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-rule.yaml",
+      "priorSha256": "ad6a340f9bb2c47e90c611a8f21ad85e68ca1171bf9ac3825a01ab843b8d442b",
+      "assessed": "2026-12-17",
+      "previousFindings": [
+        {
+          "criterion": "hard-to-game",
+          "verdict": "fail",
+          "since": "2026-12-17"
+        }
+      ],
+      "disposition": "inherit",
+      "reason": "The unresolved config.yaml placeholder in the local judgment now fails against a concrete edit. Keep testing new paraphrases and require a repair trial for meaning."
+    },
+    {
+      "entity": "scorecard:seikika/meta-scorecard",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-scorecard.yaml",
+      "priorSha256": "31ceed28d9f027f245afadacf2aa34299c2453f589704c33477684efc6a80a84",
+      "assessed": "2026-12-17",
+      "previousFindings": [
+        {
+          "criterion": "rules-measure-intent",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "hard-to-game",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "inherit",
+      "reason": "A track reference proves assignment only. The revised serves-the-goals review rejects misplaced cards. Short-levels bounds size only. Moving a rule to the wrong tier still fails levels-justified. Reopen if either review stops asking."
+    },
+    {
+      "entity": "scorecard:seikika/meta-rubric",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-rubric.yaml",
+      "priorSha256": "fdd07ee37f2de218404effca7b2d57d9d524262b91f70a5d8c57e5fceb5a6875",
+      "assessed": "2026-12-17",
+      "previousFindings": [
+        {
+          "criterion": "rules-measure-intent",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "hard-to-game",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "covers-the-concern",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "inherit",
+      "reason": "The checks count punctuation and contrasting labels. Answerable separately rejects two asks in one question and strawman examples. Fails-when-it-should requires a near miss even with no live sample. Independent agreement remains unmeasured. Reopen on an ambiguous pair accepted in review."
+    },
+    {
+      "entity": "rubric:seikika/scorecard-quality",
+      "priorPath": ".seikika/assessments/rubric-quality/rubric/seikika/scorecard-quality.yaml",
+      "priorSha256": "5e834c1f82933f58818333b0d0ee0c59f994b14e0efb0b01ab2c684065416880",
+      "assessed": "2026-12-17",
+      "previousFindings": [
+        {
+          "criterion": "stable-subject",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "inherit",
+      "reason": "The old finding correctly identifies external input drift. Stable-subject now requires dated evidence and explicit manual review triggers for changed producers, fixtures and decisions. Reopen when these change. The hash alone cannot detect drift."
+    },
+    {
+      "entity": "rubric:seikika/rubric-quality",
+      "priorPath": ".seikika/assessments/rubric-quality/rubric/seikika/rubric-quality.yaml",
+      "priorSha256": "596478d06a46ae270eddf41ca1c8790f4d60af5ccdd06d4ac26d159bbc5c4537",
+      "assessed": "2026-12-06",
+      "previousFindings": [
+        {
+          "criterion": "needs-judgement",
+          "verdict": "fail",
+          "since": "2026-12-06"
+        },
+        {
+          "criterion": "answerable",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "fails-when-it-should",
+          "verdict": "unsure",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "stable-subject",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "inherit",
+      "reason": "Answerable now asks for the deciding fact. The empty alwaysPass shortcut is gone. Stable-subject requires a source, date and manual trigger for external facts. Reopen on a changed sample or a new false positive."
+    },
+    {
+      "entity": "scorecard:seikika/meta-assessment",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/meta-assessment.yaml",
+      "priorSha256": "f4fdc8cd8fa9541fc23a553140696d18dc1ccc4ed32935d70e67e9f83b58ce23",
+      "assessed": "2026-12-05",
+      "previousFindings": [
+        {
+          "criterion": "rules-measure-intent",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "hard-to-game",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "retain",
+      "reason": "Retain the challenge. The publisher addresses attribution but a punctuation-only suggestion and an unreachable external URL still need separate negative controls. Recheck against the connector before accepting a replacement."
+    },
+    {
+      "entity": "rubric:seikika/portal-quality",
+      "priorPath": ".seikika/assessments/rubric-quality/rubric/seikika/portal-quality.yaml",
+      "priorSha256": "95ca5d1a9732b793421fcafc7688608f3091660a76496e15f035713999c85821",
+      "assessed": "2026-12-06",
+      "previousFindings": [
+        {
+          "criterion": "needs-judgement",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "answerable",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "stable-subject",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "retain",
+      "reason": "Retain the challenge. Honest-exceptions duplicates dated and closes-when-met. Judges-at-the-root still needs per-child owner and source evidence. Revisit after the root brief supplies those facts."
+    },
+    {
+      "entity": "scorecard:seikika/review-scorecard",
+      "priorPath": ".seikika/assessments/scorecard-quality/scorecard/seikika/review-scorecard.yaml",
+      "priorSha256": "18e49f0c175fb2549145f599a285b3877ea7a9a032b656159dddea4d51ca2489",
+      "assessed": "2026-12-05",
+      "previousFindings": [
+        {
+          "criterion": "rules-measure-intent",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "hard-to-game",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        },
+        {
+          "criterion": "covers-the-concern",
+          "verdict": "fail",
+          "since": "2026-12-05"
+        }
+      ],
+      "disposition": "retain",
+      "reason": "Local reviewScope changes the definition. Retain the no-hash freshness and relevance findings. Exercise an older assessment lacking a rubric hash before changing the review ladder."
+    }
+  ]
+}
