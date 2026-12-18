@@ -176,3 +176,7 @@ To register it in an MCP client (for example Claude Code's `.mcp.json`), use the
 Connectors report raw facts (every function with its length and complexity, every undocumented
 public item); the manifest's scorecards set the thresholds. `fixtures/` is a trimmed snapshot of
 this repo with hand-made runner results, and `tests/standards.test.yaml` pins what each rule means.
+
+## Internal obligations
+
+Use the [inventory and comparison procedure](obligations/README.md) to separate measured failures, missing evidence and outstanding decisions.
