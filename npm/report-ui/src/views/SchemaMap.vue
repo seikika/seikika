@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Understand which types can relate to one another before writing a query.
+ * @pageId catalog.map
+ * @audience author
+ * @task understand-schema
+ * @alternative entity.map - A record graph shows observed instances.
+ */
 import { computed, ref, watch } from "vue";
 import type { CatalogReport } from "../types";
 import { hrefTo, go } from "../lib/nav";

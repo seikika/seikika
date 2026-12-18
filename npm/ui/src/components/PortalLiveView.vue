@@ -1,4 +1,18 @@
 <script setup lang="ts">
+/**
+ * Find an item directly by name without first knowing its type.
+ * @pageId search
+ * @audience contributor
+ * @task find-record
+ * @alternative catalog - The catalog lets readers explore by type.
+ */
+/**
+ * Identify ingestion and service problems in the running portal.
+ * @pageId operations
+ * @audience operator
+ * @task diagnose-portal
+ * @alternative overview - The overview summarizes software quality.
+ */
 import { computed } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";

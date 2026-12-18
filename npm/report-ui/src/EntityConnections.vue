@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Inspect the directly related records and checks for one selected item.
+ * @pageId entity.map
+ * @audience maintainer
+ * @task inspect-connections
+ * @alternative catalog.map - A schema diagram explains possible relationships.
+ */
 import { computed, ref, useId, watchPostEffect } from "vue";
 import type { CatalogReport } from "./types";
 import type { Summary } from "./lib/summary";

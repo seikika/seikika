@@ -1,0 +1,106 @@
+# Review readiness for user-facing destinations. See docs/design/page-inventory.md.
+kinds:
+  - name: UiPage
+    title: Application page
+    description: >-
+      A report or hosted portal destination, including distinct tasks selected
+      by a query.
+    identityFrom: [connector:surfaces]
+    display:
+      summary: purpose
+      facts: [route, audience, task, alternative, stories, mapped]
+    fields:
+      name: {type: string, description: Canonical destination key.}
+      route: {type: string, description: Address pattern from the router.}
+      router: {type: string, description: Source of the route selector.}
+      path: {type: string, description: File declaring the intent.}
+      line: {type: integer, description: First line of the declaration.}
+      problems: {type: list, items: string, description: Reconciliation errors.}
+      audience: {type: string, description: Primary reader.}
+      task: {type: string, description: Task identifier.}
+      purpose: {type: string, description: Outcome the reader needs.}
+      alternative: {type: string, description: Nearest existing destination.}
+      alternativeExists:
+        type: boolean
+        description: A different discovered destination.
+      reason:
+        type: string
+        description: Why the alternative serves another need.
+      stories:
+        type: list
+        items: string
+        description: Direct Storybook entry examples.
+      mapped:
+        type: list
+        items: string
+        description: Examples selected for a review journey.
+    relations: {alternativeTo: {to: UiPage, many: false}}
+    sources: {default: [connector:surfaces]}
+    map:
+    - from: surfaces/ui-page
+      id: "'page:' + record.id"
+      relations:
+        alternativeTo: "record.alternativeExists ? ['page:' + record.alternative] : []"
+      set: >-
+        {'name': record.id, 'route': record.route, 'router': record.router, 'path': record.path,
+         'line': record.line, 'problems': record.problems, 'audience': record.audience,
+         'task': record.task, 'purpose': record.purpose, 'alternative': record.alternative,
+         'alternativeExists': record.alternativeExists, 'reason': record.reason,
+         'stories': record.stories, 'mapped': record.mapped}
+
+scorecards:
+  - name: maintainer-page-intent
+    title: Page intent and review readiness
+    kind: UiPage
+    owner: group:maintainers
+    track: maintainer
+    levels: [declared, illustrated, mapped]
+    ratchet: {newEntitiesAtLeast: declared}
+    description: >-
+      Connect each destination to a reader, a purpose, a nearby alternative
+      and a way to exercise it. A mapped example still needs independent
+      review.
+    rationale: >-
+      A new screen can duplicate an existing task even when its component
+      tests pass. Make the distinction explicit before asking reviewers to
+      evaluate it.
+    rules:
+    - name: destination-matched
+      level: declared
+      check: entity.problems.size() == 0 && entity.route != '' && entity.path != ''
+      evidence: entity.problems + [entity.route, entity.path]
+      fix: >-
+        Give the destination one matching @pageId and retire obsolete
+        declarations.
+      rationale: Unannotated routes and orphaned declarations must remain visible.
+    - name: task-stated
+      level: declared
+      check: entity.purpose != '' && entity.audience != '' && entity.task != ''
+      evidence: "[entity.purpose, entity.audience, entity.task]"
+      fix: >-
+        Write the reader outcome and name the audience and task in the page
+        comment.
+      rationale: A file name cannot establish who needs a destination.
+    - name: alternative-explained
+      level: declared
+      check: entity.alternativeExists && entity.reason != ''
+      evidence: "[entity.alternative, entity.reason]"
+      fix: >-
+        Identify a nearby page and explain why extending it would leave the task
+        unmet.
+      rationale: Naming a concrete alternative makes duplication open to challenge.
+    - name: direct-example
+      level: illustrated
+      check: entity.stories.size() > 0
+      evidence: "[entity.route] + entity.stories"
+      fix: >-
+        Provide a direct Storybook example using the shared report or portal
+        helper.
+      rationale: A reader should be able to open the relevant destination for review.
+    - name: review-journey
+      level: mapped
+      check: entity.mapped.exists(s, s in entity.stories)
+      evidence: "[entity.route] + entity.mapped"
+      fix: Connect an example to a meaningful task and state in the review map.
+      rationale: Unlinked examples can escape a journey review.
+    facets: {summary: public, details: public}

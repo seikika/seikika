@@ -41,12 +41,16 @@ def lane(slug, guide):
 
 
 def rotation(pages, week):
-    # Each lane has its own round robin. One complete period visits every control.
+    # Keep one weekly slot per nonempty lane, adding only enough slots
+    # to visit every control in 52 weeks. Allocation still enforces budgets.
     selected = set()
     for role in ('agent', 'human'):
         pool = sorted(s for s, p in pages.items() if lane(s, p['guide']) == role)
         if pool:
-            selected.add(pool[week % len(pool)])
+            slots = max(52, len(pool))
+            start = week * slots // 52
+            end = (week + 1) * slots // 52
+            selected.update(pool[i % len(pool)] for i in range(start, end))
     return selected
 
 

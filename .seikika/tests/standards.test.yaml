@@ -2732,3 +2732,37 @@ assert:
     expect: >-
       score('sdlc-stage',
       'sdlc-stage:demo-gap/alias').rules['beyond-one-reference'] == 'fail'
+  - name: Page intent requires destination-matched
+    expect: >-
+      score('maintainer-page-intent',
+      'page:ready').rules['destination-matched'] == 'pass' &&
+      score('maintainer-page-intent',
+      'page:missing').rules['destination-matched'] == 'fail'
+  - name: Page intent requires task-stated
+    expect: >-
+      score('maintainer-page-intent', 'page:ready').rules['task-stated'] ==
+      'pass' && score('maintainer-page-intent',
+      'page:missing').rules['task-stated'] == 'fail'
+  - name: Page intent requires alternative-explained
+    expect: >-
+      score('maintainer-page-intent',
+      'page:ready').rules['alternative-explained'] == 'pass' &&
+      score('maintainer-page-intent',
+      'page:missing').rules['alternative-explained'] == 'fail'
+  - name: Page intent requires direct-example
+    expect: >-
+      score('maintainer-page-intent', 'page:ready').rules['direct-example'] ==
+      'pass' && score('maintainer-page-intent',
+      'page:missing').rules['direct-example'] == 'fail'
+  - name: Page intent requires review-journey
+    expect: >-
+      score('maintainer-page-intent', 'page:ready').rules['review-journey'] ==
+      'pass' && score('maintainer-page-intent',
+      'page:missing').rules['review-journey'] == 'fail'
+  - name: A journey must reference a direct example of this destination
+    expect: >-
+      score('maintainer-page-intent', 'page:ready').level == 'mapped' &&
+      score('maintainer-page-intent', 'page:unlinked').level == 'illustrated'
+      && score('maintainer-page-intent', 'page:no-example').level ==
+      'declared' && score('maintainer-page-intent', 'page:missing').level ==
+      'none'

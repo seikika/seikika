@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Follow a question from a document to the relevant parts of an unfamiliar codebase.
+ * @pageId overview.guide
+ * @audience contributor
+ * @task locate-implementation
+ * @alternative catalog - The catalog starts with a known record or type.
+ */
 import { computed } from "vue";
 import type { CatalogReport } from "../types";
 import { catalogEntityPath, type Query } from "../lib/routes";

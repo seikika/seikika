@@ -51,6 +51,12 @@ maintainer-observability: [evidence-review, workflow-review]
 maintainer-package: [package-review, supply-chain]
 maintainer-package-contract: [package-review, package-guide]
 maintainer-package-contract-review: [package-review, assessment-integrity]
+maintainer-page-intent:
+  - page-intent
+  - broad-review
+  - metadata-placement
+  - design-panel
+  - experience-quality
 maintainer-py-coverage: [python-line-report, python-line-coverage]
 maintainer-python: [python-clean]
 maintainer-repo: [governance-review, change-review, yaml-format]
@@ -105,7 +111,7 @@ meta-scorecard: [clause-review, evidence-boundaries]
 meta-track: [governance-review, ownership]
 meta-voice: [feedback, feedback-response]
 meta-waiver: [exceptions, policy-replay]
-review-portal: [governance-review]
+review-portal: [broad-review, governance-review]
 review-rubric: [review-design]
 review-scorecard: [clause-review, evidence-review]
 vs-backstage-agent-surface: [benchmark-protocol, cli-json]

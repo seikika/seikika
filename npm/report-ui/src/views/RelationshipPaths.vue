@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Trace a published relationship and find affected records with failed checks.
+ * @pageId overview.network
+ * @audience maintainer
+ * @task trace-dependency
+ * @alternative entity.map - Connections starts from one selected record.
+ */
 import { computed, ref } from "vue";
 import type { CatalogReport } from "../types";
 import { network } from "../lib/portfolio";

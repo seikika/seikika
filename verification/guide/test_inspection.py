@@ -55,9 +55,27 @@ class Inspection(unittest.TestCase):
             visits.update(group)
         for role in ('agent', 'human'):
             counts = [visits[s] for s, p in self.pages.items() if lane(s, p['guide']) == role]
-            self.assertEqual(sum(counts), 52)
+            self.assertEqual(sum(counts), max(52, len(counts)))
             self.assertGreater(min(counts), 0)
             self.assertLessEqual(max(counts) - min(counts), 1)
+
+    def test_rotation_spreads_extra_work_without_losing_controls(self):
+        for size in (0, 1, 9, 51, 52, 53, 79, 104, 105):
+            with self.subTest(size=size):
+                pages = {f'item-{i}': {'guide': {}} for i in range(size)}
+                weeks = [rotation(pages, week) for week in range(37, 89)]
+                self.assertEqual(set.union(*weeks), set(pages))
+                self.assertEqual(sum(map(len, weeks)), max(52, size) if size else 0)
+                self.assertLessEqual(max(map(len, weeks)) - min(map(len, weeks)), 1)
+
+    def test_extra_sample_is_deferred_when_only_one_slot_is_funded(self):
+        pages = {f'item-{i}': self.pages['module-review'] for i in range(53)}
+        busy = TODAY + timedelta(weeks=(51 - (TODAY.toordinal() - 1) // 7) % 52)
+        result = plan(pages, REV, (), 'sample', busy, {'agent': 5, 'human': 0}, [])
+        self.assertEqual(result['demandMinutes']['agent'], 10)
+        self.assertEqual(result['counts']['review'], 1)
+        self.assertEqual(result['counts']['deferred'], 1)
+        self.assertEqual(result['remaining']['agent'], 0)
 
     def test_release_gate_cannot_spend_its_way_to_green(self):
         empty = self.schedule()
@@ -125,8 +143,11 @@ class Inspection(unittest.TestCase):
             return plan(self.pages, REV, (), 'sample', later, {'agent': 5, 'human': 20}, [], previous=first)
         next_week = advance()
         self.assertEqual({r['slug'] for r in next_week['inspections'] if 'carry' in r['reasons']}, old)
-        self.assertEqual(next_week['counts']['deferred'], 2)
-        self.assertEqual(next_week['demandMinutes'], {'agent': 10, 'human': 40})
+        expected = old | rotation(self.pages, (later.toordinal() - 1) // 7)
+        self.assertEqual(next_week['counts']['deferred'], len(expected) - 2)
+        self.assertEqual(next_week['demandMinutes'], {
+            role: cost * sum(lane(s, self.pages[s]['guide']) == role for s in expected)
+            for role, cost in [('agent', 5), ('human', 20)]})
         slug = sorted(old)[0]
         page = self.pages[slug]
         self.addCleanup(page['observations'].clear)

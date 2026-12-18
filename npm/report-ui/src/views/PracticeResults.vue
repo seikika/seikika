@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Compare affected records for one check across participating projects.
+ * @pageId federation.practice
+ * @audience maintainer
+ * @task compare-results
+ * @alternative overview.practices - The index groups checks across the population.
+ */
 import { go, routeOfUrl } from "../lib/nav";
 import { computed, ref } from "vue";
 import { plural } from "../lib/words";

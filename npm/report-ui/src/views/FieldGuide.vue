@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Compare repeated terms across published records and trace a term to its source.
+ * @pageId federation.guide
+ * @audience contributor
+ * @task compare-inventory
+ * @alternative overview.guide - The repository guide follows source files within one project.
+ */
 import { computed } from "vue";
 import { entityPath, link, paginate, type Directory } from "../lib/federation-directory";
 import ObservationFields from "./ObservationFields.vue";

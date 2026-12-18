@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Determine which requirements keep a record from reaching the next level.
+ * @pageId scorecard
+ * @audience owner
+ * @task inspect-attainment
+ * @alternative rule - A rule page explains one requirement.
+ */
 /** One scorecard's page beside the list of every scorecard (`scorecard`). Without a name, the one with most debt. */
 import { computed } from "vue";
 import { basisCounts } from "../lib/basis";

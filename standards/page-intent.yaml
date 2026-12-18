@@ -1,0 +1,18 @@
+id: https://seikika.com/standards/page-intent
+must: >-
+  Each user destination must have one matching statement of who uses it,
+  what they can accomplish and why a nearby destination serves a different
+  need.
+why: >-
+  Multiple routes can serve one task, and a single route can hide several
+  unrelated tasks. An independent inventory exposes additions and gives
+  maintainers a concrete consolidation option to challenge.
+fix: >-
+  Find the destination in npm/report-ui/src or npm/ui/src. Correct the
+  declaration at the owning view, or consolidate the task into an existing
+  view and remove the redundant destination.
+evidence: https://seikika.com/evidence/page-intent/v1
+require:
+  destination-matched: true
+  task-stated: true
+  alternative-explained: true

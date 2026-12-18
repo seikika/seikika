@@ -1,0 +1,69 @@
+title: Does this task need another destination?
+chapter: UX design
+clause: standards/page-intent.yaml
+contract: standards/page-intent.contract.yaml
+owner: Product design lead
+paths:
+  - npm/report-ui/src/
+  - npm/ui/src/
+  - npm/report-ui/scripts/page-inventory.mjs
+  - npm/report-ui/scripts/page-discovery.mjs
+  - npm/report-ui/scripts/page-stories.mjs
+  - npm/report-ui/stories/
+  - docs/design/page-inventory.md
+scope: >-
+  Apply to user destinations in the report and hosted portal. A guide and
+  a list of records can share a path while supporting different decisions.
+  Start with the existing destination. Require an explicit distinction and
+  test whether one experience could serve both tasks. Run node
+  npm/report-ui/scripts/page-inventory.mjs from the root. The first three
+  rule outcomes on maintainer-page-intent correspond to the three facts by
+  name. Convert pass and fail to booleans and leave unknowns absent. Story
+  and journey coverage are local signals.
+implementation: .seikika/standards/pages.yaml
+reopen: >-
+  Repeat when route matching, primary tasks, input modes or a nearby
+  experience change. Challenge the distinction with real task evidence.
+related:
+  - metadata-placement
+  - design-panel
+  - experience-quality
+  - product-excellence
+history:
+  - date: 2026-12-16
+    decision: Treat intent as reviewable evidence before adding a destination.
+examples:
+  - situation: >-
+      A contributor needs a code walkthrough while an owner already knows the
+      record to inspect.
+    facts:
+      destination-matched: true
+      task-stated: true
+      alternative-explained: true
+    expect: pass
+    reason: The walkthrough identifies its reader and how catalog lookup differs.
+  - situation: A second search screen cites itself as the alternative.
+    facts:
+      destination-matched: true
+      task-stated: true
+      alternative-explained: false
+    expect: fail
+    reason: The existing search experience was never considered.
+  - situation: Two declarations claim the same destination ID.
+    facts:
+      destination-matched: false
+      task-stated: true
+      alternative-explained: true
+    expect: fail
+    reason: The destination has no unique declaration.
+  - situation: A destination has a title and no reader task.
+    facts:
+      destination-matched: true
+      task-stated: false
+      alternative-explained: true
+    expect: fail
+    reason: A title alone gives the reviewer no outcome to evaluate.
+  - situation: A component was supplied without its routing code.
+    facts: {task-stated: true}
+    expect: unknown
+    reason: A reviewer cannot establish reachability from the declaration alone.

@@ -583,6 +583,22 @@ Scorecard `maintainer-package` over `PackageJson` entities, owned by group:maint
 | `ci-installs-from-the-lockfile` | gold | measured | `!entity.ciUsesInstall` | An unlocked install can update the lockfile during the job, so CI tests a dependency set that no commit records, and the lockfile's pins protect nothing. [OpenSSF npm best practices](https://github.com/ossf/package-manager-best-practices/blob/main/published/npm.md) | Change this package's CI install in `.github/workflows/` to `npm ci`, or to `pnpm install --frozen-lockfile`. Those commands install the lockfile as written and do not rewrite it. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | A credential in a committed manifest is readable by everyone with access to the repository and stays in its history after it is removed, so it has to be revoked. | Remove the credential in the evidence. The manifest is committed and read by the installer. |
 
+## Page intent and review readiness
+
+Connect each destination to a reader, a purpose, a nearby alternative and a way to exercise it. A mapped example still needs independent review.
+
+**Why:** A new screen can duplicate an existing task even when its component tests pass. Make the distinction explicit before asking reviewers to evaluate it.
+
+Scorecard `maintainer-page-intent` over `UiPage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `destination-matched` | declared | measured | `entity.problems.size() == 0 && entity.route != '' && entity.path != ''` | Unannotated routes and orphaned declarations must remain visible. | Give the destination one matching @pageId and retire obsolete declarations. |
+| `task-stated` | declared | measured | `entity.purpose != '' && entity.audience != '' && entity.task != ''` | A file name cannot establish who needs a destination. | Write the reader outcome and name the audience and task in the page comment. |
+| `alternative-explained` | declared | measured | `entity.alternativeExists && entity.reason != ''` | Naming a concrete alternative makes duplication open to challenge. | Identify a nearby page and explain why extending it would leave the task unmet. |
+| `direct-example` | illustrated | measured | `entity.stories.size() > 0` | A reader should be able to open the relevant destination for review. | Provide a direct Storybook example using the shared report or portal helper. |
+| `review-journey` | mapped | measured | `entity.mapped.exists(s, s in entity.stories)` | Unlinked examples can escape a journey review. | Connect an example to a meaningful task and state in the review map. |
+
 ## Agent plugin packages
 
 Each agent plugin package we ship: a valid Agent Plugins 1.0.0 manifest an agent harness can install, with its skills scored by maintainer-skill (docs/design/plugin-standards.md).

@@ -95,7 +95,7 @@ control limits need a stable metric, adequate history and comparable cohorts.
 | When | What to do | What the result can establish |
 | --- | --- | --- |
 | Each change | Match changed and removed paths against guides. Run cheap CI sensors. Inspect affected decisions when introducing a new implementation. | PR artifact `inspection` records demand. An assigned check is still unknown. |
-| Weekly sample | Daily surveillance shows this week's one human and one agent selection alongside routine sensors. Carry missed work with `--carry`. | A fresh pass covers that revision and clause. Rotation alone cannot establish quality. |
+| Weekly sample | Daily surveillance shows this week’s human and agent selections alongside routine sensors. Carry missed work with `--carry`. | A fresh pass covers that revision and clause. Rotation alone cannot establish quality. |
 | Monthly independent audit | Select a critical clause, including those normally measured by software. Use a separate reviewer and a month-bound subject. | The operator must verify independence. A matching name pair or ordinary sensor receipt cannot clear an audit. |
 | Before shipping | Compare to the previous release, include security and behavior even on a quiet release, investigate unmapped changes and critical gaps. | The shadow plan lists holds. Existing CI gates remain authoritative during calibration. |
 | On an incident | Name each implicated clause. Reserve a human investigation first. Preserve the failed revision and reproduce on the repair. | No routine sample, budget increase or later pass on a different revision erases the failure. |
@@ -117,8 +117,16 @@ allowance per invocation is 30 agent minutes and 20 human minutes. A slot
 reserves five and twenty minutes respectively. These are hypotheses. Compare
 estimates with measured review time and cost before scaling. The planner
 does not dispatch anyone or spend tokens. Zero reserved professional time
-for sensors does not imply zero compute cost. The rotation covers each role
-in roster order. A second invocation does not share a budget with the first.
+for sensors does not imply zero compute cost. A second invocation does not
+share a budget with the first.
+
+For a stable roster, each nonempty role gets at least one selection each week.
+Above 52 controls for a role, the planner spreads the extra selections over
+52 weeks so every control comes up at least once. For example, 53 agent
+controls require one week with two selections. A five-minute budget funds
+one and leaves the other visible as deferred. Use `--carry` to keep unmet
+demand on the next plan. A selection records work due, and a verified
+receipt records its outcome.
 
 ### Decide what to fund
 

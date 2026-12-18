@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Inspect the evidence behind the published reader study and its limits.
+ * @pageId overview.study
+ * @audience reviewer
+ * @task inspect-study
+ * @alternative overview - Ordinary project checks cannot establish reader outcomes.
+ */
 import type { ReaderStudy } from "../types";
 import { computed, ref } from "vue";
 import { hrefTo } from "../lib/nav";

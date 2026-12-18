@@ -1,4 +1,32 @@
 <script setup lang="ts">
+/**
+ * Locate a recorded assessment and check which work it evaluated.
+ * @pageId assessments
+ * @audience reviewer
+ * @task find-assessment
+ * @alternative rubrics - The rubric list describes criteria available for future reviews.
+ */
+/**
+ * Examine a recorded judgment and the evidence that supports it.
+ * @pageId assessment
+ * @audience reviewer
+ * @task inspect-assessment
+ * @alternative rubric - The rubric describes how to judge a case.
+ */
+/**
+ * Choose the evaluation criteria that apply to a subject.
+ * @pageId rubrics
+ * @audience reviewer
+ * @task select-rubric
+ * @alternative assessments - Assessment history contains previous judgments.
+ */
+/**
+ * Read the questions and examples needed to judge a subject consistently.
+ * @pageId rubric
+ * @audience reviewer
+ * @task interpret-criteria
+ * @alternative assessment - A recorded review shows a single application of the criteria.
+ */
 import { hrefTo, replaceRoute } from "./lib/nav";
 import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";

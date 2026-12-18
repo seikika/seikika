@@ -1,4 +1,18 @@
 <script setup lang="ts">
+/**
+ * Decide which results deserve investigation and what the snapshot covers.
+ * @pageId overview
+ * @audience newcomer
+ * @task understand-health
+ * @alternative overview.guide - The guide follows a specific question into the code.
+ */
+/**
+ * Inspect detailed standings and supporting sections in one continuous report.
+ * @pageId overview.full
+ * @audience operator
+ * @task inspect-complete-report
+ * @alternative overview - The compact summary prioritizes the first decision.
+ */
 import FederationSummary from "./views/FederationSummary.vue";
 import CheckHistory from "./views/CheckHistory.vue";
 import RelationshipPaths from "./views/RelationshipPaths.vue";

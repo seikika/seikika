@@ -1,4 +1,18 @@
 <script setup lang="ts">
+/**
+ * Check previous requests before starting a similar operation.
+ * @pageId actions.runs
+ * @audience operator
+ * @task find-request
+ * @alternative actions - The action picker describes available operations.
+ */
+/**
+ * Inspect a specific request, its approval state and verification evidence.
+ * @pageId actions.run
+ * @audience approver
+ * @task verify-request
+ * @alternative actions.runs - The history lists requests across operations.
+ */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import { actionRunHref, type ActionRequest } from "./action-request";

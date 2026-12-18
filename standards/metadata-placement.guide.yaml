@@ -1,0 +1,100 @@
+title: Where should this fact live?
+chapter: Repository practice
+clause: standards/metadata-placement.yaml
+contract: standards/metadata-placement.contract.yaml
+owner: Repository maintainers
+paths:
+  - AGENTS.md
+  - standards/
+  - .seikika/standards/
+  - npm/report-ui/src/
+  - npm/ui/src/
+  - npm/report-ui/scripts/page-inventory.mjs
+scope: >-
+  Apply across languages, documentation, packages, configuration and
+  standards whenever introducing or relocating metadata. Start with the
+  object whose author knows the fact. Look for a derivable value and then
+  existing syntax such as Markdown frontmatter, JSDoc or package fields.
+  Where tooling falls short, propose the smallest readable convention and
+  show how consumers will read it safely. Record exceptions in the change
+  or existing guidance. Review the choice per field.
+implementation: standards/README.md
+reopen: >-
+  Reconsider when ownership, publication boundaries, native tooling or
+  file format changes, or an edit leaves a reader with stale information.
+related: [page-intent, adapter-review, publication]
+history:
+  - date: 2026-12-16
+    decision: >-
+      Prefer metadata that travels with its source. The six-field portable
+      clause has a closed schema. The handbook and versioned evidence contract
+      have separate consumers and are joined by checked references. A per-file
+      metadata manifest would add another source of truth.
+  - date: 2026-12-16
+    decision: >-
+      A fresh reader challenged whether a one-time comparison of editable
+      copies qualifies. Reject divergence or derive the copy from the
+      authority. The reader also found that a Cargo manifest falls outside
+      path suggestions. The repository instructions apply this review by task,
+      regardless of path.
+examples:
+  - situation: >-
+      A guide reader uses the existing Markdown title in frontmatter. Renaming
+      the document leaves the rendered title intact.
+    facts:
+      placement-justified: true
+      single-authority: true
+      association-checked: true
+    expect: pass
+    reason: The document owns the title and the reader still finds it.
+  - situation: >-
+      The router supplies paths but cannot infer the intended reader. A Vue
+      script uses an audience tag in JSDoc. Removing its declaration leaves
+      the discovered route with a failing check.
+    facts:
+      placement-justified: true
+      single-authority: true
+      association-checked: true
+    expect: pass
+    reason: Derive the path and colocate only the intent that code cannot supply.
+  - situation: >-
+      A federation cannot edit an upstream repository. It records a local
+      classification against a stable source ID. Removing the source makes the
+      unresolved reference visible.
+    facts:
+      placement-justified: true
+      single-authority: true
+      association-checked: true
+    expect: pass
+    reason: The federation owns its interpretation and checks the boundary.
+  - situation: >-
+      An editor keeps audience in a separate YAML file only because its first
+      prototype used a YAML library. Native frontmatter works and the join
+      test passes.
+    facts:
+      placement-justified: false
+      single-authority: true
+      association-checked: true
+    expect: fail
+    reason: A working join still leaves readers opening two files without cause.
+  - situation: >-
+      A catalog and a package manifest both accept manual version edits. They
+      agree in the example.
+    facts: {placement-justified: true, single-authority: false}
+    expect: fail
+    reason: Generate the catalog entry from the manifest and reject stale output.
+  - situation: >-
+      A new embedded tag survives in source but the formatter strips it before
+      the only consumer reads it.
+    facts:
+      placement-justified: true
+      single-authority: true
+      association-checked: false
+    expect: fail
+    reason: Colocation alone cannot protect a value the reader loses.
+  - situation: >-
+      A signed document is immutable. The review can see the external
+      annotation but cannot exercise the consumer with a changed document.
+    facts: {placement-justified: true, single-authority: true}
+    expect: unknown
+    reason: Withhold the association judgment until the reader is exercised.

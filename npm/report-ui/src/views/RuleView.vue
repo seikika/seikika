@@ -1,4 +1,11 @@
 <script setup lang="ts">
+/**
+ * Understand a requirement, how it is evaluated and how to resolve a failure.
+ * @pageId rule
+ * @audience maintainer
+ * @task interpret-rule
+ * @alternative overview.standards - The author review evaluates the quality of the requirement.
+ */
 import DefinitionQuality from "./DefinitionQuality.vue";
 /** One rule of one scorecard: why it exists, how it is decided, its outcomes and who is not passing. */
 import { hrefTo } from "../lib/nav";
