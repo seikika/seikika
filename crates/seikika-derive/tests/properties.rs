@@ -1,12 +1,13 @@
 //! Property tests over generated portals (docs/design/verification.md, v1-spec §11.3).
 //!
 //! One manifest, many generated worlds: up to eight services, each seen by up to three connectors
-//! with fields present or null and `dependsOn` edges that may dangle. Two properties:
+//! with fields present or null and `dependsOn` edges that may dangle. Three properties:
 //!
 //! - **P3 precedence** (with existence and relations): every derived value matches an oracle
 //!   computed from the generated records alone, not from the pipeline.
 //! - **P1 determinism**: ingesting the same records in any order and batching gives byte-identical
 //!   derived output.
+//! - **E1 equivalence**: incremental refresh matches full recomputation across edits and deletions.
 //!
 //! CI runs a bounded case count from a fixed seed; set `PROPTEST_CASES` and `PROPTEST_RNG_SEED`
 //! to explore further.
@@ -15,12 +16,13 @@ use proptest::collection::vec;
 use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::test_runner::RngSeed;
+use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::{Manifest, validate_manifest};
 use seikika_store::{InputSnapshot, MemStore, Record};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 /// `x` and `y` establish a service; `z` only decorates one. `a` takes the default precedence
 /// (x, y, z); `b` reverses it, so the two orders disagree whenever two connectors both set a value.
@@ -305,6 +307,27 @@ fn config() -> ProptestConfig {
 
 proptest! {
     #![proptest_config(config())]
+
+    /// E1: preserve half the previous records, replace the rest, then undo the edit.
+    #[test]
+    fn incremental_matches_full_across_changes(before in world(), after in world()) {
+        let manifest = Arc::new(manifest().clone());
+        let engine = Incremental::new(manifest.clone());
+        let mut edited = after;
+        for (i, item) in edited.iter_mut().enumerate().step_by(2) {
+            if let Some(original) = before.get(i) {
+                item.clone_from(original);
+            }
+        }
+        for w in [&before, &edited, &before] {
+            let inputs = snapshot(w);
+            let expected = FullRecompute.recompute(&manifest, &inputs);
+            let (actual, report) = engine.evaluate(&manifest, &inputs);
+            prop_assert!(!report.bypassed);
+            prop_assert_eq!(actual.reference_files(), expected.reference_files());
+            prop_assert_eq!(actual, expected);
+        }
+    }
 
     /// P3: a field's value comes from the first listed source that has one; provenance names it.
     #[test]

@@ -1,10 +1,11 @@
-//! The derived-state pipeline (docs/v1-spec.md §6): a full recompute of every derived value from
-//! an [`InputSnapshot`], behind the [`DerivedState`] contract so an incremental engine can replace
-//! it (D37). The executable reference is `examples/reference-portal/tools/reference.py`; the
+//! The derived-state pipeline (docs/v1-spec.md §6) implements [`DerivedState`] with
+//! [`FullRecompute`] and the opt-in [`incremental::Incremental`] (D37).
+//! The executable reference is `examples/reference-portal/tools/reference.py`. The
 //! outputs of [`Derived::reference_files`] must match its files byte for byte (P2).
 
 mod cardinality;
 pub mod compose;
+pub mod incremental;
 pub mod judged;
 pub mod model_kinds;
 pub mod plan;
@@ -34,7 +35,18 @@ pub struct FullRecompute;
 
 impl DerivedState for FullRecompute {
     fn recompute(&self, manifest: &Manifest, inputs: &InputSnapshot) -> Derived {
-        Pipeline::new(manifest).run(inputs)
+        self.recompute_at(manifest, inputs, &OnceLock::new())
+    }
+}
+
+impl FullRecompute {
+    fn recompute_at(
+        &self,
+        manifest: &Manifest,
+        inputs: &InputSnapshot,
+        as_of: &OnceLock<String>,
+    ) -> Derived {
+        Pipeline::new(manifest).run(inputs, None, as_of)
     }
 }
 
@@ -219,6 +231,17 @@ fn entity_value(id: &str, entity: &Entity) -> ExprValue {
     ))))
 }
 
+#[derive(Clone)]
+struct EntityOut {
+    id: String,
+    scores: Vec<(String, Score)>,
+    tuples: Vec<Value>,
+    options: Vec<(String, String, Vec<String>)>,
+    diagnostics: Vec<Diagnostic>,
+}
+
+type ComputedFields = Vec<(String, Result<Value, String>)>;
+
 /// Compiled expressions for one manifest.
 struct Pipeline<'m> {
     m: &'m Manifest,
@@ -294,7 +317,72 @@ impl<'m> Pipeline<'m> {
         self.expr(src)?.json_in(ctx)
     }
 
-    fn run(&self, inputs: &InputSnapshot) -> Derived {
+    fn map_record(
+        &self,
+        r: &seikika_store::Record,
+        rule: &seikika_model::manifest::MapRule,
+        relation_maps: &[(&String, &String, Option<usize>)],
+    ) -> Result<Mapped, String> {
+        let record = ExprValue::from_json(&r.data);
+        // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
+        let observed_at =
+            ExprValue::from_json(&r.observed_at.as_deref().map_or(Value::Null, Value::from));
+        with_vars(
+            &[
+                ("record", &record),
+                ("observedAt", &observed_at),
+                ("policy", &self.policy),
+            ],
+            |ctx| {
+                let id = match self.json_in(&rule.id, ctx)? {
+                    Value::String(s) => s,
+                    other => {
+                        return Err(format!(
+                            "{}: id must be a string, got {other}",
+                            r.external_id
+                        ));
+                    }
+                };
+                let values = match self.json_in(&rule.set, ctx)? {
+                    // An extension's rule sets its own namespace's fields.
+                    Value::Object(m) => match &rule.namespace {
+                        Some(ns) => m
+                            .into_iter()
+                            .map(|(k, v)| (format!("{ns}.{k}"), v))
+                            .collect(),
+                        None => m,
+                    },
+                    other => {
+                        return Err(format!("{}: set must be a map, got {other}", r.external_id));
+                    }
+                };
+                let mut rels = Vec::new();
+                for (rel, e, slot) in relation_maps {
+                    match self.json_in(e, ctx)? {
+                        Value::Array(ts) => {
+                            if let Some(slot) = slot {
+                                rels.extend(ts.into_iter().filter_map(|t| match t {
+                                    Value::String(t) => Some((*slot, t)),
+                                    _ => None,
+                                }));
+                            }
+                        }
+                        other => {
+                            return Err(format!("relation {rel} must be a list, got {other}"));
+                        }
+                    }
+                }
+                Ok((id, values, rels))
+            },
+        )
+    }
+
+    fn run(
+        &self,
+        inputs: &InputSnapshot,
+        pass: Option<&incremental::Pass>,
+        as_of: &OnceLock<String>,
+    ) -> Derived {
         let timings = std::env::var_os("SEIKIKA_TIMINGS").is_some();
         // Read the clock only when asked: wasm32 (the federation playground) has none.
         let mut clock = timings.then(std::time::Instant::now);
@@ -351,66 +439,11 @@ impl<'m> Pipeline<'m> {
                 let mapped: Vec<Result<Mapped, String>> = recs
                     .par_iter()
                     .map(|r| {
-                        let record = ExprValue::from_json(&r.data);
-                        // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
-                        let observed_at = ExprValue::from_json(
-                            &r.observed_at.as_deref().map_or(Value::Null, Value::from),
-                        );
-                        with_vars(
-                            &[
-                                ("record", &record),
-                                ("observedAt", &observed_at),
-                                ("policy", &self.policy),
-                            ],
-                            |ctx| {
-                                let id = match self.json_in(&rule.id, ctx)? {
-                                    Value::String(s) => s,
-                                    other => {
-                                        return Err(format!(
-                                            "{}: id must be a string, got {other}",
-                                            r.external_id
-                                        ));
-                                    }
-                                };
-                                let values = match self.json_in(&rule.set, ctx)? {
-                                    // An extension's rule sets its own namespace's fields.
-                                    Value::Object(m) => match &rule.namespace {
-                                        Some(ns) => m
-                                            .into_iter()
-                                            .map(|(k, v)| (format!("{ns}.{k}"), v))
-                                            .collect(),
-                                        None => m,
-                                    },
-                                    other => {
-                                        return Err(format!(
-                                            "{}: set must be a map, got {other}",
-                                            r.external_id
-                                        ));
-                                    }
-                                };
-                                let mut rels = Vec::new();
-                                for (rel, e, slot) in &relation_maps {
-                                    match self.json_in(e, ctx)? {
-                                        Value::Array(ts) => {
-                                            if let Some(slot) = slot {
-                                                rels.extend(ts.into_iter().filter_map(
-                                                    |t| match t {
-                                                        Value::String(t) => Some((*slot, t)),
-                                                        _ => None,
-                                                    },
-                                                ));
-                                            }
-                                        }
-                                        other => {
-                                            return Err(format!(
-                                                "relation {rel} must be a list, got {other}"
-                                            ));
-                                        }
-                                    }
-                                }
-                                Ok((id, values, rels))
-                            },
-                        )
+                        let evaluate = || self.map_record(r, rule, &relation_maps);
+                        match pass {
+                            Some(pass) => pass.mapping(ki, ri, r, evaluate),
+                            None => evaluate(),
+                        }
                     })
                     .collect();
                 let mut sampled = false;
@@ -626,60 +659,7 @@ impl<'m> Pipeline<'m> {
 
         // 7. Computed fields: CEL over the entity (without computed fields), inbound (lazy lists)
         //    and policy.
-        let base: Vec<ExprValue> = ids
-            .par_iter()
-            .map(|id| entity_value(id, &d.entities[id]))
-            .collect();
-        let computed: Vec<(usize, String, Result<Value, String>)> = ids
-            .par_iter()
-            .enumerate()
-            .flat_map_iter(|(i, id)| {
-                let kind = kinds[d.entities[id].kind.as_str()];
-                let fields: Vec<_> = kind
-                    .fields
-                    .iter()
-                    .filter_map(|(n, f)| f.computed.as_ref().map(|c| (n, c)))
-                    .collect();
-                if fields.is_empty() {
-                    return Vec::new();
-                }
-                let lists = inbound[i].iter().map(|(rel, srcs)| {
-                    (
-                        (*rel).to_owned(),
-                        std::sync::Arc::new(
-                            srcs.iter()
-                                .map(|&s| base[s as usize].clone())
-                                .collect::<Vec<_>>(),
-                        ),
-                    )
-                });
-                with_vals(
-                    &[("entity", &base[i]), ("policy", &self.policy)],
-                    vec![("inbound", lazy_map(lists))],
-                    |ctx| {
-                        fields
-                            .into_iter()
-                            .map(|(n, c)| (i, n.clone(), self.json_in(c, ctx)))
-                            .collect::<Vec<_>>()
-                    },
-                )
-            })
-            .collect();
-        drop(base);
-        for (i, field, r) in computed {
-            match r {
-                Ok(v) => {
-                    let e = d.entities.get_mut(&ids[i]).unwrap();
-                    seikika_model::extend::put(&mut e.fields, &field, v);
-                    e.provenance.insert(field, "computed".into());
-                }
-                Err(msg) => d.diagnostics.push(Diagnostic {
-                    code: "computed.error",
-                    location: format!("{}.{field}", ids[i]),
-                    message: msg,
-                }),
-            }
-        }
+        self.compute_fields(&mut d, &kinds, &ids, &inbound, pass);
         // Back to ids, in parallel; `inbound` is in entity order, as `d.entities` iterates.
         let named: Vec<BTreeMap<String, Vec<String>>> = inbound
             .into_par_iter()
@@ -751,13 +731,6 @@ impl<'m> Pipeline<'m> {
             }
         }
 
-        struct EntityOut {
-            id: String,
-            scores: Vec<(String, Score)>,
-            tuples: Vec<Value>,
-            options: Vec<(String, String, Vec<String>)>,
-            diagnostics: Vec<Diagnostic>,
-        }
         let outs: Vec<EntityOut> = ids
             .par_iter()
             .filter_map(|id| {
@@ -766,10 +739,9 @@ impl<'m> Pipeline<'m> {
                 if p.scorecards.is_empty() && p.emits.is_empty() && p.options.is_empty() {
                     return None;
                 }
-                let value = entity_value(id, entity);
-                Some(with_vars(
-                    &[("entity", &value), ("policy", &self.policy)],
-                    |ctx| {
+                let evaluate = || {
+                    let value = entity_value(id, entity);
+                    with_vars(&[("entity", &value), ("policy", &self.policy)], |ctx| {
                         let mut out = EntityOut {
                             id: id.clone(),
                             scores: vec![],
@@ -819,8 +791,12 @@ impl<'m> Pipeline<'m> {
                             }
                         }
                         out
-                    },
-                ))
+                    })
+                };
+                Some(match pass {
+                    Some(pass) => pass.outputs(id, entity, evaluate),
+                    None => evaluate(),
+                })
             })
             .collect();
         let mut tuples: BTreeMap<String, Value> = static_tuples
@@ -849,11 +825,85 @@ impl<'m> Pipeline<'m> {
         }
         self.score_aggregates(&mut d);
         self.score_comparisons(&mut d);
-        self.score_campaigns(&mut d);
+        self.score_campaigns(&mut d, as_of);
         d.tuples = tuples.into_values().collect();
         lap("scores+tuples+options");
         d.orphans.sort();
         d
+    }
+
+    fn compute_fields(
+        &self,
+        d: &mut Derived,
+        kinds: &BTreeMap<&str, &Kind>,
+        ids: &[String],
+        inbound: &[BTreeMap<&str, Vec<u32>>],
+        pass: Option<&incremental::Pass>,
+    ) {
+        let base: Vec<ExprValue> = ids
+            .par_iter()
+            .map(|id| entity_value(id, &d.entities[id]))
+            .collect();
+        let changed = pass.map(|pass| pass.changed_bases(&d.entities));
+        let computed: Vec<(&str, ComputedFields)> = ids
+            .par_iter()
+            .enumerate()
+            .filter_map(|(i, id)| {
+                let kind = kinds[d.entities[id].kind.as_str()];
+                let fields: Vec<_> = kind
+                    .fields
+                    .iter()
+                    .filter_map(|(n, f)| f.computed.as_ref().map(|c| (n, c)))
+                    .collect();
+                if fields.is_empty() {
+                    return None;
+                }
+                let evaluate = || {
+                    let lists = inbound[i].iter().map(|(rel, srcs)| {
+                        (
+                            (*rel).to_owned(),
+                            std::sync::Arc::new(
+                                srcs.iter()
+                                    .map(|&s| base[s as usize].clone())
+                                    .collect::<Vec<_>>(),
+                            ),
+                        )
+                    });
+                    with_vals(
+                        &[("entity", &base[i]), ("policy", &self.policy)],
+                        vec![("inbound", lazy_map(lists))],
+                        |ctx| {
+                            fields
+                                .into_iter()
+                                .map(|(n, c)| (n.clone(), self.json_in(c, ctx)))
+                                .collect::<Vec<_>>()
+                        },
+                    )
+                };
+                let values = match pass.zip(changed.as_ref()) {
+                    Some((pass, changed)) => pass.computed(id, &inbound[i], ids, changed, evaluate),
+                    None => evaluate(),
+                };
+                Some((id.as_str(), values))
+            })
+            .collect();
+        drop(base);
+        for (id, fields) in computed {
+            for (field, r) in fields {
+                match r {
+                    Ok(v) => {
+                        let e = d.entities.get_mut(id).unwrap();
+                        seikika_model::extend::put(&mut e.fields, &field, v);
+                        e.provenance.insert(field, "computed".into());
+                    }
+                    Err(msg) => d.diagnostics.push(Diagnostic {
+                        code: "computed.error",
+                        location: format!("{id}.{field}"),
+                        message: msg,
+                    }),
+                }
+            }
+        }
     }
 
     /// Comparative scorecards: the subject against each peer (D01M857ZB468ZM2YS6GNSEG6YB9).
@@ -921,11 +971,11 @@ impl<'m> Pipeline<'m> {
     }
 
     /// Campaign progress from scorecard outcomes (intersection scope, AND includes).
-    fn score_campaigns(&self, d: &mut Derived) {
+    fn score_campaigns(&self, d: &mut Derived, as_of: &OnceLock<String>) {
         if self.m.campaigns.is_empty() {
             return;
         }
-        let as_of = utc_ymd_today();
+        let as_of = as_of.get_or_init(utc_ymd_today);
         let cards: BTreeMap<&str, &seikika_model::manifest::Scorecard> = self
             .m
             .scorecards
@@ -935,7 +985,7 @@ impl<'m> Pipeline<'m> {
         for c in &self.m.campaigns {
             d.campaigns.insert(
                 c.name.clone(),
-                score_one_campaign(c, &d.scores, &cards, &as_of),
+                score_one_campaign(c, &d.scores, &cards, as_of),
             );
         }
     }
