@@ -14,7 +14,7 @@ pub(in crate::report::bundle) struct Incoming {
 
 impl Incoming {
     pub(in crate::report::bundle) fn open(dir: &Path, reader: &Reader) -> Result<Self, String> {
-        let mut files = Files::new(dir)?;
+        let mut files = Files::with_origin(dir, reader.dataset_origin.as_deref())?;
         let bytes = files.root(reader.digest().ok_or("missing trusted dataset digest")?)?;
         let root = Index::parse(&bytes)?;
         if root.identity.state != State::new(reader.state()?)? {
@@ -23,7 +23,9 @@ impl Incoming {
         let age = now()
             .checked_sub(root.identity.created_at)
             .ok_or("future dataset")?;
-        if age > reader.max_input_age.ok_or("missing age limit")? {
+        let limit = reader.max_input_age.ok_or("missing age limit")?;
+        files.expire_at(root.identity.created_at.saturating_add(limit));
+        if age > limit {
             return Err("expired dataset".into());
         }
         Ok(Self { files, root })

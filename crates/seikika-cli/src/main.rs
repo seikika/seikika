@@ -350,7 +350,7 @@ enum Command {
     /// writes, or push them to a server. Seikika calls no model; your agent does the judging.
     Assess {
         #[command(subcommand)]
-        what: AssessWhat,
+        what: Box<AssessWhat>,
     },
     /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
     /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
@@ -917,7 +917,7 @@ fn main() -> ExitCode {
         } => meta::describe(&portals, &results)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
-        Command::Assess { what } => assess_command(what),
+        Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),

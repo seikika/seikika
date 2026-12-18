@@ -36,6 +36,9 @@ pub(crate) struct Reader {
     /// Read a portable dataset directory, with no live fallback. The pin authorizes the entire tree.
     #[arg(long,value_name="DIR",group="input_replay",requires_all=["inputs_sha256","input_state","max_input_age"],conflicts_with="observations")]
     dataset: Option<PathBuf>,
+    /// Fetch missing blobs into --dataset from trusted operator settings. Recheck all cached bytes.
+    #[arg(long, value_name = "FILE", requires = "dataset")]
+    dataset_origin: Option<PathBuf>,
     /// Independently trusted SHA-256 of dataset.json or the entire private bundle.
     #[arg(long, requires = "input_replay")]
     inputs_sha256: Option<String>,

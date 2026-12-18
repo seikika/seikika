@@ -44,8 +44,23 @@ fn separate(private: &Path, output: &Path, web: bool) -> Result<(), String> {
 }
 
 impl Reader {
+    fn directory_origin(&self) -> Result<Option<PathBuf>, String> {
+        Ok(self
+            .dataset_origin
+            .as_deref()
+            .map(super::dataset::remote::directory_origin)
+            .transpose()?
+            .flatten())
+    }
     pub(crate) fn protect_output(&self, output: &Path) -> Result<(), String> {
-        for file in self.replay_inputs.iter().chain(&self.dataset) {
+        let directory = self.directory_origin()?;
+        for file in self
+            .replay_inputs
+            .iter()
+            .chain(&self.dataset)
+            .chain(&self.dataset_origin)
+            .chain(&directory)
+        {
             separate(file, output, false)?;
         }
         Ok(())
@@ -78,6 +93,12 @@ fn protect_packets(o: &Options) -> Result<(), String> {
 
 pub(super) fn check(o: &Options) -> Result<(), String> {
     protect_packets(o)?;
+    let directory = o.reader.directory_origin()?;
+    if let (Some(dir), Some(plan)) = (&directory, &o.export.dataset_plan)
+        && location(plan)?.starts_with(location(dir)?)
+    {
+        return Err("keep the trusted observation plan outside the dataset origin".into());
+    }
     let private = o
         .capture_inputs
         .iter()
@@ -86,6 +107,8 @@ pub(super) fn check(o: &Options) -> Result<(), String> {
         .chain(&o.input_plan)
         .chain(&o.input_cache)
         .chain(&o.reader.dataset)
+        .chain(&o.reader.dataset_origin)
+        .chain(&directory)
         .chain(o.export.paths());
     for file in private {
         location(file)?;

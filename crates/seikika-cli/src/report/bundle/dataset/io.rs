@@ -2,6 +2,7 @@
 //! concurrent writers. Manifests supply digests, never paths or URLs.
 mod strict;
 
+use super::remote::Origin;
 use crate::install::hex;
 use serde_json::Value;
 use std::collections::BTreeMap;
@@ -70,6 +71,8 @@ fn regular(meta: &fs::Metadata) -> bool {
 pub(super) struct Files {
     dir: PathBuf,
     budget: Budget,
+    origin: Option<Origin>,
+    valid_until: u64,
 }
 
 impl Files {
@@ -83,7 +86,25 @@ impl Files {
         Ok(Self {
             dir,
             budget: Budget::new(),
+            origin: None,
+            valid_until: u64::MAX,
         })
+    }
+
+    /// Authorize fetches only through an explicit local configuration.
+    pub(super) fn with_origin(dir: &Path, config: Option<&Path>) -> Result<Self, String> {
+        let Some(path) = config else {
+            return Self::new(dir);
+        };
+        let origin = Origin::open(path, dir)?;
+        let mut files = Self::new(dir)?;
+        files.origin = Some(origin);
+        Ok(files)
+    }
+
+    /// Do not allow transport latency to extend root freshness.
+    pub(super) fn expire_at(&mut self, deadline: u64) {
+        self.valid_until = deadline;
     }
 
     /// Require the exact root digest supplied by the operator.
@@ -97,7 +118,23 @@ impl Files {
     }
 
     fn read(&mut self, name: &str, digest: &str, limit: u64) -> Result<Vec<u8>, String> {
-        let path = self.dir.join(name);
+        let path = if let Some(origin) = &mut self.origin {
+            // A cache may contain multiple roots. Validate the operator pin
+            // before constructing ANY pathname or starting transport.
+            let key = if name == ROOT {
+                filename(digest, "json")?
+            } else {
+                name.to_owned()
+            };
+            if self.budget.files == 0 {
+                return Err("dataset exceeds file limit".into());
+            }
+            let target = self.dir.join(key);
+            origin.ensure(&target, name, digest, self.budget.bytes.min(limit))?;
+            target
+        } else {
+            self.dir.join(name)
+        };
         let invalid = "expected a regular dataset file within its size limit";
         let meta = path.symlink_metadata().map_err(|_| invalid)?;
         if !regular(&meta) || meta.len() > limit {
@@ -114,6 +151,9 @@ impl Files {
             .map_err(|_| invalid)?;
         if bytes.len() as u64 != meta.len() || hex(&bytes) != digest {
             return Err("dataset digest mismatch".into());
+        }
+        if super::now() > self.valid_until {
+            return Err("expired dataset during import".into());
         }
         Ok(bytes)
     }

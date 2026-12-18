@@ -221,6 +221,9 @@ impl Schedule {
 }
 
 pub(super) fn preview(o: &Options) -> Result<Value, String> {
+    if o.reader.dataset_origin.is_some() {
+        return Err("preview does not fetch remote datasets".into());
+    }
     if o.export.dataset_plan.is_some() && o.reader.dataset.is_none() {
         return Err("preview does not support exporting pinned observation packets".into());
     }
