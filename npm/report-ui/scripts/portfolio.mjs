@@ -254,7 +254,7 @@ async function inventory(page, report) {
     for (const [name,card] of Object.entries(doc.scorecards)) {
       paths.push(["scorecard/"+qualify(name),card.title,title]);
       for (const rule of Object.keys(card.rules)) {
-        paths.push(["rule/"+qualify(name)+"/"+encode(rule),card.title,title]);
+        paths.push(["rule/"+qualify(name)+"/"+encode(rule),card.title+" / "+rule,title]);
       }
     }
   }
@@ -269,7 +269,7 @@ async function inventory(page, report) {
         await new Promise(resolve => queueMicrotask(resolve));
         const heading = document.querySelector("main h2")?.textContent.trim();
         if (heading !== title || !document.querySelector("main")?.textContent.includes(publisher)) {
-          throw new Error("Unexpected title or source on "+path);
+          throw new Error(`On ${path}, expected "${title}" from "${publisher}", got heading "${heading}"`);
         }
         if (document.documentElement.scrollWidth > innerWidth) throw new Error("Horizontal overflow on "+path);
       }
