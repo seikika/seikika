@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-org-fit
 rubric: scorecard-quality
 subjectHash: c831646e4a55
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [cursor-assessor-17, Codex]
-at: 2026-12-05
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -29,16 +24,19 @@ verdicts:
     suggestion: >-
       Exercise the parent and child at documented versions and measure updates
       and disappearance over time.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      repoScopedWithoutServer is a manual fact. A claimed offline success
-      needs no observed inventory or computed score from that product to
-      satisfy the predicate. (.seikika/standards/backstage-comparison.yaml)
+      repo-scoped — The offline flag gets credit for both a self-report and a
+      verified local inventory. The predicate asks for no observed score. See
+      .seikika/obligations/challenges.json and
+      .seikika/standards/backstage-comparison.yaml.
     suggestion: >-
       Derive this field from an offline fixture producing an expected,
       nonempty report.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
@@ -51,6 +49,7 @@ verdicts:
       Distinguish an absent feature from missing evidence; identify which
       product needs implementation and define its equivalent propagation
       acceptance test.
+    since: 2026-12-05
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -71,6 +70,8 @@ verdicts:
     suggestion: >-
       Publish the repository setup inventory and a versioned propagation and
       freshness run for each product.
+    since: 2026-12-05
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by cursor-assessor-17 on 2026-11-28.
+  A declared offline capability can pass without an observed local
+  inventory or score.
+contributors: [cursor-assessor-17, Codex, Codex release assessor C]

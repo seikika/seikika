@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-schema
 rubric: scorecard-quality
-subjectHash: 1bf883491008
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor B
-  model: GPT-6
-  config: assess-entity@bb7d473c
-at: 2026-12-05
+subjectHash: 621797f7494d
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -21,23 +17,26 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      has-id only tests startsWith('https://') on the trimmed schemaId. A
-      prefix without a host passes the rule despite the fix promising an
-      absolute HTTPS URI. (crates/seikika-maintainer-facts/src/specs.rs)
+      The hostless https:// control now fails, but the host pattern still
+      accepts https://example..org/x. A malformed label can clear has-id
+      despite the promise of an absolute schema identity. See
+      .seikika/standards/schemas.yaml.
     suggestion: >-
-      Parse the URI and require a host; add an invalid prefix-only identifier
-      fixture.
+      Parse the ID in the schema producer and expose the validated canonical
+      identity. Include malformed labels and ports in its tests.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      described and titled count nonblank root strings and do not assess their
-      meaning. A single punctuation mark can satisfy both while leaving the
-      contract anonymous to readers.
-      (crates/seikika-maintainer-facts/src/specs.rs)
+      described — The empty HTTPS host now fails. A one-character description
+      still passes alongside 53 characters of useful prose because the scorer
+      receives only the count. See .seikika/obligations/challenges.json and
+      .seikika/standards/schemas.yaml.
     suggestion: >-
       Require meaningful non-placeholder metadata or explicitly restrict the
       judgment to field presence.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -65,4 +64,11 @@ verdicts:
     suggestion: >-
       Add compilation against the selected dialect as evidence, or narrow the
       bronze claim to its header metadata.
-contributors: [codex-release-scorecard-assessor, cursor-assessor-10]
+    since: 2026-12-05
+summary: >-
+  Hostless IDs now fail. Malformed host labels and punctuation-only
+  descriptions still get credit.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-10
+  - Codex release assessor B

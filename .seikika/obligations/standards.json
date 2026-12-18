@@ -115,28 +115,15 @@
     "review": "local fresh fail"
   },
   "rubric:seikika/crate-design": {
-    "disposition": "improve",
-    "hash": "63a47eb78278",
-    "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
-      "review-rubric/no-open-findings",
-      "review-rubric/passes-review"
-    ],
+    "disposition": "keep",
+    "hash": "e54bd694baeb",
     "owner": "group:maintainers",
-    "priorSuggestion": "Make replaceable-defaults' list the charter's (drop React, add Astro/Vue and the derived-state engine) or define a default as a dependency the v1-spec §4 table names, and say that a leaked default type is replaceable-defaults' finding while small-contract covers internals and other third-party types.",
-    "retest": [
-      "answerable",
-      "stable-subject"
-    ],
-    "review": "local stale fail"
+    "review": "local fresh pass"
   },
   "rubric:seikika/maintainer-package-contract-review": {
     "disposition": "improve",
     "hash": "ca3628c7ffd5",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -147,7 +134,7 @@
       "answerable",
       "stable-subject"
     ],
-    "review": "local stale fail",
+    "review": "local fresh fail",
     "trial": "Replay a consumer break against the contract and check whether the judgment cites the affected caller."
   },
   "rubric:seikika/maintainer-review-checklist": {
@@ -166,8 +153,6 @@
     "disposition": "improve",
     "hash": "e6069dda8012",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -178,14 +163,12 @@
       "answerable",
       "stable-subject"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/portal-quality": {
     "disposition": "improve",
     "hash": "de962b986b74",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -196,7 +179,7 @@
       "answerable",
       "stable-subject"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/rubric-quality": {
     "disposition": "keep",
@@ -212,10 +195,8 @@
   },
   "rubric:seikika/sdlc-stage-quality": {
     "disposition": "improve",
-    "hash": "e60fd5c8ebe2",
+    "hash": "28b858dab87e",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -223,18 +204,14 @@
     "priorSuggestion": "Replace agent-can-complete with a run: execute each stage's `commands:` (or an agent eval of the stage) from a fresh checkout and record pass, the failing step and any prompt for a secret as a stage fact a rule checks, next to agent-operable. Replace fast-feedback with a timed run of the fastest local gate recorded as a duration fact and a rule with a minutes threshold. Turn executable-exit into a negative-control run (a fixture that violates the exit, run through the listed check), keeping in the rubric only whether that fixture represents the exit criterion's meaning.",
     "retest": [
       "needs-judgement",
-      "answerable",
-      "covers-the-risks",
-      "stable-subject"
+      "covers-the-risks"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/skill-quality": {
     "disposition": "improve",
-    "hash": "41e836d455eb",
+    "hash": "69a64a75beeb",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -242,17 +219,14 @@
     "priorSuggestion": "Replace routes-precisely with a trigger eval (the siblings' tasks given to an agent, recording which skill loads), and steps-reach-outcome and evals-discriminate with executed skill evals run with and without the skill, reported as Skill facts that maintainer-skill or review-skill rules check. Keep forbids-the-shortcut as the rubric's judgement criterion, as D01M960H1N0PSBTJ428TSZG1PFF §5 leaves the runner design open.",
     "retest": [
       "needs-judgement",
-      "answerable",
-      "stable-subject"
+      "answerable"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/storybook-review-quality": {
     "disposition": "improve",
-    "hash": "bab4f422f431",
+    "hash": "519ba4a0e8d6",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -260,18 +234,14 @@
     "priorSuggestion": "Report the storybook:probe result (views probed per story, overflow, axe findings and the scripted keyboard paths) as a StorybookReview fact checked by a maintainer-storybook-review rule, and narrow responsive-and-accessible to what no run settles, such as whether the probed views and keyboard paths are the ones the review's readers need and whether a manual screen-reader pass was recorded.",
     "retest": [
       "needs-judgement",
-      "answerable",
-      "covers-the-risks",
-      "stable-subject"
+      "answerable"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/testing-contract-quality": {
     "disposition": "improve",
-    "hash": "8f57030b1829",
+    "hash": "f7d5f784e0bd",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
@@ -279,33 +249,28 @@
     "priorSuggestion": "Replace reliable-execution with a fact from the CI run: per-contract test results (JUnit or the suite's report, with skipped and not-run cases counted) for the contract's tests, checked by a maintainer-testing rule alongside ci-discovers-tests. Replace meaningful-oracles with a targeted mutation or negative-control run over the contract's implementation paths, reporting surviving mutants as a fact; keep in the rubric only whether the surviving cases matter to the contract.",
     "retest": [
       "needs-judgement",
-      "covers-the-risks",
       "stable-subject"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "rubric:seikika/writing-quality": {
     "disposition": "improve",
     "hash": "6166a83fe6b2",
     "open": [
-      "review-rubric/assessed",
-      "review-rubric/no-doubts",
       "review-rubric/no-open-findings",
       "review-rubric/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Replace task-completion and the command-output half of example-accuracy with an executed page replay from the stated starting point, recorded as a per-page fact (exit status and output diff per block) a SitePage rule checks; move phone-width overflow and keyboard reachability to a rendered-page probe fact. Keep in the rubric audience-fit, availability and version claims, and whether headings, link text and descriptions make sense to the reader.",
+    "priorSuggestion": "Attach recorded procedure outcomes and leave the reviewer to judge prerequisite clarity and whether a reader can interpret the result.",
     "retest": [
       "needs-judgement"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/cli-skill": {
     "disposition": "improve",
     "hash": "80b8ebad9eed",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -316,7 +281,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/health-campaign": {
     "disposition": "keep",
@@ -328,8 +293,6 @@
     "disposition": "improve",
     "hash": "281bd1670125",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -339,14 +302,12 @@
       "rules-measure-intent",
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-advisories": {
     "disposition": "improve",
     "hash": "f93694afad74",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -355,18 +316,16 @@
     "retest": [
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-agent-doc": {
     "disposition": "improve",
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "ec910f3d333d",
+    "hash": "a188f8b3407a",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -375,17 +334,14 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-benchmark": {
     "disposition": "improve",
     "hash": "b8dc725c832a",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -396,7 +352,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-ci-reliability": {
     "disposition": "improve",
@@ -406,8 +362,6 @@
     "hash": "25a2998f3248",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -419,7 +373,7 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-ci-security": {
     "disposition": "improve",
@@ -429,8 +383,6 @@
     "hash": "5e3b0c3d3f9d",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -441,14 +393,12 @@
       "rules-measure-intent",
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-ci-speed": {
     "disposition": "improve",
     "hash": "ed3e15286938",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -459,18 +409,16 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-connector": {
     "disposition": "improve",
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "1a891ed89c51",
+    "hash": "a74912bf9cd6",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -479,10 +427,9 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-crate": {
     "disposition": "improve",
@@ -493,8 +440,6 @@
     "hash": "ed7113a406b4",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -505,7 +450,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-decision-coverage": {
     "disposition": "improve",
@@ -551,8 +496,6 @@
     "hash": "6efe7a20ed50",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -563,14 +506,12 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-docs": {
     "disposition": "improve",
     "hash": "3a56ddb88e0f",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -582,7 +523,7 @@
       "levels-justified",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-example": {
     "disposition": "improve",
@@ -592,8 +533,6 @@
     "hash": "49b7e682832e",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -605,7 +544,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-js-coverage": {
     "disposition": "improve",
@@ -633,10 +572,8 @@
   },
   "scorecard:seikika/maintainer-module-coupling": {
     "disposition": "improve",
-    "hash": "8bcef077853b",
+    "hash": "70d519b394b4",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -644,10 +581,9 @@
     "priorSuggestion": "Use the independent consumer probe as evidence of data-derived navigation in addition to static coupling findings.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
-      "fixes-lead-to-pass"
+      "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-observability": {
     "disposition": "improve",
@@ -657,8 +593,6 @@
     "hash": "e9e671d75dab",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -669,18 +603,13 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-openssf": {
-    "disposition": "improve",
+    "disposition": "keep",
     "hash": "d4c967dfdc07",
-    "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
-      "review-scorecard/passes-review"
-    ],
     "owner": "group:maintainers",
-    "review": "local stale pass",
+    "review": "local fresh pass",
     "trial": "Compare a dated score with an unavailable upstream result and inspect the advice for both."
   },
   "scorecard:seikika/maintainer-package": {
@@ -691,8 +620,6 @@
     "hash": "df1aa16cc65f",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -703,7 +630,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-package-contract": {
     "disposition": "improve",
@@ -737,8 +664,6 @@
     "hash": "51300e8260a7",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -749,14 +674,12 @@
       "hard-to-game",
       "levels-justified"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-product-security": {
     "disposition": "improve",
     "hash": "eb80f8656f2f",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -767,7 +690,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-py-coverage": {
     "disposition": "improve",
@@ -785,8 +708,6 @@
     "disposition": "improve",
     "hash": "486ff553f19f",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -795,7 +716,7 @@
     "retest": [
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-repo": {
     "disposition": "improve",
@@ -805,8 +726,6 @@
     "hash": "afc80c332840",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -815,7 +734,7 @@
     "retest": [
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-review-languages": {
     "disposition": "improve",
@@ -858,48 +777,41 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "1bf883491008",
+    "hash": "621797f7494d",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Parse the URI and require a host; add an invalid prefix-only identifier fixture.",
+    "priorSuggestion": "Parse the ID in the schema producer and expose the validated canonical identity. Include malformed labels and ports in its tests.",
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-sdk-docs": {
     "disposition": "improve",
-    "hash": "c8c96b1e0d64",
+    "hash": "0d6b8500b3ee",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Add sampled content review or narrow the check to comment presence and route content adequacy to a separate rubric.",
+    "priorSuggestion": "Keep the mechanical presence check and review a sample against the caller contract before claiming useful documentation.",
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-shell": {
     "disposition": "improve",
     "hash": "d386ae5e0e15",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -909,14 +821,12 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-site": {
     "disposition": "improve",
-    "hash": "c100d39eca66",
+    "hash": "a05e7171e813",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -924,10 +834,9 @@
     "priorSuggestion": "Resolve internal links against the published slug table and test a link to a renamed route.",
     "retest": [
       "rules-measure-intent",
-      "hard-to-game",
-      "fixes-lead-to-pass"
+      "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-skill": {
     "disposition": "improve",
@@ -937,8 +846,6 @@
     "hash": "002559becf04",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -949,14 +856,12 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-standard-package": {
     "disposition": "improve",
-    "hash": "e1dae6217ef2",
+    "hash": "4fbd012e4faf",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -965,17 +870,14 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-storybook-review": {
     "disposition": "improve",
-    "hash": "7d79e0a6b76e",
+    "hash": "b3759800ecb4",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -986,7 +888,7 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-supply-chain": {
     "disposition": "improve",
@@ -994,11 +896,9 @@
       "bronze",
       "silver"
     ],
-    "hash": "b424d8612083",
+    "hash": "561dddc23517",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1007,10 +907,9 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-task-runner": {
     "disposition": "improve",
@@ -1045,8 +944,6 @@
     "disposition": "improve",
     "hash": "b2dce39c9145",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1057,14 +954,12 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/maintainer-writing": {
     "disposition": "improve",
     "hash": "0b499c65f5cc",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1073,14 +968,12 @@
     "retest": [
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/meta-assessment": {
     "disposition": "improve",
     "hash": "a19c10385de8",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1090,7 +983,7 @@
       "rules-measure-intent",
       "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/meta-campaign": {
     "disposition": "keep",
@@ -1187,11 +1080,9 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "c4b088f1cbd8",
+    "hash": "48dcfd274f53",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1200,10 +1091,9 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/release-security": {
     "disposition": "improve",
@@ -1222,23 +1112,18 @@
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "b7659b107c97",
+    "hash": "9f90e29a9a7e",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "priorSuggestion": "Require a concrete symbol or observed behavior in the reason and sample whether the cited source entails it.",
     "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "fixes-lead-to-pass",
-      "covers-the-concern"
+      "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/review-portal": {
     "disposition": "improve",
@@ -1268,8 +1153,6 @@
     "disposition": "improve",
     "hash": "ba351e01b7f4",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1280,26 +1163,21 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/review-sdlc-stage": {
     "disposition": "improve",
-    "hash": "983a58c96d3a",
+    "hash": "4d7df29f412e",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
+    "priorSuggestion": "Require the reason to identify the exit check and the result or assertion that verifies it.",
     "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "fixes-lead-to-pass",
-      "covers-the-concern"
+      "hard-to-game"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/review-skill": {
     "disposition": "improve",
@@ -1314,33 +1192,19 @@
     "trial": "Contrast a successful trial with a failure on that same revision and check which finding blocks promotion."
   },
   "scorecard:seikika/review-testing": {
-    "disposition": "improve",
-    "hash": "bc9316435614",
-    "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
+    "disposition": "keep",
+    "hash": "f8bf361b06a0",
     "owner": "group:maintainers",
-    "priorSuggestion": "Require rubricCurrent for revisioned records even when a legacy whole-rubric hash is absent.",
-    "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "covers-the-concern"
-    ],
-    "review": "local stale fail"
+    "review": "local fresh pass"
   },
   "scorecard:seikika/sdlc-layer": {
     "disposition": "improve",
     "exerciseLevels": [
       "bronze"
     ],
-    "hash": "97d41bc334bf",
+    "hash": "5f9a5cb50f1c",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1351,18 +1215,16 @@
       "hard-to-game",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/sdlc-stage": {
     "disposition": "improve",
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "c439bbe13ced",
+    "hash": "0afd2927e233",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1371,22 +1233,18 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
-      "levels-justified",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/user-cli": {
     "disposition": "improve",
     "exerciseLevels": [
       "silver"
     ],
-    "hash": "d16fd582afa6",
+    "hash": "b979d3623110",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1395,21 +1253,18 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/user-mcp": {
     "disposition": "improve",
     "exerciseLevels": [
       "gold"
     ],
-    "hash": "ec338dc5885f",
+    "hash": "615f179c15bb",
     "open": [
       "meta-scorecard/fixtures-reach-every-level",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1418,17 +1273,14 @@
     "retest": [
       "rules-measure-intent",
       "hard-to-game",
-      "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-agent-surface": {
     "disposition": "improve",
     "hash": "9bfde96b7fd9",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1440,15 +1292,13 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-capabilities": {
     "disposition": "improve",
     "hash": "b796ae7a0edb",
     "open": [
       "meta-scorecard/short-levels",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1461,7 +1311,7 @@
       "fixes-lead-to-pass",
       "levels-justified"
     ],
-    "review": "local stale fail",
+    "review": "local fresh fail",
     "splitLevels": {
       "bronze": 13
     }
@@ -1470,8 +1320,6 @@
     "disposition": "improve",
     "hash": "507685d156fa",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1484,14 +1332,12 @@
       "levels-justified",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-extensibility": {
     "disposition": "improve",
     "hash": "7ea313a19929",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1502,14 +1348,12 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-footprint": {
     "disposition": "improve",
     "hash": "c34d9ff59669",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1522,14 +1366,12 @@
       "levels-justified",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-org-fit": {
     "disposition": "improve",
     "hash": "c831646e4a55",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1541,14 +1383,12 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-performance": {
     "disposition": "improve",
     "hash": "921931baa551",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1560,15 +1400,13 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "scorecard:seikika/vs-backstage-security": {
     "disposition": "improve",
     "hash": "0f9db378728e",
     "open": [
       "meta-scorecard/short-levels",
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1580,7 +1418,7 @@
       "fixes-lead-to-pass",
       "covers-the-concern"
     ],
-    "review": "local stale fail",
+    "review": "local fresh fail",
     "splitLevels": {
       "bronze": 8
     }
@@ -1589,8 +1427,6 @@
     "disposition": "improve",
     "hash": "d32f0ead39d3",
     "open": [
-      "review-scorecard/assessed",
-      "review-scorecard/no-doubts",
       "review-scorecard/no-open-findings",
       "review-scorecard/passes-review"
     ],
@@ -1603,7 +1439,7 @@
       "levels-justified",
       "covers-the-concern"
     ],
-    "review": "local stale fail"
+    "review": "local fresh fail"
   },
   "track:seikika/delivery": {
     "disposition": "keep",

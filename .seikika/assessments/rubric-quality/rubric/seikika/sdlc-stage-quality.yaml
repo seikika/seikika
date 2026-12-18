@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/sdlc-stage-quality
 rubric: rubric-quality
-subjectHash: e60fd5c8ebe2
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-5}
-at: 2026-12-06
+subjectHash: 28b858dab87e
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -21,19 +21,14 @@ verdicts:
       decoupled-from-core remain judgements of build structure and ownership.
     quotes:
     - path: .seikika/standards/sdlc.yaml
-      line: 474
+      line: 492
       text: its docs and checks, and try its commands.
     - path: .seikika/standards/sdlc.yaml
-      line: 499
+      line: 522
       text: Could an agent complete the stage using only the listed commands,
     - path: .seikika/standards/sdlc.yaml
-      line: 560
+      line: 583
       text: Cite the measured time of the stage's fastest gate.
-    - path: .seikika/standards/sdlc.yaml
-      line: 479
-      text: >-
-        Would a check listed under `checks:` fail if the exit criterion were not
-        met?
     suggestion: >-
       Replace agent-can-complete with a run: execute each stage's `commands:`
       (or an agent eval of the stage) from a fresh checkout and record pass,
@@ -44,68 +39,60 @@ verdicts:
       fixture that violates the exit, run through the listed check), keeping
       in the rubric only whether that fixture represents the exit criterion's
       meaning.
+    since: 2026-12-06
   - criterion: answerable
-    since: 2026-12-05
-    revision: 1
-    verdict: fail
-    reason: >-
-      reuses-artifacts' guidance draws the fail line at consumers compiling
-      Seikika or installing tools by hand, while its fail example is CI jobs
-      rebuilding the same embedded UI. The maintainer/build assessment fails
-      it on the example's reading (CI jobs repeating build-embedded-ui), which
-      the guidance's consumer-facing line would not fail, so two assessors can
-      split on the same stage.
-    quotes:
-    - path: .seikika/standards/sdlc.yaml
-      line: 521
-      text: Fail when consumers compile Seikika or install tools by hand; pass when
-    - path: .seikika/standards/sdlc.yaml
-      line: 531
-      text: Several independent CI jobs rebuild the same embedded UI and overlapping
-    - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/build.yaml
-      line: 32
-      text: The parity, acceptance and OTel jobs in .github/workflows/ci.yml each
-    suggestion: >-
-      Draw one fail line for reuses-artifacts that covers both cases (a stage
-      rebuilds an artifact an earlier step already verified, or a consumer
-      must build Seikika from source), or split the maintainer and consumer
-      cases into separate criteria.
-  - criterion: covers-the-risks
-    since: 2026-12-05
-    revision: 1
-    verdict: fail
-    reason: >-
-      docs/design/meta-standards-review.md found that sdlc-stage gold trusts
-      the author's own `status:`, and scorecards-for-scorecards.md records
-      that sdlc-stage-quality has no criterion for it. The built rule still
-      reads only the declared status and gaps, and no criterion asks whether
-      they match what the stage's commands and checks show.
-    quotes:
-    - path: docs/design/meta-standards-review.md
-      line: 87
-      text: "`sdlc-stage` gold read the author's own `status:`"
-    - path: docs/design/scorecards-for-scorecards.md
-      line: 486
-      text: "`sdlc-stage-quality` has no criterion for the self-declared `status:`"
-    - path: .seikika/standards/sdlc.yaml
-      line: 310
-      text: "check: entity.status == 'built' && entity.gaps.size() == 0"
-    suggestion: >-
-      Add a criterion such as "Do the stage's declared status and gaps match
-      what its commands, checks and docs show?", with a fail example of a
-      stage marked built whose doc lists an open gap.
-  - criterion: fails-when-it-should
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The brief's alwaysPass fact is empty across 27 assessments. The sampled
-      maintainer/build and maintainer/design-review assessments fail
-      reuses-artifacts, executable-exit and agent-can-complete on cited
-      sources, so the criteria do fail subjects.
+      The rubric explicitly includes maintainer CI jobs as artifact consumers.
+      Rebuilding the same embedded UI across jobs now falls on the failure
+      side of reuses-artifacts alongside consumer recompilation. The linked
+      stage, docs and checks supply the deciding facts. See
+      .seikika/standards/sdlc.yaml.
     quotes:
-    - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/design-review.yaml
-      line: 19
-      text: It never checks the required three-auditor median table
+    - path: .seikika/standards/sdlc.yaml
+      line: 496
+      text: artifact consumers. Check the built claim against a run of the exit
+  - criterion: covers-the-risks
+    revision: 1
+    verdict: fail
+    reason: >-
+      The stage guidance now asks for a run against the built claim. But
+      executable-exit can still pass for a discriminating check that currently
+      fails. No verdict requires the declared status to agree with the
+      observed result. See .seikika/standards/sdlc.yaml.
+    quotes:
+    - path: .seikika/standards/sdlc.yaml
+      line: 496
+      text: artifact consumers. Check the built claim against a run of the exit
+    suggestion: >-
+      Bind built to the result of the declared exit check at the tested
+      revision, then flag disagreement in sdlc-stage.
+    since: 2026-12-05
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      Make the exit check green on a broken artifact, remove a required
+      permission, rebuild the same UI twice, require a running server for a
+      local operation, or drop the feedback measurement. Each separates a
+      different passing example from its failure.
+    quotes:
+    - path: .seikika/standards/sdlc.yaml
+      line: 511
+      text: The build stage's exit is cargo build --locked and the embedded UI build
+    - path: .seikika/standards/sdlc.yaml
+      line: 530
+      text: The listed toolchain, pnpm and Cargo commands complete the stage with
+    - path: .seikika/standards/sdlc.yaml
+      line: 549
+      text: The stage runs the workspace's existing Storybook probes and committed
+    - path: .seikika/standards/sdlc.yaml
+      line: 569
+      text: Anyone with a checkout can carry out the build stage from the tracked
+    - path: .seikika/standards/sdlc.yaml
+      line: 589
+      text: The design doc measures warm rebuilds of the touched crates at about two
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -118,33 +105,20 @@ verdicts:
     quotes:
     - path: .seikika/sdlc/stages/maintainer.yaml
       line: 23
-      text: "commands: [pnpm install --frozen-lockfile, pnpm build, cargo build]"
+      text: 'commands: [pnpm install --frozen-lockfile, pnpm build, cargo build]'
   - criterion: stable-subject
-    since: 2026-12-05
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The SdlcStage hash is the SHA-256 of the declaration entry only: the
-      workspace data config for sdlc-stage sets `paths` but no `hashPaths`.
-      The criteria read the listed checks, docs and command behaviour
-      (executable-exit reads the check's steps, fast-feedback a doc's measured
-      time), so a CI or doc edit that removes the gate or its timing leaves
-      the assessment fresh after its verdict stops being true.
+      The declaration hash catches edits to the exit condition. For external
+      commands, docs and checks, the description requires the tested revision
+      and a new look when those inputs change. That covers a changed script at
+      an unchanged path. See .seikika/standards/sdlc.yaml.
     quotes:
-    - path: crates/seikika-connector-workspace/src/data.rs
-      line: 6
-      text: SHA-256 of the entry as written
-    - path: .seikika/seikika.yaml
-      line: 195
-      text: "paths: [docs, checks, references]"
-    suggestion: >-
-      Add `hashPaths` for the stage-specific `checks` and `docs` in the
-      sdlc-stage data config (leaving shared workflows to the automated rule,
-      as testing-contract does), or move the run-shaped criteria to facts so
-      the rubric reads only the declaration.
+    - path: .seikika/standards/sdlc.yaml
+      line: 494
+      text: self-reported completion. Record the tested revision and revisit changes
 summary: >-
-  Under needs-judgement revision 2 three of five criteria are predictions
-  of runs (completing, timing and failing a stage's checks) that should
-  become facts. The artifact-reuse fail line is still split, the declared
-  status goes unjudged, and the hash misses the checks and docs the
-  criteria read.
+  The review now addresses external evidence drift. A built claim still
+  needs an observed exit result.
+contributors: [claude-code-rubric-assessor-5]

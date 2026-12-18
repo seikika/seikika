@@ -78,7 +78,8 @@ scorecards:
         url: https://json-schema.org/draft/2020-12/json-schema-core
     - name: has-id
       level: bronze
-      check: entity.schemaId.startsWith('https://')
+      check: >-
+        entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')
       evidence: "entity.schemaId != '' ? [entity.schemaId] : ['no $id']"
       fix: >-
         Set $id to an absolute https URI. That is the schema's canonical

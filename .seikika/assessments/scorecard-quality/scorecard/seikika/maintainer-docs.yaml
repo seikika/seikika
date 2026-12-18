@@ -2,14 +2,9 @@ apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-docs
 rubric: scorecard-quality
 subjectHash: 3a56ddb88e0f
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor: {kind: agent, name: codex-release-rule-review-a, model: GPT-6}
-contributors:
-  - codex-release-scorecard-assessor
-  - cursor-assessor-11
-  - codex-release-rule-review-a
-  - Codex v0.7.0 release assessor
-at: 2026-12-07
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -33,13 +28,12 @@ verdicts:
       empty heading from a sourced claim.
     since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      An empty Sources heading satisfies cites-sources. Similarly
-      names-sdlc-layer can pass without any SDLC occurrence, so no layer is
-      established by that result. See .seikika/standards/docs.yaml,
-      crates/seikika-maintainer-facts/src/conventions.rs.
+      cites-sources — For a design document, the Sources heading flag gives
+      the same credit to an empty section and a populated one. See
+      .seikika/obligations/challenges.json and .seikika/standards/docs.yaml.
     suggestion: >-
       Require positive evidence when a layer or source is mandatory and add
       negative fixtures for both omissions.
@@ -82,6 +76,10 @@ verdicts:
       must identify it.
     since: 2026-12-05
 summary: >-
-  Reassessed under the six revised scorecard criteria. The previous
-  assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  An empty Sources heading earns credit. The layer rule can also miss an
+  omitted layer.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-11
+  - codex-release-rule-review-a
+  - Codex v0.7.0 release assessor

@@ -126,8 +126,9 @@ scorecards:
       check: entity.codeScanningPinned
       evidence: "['code scanning action is missing or not pinned to a commit']"
       fix: >-
-        Pin github/codeql-action to a 40-character commit, the same way other
-        actions are pinned.
+        If absent, add a CodeQL workflow with github/codeql-action init and
+        analyze steps. Pin each action to a full 40-character commit and replace
+        floating tags in existing steps.
       rationale: >-
         The code-scanning action runs with the repository's token like any other
         action, so an unpinned one can be swapped under its tag. It stays until

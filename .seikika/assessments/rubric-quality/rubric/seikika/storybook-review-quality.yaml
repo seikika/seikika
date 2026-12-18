@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: rubric:seikika/storybook-review-quality
 rubric: rubric-quality
-subjectHash: 7e8da0192c3b
-rubricHash: 208d41997514eabbdc59f5944bdfe697fe58c15d883e9a792bd01773d6339a16
-assessor: {kind: agent, name: claude-code-rubric-assessor-5}
-at: 2026-12-06
+subjectHash: 519ba4a0e8d6
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: needs-judgement
     revision: 2
@@ -22,15 +22,15 @@ verdicts:
       establishes.
     quotes:
     - path: .seikika/standards/storybook.yaml
-      line: 156
+      line: 158
       text: The reviewer checked keyboard focus and overflow at 390px and 1280px,
     - path: docs/design/storybook-review.md
-      line: 50
+      line: 52
       text: >-
         It checks script errors, severe automated axe findings and page
         overflow.
     - path: .seikika/assessments/storybook-review-quality/storybook-review/portal.yaml
-      line: 31
+      line: 40
       text: npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
     suggestion: >-
       Report the storybook:probe result (views probed per story, overflow, axe
@@ -39,66 +39,61 @@ verdicts:
       responsive-and-accessible to what no run settles, such as whether the
       probed views and keyboard paths are the ones the review's readers need
       and whether a manual screen-reader pass was recorded.
+    since: 2026-12-06
   - criterion: answerable
-    since: 2026-12-05
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
       responsive-and-accessible joins viewports, keyboard behaviour and
-      accessibility evidence in one verdict, the case rubric-quality's own
-      fail example names, and scorecards-for-scorecards.md lists it as joining
-      independent questions. The guidance now states how to decide an axe-only
-      case. It still leaves one verdict for a journey that works at both
-      widths but traps keyboard focus.
+      accessibility evidence in one verdict, and scorecards-for-scorecards.md
+      lists it as joining independent questions. The guidance now states how
+      to decide an axe-only case. It still leaves one verdict for a journey
+      that works at both widths but traps keyboard focus.
     quotes:
-    - path: packages/meta-scoring/fragments/catalog.yaml
-      line: 1048
-      text: >-
-        A criterion asks whether the reviewer can inspect viewports, keyboard
-        behaviour and accessibility evidence
-    - path: docs/design/scorecards-for-scorecards.md
-      line: 483
-      text: "`responsive-and-accessible`);"
     - path: .seikika/standards/storybook.yaml
-      line: 147
-      text: >-
-        Can the reviewer inspect relevant viewports, keyboard behavior and
-        accessibility evidence?
+      line: 149
+      text: Can the reviewer inspect relevant viewports, keyboard behavior and
     suggestion: >-
       Move repeatable viewport and keyboard checks into the probe results. Ask
       separately whether the evidence covers the interaction risks identified
       in docs/design/storybook-review.md.
-  - criterion: covers-the-risks
     since: 2026-12-05
-    revision: 1
-    verdict: unsure
-    reason: >-
-      The rubric names no source for its risks: its description says only
-      "Independent review of the rendered Storybook" and it has no links. The
-      five review questions in docs/design/storybook-review.md, which the
-      maintainer-storybook-review scorecard links, map to the four criteria
-      plus scope-declared, but whether the declared audience and task matter
-      to real users is left to presence checks.
-    quotes:
-    - path: .seikika/standards/storybook.yaml
-      line: 103
-      text: Independent review of the rendered Storybook and its design-review
-    - path: docs/design/storybook-review.md
-      line: 13
-      text: "| Who is trying to do what? |"
-    suggestion: >-
-      Link docs/design/storybook-review.md from the rubric and say its review
-      table lists the risks the criteria must cover.
-  - criterion: fails-when-it-should
+  - criterion: covers-the-risks
     revision: 1
     verdict: pass
     reason: >-
-      The brief's alwaysPass fact is empty: the rubric has one assessment
-      (storybook-review/portal.yaml), fewer than the three the fact needs.
+      docs/design/storybook-review.md identifies navigation, missing journey
+      states, keyboard and viewport failures and the risk of presenting
+      simulations as user evidence. The four questions now point reviewers to
+      that design and address each of those risks. See
+      .seikika/standards/storybook.yaml.
     quotes:
-    - path: .seikika/assessments/storybook-review-quality/storybook-review/portal.yaml
-      line: 2
-      text: "entity: storybook-review:portal"
+    - path: .seikika/standards/storybook.yaml
+      line: 62
+      text: >-
+        url:
+        https://github.com/seikika/seikika/blob/main/docs/design/storybook-review.md
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      Hide the start link behind a fixture name, omit the denied state, remove
+      keyboard evidence while retaining screenshots, or call the simulation a
+      user study. Each defeats one question. The keyboard case fails even if
+      every width is shown.
+    quotes:
+    - path: .seikika/standards/storybook.yaml
+      line: 119
+      text: A Start here map lists journeys with counts, and pressing Enter on a
+    - path: .seikika/standards/storybook.yaml
+      line: 138
+      text: The map's journeys include restricted access, diagnostic recovery and
+    - path: .seikika/standards/storybook.yaml
+      line: 158
+      text: The reviewer checked keyboard focus and overflow at 390px and 1280px,
+    - path: .seikika/standards/storybook.yaml
+      line: 177
+      text: The coverage note says real approvals and reader research are still
   - criterion: right-grain
     revision: 1
     verdict: pass
@@ -110,35 +105,20 @@ verdicts:
     quotes:
     - path: .seikika/storybook/review.yaml
       line: 6
-      text: "map: npm/report-ui/stories/review-map.json"
+      text: 'map: npm/report-ui/stories/review-map.json'
   - criterion: stable-subject
-    since: 2026-12-05
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The hash covers the declaration and its guide, map, checker and story
-      files, but the stories render components from npm/ui/src (portal.stories
-      imports PortalApp.vue), and the probe whose output the accessibility
-      verdict rests on is not hashed. The design doc admits product changes
-      outside the list can invalidate a review while it stays fresh.
+      The review hash covers the plan and linked stories, guide, map and
+      checker. The rubric also requires a rendered revision and a rerun for
+      component, theme or viewport changes, covering rendering inputs outside
+      those files. See .seikika/standards/storybook.yaml.
     quotes:
-    - path: .seikika/seikika.yaml
-      line: 226
-      text: "hashPaths: [guide, map, checker, stories]"
-    - path: docs/design/storybook-review.md
-      line: 51
-      text: product changes outside that list can still invalidate a review
-    - path: npm/report-ui/stories/portal.stories.ts
-      line: 3
-      text: import PortalApp from "../../ui/src/components/PortalApp.vue";
-    suggestion: >-
-      List the rendered component sources the map's stories import (or the
-      built Storybook index) and npm/report-ui/scripts/probe.mjs under
-      `stories:` so they are hashed, or move the rendered checks to a probe
-      fact so the rubric reads only declared files.
-contributors: [Codex internal evidence review]
+    - path: .seikika/standards/storybook.yaml
+      line: 105
+      text: accessibility risks. Record the rendered revision and rerun after
 summary: >-
-  The right questions at the right grain for meaning and coverage, but
-  responsive-and-accessible predicts what the Storybook probe already runs
-  and joins three asks. No source is named for risks, and the hash misses
-  the components the stories render.
+  The rendered revision and risk source are explicit. One verdict still
+  combines viewport and keyboard behavior.
+contributors: [Codex internal evidence review, claude-code-rubric-assessor-5]

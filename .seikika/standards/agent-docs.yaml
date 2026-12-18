@@ -102,8 +102,10 @@ scorecards:
       check: "!entity.canonical || entity.commandLines > 0"
       evidence: "[string(entity.commandLines) + ' command lines']"
       fix: >-
-        Put the build or test invocation in a code span or block in AGENTS.md.
-        An alias inherits the canonical file's commands.
+        Put a supported command such as `cargo test`, `npm test` or `mise run
+        check` in a code span or block in AGENTS.md. For a standalone script,
+        document the task that runs it. An alias inherits the canonical file's
+        commands.
       rationale: >-
         An agent that is not told how to build and test guesses, and either
         skips verification or runs the wrong check.

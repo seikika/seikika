@@ -1,15 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-mcp
 rubric: scorecard-quality
-subjectHash: ec338dc5885f
-rubricHash: 87627d8918043d83833017642f9cef2ee06722ae7bce09eb17396dc8e198a248
-assessor:
-  kind: agent
-  name: Codex release assessor C
-  model: GPT-6
-  config: assess-entity@bb7d473c
-contributors: [codex-release-scorecard-assessor, cursor-assessor-14]
-at: 2026-12-05
+subjectHash: 615f179c15bb
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
+at: 2026-12-18
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -28,28 +23,27 @@ verdicts:
     suggestion: >-
       Compare the annotation with an operation-level read/write contract and
       test a deliberately wrong hint.
+    since: 2026-12-05
   - criterion: hard-to-game
-    revision: 1
+    revision: 2
     verdict: fail
     reason: >-
-      contract-tested falls back to exercisedBy when no observed calls are
-      collected. A static tools/call reference can pass without a successful
-      response or a usable structuredContent value.
-      (.seikika/standards/cli.yaml)
+      contract-tested — Without observations, one static call site earns
+      credit alongside an observed successful call. Static mode cannot prove a
+      response was checked. See .seikika/obligations/challenges.json and
+      .seikika/standards/cli.yaml.
     suggestion: >-
       Record a successful direct call and validate the returned payload for
       the requested tool.
+    since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      contract-tested tells authors to call the tool directly. When observed
-      exists, a call returning an error leaves calls minus errors at zero, so
-      following that instruction alone does not turn the rule green.
-      (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Require a successful call with valid arguments and assert its expected
-      result.
+      For observed calls the repair now requires valid arguments and a
+      successful response. One success with zero errors clears
+      contract-tested. The existing all-error control in
+      .seikika/tests/standards.test.yaml fails.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -68,7 +62,11 @@ verdicts:
     suggestion: >-
       Validate the actual shape and semantics of the direct tools/call result
       in a consumer assertion.
+    since: 2026-12-05
 summary: >-
-  Reviewed all six current criteria against the candidate sources. The
-  prior assessment was recorded by codex-release-scorecard-assessor on
-  2026-11-30.
+  An observed successful call now has clear repair instructions. Static
+  mode can still reward an unexecuted call site.
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-14
+  - Codex release assessor C
