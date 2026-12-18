@@ -117,16 +117,20 @@ def server(binary, database, work, name, *, environ=None):
             proc.wait(timeout=5)
 
 
-def publish_reviewer(url, reviewer):
+def publish_reviewer(url, reviewer, peers=()):
     version = expect(url, "/v1/ingest", 202, [
         {"type": "record", "kind": "repo", "externalId": "repo:sample",
          "data": {"name": "sample", "reviewer": reviewer}}
     ])["input_version"]
-    entity = expect(url, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
-    assert entity["fields"]["reviewer"] == reviewer, entity
+    # Each replica takes the exclusive publication lock, even when another
+    # replica installed the same snapshot. Wait for both before the next
+    # action so only the publication under test overlaps its preview.
+    for replica in (url, *peers):
+        entity = expect(replica, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
+        assert entity["fields"]["reviewer"] == reviewer, entity
 
 
-def across_publication(url, work, path, body, user, reviewer):
+def across_publication(url, work, path, body, user, reviewer, peers):
     gate, entered = work / "gate", work / "entered"
     assert not entered.exists()
     gate.touch()
@@ -134,7 +138,7 @@ def across_publication(url, work, path, body, user, reviewer):
         pending_call = executor.submit(request, url, path, body, user)
         try:
             wait(entered.exists, "request never reached the executor preview")
-            publish_reviewer(url, reviewer)
+            publish_reviewer(url, reviewer, peers)
         finally:
             gate.unlink()
         result = pending_call.result()
@@ -142,7 +146,7 @@ def across_publication(url, work, path, body, user, reviewer):
     return result
 
 
-def check_revision_fences(url, work):
+def check_revision_fences(url, work, peers=()):
     inputs = {"entity": "repo:sample", "inputs": {}}
     for action, reviewer in [("gated-mark", "user:alice"), ("gated-reviewed-mark", "user:dan")]:
         base = "/v1/actions/" + action
@@ -153,15 +157,15 @@ def check_revision_fences(url, work):
             path, body, user = "/v1/runs/" + pending["id"] + "/approvals", {}, "bob"
 
         before = expect(url, "/v1/runs", 200)
-        status, response = across_publication(url, work, path, body, user, reviewer)
+        status, response = across_publication(url, work, path, body, user, reviewer, peers)
         assert status == 503, (status, response)
         assert expect(url, "/v1/runs", 200) == before
         assert not (work / "gated-effects").exists()
 
-    check_failed_preparation(url, work, inputs)
+    check_failed_preparation(url, work, inputs, peers)
 
 
-def check_failed_preparation(url, work, inputs):
+def check_failed_preparation(url, work, inputs, peers):
     base = "/v1/actions/gated-mark"
     # Acquire a confirm token before changing the executor's response.
     confirm = expect(url, base + "/previews", 200, inputs)["confirm_token"]
@@ -183,7 +187,7 @@ def check_failed_preparation(url, work, inputs):
         reviewer = expect(url, "/v1/entities/repo:sample", 200)["fields"]["reviewer"]
         for endpoint, body in (("previews", inputs), ("runs", run)):
             status, response = across_publication(
-                url, work, base + "/" + endpoint, body, "ann", reviewer)
+                url, work, base + "/" + endpoint, body, "ann", reviewer, peers)
             assert status == 503 and response["code"] == "snapshot-not-ready", (endpoint, status, response)
             assert failure_status not in str(response) and "retired-preview-detail" not in str(response)
         assert expect(url, "/v1/runs", 200) == before
@@ -286,11 +290,12 @@ def exercise(binary, database, work):
             {"type": "record", "kind": "repo", "externalId": "repo:sample",
              "data": {"name": "sample", "reviewer": "user:carol"}}
         ])["input_version"]
-        expect(recovered, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
+        for replica in (reader, recovered):
+            expect(replica, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
         _, result = request(recovered, "/v1/runs/" + pending["id"] + "/approvals", {}, user="bob")
         assert result.get("state") == "failed" and "stale" in result["error"], result
         assert effects.read_text().splitlines() == expected_effects
-        check_revision_fences(reader, work)
+        check_revision_fences(reader, work, peers=(recovered,))
     print("PASS PostgreSQL durable admission, concurrent approvals, recovery, and revision fences")
 
 
