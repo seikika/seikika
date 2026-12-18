@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: f307dc2e4cd5
+subjectHash: 4982b5abab34
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:32:01Z
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+at: 2026-12-18T23:23:12Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -19,20 +19,22 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The independent closure in scripts/release/impact.test.ts gives an
-      expected set even if the planner and installer share a mistaken
-      dependency edge. scripts/test-npm-changesets.py checks dry-run and apply
-      parity, repeat application, lockfile contents and downstream tarball
-      installs. scripts/test-npm-release-selection.mjs requires the exact
-      registry UI version alongside the selected report tarball.
+      The independent closure in scripts/release/impact.test.ts detects
+      missing or extra transitive releases for the supplied edges. It cannot
+      detect a mistake in the input graph itself.
+      scripts/test-npm-changesets.py checks dry-run and apply parity, repeat
+      application, lockfile contents and downstream tarball installs.
+      scripts/test-npm-release-selection.mjs requires the exact registry UI
+      version alongside the selected report tarball.
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The small exhaustive dependency graphs in scripts/release/impact.test.ts
-      preserve cycles and transitive edges. scripts/test-npm-changesets.py
-      adds actual manifest and lockfile edits, where a graph-only exercise
-      would miss stale pins.
+      The reader handoff in docs/RELEASING.md adds a check after planning. It
+      does not replace the graph tests. scripts/release/impact.test.ts checks
+      cycles against independent reachability. scripts/test-npm-changesets.py
+      applies the plan to manifests and a lockfile. A graph simulation alone
+      would miss an incorrect pin written to disk.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -43,3 +45,5 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.1 release assessor
+  - Codex execution evidence review
+  - Codex v0.15.0 release assessor
