@@ -32,21 +32,22 @@ const report = {
   ],
 };
 
-async function accessible(page, state, layoutOnly = false) {
-  const violations = await page.evaluate(async layoutOnly => {
-    const target = layoutOnly ? "#catalog-collection .sk-view-switch" : "#catalog-collection";
-    const runOnly = layoutOnly
+const layoutControls = "#catalog-collection .sk-view-switch";
+
+async function accessible(page, state, contrastTarget) {
+  const violations = await page.evaluate(async contrastTarget => {
+    const runOnly = contrastTarget
       ? { type: "rule", values: ["color-contrast"] }
       : { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] };
-    const results = await window.axe.run(document.querySelector(target), { runOnly });
+    const results = await window.axe.run(document.querySelector(contrastTarget ?? "#catalog-collection"), { runOnly });
     return results.violations.filter(v => ["serious", "critical"].includes(v.impact))
       .map(v => ({ id: v.id, nodes: v.nodes.map(node => ({ target: node.target, summary: node.failureSummary })) }));
-  }, layoutOnly);
+  }, contrastTarget);
   assert.deepEqual(violations, [], state + " meets the automated accessibility checks");
 }
 
-async function checkEntranceContrast(page, collection) {
-  const entrance = await collection.evaluateHandle(async element => {
+async function checkEntranceContrast(page, selector, state, target = selector) {
+  const entrance = await page.locator(selector).evaluateHandle(async element => {
     const [animation] = element.getAnimations();
     animation.pause();
     await animation.ready;
@@ -54,7 +55,7 @@ async function checkEntranceContrast(page, collection) {
     return animation;
   });
   try {
-    await accessible(page, "Cards view during entrance", true);
+    await accessible(page, state, target);
   } finally {
     await entrance.evaluate(animation => animation.finish());
     await entrance.dispose();
@@ -68,17 +69,17 @@ async function checkLayoutContrast(page, collection, layout, touch) {
   await accessible(page, layout + " view");
   if (!touch) {
     await cards.hover();
-    await accessible(page, layout + " view with Cards hovered", true);
+    await accessible(page, layout + " view with Cards hovered", layoutControls);
     await grid.hover();
-    await accessible(page, layout + " view with Grid hovered", true);
+    await accessible(page, layout + " view with Grid hovered", layoutControls);
   }
   await page.mouse.move(0, 0);
   await cards.press("Tab");
   assert.ok(await grid.evaluate(button => button.matches(":focus-visible")));
-  await accessible(page, layout + " view with Grid focused", true);
+  await accessible(page, layout + " view with Grid focused", layoutControls);
   await grid.press("Shift+Tab");
   assert.ok(await cards.evaluate(button => button.matches(":focus-visible")));
-  await accessible(page, layout + " view with Cards focused", true);
+  await accessible(page, layout + " view with Cards focused", layoutControls);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
     "horizontal scrolling is confined to the grid");
 }
@@ -91,7 +92,7 @@ async function collectionJourney(page, origin, touch) {
   await inventory.focus();
   await page.keyboard.press("Enter");
   await page.getByRole("heading", { name: "Software inventory" }).waitFor();
-  await checkEntranceContrast(page, page.locator("#catalog-collection"));
+  await checkEntranceContrast(page, "#catalog-collection", "Cards view during entrance", layoutControls);
   const collection = page.locator(".sk-collection");
   const cards = collection.getByRole("article");
   await waitForCount(cards, 3);
@@ -128,6 +129,8 @@ async function collectionJourney(page, origin, touch) {
   await detail.press("Enter");
   await page.waitForURL(url => decodeURIComponent(url.hash).includes("entity/" + id.library));
   await page.getByRole("heading", { name: "Payments client", exact: true }).first().waitFor();
+  const header = ".report-entity > .seikika-page-header";
+  await checkEntranceContrast(page, header, "Entity heading during entrance");
   await page.goBack();
   await detail.waitFor();
   assert.equal(await search.inputValue(), "client", "back preserves the collection's search");
