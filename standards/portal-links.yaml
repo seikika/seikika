@@ -11,6 +11,7 @@ maintainer-decision-links: [decision-guard, documentation-review]
 maintainer-docs: [documentation, source-review]
 maintainer-example: [example-guides, writing-review]
 maintainer-site: [writing-review, source-review]
+blog-publication: [writing-review, source-review]
 maintainer-writing: [writing-review, documentation-review]
 distribution-discovery: [package-guide, writing-review]
 maintainer-benchmark:
