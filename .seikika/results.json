@@ -5038,6 +5038,9 @@
       "doc:docs/design/incremental-computation.md": {
         "level": "silver"
       },
+      "doc:docs/design/input-planner.md": {
+        "level": "silver"
+      },
       "doc:docs/design/inspection-programs.md": {
         "level": "silver"
       },

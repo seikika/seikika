@@ -52,6 +52,10 @@ impl Arguments {
     }
 }
 
+pub(crate) fn read_plan_file(path: &Path) -> Result<Vec<u8>, String> {
+    plan::read(path, 4 * 1024 * 1024)
+}
+
 fn explain(s: &Source, packet: &Packet, outcome: &str, reason: &str) {
     eprintln!(
         "{}",
