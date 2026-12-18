@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: review-rule:rs
 rubric: maintainer-review-checklist
-subjectHash: f7f5f76a7453
+subjectHash: b90356b004e6
 rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
-assessor: {kind: agent, name: claude-code}
-at: 2026-12-07
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+at: 2026-12-18T20:04:50Z
 verdicts:
   - criterion: testable-criteria
     revision: 1
@@ -31,17 +31,22 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The checklist opens with the maintainer-crate rules CI already decides,
-      under a heading that tells the reviewer not to comment on them: docs,
-      tests passing, clippy, function length, complexity and unwraps. No
-      review criterion asks for a finding clippy or rustfmt reports.
+      The generated Rust checklist puts assertion presence, duplicate test
+      bodies and test density under tool checks. It asks a reviewer whether
+      the assertions would detect a plausible implementation defect. The
+      metric counts and the behavioral judgment have different evidence.
     quotes:
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 7
       text: '## Enforced by tools: do not comment on these'
     - path: .opencodereview/rules/edit-seikika-rust.md
-      line: 20
-      text: Keep functions at 80 lines or fewer; split those in the evidence.
+      line: 12
+      text: >-
+        Use crate-design's tests-match-risk review to identify missing behavior
+        and check the assertion against a plausible implementation defect.
+    - path: .opencodereview/rules/edit-seikika-rust.md
+      line: 13
+      text: Renaming or reformatting a test does not add a distinct body.
   - criterion: project-specific
     revision: 1
     verdict: pass
@@ -65,12 +70,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The criteria section tells the reviewer to name the criterion, cite the
-      line and say what would make it pass, and that a failed criterion blocks
-      the change while any other comment is a suggestion. The first draft of
-      this assessment failed the criterion because the compiled text did not
-      separate blocking findings from suggestions; this change adds that
-      sentence to `seikika skills compile --format review-rule`.
+      The compiled criteria require the reviewer to name the criterion, cite
+      the line and state a remedy. The checklist explicitly separates blocking
+      findings from suggestions.
     quotes:
     - path: .opencodereview/rules/edit-seikika-rust.md
       line: 26
@@ -92,4 +94,7 @@ verdicts:
       text: >-
         Does the crate do one thing, stated in its crate docs, that matches its
         role in docs/v1-spec.md §4?
-contributors: [claude-code, Codex v0.7.0 release assessor]
+contributors:
+  - claude-code
+  - Codex v0.7.0 release assessor
+  - Codex v0.15.0 release assessor

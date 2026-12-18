@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: fb5c8f798157
+subjectHash: 1c2ba007e25f
 rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+at: 2026-12-18T20:35:40Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -56,11 +56,12 @@ verdicts:
   - criterion: compatibility-stated
     revision: 1
     verdict: fail
+    since: 2026-12-18
     reason: >-
-      The package README and public guide specify Python 3 with PyYAML, but
-      list-tasks.py unconditionally imports tomllib. Python versions before
-      3.11 lack that standard library module, so a documented setup can fail
-      before listing tasks.
+      Only the package version changed since 0.14.0. Both guides still promise
+      Python 3 with PyYAML. The adapter imports tomllib before discovery, so a
+      Python 3.10 installation meeting those requirements can fail before the
+      runner is checked. Python 3.11 added tomllib to the standard library.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
@@ -104,3 +105,4 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 release assessor
   - Codex v0.14.0 release assessor
+  - Codex v0.15.0 release assessor
