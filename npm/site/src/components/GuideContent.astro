@@ -1,10 +1,12 @@
 ---
 import MarkdownContent from '@astrojs/starlight/components/MarkdownContent.astro';
+import BlogByline from './BlogByline.astro';
 import PackageIntro from './PackageIntro.astro';
 import DocsChannel from './DocsChannel.astro';
 import distribution from '../data/distribution.json';
 // These guides already link their listings in the article. PackageIntro links the tagged source.
 const inArticle = new Set(['@seikika/ui', 'seikika-connector', 'seikika-verify']);
+const { post } = Astro.locals.starlightRoute.entry.data;
 const guide = '/' + Astro.locals.starlightRoute.entry.id + '/';
 const resources = Object.entries(distribution).filter(([name, entry]) =>
   entry.guide === guide && !name.startsWith('packages/') && !inArticle.has(name));
@@ -13,7 +15,14 @@ const match = /^packages\/([a-z0-9-]+)$/.exec(Astro.locals.starlightRoute.entry.
 <MarkdownContent>
   <DocsChannel />
   {match && <PackageIntro slug={match[1]} />}
-  <slot />
+  {post ? (
+    <article data-blog-post>
+      <a href="/blog/">← All posts</a>
+      <BlogByline post={post} />
+      <p data-audience>For {post.audience}</p>
+      <div data-post-body><slot /></div>
+    </article>
+  ) : <slot />}
   {resources.length > 0 && (
     <aside aria-label="Related downloads and source">
       <strong>Downloads and source</strong>
@@ -25,3 +34,12 @@ const match = /^packages\/([a-z0-9-]+)$/.exec(Astro.locals.starlightRoute.entry.
     </aside>
   )}
 </MarkdownContent>
+
+<style>
+  [data-blog-post] > a { display: inline-block; margin-bottom: .5rem; }
+  [data-audience] {
+    border-inline-start: .2rem solid var(--sl-color-accent);
+    padding-inline-start: .8rem;
+    font-weight: 600;
+  }
+</style>

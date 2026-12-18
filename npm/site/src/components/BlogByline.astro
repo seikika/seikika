@@ -1,0 +1,28 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  post: NonNullable<CollectionEntry<'docs'>['data']['post']>;
+}
+const { post } = Astro.props;
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' });
+const credit = { human: 'By', agent: 'Written by AI agent', assisted: 'AI-assisted article by' };
+---
+
+<p class="byline" data-role={post.role}>
+  <time datetime={post.published}>{date.format(new Date(post.published))}</time>
+  <span>{credit[post.role]} <strong>{post.author}</strong></span>
+  {post.contribution && <span data-contribution>{post.contribution}</span>}
+</p>
+
+<style>
+  .byline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .byline > * { margin: 0; }
+  [data-contribution] { flex-basis: 100%; }
+</style>

@@ -122,6 +122,7 @@ export default defineConfig({
             { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },
           ],
         },
+        { label: 'Blog', items: [{ autogenerate: { directory: 'blog' } }] },
         { label: 'Demo', items: [{ autogenerate: { directory: 'demo' } }] },
       ],
     }),

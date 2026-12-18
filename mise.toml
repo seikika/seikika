@@ -991,6 +991,14 @@ description = "Smoke test published reports, federation, and branding (after bui
 run = ["pnpm --filter @seikika/astro-report smoke", "node npm/report-ui/scripts/federation.mjs", "node npm/report-ui/scripts/branding.mjs"]
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."test:blog"]
+description = "Check the blog scorecard fixtures and both published editions after build:docs"
+run = [
+  { task = "test:portal", args = [".seikika/blog"] },
+  "node npm/report-ui/scripts/blog.mjs --check",
+]
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:docs-simulators"]
 description = "Test the docs site's islands and simulators in a browser (after build:docs)"
 run = [
