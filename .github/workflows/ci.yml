@@ -191,6 +191,8 @@ jobs:
           rustup target add wasm32-unknown-unknown
           mise run check:connector-sandbox
   rust-rehearsals:
+    outputs:
+      deployment: ${{ steps.smoke.outputs.deployment }}
     # Release, benchmark, writing and adoption rehearsals through the built CLI.
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -274,11 +276,13 @@ jobs:
       - name: Infrastructure receipt, release gate and destructive change tests
         run: mise run test:infrastructure
       - name: Exercise product security through the CLI
+        id: smoke
         shell: bash
         run: |
           set -o pipefail
           mise run check:security 2>&1 | tee "$RUNNER_TEMP/security.log"
           grep -Fx 'PASS model-free shared serving requires explicit unrestricted access' "$RUNNER_TEMP/security.log"
+          echo "deployment=$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
           echo "product-security-deployment-defaults, product-security-connector-isolation — check:security completed on $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: seikika validate, test and derive on the reference portal
         run: mise run check:reference:cli
@@ -504,6 +508,8 @@ jobs:
           seikika-dir: target/debug
           artifact-name: seikika-for-seikika-report
   rust-workspace:
+    outputs:
+      deployment: ${{ steps.cases.outputs.deployment }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -521,6 +527,7 @@ jobs:
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
       - name: Reconcile declared Rust cases against executed test binaries
+        id: cases
         shell: bash
         env:
           SEIKIKA_REQUIRE_OPENFGA: "1"
@@ -530,6 +537,7 @@ jobs:
           set -o pipefail
           mise run test:rust 2>&1 | tee "$RUNNER_TEMP/workspace.log"
           mise run test:rust:receipts
+          echo "deployment=$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Retain per-contract Rust execution evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -1210,10 +1218,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      # A gated job is skipped when `changes` found none of its inputs changed; any other
-      # result, or a `changes` job that did not succeed, blocks the merge.
+      # Advisory only. A partial rerun cannot borrow evidence from an earlier attempt.
+      - name: Summarize deployment defaults evidence
+        env: {RESULTS: "${{ toJSON(needs) }}"}
+        run: |
+          jq -r --arg id "$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" '
+            [."rust-workspace", ."rust-rehearsals"] |
+            if any(.[]; .result == "failure") then "job failed"
+            elif all(.[]; .result == "success" and .outputs.deployment == $id) then "verified"
+            else "unknown" end |
+            "product-security-deployment-defaults (advisory) — \(.) for \($id)"
+          ' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
+      # Only the two opt-in jobs and jobs explicitly excluded by changes may skip.
       - name: Require all test jobs to pass or be skipped as unaffected
         env: {RESULTS: "${{ toJSON(needs) }}"}
         run: >-
-          jq -e '.changes.result == "success" and all(.[]; .result == "success" or
-          .result == "skipped")' <<< "$RESULTS"
+          jq -e '.changes.result == "success" and (.changes.outputs as $selected |
+          all(to_entries[]; .value.result == "success" or (.value.result ==
+          "skipped" and ($selected[.key] == "false" or .key == "npm-candidate" or
+          .key == "observation-shadow"))))' <<< "$RESULTS"

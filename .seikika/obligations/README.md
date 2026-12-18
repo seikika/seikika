@@ -362,6 +362,44 @@ Repeat the command. Only `each_rule_keeps_where_it_was_written` and
 `closing_only_the_first_advertised_kind_fails_the_second_exchange` failed.
 These two controls give no credit to an unexamined crate.
 
+#### Six execution controls
+
+We tried the following controls on the six remaining findings. Each
+counterexample has a local check or a cited review. The four scorecards
+still have gaps beyond the subjects tested here. Keep the findings open
+until their checks distinguish the remaining counterexamples.
+
+* **Deployment defaults.** Read the advisory result in the
+  `merge-readiness` job. Both the smoke step and the Rust verifier must
+  finish for the same SHA, run and attempt. A partial rerun can leave
+  this unknown. Inspect the matching checks before signing off a release.
+  This pilot covers one of nine security contracts. An unaffected CI job
+  may skip without producing release evidence.
+* **Browser and release tests.** After building docs, an unmatched
+  filter on `node npm/report-ui/scripts/docs-simulators.mjs` must fail.
+  Removing the CLI reference case must also fail the full run.
+  `pnpm --filter seikika-release-tools check` exercises a missing suite,
+  an empty file, a skipped test and a TODO. It requires the upload
+  recovery case even if the other two hosting tests pass. Deleting the
+  slow registry read case in `publication.test.ts` still leaves a green run.
+* **Principal behavior and defect detection.** In a disposable checkout
+  run `cargo test --locked -p seikika-connector-runner`. In the runner's
+  `src/main.rs`, restrict the registered resync list to its first kind.
+  Restore the source and separately restrict the snapshot loop to its first
+  kind. Run the suite after each edit. Both NDJSON parser tests still pass.
+  The [crate review](../assessments/crate-design/crate/seikika-connector-runner.yaml)
+  explains why parser coverage alone misses this risk.
+* **Configured kinds.** In that trial, require one successful conformance
+  exchange per configured kind. The integration test reports a missing
+  team exchange in the first trial and a missing snapshot in the second.
+  This exercises one configured runner. The connector scorecard still
+  lacks exchange results for other configurations.
+* **Operator advice.** In a disposable copy, change the Grafana example to
+  recommend treating missing telemetry as zero. Keep the fixture unchanged.
+  Its [review](../assessments/writing-quality/site-page/npm/site/src/content/docs/connectors/grafana/example.md.yaml)
+  becomes stale. Reassessment fails task completion because absent samples
+  establish no count. The connector card still checks guide availability.
+
 #### Replay the remaining shortcuts
 
 [Challenge pairs](challenges.json) record one trial per scorecard. The

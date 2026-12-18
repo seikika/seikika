@@ -4,7 +4,7 @@ rubric: scorecard-quality
 subjectHash: 6443bbfa4a30
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:38:00Z
+at: 2026-12-18T20:41:35Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -20,15 +20,14 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-maintainer-facts/src/connectors.rs rejects a missing
-      literal completion. crates/seikika-connect-core/src/conformance.rs
-      catches the second kind even with a successful terminal frame. A
-      connector that computes all its kinds still passes closes-snapshots
-      without a retained per-kind conformance result.
+      The configured runner in
+      crates/seikika-connector-runner/tests/any_repo.rs fails on a missing
+      team registration or snapshot. The closes-snapshots rule in
+      .seikika/standards/connectors.yaml still reads source facts and can pass
+      a loop that closes only the first configured kind.
     suggestion: >-
-      Join each live registration to its resync exchanges. Feed the two-kind
-      failure through the scorecard and reject an absent result for a
-      configured kind.
+      For configured resyncs, compare the expected kinds to completed
+      exchanges. Preserve push-only behavior.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
@@ -62,19 +61,20 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-maintainer-facts/src/site.rs requires a guide, reference
-      and example. crates/seikika-cli/tests/connector_examples.rs executes the
-      fixture reports and checks decision inputs. A misleading instruction can
-      still cite the right field. The card lacks a review of the operator’s
-      conclusion for that example.
+      Inverting the Grafana advice while keeping the samples fixed made its
+      writing review stale and the verdict unknown. The fixture still had
+      no-data and a separate measured zero. The public guide check in
+      .seikika/standards/connectors.yaml does not read the page verdict, so
+      incorrect advice can still earn connector credit.
     suggestion: >-
-      Pair the example outcome with a review bound to the guide and fixture.
-      Invert the advice while preserving the data and check that a review
-      blocks credit.
+      Use the current example review in the publication decision. Withhold
+      approval if the advice contradicts the observed fields or its evidence
+      changed.
     since: 2026-12-05
 summary: >-
-  The checks reject trivial assertions and incomplete literal closures.
-  Dynamic resync evidence and the operator decision still need review.
+  The runner exercises both configured kinds. The Grafana example has a
+  current review. Connector-wide scoring cannot yet distinguish absent or
+  stale evidence in these cases.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-10

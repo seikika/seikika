@@ -4,7 +4,7 @@ rubric: scorecard-quality
 subjectHash: 74533c36ce6f
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:38:00Z
+at: 2026-12-18T20:46:56Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -52,19 +52,19 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      CI now rejects an ignored, absent or wrong-binary Rust case in
-      crates/seikika-maintainer-facts/examples/execution.rs. The discovery
-      rule in .seikika/standards/testing.yaml can still pass a selected
-      JavaScript suite whose cases are all skipped. The release and browser
-      suites have no corresponding case ledger.
+      Removing the CLI reference check now fails
+      npm/report-ui/scripts/docs-simulators.mjs. Skipping or deleting upload
+      recovery fails scripts/release/require-cases.mjs. Deleting the slow
+      registry read case in scripts/release/publication.test.ts still left 18
+      passing tests. Neither the reporter nor the discovery rule in
+      .seikika/standards/testing.yaml requires that specific case.
     suggestion: >-
-      Collect native suite results for the remaining jobs and require the
-      current revision and expected cases on the contract. Replay a skipped
-      browser suite.
+      Identify the behaviors required for publication and reject a missing
+      case even when another test in the same file passed.
     since: 2026-12-05
 summary: >-
-  Discovery checks the named jobs and Rust module paths. The workspace
-  receipt covers Rust cases. Other suites still need outcome evidence.
+  The docs and release suites reject concrete omissions. A positive test
+  count still cannot establish that each required behavior ran.
 contributors:
   - codex
   - Codex release assessor B

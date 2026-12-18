@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "tsc --noEmit && node --test *.test.ts"
+    "check": "tsc --noEmit && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=./require-cases.mjs --test-reporter-destination=stderr *.test.ts"
   },
   "dependencies": {
     "@changesets/apply-release-plan": "8.2.0",

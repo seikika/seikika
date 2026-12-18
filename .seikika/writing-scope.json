@@ -11,6 +11,12 @@
       "crates/seikika-cli/src/authoring/preflight.rs",
       "crates/seikika-cli/src/authoring/preflight/ci.rs",
       "packages/file-size/README.md"
+    ],
+    "npm/site/src/content/docs/connectors/grafana/example.md": [
+      "examples/service-catalog/fixtures/grafana.ndjson",
+      "examples/service-catalog/seikika.yaml",
+      "docs/design/connector-field-guides.md",
+      "npm/site/public/connectors/screens/grafana.png"
     ]
   }
 }

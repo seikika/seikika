@@ -404,7 +404,7 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Join each live registration to its resync exchanges. Feed the two-kind failure through the scorecard and reject an absent result for a configured kind.",
+    "priorSuggestion": "For configured resyncs, compare the expected kinds to completed exchanges. Preserve push-only behavior.",
     "retest": [
       "rules-measure-intent",
       "covers-the-concern"
@@ -424,7 +424,7 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Bind the principal behavior to a reviewed test or negative control per crate. Compare a helper-only test with one that detects the behavior change.",
+    "priorSuggestion": "For a crate with a high-consequence omission, check that its tests exercise the relevant behavior before granting coverage credit.",
     "retest": [
       "rules-measure-intent",
       "covers-the-concern"
@@ -638,7 +638,7 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Join run, attempt and SHA to the required security jobs. Reject a missing smoke or acceptance outcome even when the Rust artifact is complete.",
+    "priorSuggestion": "Check M2 and M3 for the shared publication candidate at sign-off. Keep an intentional skip distinct from a successful run.",
     "retest": [
       "covers-the-concern"
     ],
@@ -877,7 +877,7 @@
       "review-scorecard/passes-review"
     ],
     "owner": "group:maintainers",
-    "priorSuggestion": "Collect native suite results for the remaining jobs and require the current revision and expected cases on the contract. Replay a skipped browser suite.",
+    "priorSuggestion": "Identify the behaviors required for publication and reject a missing case even when another test in the same file passed.",
     "retest": [
       "covers-the-concern"
     ],

@@ -4,7 +4,7 @@ rubric: scorecard-quality
 subjectHash: 8ff1e4390bc0
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:38:00Z
+at: 2026-12-18T20:41:35Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -19,15 +19,14 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-connector-workspace/src/rust.rs removes duplicate bodies
-      from density. A test of an unrelated helper can still satisfy has-tests
-      even if the crate’s central behavior is unprotected. The
-      tests-match-risk judgment stays advisory in
-      .seikika/standards/crates.yaml.
+      Both parser tests in crates/seikika-connector-runner/src/main.rs passed
+      with a missing team registration and again with a missing team snapshot.
+      Either alone satisfies the test presence requirement in
+      .seikika/standards/crates.yaml. The two-kind exchange in
+      tests/any_repo.rs detected both changes.
     suggestion: >-
-      Bind the principal behavior to a reviewed test or negative control per
-      crate. Compare a helper-only test with one that detects the behavior
-      change.
+      For a crate with a high-consequence omission, check that its tests
+      exercise the relevant behavior before granting coverage credit.
     since: 2026-12-05
   - criterion: hard-to-game
     revision: 2
@@ -64,17 +63,17 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The repeat-flag and missing-snapshot mutations in
-      .seikika/obligations/README.md demonstrate two sensitive tests.
-      .seikika/standards/crates.yaml has no rule requiring that evidence on
-      the other crates. A fresh review of the main risk is also optional.
+      The runner review cites both defects under tests-match-risk. The
+      separate review-crate card in .seikika/standards/crates.yaml is advisory
+      and a crate can still earn gold on maintainer-crate without any current
+      evidence of defect detection.
     suggestion: >-
-      Require a current per-crate negative control or cited tests-match-risk
-      review for the main risk, with a missing-evidence case.
+      Decide which crates require a current main-risk review at release.
+      Verify that a missing review withholds that assurance.
     since: 2026-12-05
 summary: >-
-  Renamed copies no longer raise test density. Whether each crate protects
-  its principal behavior remains open.
+  The runner tests detect a missing kind and a missing closure. Other
+  crates can still earn credit with unrelated tests.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-07

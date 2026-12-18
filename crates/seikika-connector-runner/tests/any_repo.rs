@@ -45,6 +45,35 @@ fn run_command(
         .collect()
 }
 
+// The expected kinds come from the job, independently of what the runner registers.
+// A successful exchange for the first kind cannot stand in for the second.
+#[tokio::test]
+async fn resync_closes_each_configured_kind() {
+    let kinds = ["item".to_owned(), "team".to_owned()];
+    let config = serde_json::json!({
+        "name": "inventory", "root": std::env::temp_dir(),
+        "jobs": [{"name":"inventory", "kinds":kinds, "command":["sh","-c",
+            r#"echo '{"type":"record","kind":"item","externalId":"item:1","data":{}}'
+               echo '{"type":"record","kind":"team","externalId":"team:1","data":{}}'"#]}]
+    });
+    let checks = seikika_connect::conformance::run(
+        env!("CARGO_BIN_EXE_seikika-connector-runner"),
+        &[],
+        &[("SEIKIKA_CONNECTOR_CONFIG".into(), config.to_string())],
+        &kinds,
+    )
+    .await;
+    for kind in kinds {
+        let expected = format!("resync {kind}");
+        let check = checks
+            .iter()
+            .find(|c| c.name == expected)
+            .unwrap_or_else(|| panic!("missing {expected}: {checks:?}"));
+        assert!(check.passed, "{expected}: {}", check.detail);
+    }
+    assert!(checks.iter().all(|c| c.passed), "{checks:?}");
+}
+
 #[test]
 fn scoped_refresh_discards_valid_ndjson_when_the_tool_fails() {
     use serde_json::json;
