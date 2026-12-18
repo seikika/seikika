@@ -18,21 +18,21 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      In the built review map at c81a984d, pressing Enter on Examine an
-      assessment moved focus to the section with the matching heading
-      (review-journey-4) at both 390 × 844 and 1280 × 800. Pressing Tab then
-      reached the Find a recent assessment story link in both layouts, each
-      with 68 links to interactive stories and a visible focus indicator on
-      the assessment section.
+      At c81a984d I followed the keyboard path in
+      npm/report-ui/scripts/probe.mjs at 390 × 844 and 1280 × 800. Enter on
+      Examine an assessment visibly focused review-journey-4, then Tab reached
+      Find a recent assessment in both layouts, each with 68 interactive story
+      links.
   - criterion: task-and-state-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The built map resolved the story IDs for restricted ownership and an
-      uncertain action outcome. In the #717 rehearsal on identical sources,
-      hosted-portal--entity-ownership-restricted and
-      hosted-portal--action-dispatch-uncertain showed the corresponding
-      messages in all four width and theme combinations.
+      The built map resolved the story IDs in
+      npm/report-ui/stories/review-map.json. On identical sources in the #717
+      rehearsal, hosted-portal--entity-ownership-restricted and
+      hosted-portal--action-dispatch-uncertain showed the expected restriction
+      and uncertain outcome messages in all four width and theme combinations
+      in npm/report-ui/scripts/probe.mjs.
   - criterion: responsive-and-accessible
     revision: 1
     verdict: pass
