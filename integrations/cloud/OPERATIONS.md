@@ -261,6 +261,36 @@ attempts. Archive aggregate samples separately for a seven-day soak.
 Verify scheduled starts, restarts, alert delivery and recovery from an
 interrupted write before relying on the service.
 
+### Audit seven days of Cloudflare refreshes
+
+The [soak sampler](../../experiments/cartography/soak.py) runs one collection
+per invocation. Use a dedicated private state directory. Set `START` once to
+the Unix time of the first run and keep it fixed. Use a single-account plan
+with the same features as the [SDK comparison](../../experiments/cartography/cloudflare_live.py).
+The comparison covers Workers, routes, Access, identity, IAM, KV, D1, Pages,
+queues and Durable Objects. It excludes DNS records, R2 and deployed rulesets.
+Install the Python dependencies in the [validation notes](../../experiments/cartography/READINESS.md).
+Put the CLI and its runner and assessments binaries together on PATH.
+
+From the checkout root, schedule the first command every five minutes for
+seven days. Run the second from a separate monitor and again after the cutoff.
+It reads the aggregate log without a token or network access.
+
+```sh
+python3 -B experiments/cartography/soak.py --state "$STATE" --start "$START" --plan "$PLAN"
+python3 -B experiments/cartography/soak.py --state "$STATE" --start "$START"
+```
+
+The first successful collection each day must match the official SDK and
+restore into empty state. Keep the private database and `samples.jsonl`
+together. Missing or late samples, held removals and missed daily checks
+need investigation. Exit 2 signals incomplete evidence. Exit 0 during the
+run only covers elapsed intervals. A full week needs 2,016 distinct successful
+slots and seven verified days. A recovered run reports failed attempts even
+when a retry succeeded inside the same slot. Never fill earlier slots with
+a later observation. This exercise does not test delivery to an external
+pager or guarantee host uptime.
+
 ## Explain a change
 
 ```sh
