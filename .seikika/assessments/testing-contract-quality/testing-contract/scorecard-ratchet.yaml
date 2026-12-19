@@ -65,3 +65,10 @@ verdicts:
       skipped entity tests exercise separate paths. A successful preview
       cannot establish that CI refused an update, which the protected baseline
       test checks by reading back the bytes.
+    quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 54
+      text: let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 121
+      text: fn update_preserves_an_invalid_baseline() {

@@ -15,6 +15,15 @@ verdicts:
       exercises a Rust binary packaged for npm and invalid graphs, and
       scripts/test-npm-release-selection.mjs exercises a report-only release
       with a local UI tarball present.
+    quotes:
+    - path: scripts/release/impact.test.ts
+      line: 66
+      text: >-
+        test("exhaustive three-node topologies agree with independent transitive
+        closure", () => {
+    - path: scripts/test-npm-changesets.py
+      line: 222
+      text: self.rejected("unknown release graph endpoint")
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -26,6 +35,13 @@ verdicts:
       application, lockfile contents and downstream tarball installs.
       scripts/test-npm-release-selection.mjs requires the exact registry UI
       version alongside the selected report tarball.
+    quotes:
+    - path: scripts/release/impact.test.ts
+      line: 79
+      text: if (from === n && !seen.has(to)) {
+    - path: scripts/release/impact.test.ts
+      line: 85
+      text: new Set(plan(edges, [[seed, "patch"]]).releases.keys()),
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -36,6 +52,16 @@ verdicts:
       that graph errors leave files intact and an unchanged importer agrees
       with the lockfile. Those disk checks can catch mistakes in applying an
       otherwise correct plan.
+    quotes:
+    - path: scripts/test-npm-changesets.py
+      line: 219
+      text: "def test_graph_errors_never_write_partial_outputs(self):"
+    - path: scripts/test-npm-changesets.py
+      line: 395
+      text: "def test_unchanged_importer_must_match_lock(self):"
+    - path: .github/workflows/version-packages.yml
+      line: 101
+      text: "needs: version"
 contributors:
   - Codex release contract reviewer
   - claude-code
