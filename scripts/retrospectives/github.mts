@@ -135,7 +135,7 @@ export const platforms = ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", 
 export const registryChecks = platforms.map(os => "registry-smoke / Smoke (" + os + ", locked)");
 
 // Earlier releases installed every Windows binary in the same job.
-export function requiredInstalls(jobs: Job[]) {
+export function requiredInstalls(jobs: { name: string }[]) {
   const connectors = "registry-smoke / Smoke (windows-2025-connectors, locked)";
   return jobs.some(job => job.name === "prepare" || job.name === connectors)
     ? [...registryChecks, connectors] : registryChecks;

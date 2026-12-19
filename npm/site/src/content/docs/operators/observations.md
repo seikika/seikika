@@ -114,7 +114,7 @@ The [version 1 profile](https://github.com/seikika/seikika/blob/v0.15.0/experime
 If one team runs all the jobs, collect the inputs once and reuse the private
 bundle for reports and reviews. Use the same Seikika build on both workers.
 Run `seikika report --help` and look for `--capture-inputs`. If it is missing,
-[install Seikika 0.15.0 or later](/start/install/) on both workers.
+[install Seikika 0.15.0](/start/install/) on both workers.
 
 For the [three-level example](https://github.com/seikika/seikika/blob/v0.15.0/examples/portable-observations/federation.py),
 start at the root of a trusted checkout of the `v0.15.0` tag on Linux with
@@ -169,7 +169,7 @@ report. A dataset is a directory of data files and a list of their hashes in
 contain restricted fields and assessment documents.
 
 Run `seikika report --help` and look for `--dataset` and `--export-dataset`.
-If either is missing, [install Seikika 0.15.0 or later](/start/install/).
+If either is missing, [install Seikika 0.15.0](/start/install/).
 
 For the [worked example](https://github.com/seikika/seikika/tree/v0.15.0/examples/portable-datasets),
 start at the root of a trusted checkout of the `v0.15.0` tag on Linux with
