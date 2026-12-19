@@ -20,7 +20,7 @@ for (const { name, usage } of commands) {
     const parent = path.join(' ');
     if (!parents.has(parent)) {
       const help = execFileSync(binary, [...path, '--help'], { cwd: REPO_ROOT, encoding: 'utf8' });
-      parents.set(parent, new Set([...help.matchAll(/^  (\S+)\s/gm)].map(match => match[1])));
+      parents.set(parent, new Set([...help.matchAll(/^ {2}(\S+)\s/gm)].map(match => match[1])));
     }
     if (!parents.get(parent).has(word)) throw new Error(`Missing ${word} in help for seikika ${parent}`);
     path.push(word);
