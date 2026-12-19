@@ -1,5 +1,11 @@
 # @seikika/astro-report
 
+## 0.10.1
+
+### Patch Changes
+
+- Keep entity headings and verification decisions readable throughout the page entrance animation.
+
 ## 0.10.0
 
 ### Minor Changes
