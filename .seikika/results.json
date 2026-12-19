@@ -619,11 +619,6 @@
           "a1817f31"
         ]
       },
-      "example:experiments/cartography/README.md": {
-        "cites-the-design": [
-          "a1817f31"
-        ]
-      },
       "example:experiments/file-size-authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -5975,10 +5970,7 @@
         "level": "gold"
       },
       "example:experiments/cartography/README.md": {
-        "failing": {
-          "cites-the-design": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "example:experiments/checklist-triage/README.md": {
         "level": "gold"

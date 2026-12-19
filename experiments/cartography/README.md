@@ -1,6 +1,9 @@
 # Can Seikika answer these Cartography queries?
 
-See the [follow-up field notes](NOTES.md) for live validation, branch prevention and larger graph timings.
+See the [follow-up field notes](NOTES.md) for live validation and branch prevention.
+The [larger graph replay](NOTES.md#side-by-side-replay) checks whether the
+[incremental derivation engine](../../docs/design/incremental-derivation.md)
+produces the same results as a full refresh after each change.
 
 Both pipelines returned the exact expected rows in 27 paired replays on synthetic
 inputs. The [source packages](../../integrations/cloud/README.md) can answer these
