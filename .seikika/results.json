@@ -3712,6 +3712,9 @@
       "workflow:.github/actions/mise-tasks/action.yml": {
         "level": "gold"
       },
+      "workflow:.github/actions/restore-dist/action.yml": {
+        "level": "gold"
+      },
       "workflow:.github/actions/setup-release-tools/action.yml": {
         "level": "gold"
       },
@@ -7849,6 +7852,9 @@
         "level": "gold"
       },
       "task:mise:build": {
+        "level": "gold"
+      },
+      "task:mise:build:dist-archives": {
         "level": "gold"
       },
       "task:mise:build:docs": {
