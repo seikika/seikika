@@ -1,0 +1,129 @@
+{
+  "cartography": "0.145.0",
+  "python": "3.12.14",
+  "neo4j": "5.26.0",
+  "seikika": "seikika 0.14.0",
+  "trials": [
+    {
+      "arm": "seikika",
+      "trial": 1,
+      "namespaces": 2,
+      "seconds": 0.513244,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 1,
+      "namespaces": 2,
+      "seconds": 4.586654,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 2,
+      "namespaces": 2,
+      "seconds": 0.359829,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "trial": 2,
+      "namespaces": 2,
+      "seconds": 0.620691,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "trial": 3,
+      "namespaces": 2,
+      "seconds": 0.605682,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 3,
+      "namespaces": 2,
+      "seconds": 0.120892,
+      "expected": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "actual": "8b09240bceb5fcddd66598745dc9d0d1fe1ae8c248cb71cf2afe7dfb76752ffd",
+      "rows": 1,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 1,
+      "namespaces": 20,
+      "seconds": 2.683818,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "trial": 1,
+      "namespaces": 20,
+      "seconds": 0.649056,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "trial": 2,
+      "namespaces": 20,
+      "seconds": 0.510041,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 2,
+      "namespaces": 20,
+      "seconds": 0.187865,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "trial": 3,
+      "namespaces": 20,
+      "seconds": 0.153418,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "trial": 3,
+      "namespaces": 20,
+      "seconds": 0.500536,
+      "expected": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "actual": "608da75bfecf321f7c043dd0e022ecad44cffdf161d0704c9b388e30b94b39b6",
+      "rows": 10,
+      "exact": true
+    }
+  ],
+  "exact": true
+}

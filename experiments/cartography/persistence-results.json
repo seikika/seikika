@@ -1,0 +1,17 @@
+{
+  "postgres": "postgres (PostgreSQL) 16.2",
+  "pod": "pod:demo/shop-0/api",
+  "before": [
+    "binding:demo/shop-0/grant -> role:demo/shop-0/config"
+  ],
+  "after": [],
+  "persistedBindings": [
+    "binding:demo/shop-1/grant",
+    "binding:demo/shop-2/grant",
+    "binding:demo/shop-3/grant"
+  ],
+  "restarted": [],
+  "restored": [
+    "binding:demo/shop-0/grant -> role:demo/shop-0/config"
+  ]
+}

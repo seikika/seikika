@@ -1,0 +1,82 @@
+connectors:
+  - name: cloud-cloudflare
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command:
+          - python3
+          - -B
+          - ${param:runtime}
+          - ${seikika:package}/collect.py
+          - ${param:plan}
+          - ${param:snapshot}
+          parse: ndjson
+          kinds:
+          - cloud-scope
+          - cloud-resource
+          - cloud-principal
+          - cloud-grant
+          - cloud-permission
+          - cloudflare-asset
+    records:
+    - cloud-scope
+    - cloud-resource
+    - cloud-principal
+    - cloud-grant
+    - cloud-permission
+    - cloudflare-asset
+    freshness:
+      cloud-scope: 15m
+      cloud-resource: 15m
+      cloud-principal: 15m
+      cloud-grant: 15m
+      cloud-permission: 15m
+      cloudflare-asset: 15m
+kinds:
+  - name: CloudflareAsset
+    identityFrom: [connector:cloud-cloudflare]
+    sources: {default: [connector:cloud-cloudflare]}
+    fields:
+      title: {type: string}
+      category: {type: string}
+      state: {type: string, facet: operator}
+      handlers:
+        facet: operator
+        type: list
+        items: string
+        traverse: [^partOf, invokes]
+        computed: paths.map(p, p[0].title + ' -> ' + p[1].title)
+    relations:
+      partOf: {to: CloudflareAsset, many: true}
+      invokes: {to: CloudflareAsset, many: true}
+      matches: {to: CloudflareAsset, many: true}
+      inventoryItem: {to: CloudResource}
+    map:
+    - from: cloud-cloudflare/cloudflare-asset
+      id: record.id
+      set: >-
+        {'title': record.title, 'category': record.category, 'state':
+        record.state}
+      relations:
+        partOf: record.parents
+        invokes: record.targets
+        matches: record.matches
+        inventoryItem: "[record.resource]"
+scorecards:
+  - name: cloudflare-observability
+    kind: CloudflareAsset
+    owner: group:platform
+    levels: [bronze]
+    rationale: Preserve diagnostic evidence across Worker deployments.
+    rules:
+    - name: worker-telemetry
+      level: bronze
+      check: entity.category != 'script' || entity.state == 'enabled'
+      evidence: "[entity.title]"
+      rationale: Operators need telemetry for each deployed Worker.
+      fix: >-
+        Enable observability in the Worker configuration and verify the deployed
+        metadata.

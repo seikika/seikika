@@ -1,0 +1,142 @@
+{
+  "live": {
+    "before": {
+      "counts": {
+        "Pod": 3,
+        "Service": 2,
+        "ServiceAccount": 42,
+        "Role": 8,
+        "RoleBinding": 8,
+        "ClusterRole": 64,
+        "ClusterRoleBinding": 45
+      },
+      "access": {
+        "pod:demo/shop-0/api": "fail",
+        "pod:demo/shop-0/job": "pass",
+        "pod:demo/shop-0/orphan": "pass"
+      },
+      "gate": {
+        "code": 1,
+        "status": "fail",
+        "services": {
+          "service:demo/default/kubernetes": "pass",
+          "service:demo/shop-0/gateway": "fail"
+        },
+        "standard": "chargeback.yaml#approved-center"
+      }
+    },
+    "after": {
+      "counts": {
+        "Pod": 3,
+        "Service": 2,
+        "ServiceAccount": 42,
+        "Role": 8,
+        "RoleBinding": 8,
+        "ClusterRole": 64,
+        "ClusterRoleBinding": 45
+      },
+      "access": {
+        "pod:demo/shop-0/api": "fail",
+        "pod:demo/shop-0/job": "pass",
+        "pod:demo/shop-0/orphan": "pass"
+      },
+      "gate": {
+        "code": 0,
+        "status": "pass",
+        "services": {
+          "service:demo/default/kubernetes": "pass",
+          "service:demo/shop-0/gateway": "pass"
+        },
+        "standard": "chargeback.yaml#approved-center"
+      }
+    }
+  },
+  "terraform": {
+    "main": {
+      "code": 0,
+      "status": "pass",
+      "services": {
+        "kubernetes_service_v1.gateway": "pass"
+      },
+      "standard": "chargeback.yaml#approved-center",
+      "actions": {
+        "kubernetes_service_v1.gateway": [
+          "update"
+        ]
+      }
+    },
+    "removeLabel": {
+      "code": 1,
+      "status": "fail",
+      "services": {
+        "kubernetes_service_v1.gateway": "fail"
+      },
+      "standard": "chargeback.yaml#approved-center",
+      "actions": {
+        "kubernetes_service_v1.gateway": [
+          "update"
+        ]
+      }
+    },
+    "deleteOnly": {
+      "code": 2,
+      "status": "unknown",
+      "reason": "no supported service evidence",
+      "actions": {
+        "kubernetes_service_v1.gateway": [
+          "delete"
+        ]
+      }
+    },
+    "newBalancer": {
+      "code": 1,
+      "status": "fail",
+      "services": {
+        "kubernetes_service_v1.extra": "fail",
+        "kubernetes_service_v1.gateway": "pass"
+      },
+      "standard": "chargeback.yaml#approved-center",
+      "actions": {
+        "kubernetes_service_v1.extra": [
+          "create"
+        ],
+        "kubernetes_service_v1.gateway": [
+          "update"
+        ]
+      }
+    },
+    "corrected": {
+      "code": 0,
+      "status": "pass",
+      "services": {
+        "kubernetes_service_v1.extra": "pass",
+        "kubernetes_service_v1.gateway": "pass"
+      },
+      "standard": "chargeback.yaml#approved-center",
+      "actions": {
+        "kubernetes_service_v1.extra": [
+          "create"
+        ],
+        "kubernetes_service_v1.gateway": [
+          "update"
+        ]
+      }
+    },
+    "unknownBudget": {
+      "code": 2,
+      "status": "unknown",
+      "reason": "service has unknown labels",
+      "actions": {
+        "kubernetes_service_v1.extra": [
+          "create"
+        ],
+        "kubernetes_service_v1.gateway": [
+          "update"
+        ],
+        "terraform_data.center": [
+          "create"
+        ]
+      }
+    }
+  }
+}

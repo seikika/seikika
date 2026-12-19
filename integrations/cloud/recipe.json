@@ -1,0 +1,9 @@
+{
+  "name": "allocate-load-balancer",
+  "description": "Review Kubernetes Service costs before writing or changing Terraform.",
+  "portal": "integrations/cloud/chargeback.yaml",
+  "scorecard": "chargeback",
+  "guide": "integrations/cloud/README.md",
+  "sections": ["Allocate a load balancer before merging"],
+  "exampleEntity": "service:0"
+}

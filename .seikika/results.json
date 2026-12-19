@@ -114,6 +114,16 @@
           "9a88adff"
         ]
       },
+      "benchmark:cartography": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
+      "benchmark:cartography-scale": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:checklist-ab": {
         "sound-method": [
           "9a88adff"
@@ -3326,6 +3336,18 @@
         },
         "level": "silver"
       },
+      "benchmark:cartography": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
+      "benchmark:cartography-scale": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:checklist-ab": {
         "failing": {
           "sound-method": 1
@@ -5362,6 +5384,9 @@
       "doc:experiments/capability-coverage/README.md": {
         "level": "silver"
       },
+      "doc:experiments/cartography/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/checklist-triage/README.md": {
         "level": "silver"
       },
@@ -5444,6 +5469,9 @@
         "level": "silver"
       },
       "doc:experiments/security-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/security-catalog/README.md": {
         "level": "silver"
       },
       "doc:experiments/spec-ab/README.md": {
@@ -5941,6 +5969,9 @@
       "example:experiments/capability-coverage/README.md": {
         "level": "gold"
       },
+      "example:experiments/cartography/README.md": {
+        "level": "gold"
+      },
       "example:experiments/checklist-triage/README.md": {
         "level": "gold"
       },
@@ -6062,6 +6093,9 @@
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/security-catalog/README.md": {
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
@@ -8221,6 +8255,9 @@
         "level": "gold"
       },
       "task:mise:test:clean-target": {
+        "level": "gold"
+      },
+      "task:mise:test:cloud-inventory": {
         "level": "gold"
       },
       "task:mise:test:cloudflare-staged": {

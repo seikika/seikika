@@ -1,0 +1,34 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cartography-storage
+rubric: benchmark-claim-fit
+subjectHash: a9048aea1f46
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-12-19T05:00:52Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      storage.py compares the scope, native ID and location after loading each
+      Azure and Google Cloud fixture. Each trial has one scope so the result
+      cannot establish isolation between live tenants.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Independent verification reproduced the expected tuples across the 24
+      arm observations in storage.json. The shared storage grader rejects
+      missing and duplicated rows and changed identity columns. Azure IDs use
+      common case normalization.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both arms receive the same open fixtures and sizes. Repeating each size
+      three times supports a deterministic result comparison. Startup costs
+      and storage differ so the timing cannot establish a production
+      advantage.
+summary: >-
+  Independent review supports exact results for the registered synthetic
+  workload. Live coverage and general performance remain open.

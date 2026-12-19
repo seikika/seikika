@@ -1,0 +1,123 @@
+connectors:
+  - name: cloud-aws
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command:
+          - python3
+          - -B
+          - ${param:runtime}
+          - ${seikika:package}/collect.py
+          - ${param:plan}
+          - ${param:snapshot}
+          parse: ndjson
+          kinds:
+          - cloud-scope
+          - cloud-resource
+          - cloud-principal
+          - cloud-permission
+          - cloud-grant
+          - aws-vpc
+          - aws-subnet
+          - aws-group
+          - aws-instance
+          - aws-profile
+    records:
+    - cloud-scope
+    - cloud-resource
+    - cloud-principal
+    - cloud-permission
+    - cloud-grant
+    - aws-vpc
+    - aws-subnet
+    - aws-group
+    - aws-instance
+    - aws-profile
+    freshness:
+      cloud-scope: 15m
+      cloud-resource: 15m
+      cloud-principal: 15m
+      cloud-permission: 15m
+      cloud-grant: 15m
+      aws-vpc: 15m
+      aws-subnet: 15m
+      aws-group: 15m
+      aws-instance: 15m
+      aws-profile: 15m
+
+
+kinds:
+  - name: AwsVpc
+    identityFrom: [connector:cloud-aws]
+    sources: {default: [connector:cloud-aws]}
+    fields: {title: {type: string}}
+    map:
+    - {from: cloud-aws/aws-vpc, id: record.id, set: "{'title': record.title}"}
+  - name: AwsSubnet
+    identityFrom: [connector:cloud-aws]
+    sources: {default: [connector:cloud-aws]}
+    fields: {title: {type: string}}
+    relations: {inVpc: {to: AwsVpc}}
+    map:
+    - from: cloud-aws/aws-subnet
+      id: record.id
+      set: "{'title': record.title}"
+      relations: {inVpc: "[record.vpc]"}
+  - name: AwsSecurityGroup
+    identityFrom: [connector:cloud-aws]
+    sources: {default: [connector:cloud-aws]}
+    fields: {title: {type: string}}
+    relations: {inVpc: {to: AwsVpc}}
+    map:
+    - from: cloud-aws/aws-group
+      id: record.id
+      set: "{'title': record.title}"
+      relations: {inVpc: "[record.vpc]"}
+  - name: AwsInstanceProfile
+    identityFrom: [connector:cloud-aws]
+    sources: {default: [connector:cloud-aws]}
+    fields: {title: {type: string}}
+    relations: {hasRole: {to: CloudPrincipal, many: true}}
+    map:
+    - from: cloud-aws/aws-profile
+      id: record.id
+      set: "{'title': record.title}"
+      relations: {hasRole: record.roles}
+  - name: AwsInstance
+    identityFrom: [connector:cloud-aws]
+    sources: {default: [connector:cloud-aws]}
+    fields:
+      title: {type: string}
+      securityGroups:
+        facet: operator
+        type: list
+        items: string
+        traverse: [usesGroup]
+        computed: paths.map(p, p[0].title)
+      networks:
+        facet: operator
+        type: list
+        items: string
+        traverse: [inSubnet, inVpc]
+        computed: paths.map(p, p[1].id)
+      attachedPolicies:
+        type: list
+        items: string
+        facet: operator
+        traverse: [usesProfile, hasRole, ^assignedTo, confers]
+        computed: paths.map(p, p[1].title + ' | ' + p[3].title)
+    relations:
+      inSubnet: {to: AwsSubnet}
+      usesProfile: {to: AwsInstanceProfile}
+      usesGroup: {to: AwsSecurityGroup, many: true}
+    map:
+    - from: cloud-aws/aws-instance
+      id: record.id
+      set: "{'title': record.title}"
+      relations:
+        inSubnet: "[record.subnet]"
+        usesGroup: record.groups
+        usesProfile: record.profiles

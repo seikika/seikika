@@ -1,0 +1,130 @@
+kinds:
+  - name: CloudScope
+    identityFrom: [connector:*]
+    sources: {default: [connector:*]}
+    fields:
+      title: {type: string}
+      provider: {type: string}
+      observed: {type: number}
+      counts: {type: object}
+      expected: {type: number}
+      memberIds:
+        facet: operator
+        type: list
+        items: string
+        computed: inbound.inScope.map(r, r.id)
+    map:
+    - from: '*/cloud-scope'
+      id: record.id
+      set: >-
+        {'title': record.title, 'provider': record.provider, 'observed':
+        record.observed, 'counts': record.counts, 'expected': record.expected}
+  - name: CloudResource
+    identityFrom: [connector:*]
+    sources: {default: [connector:*]}
+    fields:
+      title: {type: string}
+      provider: {type: string}
+      category: {type: string}
+      region: {type: string}
+      nativeId: {type: string}
+      owner: {type: string}
+      membership:
+        facet: operator
+        type: list
+        items: string
+        traverse: [inScope]
+        computed: paths.map(p, p[0].title)
+    relations: {inScope: {to: CloudScope}}
+    map:
+    - from: '*/cloud-resource'
+      id: record.id
+      set: >-
+        {'title': record.title, 'provider': record.provider, 'category':
+        record.category, 'region': record.region, 'nativeId': record.nativeId,
+        'owner': record.owner}
+      relations: {inScope: "[record.scope]"}
+  - name: CloudPrincipal
+    identityFrom: [connector:*]
+    sources: {default: [connector:*]}
+    fields:
+      title: {type: string}
+      provider: {type: string}
+      assignments:
+        facet: operator
+        type: list
+        items: string
+        traverse: [^assignedTo, confers]
+        computed: paths.map(p, p[0].boundary + ' | ' + p[0].title + ' | ' + p[1].title)
+    map:
+    - from: '*/cloud-principal'
+      id: record.id
+      set: "{'title': record.title, 'provider': record.provider}"
+  - name: CloudGrant
+    identityFrom: [connector:*]
+    sources: {default: [connector:*]}
+    fields: {title: {type: string}, boundary: {type: string}}
+    relations:
+      assignedTo: {to: CloudPrincipal}
+      confers: {to: CloudPermission}
+    map:
+    - from: '*/cloud-grant'
+      id: record.id
+      set: "{'title': record.title, 'boundary': record.boundary}"
+      relations:
+        assignedTo: "[record.principal]"
+        confers: "[record.permission]"
+  - name: CloudPermission
+    identityFrom: [connector:*]
+    sources: {default: [connector:*]}
+    fields: {title: {type: string}, provider: {type: string}}
+    map:
+    - from: '*/cloud-permission'
+      id: record.id
+      set: "{'title': record.title, 'provider': record.provider}"
+scorecards:
+  - name: cloud-resource
+    owner: group:platform
+    kind: CloudResource
+    levels: [bronze]
+    rationale: >-
+      Every observed resource needs an accountable team and a resolved
+      inventory boundary.
+    rules:
+    - name: accountable
+      level: bronze
+      check: entity.owner != ''
+      evidence: "[entity.nativeId]"
+      rationale: Unregistered resources need review by the platform team.
+      fix: Assign a team in the protected scope inventory and collect again.
+    - name: scoped
+      level: bronze
+      check: size(entity.membership) == 1
+      evidence: "[entity.nativeId]"
+      rationale: A resource without a scope cannot establish coverage.
+      fix: Reconcile the resource with one declared account, cluster or project.
+  - name: cloud-coverage
+    kind: CloudScope
+    owner: group:platform
+    levels: [bronze]
+    rationale: Keep every expected scope visible, even if its inventory is empty.
+    rules:
+    - name: reconciled
+      level: bronze
+      check: size(entity.memberIds) == entity.expected
+      value: entity.expected
+      unit: resources
+      better: higher
+      rationale: An incomplete mapping can hide resources after collection.
+      evidence: "[entity.title]"
+      fix: >-
+        Check connector diagnostics and identity collisions before accepting the
+        snapshot.
+    - name: timestamped
+      level: bronze
+      check: entity.observed > 0
+      value: entity.observed
+      unit: seconds
+      better: higher
+      rationale: The ledger needs a capture time to detect stale or reordered evidence.
+      fix: Collect a complete replacement snapshot with its original UTC timestamp.

@@ -1,0 +1,273 @@
+{
+  "cartography": "0.145.0",
+  "python": "3.12.14",
+  "seikika": "seikika 0.14.0",
+  "trials": [
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 1,
+      "arm": "cartography",
+      "seconds": 0.632119,
+      "rows": 10,
+      "expected": "8a153c5bf446b503b484a3e8fbc528787cfe00c39f6f7541dd64185ff6cdede0",
+      "actual": "8a153c5bf446b503b484a3e8fbc528787cfe00c39f6f7541dd64185ff6cdede0",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 1,
+      "arm": "seikika",
+      "seconds": 0.312448,
+      "rows": 10,
+      "expected": "8a153c5bf446b503b484a3e8fbc528787cfe00c39f6f7541dd64185ff6cdede0",
+      "actual": "8a153c5bf446b503b484a3e8fbc528787cfe00c39f6f7541dd64185ff6cdede0",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 2,
+      "arm": "seikika",
+      "seconds": 0.411421,
+      "rows": 10,
+      "expected": "29bc360237810bf5bf697f8f8fdd501fbbc7223e24255ee2a4f20776c990977f",
+      "actual": "29bc360237810bf5bf697f8f8fdd501fbbc7223e24255ee2a4f20776c990977f",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 2,
+      "arm": "cartography",
+      "seconds": 0.043831,
+      "rows": 10,
+      "expected": "29bc360237810bf5bf697f8f8fdd501fbbc7223e24255ee2a4f20776c990977f",
+      "actual": "29bc360237810bf5bf697f8f8fdd501fbbc7223e24255ee2a4f20776c990977f",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 3,
+      "arm": "cartography",
+      "seconds": 0.033734,
+      "rows": 10,
+      "expected": "a8ce1f512ebaa6a54f1cd72bad6cbcb9c2ad349240bc1df0ef8dc365d3c5549d",
+      "actual": "a8ce1f512ebaa6a54f1cd72bad6cbcb9c2ad349240bc1df0ef8dc365d3c5549d",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 10,
+      "trial": 3,
+      "arm": "seikika",
+      "seconds": 0.345579,
+      "rows": 10,
+      "expected": "a8ce1f512ebaa6a54f1cd72bad6cbcb9c2ad349240bc1df0ef8dc365d3c5549d",
+      "actual": "a8ce1f512ebaa6a54f1cd72bad6cbcb9c2ad349240bc1df0ef8dc365d3c5549d",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 1,
+      "arm": "seikika",
+      "seconds": 0.491376,
+      "rows": 100,
+      "expected": "b848a1fc23afd50d3cdc816e2584d398b3ef6f491df871aca1c0c6ccf73a0250",
+      "actual": "b848a1fc23afd50d3cdc816e2584d398b3ef6f491df871aca1c0c6ccf73a0250",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 1,
+      "arm": "cartography",
+      "seconds": 0.206343,
+      "rows": 100,
+      "expected": "b848a1fc23afd50d3cdc816e2584d398b3ef6f491df871aca1c0c6ccf73a0250",
+      "actual": "b848a1fc23afd50d3cdc816e2584d398b3ef6f491df871aca1c0c6ccf73a0250",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 2,
+      "arm": "cartography",
+      "seconds": 0.057787,
+      "rows": 100,
+      "expected": "f46608adada50ac7814f950ad4967f9a6b58a4b92c99af90d2d63ccdbdcd3f13",
+      "actual": "f46608adada50ac7814f950ad4967f9a6b58a4b92c99af90d2d63ccdbdcd3f13",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 2,
+      "arm": "seikika",
+      "seconds": 0.401776,
+      "rows": 100,
+      "expected": "f46608adada50ac7814f950ad4967f9a6b58a4b92c99af90d2d63ccdbdcd3f13",
+      "actual": "f46608adada50ac7814f950ad4967f9a6b58a4b92c99af90d2d63ccdbdcd3f13",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 3,
+      "arm": "seikika",
+      "seconds": 0.32058,
+      "rows": 100,
+      "expected": "d68ad5c198067801ccd95b63c50f48a380770ca63f0bc88bd6f491930e21a122",
+      "actual": "d68ad5c198067801ccd95b63c50f48a380770ca63f0bc88bd6f491930e21a122",
+      "exact": true
+    },
+    {
+      "provider": "azure",
+      "size": 100,
+      "trial": 3,
+      "arm": "cartography",
+      "seconds": 0.037662,
+      "rows": 100,
+      "expected": "d68ad5c198067801ccd95b63c50f48a380770ca63f0bc88bd6f491930e21a122",
+      "actual": "d68ad5c198067801ccd95b63c50f48a380770ca63f0bc88bd6f491930e21a122",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 1,
+      "arm": "cartography",
+      "seconds": 0.630509,
+      "rows": 10,
+      "expected": "0377fe76aeafa8cdf975f13acb85ae40007a3a0b2ca7ccf12cc2dfd17600ba54",
+      "actual": "0377fe76aeafa8cdf975f13acb85ae40007a3a0b2ca7ccf12cc2dfd17600ba54",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 1,
+      "arm": "seikika",
+      "seconds": 0.323363,
+      "rows": 10,
+      "expected": "0377fe76aeafa8cdf975f13acb85ae40007a3a0b2ca7ccf12cc2dfd17600ba54",
+      "actual": "0377fe76aeafa8cdf975f13acb85ae40007a3a0b2ca7ccf12cc2dfd17600ba54",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 2,
+      "arm": "seikika",
+      "seconds": 0.3258,
+      "rows": 10,
+      "expected": "de34975d886f7cdd1685ba7f191123770218d64daf96ad079d658bf95256dcbe",
+      "actual": "de34975d886f7cdd1685ba7f191123770218d64daf96ad079d658bf95256dcbe",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 2,
+      "arm": "cartography",
+      "seconds": 0.043658,
+      "rows": 10,
+      "expected": "de34975d886f7cdd1685ba7f191123770218d64daf96ad079d658bf95256dcbe",
+      "actual": "de34975d886f7cdd1685ba7f191123770218d64daf96ad079d658bf95256dcbe",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 3,
+      "arm": "cartography",
+      "seconds": 0.021431,
+      "rows": 10,
+      "expected": "b709b558deb85197703a2dc72071b12aa50f33ba63fd1215e3a92646bccf065a",
+      "actual": "b709b558deb85197703a2dc72071b12aa50f33ba63fd1215e3a92646bccf065a",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 10,
+      "trial": 3,
+      "arm": "seikika",
+      "seconds": 0.276549,
+      "rows": 10,
+      "expected": "b709b558deb85197703a2dc72071b12aa50f33ba63fd1215e3a92646bccf065a",
+      "actual": "b709b558deb85197703a2dc72071b12aa50f33ba63fd1215e3a92646bccf065a",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 1,
+      "arm": "seikika",
+      "seconds": 0.365207,
+      "rows": 100,
+      "expected": "da12f4f8808ce62b3a02d24e6bd3bcd19a883422ac6ea04e5a472e8fc15f0690",
+      "actual": "da12f4f8808ce62b3a02d24e6bd3bcd19a883422ac6ea04e5a472e8fc15f0690",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 1,
+      "arm": "cartography",
+      "seconds": 0.177978,
+      "rows": 100,
+      "expected": "da12f4f8808ce62b3a02d24e6bd3bcd19a883422ac6ea04e5a472e8fc15f0690",
+      "actual": "da12f4f8808ce62b3a02d24e6bd3bcd19a883422ac6ea04e5a472e8fc15f0690",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 2,
+      "arm": "cartography",
+      "seconds": 0.035421,
+      "rows": 100,
+      "expected": "b8592ddfa5c3bf7f08d2677231cb298b81075c1fa3b34024ddf46279318940da",
+      "actual": "b8592ddfa5c3bf7f08d2677231cb298b81075c1fa3b34024ddf46279318940da",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 2,
+      "arm": "seikika",
+      "seconds": 0.628049,
+      "rows": 100,
+      "expected": "b8592ddfa5c3bf7f08d2677231cb298b81075c1fa3b34024ddf46279318940da",
+      "actual": "b8592ddfa5c3bf7f08d2677231cb298b81075c1fa3b34024ddf46279318940da",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 3,
+      "arm": "seikika",
+      "seconds": 0.350515,
+      "rows": 100,
+      "expected": "57f520aa5a2bd8cb016c120ee5c6dd270065fd2160bdd1d6c2332897dcde427b",
+      "actual": "57f520aa5a2bd8cb016c120ee5c6dd270065fd2160bdd1d6c2332897dcde427b",
+      "exact": true
+    },
+    {
+      "provider": "gcp",
+      "size": 100,
+      "trial": 3,
+      "arm": "cartography",
+      "seconds": 0.052266,
+      "rows": 100,
+      "expected": "57f520aa5a2bd8cb016c120ee5c6dd270065fd2160bdd1d6c2332897dcde427b",
+      "actual": "57f520aa5a2bd8cb016c120ee5c6dd270065fd2160bdd1d6c2332897dcde427b",
+      "exact": true
+    }
+  ],
+  "exact": true,
+  "neo4j": "5.26.0"
+}

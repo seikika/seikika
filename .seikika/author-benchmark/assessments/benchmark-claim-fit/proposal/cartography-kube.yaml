@@ -1,0 +1,35 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cartography-kube
+rubric: benchmark-claim-fit
+subjectHash: ec6c1385c7b7
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-12-19T05:00:52Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      workloads.py checks all five identities in a Kubernetes configuration
+      review. A pod sharing an account and a pod sharing the selector test
+      incomplete joins. Network exposure and effective authorization are
+      outside this observation.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Independent replay reproduced kube-controls.json and the expected
+      results for all 12 arm observations in cluster.json. Substituting any
+      path identity, dropping a path or duplicating one fails the multiset
+      comparison.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both sides receive the same open objects and answer the same direct
+      grant question. Cartography uses a custom query and rule filter after
+      loading. These measurements cover the query, with unequal startup and
+      persistence costs.
+summary: >-
+  Independent review supports exact results for the registered synthetic
+  workload. Live coverage and general performance remain open.

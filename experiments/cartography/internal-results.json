@@ -1,0 +1,42 @@
+{
+  "terraformWorkers": {
+    "disabled": "fail",
+    "enabled": "pass",
+    "unknown": "unknown"
+  },
+  "moto": {
+    "services": [
+      "ec2",
+      "iam",
+      "s3",
+      "sts"
+    ],
+    "resources": 2,
+    "grants": [
+      1,
+      1,
+      0,
+      1
+    ],
+    "status": [
+      "published",
+      "held",
+      "published",
+      "published"
+    ]
+  },
+  "storageSdks": {
+    "matched": 4,
+    "pagesPerProvider": 2,
+    "deniedSecondPages": 2
+  },
+  "software": {
+    "tools": [
+      "syft",
+      "trivy"
+    ],
+    "packagesPerTool": 543,
+    "directEdgesPerTool": 1716,
+    "scored": 1086
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "format_version": "1.2",
+  "complete": true,
+  "errored": false,
+  "planned_values": {
+    "root_module": {
+      "child_modules": [
+        {
+          "address": "module.checkout",
+          "resources": [
+            {
+              "address": "module.checkout.kubernetes_service_v1.gateway",
+              "mode": "managed",
+              "type": "kubernetes_service_v1",
+              "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+              "values": {
+                "metadata": [
+                  {
+                    "name": "gateway",
+                    "namespace": "shop",
+                    "labels": {}
+                  }
+                ],
+                "spec": [
+                  {
+                    "type": "LoadBalancer"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "resource_changes": [
+    {
+      "address": "module.checkout.kubernetes_service_v1.gateway",
+      "mode": "managed",
+      "type": "kubernetes_service_v1",
+      "provider_name": "registry.terraform.io/hashicorp/kubernetes",
+      "change": {
+        "actions": [
+          "create"
+        ],
+        "after": {
+          "metadata": [
+            {
+              "name": "gateway",
+              "namespace": "shop",
+              "labels": {}
+            }
+          ],
+          "spec": [
+            {
+              "type": "LoadBalancer"
+            }
+          ]
+        },
+        "after_unknown": {
+          "id": true
+        }
+      }
+    }
+  ]
+}
