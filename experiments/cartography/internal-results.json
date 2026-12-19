@@ -35,8 +35,8 @@
       "syft",
       "trivy"
     ],
-    "packagesPerTool": 545,
-    "directEdgesPerTool": 1721,
-    "scored": 1090
+    "packagesPerTool": 543,
+    "directEdgesPerTool": 1716,
+    "scored": 1086
   }
 }

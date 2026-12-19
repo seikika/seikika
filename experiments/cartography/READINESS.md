@@ -62,7 +62,7 @@ also reproduced byte for byte after the gate refactor.
 | --- | --- | --- |
 | AWS | [Moto](simulators.py) created a bucket, EC2 instance, network context, IAM profile, role and managed policy. A detach was held, approved, then restored | Boto3 calls inside a network-blocked mock. No AWS CLI login or live account |
 | Azure and GCP | [Official SDK readers](storage_sdks.py) each consumed two synthetic pages. Four resource IDs matched. Both denied second pages raised errors | HTTP responses simulated in process. Real CLI pagination, quotas and permissions remain open |
-| Syft and Trivy | [Local scan](software.py) matched 545 package URLs and 1,721 direct dependency pairs per tool against Cargo.lock. Seikika scored 1,090 scoped components | Exact edge comparison uses the normalized inputs. Derived checks reconcile per-node counts and traversal availability. No vulnerability or fix comparison |
+| Syft and Trivy | [Local scan](software.py) matched 543 package URLs and 1,716 direct dependency pairs per tool against Cargo.lock. Seikika scored 1,086 scoped components | Exact edge comparison uses the normalized inputs. Derived checks reconcile per-node counts and traversal availability. No vulnerability or fix comparison |
 | AIBOM | [Single-source fixture](test_software.py) preserved model and tool references. Losing a link with unchanged component IDs held the refresh | Explicit instance IDs only. No live AI system or image joins |
 
 Eight package versions in Cargo.lock contained a plus sign. The first lockfile comparison
