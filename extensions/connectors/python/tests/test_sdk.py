@@ -10,14 +10,14 @@ from unittest.mock import patch
 from seikika_connector import ConnectorError, RecordKind, read_config, serve
 
 
-def exchange(reader, frames):
+def exchange(reader, frames, **options):
     stdin = io.BytesIO(b"".join(json.dumps(frame).encode() + b"\n" for frame in frames))
     stdout = io.BytesIO()
     with (
         patch("sys.stdin", SimpleNamespace(buffer=stdin)),
         patch("sys.stdout", SimpleNamespace(buffer=stdout)),
     ):
-        serve("inventory", "1.1.2", {"item": reader})
+        serve("inventory", "1.1.2", {"item": reader}, **options)
     return [json.loads(line) for line in stdout.getvalue().splitlines()]
 
 
@@ -60,6 +60,28 @@ class ConfigTests(unittest.TestCase):
 
 
 class SessionTests(unittest.TestCase):
+    def test_prepare_failure_emits_no_partial_snapshot_and_recovers(self):
+        attempts = iter([False, True])
+
+        def prepare():
+            if not next(attempts):
+                raise ValueError("private")
+
+        rows = exchange(
+            RecordKind(lambda: [("item:ok", {})]),
+            [RESYNC, dict(RESYNC, command_id="cmd_again")],
+            before_resync=prepare,
+        )
+        self.assertEqual(
+            [r["status"] for r in rows if r["type"] == "complete"],
+            ["failed", "succeeded"],
+        )
+        self.assertEqual(
+            [r["command_id"] for r in rows if r["type"] == "snapshot_complete"],
+            ["cmd_again"],
+        )
+        self.assertNotIn("private", str(rows))
+
     def test_retry_is_negotiated_on_each_connection(self):
         def scan():
             yield "item:1", {"ok": True}
