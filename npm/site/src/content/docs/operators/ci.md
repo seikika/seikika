@@ -25,7 +25,7 @@ Review the staged baseline and commit it with the manifest. It records the start
 ## Add the GitHub Actions workflow
 
 Save this file as `.github/workflows/seikika.yml`. It pins both Seikika actions to the commit of the
-[v0.14.0 release](https://github.com/seikika/seikika/releases/tag/v0.14.0) and installs the 0.14.0 CLI.
+[v0.15.0 release](https://github.com/seikika/seikika/releases/tag/v0.15.0) and installs the 0.15.0 CLI.
 To upgrade, change the commit SHA and `seikika-version` together. Use the same CLI version when you
 update the baseline locally.
 
@@ -44,10 +44,10 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
-      - uses: seikika/seikika/actions/setup@c9e0bbbba1158234f6f609bb62361c148dc63b63 # v0.14.0
+      - uses: seikika/seikika/actions/setup@6e69db011c7dcbdda5ea8ad4c1158caa04ae1d74 # v0.15.0
         with:
-          seikika-version: "0.14.0"
-      - uses: seikika/seikika/actions/ratchet@c9e0bbbba1158234f6f609bb62361c148dc63b63 # v0.14.0
+          seikika-version: "0.15.0"
+      - uses: seikika/seikika/actions/ratchet@6e69db011c7dcbdda5ea8ad4c1158caa04ae1d74 # v0.15.0
 ```
 
 Change `main` if your default branch has another name. Use the job summary to find the scorecard

@@ -2,7 +2,7 @@
 // workflow still owns release authorization, verification and tagging.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { pages, registryChecks } from "./github.mts";
+import { pages, requiredInstalls } from "./github.mts";
 
 type Run = {
   event: string; head_branch: string; path: string; status: string;
@@ -26,6 +26,7 @@ export function candidate(run: Run, jobs: Job[]) {
   if (!["gate", "package", "publish", "registry-smoke / version"]
       .every(name => single(name)?.conclusion === "success") ||
       single("release-tag")?.conclusion !== "skipped") return;
+  const registryChecks = requiredInstalls(jobs);
   const problem = jobs.filter(j => !["success", "skipped"].includes(j.conclusion));
   const job = problem[0];
   if (problem.length !== 1 || job.conclusion !== "cancelled" ||

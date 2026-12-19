@@ -8,6 +8,11 @@ const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 const root = new URL('../src/data/published-releases.json', import.meta.url);
 const run = (command, args) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
 
+export function packagesAt(revision) {
+  return run('git', ['ls-tree', '-r', '--name-only', revision, '--', 'packages']).split('\n')
+    .flatMap(path => /^packages\/([a-z0-9-]+)\/seikika-package\.yaml$/.exec(path)?.slice(1) ?? []);
+}
+
 export function releasedBinaries(assets) {
   const files = new Set(assets);
   const suffix = `-${platforms[0]}.tar.xz`;
@@ -25,8 +30,7 @@ function collect() {
     const version = record.tag_name.slice(1);
     if (record.draft || record.prerelease || !record.tag_name.startsWith('v') || !releaseVersionPattern.test(version)) return [];
     const revision = run('git', ['rev-parse', '--verify', `refs/tags/${record.tag_name}^{commit}`]);
-    const packages = run('git', ['ls-tree', '-r', '--name-only', revision, '--', 'packages']).split('\n')
-      .flatMap(path => /^packages\/([a-z0-9-]+)\/seikika-package\.yaml$/.exec(path)?.slice(1) ?? []);
+    const packages = packagesAt(revision);
     return [{ version, revision, binaries: releasedBinaries(record.assets), packages }];
   }).sort((a, b) => compareVersions(b.version, a.version));
   return { format: 1, releases };

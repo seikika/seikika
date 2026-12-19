@@ -59,8 +59,9 @@ jobs:
           - macos-15-intel
           - macos-15
           - windows-2025
+          - windows-2025-connectors
         resolution: ${{ fromJSON(inputs.version != '' && '["locked"]' || '["locked","fresh"]') }}
-    runs-on: ${{ matrix.runner }}
+    runs-on: ${{ matrix.runner == 'windows-2025-connectors' && 'windows-2025' || matrix.runner }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -96,6 +97,10 @@ jobs:
           RUNNER_LABEL: ${{ matrix.runner }}
         run: |
           flags=()
-          if [[ "$RUNNER_LABEL" == ubuntu-24.04 ]]; then flags+=(--full); fi
+          case "$RUNNER_LABEL" in
+            ubuntu-24.04) flags+=(--full) ;;
+            windows-2025) flags+=(--group portal) ;;
+            windows-2025-connectors) flags+=(--group independent) ;;
+          esac
           python smoke-harness/scripts/check-crates-release.py install "$RELEASE_VERSION" \
             --source-root "$PWD" --resolution "$RESOLUTION" "${flags[@]}"

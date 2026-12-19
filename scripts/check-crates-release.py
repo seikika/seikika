@@ -122,7 +122,19 @@ def ships_tokei(source_root):
     return "crates-io" in publish if isinstance(publish, list) else publish is True
 
 
-def smoke_registry(version, resolution, full, work, source_root):
+def groups(has_tokei):
+    # Keep the CLI with the connectors it drives. Other processes are
+    # independent and can start from a separate, equally cold Cargo home.
+    portal = [CLI, "seikika-connector-workspace"]
+    if has_tokei:
+        portal.append("seikika-connector-tokei")
+    independent = [name for name in BINARIES if name not in portal]
+    return {"portal": portal, "independent": independent, "all": portal + independent}
+
+
+def smoke_registry(version, resolution, full, work, source_root, group):
+    if full and group != "all":
+        raise SystemExit("The full Linux integration suite needs every binary")
     env = cargo_env(source_root)
     env.update(CARGO_HOME=str(work / "cargo"), CARGO_TARGET_DIR=str(work / "target"))
     install = work / "install"
@@ -137,11 +149,15 @@ def smoke_registry(version, resolution, full, work, source_root):
     if resolution == "locked":
         command.append("--locked")
     has_tokei = ships_tokei(source_root)
-    binaries = [*BINARIES, "seikika-connector-tokei"] if has_tokei else BINARIES
+    binaries = groups(has_tokei)[group]
     subprocess.run([*command, *binaries], cwd=work, env=env, check=True)
 
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = install / "bin"
+    if group != "portal":
+        check_independent(version, bin_dir, suffix, work, env)
+    if group == "independent":
+        return
     cli = bin_dir / f"seikika{suffix}"
     starter = source_root / "examples/repo-portal-starter"
     reference = source_root / "examples/reference-portal"
@@ -175,6 +191,17 @@ def smoke_registry(version, resolution, full, work, source_root):
          "--", bin_dir / f"seikika-connector-workspace{suffix}"],
         cwd=work, check=True, timeout=60,
     )
+    if full:
+        subprocess.run([cli, "test", reference], cwd=work, env=env, check=True, timeout=120)
+        subprocess.run(
+            ["bash", REPO / "scripts/m4-connectors-smoke.sh"],
+            env={**env, "T": str(bin_dir), "SEIKIKA_STATE_DIR": str(work / "state"),
+                 "SEIKIKA_REFERENCE_PORTAL": str(reference)},
+            check=True, timeout=180,
+        )
+
+
+def check_independent(version, bin_dir, suffix, work, env):
     for name, config in CONNECTOR_CONFIGS.items():
         result = subprocess.run(
             [bin_dir / f"seikika-connector-{name}{suffix}"], input="",
@@ -196,15 +223,6 @@ def smoke_registry(version, resolution, full, work, source_root):
     if result.returncode != 2 or "usage: seikika-connector-scim --seikika" not in result.stderr:
         raise SystemExit(f"SCIM did not start and print usage: {result.stderr}")
 
-    if full:
-        subprocess.run([cli, "test", reference], cwd=work, env=env, check=True, timeout=120)
-        subprocess.run(
-            ["bash", REPO / "scripts/m4-connectors-smoke.sh"],
-            env={**env, "T": str(bin_dir), "SEIKIKA_STATE_DIR": str(work / "state"),
-                 "SEIKIKA_REFERENCE_PORTAL": str(reference)},
-            check=True, timeout=180,
-        )
-
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -217,6 +235,7 @@ def main():
     smoke = commands.add_parser("install", help="install and exercise one public version")
     smoke.add_argument("version")
     smoke.add_argument("--resolution", choices=("locked", "fresh"), default="locked")
+    smoke.add_argument("--group", choices=tuple(groups(True)), default="all")
     smoke.add_argument("--full", action="store_true", help="run the Linux integration tests")
     smoke.add_argument("--source-root", type=Path, default=REPO,
                        help="source checkout for this version's toolchain and fixtures")
@@ -233,7 +252,7 @@ def main():
         if args.command == "sdk":
             check_packaged_sdk(args.archives, work)
         else:
-            smoke_registry(args.version, args.resolution, args.full, work, args.source_root.resolve())
+            smoke_registry(args.version, args.resolution, args.full, work, args.source_root.resolve(), args.group)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 49b2b5d05dd0
+subjectHash: e5944606445e
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -17,7 +17,8 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:04:50Z
+  - Codex v0.16.0 release assessor
+at: 2026-12-19T05:37:47Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -66,13 +67,20 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reviewed workspace 8bd24da3. The snapshot loop in state.rs uses full
-      recomputation by default. Its opt-in test exercises the mode selector.
-      The derivation tests separately check the fallback on divergence. The
-      host tests also exercise restricted relation redaction, cancelled file
-      writes and removal of stale records after resync.
+      The MCP fixture in crates/seikika-api/tests/mcp.rs checks readOnlyHint
+      against the write set. With SEIKIKA_TEST_CLI set it compares CLI JSON to
+      the fixture's protocol results. That catches disagreement across
+      transports. It adds to the existing snapshot, redaction, cancellation
+      and divergence checks. The host still exposes storage and planning
+      details to callers.
     revision: 1
     quotes:
+    - path: crates/seikika-api/tests/mcp.rs
+      line: 198
+      text: assert_eq!(cli_json(url, args).await, *expected, "{args:?}");
+    - path: crates/seikika-api/tests/mcp.rs
+      line: 245
+      text: assert_eq!(t["annotations"]["readOnlyHint"], !writes, "{t}");
     - path: crates/seikika-api/src/report/collections.rs
       line: 173
       text: assert!(snapshot["entities"]["pkg:alpha"].get("relations").is_none());

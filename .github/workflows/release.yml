@@ -146,6 +146,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       BUILD_MANIFEST_NAME: target/distrib/${{ join(matrix.targets, '-') }}-dist-manifest.json
     permissions:
+      "actions": "read"
       "attestations": "write"
       "contents": "read"
       "id-token": "write"
@@ -157,12 +158,17 @@ jobs:
         with:
           persist-credentials: false
           submodules: recursive
-      - name: "Build embedded UI"
-        uses: "./.github/actions/build-embedded-ui" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+          fetch-depth: 3
       - name: Install dist
         # SHA-256-pinned per runner instead of the generated unchecked installer;
         # allow-dirty keeps this patch (D01M8Z2FXGPT86NTKBEAVKGYMW1).
         uses: "./.github/actions/install-dist" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - id: prepared
+        uses: ./.github/actions/restore-dist # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {target: "${{ join(matrix.targets, '-') }}", machine: "${{ matrix.runner }}"}
+      - name: "Build embedded UI"
+        if: steps.prepared.outputs.artifact == ''
+        uses: "./.github/actions/build-embedded-ui" # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # Get the dist-manifest
       - name: Fetch local artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -171,6 +177,7 @@ jobs:
           path: target/distrib/
           merge-multiple: true
       - name: Build artifacts
+        if: steps.prepared.outputs.artifact == ''
         shell: bash
         env:
           TAG_FLAG: ${{ needs.plan.outputs.tag-flag }}
