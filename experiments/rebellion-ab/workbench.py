@@ -142,8 +142,13 @@ def install_tools(project, args):
     skills = ["validate", "report"]
     if args.arm == "native":
         skills.append("rebellion")
+    # Keep the registered contrast independent of the optional operator plugin.
+    fixtures = json.loads((HERE / "operator-fixtures.json").read_text())
     for skill in skills:
-        shutil.copytree(ROOT / "plugins/seikika-operator/skills" / skill, tool_dir / "skills" / skill)
+        folder = tool_dir / "skills" / skill
+        (folder / "evals").mkdir(parents=True)
+        for name in ("SKILL.md", "evals/evals.json"):
+            (folder / name).write_text(fixtures[skill][name])
     # Isolate binaries as well as worktrees. A subject write must never modify the source build.
     # The runner feeds the core's own kinds (the `seikika` describer) in every portal, and the
     # assessments connector its Assessment records.
