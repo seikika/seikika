@@ -116,7 +116,13 @@ def reuse(report):
     if "mismatch: false" not in report or "bypassed: false" not in report:
         raise RuntimeError(f"Verification did not succeed. {report}")
     groups = re.findall(r"(\w+): Work \{ total: (\d+), reused: (\d+) \}", report)
-    return " ".join(f"{name}={reused}/{total}" for name, total, reused in groups)
+    # The released CLI omits walks. This fixture has no paths, so only an
+    # empty counter is equivalent to its absence.
+    return " ".join(
+        f"{name}={reused}/{total}"
+        for name, total, reused in groups
+        if (name, total, reused) != ("walks", "0", "0")
+    )
 
 
 def run(binary, mode, root):
@@ -201,8 +207,8 @@ def main():
     print(f"verify cold reused {cold}")
     print(f"verify edit reused {edit}")
     if (
-        cold != "mappings=0/3 computed=0/3 walks=0/0 outputs=0/3"
-        or edit != "mappings=3/3 computed=1/3 walks=0/0 outputs=1/3"
+        cold != "mappings=0/3 computed=0/3 outputs=0/3"
+        or edit != "mappings=3/3 computed=1/3 outputs=1/3"
     ):
         raise RuntimeError("Unexpected reuse. Check the fixture and CLI version.")
     print("full and verify agree on all fields and scorecards")
