@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/750",
+  "revision": "6e69db011c7dcbdda5ea8ad4c1158caa04ae1d74",
+  "observation": "3004f55a0a5bac6615fd2082c3045079d789a07b9d0a9024bf3e7b5660d23fee",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex release reviewer",
+  "reviewed": "2026-12-19",
+  "source": "https://github.com/seikika/seikika/pull/750",
+  "intervention": "The 0.15.0 candidate in #750 failed to read a newly uploaded Actions artifact in 50419254352. Ten offline replays of the exact ZIP passed both decisions and rejected the changed pin. That isolated the live read path without establishing why it failed. Retrying only the rehearsal and its dependent gate passed. Main CI 50422986337 passed. npm 50422986190 verified the report at 0.10.1 in 24 minutes. All 34 crate downloads matched the approved checksums and all five registry installations passed in 50422986277. Run 50430217597 verified distribution 128 minutes after merge. Readers still saw 0.14 guides when Pages 50436261361 counted a nested Reference heading as another top-level group and stopped before upload. PR #764 checked each group's own heading in both editions. Main Pages 50439122099 served 0.15.0. Linked recovery 50440672818 verified Stable at 188 minutes. Both builds matched all 36 live guide routes. The ledger reports zero reruns because recovery used a separate dispatch.",
+  "action": "Before the next portable release, release maintainers should run the sidebar and guide checks against a candidate inventory with the new capabilities enabled. Keep the existing checks on the published inventory. Verify that two Reference headings at different depths pass, while a missing, moved or duplicate top-level group blocks promotion. For the GitHub artifact rehearsal, record which operation failed and its exit status without printing credentials or signed URLs.",
+  "prior": "The #739 handoff failure did not recur. Job 155601423256 dispatched one tagged run on the first attempt. A local exercise of start-dist-release.sh with simulated Git and GitHub commands exposed an outstanding risk. After a rate limit or a lost response with a visible run, two invocations produced one accepted dispatch. With a lost response and one delayed listing, the second invocation produced a second acceptance. A changed tag or failed lookup stopped dispatch. This exercise did not publish or deploy. Release maintainers still need bounded reconciliation before redispatch and a test proving a single linked deployment."
+}
