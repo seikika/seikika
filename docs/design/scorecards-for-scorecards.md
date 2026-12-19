@@ -31,7 +31,7 @@ gamed, whether the fix matches the check, and whether thresholds are justified.
 **Judgement is pushed, not pulled (D79).** Every developer already runs a coding agent, so Seikika
 holds no model keys and calls no model. It gives the agent a **rubric** (in the manifest), a **brief**
 (`seikika assess brief`, or the `assessment_brief` MCP tool) and a skill
-([`assess-entity`](../../plugins/seikika-operator/skills/assess-entity/SKILL.md)). The agent writes an
+([review procedure](../../plugins/seikika-operator/skills/seikika/references/review.md)). The agent writes an
 **assessment**: a file in `assessments/`, or a record pushed to Postgres with `seikika assess
 submit`. Scorecards read assessments as data, keyed to a **content hash** of what was assessed, so an
 assessment goes stale the moment its subject changes. Assessments are less real-time than checks, but
@@ -237,7 +237,7 @@ exercised by fixtures. **First run, over 20 kinds, 190 fields and 9 connectors:*
    subject hash, rubric hash, file path and a YAML template.
 3. The agent reads the sources, judges each criterion `pass`, `fail` or `unsure` with a reason and a
    suggestion, and writes the file. The
-   [`assess-entity`](../../plugins/seikika-operator/skills/assess-entity/SKILL.md) skill is the
+   [review procedure](../../plugins/seikika-operator/skills/seikika/references/review.md) is the
    procedure.
 4. **`seikika assess check <dir>`** validates every file against
    [`crates/seikika-model/schema/assessment.schema.json`](../../crates/seikika-model/schema/assessment.schema.json) and the rubric (every

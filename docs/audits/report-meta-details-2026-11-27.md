@@ -12,7 +12,7 @@ entry paths now give the same operational detail and catalog evidence for the se
 Three independent auditors compared rendered states at 1280 × 800 and 390 × 844 in light and
 dark mode. The captures established what each destination showed. The browser probes exercised
 the catalog links, legacy entity URLs, keyboard focus at the scorecard shortcut, and the expanded
-rule results and relationships. [Scoring rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md)
+rule results and relationships. [Scoring rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md)
 
 ## Independent scores
 

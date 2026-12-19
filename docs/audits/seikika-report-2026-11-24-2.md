@@ -21,7 +21,7 @@ stop rule ([D01M87PSM9YQGGW3YQ5X4XCJP63](../decisions/D01M87PSM9YQGGW3YQ5X4XCJP6
 | Goals | Tracks easy to see, understand and explore; kinds grouped, with a sensible grouping for this portal; a comparison understood without its docs; a rationale and links on every rule and scorecard; measured and agent-judged results told apart wherever a result is shown |
 | Routes | `#overview`, `#tracks`, `#track/delivery`, `#catalog`, `#catalog/Crate`, `#campaigns`, `#scorecards`, `#scorecard/maintainer-skill`, `#scorecard/review-crate`, `#rule/maintainer-skill/has-example`, `#entity/crate:seikika-cli`, `#compare`, `#compare/vs-backstage-capabilities`, `#compare/vs-backstage-performance` |
 | Viewports | 1280×800 and 390×844, light and dark, plus a full-page desktop light shot |
-| Auditors | A fresh local agent per audit. Each saw only its own capture, `metrics.json`, the tasks and [the rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md): no source, no diff and no earlier scores |
+| Auditors | A fresh local agent per audit. Each saw only its own capture, `metrics.json`, the tasks and [the rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md): no source, no diff and no earlier scores |
 
 The tasks were written before the first capture and kept for every audit:
 
@@ -857,6 +857,6 @@ The auditors' highest-reach ideas, and what came of them:
 ## Sources
 
 - [design-audit.md](../design/design-audit.md), the skill
-  [`design-audit`](../../plugins/seikika-operator/skills/design-audit/SKILL.md) and its rubric.
+  [`design-audit`](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md) and its rubric.
 - [report-ux.md](../design/report-ux.md); the first loop,
   [seikika-report-2026-11-24.md](./seikika-report-2026-11-24.md).

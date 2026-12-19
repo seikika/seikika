@@ -30,7 +30,7 @@ The [portfolio replay](../../npm/report-ui/scripts/portfolio.mjs) exercises date
 
 ## Independent walkthroughs
 
-Three fresh agents per panel inspected the supplied desktop and phone captures, text and browser measurements against the [design rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md). They did not see the implementation or earlier scores. They judged what could be established from the screens. Browser tests separately exercised actual navigation. These reviews cannot measure unaided human task completion.
+Three fresh agents per panel inspected the supplied desktop and phone captures, text and browser measurements against the [design rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md). They did not see the implementation or earlier scores. They judged what could be established from the screens. Browser tests separately exercised actual navigation. These reviews cannot measure unaided human task completion.
 
 | Task | Before | First revision |
 | --- | --- | --- |

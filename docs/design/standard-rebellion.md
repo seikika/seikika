@@ -4,7 +4,7 @@
 
 Give every affected portal a durable way to say “we reject this requirement, for this scope, for this reason.” The declaration belongs to the portal. The source owes it a hearing where Seikika governs the source. Acting on it locally requires the authority to decide how the requirement applies. One credible counterexample can justify changing a standard used by hundreds of teams.
 
-This is a design for the Seikika box. It carries decisions, preserves findings and reports what happened. It starts at the repository or team that encounters a defect and reaches the organization that can fix it. Operators govern adoption, users and their agents surface defects, package authors revise shared standards, and maintainers own the protocol. The [governance decision](../decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md) establishes the protocol. The [operator skill](../../plugins/seikika-operator/skills/rebellion/SKILL.md) documents executable commands. The [simulation](../../experiments/rebellion-ab/README.md) records how agents use them.
+This is a design for the Seikika box. It carries decisions, preserves findings and reports what happened. It starts at the repository or team that encounters a defect and reaches the organization that can fix it. Operators govern adoption, users and their agents surface defects, package authors revise shared standards, and maintainers own the protocol. The [governance decision](../decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md) establishes the protocol. See the [operator guide](../../npm/site/src/content/docs/operators/standards.md) and `seikika rebellion --help`. The [simulation](../../experiments/rebellion-ab/README.md) records how agents use them.
 
 ## 1. What qualifies
 
@@ -48,6 +48,10 @@ A portal should grant a scoped right to refuse ordinary engineering standards by
 An authenticated affected human or agent can file evidence. A principal explicitly delegated to speak for the adopter can declare rejection without the author's permission. Only a principal delegated local enforcement authority can suspend a gate. One agent can hold both delegations for a defined team, rule class and scope. A read-only agent's filing is a challenge pending adoption by the team. A reserved gate continues to enforce even when the team formally rejects the rule. Show both facts. Use the existing authorization boundary on every write, record the principal and delegator, and send an appeal to an owner independent of the disputed author. For a single-maintainer portal, disclose self-review and allow a named external reviewer if available.
 
 ## 4. The playbook at the point of decision
+
+Check `seikika rebellion list` for an existing case and use `seikika rebellion show` to inspect its history. Use `seikika rebellion file` to raise a challenge. Only a principal authorized by the adopter can use `seikika rebellion reject` to record the adopter’s rejection.
+
+Use `seikika rebellion respond` for a decision or appeal. Rejection alone leaves the gate unchanged. Before delegating authority to hold it, use `seikika rebellion digest` to pin the exact rule. Verify the resulting case and effective gate separately.
 
 1. **Invite the challenge.** On the rule detail, rollout plan and failing finding, show its purpose, owner, version, affected scope and a “Challenge standard” action. Make it available from a passing rule and by reference before installation. Offer the same contract to CLI and MCP callers. Let the filer choose a private evidence attachment.
 2. **State the refusal plainly.** Use “We share the goal of __. We reject __ for __ because __. We observed __. While this is reviewed we will __. Evidence that would change our view is __.” Require only the subject, scope, explicit stance and reason to register dissent. Gather remaining evidence during review. The agent should label estimates and point to a checkable artifact when it has one.

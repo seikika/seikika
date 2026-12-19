@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:operator-routing
+rubric: benchmark-claim-fit
+subjectHash: c0d4fd999516
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-12-19
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both assignments in experiments/skill-routing/results.json required a
+      catalog read. Each pair produced a working standard, a fresh assessment
+      and an action preview. I reproduced bronze for module size while
+      total(2, 3) returned -1 instead of 5. The supplied README gives that
+      exact test. A less explicit task or automatic skill selection could
+      change the outcome. The trial used the five guides in prototype.json, so
+      the revised two-guide skill remains untested here.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced the contact outcomes in
+      experiments/skill-routing/controls.json. All three standards rejected
+      six bad contacts and accepted ops@company. The nonempty check awarded
+      bronze for TBD and failed eight assertions with exit 1. Malformed YAML
+      failed validation with exit 2. I also gave replay.py's review function a
+      failing verdict with the old subject hash. It rejected the stale
+      failure. The controls came after the sessions. I checked the reasons,
+      repairs and approval instructions separately.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I matched the plan, prompts, seeds, submitted files and sanitized CLI
+      histories in experiments/skill-routing/results.json to the six original
+      sessions. Each task shared its prompt, offline tools, model and
+      six-minute limit. Guide names revealed the assignments during review. I
+      verified previews for team@example.org and clean operations worktrees.
+      CLI logs omit output and activity outside the wrapper, so they cannot
+      establish complete isolation or rule out every disclosure. The elapsed
+      spans cover CLI calls only.
+summary: >-
+  Each pair met all seven outcomes in this offline pilot. One session per
+  task and catalog leaves reliability, preference and savings unresolved.

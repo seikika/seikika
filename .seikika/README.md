@@ -72,7 +72,7 @@ If the report names a missing file that still belongs in scope, repair the selec
 | Path | Holds |
 |---|---|
 | `seikika.yaml` | The portal, policies, connectors, MCP instructions and the `include` list |
-| `standards/<topic>.yaml` | One topic's kinds, the scorecards that score them, and their rubrics (for example `cli.yaml`: `Command`, `McpTool`, `operator-cli`, `user-cli`, `cli-skill`, `user-mcp`) |
+| `standards/<topic>.yaml` | One topic's kinds, the scorecards that score them, and their rubrics (for example `cli.yaml`: `Command`, `McpTool`, `operator-cli`, `user-cli`, `user-mcp`) |
 | `campaigns.yaml` | Tracks and time-bound campaigns over those scorecards ([campaigns.md](../docs/design/campaigns.md)) |
 | `fixtures/`, `tests/` | Curated fixtures and the standards' own tests (`seikika test .seikika`) |
 | `testing/` | [Functional correctness contracts](../docs/design/correctness-testing.md) and their test evidence |

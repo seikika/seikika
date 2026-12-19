@@ -2,7 +2,7 @@
 
 Three independent reviewers preferred the implemented mobile and print treatment to the released
 baseline. The review covered the shared report shell, within the maintainer SDLC. It did not score
-the rest of the report or recruit human readers. [Audit rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md)
+the rest of the report or recruit human readers. [Audit rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md)
 
 ## Reader tasks
 

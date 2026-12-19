@@ -15,3 +15,13 @@ records:
     basis: standard
     reason: The adopted governance standard now owns disposition and breach review.
     scope: [verification/standards/decision-guard.yaml]
+  - id: command-skills
+    name: Operator routing
+    decision: D01M7X1Y5T00000000000000000
+    decisionDoc: docs/decisions/D01M7X1Y5T00000000000000000.md
+    statement: CLI help and a task router replace one skill per command.
+    basis: superseded
+    reason: >-
+      The operator trial found no additional completed task with the command
+      catalog.
+    scope: [docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md]

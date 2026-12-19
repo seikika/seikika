@@ -1,5 +1,4 @@
 {
-  "cli-skill": {"rule": "has-skill", "challenge": {"documentedIn": ["stray/SKILL.md"]}, "repair": {"documentedIn": ["owner/SKILL.md"]}},
   "maintainer-action-deps": {"rule": "pinned-everywhere", "challenge": {"pins": ["sha"]}, "repair": {"pins": ["sha"]}},
   "maintainer-advisories": {"rule": "no-findings", "challenge": {"total": 0, "active": 0}, "repair": {"total": 0, "active": 0}},
   "maintainer-agent-doc": {"rule": "has-commands", "challenge": {"canonical": true, "commandLines": 1}, "repair": {"canonical": true, "commandLines": 1}},

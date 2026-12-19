@@ -45,7 +45,7 @@ All five changes belong to the shared presentation layer. No evaluator, score, p
 
 ## Scores
 
-Three independent agents per round used the [design rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md). They saw rendered evidence, tasks and metrics only. Each dimension runs from 0 to 4. P means pass and partial means the reader could answer only part of the question. The targets were U1, U3, U5, U7, U8, U10, J2 and J4.
+Three independent agents per round used the [design rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md). They saw rendered evidence, tasks and metrics only. Each dimension runs from 0 to 4. P means pass and partial means the reader could answer only part of the question. The targets were U1, U3, U5, U7, U8, U10, J2 and J4.
 
 | Round and reader | U1–U10 in order | J1–J4 in order | A · B · C · D · E |
 | --- | --- | --- | --- |

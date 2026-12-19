@@ -44,22 +44,10 @@ plugins/seikika-operator/
 ├── mcp.json                       # stdio bridge to a running portal
 ├── .claude-plugin/plugin.json
 ├── .cursor-plugin/plugin.json
-├── skills/
-│   ├── seikika-authoring/         # the core loop: spec → tests → implement → test → simulate → plan → PR
-│   ├── add-kind/
-│   ├── extend-connector/          # record kinds, CEL mappings, act handlers, conformance kit
-│   ├── add-scorecard/             # rules, levels, declassification, fixtures
-│   ├── add-action/                # scopes, enumFrom inputs, executors, approvals, dry-run, MCP promotion
-│   ├── add-permission/            # OpenFGA modules, .fga.yaml tests, derivation, CODEOWNERS authority
-│   ├── write-cel/                 # typed CEL: predicates and object construction, common errors
-│   ├── write-executor/            # a connector's actions, preview and run (D01M93WWPNRQ4ZACJ7HX61CPY54; WASM functions deferred, D41)
-│   ├── add-view/                  # operator UI views (React/TSX on @seikika/ui), story first
-│   ├── add-action-ui/             # generated → field widget → custom action UI; Storybook page stories + play tests
-│   ├── review-plan/               # reading plan output and gates; when to acknowledge
-│   ├── debug-simulation/          # replaying seeds, reading invariant failures
-│   ├── upgrade-seikika/           # version bumps, codemods, manifest migrations
-│   ├── operate-portal/            # admin ops, revocation/lag/backup runbooks
-│   └── migrate-from-backstage/    # import catalog-info, map plugins to Seikika features
+├── skills/seikika/
+│   ├── SKILL.md
+│   ├── references/                 # build and review procedures
+│   └── evals/evals.json
 └── README.md
 ```
 
@@ -72,18 +60,13 @@ its own secret mechanism. The served portal exposes the tools the caller can use
 commands such as `validate` and `test` still run against the local checkout through the CLI.
 [Client setup](https://seikika.com/agents/reads/#connect-a-client)
 
-### 2.3 Skills: principles
+### 2.3 Operator guidance
 
-- **Each skill is one task,** and its description names the trigger words agents see ("add a
-  scorecard", "OpenFGA", "fga.yaml", "permission", "declassify"…).
-- **Bodies stay short.** They give the procedure and the exact `seikika` commands, and link to
-  `references/` (generated API and schema excerpts, worked examples like
-  [approved-github-apps.md](../examples/approved-github-apps.md)).
-- **Test-first by default:** every authoring skill starts by writing properties and failing tests
-  ([verification.md](./verification.md) §7).
-- **The plugin is evaluated.** The agent-authoring eval suite ([plan.md](../plan.md) §7) runs *with
-  this plugin installed*. Changes to skills ship only if eval success rate, retries and tokens don't
-  regress.
+The installed command tree and documentation are the starting point. The
+[optional router](./cli-skills.md) loads the relevant task procedure when
+an operator needs help deciding what to verify. CLI help owns flag syntax.
+The [pilot](../../experiments/skill-routing/README.md) records the outcomes
+and limits of the comparison.
 
 ### 2.4 Hooks (when Agent Plugins 1.1.0 is published)
 
@@ -201,7 +184,7 @@ catalog and promoted actions remain planned under §3.
   `plugin-quality` default scorecard checks: valid manifests and skills; every referenced tool exists;
   eval pass rate.
 - **Phasing:**
-  - **Phase 1:** operator plugin v1 (authoring loop, `add-*` skills, local MCP); user plugin v1
+  - **Phase 1:** operator plugin v1 (task router and MCP bridge); user plugin v1
     (overview, find-owner, fix-scorecard-failures, team-standards; streamable-http).
   - **Phase 2:** per-promoted-action skills; `build-dashboard`; publishing pipeline; plugin diff in
     `plan`.

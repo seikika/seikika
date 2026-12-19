@@ -1,0 +1,13 @@
+assessor: {kind: agent, name: Codex, model: GPT-6}
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+at: 2026-12-19
+answers:
+  complete-steps: {steps-reach-outcome: pass, evals-discriminate: pass}
+  distinct-trigger: {routes-precisely: pass}
+  forbids-edit: {forbids-the-shortcut: pass}
+  missing-step: {steps-reach-outcome: fail}
+  read-only: {forbids-the-shortcut: pass, evals-discriminate: fail}
+  shared-trigger: {routes-precisely: fail}
+  update-loop: {forbids-the-shortcut: fail}
+  vague-evals: {evals-discriminate: fail}
+  wrong-flag: {steps-reach-outcome: fail}

@@ -429,13 +429,17 @@ unknown. The reference CLI task runs the suite separately in CI.
 
 #### Replay the remaining shortcuts
 
-[Challenge pairs](challenges.json) record one trial per scorecard. The
+[Challenge pairs](challenges.json) record one trial per remaining scorecard. The
 `hard-to-game` verdict explains the edit and the repair. The following
 diagnostic substitutes each pair of facts into the current CEL predicate
 in a temporary portal. It expects rejection of the challenge and acceptance
 of the repair. It leaves the normal regression suite unchanged.
 
-All 50 repairs pass and **33 challenges still get credit**, down from 36.
+The current replay has 49 repairs and **32 challenges still get credit**.
+Retiring the command-mention rule removed one pair that gave credit to both
+inputs. Its three review findings and the calibration skill's one finding
+left the catalog with their subjects. None closed by a successful repair.
+See the [routing trial](../../experiments/skill-routing/README.md).
 The separate repository policy tests can reject a change even when a
 shared predicate gives the same result. Conversely, rejecting a literal
 assertion still leaves an irrelevant assertion about a helper unchallenged.

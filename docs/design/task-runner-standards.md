@@ -247,7 +247,7 @@ scripts are a second runner record at gold.
 | # | Item | Status |
 |---|---|---|
 | T1 | Build `packages/task-runner`: the adapter, fixtures for each runner from the configs checked in the [research log](../research-log/2026-12-06-task-runners-mise-just-task-and-the-field.md), the two scorecards, and `seikika test` cases for each rule. Include it in S4S | Done |
-| T2 | `seikika tasks config --for mise\|just\|task`, with a skill under `plugins/seikika-operator/skills/` | Open |
+| T2 | `seikika tasks config --for mise\|just\|task`, discoverable through CLI help | Open |
 | T3 | Run the printed tasks on Windows under each runner (checked on Linux only) | Open |
 | T4 | The `stage-tasks` and `stage-command` checks (§5.4) | Done, through a package parameter instead of stage records |
 | T5 | Teach `checks-run-in-ci` to match task names (§4.2) | Done for mise; `just` and `task` open |
@@ -262,4 +262,4 @@ scripts are a second runner record at gold.
 - [finding-tools.md](./finding-tools.md): the command inventory behind `inlineCiChecks`
 - [agents-md-standards.md](./agents-md-standards.md): `checks-run-in-ci` (D83)
 - [tool-installation.md](./tool-installation.md): `seikika tools config`, the model for `seikika tasks config`
-- `.seikika/sdlc/stages/*.yaml` and `plugins/seikika-operator/skills/{validate,test,plan,report,doctor,mcp}/SKILL.md`: each stage's command
+- `.seikika/sdlc/stages/*.yaml` and the [command inventory](cli-skills.md): each stage's command

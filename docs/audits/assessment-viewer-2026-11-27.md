@@ -12,7 +12,7 @@ The served portal and the published report are maintainer SDLC work. The viewer 
 | T4 | Operator | Find a recent assessment, name its verdict and date, and give its time when recorded. |
 | T5 | OpenFGA maintainer | Determine whether the published OpenFGA report has assessments or rubrics. |
 
-The baseline was the existing Overview, Catalog, catalog kind and Scorecards views in the Seikika and OpenFGA Storybook fixtures. The new views use an assessment subset generated from the current Seikika report. The presentation of a recorded time uses a test timestamp with an explicit offset. Hosted portal stories cover the same content in the served portal shell. Each audit used desktop at 1280 × 800 and mobile at 390 × 844, in light and dark mode. Three independent auditors per round received only the rendered captures, metrics, tasks and [rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md).
+The baseline was the existing Overview, Catalog, catalog kind and Scorecards views in the Seikika and OpenFGA Storybook fixtures. The new views use an assessment subset generated from the current Seikika report. The presentation of a recorded time uses a test timestamp with an explicit offset. Hosted portal stories cover the same content in the served portal shell. Each audit used desktop at 1280 × 800 and mobile at 390 × 844, in light and dark mode. Three independent auditors per round received only the rendered captures, metrics, tasks and [rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md).
 
 ## Independent scores
 

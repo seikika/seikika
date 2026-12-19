@@ -7,7 +7,7 @@ kind groups, rationale and measured vs agent-judged results added after a second
 about the box: how it reports what the tools found. Standards and meta-standards are marked
 apart (D01M8VJY642P77N0NA8YQFRPZVC) and live in separate places (D01M8WNGJV4QYBRY621KEVSM8DA, §8).
 Amends the static page in [repo-portals.md](./repo-portals.md) §4. The agent skill is
-[`report-ux`](../../plugins/seikika-operator/skills/report-ux/SKILL.md); changes are judged with
+[`report-ux`](../../.agents/skills/report-ux/SKILL.md); changes are judged with
 [`design-audit`](./design-audit.md).*
 
 ---

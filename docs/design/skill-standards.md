@@ -25,8 +25,7 @@ different questions, and the tools that answer them should not be mixed into one
 
 The maintainer connector (`builtin:maintainer`, [workspace-debundling.md](./workspace-debundling.md) §3.5) emits one `skill` record per `SKILL.md`. It reports facts. `.seikika/seikika.yaml`
 holds the thresholds. A skill added after this baseline must reach bronze (`ratchet.newEntitiesAtLeast`),
-which is the spec plus a routable description. CLI commands are catalogued separately: each leaf has
-one skill, and `cli-skill` scores the command (D94, [cli-skills.md](./cli-skills.md)).
+which is the spec plus a routable description. [CLI discovery](./cli-skills.md) runs against the installed command tree. Operators can opt into one task router.
 
 **What we did not adopt, and why:**
 
@@ -117,10 +116,10 @@ the boundary rule out the shortcut the skill's own check leaves open? Would the 
 that ignored the skill? Reviews quote what they rest on and come from an assessor qualified on the
 rubric's calibration cases. `review-skill` is advisory.
 
-## 5. This repository
+## 5. Historical baseline
 
 Measured with `seikika report .seikika --skip runner,github-actions` after the connector change.
-The four operator skills:
+The plugin then had four operator skills.
 
 | Skill | Level | What fails above bronze |
 |---|---|---|
@@ -133,8 +132,8 @@ The four operator skills:
 at bronze because none of the four skills includes an example block. That is the authoring checklist,
 not a parser quirk.
 
-D94 adds one skill per CLI command and scores the command, not the file, with `cli-skill`
-([cli-skills.md](./cli-skills.md)). `maintainer-skill` still scores each of those files.
+D94 later introduced command skills. The [routing decision](./cli-skills.md) retired that catalog
+and its command-mention scorecard. The skill standard still applies to the optional router.
 
 `seikika test .seikika` pins the three fixture skills: `plugins/demo/focused` at gold,
 `plugins/demo/partial` at bronze, `plugins/demo/unsafe` at none. Every `maintainer-skill` rule is

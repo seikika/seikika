@@ -28,7 +28,7 @@ The [federal package](standards/) owns the Repository kind and scoring rules. Th
 commits both versions to a separate GitLab repository and vendors the exact commit selected by
 each portal. The team extends the kind through the `payments` namespace and adds its
 [runbook standard](team.yaml). A generated
-[`skills publish` skill](../../plugins/seikika-operator/skills/skills-publish/SKILL.md)
+[repository skill](../../npm/site/src/content/docs/operators/compiled-skills.md)
 gives local agents the resolved rules, fixes and ownership from the same package.
 
 The federal scanner pages through owned active projects, resolves the default-branch SHA and

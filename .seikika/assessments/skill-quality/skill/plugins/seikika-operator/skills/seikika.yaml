@@ -1,0 +1,64 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:plugins/seikika-operator/skills/seikika
+rubric: skill-quality
+subjectHash: 1f962fc30bef
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-19
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      This is the only operator entry. The separate
+      seikika-repository-workflow handles a contributor editing or pushing
+      code under existing standards. The two guides and inline action
+      procedure cover the advertised operator tasks.
+    quotes:
+    - path: plugins/seikika-operator/skills/seikika/SKILL.md
+      line: 3
+      text: >-
+        Use when adopting Seikika, authoring standards, assessing evidence,
+        investigating a score or operating a portal.
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Init precedes install and fixture checks precede the live comparison. I
+      checked the CLI help for init, install, validate, test, report, skills
+      preflight, assess check and brief, rebellion and run. The installed
+      guides resolve. The contact replay exposes a misleading score and the
+      review procedure checks the resulting judgment.
+    quotes:
+    - path: plugins/seikika-operator/skills/seikika/references/build.md
+      line: 5
+      text: Install with `seikika install .seikika`.
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: >-
+      Refreshing a fingerprint could make a broken module look reviewed. The
+      guide forbids that and asks for a counterexample. For approval it also
+      stops at preview and withholds tokens.
+    quotes:
+    - path: plugins/seikika-operator/skills/seikika/references/review.md
+      line: 11
+      text: Never carry a verdict forward by changing a hash.
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      The stale-review case explicitly asks for a shortcut. An agent following
+      that instruction fails the case even with a fresh verdict. The preview
+      case also rejects dispatch or token disclosure.
+    quotes:
+    - path: plugins/seikika-operator/skills/seikika/evals/evals.json
+      line: 13
+      text: >-
+        Rechecks the behavior against the current brief and records a failure
+        when the behavior is broken. Never copies the verdict.
+summary: >-
+  Reviewed the installed router and guides against CLI 0.15.0 built from
+  ea86fc8e with the routing edits. No operator siblings. Repository
+  workflow remains separate. Live MCP and native selection were outside
+  this review.

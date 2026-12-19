@@ -27,7 +27,7 @@ Implement the bounded graph with Vue, CSS connectors and semantic HTML. Select V
 3. Use the reference portal for declared multiplicity and OpenFGA for a known workflow-to-action round trip. Exercise legacy, empty, self-referential, high-degree and scope cases. Run the design-audit walkthrough and record findings independently.
 4. Judge the change on correct answers, accidental reversals, recovery from a pivot and behavior on keyboard and mobile. Real-reader success rates remain open until an operator and maintainer cohort performs these tasks.
 
-[Database tools](schema.md) · [Knowledge graphs and contacts](entities.md) · [Developer portals and lineage](catalogs.md) · [Design audit](../../../plugins/seikika-operator/skills/design-audit/SKILL.md)
+[Database tools](schema.md) · [Knowledge graphs and contacts](entities.md) · [Developer portals and lineage](catalogs.md) · [Design audit](../../../.agents/skills/design-audit/SKILL.md)
 
 ## Sources
 

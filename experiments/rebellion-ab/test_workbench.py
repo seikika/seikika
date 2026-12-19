@@ -19,6 +19,22 @@ class WorkbenchTest(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
 
+    def test_only_native_arm_receives_the_rebellion_guide(self):
+        for arm in ("native", "record"):
+            project = self.root / arm
+            for binary in ("seikika", "seikika-connector-workspace",
+                           "seikika-connector-runner", "seikika-connector-assessments"):
+                (self.root / binary).touch()
+            wb.install_tools(project, SimpleNamespace(arm=arm, bin_dir=self.root))
+            skills = project / "tools/skills"
+            expected = {"validate", "report"}
+            if arm == "native":
+                expected.add("rebellion")
+            self.assertEqual({p.name for p in skills.iterdir()}, expected)
+            for name in expected:
+                self.assertIn("name: " + name, (skills / name / "SKILL.md").read_text())
+                self.assertTrue(json.loads((skills / name / "evals/evals.json").read_text())["evals"])
+
     def test_binary_streams_exit_and_argument_privacy(self):
         wrapper = self.root / "seikika"
         shutil.copyfile(wb.HERE / "measure_cli.py", wrapper)

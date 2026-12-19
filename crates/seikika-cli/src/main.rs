@@ -44,8 +44,7 @@ use std::process::ExitCode;
     name = "seikika",
     version,
     about = "Agent-first internal developer portal",
-    after_help = "Each command has an agent skill of the same name. Task skills, such as `add-action`, \
-                  `add-scorecard` and `author-connector`, cover work that spans commands."
+    after_help = "Use seikika <command> --help for options and subcommands. For machine-readable command and MCP tool descriptions, run seikika describe."
 )]
 struct Cli {
     #[command(subcommand)]
@@ -84,8 +83,8 @@ enum Command {
     /// any expectation fails.
     ///
     /// An action case runs the real lifecycle (requester, approvers, an origin that rejects the
-    /// push) in a scratch clone of the repository, so nothing reaches its origin. The operator
-    /// skill `add-action` shows the format.
+    /// push) in a scratch clone of the repository, so nothing reaches its origin. See the action tests in
+    /// examples/federated-actions/minimal-repo for the format.
     Test {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -154,8 +153,8 @@ enum Command {
     ///
     /// A parent portal (`federation.children`) holds approvals in its checkout: `--as <person>`
     /// requests, `--approve <run>` or `--reject <run>` decides, and the last approval signs the
-    /// grant with the key `seikika run` lists and runs the child. The operator skill `add-action`
-    /// walks through declaring, testing and offering an action.
+    /// grant with the key `seikika run` lists and runs the child. Use the preview to check the target,
+    /// effects and required approvals before requesting a change.
     Run(Box<run::Options>),
     /// Send a portal's fixtures to a running server through the ingest API (one batch per
     /// connector, then native values), and wait for the snapshot that contains them.

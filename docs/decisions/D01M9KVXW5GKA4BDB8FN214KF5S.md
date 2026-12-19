@@ -16,5 +16,5 @@ Confident claims about an imported action or reusable workflow require its
 resolved inputs, version and execution evidence.
 
 [Earlier overview decision](D01M9KDK9GQWFJD2ZPJMTZ349WS.md) ·
-[Overview usage](../../plugins/seikika-operator/skills/tools-overview/SKILL.md) ·
+[Overview usage](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/tools-overview/SKILL.md) ·
 [GitHub Actions package](../../packages/github-actions/README.md)

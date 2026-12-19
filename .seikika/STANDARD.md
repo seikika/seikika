@@ -249,20 +249,6 @@ Applies when `entity.layer == 'user'`.
 | `args-described` | silver | measured | `entity.undocumentedArgs.size() == 0` | An undescribed flag leaves an agent to guess its format and default from its name; a wrong guess is a failed run or a quietly different result. | Add a /// doc comment to each argument in the evidence. |
 | `exercised` | silver | measured | `entity.checkedCalls > 0 && entity.checkedTool == (entity.name == 'mcp' ? 'get' : entity.mcpTool)` | A parser can accept the wrong result. Users need the operation the CLI promises, including the expected fields and values. | In crates/seikika-api/tests/mcp.rs compare the CLI result with the corresponding direct call on the same fixture. Exercise the stdio bridge with get. Rerun `python3 scripts/user-contracts.py` with the built CLI on PATH. |
 
-## Every CLI command has a skill
-
-Every CLI command has an agent skill that names its invocation (D94), so a coding agent finds the command when it needs it.
-
-**Why:** Help text is loaded only once an agent already knows the command, while a skill is loaded when the task matches its description, so a command with no skill is invisible to an agent that has not heard of it. One level is enough: maintainer-skill scores the skill file itself.
-
-See [CLI skills design](https://github.com/seikika/seikika/blob/main/docs/design/cli-skills.md), [Decision: one skill per command](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X1Y5T00000000000000000.md).
-
-Scorecard `cli-skill` over `Command` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
-
-| Rule | Level | Basis | Passes when | Why | Fix |
-|---|---|---|---|---|---|
-| `has-skill` | bronze | measured | `entity.documentedIn.filter(p, p.endsWith('SKILL.md')).size() > 0` | An agent that cannot find a command will not run it. The skill routes a coding agent to the invocation when its task calls for it; matching the leaf name keeps nested commands from hiding behind their parent. | Add plugins/seikika-operator/skills/<slug>/SKILL.md that includes the invocation seikika <command>, with the flags and the exit codes. |
-
 ## MCP tools
 
 Each built-in MCP tool: described inputs and a contract test that calls it successfully, so agents can rely on its schema (user SDLC).
@@ -763,7 +749,7 @@ An agent reviews whether each SDLC stage does what it claims: an open finding is
 
 **Why:** The sdlc-stage card sees that a stage is declared and gated, not whether an agent can carry it out with released artifacts and without changing Seikika's core; only judgement answers that. It is advisory because a review goes stale whenever the stage changes, and an open finding drops the stage to none so it is acted on, not buried.
 
-See [Decision: judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Findings first decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md), [assess-entity skill](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/assess-entity/SKILL.md).
+See [Decision: judgement is pushed](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md), [Findings first decision](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md), [Operator review guide](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/seikika/references/review.md).
 
 Scorecard `review-sdlc-stage` over `SdlcStage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
@@ -918,7 +904,7 @@ What every assessment must contain to be worth reading: a named assessor, sugges
 
 **Why:** Agents act on assessments and review cards read them, so a malformed one misleads twice: a finding without a suggestion can't be acted on, and a reason without a citation can't be checked. Bronze is the ratcheted floor every new assessment must meet; silver and gold ask for citations, first on findings, then on every verdict.
 
-See [Decision: assessments are scored](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md), [Scorecards for scorecards](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80), [assess-entity skill](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/assess-entity/SKILL.md).
+See [Decision: assessments are scored](https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md), [Scorecards for scorecards](https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80), [Operator review guide](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/seikika/references/review.md).
 
 Scorecard `meta-assessment` over `Assessment` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
 
@@ -1581,7 +1567,6 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 ## Campaigns
 
 - **Skills to silver** (`skill-silver`): Every shipped agent skill reaches silver on maintainer-skill. All 73 skills reached silver or higher. See .seikika/obligations/README.md.
-- **CLI skills present** (`cli-skill-coverage`): Every CLI command that needs a skill has one (cli-skill bronze). All 63 applicable commands have a skill. See .seikika/obligations/README.md.
 - **Close the open review findings** (`close-review-findings`): Act on every open scorecard-quality finding, including those it names on a scorecard's rules: fix the standard, or answer the finding in a new assessment (docs/design/meta-standards-review.md).
 - **Review the standards in use** (`review-standard-coverage`): Obtain current, cited reviews of the scorecards maintained by Seikika, each covering its rules.
 - **Rubrics that let assessors agree** (`sharpen-rubrics`): Every rubric agents judge with, rubric-quality included, is well-formed on meta-rubric and has a clean, cited rubric-quality assessment. Judging each rubric once replaces reviewing each assessment written with it (D01M8XJEK8YFTC5R51AKQA6P33X).

@@ -25,7 +25,7 @@ decision guards, unrun CI checks, pending skill reviews, design study, campaigns
 and meta-standards. The external examples add the OpenFGA overview, map, CI rules
 and pin failures, then the federation overview, Go test discovery and skipped subset.
 The screenshots use 1366 × 876 and 390 × 844 in both colour schemes.
-The rubric and review protocol are in the [design audit skill](../../plugins/seikika-operator/skills/design-audit/SKILL.md).
+The rubric and review protocol are in the [design audit skill](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md).
 Individual agent judgments are proxies. They cannot establish adoption, human
 preference or the accuracy of a project's own engineering claims.
 

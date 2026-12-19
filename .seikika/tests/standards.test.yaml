@@ -131,14 +131,6 @@ assert:
       score('operator-cli', 'command:push').evidence['has-help'] == ['help
       "Push." is under 10 characters'] && score('operator-cli',
       'command:validate').rules['has-help'] == 'pass'
-  - name: a command whose skill names the invocation reaches bronze
-    expect: >-
-      score('cli-skill', 'command:validate').rules['has-skill'] == 'pass' &&
-      score('cli-skill', 'command:validate').level == 'bronze' &&
-      score('cli-skill', 'command:push').rules['has-skill'] == 'fail' &&
-      score('cli-skill', 'command:push').evidence['has-skill'] == ['missing
-      skill for seikika push'] && score('cli-skill', 'command:push').level ==
-      'none'
   # Layer 3: user interfaces
   - name: the acceptance script exercises the owner command
     expect: entity('command:owner').exercisedBy == ['scripts/m4-acceptance.sh']

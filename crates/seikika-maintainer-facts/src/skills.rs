@@ -753,12 +753,11 @@ mod tests {
     fn operator_skills_meet_the_bronze_facts() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
         for name in [
-            "add-permission",
-            "add-scorecard",
-            "review-plan",
-            "seikika-authoring",
+            "plugins/seikika-operator/skills/seikika",
+            ".agents/skills/design-audit",
+            ".agents/skills/report-ux",
         ] {
-            let rel = format!("plugins/seikika-operator/skills/{name}/SKILL.md");
+            let rel = format!("{name}/SKILL.md");
             let rec = analyse(&root, &rel);
             assert_eq!(
                 rec["frontmatterErrors"],

@@ -259,42 +259,6 @@ scorecards:
         promises, including the expected fields and values.
     facets: {summary: public, details: public}
 
-  # Every CLI command has a skill that names its invocation (D94). The doc capture already
-  # turns `seikika <command>` in a SKILL.md into documentedIn.
-  - name: cli-skill
-    title: Every CLI command has a skill
-    kind: Command
-    description: >-
-      Every CLI command has an agent skill that names its invocation (D94), so
-      a coding agent finds the command when it needs it.
-    rationale: >-
-      Help text is loaded only once an agent already knows the command, while
-      a skill is loaded when the task matches its description, so a command
-      with no skill is invisible to an agent that has not heard of it. One
-      level is enough: maintainer-skill scores the skill file itself.
-    links:
-    - title: CLI skills design
-      url: https://github.com/seikika/seikika/blob/main/docs/design/cli-skills.md
-    - title: 'Decision: one skill per command'
-      url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X1Y5T00000000000000000.md
-    owner: group:maintainers
-    track: operator
-    levels: [bronze]
-    ratchet: {newEntitiesAtLeast: bronze}
-    rules:
-    - name: has-skill
-      level: bronze
-      check: entity.documentedIn.filter(p, p.endsWith('SKILL.md')).size() > 0
-      evidence: "['missing skill for seikika ' + entity.name]"
-      fix: >-
-        Add plugins/seikika-operator/skills/<slug>/SKILL.md that includes the
-        invocation seikika <command>, with the flags and the exit codes.
-      rationale: >-
-        An agent that cannot find a command will not run it. The skill routes a
-        coding agent to the invocation when its task calls for it; matching the
-        leaf name keeps nested commands from hiding behind their parent.
-    facets: {summary: public, details: public}
-
   - name: user-mcp
     title: MCP tools
     kind: McpTool

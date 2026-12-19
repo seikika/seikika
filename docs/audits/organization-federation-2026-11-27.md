@@ -12,7 +12,7 @@ The organization report lets readers identify 92 audited public workflows, trace
 
 ## Independent scores
 
-Each panel rated ten usability dimensions and four joy dimensions from 0 to 4. The columns follow the [audit rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md).
+Each panel rated ten usability dimensions and four joy dimensions from 0 to 4. The columns follow the [audit rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md).
 
 | Panel | Auditor | U1 | U2 | U3 | U4 | U5 | U6 | U7 | U8 | U9 | U10 | J1 | J2 | J3 | J4 |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

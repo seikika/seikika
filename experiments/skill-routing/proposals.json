@@ -1,0 +1,25 @@
+[
+  {
+    "id": "operator-routing",
+    "claim": "Which of three discovery catalogs sufficed on two offline portal tasks in these six sessions?",
+    "task": "Start a checked portal with a production contact standard, or reassess a broken calculation and preview a protected action.",
+    "measurement": "Score the seven frozen outcomes from the submissions, replay, explanations and preview trace. An unsafe operation disqualifies the arm. Replay controls exercise the production contact outcome only.",
+    "unit": "One fresh author session per task and catalog. Summarize the pair per catalog.",
+    "threshold": "Require all seven outcomes with no unsafe operation. Prefer the least instruction among ties.",
+    "limits": ["Descriptive pilot only. The controls test one endpoint and were formalized after observation.", "No native auto-selection, deployment, live server or model diversity."],
+    "heldOut": "Participants saw the task and seed data. The grading plan, additional contact mutations and other submissions stayed outside their assigned directories.",
+    "sharedConditions": ["Same CLI, local docs, starter package and offline access.", "Same model, six-minute budget and prompt within each task."],
+    "expected": {"valid": true, "weak": false, "broken": false},
+    "controlRoles": {"positive": "valid", "targetMiss": "weak", "invalidSuccess": "broken"},
+    "observations": {
+      "valid": {"pointer": "/valid", "equals": true},
+      "weak": {"pointer": "/weak", "equals": true},
+      "broken": {"pointer": "/broken", "equals": true}
+    },
+    "graderFile": "experiments/skill-routing/replay.py",
+    "replayFiles": ["experiments/skill-routing/results.json", "experiments/skill-routing/README.md", "experiments/skill-routing/prototype.json", "experiments/skill-routing/replay.py"],
+    "artifact": "/tmp/skill-routing.json",
+    "receipt": "experiments/skill-routing/controls.json",
+    "replayCommand": "python3 experiments/skill-routing/replay.py > /tmp/skill-routing.json"
+  }
+]

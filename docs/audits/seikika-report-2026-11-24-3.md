@@ -27,7 +27,7 @@ which round 10's section records.
 | Stories | 22 page stories: 12 OpenFGA, 6 Seikika, 1 starter, 3 no-data |
 | Viewports | 1280×800 and 390×844, light and dark, plus a full-page desktop light shot |
 | Gate before auditors | `npm --prefix report-ui run probe`: axe (WCAG 2.0–2.2 A/AA), horizontal overflow at 390 px, text squeezed into a column a few letters wide, and script errors, on 53 stories × 4 views |
-| Auditors | Three fresh agents per round, each blind to source, diffs, earlier scores and each other, with [the rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md) and the tasks below. A dimension's score is the panel median |
+| Auditors | Three fresh agents per round, each blind to source, diffs, earlier scores and each other, with [the rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md) and the tasks below. A dimension's score is the panel median |
 | Stop rule | Two consecutive passing rounds with no rise in the targeted medians, or every targeted median at 4. A round passes when the probes pass, no severity 3–4 finding is open and no targeted median falls |
 
 The tasks were written before the first capture and kept for every round:
@@ -513,6 +513,6 @@ factor.
 
 ## Sources
 
-- Rubric and stop rule: [design-audit SKILL.md](../../plugins/seikika-operator/skills/design-audit/SKILL.md), [design-audit.md](../design/design-audit.md).
+- Rubric and stop rule: [design-audit SKILL.md](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md), [design-audit.md](../design/design-audit.md).
 - Stories and fixtures: [report-ui/README.md](../../npm/report-ui/README.md).
 - The loop this one follows: [seikika-report-2026-11-24-2.md](./seikika-report-2026-11-24-2.md) and its process audit, [design-loop-efficiency-2026-11-24.md](./design-loop-efficiency-2026-11-24.md).

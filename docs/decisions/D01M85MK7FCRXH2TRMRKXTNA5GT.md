@@ -11,7 +11,7 @@ from 0 to 4 against named reader tasks. A second auditor, who never sees the fir
 re-audits the change. The change is done when no usability score falls, the targeted scores
 rise, and serious axe-core violations do not grow. The hosted report is redesigned to that bar
 (below).** The process is in [design-audit.md](../design/design-audit.md), with the skill
-[`design-audit`](../../plugins/seikika-operator/skills/design-audit/SKILL.md). The first audit is
+[`design-audit`](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md). The first audit is
 [seikika-report-2026-11-24.md](../audits/seikika-report-2026-11-24.md).
 
 1. **Why a blind auditor.** `report-ux` (D01M7XY1QYKW2D0HMSG50R0XTQH) gave builders a

@@ -4,7 +4,7 @@
     {
       "kind": "Scorecard",
       "name": "meta-assessment",
-      "definitionSha256": "00dc6be73a30469e0f44052de8fa67bbaf95b7e60ae783f55cc6e61811ec574c",
+      "definitionSha256": "591c4fcea9359087f12366706eeafc1bb35d41c70d08017015e0f7014ea93064",
       "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
@@ -13,7 +13,7 @@
         "model": "GPT-6",
         "config": "package author review, definition and counterexample"
       },
-      "at": "2026-12-18",
+      "at": "2026-12-19",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -31,7 +31,7 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The quote check reports missing text separately from a missing citation. Qualification is conditional on calibration.",
+          "reason": "The placeholder control fails and the named control passes. Calibration applies only to configured rubrics. The checks distinguish missing evidence from mismatched quotes. A URL can supply a citation without establishing remote availability. Verify the destination and relevance before relying on it.",
           "quotes": [
             {
               "path": "fragments/assessments.yaml",

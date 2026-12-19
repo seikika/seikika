@@ -7,18 +7,6 @@
     "owner": "group:maintainers",
     "status": "ended"
   },
-  "campaign:seikika/cli-skill-coverage": {
-    "disposition": "ended",
-    "hash": "9c264dde5585",
-    "liveScope": 63,
-    "liveShort": 0,
-    "open": [
-      "meta-campaign/has-milestone"
-    ],
-    "owner": "group:maintainers",
-    "reason": "The original campaign ran 47 days without an intermediate milestone. Preserve the miss and require a checkpoint before a future launch.",
-    "status": "ended"
-  },
   "campaign:seikika/close-review-findings": {
     "disposition": "keep",
     "hash": "a54ca6e55545",
@@ -245,22 +233,6 @@
     "priorSuggestion": "Attach recorded procedure outcomes and leave the reviewer to judge prerequisite clarity and whether a reader can interpret the result.",
     "retest": [
       "needs-judgement"
-    ],
-    "review": "local fresh fail"
-  },
-  "scorecard:seikika/cli-skill": {
-    "disposition": "improve",
-    "hash": "80b8ebad9eed",
-    "open": [
-      "review-scorecard/no-open-findings",
-      "review-scorecard/passes-review"
-    ],
-    "owner": "group:maintainers",
-    "priorSuggestion": "Test a command's documented options and outcomes against the current CLI or narrow the claimed behavior.",
-    "retest": [
-      "rules-measure-intent",
-      "hard-to-game",
-      "covers-the-concern"
     ],
     "review": "local fresh fail"
   },
