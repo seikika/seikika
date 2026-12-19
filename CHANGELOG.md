@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.15.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Retrieve pinned datasets from operator-selected directories, HTTP, S3, GitHub Actions or a local adapter. Share verified bytes across reports and assessment reads.
+- Require independent publisher signatures and local per-component grants with --dataset-grants. Readers recheck grants on cached and remote dataset reads.
+- Opt into incremental evaluation on server refreshes. Use SEIKIKA_DERIVATION=verify to compare results and serve the full recomputation, then choose incremental to reuse unchanged work.
+- Preview report inputs and opt into per-connector collection, comparison and coordinated reuse across local reports.
+- Route planned input tasks through operator-selected workers with bounded replies, exact inventories, attempt checks and offline replay.
+
 ## 0.14.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
