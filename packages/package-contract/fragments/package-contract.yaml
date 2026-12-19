@@ -125,8 +125,8 @@ kinds:
       hash:
         type: string
         description: >-
-          Digest of the package's files, so its review goes stale when one of them
-          changes.
+          Digest of the package files and configured public guide paths and
+          contents. Changing either requires a new review.
       reviewState:
         type: string
         description: Whether the current package was reviewed against ${param:name}-review.
@@ -381,27 +381,27 @@ rubrics:
           is the only way to set the stages.
         reason: The consumer's config encodes the adapter's file, language and flags.
     - name: survives-a-rewrite
-      revision: 1
+      revision: 2
       question: >-
-        Could the adapter be rewritten in another language, or its files
-        renamed, without any consumer changing their include?
+        Would replacing the adapter force consumers to change the meaning of an
+        input or reinterpret a published result?
       guidance: >-
-        Trace every value a consumer sets to where the package uses it. Fail
-        when a consumer example or default names a file inside the package, when
-        setup says to copy one, or when output field names follow the
-        implementation's internals. Check the adapter also runs alone with the
-        same arguments (take-it-out). Quote the line that ties the two.
+        Trace one documented input to the result a caller relies on. Pass when
+        its meaning survives a change of implementation. Fail when a caller must
+        understand an internal representation to use the result. Quote the
+        public example and the affected value. Leave file references to
+        ships-its-own-code and test standalone execution separately.
       examples:
       - verdict: pass
         case: >-
-          The fragment runs inspect-packages.py from the package directory;
-          consumers set `packages` and `guides` only.
-        reason: Replacing the script changes the package, not its consumers.
+          The package reports a repository-relative path with forward slashes even
+          when the native scanner returns a platform-specific path.
+        reason: The caller can use the same path across implementations.
       - verdict: fail
         case: >-
-          The README says "Copy check-shell.py to tools/ and pass its path as
-          command".
-        reason: Every consumer holds a copy and a path that a rewrite breaks.
+          The public severity field contains an undocumented scanner enum ordinal.
+          The example filters for 3.
+        reason: The caller must know the scanner's internal ordering.
     - name: safe-defaults
       revision: 1
       question: >-
@@ -423,24 +423,27 @@ rubrics:
           to 100.
         reason: A mandatory include can be silently loosened.
     - name: compatibility-stated
-      revision: 1
+      revision: 2
       question: >-
-        Can a consumer tell what is public, what a version bump means for them,
-        and which Seikika and tool versions the package needs?
+        Can a consumer tell whether an upgrade will require a change to their
+        portal?
       guidance: >-
-        Look for the version, the minimum Seikika, the tools and their tested
-        versions, and how parameters are retired. Fail when an upgrade could
-        rename a scorecard, rule, kind or parameter without the README or a
-        `deprecated:` saying so. Quote what is stated or the gap.
+        Compare the published upgrade policy with the include and the results a
+        consumer uses. Pass only when the policy covers changes to that surface
+        and explains the supported Seikika and tool versions. A clear
+        deprecation policy with undocumented prerequisites still fails. Quote
+        the policy and the version evidence or the gap.
       examples:
       - verdict: pass
         case: >-
-          The README names Python 3 with PyYAML and says renamed parameters stay
-          deprecated until the next major version.
-        reason: A consumer can plan an upgrade.
+          The guide gives a minimum Seikika version, tested tool versions and a
+          migration window for parameters and output fields.
+        reason: A caller can identify the affected versions and plan the upgrade.
       - verdict: fail
-        case: A parameter was renamed in a minor release with no deprecation.
-        reason: Consumers' includes fail validation after a routine upgrade.
+        case: >-
+          The guide promises a deprecation window but omits the required tool
+          version.
+        reason: A caller cannot tell whether its installed tool still works.
     - name: limits-stated
       revision: 1
       question: >-

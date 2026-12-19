@@ -70,12 +70,16 @@ def package_files(directory):
     return sorted(out, key=lambda p: p.as_posix())
 
 
-def digest(directory, files):
+def digest(directory, files, root, pages):
     """Twelve hex digits over the package's files, so a review goes stale when one changes."""
     h = hashlib.sha256()
     for rel in files:
         h.update(rel.as_posix().encode() + b"\0")
         h.update((directory / rel).read_bytes() + b"\0")
+    # Published guidance lives outside the package. Keep no-guide digests stable.
+    for page in sorted(pages):
+        h.update(b"\0guide\0" + page.encode() + b"\0")
+        h.update(hashlib.sha256((root / page).read_bytes()).digest())
     return h.hexdigest()[:12]
 
 
@@ -173,9 +177,10 @@ def guide_files(root, guides, aliases):
     base = root / guides
     out = []
     for alias in sorted(aliases):
-        page = base / f"{alias}.md"
-        if page.is_file():
-            out.append(page)
+        for suffix in (".md", ".mdx"):
+            page = base / f"{alias}{suffix}"
+            if page.is_file():
+                out.append(page)
         sub = base / alias
         if sub.is_dir():
             out.extend(sorted(p for p in sub.rglob("*") if p.suffix in (".md", ".mdx")))
@@ -289,7 +294,7 @@ def inspect(root, directory, guides, others=frozenset()):
         "programs": needed,
         "unnamedPrograms": sorted(p for p in needed if not any(mentions(text, p) for _, text in docs)),
         "tested": tested(directory),
-        "hash": digest(directory, files),
+        "hash": digest(directory, files, root, pages),
     }
     return {"type": "record", "kind": "package", "externalId": f"package:{rel}", "data": data}
 

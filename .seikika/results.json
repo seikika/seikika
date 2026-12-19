@@ -1930,14 +1930,6 @@
           "fecd387e"
         ]
       },
-      "field:seikika/McpTool.observed": {
-        "described": [
-          "a8f98d5f"
-        ],
-        "has-shape": [
-          "50a2bfd4"
-        ]
-      },
       "field:seikika/McpTool.properties": {
         "described": [
           "4d2550d0"
@@ -2483,7 +2475,6 @@
           "0247fd3e",
           "073e8e54",
           "11de6cdc",
-          "2521d061",
           "346f3b69",
           "8d39bde6",
           "955f78ec",
@@ -2837,16 +2828,6 @@
           "d2da8e5e"
         ]
       },
-      "scorecard:seikika/user-cli": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/user-mcp": {
-        "fixtures-reach-every-level": [
-          "b2c06f55"
-        ]
-      },
       "scorecard:seikika/vs-backstage-capabilities": {
         "short-levels": [
           "5d91585c"
@@ -3178,48 +3159,6 @@
         ],
         "built": [
           "d3f4fd77"
-        ]
-      }
-    },
-    "user-cli": {
-      "command:actions": {
-        "exercised": [
-          "e8cc745f"
-        ]
-      },
-      "command:campaign": {
-        "exercised": [
-          "6ab8cf06"
-        ]
-      },
-      "command:explain": {
-        "exercised": [
-          "7ddaadeb"
-        ]
-      },
-      "command:graph": {
-        "exercised": [
-          "2d609f28"
-        ]
-      },
-      "command:query": {
-        "exercised": [
-          "71c53150"
-        ]
-      },
-      "command:refresh": {
-        "exercised": [
-          "df85bb5f"
-        ]
-      },
-      "command:scorecard": {
-        "exercised": [
-          "35c6decc"
-        ]
-      },
-      "command:search": {
-        "exercised": [
-          "33561268"
         ]
       }
     },
@@ -9760,6 +9699,12 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Command.checkedCalls": {
+        "level": "gold"
+      },
+      "field:seikika/Command.checkedTool": {
+        "level": "gold"
+      },
       "field:seikika/Command.documentedIn": {
         "failing": {
           "described": 1
@@ -10564,6 +10509,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/McpTool.checkedCalls": {
+        "level": "gold"
+      },
       "field:seikika/McpTool.description": {
         "failing": {
           "described": 1
@@ -10585,13 +10533,6 @@
       "field:seikika/McpTool.name": {
         "failing": {
           "described": 1
-        },
-        "level": "bronze"
-      },
-      "field:seikika/McpTool.observed": {
-        "failing": {
-          "described": 1,
-          "has-shape": 1
         },
         "level": "bronze"
       },
@@ -11700,6 +11641,9 @@
       "field:seikika/SkillTrial.trace": {
         "level": "gold"
       },
+      "field:seikika/StandardPackage.guideGaps": {
+        "level": "gold"
+      },
       "field:seikika/StandardPackage.linePercent": {
         "level": "gold"
       },
@@ -12243,7 +12187,7 @@
       },
       "kind:seikika/McpTool": {
         "failing": {
-          "fields-described": 9
+          "fields-described": 8
         },
         "level": "silver"
       },
@@ -13945,16 +13889,10 @@
         "level": "silver"
       },
       "scorecard:seikika/user-cli": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/user-mcp": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/vs-backstage-agent-surface": {
         "level": "gold"
@@ -14418,135 +14356,229 @@
     },
     "user-cli": {
       "command:actions": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:campaign": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:collection": {
-        "level": "silver"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:explain": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:get": {
-        "level": "silver"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:graph": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:mcp": {
-        "level": "silver"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:owner": {
-        "level": "silver"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:query": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:refresh": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:score": {
-        "level": "silver"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:scorecard": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       },
       "command:search": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
       }
     },
     "user-mcp": {
       "mcp-tool:action_options": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:assessment_brief": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:campaign_report": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:catalog_collection": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:entity_view": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:explain": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:get": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:get_run": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:graph": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:list_actions": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:list_runs": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:owner_of": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:preview_action": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:query": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:record_standard_decision": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:refresh_entity": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:run_action": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:scorecard_report": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:scorecard_status": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:search": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:standard_decision_history": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       },
       "mcp-tool:standard_decisions": {
-        "level": "gold"
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       }
     },
     "vs-backstage-agent-surface": {

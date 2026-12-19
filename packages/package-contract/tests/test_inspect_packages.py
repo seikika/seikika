@@ -6,6 +6,8 @@ import io
 import json
 from contextlib import redirect_stdout
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -27,10 +29,11 @@ def records(*argv):
 class FixtureMatchesAdapter(unittest.TestCase):
     def test_the_recorded_fixture_is_the_adapters_output(self):
         recorded = [json.loads(line) for line in (HERE / "fixtures/package-contract.ndjson").read_text().splitlines()]
-        out = io.StringIO()
-        with redirect_stdout(out):
-            inspect_packages.main([str(REPOSITORY), "--packages", "pkg-fixture/*", "--guides", "guides"])
-        self.assertEqual(recorded, [json.loads(line) for line in out.getvalue().splitlines()])
+        output = subprocess.check_output(
+            [sys.executable, str(HERE.parent / "inspect-packages.py"), ".",
+             "--packages", "pkg-fixture/*", "--guides", "guides"], cwd=REPOSITORY, text=True,
+        )
+        self.assertEqual(recorded, [json.loads(line) for line in output.splitlines()])
 
     def test_a_json_list_of_globs_is_the_same_as_repeated_flags(self):
         self.assertEqual(
@@ -157,6 +160,34 @@ class Programs(unittest.TestCase):
 
 
 class Digest(unittest.TestCase):
+    def test_review_tracks_external_guides_and_only_its_own(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = root / "demo"
+            package.mkdir()
+            (package / "seikika-package.yaml").write_text("name: demo\nversion: 1.0.0\n")
+            guides = root / "docs"
+            (guides / "demo").mkdir(parents=True)
+
+            def version():
+                return inspect_packages.inspect(root, package, "docs")["data"]["hash"]
+
+            original = version()
+            (guides / "other.md").write_text("Unrelated")
+            self.assertEqual(version(), original)
+            page = guides / "demo.mdx"
+            page.write_text("Verify a standard")
+            published = version()
+            self.assertNotEqual(original, published)
+            page.write_text("")
+            self.assertNotEqual(version(), published)
+            page.write_text("Verify a standard")
+            nested = guides / "demo/example.md"
+            page.rename(nested)
+            self.assertNotEqual(version(), published)
+            nested.unlink()
+            self.assertEqual(version(), original)
+
     def test_the_hash_changes_with_a_file_and_ignores_tests(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

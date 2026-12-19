@@ -59,6 +59,11 @@ assert:
       'none' && score('maintainer-standard-package',
       'standard-package:packages/demo-unlisted/seikika-package.yaml').rules['public-guide']
       == 'fail'
+  - name: a listed package with an empty overview fails adoption
+    expect: >-
+      score('maintainer-standard-package',
+      'standard-package:packages/demo-silent/seikika-package.yaml').evidence['public-guide']
+      == ['overview prose']
   # Layer 1: crates
   - name: >-
       a crate with passing tests and clippy, 80%+ documented, no huge
@@ -140,7 +145,7 @@ assert:
   - name: an MCP tool reached only through the CLI is not contract-tested
     expect: >-
       entity('mcp-tool:owner_of').viaCli == ['owner'] && score('user-mcp',
-      'mcp-tool:owner_of').rules['contract-tested'] == 'fail'
+      'mcp-tool:owner_of').rules['contract-tested'] == 'unknown'
   - name: undescribed MCP inputs fail silver
     expect: >-
       score('user-mcp', 'mcp-tool:search').level == 'bronze' &&
@@ -183,20 +188,28 @@ assert:
       && score('operator-cli', 'command:validate').evidence['exercised'] ==
       ['no script, integration test, or workflow record mentions seikika
       validate']
-  - name: >-
-      without a runner run, contract-tested falls back to tools/call bodies
-      and says so
+  - name: a result from a different tool cannot replace the expected result
     expect: >-
-      score('user-mcp', 'mcp-tool:owner_of').evidence['contract-tested'] ==
-      ['no tools/call body ({"name": …, "arguments": …}) naming this tool
-      outside a comment in tests or scripts (static mode)']
-  - name: observed calls from the runner decide contract-tested when present
+      score('user-cli', 'command:inspect').rules['structured-output'] ==
+      'pass' && score('user-cli', 'command:inspect').rules['exercised'] ==
+      'fail' && score('user-cli', 'command:owner').rules['exercised'] ==
+      'pass' && score('user-cli', 'command:mcp').rules['exercised'] == 'pass'
+  - name: missing or unsuccessful direct checks earn no credit
     expect: >-
-      entity('mcp-tool:get').observed.calls == 2 && score('user-mcp',
-      'mcp-tool:get').evidence['contract-tested'] == ['observed 2 call(s) in
-      the MCP contract tests, 2 of them errors'] &&
-      entity('mcp-tool:search').observed.calls == 4 && score('user-mcp',
+      score('user-mcp', 'mcp-tool:owner_of').rules['contract-tested'] ==
+      'unknown' && score('user-mcp',
+      'mcp-tool:inspect').rules['contract-tested'] == 'fail' &&
+      score('user-mcp', 'mcp-tool:get').level == 'gold' && score('user-mcp',
       'mcp-tool:search').rules['contract-tested'] == 'pass'
+  - name: >-
+      a read-only hint on an action that writes fails even though the field
+      exists
+    expect: >-
+      score('user-mcp', 'mcp-tool:run_action').rules['annotated'] == 'fail' &&
+      score('user-mcp', 'mcp-tool:refresh_entity').rules['annotated'] ==
+      'pass' && score('user-mcp',
+      'mcp-tool:record_standard_decision').rules['annotated'] == 'pass' &&
+      score('user-mcp', 'mcp-tool:get').rules['annotated'] == 'pass'
   # CI security (fixtures: this repo's ci.yml and report action, trimmed; a synthetic release.yml)
   - name: >-
       tag-pinned actions fail bronze, and zizmor's unpinned-uses isn't counted

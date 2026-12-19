@@ -21,6 +21,12 @@ kinds:
       args: {type: list, items: object}
       undocumentedArgs: {type: list, items: string}
       structuredOutput: {type: boolean}
+      checkedCalls:
+        type: integer
+        description: Successful JSON comparisons against the direct MCP operation.
+      checkedTool:
+        type: string
+        description: Name of the direct MCP operation compared with this CLI result.
       mcpTool: {type: string}
       layer:
         type: enum
@@ -35,8 +41,15 @@ kinds:
         items: string
         computed: inbound.exercisesCommand.map(f, f.path)
     relations: {callsTool: {to: McpTool, many: false}}
-    sources: {default: [connector:surfaces]}
+    sources:
+      default: [connector:surfaces]
+      fields:
+        checkedCalls: [connector:runner]
+        checkedTool: [connector:runner]
     map:
+    - from: runner/cli-calls
+      id: "'command:' + record.name"
+      set: "{'checkedCalls': record.checked, 'checkedTool': record.tool}"
     - from: surfaces/command
       id: "'command:' + record.slug"
       set: >-
@@ -62,7 +75,9 @@ kinds:
       annotations: {type: object}
       properties: {type: list, items: string}
       undescribedProperties: {type: list, items: string}
-      observed: {type: object} # from the runner: {calls, errors} in the MCP contract tests
+      checkedCalls:
+        type: integer
+        description: Successful direct calls in the passing MCP contract suite.
       documentedIn:
         type: list
         items: string
@@ -77,11 +92,11 @@ kinds:
         computed: inbound.callsTool.map(c, c.name)
     sources:
       default: [connector:surfaces]
-      fields: {observed: [connector:runner]}
+      fields: {checkedCalls: [connector:runner]}
     map:
     - from: runner/mcp-calls
-      id: "'mcp-tool:' + record.tool"
-      set: "{'observed': record}"
+      id: "'mcp-tool:' + record.name"
+      set: "{'checkedCalls': record.checked}"
     - from: surfaces/mcp-tool
       id: "'mcp-tool:' + record.name"
       set: >-
@@ -204,15 +219,21 @@ scorecards:
         source.
     - name: structured-output
       level: bronze
-      check: entity.name == 'mcp' || entity.structuredOutput
-      evidence: "['seikika ' + entity.name + ' declares neither --output nor --format']"
+      dataFrom: runner
+      check: >-
+        (entity.name == 'mcp' || entity.structuredOutput) && entity.checkedCalls
+        > 0
+      evidence: >-
+        entity.name != 'mcp' && !entity.structuredOutput ? ['seikika ' +
+        entity.name + ' declares neither --output nor --format'] : ['no checked
+        JSON response for seikika ' + entity.name]
       fix: >-
-        Support `-o json` (or `--format json`) so scripts and apps can parse the
-        output.
+        Support `-o json` or the MCP stdio bridge. Parse a real invocation in
+        crates/seikika-api/tests/mcp.rs and run `python3
+        scripts/user-contracts.py` with the built CLI on PATH.
       rationale: >-
-        A script that parses Markdown or table text breaks when the wording
-        changes; JSON gives a CI check a shape it can depend on. `seikika mcp`
-        is exempt because it is a stdio bridge, not a read.
+        Scripts need a parseable result and a successful exit. A flag alone
+        cannot prove either. The bridge must preserve the JSON-RPC response.
     - name: args-described
       level: silver
       check: entity.undocumentedArgs.size() == 0
@@ -223,17 +244,19 @@ scorecards:
         its name; a wrong guess is a failed run or a quietly different result.
     - name: exercised
       level: silver
-      check: entity.exercisedBy.size() > 0
-      evidence: >-
-        ['no script, integration test, or workflow record mentions seikika ' +
-        entity.name]
+      dataFrom: runner
+      check: >-
+        entity.checkedCalls > 0 && entity.checkedTool == (entity.name == 'mcp' ?
+        'get' : entity.mcpTool)
+      evidence: "['no comparison with the expected MCP tool for seikika ' + entity.name]"
       fix: >-
-        Run the literal `seikika <command>` in an acceptance script under
-        scripts/ and assert its output. Check exercisedBy in the next report. A
-        source mention alone cannot prove execution.
+        In crates/seikika-api/tests/mcp.rs compare the CLI result with the
+        corresponding direct call on the same fixture. Exercise the stdio bridge
+        with get. Rerun `python3 scripts/user-contracts.py` with the built CLI
+        on PATH.
       rationale: >-
-        Users' scripts depend on this command's behaviour; if no script or test
-        runs it, a regression reaches them before CI sees it.
+        A parser can accept the wrong result. Users need the operation the CLI
+        promises, including the expected fields and values.
     facets: {summary: public, details: public}
 
   # Every CLI command has a skill that names its invocation (D94). The doc capture already
@@ -310,15 +333,18 @@ scorecards:
         or vague one means the right tool is skipped or the wrong one is called.
     - name: annotated
       level: bronze
-      check: has(entity.annotations.readOnlyHint)
-      evidence: "['tool ' + entity.name + ' sets no annotations.readOnlyHint']"
+      check: >-
+        has(entity.annotations.readOnlyHint) && entity.annotations.readOnlyHint
+        == !(entity.name in ['refresh_entity', 'run_action',
+        'record_standard_decision'])
+      evidence: "['missing or incorrect readOnlyHint for ' + entity.name]"
       fix: >-
-        Set annotations.readOnlyHint (and idempotent/openWorld hints for
-        writes).
+        Check the operation against crates/seikika-api/src/mcp.rs. Mark
+        refreshes, action execution and recorded decisions as writes. Check
+        tools/list and update both tests and policy when adding a write.
       rationale: >-
-        Seikika leaves prompt-injection defence to the client's approval layer
-        and owes it accurate annotations; without `readOnlyHint` a client cannot
-        tell a safe read from a call that needs the user's approval.
+        Clients use readOnlyHint for approval decisions. A write incorrectly
+        marked as a read can bypass that decision.
       links:
       - title: Authorization and MCP
         url: https://github.com/seikika/seikika/blob/main/docs/authorization.md
@@ -347,28 +373,17 @@ scorecards:
         such as `get` passing on a stray mention.
     - name: contract-tested
       level: gold
-        # Observed calls when the runner has run the contract tests; otherwise a tools/call body that
-        # names the tool (static mode, weaker: it can't see whether the call happens).
-      # Only successful calls count: the contract tests' helper asserts on each result
-      # (crates/seikika-api/tests/mcp.rs, `call`), so a call that errors proves nothing.
-      check: >-
-        has(entity.observed) ? entity.observed.calls - entity.observed.errors >
-        0 : entity.exercisedBy.size() > 0
-      evidence: >-
-        has(entity.observed) ? ['observed ' + string(entity.observed.calls) + '
-        call(s) in the MCP contract tests, ' + string(entity.observed.errors) +
-        ' of them errors'] : ['no tools/call body ({"name": …, "arguments": …})
-        naming this tool outside a comment in tests or scripts (static mode)']
+      dataFrom: runner
+      check: entity.checkedCalls > 0
+      evidence: "['no checked direct tools/call result for ' + entity.name]"
       fix: >-
-        Send tools/call with the literal tool name and valid arguments in
-        crates/seikika-api/tests. Assert the expected result and run the
-        contract suite. Check for a successful observed call and zero errors.
+        Send a direct tools/call request in crates/seikika-api/tests/mcp.rs and
+        assert the expected structuredContent against the fixture. Run `python3
+        scripts/user-contracts.py` with the built CLI on PATH.
       rationale: >-
-        A tool reached only through the CLI leaves its MCP schema and
-        `structuredContent` untested, and those are what users' agents read. A
-        call that errors proves nothing, so when the runner observes the tests
-        only successful calls count; the static read can only see that a test
-        names the tool.
+        A script can mention a tool without calling it. Only a successful direct
+        response in a passing contract suite earns credit. A CLI call or an
+        expected error cannot substitute for it.
       links:
       - title: Thresholds
         url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md

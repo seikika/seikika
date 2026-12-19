@@ -74,9 +74,10 @@ cannot show:
 ## What it can't see
 
 The adapter finds examples only in fenced `yaml` blocks with an `include:`
-key, and copy steps only where prose says to copy a shipped file. A parameter
-counts as used when a fragment reads it. It treats files under `examples/` as
-templates consumers adapt, not as files the package runs.
+key, and copy steps only where prose says to copy a shipped file. It looks
+for parameter references in fragment text. A reference in a comment can hide
+an unused parameter. The adapter treats files under `examples/` as templates
+for consumers to adapt.
 
 The Seikika repository runs this package on its own packages, including this
 one. [Package source and standard](https://github.com/seikika/seikika/tree/main/packages/package-contract)

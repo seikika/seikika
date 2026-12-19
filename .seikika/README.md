@@ -171,7 +171,7 @@ To register it in an MCP client (for example Claude Code's `.mcp.json`), use the
 | `meta-signals` (the runner binary, from the meta-scoring package) | `portal`, `scorecard`, `rubric` | Runs [`seikika-meta-signals`](../crates/seikika-meta-signals) on `.seikika`: text heuristics over rubric criteria, criteria every assessment passes, the meta rule that gates each fact, and the meta cards' committed levels | Reruns it |
 | `ci-lint` (the runner binary) | `zizmor`, `actionlint` | Runs both linters over `.github/workflows` and `actions/`; one record per file, clean ones included | Reruns them |
 | `github-actions` (the github binary) | `workflow-runs` | Run history per workflow on `main` from the GitHub API: fail rate, re-runs, failing streak, p90 time | Re-reads it |
-| `runner` ([crate](../crates/seikika-connector-runner)) | `test`, `clippy`, `mcp-calls` | Runs `cargo test -p`, `cargo clippy -p` per crate, and the MCP contract tests with `SEIKIKA_MCP_TRACE` (observed calls per tool) | Reruns one crate's jobs |
+| `runner` ([crate](../crates/seikika-connector-runner)) | `test`, `clippy`, `mcp-calls`, `cli-calls` | Runs `cargo test -p`, `cargo clippy -p` per crate, and [direct MCP and CLI assertions](../scripts/user-contracts.py) against the same fixture servers | Reruns one crate's jobs |
 
 Connectors report raw facts (every function with its length and complexity, every undocumented
 public item); the manifest's scorecards set the thresholds. `fixtures/` is a trimmed snapshot of

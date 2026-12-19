@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-standard-package
 rubric: scorecard-quality
-subjectHash: 4fbd012e4faf
+subjectHash: f08551c68240
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
+at: 2026-12-19
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,35 +15,29 @@ verdicts:
       adoption guide.
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      public-guide checks publication metadata, routes and navigation through
-      crates/seikika-maintainer-facts/src/site.rs. A published page with no
-      adoption instructions can satisfy it.
-    suggestion: >-
-      Distinguish a discoverable landing page from an adoption guide verified
-      against the package's consumer example.
-    since: 2026-12-05
+      public-guide in .seikika/standards/standard-packages.yaml requires a
+      published overview with prose, the package’s own generated prerequisites
+      and settings, and a worked fixture command followed by prose. The rule
+      sends interpretation to the package walkthrough.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      public-guide — A published page with an empty body and a complete guide
-      both supply the same nonempty publicGuide path. Title and sidebar checks
-      cannot establish a usable procedure. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/standard-packages.yaml.
-    suggestion: >-
-      Add an empty-body negative case and review the guide against the
-      documented pilot steps.
-    since: 2026-12-05
+      A published empty overview failed in .seikika/tests/standards.test.yaml.
+      The parser in crates/seikika-maintainer-facts/src/site.rs also rejects
+      hidden text, another package’s tag and an unclosed fence. The
+      walkthrough in .seikika/obligations/README.md caught a plausible but
+      wrong Rust entity ID.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The package guide repair now includes packages/index.mdx. Clearing the
-      publication flags and making both routes navigable covers the directory
-      prerequisite in crates/seikika-maintainer-facts/src/site.rs.
+      The repair covers directory visibility, the overview, the parameter
+      component and the shell example with a result explanation. The files
+      example in crates/seikika-maintainer-facts/src/site.rs clears the gaps
+      only with the matching reference and command.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -53,16 +47,15 @@ verdicts:
       operator's ability to adopt it.
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md requires purpose,
-      prerequisites, configuration and verification. public-guide has no
-      evidence for those contents.
-    suggestion: >-
-      Add a content review tied to the actual consumer setup and verification
-      steps.
-    since: 2026-12-05
+      D01M8CRS50G5086P5DCFQN636BA calls for purpose, prerequisites, settings
+      and verification. The rule requires prose, the matching
+      PackageParameters component and a fixture replay with follow-up prose.
+      The named review compares those instructions with the consumer report.
+      All 24 examples ran, including the stale-rubric case.
 summary: >-
-  A page with an empty body can satisfy the publication check even though
-  it cannot guide a consumer.
+  The publication check verifies the parts an operator needs to try the
+  package. Reviewers replay the example to judge whether the instructions
+  explain the result accurately.
 contributors: [codex, Codex release assessor B]

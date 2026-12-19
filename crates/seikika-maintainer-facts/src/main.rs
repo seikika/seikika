@@ -242,6 +242,7 @@ impl Maintainer {
             "name": manifest["name"].as_str().unwrap_or_default(),
             "version": manifest["version"].as_str().unwrap_or_default(),
             "publicGuide": site::public_guide(&self.root, &self.site_dir, "packages", slug),
+            "guideGaps": site::guide_gaps(&self.root, &self.site_dir, slug),
         })
     }
 

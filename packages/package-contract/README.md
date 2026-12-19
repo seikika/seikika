@@ -33,7 +33,8 @@ include:
 
 Every parameter is optional: with no `with:` block it scores `packages/*` and reads READMEs only.
 Set `guides` to the directory that holds `<package>.md` guide pages to check their examples too,
-and `name` and `kind` to include it twice.
+and `name` and `kind` to include it twice. Editing, moving or removing a configured
+guide changes the review hash. Reassess against the new instructions before relying on the review.
 
 To see the records, run the adapter alone from your checkout, with `SEIKIKA` set to a clone of
 the Seikika source at the pinned revision. A package it can't read is named on stderr and gets no
@@ -47,7 +48,8 @@ python3 "$SEIKIKA/packages/package-contract/inspect-packages.py" . --packages 'p
 
 - An example is a fenced `yaml` block with an `include:` key in the README or a guide page. Setup
   given only in prose is checked for copy steps (`Copy FILE …`), not for parameters.
-- A parameter counts as used when a fragment reads it. Whether its name says what the consumer
+- The inspector looks for parameter references in fragment text. A reference in a comment
+  can hide an unused parameter. Whether its name says what the consumer
   wants, rather than how the package works, is the `names-intent` criterion of the review.
 - A program counts as needed only when a fragment fixes it. When the consumer supplies the whole
   command, the consumer owns the program.
@@ -63,6 +65,8 @@ The public surface is the parameters above, the scorecard and rule names, the `P
 fields and the record shape. A renamed parameter keeps working, marked `deprecated:` with its
 replacement, until the next major version. It needs a Seikika that substitutes the package
 directory token in fragments ([packages.md](../../docs/design/packages.md) §3).
+We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4. Changes that
+remove a public field or rule require a major version.
 
 ## Test it
 
