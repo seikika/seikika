@@ -8,6 +8,8 @@ test("example pins follow the peeled release commit together", () => {
   const example = ({sha, version}: typeof before) =>
     `uses: seikika/seikika/actions/report@${sha} # v${version}
 [Install Seikika](/start/install/) ${version}. [v${version} source](https://github.com/seikika/seikika/tree/v${version})
+portal: {name: org, seikika: "${version.split(".").slice(0, 2).join(".")}"}
+other: "1.0"
 github:seikika/seikika/packages/shell@v${version}
 ghcr.io/seikika/seikika:${version}
 Version 1.0.0 added support for Ruff 1.0.0. Use ruff==1.0.0.

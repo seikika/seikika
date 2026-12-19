@@ -14,12 +14,14 @@ export function refresh(text: string, from: Pin, to: Pin) {
     "|(?:checkout -q --detach|tag) v|[Tt]he |from the v|\\x60@|\\x60v|\\[v?)" +
     old + "(?![\\w+-]|\\.\\d)", "g",
   );
+  const minor = (pin: Pin) => pin.version.split(".").slice(0, 2).join(".");
+  const compatibility = new RegExp('(\\bseikika: ")' + minor(from).replace(".", "\\.") + '"', "g");
   return text.split("\n").map(line => {
     if (/uses: seikika\/seikika\/actions\//.test(line) && line.includes("# v" + from.version)) {
       if (!line.includes("@" + from.sha + " # v" + from.version)) throw Error("Action pin disagrees with tag");
       return line.replace("@" + from.sha + " # v" + from.version, "@" + to.sha + " # v" + to.version);
     }
-    return line.replace(active, (match, prefix: string, offset: number) => {
+    return line.replace(compatibility, (_, prefix) => prefix + minor(to) + '"').replace(active, (match, prefix: string, offset: number) => {
       const suffix = line.slice(offset + match.length);
       if (prefix.toLowerCase() === "the " && !/^ (CLI|release tag|host|source)\b/.test(suffix)) return match;
       if (prefix.startsWith("[") && !/^ (release|message schema|source)\b/.test(suffix)) return match;
