@@ -6609,7 +6609,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 289
+          "lines-covered": 288
         },
         "level": "bronze"
       },

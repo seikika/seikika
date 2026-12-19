@@ -53,8 +53,8 @@ allows local connections. Keep development authentication on loopback.
 api.active true -> false, health.live pass -> fail
 db.needed true -> false
 docs unchanged
-verify cold reused mappings=0/3 computed=0/3 outputs=0/3
-verify edit reused mappings=3/3 computed=1/3 outputs=1/3
+verify cold reused mappings=0/3 computed=0/3 walks=0/0 outputs=0/3
+verify edit reused mappings=3/3 computed=1/3 walks=0/0 outputs=1/3
 full and verify agree on all fields and scorecards
 ```
 
@@ -66,6 +66,9 @@ Compare your predictions with the first three lines.
   value stays false because nothing depends on the API.
 - DB loses its only active consumer, so `needed` changes from true to false.
 - Docs stays active with `needed = false`.
+
+The example reads direct dependencies. It declares no relation paths,
+so both runs report `walks=0/0`.
 
 The `verify` lines give totals for the incremental calculation. On the
 first load the server has no earlier work to reuse. After the edit,
