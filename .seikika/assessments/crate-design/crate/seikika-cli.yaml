@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 333f9977810c
+subjectHash: 5428d29df280
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -20,7 +20,8 @@ contributors:
   - Codex v0.13.0 crate-design assessor
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:04:50Z
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -29,6 +30,10 @@ verdicts:
       pinned inputs in crates/seikika-cli/src/assess.rs. The dataset reader in
       src/report/bundle/dataset/read.rs checks incoming parts against the
       local plan before replay.
+      The reader inventory in crates/seikika-cli/src/model.rs marks possible
+      uses through paths. It counts every kind with the selected field name.
+      That conservative list supports discovery but cannot establish that a
+      particular edge was followed.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/main.rs
@@ -44,7 +49,19 @@ verdicts:
       text: .load(&options.portal, &options.skip, options.fixtures, trace)
     - path: crates/seikika-cli/src/model.rs
       text: let local = used.len() - imported;
-      line: 467
+      line: 472
+    - path: crates/seikika-cli/src/model.rs
+      line: 38
+      text: "if cel.contains(\"inbound\") || a.identifiers.contains(\"paths\") {"
+    - path: crates/seikika-cli/src/model.rs
+      line: 44
+      text: "for k in &m.kinds {"
+    - path: crates/seikika-cli/src/model.rs
+      line: 45
+      text: "for f in a.selects.iter().filter(|f| k.fields.contains_key(*f)) {"
+    - path: crates/seikika-cli/src/model.rs
+      line: 48
+      text: ".insert(format!(\"{who} (via {via})\"));"
   - criterion: small-contract
     verdict: pass
     reason: >-
@@ -81,12 +98,11 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reviewed workspace 8bd24da3. Observation and bundle tests cover digest,
-      clock and duplicate-key failures. The installer tests verify local
-      review precedence. The new integration tests reject invalid routes
-      before collection, constrain redirects, enforce publisher revocation
-      even on a warm cache and bound worker pipes even when a descendant keeps
-      a handle open.
+      Observation and bundle tests cover digest, clock and duplicate-key
+      failures. The installer tests verify local review precedence. The
+      integration tests reject invalid routes before collection, constrain
+      redirects, enforce publisher revocation even on a warm cache and bound
+      worker pipes even when a descendant keeps a handle open.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/server.rs

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: c4498f807e18
+subjectHash: d4c827cd8fd7
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex
@@ -18,7 +18,8 @@ contributors:
   - Codex v0.13.0 crate-design assessor
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:13:21Z
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -91,13 +92,17 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      At 506efeeb reference tests check schema diagnostics and
-      trait_validation.rs checks privacy for computed and authority
-      observations. The package test in crates/seikika-model/src/load.rs
-      rejects a string permission, checks opt-out and limits review sources to
-      the imported scorecard and rubric. The exchange test exercises a short
-      write and confirms that CI project restrictions survive serialization
-      while local review paths and authority stay behind.
+      Reference tests check schema diagnostics and trait_validation.rs checks
+      privacy for computed and authority observations. The package test in
+      crates/seikika-model/src/load.rs rejects a string permission, checks
+      opt-out and limits review sources to the imported scorecard and rubric.
+      The exchange test exercises a short write and confirms that CI project
+      restrictions survive serialization while local review paths and
+      authority stay behind. In crates/seikika-model/tests/reference.rs a
+      repository reaches an installation and returns by the opposite step.
+      The test expects xref.traverse for a second inbound step and for a
+      missing relation. This catches validators that check names without
+      tracking direction.
     revision: 1
     quotes:
     - path: crates/seikika-model/tests/reference.rs
@@ -141,3 +146,12 @@ verdicts:
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 32
       text: assert_eq!(hosts.host("build"), Some(&portal.ci[0]));
+    - path: crates/seikika-model/tests/reference.rs
+      line: 260
+      text: "assert_eq!(m.relation_step(&apps, \"installedOn\"), start);"
+    - path: crates/seikika-model/tests/reference.rs
+      line: 263
+      text: "serde_json::json!([\"^installedOn\", \"^installedOn\"]),"
+    - path: crates/seikika-model/tests/reference.rs
+      line: 269
+      text: "diagnostics.iter().any(|d| d.code == \"xref.traverse\"),"

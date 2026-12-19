@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 89fe1f8519b9
+subjectHash: de611b84871e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -14,7 +14,9 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.13.0 release assessor
   - Codex v0.11.0 release assessor
-at: 2026-12-18T16:45:01Z
+  - Codex execution evidence review
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,20 +30,39 @@ verdicts:
     - path: crates/seikika-derive/tests/reference.rs
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values()
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 87
+      text: "fn reference_outputs_survive_interleaved_record_arrival() {"
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 276
+      text: "assert_eq!(changes.actions_removed, [\"before-action\"]);"
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The expected entities, options and tuples are independently checked in.
-      Comparing two runs of the Rust pipeline alone could hide the same
-      incorrect output twice. The suite compares each derivation with the
-      golden reference files, requires no plan for each rotation and checks
-      specific changes for edited inputs. The reverse plan checks the exact
-      removed-to-gained tuple set.
+      The full recomputation must match the checked-in reference files byte
+      for byte. The reversed and interleaved inputs are compared with the
+      forward Rust result and must produce an empty plan. The file comparison
+      catches a mistake shared by those runs. The reverse plan for edited
+      input checks the exact removed-to-gained tuple set. A separate
+      three-vertex edge scan checks traversal results outside the reference
+      fixture.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 220
       text: assert!(back.tuples_removed.is_empty()
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 43
+      text: "let expected = std::fs::read_to_string(portal().join(rel)).unwrap();"
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 45
+      text: "text == expected,"
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 135
+      text: "plan::diff(&m, &expected, &m, &actual).is_empty(),"
+    - path: crates/seikika-derive/src/traversal.rs
+      line: 178
+      text: "fn every_three_vertex_graph_matches_independent_edge_scan() {"
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -53,3 +74,10 @@ verdicts:
       explicitly uses FullRecompute. It establishes the full derivation
       baseline only. The opt-in incremental engine needs its own comparison
       against that baseline.
+    quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 125
+      text: "store.ingest(connector, std::slice::from_ref(record));"
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 128
+      text: "let actual = FullRecompute.recompute(&m, &store.snapshot());"

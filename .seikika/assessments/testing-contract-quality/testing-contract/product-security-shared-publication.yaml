@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 56e5076aad4b
+subjectHash: 3c271fa1bc08
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:45:01Z
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -14,6 +14,16 @@ verdicts:
       and input watermarks against PostgreSQL. scripts/m3-acceptance.sh blocks
       publication of the membership change and exercises both replicas during
       the failure and after recovery.
+    quotes:
+    - path: crates/seikika-store/tests/publication.rs
+      line: 32
+      text: "async fn watermark_covers_every_committed_writer() {"
+    - path: crates/seikika-store/tests/publication.rs
+      line: 115
+      text: "async fn publication_head_and_permissions_advance_atomically() {"
+    - path: scripts/m3-acceptance.sh
+      line: 133
+      text: "sql \"ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate CHECK (input_version <= $V) NOT VALID\""
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -24,6 +34,22 @@ verdicts:
       input version or HTTP 503. Both must redact the revoked reader’s rule
       details at the new watermark. crates/seikika-api/tests/authz.rs
       separately exercises a protected read spanning publication.
+    quotes:
+    - path: scripts/m3-acceptance.sh
+      line: 141
+      text: "for endpoint in \"$URL\" \"$REPLICA_URL\"; do"
+    - path: scripts/m3-acceptance.sh
+      line: 146
+      text: "if [ \"$seen\" != \"$V\" ]; then"
+    - path: scripts/m3-acceptance.sh
+      line: 151
+      text: "503) ;; # Refusing reads during synchronization is safe too."
+    - path: scripts/m3-acceptance.sh
+      line: 163
+      text: "as alice \"$endpoint$SCORES?min_snapshot=$NEW\" >\"$WORK/score.json\""
+    - path: scripts/m3-acceptance.sh
+      line: 164
+      text: "[ \"$(json 'd[\"scorecards\"][\"ownership\"][\"rules\"][\"redacted\"]' <\"$WORK/score.json\")\" = True ]"
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -34,6 +60,25 @@ verdicts:
       unset, state.rs uses FullRecompute. This observation covers default
       publication only. The optional incremental and verification modes need
       separate evidence.
+      The new shared installation case in crates/seikika-api/tests/authz.rs
+      checks redaction in a single snapshot. Only the replica exercise here
+      observes reads while publication is blocked.
+    quotes:
+    - path: crates/seikika-api/src/state.rs
+      line: 35
+      text: "return FullRecompute.recompute(manifest, inputs);"
+    - path: crates/seikika-api/src/state.rs
+      line: 475
+      text: "let mode = std::env::var(\"SEIKIKA_DERIVATION\").ok();"
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1434
+      text: "assert_eq!(limited[\"fields\"][\"sharedInstalls\"][\"redacted\"], true);"
+    - path: scripts/m3-acceptance.sh
+      line: 159
+      text: "sql \"ALTER TABLE seikika.snapshots DROP CONSTRAINT m3_publication_gate\""
+    - path: scripts/m3-acceptance.sh
+      line: 160
+      text: "for endpoint in \"$URL\" \"$REPLICA_URL\"; do"
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -42,3 +87,5 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
+  - Codex execution evidence review
+  - Codex 0.16 graph release assessor

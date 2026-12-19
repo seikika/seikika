@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 84aff5b9b3ce
+subjectHash: 9f937e53dd2b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -14,7 +14,9 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.1 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -25,6 +27,19 @@ verdicts:
       while crates/seikika-api/tests/authz.rs covers ambiguous versus unique
       external identity mappings.
     revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/server.rs
+      line: 788
+      text: "fn header_auth_is_the_default_only_on_loopback() {"
+    - path: crates/seikika-cli/src/server.rs
+      line: 821
+      text: "fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {"
+    - path: crates/seikika-authz/tests/authn.rs
+      line: 242
+      text: "for field in [\"issuer\", \"audience\", \"iss\", \"aud\"] {"
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1063
+      text: "async fn email_identity_requires_one_exact_catalog_mapping() {"
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -36,6 +51,16 @@ verdicts:
       shared startup. These complementary controls detect both permissive and
       deny-everything regressions.
     revision: 2
+    quotes:
+    - path: scripts/security-smoke.py
+      line: 95
+      text: "assert request(port, \"/v1/me\")[0] == 401, \"anonymous REST request must be refused\""
+    - path: scripts/security-smoke.py
+      line: 97
+      text: "assert request(port, \"/mcp\", body=body)[0] == 401, \"anonymous MCP request must be refused\""
+    - path: scripts/security-smoke.py
+      line: 99
+      text: "assert status == 200 and json.loads(identity)[\"user\"] == \"user:smoke\", \"valid token must authenticate\""
   - criterion: reliable-execution
     verdict: pass
     reason: >-
@@ -43,4 +68,18 @@ verdicts:
       environment variables and makes real requests. Testing a parsed
       configuration alone would omit the interaction between bind address and
       the chosen authentication mode.
+      The smoke test checks the advertised address and token mode and makes
+      loopback requests. External reachability still depends on the
+      deployment network. The operator field test supplies its own identity
+      and cannot prove the default authentication mode.
     revision: 2
+    quotes:
+    - path: scripts/security-smoke.py
+      line: 102
+      text: "assert f\"0.0.0.0:{port}\" in startup, \"PORT must bind all interfaces\""
+    - path: scripts/security-smoke.py
+      line: 103
+      text: "assert '\"Token\" auth' in startup, \"PORT must default to token authentication\""
+    - path: scripts/security-smoke.py
+      line: 157
+      text: "assert refused.returncode == 2 and \"SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK\" in refused.stderr, refused.stderr"
