@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: c1b64ef1434d
+subjectHash: ad900f804981
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
-at: 2026-12-19
+assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
+at: 2026-12-19T05:37:47Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -74,16 +74,17 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The public guide now explains that a comment can mask an unused
-      parameter. It also states which example blocks the scanner recognizes. A
-      pass establishes a textual reference, not that the adapter consumes the
-      value.
+      The guide warns about malformed YAML and missing guides. I ran
+      inspect-packages.py against the candidate. It counted two examples with
+      the guide and one with a missing directory. Both runs had empty
+      exampleErrors. A green result alone cannot establish that the guide was
+      checked. The README also warns about comments.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract.md
-      line: 79
+      line: 82
       text: >-
-        an unused parameter. The adapter treats files under `examples/` as
-        templates
+        The inspector skips malformed YAML blocks. If the configured guide
+        directory
     - path: packages/package-contract/README.md
       line: 51
       text: >-
@@ -105,3 +106,5 @@ contributors:
   - Codex v0.13.0 release assessor
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
+  - Codex consumer contract review
+  - Codex v0.16.0 release assessor

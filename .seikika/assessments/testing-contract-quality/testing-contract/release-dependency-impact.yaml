@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 4982b5abab34
+subjectHash: 73ab39c2cf31
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
-at: 2026-12-18T23:23:12Z
+assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
+at: 2026-12-19T05:37:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -30,11 +30,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The reader handoff in docs/RELEASING.md adds a check after planning. It
-      does not replace the graph tests. scripts/release/impact.test.ts checks
-      cycles against independent reachability. scripts/test-npm-changesets.py
-      applies the plan to manifests and a lockfile. A graph simulation alone
-      would miss an incorrect pin written to disk.
+      The candidate preparation jobs consume a commit only after the version
+      writer succeeds. The release plan tests still evaluate three-node
+      topologies against transitive closure. The npm changeset suite checks
+      that graph errors leave files intact and an unchanged importer agrees
+      with the lockfile. Those disk checks can catch mistakes in applying an
+      otherwise correct plan.
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -47,3 +48,4 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
+  - Codex v0.16.0 release assessor

@@ -547,7 +547,7 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
-[tasks."release:archives"]
+[tasks."build:dist-archives"]
 description = "Look up, seal or restore cargo-dist archives for the reviewed candidate"
 run = "python scripts/prepared_dist.py"
 tags = ["seikika:maintainer:release"]

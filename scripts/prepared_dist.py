@@ -117,8 +117,12 @@ def main(mode):
     manifest = verify(root, os.environ["TARGET"], os.environ["DIST_TAG"], plan)
     if mode == "restore":
         Path("target/distrib").mkdir(parents=True, exist_ok=True)
-        for path in (root / "target/distrib").iterdir():
-            path.rename(Path("target/distrib") / path.name)
+        outputs = {path: Path("target/distrib") / path.name for path in (root / "target/distrib").iterdir()}
+        for file in [Path("dist-manifest.json"), *outputs.values()]:
+            if file.exists() or file.is_symlink():
+                raise SystemExit(f"refusing to replace {file}")
+        for source, destination in outputs.items():
+            source.rename(destination)
         # Local paths in the build manifest refer to the preparation runner.
         files = [Path("target/distrib").resolve() / Path(path).name for path in manifest["upload_files"]]
         manifest["upload_files"] = [str(path) for path in files]

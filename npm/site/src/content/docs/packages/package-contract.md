@@ -73,11 +73,17 @@ cannot show:
 
 ## What it can't see
 
-The adapter finds examples only in fenced `yaml` blocks with an `include:`
+The adapter finds examples in fenced `yaml` or `yml` blocks with an `include:`
 key, and copy steps only where prose says to copy a shipped file. It looks
 for parameter references in fragment text. A reference in a comment can hide
 an unused parameter. The adapter treats files under `examples/` as templates
 for consumers to adapt.
+
+The inspector skips malformed YAML blocks. If the configured guide directory
+is missing or no guide matches the package, it still checks the README.
+One valid README example can therefore pass the check even when the guide
+was never read. Check the guide path and parse its examples before relying
+on the result.
 
 The Seikika repository runs this package on its own packages, including this
 one. [Package source and standard](https://github.com/seikika/seikika/tree/main/packages/package-contract)
