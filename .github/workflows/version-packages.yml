@@ -70,6 +70,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: version-packages
+    outputs:
+      candidate: ${{ steps.writer.outputs.candidate }}
+      tag: ${{ steps.writer.outputs.tag }}
     steps:
       # The token is not left in .git/config (zizmor artipacked); the push step below gets it
       # from GH_TOKEN through gh's credential helper, for that step only.
@@ -88,7 +91,61 @@ jobs:
           permission-pull-requests: write
 
       - name: Prepare Version Packages PR
+        id: writer
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           RELEASE_OUTPUT_EVIDENCE: ${{ needs.measure.outputs.evidence }}
         run: bash scripts/version-packages.sh
+
+  prepare:
+    needs: version
+    if: >-
+      github.event_name == 'push' && github.repository == 'seikika/seikika' &&
+      needs.version.outputs.candidate != ''
+    permissions: {contents: read}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-22.04, target: x86_64-unknown-linux-gnu}
+          - {runner: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
+          - {runner: windows-2022, target: x86_64-pc-windows-msvc}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    env:
+      TARGET: ${{ matrix.target }}
+      DIST_TAG: ${{ needs.version.outputs.tag }}
+      DIST_PLAN: candidate-plan.json
+    steps:
+      - if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.candidate }}
+          persist-credentials: false
+          fetch-depth: 2
+          submodules: recursive
+      - shell: bash
+        env: {CANDIDATE: "${{ needs.version.outputs.candidate }}"}
+        run: |
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test "$(git show -s --format=%P HEAD)" = "$GITHUB_SHA"
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint rejects $/
+      - uses: ./.github/actions/install-dist # zizmor: ignore[self-repository] actionlint rejects $/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint rejects $/
+      - shell: bash
+        run: |
+          dist plan --tag="$DIST_TAG" --output-format=json > "$DIST_PLAN"
+          dist build --tag="$DIST_TAG" --print=linkage --output-format=json \
+            --artifacts=local --target="$TARGET" > dist-manifest.json
+          mise run build:dist-archives seal
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: prepared-${{ needs.version.outputs.candidate }}-${{ matrix.runner }}-${{ matrix.target }}
+          path: prepared/
+          retention-days: 3
+          if-no-files-found: error

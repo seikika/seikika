@@ -136,6 +136,8 @@ jobs:
           RELEASE_RUN: ${{ inputs.release_run }}
           RELEASE_SHA: ${{ inputs.release_sha }}
         run: mise run docs:release-inventory
+      - uses: ./.github/actions/install-dist # zizmor: ignore[self-repository] actionlint rejects $/
+        if: github.head_ref == 'changeset-release/version-packages'
       - name: Build docs and Storybook
         run: mise run build:docs
         env:

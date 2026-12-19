@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cartography-scale
+rubric: benchmark-claim-fit
+subjectHash: 2294886f121f
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-12-19T04:58:23Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The role change in scale.py removes 72 expected paths at either size.
+      The Rust example checks the entire derived state and rejects bypasses,
+      diagnostics and orphans. The claim covers these synthetic paths only.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      Independent replay reproduced false, false and true in
+      scale-controls.json. A stale prior result, a wrong binding and a missing
+      path also failed at both sizes.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both arms receive the same objects. Compare only descriptive stage times
+      and the two Rust medians. Grant direction coincides with order. The
+      verification harness times both engines and equality. It cannot isolate
+      production latency relative to Cartography.
+summary: >-
+  Independent review reproduced the controls and the identities and
+  digests across 20 scale observations. Dropped, duplicated, substituted
+  and stale paths failed grading. The separate replay receipt also pins
+  the shared host, provider code, inventory fragment and Python SDK. The
+  large comparison reversed direction. Keep production and preference
+  claims open.

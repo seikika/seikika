@@ -1,0 +1,42 @@
+name: Restore prepared distribution
+description: Match a main merge to the immutable archives from its version writer
+inputs:
+  target: {required: true, description: Cargo target triple}
+  machine: {required: true, description: GitHub runner label}
+outputs:
+  artifact:
+    description: Verified artifact ID or empty for a cold build
+    value: ${{ steps.lookup.outputs.artifact }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with: {python-version: "3.13"}
+    - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint rejects $/
+    - id: lookup
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TARGET: ${{ inputs.target }}
+        DIST_RUNNER: ${{ inputs.machine }}
+      run: mise run build:dist-archives lookup
+    - if: steps.lookup.outputs.artifact != ''
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        github-token: ${{ github.token }}
+        run-id: ${{ steps.lookup.outputs.run }}
+        artifact-ids: ${{ steps.lookup.outputs.artifact }}
+        merge-multiple: true
+        digest-mismatch: error
+        path: prepared
+    - if: steps.lookup.outputs.artifact != ''
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        DIST_PLAN: restore-plan.json
+      run: |
+        DIST_TAG=$(python -c 'import tomllib; print("v" + tomllib.load(open("Cargo.toml", "rb"))["workspace"]["package"]["version"])')
+        export DIST_TAG
+        if [[ $GITHUB_REF_TYPE == tag ]]; then test "$DIST_TAG" = "$GITHUB_REF_NAME"; fi
+        dist plan --tag="$DIST_TAG" --output-format=json > "$DIST_PLAN"
+        mise run build:dist-archives restore

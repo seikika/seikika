@@ -1,0 +1,18 @@
+{
+  "provider": "cloudflare",
+  "scopes": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "options": {"features": ["identity", "iam", "workers", "access"]},
+      "minimum": {
+        "account": 1, "zone": 1, "member": 1, "role": 1,
+        "permission-group": 1, "resource-group": 1, "member-policy": 0,
+        "record": 0, "script": 1, "route": 0, "application": 0, "policy": 0,
+        "ruleset": 0, "rule": 0, "bucket": 0
+      },
+      "owners": {"script/telemetry-demo": "group:platform"},
+      "requiredIds": [
+        "cloudflare-asset:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/script/telemetry-demo"
+      ]
+    }
+  }
+}

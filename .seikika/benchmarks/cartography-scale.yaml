@@ -1,0 +1,27 @@
+records:
+  - id: cartography-scale
+    title: Resident Kubernetes inventory and sparse permission changes
+    question: Do both pipelines retain the exact paths after a role edit?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [exact-paths, incremental-correctness]
+    rival: Cartography 0.145.0 with Neo4j Community 5.26.0
+    repos:
+    - cartography-cncf/cartography@3a2d79a4e3811b871cf3619c38da08c7c9a04b9a
+    status: complete
+    readme: experiments/cartography/NOTES.md
+    ran: 2026-12-19
+    outcome: >-
+      Both pipelines matched every expected path in two ten-snapshot runs. In
+      the quiet repeat incremental derivation had a lower warm median at 1089
+      entities and a higher one at 8705.
+    changed:
+    - >-
+      Keep full derivation as the default and verify incremental results
+      before using the cache.
+    servedValue: ''
+    blockedOn: ''
+    results: experiments/cartography/scale-results.json
+    runsPerArm: 2
+    deterministic: true
+    measure: Exact multiset equality and seconds per stage on resident processes.

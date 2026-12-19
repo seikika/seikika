@@ -526,6 +526,14 @@ run = [
 ]
 tags = ["seikika:package-author:test"]
 
+[tasks."test:cloud-inventory"]
+description = "Test the inventory packages and replay offline Cartography comparisons with the debug CLI"
+run = [
+  "python3 -B -m unittest discover -s experiments/security-catalog",
+  "python3 -B -m unittest discover -s experiments/cartography",
+]
+tags = ["seikika:package-author:test"]
+
 [tasks."test:connector-sdks"]
 description = "Test installed Python and JavaScript SDK distributions against the host"
 depends = ["test:connector-sdk-units"]
@@ -546,6 +554,11 @@ run = [
   "node npm/site/scripts/connector-sandbox-data.mjs",
 ]
 tags = ["seikika:maintainer:test"]
+
+[tasks."build:dist-archives"]
+description = "Look up, seal or restore cargo-dist archives for the reviewed candidate"
+run = "python scripts/prepared_dist.py"
+tags = ["seikika:maintainer:release"]
 
 [tasks."test:release:planning"]
 description = "Rehearse portable and npm release planning"

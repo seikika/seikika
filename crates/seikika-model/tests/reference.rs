@@ -236,3 +236,38 @@ fn connector_fixture_distinguishes_a_lone_surrogate_from_a_valid_pair() {
     assert_eq!(errors[0].file, "fixtures/example.ndjson");
     assert_eq!(errors[0].path, ":1");
 }
+
+#[test]
+fn validates_each_direction_from_the_previous_destination() {
+    let mut doc = seikika_model::load::load(&reference()).unwrap().document;
+    let idx = doc["kinds"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .position(|k| k["name"] == "Repository")
+        .unwrap();
+    let field = serde_json::json!({
+        "type":"list","items":"string","facet":"operator",
+        "traverse":["^installedOn","installedOn"], "computed":"paths.map(p,p[1].id)"
+    });
+    doc["kinds"][idx]["fields"]["peers"] = field;
+    let (manifest, errors) = seikika_model::validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:?}");
+    let m = manifest.unwrap();
+    let start = std::collections::BTreeSet::from(["Repository"]);
+    let apps = m.relation_step(&start, "^installedOn");
+    assert!(apps.contains("GitHubAppInstallation"));
+    assert_eq!(m.relation_step(&apps, "installedOn"), start);
+    assert!(m.relation_step(&start, "installedOn").is_empty());
+    for steps in [
+        serde_json::json!(["^installedOn", "^installedOn"]),
+        serde_json::json!(["missing"]),
+    ] {
+        doc["kinds"][idx]["fields"]["peers"]["traverse"] = steps;
+        let (_, diagnostics) = seikika_model::validate_manifest(&doc, "seikika.yaml");
+        assert!(
+            diagnostics.iter().any(|d| d.code == "xref.traverse"),
+            "{diagnostics:?}"
+        );
+    }
+}

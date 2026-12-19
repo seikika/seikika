@@ -1,0 +1,590 @@
+{
+  "cartography": "0.145.0",
+  "registry": "cartography/sync.py TOP_LEVEL_MODULES",
+  "modules": {
+    "aibom": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": true,
+      "adapter": "software",
+      "rustConnector": false,
+      "evidence": "synthetic single-source instance-ID subset"
+    },
+    "airbyte": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 8,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "analysis": {
+      "stage": "support",
+      "distinctLiteralModelLabels": 0,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "anthropic": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "aws": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 180,
+      "package": true,
+      "adapter": "aws",
+      "rustConnector": false,
+      "evidence": "Moto and synthetic subset"
+    },
+    "azure": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 93,
+      "package": true,
+      "adapter": "azure",
+      "rustConnector": false,
+      "evidence": "SDK pages and synthetic subset"
+    },
+    "bbot": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 13,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "bigfix": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "bitbucket": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "circleci": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 15,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "cloudflare": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 12,
+      "package": true,
+      "adapter": "cloudflare",
+      "rustConnector": true,
+      "evidence": "live subset, simulated full kind roster"
+    },
+    "create-indexes": {
+      "stage": "support",
+      "distinctLiteralModelLabels": 0,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "crowdstrike": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "cve": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "cve_metadata": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "databricks": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 59,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "digitalocean": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "docker_scout": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "duo": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 7,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "gcp": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 76,
+      "package": true,
+      "adapter": "gcp",
+      "rustConnector": false,
+      "evidence": "SDK pages and synthetic subset"
+    },
+    "github": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 29,
+      "package": false,
+      "adapter": null,
+      "rustConnector": true,
+      "evidence": "unverified"
+    },
+    "gitlab": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 17,
+      "package": false,
+      "adapter": null,
+      "rustConnector": true,
+      "evidence": "unverified"
+    },
+    "googleworkspace": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "gsuite": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "huntress": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "jamf": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "jira": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "jumpcloud": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "kandji": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "keycloak": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 11,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "kubernetes": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 28,
+      "package": true,
+      "adapter": "kubernetes",
+      "rustConnector": false,
+      "evidence": "disposable control plane subset"
+    },
+    "langsmith": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 20,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "lastpass": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "microsoft": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 17,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "miradore": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 8,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "modal": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 26,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "neon": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 10,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "netlify": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 20,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "notion": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "oci": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "okta": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 18,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "onepassword": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "ontology": {
+      "stage": "support",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "openai": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "opsgenie": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "orca": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 4,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "pagerduty": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 9,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "railway": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 17,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "salesforce": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 7,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "scaleway": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 56,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "semgrep": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 10,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "sentinelone": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "sentra": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "sentry": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "slack": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "snipeit": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "snowflake": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 62,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "socketdev": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 5,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "spacelift": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 9,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "subimage": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 6,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "supabase": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 16,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "syft": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 1,
+      "package": true,
+      "adapter": "software",
+      "rustConnector": false,
+      "evidence": "local native JSON, Cargo graph"
+    },
+    "tailscale": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 10,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "tenable": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 14,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "trivy": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": true,
+      "adapter": "software",
+      "rustConnector": false,
+      "evidence": "local package inventory, no findings or fixes"
+    },
+    "ubuntu": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "vercel": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 18,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "wiz": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "workday": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 2,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "workos": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 13,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "zendesk": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 3,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "zizmor": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 1,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    },
+    "zoom": {
+      "stage": "input",
+      "distinctLiteralModelLabels": 10,
+      "package": false,
+      "adapter": null,
+      "rustConnector": false,
+      "evidence": "unverified"
+    }
+  }
+}

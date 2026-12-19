@@ -19,7 +19,10 @@ permissions: {contents: read}
 concurrency: {group: publish-crates, queue: max}
 
 jobs:
-  gate:
+  # Only a read-only build selection. The publisher still requires the
+  # approved merge, its plan and exact main CI in gate. Manual recovery
+  # must authenticate the original source before any download.
+  prepare:
     if: >-
       github.repository == 'seikika/seikika' && github.ref ==
       'refs/heads/main'
@@ -28,20 +31,48 @@ jobs:
     permissions: {contents: read, actions: read, pull-requests: read}
     outputs:
       sha: ${{ steps.release.outputs.sha || github.sha }}
-      selected: ${{ steps.release.outputs.selected }}
+      selected: ${{ steps.preflight.outputs.selected || steps.release.outputs.selected }}
       publish: ${{ steps.release.outputs.publish }}
       tag: ${{ steps.release.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {fetch-depth: 0, persist-credentials: false}
+      - uses: ./.github/actions/setup-release-tools # zizmor: ignore[self-repository] actionlint rejects $/
+        if: github.event_name == 'push'
+      - id: preflight
+        if: github.event_name == 'push'
+        run: |
+          selected=$(node scripts/release/merged.ts portable-preflight)
+          if [[ $selected == true ]]; then
+            echo 'selected=portable' >> "$GITHUB_OUTPUT"
+          fi
       - id: release
+        if: github.event_name == 'workflow_dispatch'
+        uses: ./.github/actions/merged-release # zizmor: ignore[self-repository] actionlint rejects $/
+        with: {lane: portable}
+
+  gate:
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 115
+    permissions: {contents: read, actions: read, pull-requests: read}
+    outputs:
+      sha: ${{ steps.release.outputs.sha || needs.prepare.outputs.sha }}
+      publish: ${{ steps.release.outputs.publish || needs.prepare.outputs.publish }}
+      tag: ${{ steps.release.outputs.tag || needs.prepare.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name == 'push'
+        with: {fetch-depth: 0, persist-credentials: false}
+      - id: release
+        if: github.event_name == 'push'
         uses: ./.github/actions/merged-release # zizmor: ignore[self-repository] actionlint rejects $/
         with: {lane: portable}
 
   package:
     permissions: {contents: read, actions: read}
-    needs: gate
-    if: needs.gate.outputs.selected != ''
+    needs: prepare
+    if: needs.prepare.outputs.selected != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     outputs:
@@ -54,7 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, fetch-depth: 0}
       - uses: ./.github/actions/crate-release-source # zizmor: ignore[self-repository] actionlint rejects $/
-        with: {sha: "${{ needs.gate.outputs.sha }}"}
+        with: {sha: "${{ needs.prepare.outputs.sha }}"}
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
         if: inputs.resume_run == ''
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -88,7 +119,7 @@ jobs:
           cargo package --workspace --locked --allow-dirty "${unpublished[@]/#/--exclude=}"
           python3 scripts/check-crates-release.py sdk target/package
       - name: Preserve the verified embedded assets
-        if: needs.gate.outputs.publish == 'true'
+        if: github.event_name == 'push' || needs.prepare.outputs.publish == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: embedded-ui
@@ -99,10 +130,14 @@ jobs:
 
       - name: Find unpublished crates
         id: pending
-        if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
+        if: >-
+          github.event_name == 'push' || needs.prepare.outputs.publish == 'true'
+          || inputs.resume_run != ''
         run: node "$RUNNER_TEMP/crate-index.ts" plan
       - name: Record verified crate inventory
-        if: needs.gate.outputs.publish == 'true' || inputs.resume_run != ''
+        if: >-
+          github.event_name == 'push' || needs.prepare.outputs.publish == 'true'
+          || inputs.resume_run != ''
         env: {RELEASE_ARCHIVES: "${{ steps.pending.outputs.archives }}"}
         run: >-
           jq -er 'to_entries | sort_by(.key) | .[] |
@@ -115,24 +150,28 @@ jobs:
           LC_ALL=C sort "$RUNNER_TEMP/crate-release-checksums.sha256" > "$RUNNER_TEMP/resumed-crates.sha256"
           diff -u "$RUNNER_TEMP/original-crates/sorted.sha256" "$RUNNER_TEMP/resumed-crates.sha256"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: needs.gate.outputs.publish == 'true'
+        if: github.event_name == 'push' || needs.prepare.outputs.publish == 'true'
         with:
           name: crate-release-checksums
           path: "${{ runner.temp }}/crate-release-checksums.sha256"
           if-no-files-found: error
 
   image-rehearsal:
-    needs: gate
-    if: needs.gate.outputs.tag != '' && inputs.resume_run == ''
+    permissions: {contents: read, actions: read}
+    needs: prepare
+    if: >-
+      (github.event_name == 'push' && needs.prepare.outputs.selected != '') ||
+      (needs.prepare.outputs.tag != '' && inputs.resume_run == '')
     uses: ./.github/workflows/image-rehearsal.yml # zizmor: ignore[self-repository] actionlint rejects $/
 
   publish:
     if: >-
-      !cancelled() && needs.gate.outputs.publish == 'true' &&
-      needs.package.result == 'success' && (needs.package.outputs.packages !=
-      '' || needs.package.outputs.first_uploads != '') &&
-      (needs.gate.outputs.tag == '' || inputs.resume_run != '' ||
-      needs.image-rehearsal.result == 'success')
+      !cancelled() && needs.gate.result == 'success' &&
+      needs.gate.outputs.publish == 'true' && needs.package.result ==
+      'success' && (needs.package.outputs.packages != '' ||
+      needs.package.outputs.first_uploads != '') && (needs.gate.outputs.tag ==
+      '' || inputs.resume_run != '' || needs.image-rehearsal.result ==
+      'success')
     needs: [gate, package, image-rehearsal]
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -178,10 +217,11 @@ jobs:
 
   registry-smoke:
     if: >-
-      !cancelled() && needs.gate.outputs.publish == 'true' &&
-      needs.package.result == 'success' && (needs.publish.result == 'success'
-      || (needs.publish.result == 'skipped' && needs.package.outputs.packages
-      == '' && needs.package.outputs.first_uploads == ''))
+      !cancelled() && needs.gate.result == 'success' &&
+      needs.gate.outputs.publish == 'true' && needs.package.result ==
+      'success' && (needs.publish.result == 'success' || (needs.publish.result
+      == 'skipped' && needs.package.outputs.packages == '' &&
+      needs.package.outputs.first_uploads == ''))
     needs: [gate, package, publish]
     uses: ./.github/workflows/crates-registry-smoke.yml # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
     with:
@@ -191,9 +231,9 @@ jobs:
   release-tag:
     needs: [gate, package, image-rehearsal, registry-smoke]
     if: >-
-      !cancelled() && needs.gate.outputs.tag != '' && (inputs.resume_run != ''
-      || needs.image-rehearsal.result == 'success') &&
-      needs.registry-smoke.result == 'success'
+      !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.tag
+      != '' && (inputs.resume_run != '' || needs.image-rehearsal.result ==
+      'success') && needs.registry-smoke.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: write, actions: write}

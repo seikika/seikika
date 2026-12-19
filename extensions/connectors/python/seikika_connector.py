@@ -168,7 +168,10 @@ class RecordKind:
 
 
 def _read(
-    command: dict[str, Any], kinds: Mapping[str, RecordKind], counts: dict[str, int]
+    command: dict[str, Any],
+    kinds: Mapping[str, RecordKind],
+    counts: dict[str, int],
+    before_resync: Callable[[], None] | None,
 ) -> None:
     verb = command.get("command")
     correlation = {"command_id": command["command_id"]}
@@ -211,6 +214,8 @@ def _read(
             raise ConnectorError("invalid_command", "expected kinds array of strings")
         if any(k not in kinds for k in requested):
             raise ConnectorError("unsupported", "unsupported command or kind")
+        if before_resync is not None and requested:
+            before_resync()
         for kind in dict.fromkeys(requested):
             _check_deadline(deadline)
             for external_id, data in kinds[kind].scan():
@@ -251,9 +256,17 @@ def _read(
         raise ConnectorError("unsupported", "unsupported command or kind")
 
 
-def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
+def serve(
+    name: str,
+    version: str,
+    kinds: Mapping[str, RecordKind],
+    *,
+    before_resync: Callable[[], None] | None = None,
+) -> None:
     """Register the supplied kinds and serve serially until EOF. Bound upstream
-    I/O inside the callbacks. Only a successfully scanned kind receives a marker.
+    I/O inside the callbacks. Use before_resync to load one consistent
+    snapshot for all requested kinds before emitting the first record.
+    Only a successfully scanned kind receives a marker.
     """
     if os.environ.get("SEIKIKA_CONNECTOR_PROTOCOL", "v1") != "v1":
         raise ValueError("unsupported Seikika connector protocol")
@@ -313,7 +326,7 @@ def serve(name: str, version: str, kinds: Mapping[str, RecordKind]) -> None:
         counts = {"records": 0, "not_found": 0}
         complete: dict[str, Any] = {"type": "complete", **correlation, "counts": counts}
         try:
-            _read(command, kinds, counts)
+            _read(command, kinds, counts, before_resync)
             complete["status"] = "succeeded"
         except _OutputClosed:
             raise

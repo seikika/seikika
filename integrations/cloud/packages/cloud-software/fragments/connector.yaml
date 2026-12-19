@@ -1,0 +1,94 @@
+connectors:
+  - name: cloud-software
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command:
+          - python3
+          - -B
+          - ${param:runtime}
+          - ${seikika:package}/collect.py
+          - ${param:plan}
+          - ${param:snapshot}
+          parse: ndjson
+          kinds:
+          - cloud-scope
+          - cloud-resource
+          - cloud-principal
+          - cloud-grant
+          - cloud-permission
+          - software-item
+    records:
+    - cloud-scope
+    - cloud-resource
+    - cloud-principal
+    - cloud-grant
+    - cloud-permission
+    - software-item
+    freshness:
+      cloud-scope: 15m
+      cloud-resource: 15m
+      cloud-principal: 15m
+      cloud-grant: 15m
+      cloud-permission: 15m
+      software-item: 15m
+kinds:
+  - name: SoftwareItem
+    identityFrom: [connector:cloud-software]
+    sources: {default: [connector:cloud-software]}
+    fields:
+      title: {type: string}
+      nativeId: {type: string, facet: operator}
+      format: {type: string}
+      expected: {type: number}
+      references:
+        facet: operator
+        type: list
+        items: string
+        traverse: [dependsOn]
+        computed: paths.map(p, p[0].nativeId)
+      transitive:
+        facet: operator
+        type: list
+        items: string
+        traverse: [dependsOn, dependsOn]
+        computed: paths.map(p, p[1].nativeId)
+    relations:
+      dependsOn: {to: SoftwareItem, many: true}
+      usesModel: {to: SoftwareItem, many: true}
+      usesTool: {to: SoftwareItem, many: true}
+      exposesTool: {to: SoftwareItem, many: true}
+      custom: {to: SoftwareItem, many: true}
+      inventoryItem: {to: CloudResource}
+    map:
+    - from: cloud-software/software-item
+      id: record.id
+      set: >-
+        {'title': record.title, 'nativeId': record.nativeId, 'format':
+        record.format, 'expected': record.expected}
+      relations:
+        dependsOn: record.dependencies
+        usesModel: record.usesModel
+        usesTool: record.usesTool
+        exposesTool: record.exposesTool
+        custom: record.custom
+        inventoryItem: "[record.resource]"
+scorecards:
+  - name: software-graph
+    kind: SoftwareItem
+    owner: group:platform
+    levels: [bronze]
+    rationale: Dependency reviews need complete, resolved evidence.
+    rules:
+    - name: links
+      level: bronze
+      check: size(entity.references) == entity.expected && has(entity.transitive)
+      value: size(entity.references)
+      unit: dependencies
+      better: lower
+      evidence: "[entity.title]"
+      rationale: Missing references change downstream impact analysis.
+      fix: Rebuild the complete report and check graph limits.

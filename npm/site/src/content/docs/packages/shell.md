@@ -20,7 +20,7 @@ PATH.
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/shell@v0.14.0
+  - package: github:seikika/seikika/packages/shell@v0.15.0
     with:
       files: ["scripts/*.sh"]
 ```

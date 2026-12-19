@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareVersions, miseConfig, portInstallTools, readInventory, releaseProvides, stableRelease } from '../src/lib/doc-availability.mjs';
+import { packagesAt, releasedBinaries } from './docs-release-inventory.mjs';
 import { prepareNextOutput } from './prepare-next-output.mjs';
 
 const cwd = fileURLToPath(new URL('../', import.meta.url));
@@ -40,6 +41,33 @@ function build(channel, binary) {
   } });
 }
 
+// Exercise the future Stable navigation before publication. The preview
+// lives outside the upload root and never replaces either real edition.
+async function rehearseStable() {
+  const release = JSON.parse(await readFile(join(repo, '.changeset/release-plan.json'), 'utf8'));
+  const version = release.versions.seikika;
+  if (!version) return;
+  const binary = resolve(process.env.SEIKIKA_BIN);
+  if (execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim() !== `seikika ${version}`) {
+    throw new Error('The candidate CLI differs from the reviewed portable version');
+  }
+  const run = (cmd, args) => execFileSync(cmd, args, { cwd: repo, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
+  const plan = JSON.parse(run('dist', ['plan', '--tag=v' + version, '--output-format=json']));
+  const binaries = releasedBinaries(Object.keys(plan.artifacts));
+  const revision = run('git', ['rev-parse', 'HEAD']);
+  const packages = packagesAt(revision);
+  const inventory = readInventory();
+  inventory.releases.unshift({ version, revision, binaries, packages });
+  if (plan.announcement_tag !== 'v' + version || stableRelease(inventory).revision !== revision)
+    throw new Error('The candidate is missing a complete distribution plan');
+  const file = join(temp, 'candidate.json');
+  await writeFile(file, JSON.stringify(inventory));
+  execFileSync('pnpm', ['exec', 'astro', 'build', '--outDir', '.generated/candidate'], {
+    cwd, stdio: 'inherit', env: { ...process.env, SEIKIKA_DOCS_CHANNEL: 'stable',
+      SEIKIKA_DOCS_RELEASES: file, SEIKIKA_STABLE_BIN: binary },
+  });
+}
+
 try {
   const binary = process.env.SEIKIKA_STABLE_BIN ? resolve(process.env.SEIKIKA_STABLE_BIN) : await installStable();
   const observed = execFileSync(binary, ['--version'], { encoding: 'utf8' }).trim();
@@ -72,6 +100,7 @@ try {
       }
     }
   }
+  if (process.env.GITHUB_HEAD_REF === 'changeset-release/version-packages') await rehearseStable();
   build('stable', binary);
   build('next', binary);
   await prepareNextOutput(next);

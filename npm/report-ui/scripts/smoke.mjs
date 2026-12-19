@@ -169,6 +169,19 @@ try {
     await page.getByRole("heading", { name: "Documentation", exact: true }).waitFor();
   }
 
+  if (process.env.GITHUB_HEAD_REF === "changeset-release/version-packages") {
+    const plan = JSON.parse(await readFile(join(root, ".changeset/release-plan.json"), "utf8"));
+    if (plan.versions.seikika) {
+      const preview = await browser.newPage({ javaScriptEnabled: false });
+      await preview.route("**/*", route => route.abort());
+      for (const route of ["reference", "packages"]) {
+        const html = await readFile(join(root, "npm/site/.generated/candidate", route, "index.html"), "utf8");
+        await preview.setContent(html);
+        await checkReferenceGroups(preview);
+      }
+      await preview.close();
+    }
+  }
   await checkDocsChannels(page, docsOrigin);
   const nextOrigin = new URL('next/', docsOrigin).href;
   await checkConnectorGuides(page, nextOrigin, root);

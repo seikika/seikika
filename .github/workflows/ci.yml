@@ -216,6 +216,8 @@ jobs:
       - name: The workspace binaries in target/debug, as job `rust` builds them
         run: cargo build --locked
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Check inventory packages and replay the reference queries offline
+        run: mise run test:cloud-inventory
       - name: >-
           Connector SDK distributions pass the protocol and host conformance
           suites

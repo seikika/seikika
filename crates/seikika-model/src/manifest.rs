@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The complete portal configuration after includes have been merged, with kind extensions folded
 /// into the kinds they extend (`crate::extend`).
@@ -779,6 +779,9 @@ pub struct Field {
     pub items: Option<String>,
     pub facet: Option<String>,
     pub computed: Option<String>,
+    /// Fixed relation sequence for this computation. Prefix inbound steps with a caret.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub traverse: Vec<String>,
     pub authority: Option<Authority>,
     /// What the field means, for people and agents.
     pub description: Option<String>,
@@ -1567,4 +1570,26 @@ pub struct UiBundle {
     pub entry: String,
     pub framework: Option<String>,
     pub mounts: Vec<Value>,
+}
+
+impl Manifest {
+    /// All possible kind names after one forward or reverse (`^relation`) step.
+    pub fn relation_step(&self, reachable: &BTreeSet<&str>, step: &str) -> BTreeSet<&str> {
+        let mut next = BTreeSet::new();
+        for k in &self.kinds {
+            if let Some(name) = step.strip_prefix('^') {
+                if k.relations
+                    .get(name)
+                    .is_some_and(|r| r.to.iter().any(|t| reachable.contains(t)))
+                {
+                    next.insert(k.name.as_str());
+                }
+            } else if reachable.contains(k.name.as_str())
+                && let Some(r) = k.relations.get(step)
+            {
+                next.extend(r.to.iter());
+            }
+        }
+        next
+    }
 }

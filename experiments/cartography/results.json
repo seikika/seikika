@@ -1,0 +1,189 @@
+{
+  "cartography": "0.145.0",
+  "python": "3.12.14",
+  "seikika": "seikika 0.14.0",
+  "trials": [
+    {
+      "arm": "seikika",
+      "size": 10,
+      "trial": 1,
+      "seconds": 0.233114,
+      "rows": 10,
+      "expected": "5f55c161dd7bf1807a2b4e5f13944841f86df85ca5e7a20929c15113ff13d075",
+      "actual": "5f55c161dd7bf1807a2b4e5f13944841f86df85ca5e7a20929c15113ff13d075",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 10,
+      "trial": 1,
+      "seconds": 1.327035,
+      "rows": 10,
+      "expected": "5f55c161dd7bf1807a2b4e5f13944841f86df85ca5e7a20929c15113ff13d075",
+      "actual": "5f55c161dd7bf1807a2b4e5f13944841f86df85ca5e7a20929c15113ff13d075",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 10,
+      "trial": 2,
+      "seconds": 0.07034,
+      "rows": 10,
+      "expected": "39ac0e92520c1a6cc45a60e06c34891f592f8fe6d2c6352cb851e80f70dbd8c7",
+      "actual": "39ac0e92520c1a6cc45a60e06c34891f592f8fe6d2c6352cb851e80f70dbd8c7",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 10,
+      "trial": 2,
+      "seconds": 0.239342,
+      "rows": 10,
+      "expected": "39ac0e92520c1a6cc45a60e06c34891f592f8fe6d2c6352cb851e80f70dbd8c7",
+      "actual": "39ac0e92520c1a6cc45a60e06c34891f592f8fe6d2c6352cb851e80f70dbd8c7",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 10,
+      "trial": 3,
+      "seconds": 0.23878,
+      "rows": 10,
+      "expected": "3d25be8127e5279bd3286f763ee4d803df31aad97f59514b28f6072c217e8df0",
+      "actual": "3d25be8127e5279bd3286f763ee4d803df31aad97f59514b28f6072c217e8df0",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 10,
+      "trial": 3,
+      "seconds": 0.056013,
+      "rows": 10,
+      "expected": "3d25be8127e5279bd3286f763ee4d803df31aad97f59514b28f6072c217e8df0",
+      "actual": "3d25be8127e5279bd3286f763ee4d803df31aad97f59514b28f6072c217e8df0",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 100,
+      "trial": 1,
+      "seconds": 0.351483,
+      "rows": 100,
+      "expected": "708ac336f9c96a1caeb46420400aec3745d9c77b4a3462fb63b4f676743bc789",
+      "actual": "708ac336f9c96a1caeb46420400aec3745d9c77b4a3462fb63b4f676743bc789",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 100,
+      "trial": 1,
+      "seconds": 0.271287,
+      "rows": 100,
+      "expected": "708ac336f9c96a1caeb46420400aec3745d9c77b4a3462fb63b4f676743bc789",
+      "actual": "708ac336f9c96a1caeb46420400aec3745d9c77b4a3462fb63b4f676743bc789",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 100,
+      "trial": 2,
+      "seconds": 0.288309,
+      "rows": 100,
+      "expected": "0da238284fbf03be4cc87079c990513aaaaca1e8ecfe631de0de448fe284b3de",
+      "actual": "0da238284fbf03be4cc87079c990513aaaaca1e8ecfe631de0de448fe284b3de",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 100,
+      "trial": 2,
+      "seconds": 0.448357,
+      "rows": 100,
+      "expected": "0da238284fbf03be4cc87079c990513aaaaca1e8ecfe631de0de448fe284b3de",
+      "actual": "0da238284fbf03be4cc87079c990513aaaaca1e8ecfe631de0de448fe284b3de",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 100,
+      "trial": 3,
+      "seconds": 0.120601,
+      "rows": 100,
+      "expected": "62d6dd7d0135aca46d4dab6fb42b716aa64bbc6d9e78278555a6fc6bda50b41a",
+      "actual": "62d6dd7d0135aca46d4dab6fb42b716aa64bbc6d9e78278555a6fc6bda50b41a",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 100,
+      "trial": 3,
+      "seconds": 0.277051,
+      "rows": 100,
+      "expected": "62d6dd7d0135aca46d4dab6fb42b716aa64bbc6d9e78278555a6fc6bda50b41a",
+      "actual": "62d6dd7d0135aca46d4dab6fb42b716aa64bbc6d9e78278555a6fc6bda50b41a",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 1000,
+      "trial": 1,
+      "seconds": 0.509068,
+      "rows": 1000,
+      "expected": "6e0882a23904b96beb6337783834e63a6bc242bf9f6bac2bcb154421602d35bd",
+      "actual": "6e0882a23904b96beb6337783834e63a6bc242bf9f6bac2bcb154421602d35bd",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 1000,
+      "trial": 1,
+      "seconds": 0.699057,
+      "rows": 1000,
+      "expected": "6e0882a23904b96beb6337783834e63a6bc242bf9f6bac2bcb154421602d35bd",
+      "actual": "6e0882a23904b96beb6337783834e63a6bc242bf9f6bac2bcb154421602d35bd",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 1000,
+      "trial": 2,
+      "seconds": 0.358728,
+      "rows": 1000,
+      "expected": "c9273a8fde624b669906993a1f6dd0c630736e05f81fc1112d754148ab46c881",
+      "actual": "c9273a8fde624b669906993a1f6dd0c630736e05f81fc1112d754148ab46c881",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 1000,
+      "trial": 2,
+      "seconds": 0.526009,
+      "rows": 1000,
+      "expected": "c9273a8fde624b669906993a1f6dd0c630736e05f81fc1112d754148ab46c881",
+      "actual": "c9273a8fde624b669906993a1f6dd0c630736e05f81fc1112d754148ab46c881",
+      "exact": true
+    },
+    {
+      "arm": "seikika",
+      "size": 1000,
+      "trial": 3,
+      "seconds": 0.445959,
+      "rows": 1000,
+      "expected": "0446efdc2eab504d92580cdaec550cec1130f9180ca992c7d7e3290e63a26355",
+      "actual": "0446efdc2eab504d92580cdaec550cec1130f9180ca992c7d7e3290e63a26355",
+      "exact": true
+    },
+    {
+      "arm": "cartography",
+      "size": 1000,
+      "trial": 3,
+      "seconds": 0.293894,
+      "rows": 1000,
+      "expected": "0446efdc2eab504d92580cdaec550cec1130f9180ca992c7d7e3290e63a26355",
+      "actual": "0446efdc2eab504d92580cdaec550cec1130f9180ca992c7d7e3290e63a26355",
+      "exact": true
+    }
+  ],
+  "exact": true,
+  "neo4j": "5.26.0"
+}

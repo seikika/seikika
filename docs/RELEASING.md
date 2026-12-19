@@ -811,3 +811,42 @@ availability:
 The connector and package directories infer requirements for their pages. The named Port and Backstage groups additionally require the corresponding connector, surface, and standards package in the same release. Shared MDX pages can wrap a section in `AvailableDocs` with the same requirement. Add a named group when a workflow needs several artifacts together. A capability's first supporting release supplies the displayed “Available since” version.
 
 The repository includes a bootstrap release inventory for local documentation work. To refresh it from public releases, fetch tags and run `node npm/site/scripts/docs-release-inventory.mjs`. Pages generates a fresh inventory into its runner directory and uses that file for the deploy. No edit to an article or the bootstrap inventory is required to promote a newly released capability. Standalone `astro dev` shows the Next content from the checkout. `mise run build:docs` exercises the published install and assembles both static builds.
+
+## Release time and evidence
+
+Aim for one release authorization, no operator recovery on a healthy release,
+all selected registry uploads within 30 minutes of merge, and verified
+distribution and linked Stable docs within 45 minutes. Never skip a check to
+meet the clock. [The 0.15 audit](research-log/2026-12-19-release-checks.md)
+lists the checks, the job timings and the limits of that comparison.
+
+Before a minor release, run `node scripts/release/doc-pins.ts OLD NEW` with
+the previous and current **published** versions, such as `0.14.0 0.15.0`.
+Review the list, rerun with `--write`, inspect every diff and test the
+examples. Preserve history, minimum versions and other projects' pins.
+The release writer never rewrites the examples.
+
+Wait for the Version Packages run on the candidate's parent before approval.
+On a portable bump, read-only workers prepare five sets of archives from the
+writer's commit. Verify the candidate PR's projected Stable navigation along
+with the installed Stable and Next editions. The preview never ships.
+Record preparation time separately from merge-to-delivery time.
+
+Only the canonical main push can supply prepared files. The merge must
+have the exact candidate as its second parent, with the same tree and
+first parent. A missing eligible run or expired artifact takes the cold
+build path. An inconsistent receipt or checksum stops the job. Inspect
+the run and artifact IDs in the restore step. The tagged job verifies
+and attests the resulting bytes. The two Linux sets also feed the image
+rehearsal. Windows installs the CLI, workspace and tokei together and
+tests the other connectors in a second clean environment. Both jobs must
+pass before tagging. If dispatch loses its response, inspect the tag and
+the existing Release runs before retrying. Only explicit throttling permits
+an automatic second send.
+
+After the release, inspect `goals` in `node scripts/retrospectives/status.mts NUMBER`.
+The clock uses the last successful selected publisher and the last required
+verification. Missing evidence stays unconfirmed. Verify human actions and
+approvals against run history, including replacement workflows. The audit
+ledger includes blank forms under `pending`. Refresh the observation before
+signing a review. A form or a green workflow cannot stand in for a retrospective.

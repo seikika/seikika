@@ -1,0 +1,207 @@
+[
+  {
+    "id": "cartography",
+    "claim": "Both implementations return every expected account, bucket and region tuple on this open synthetic workload.",
+    "task": "Replay 10, 100 and 1000 synthetic S3 buckets from two accounts with Cartography 0.145.0 on Neo4j 5.26.0 and Seikika based on e89298c4.",
+    "measurement": "Compare sorted rows including duplicates against generated input truth for three fresh loads at every size. Time normalization, loading and result extraction on the same host. Alternate order. Exclude fixture setup, imports, daemon startup and cleanup.",
+    "unit": "One full load and inventory read, seconds",
+    "threshold": "Exact row equality for every trial. Any execution error withholds parity. Wall times are descriptive only.",
+    "limits": [
+      "No live cloud access or provider breadth claim.",
+      "Seikika uses a local CLI process and files. Cartography uses an imported loader and a running database."
+    ],
+    "sharedConditions": [
+      "Same raw bucket objects, account IDs, empty scoped inventory, local machine and oracle per trial."
+    ],
+    "heldOut": "None. Open deterministic calibration. No comparative user study.",
+    "artifact": "experiments/cartography/results.json",
+    "graderFile": "experiments/cartography/run.py",
+    "replayFiles": [
+      "experiments/cartography/run.py",
+      "experiments/cartography/proposals.json",
+      "integrations/cloud/packages/cloud-aws/collect.py",
+      "integrations/cloud/packages/cloud-inventory/fragments/inventory.yaml"
+    ],
+    "replayCommand": "python3 experiments/cartography/run.py",
+    "receipt": "experiments/cartography/controls.json",
+    "expected": {
+      "wrongAccount": false,
+      "duplicate": false,
+      "exact": true
+    },
+    "controlRoles": {
+      "targetMiss": "wrongAccount",
+      "invalidSuccess": "duplicate",
+      "positive": "exact"
+    },
+    "observations": {
+      "wrongAccount": {
+        "pointer": "/wrongAccount",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "exact": {
+        "pointer": "/exact",
+        "equals": true
+      }
+    }
+  },
+  {
+    "id": "cartography-kube",
+    "claim": "Both pipelines return the exact five-node Kubernetes review paths for open fixtures.",
+    "task": "Load 2 and 20 namespaces. Even namespaces grant get on ConfigMaps. Odd namespaces split the resource and verb across distinct rules. Include internal and unprivileged pods in every namespace.",
+    "measurement": "Grade sorted service, pod, account, binding and role identities, including namespace and duplicates. Three fresh loads per size. Alternate the first arm. Time CLI report vs Cartography transforms, loads, Cypher and a rule filter over JSON. Exclude imports, setup, cleanup and daemon start.",
+    "unit": "One full load and inventory read, seconds",
+    "threshold": "Exact row equality for every trial. Any execution error withholds parity. Wall times are descriptive only.",
+    "limits": [
+      "No live cloud access or provider breadth claim.",
+      "Seikika uses a local CLI process and files. Cartography uses an imported loader and a running database."
+    ],
+    "sharedConditions": [
+      "Same seven Kubernetes resource lists, direct ServiceAccount grants and expected paths. Alternate first arm. Empty local inventory per trial. No live credentials."
+    ],
+    "heldOut": "None. Open deterministic calibration. No comparative user study.",
+    "artifact": "experiments/cartography/cluster.json",
+    "graderFile": "experiments/cartography/workloads.py",
+    "replayFiles": [
+      "experiments/cartography/run.py",
+      "experiments/cartography/workloads.py",
+      "experiments/cartography/fixtures.py",
+      "integrations/cloud/packages/cloud-kubernetes/fragments/connector.yaml"
+    ],
+    "replayCommand": "python3 experiments/cartography/workloads.py",
+    "receipt": "experiments/cartography/kube-controls.json",
+    "expected": {
+      "wrongAccount": false,
+      "duplicate": false,
+      "exact": true
+    },
+    "controlRoles": {
+      "targetMiss": "wrongAccount",
+      "invalidSuccess": "duplicate",
+      "positive": "exact"
+    },
+    "observations": {
+      "wrongAccount": {
+        "pointer": "/wrongAccount",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "exact": {
+        "pointer": "/exact",
+        "equals": true
+      }
+    }
+  },
+  {
+    "id": "cartography-storage",
+    "claim": "Both pipelines preserve all scope, storage ID and location tuples for the open Azure and Google Cloud examples.",
+    "task": "Transform and load 10 and 100 Azure storage accounts or GCS buckets in one scope, using identical input rows. Compare scope, normalized native ID and location.",
+    "measurement": "Grade the same tuple multiset as the S3 comparator with three trials per fixture size per arm. Alternate arm order. Exclude setup, imports, daemon startup and cleanup. Include CLI and Python subprocess startup. Report descriptive wall times only.",
+    "unit": "One full load and inventory read, seconds",
+    "threshold": "Exact row equality for every trial. Any execution error withholds parity. Wall times are descriptive only.",
+    "limits": [
+      "No live cloud access or provider breadth claim.",
+      "Seikika uses a local CLI process and files. Cartography uses an imported loader and a running database."
+    ],
+    "sharedConditions": [
+      "One synthetic subscription or project number per trial. Canonicalize Azure resource ID case for both arms. Same fixture and host."
+    ],
+    "heldOut": "None. Open deterministic calibration. No comparative user study.",
+    "artifact": "experiments/cartography/storage.json",
+    "graderFile": "experiments/cartography/run.py",
+    "replayFiles": [
+      "experiments/cartography/run.py",
+      "experiments/cartography/storage.py",
+      "experiments/cartography/fixtures.py",
+      "integrations/cloud/packages/cloud-gcp/collect.py",
+      "integrations/cloud/packages/cloud-azure/collect.py"
+    ],
+    "replayCommand": "python3 experiments/cartography/storage.py",
+    "receipt": "experiments/cartography/controls.json",
+    "expected": {
+      "wrongAccount": false,
+      "duplicate": false,
+      "exact": true
+    },
+    "controlRoles": {
+      "targetMiss": "wrongAccount",
+      "invalidSuccess": "duplicate",
+      "positive": "exact"
+    },
+    "observations": {
+      "wrongAccount": {
+        "pointer": "/wrongAccount",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "exact": {
+        "pointer": "/exact",
+        "equals": true
+      }
+    }
+  },
+  {
+    "id": "cartography-scale",
+    "claim": "Exact five-identity review paths on two synthetic fan-out workloads, with measured cost of sparse refreshes in two resident Rust engines.",
+    "task": "On e89298c4 plus this checkout, replay 32 and 256 namespaces. Each has 8 selected worker pods, one selected default pod, one internal pod, 3 Services and 3 bindings. Toggle the first role's get verb on successive refreshes. Run Cartography 0.145.0 on Neo4j 5.26.0 and Seikika release derivation with a persistent v1 connector.",
+    "measurement": "One initial load and four warm full snapshots per size, alternating pipeline and engine order. Count all paths including duplicates. Time Python SDK resync, Rust full and incremental evaluation separately, and Cartography transforms/load/query. Exclude fixture writes, daemon startup and grading. Compare entire Derived values every tick.",
+    "unit": "Seconds per stage per snapshot on one host",
+    "threshold": "Require exact sorted rows on all observations and zero Rust drift. Claim lower measured derivation latency only for sizes with lower warm median. No end-to-end speed ranking.",
+    "limits": [
+      "Synthetic fan-out, no production distribution, effective authorization or durability claim.",
+      "Cartography merges in Neo4j. Rust excludes storage and transport from evaluation. No lifecycle deletions or topology edits."
+    ],
+    "sharedConditions": [
+      "Identical Kubernetes objects and single-role changes, same machine and independent expected tuples. Resident processes. No tuning between trials."
+    ],
+    "heldOut": "None. Open deterministic calibration. No comparative user study.",
+    "artifact": "experiments/cartography/scale-results.json",
+    "graderFile": "experiments/cartography/scale.py",
+    "replayFiles": [
+      "experiments/cartography/scale.py",
+      "experiments/cartography/fixtures.py",
+      "experiments/cartography/workloads.py",
+      "experiments/cartography/run.py",
+      "experiments/cartography/proposals.json",
+      "crates/seikika-derive/examples/inventory.rs",
+      "integrations/cloud/packages/cloud-inventory/stdio.py",
+      "integrations/cloud/packages/cloud-kubernetes/fragments/connector.yaml"
+    ],
+    "replayCommand": "python3 -B experiments/cartography/scale.py",
+    "receipt": "experiments/cartography/scale-controls.json",
+    "expected": {
+      "wrongAccount": false,
+      "duplicate": false,
+      "exact": true
+    },
+    "controlRoles": {
+      "targetMiss": "wrongAccount",
+      "invalidSuccess": "duplicate",
+      "positive": "exact"
+    },
+    "observations": {
+      "wrongAccount": {
+        "pointer": "/wrongAccount",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "exact": {
+        "pointer": "/exact",
+        "equals": true
+      }
+    }
+  }
+]

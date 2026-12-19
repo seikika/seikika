@@ -1409,3 +1409,40 @@ async fn graph_hides_endpoints_reached_only_by_a_protected_namespace_reference()
         assert_eq!(operator["edges"].as_array().unwrap().len(), 1, "{operator}");
     }
 }
+
+#[tokio::test]
+async fn operator_paths_hide_other_repositories_sharing_an_installation() {
+    let Some(url) = start_with(None, |manifest| {
+        let repo = manifest["kinds"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|k| k["name"] == "Repository")
+            .unwrap();
+        repo["fields"]["sharedInstalls"] = json!({
+            "type":"list", "items":"string", "facet":"operator",
+            "traverse":["^installedOn","installedOn"], "computed":"paths.map(p, p[1].id)"
+        });
+    })
+    .await
+    else {
+        return;
+    };
+    let route = format!("{url}/v1/entities/repository:payments-api");
+    let (status, limited) = get(&route, "alice").await;
+    assert_eq!(status, 200);
+    assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
+    assert!(
+        !limited["fields"]["sharedInstalls"]
+            .to_string()
+            .contains("checkout-web")
+    );
+    let (status, full) = get(&route, "dave").await;
+    assert_eq!(status, 200);
+    assert!(
+        full["fields"]["sharedInstalls"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("repository:checkout-web"))
+    );
+}

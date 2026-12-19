@@ -108,6 +108,16 @@
           "9a88adff"
         ]
       },
+      "benchmark:cartography": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
+      "benchmark:cartography-scale": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:checklist-ab": {
         "sound-method": [
           "9a88adff"
@@ -3055,6 +3065,18 @@
         },
         "level": "silver"
       },
+      "benchmark:cartography": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
+      "benchmark:cartography-scale": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:checklist-ab": {
         "failing": {
           "sound-method": 1
@@ -3439,6 +3461,9 @@
         "level": "gold"
       },
       "workflow:.github/actions/mise-tasks/action.yml": {
+        "level": "gold"
+      },
+      "workflow:.github/actions/restore-dist/action.yml": {
         "level": "gold"
       },
       "workflow:.github/actions/setup-release-tools/action.yml": {
@@ -5088,6 +5113,9 @@
       "doc:experiments/capability-coverage/README.md": {
         "level": "silver"
       },
+      "doc:experiments/cartography/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/checklist-triage/README.md": {
         "level": "silver"
       },
@@ -5170,6 +5198,9 @@
         "level": "silver"
       },
       "doc:experiments/security-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/security-catalog/README.md": {
         "level": "silver"
       },
       "doc:experiments/skill-routing/README.md": {
@@ -5475,6 +5506,9 @@
       "example:experiments/capability-coverage/README.md": {
         "level": "gold"
       },
+      "example:experiments/cartography/README.md": {
+        "level": "gold"
+      },
       "example:experiments/checklist-triage/README.md": {
         "level": "gold"
       },
@@ -5596,6 +5630,9 @@
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/security-catalog/README.md": {
         "level": "gold"
       },
       "example:experiments/skill-routing/README.md": {
@@ -6149,7 +6186,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 289
+          "lines-covered": 288
         },
         "level": "bronze"
       },
@@ -7052,6 +7089,9 @@
       "task:mise:build": {
         "level": "gold"
       },
+      "task:mise:build:dist-archives": {
+        "level": "gold"
+      },
       "task:mise:build:docs": {
         "level": "gold"
       },
@@ -7416,6 +7456,9 @@
         "level": "gold"
       },
       "task:mise:test:clean-target": {
+        "level": "gold"
+      },
+      "task:mise:test:cloud-inventory": {
         "level": "gold"
       },
       "task:mise:test:cloudflare-staged": {

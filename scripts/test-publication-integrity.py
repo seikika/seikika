@@ -6,6 +6,7 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import runpy
 import os
 from pathlib import Path
 import shutil
@@ -16,9 +17,103 @@ import threading
 import unittest
 from urllib.parse import unquote
 
+import tomllib
+from unittest.mock import patch
+
+import prepared_dist
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+class PreparedArchives(unittest.TestCase):
+    def test_untrusted_runs_and_different_artifacts(self):
+        source = dict(full_name=prepared_dist.REPO)
+        run = dict(id=42, event="push", head_sha="base", head_branch="main",
+                   repository=source, head_repository=source, run_attempt=1,
+                   path=".github/workflows/version-packages.yml",
+                   status="completed", conclusion="success")
+        artifact = dict(id=17, name="prepared-tip-machine-target", expired=False,
+                        digest="sha256:" + "a"*64, workflow_run=run)
+        with patch.dict(os.environ, TARGET="target", DIST_RUNNER="machine"), patch.object(
+            prepared_dist, "api", return_value=dict(total_count=1, artifacts=[artifact])
+        ):
+            def select(*rows):
+                return prepared_dist.select("base", "tip", rows)
+
+            self.assertEqual(select(run), (42, 17))
+            self.assertIsNone(select(run, run))
+            for change in (dict(event="pull_request"), dict(head_sha="stale"),
+                           dict(head_repository={"full_name": "fork/repo"}),
+                           dict(conclusion="failure"), dict(run_attempt=2),
+                           dict(path="elsewhere"), dict(head_branch="feature")):
+                self.assertIsNone(select(run | change))
+            artifact["name"] = "prepared-different-machine-target"
+            with self.assertRaises(SystemExit):
+                select(run)
+            with patch.object(prepared_dist, "git", side_effect=["base tip", "base", "a", "b"]), \
+                    patch.dict(os.environ, GITHUB_REPOSITORY=prepared_dist.REPO):
+                self.assertIsNone(prepared_dist.lookup())
+
+    def test_archive_inventory_and_byte_integrity(self):
+        with tempfile.TemporaryDirectory() as work:
+            root = Path(work)
+            directory = root / "target/distrib"
+            directory.mkdir(parents=True)
+            name = "seikika-target.tar.xz"
+            archive = directory / name
+            archive.write_bytes(b"hello")
+            digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+            checksum = name + ".sha256"
+            (directory / checksum).write_text(digest + " *" + name)
+            item = dict(kind="executable-zip", target_triples=["target"], checksums=dict(sha256=digest))
+            plan = dict(announcement_tag="v1.0.0", dist_version="1", artifacts={name: item},
+                        upload_files=[name, checksum])
+            (root / "dist-manifest.json").write_text(json.dumps(plan))
+            verify = prepared_dist.verify
+            verify(root, "target", "v1.0.0", plan)
+            with self.assertRaises(SystemExit):
+                verify(root, "target", "v1.0.1", plan)
+            with self.assertRaises(SystemExit):
+                verify(root, "other", "v1.0.0", plan)
+            with self.assertRaises(SystemExit):
+                verify(root, "target", "v1.0.0", plan | {"artifacts": {}})
+            archive.write_bytes(b"changed")
+            with self.assertRaisesRegex(SystemExit, "digest"):
+                verify(root, "target", "v1.0.0", plan)
+            archive.unlink()
+            with self.assertRaisesRegex(SystemExit, "missing"):
+                verify(root, "target", "v1.0.0", plan)
+
+    def test_windows_partitions_cover_the_same_installs(self):
+        smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
+        for tokei in (False, True):
+            groups = smoke["groups"](tokei)
+            before = smoke["BINARIES"] + (["seikika-connector-tokei"] if tokei else [])
+            self.assertCountEqual(groups["all"], before)
+            self.assertCountEqual(groups["portal"] + groups["independent"], before)
+            self.assertIn("seikika-cli", groups["portal"])
+            self.assertIn("seikika-connector-workspace", groups["portal"])
+            self.assertIn("seikika-connector-scim", groups["independent"])
+
+    def test_parallel_work_cannot_authorize_publication(self):
+        workflows = ROOT / ".github/workflows"
+        jobs = yaml.safe_load((workflows / "publish-crates.yml").read_text())["jobs"]
+        for action in ("package", "image-rehearsal"):
+            self.assertEqual(jobs[action]["needs"], "prepare")
+            self.assertEqual(set(jobs[action]["permissions"].values()), {"read"})
+        self.assertIn({"lane": "portable"}, [step.get("with") for step in jobs["gate"]["steps"]])
+        for action in ("publish", "registry-smoke", "release-tag"):
+            self.assertIn("gate", jobs[action]["needs"])
+            self.assertIn("needs.gate.result == 'success'", jobs[action]["if"])
+        self.assertIn("needs.image-rehearsal.result == 'success'", jobs["publish"]["if"])
+        self.assertIn("needs.registry-smoke.result == 'success'", jobs["release-tag"]["if"])
+        build = yaml.safe_load((workflows / "version-packages.yml").read_text())["jobs"]["prepare"]
+        self.assertEqual(build["permissions"], {"contents": "read"})
+        self.assertIn("github.event_name == 'push'", build["if"])
+        targets = [entry["target"] for entry in build["strategy"]["matrix"]["include"]]
+        config = tomllib.loads((ROOT / "dist-workspace.toml").read_text())
+        self.assertCountEqual(targets, config["dist"]["targets"])
 
 
 class Registry(BaseHTTPRequestHandler):

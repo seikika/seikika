@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 37584f7ad924
+subjectHash: f4e280edaeea
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -18,7 +18,8 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
-at: 2026-12-18T23:23:12Z
+  - Codex v0.16.0 release assessor
+at: 2026-12-19T05:37:47Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
@@ -39,7 +40,7 @@ verdicts:
       assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
       differs from manifest/);
   - path: scripts/test-publication-integrity.py
-    line: 164
+    line: 259
     text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
 - criterion: meaningful-oracles
   revision: 2
@@ -76,12 +77,12 @@ verdicts:
   revision: 2
   verdict: pass
   reason: >-
-    The simulated host retains accepted uploads across a 403 and waits for a
-    delayed draft. A separate assertion refuses a conflicting digest.
-    scripts/test-publication-integrity.py checks the recovered revision used
-    for Stable. These tests cover retry and dispatch. They cannot establish
-    what visitors received. The live guide check in docs/RELEASING.md
-    requires a separate comparison after deployment.
+    The temporary registry and simulated host distinguish a delayed draft, a
+    conflicting digest and an interrupted upload. The workflow tests check
+    that a recovered installer directs Stable to the correct revision. The
+    dispatch fixture counts calls after a simulated timeout and an explicit
+    throttle. These isolated tests leave live delivery to the separate Pages
+    verifier.
   quotes:
   - path: scripts/release/dist-host.test.ts
     line: 261

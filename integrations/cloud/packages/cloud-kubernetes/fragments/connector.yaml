@@ -1,0 +1,153 @@
+connectors:
+  - name: cloud-kubernetes
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command:
+          - python3
+          - -B
+          - ${param:runtime}
+          - ${seikika:package}/collect.py
+          - ${param:plan}
+          - ${param:snapshot}
+          parse: ndjson
+          kinds:
+          - cloud-scope
+          - cloud-resource
+          - pod
+          - service
+          - account
+          - role
+          - binding
+          - cloud-principal
+          - cloud-permission
+          - cloud-grant
+    records:
+    - cloud-scope
+    - cloud-resource
+    - pod
+    - service
+    - account
+    - role
+    - binding
+    - cloud-principal
+    - cloud-permission
+    - cloud-grant
+    freshness:
+      cloud-scope: 15m
+      cloud-resource: 15m
+      pod: 15m
+      service: 15m
+      account: 15m
+      role: 15m
+      binding: 15m
+      cloud-principal: 15m
+      cloud-permission: 15m
+      cloud-grant: 15m
+
+kinds:
+  - name: KubePod
+    identityFrom: [connector:cloud-kubernetes]
+    fields:
+      title: {type: string}
+      owner: {type: string}
+      account: {type: string}
+      uid: {type: string}
+      balancers:
+        facet: operator
+        type: list
+        items: string
+        computed: >-
+          inbound.selects.filter(s, s.mode == 'LoadBalancer').map(s, s.title)
+      readers:
+        facet: operator
+        traverse: [runsAs, ^grants, references]
+        type: list
+        items: string
+        computed: >-
+          paths.filter(p, p[2].rules.exists(r,
+            ('' in r.apiGroups || '*' in r.apiGroups) &&
+            ('configmaps' in r.resources || '*' in r.resources) &&
+            ('get' in r.verbs || '*' in r.verbs)
+          )).map(p, p[1].id + ' -> ' + p[2].id)
+    relations: {runsAs: {to: KubeAccount}}
+    sources: {default: [connector:cloud-kubernetes]}
+    map:
+    - from: cloud-kubernetes/pod
+      id: record.id
+      set: >-
+        {'title': record.id, 'owner': record.owner, 'uid': record.uid,
+        'account': record.account}
+      relations: {runsAs: "[record.account]"}
+  - name: KubeService
+    identityFrom: [connector:cloud-kubernetes]
+    fields: {title: {type: string}, mode: {type: string}}
+    relations: {selects: {to: KubePod, many: true}}
+    sources: {default: [connector:cloud-kubernetes]}
+    map:
+    - from: cloud-kubernetes/service
+      id: record.id
+      set: "{'title': record.id, 'mode': record.mode}"
+      relations: {selects: record.targets}
+  - name: KubeAccount
+    identityFrom: [connector:cloud-kubernetes]
+    fields: {title: {type: string}}
+    sources: {default: [connector:cloud-kubernetes]}
+    map:
+    - from: cloud-kubernetes/account
+      id: record.id
+      set: "{'title': record.id}"
+  - name: KubeRole
+    identityFrom: [connector:cloud-kubernetes]
+    fields:
+      title: {type: string}
+      rules: {type: list, items: object, facet: operator}
+    sources: {default: [connector:cloud-kubernetes]}
+    map:
+    - from: cloud-kubernetes/role
+      id: record.id
+      set: "{'title': record.id, 'rules': record.rules}"
+  - name: KubeBinding
+    identityFrom: [connector:cloud-kubernetes]
+    fields: {title: {type: string}, role: {type: string}}
+    relations:
+      grants: {to: KubeAccount, many: true}
+      references: {to: KubeRole}
+    sources: {default: [connector:cloud-kubernetes]}
+    map:
+    - from: cloud-kubernetes/binding
+      id: record.id
+      set: "{'title': record.id, 'role': record.role}"
+      relations: {grants: record.accounts, references: "[record.role]"}
+scorecards:
+  - name: workload
+    title: Workload review
+    kind: KubePod
+    facets: {summary: operator, details: operator}
+    owner: group:platform
+    levels: [bronze, silver]
+    rationale: Route configuration access reviews to the team operating each pod.
+    rules:
+    - name: accountable
+      level: bronze
+      check: entity.owner != ''
+      evidence: "[entity.title]"
+      rationale: Discovered workloads need a team to review them.
+      fix: >-
+        Register the namespace, pod name and team in the scoped ownership
+        inventory.
+    - name: review-access
+      level: silver
+      check: size(entity.balancers) == 0 || size(entity.readers) == 0
+      evidence: >-
+        entity.readers.map(r, [entity.balancers, entity.title, entity.account,
+        r, entity.owner])
+      rationale: >-
+        A load-balanced workload with ConfigMap read access needs a least
+        privilege review.
+      fix: >-
+        Review the selector and the named binding with the owner. Remove
+        unnecessary grants and rescan.

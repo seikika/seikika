@@ -329,7 +329,7 @@ test("connector-only releases have delivery lanes and Python smoke evidence", ()
 
 import { candidate, capacity } from "./recovery.mts";
 import { registryChecks } from "./github.mts";
-import { guest, status } from "./status.mts";
+import { goals, guest, status } from "./status.mts";
 
 test("only an unassigned registry runner can recover, at most twice", () => {
   const failed = { ...run, path: ".github/workflows/publish-crates.yml",
@@ -364,6 +364,10 @@ test("all five distinct registry installs and tagging are necessary for a green 
     return status(snapshot, new Map([[run.id, rows]])).map(row => row.state);
   }
   assert.deepEqual(states(jobs), ["verified", "unobserved", "unobserved"]);
+  const split = [...jobs, { ...jobs[0], name: "prepare" }];
+  assert.equal(states(split)[0], "unconfirmed");
+  assert.equal(states([...split, { ...jobs[0],
+    name: "registry-smoke / Smoke (windows-2025-connectors, locked)" }])[0], "verified");
   const queued = { ...publish, status: "queued", conclusion: null };
   assert.equal(observation(pr, [queued], [], () => jobs)[0].verifiedAt, undefined);
   for (const other of [jobs.slice(1), [...jobs.slice(1), jobs[1]],
@@ -381,4 +385,21 @@ test("a green distribution cannot substitute for live guest evidence", async () 
   for (const change of [{ snapshot: "62201.8bfb7dfbf3bd" }, { children: [] }, { viewerMethod: "admin" }])
     assert.equal((await probe({ ...report, ...change })).state, "unconfirmed");
   assert.equal((await guest(expected, async () => new Response("", { status: 503 }))).state, "unavailable");
+});
+
+test("the clock includes missing lanes and never rounds a late release into a pass", () => {
+  const row = { name: "publish-crates", state: "verified", run: "https://example.org/1",
+    attempt: 1, checks: undefined, pendingOrFailed: [] };
+  const merged = "2026-01-01T12:00:00Z";
+  const check = (second: string, missing = false) => goals(merged,
+    missing ? [row, { ...row, name: "pages", state: "unobserved" }] : [row],
+    new Map([[1, [{ name: "publish", conclusion: "success", completed_at: "2026-01-01T12:30:" + second + "Z" }]]]),
+    [{ url: row.run, workflow: "publish-crates", attempt: 2, status: "completed", conclusion: "success",
+       updatedAt: "2026-01-01T13:00:00Z", verifiedAt: "2026-01-01T12:45:" + second + "Z" }]);
+  assert.equal(check("00").packages.state, "met");
+  assert.equal(check("00").verified.state, "met");
+  assert.equal(check("01").packages.state, "missed");
+  assert.equal(check("01").verified.state, "missed");
+  assert.equal(check("00", true).verified.state, "unconfirmed");
+  assert.equal(check("00").reruns, 1);
 });

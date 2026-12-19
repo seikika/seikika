@@ -1,0 +1,46 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: chargeback, owner: group:finops, seikika: "0.1"}
+connectors:
+  - name: evidence
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: services
+          command: [cat, services.ndjson]
+          parse: ndjson
+          kinds: [service]
+    records: [service]
+    freshness: {service: 15m}
+kinds:
+  - name: Service
+    identityFrom: [connector:evidence]
+    sources: {default: [connector:evidence]}
+    fields:
+      title: {type: string}
+      mode: {type: string}
+      costCenter: {type: string}
+    map:
+    - from: evidence/service
+      id: record.id
+      set: >-
+        {'title': record.title, 'mode': record.mode, 'costCenter':
+        record.costCenter}
+scorecards:
+  - name: chargeback
+    kind: Service
+    owner: group:finops
+    levels: [bronze]
+    rationale: Finance allocates each dedicated load balancer to a product budget.
+    rules:
+    - name: approved-center
+      level: bronze
+      check: >-
+        entity.mode != 'LoadBalancer' || entity.costCenter in ['checkout',
+        'fulfillment']
+      evidence: "[entity.title]"
+      rationale: An unallocated balancer hides the recurring cost from its owner.
+      fix: >-
+        Set metadata.labels["billing.example.com/center"] to the owning budget
+        (checkout or fulfillment). Ask FinOps before adding another budget.
