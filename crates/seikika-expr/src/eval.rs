@@ -387,6 +387,21 @@ mod tests {
     }
 
     #[test]
+    fn traversal_lists_are_scoped_and_preserve_order() {
+        let paths = ExprValue::list(
+            ["b", "a", "b"].map(|id| ExprValue::list([ExprValue::from_json(&json!({"id":id}))])),
+        );
+        let source = "paths.map(p, p[0].id)";
+        assert!(crate::check(source, crate::Site::Computed).is_err());
+        assert!(crate::check(source, crate::Site::Traversal).is_ok());
+        let result = Expr::compile(source)
+            .unwrap()
+            .eval(&[("paths", &paths)])
+            .unwrap();
+        assert_eq!(result.to_json(), Ok(json!(["b", "a", "b"])));
+    }
+
+    #[test]
     fn round_trip_and_eval() {
         let record = ExprValue::from_json(
             &json!({"id": 1001, "name": "x", "tags": ["a"], "m": {"k": true}}),

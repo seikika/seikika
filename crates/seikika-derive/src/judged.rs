@@ -184,4 +184,23 @@ scorecards:
             serde_norway::from_str(&PORTAL.replace("    reserved: true\n", "")).unwrap();
         assert!(judged_rules(&m).is_empty());
     }
+
+    #[test]
+    fn absent_fields_and_invalid_expressions_cannot_identify_an_assessment() {
+        let m: Manifest = serde_norway::from_str(PORTAL).unwrap();
+        let assessed = assessment_kinds(&m);
+        for (kind, source) in [
+            ("Crate", "entity.unknown"),
+            ("Unknown", "entity.title"),
+            ("Crate", "entity."),
+        ] {
+            assert!(!reads_judgement(
+                &m,
+                &assessed,
+                kind,
+                source,
+                &mut BTreeSet::new()
+            ));
+        }
+    }
 }

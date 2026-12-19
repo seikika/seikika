@@ -905,6 +905,10 @@ impl<'m> Pipeline<'m> {
             })
             .collect();
         drop(base);
+        Self::write_computed(d, computed);
+    }
+
+    fn write_computed(d: &mut Derived, computed: Vec<(&str, ComputedFields)>) {
         for (id, fields) in computed {
             for (field, r) in fields {
                 match r {

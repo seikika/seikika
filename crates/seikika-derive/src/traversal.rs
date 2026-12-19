@@ -16,6 +16,7 @@ pub(super) struct Memo {
     reads: BTreeMap<(usize, u32), Vec<u32>>,
 }
 impl Memo {
+    /// Check every prior adjacency read, including empty intermediate steps.
     pub fn unchanged(&self, graph: &Graph<'_>, steps: &[String]) -> bool {
         self.reads
             .iter()
@@ -30,6 +31,7 @@ pub(super) struct Graph<'a> {
 }
 
 impl<'a> Graph<'a> {
+    /// Build the outbound index only for relations used by a forward step.
     pub fn new(manifest: &Manifest, inbound: &'a [Neighbors<'a>]) -> Self {
         let names: BTreeSet<_> = manifest
             .kinds
@@ -58,6 +60,7 @@ impl<'a> Graph<'a> {
         Self { inbound, outbound }
     }
 
+    /// Resolve the traversals on one entity, reusing validated walks when available.
     pub fn routes<'k>(&self, root: u32, kind: &'k Kind, pass: Option<&Pass>) -> Routes<'k> {
         kind.fields
             .iter()
@@ -83,6 +86,7 @@ impl<'a> Graph<'a> {
             .map_or(&[], Vec::as_slice)
     }
 
+    /// Record the neighbors visited by a new walk for later invalidation.
     pub fn fresh(&self, root: u32, steps: &[String]) -> Result<Memo, &'static str> {
         let mut reads = BTreeMap::new();
         let paths = self.walk(root, steps, Some(&mut reads))?;
