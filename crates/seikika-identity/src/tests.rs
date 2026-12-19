@@ -567,13 +567,29 @@ fn a_declared_identity_is_for_portals_no_forge_builds() {
     assert!(claim_with(&wrong, &vars(&[])).is_err());
 }
 
+// A concurrent fork can inherit a writable script descriptor until exec, making
+// the provider fail with ETXTBSY (#494). Only the child opens the script for writing.
+#[cfg(unix)]
+fn write_provider(path: &std::path::Path, body: &str) {
+    let status = std::process::Command::new("sh")
+        .args(["-c", r#"printf '%s' "$2" > "$1" && chmod 755 "$1""#, "sh"])
+        .arg(path)
+        .arg(body)
+        .status()
+        .unwrap();
+    assert!(
+        status.success(),
+        "cannot create provider at {}",
+        path.display()
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn a_command_provider_claims_under_its_own_name_and_verifies_evidence() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let script = dir.path().join("acme-id");
-    std::fs::write(
+    write_provider(
         &script,
         r#"#!/bin/sh
 case "$1" in
@@ -589,9 +605,7 @@ verify)
   esac ;;
 esac
 "#,
-    )
-    .unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    );
     let provider = CommandProvider {
         name: "acme".into(),
         command: vec![script.display().to_string()],
@@ -696,15 +710,12 @@ fn a_pin_on_via_refuses_a_claim_established_another_way() {
 #[cfg(unix)]
 #[test]
 fn a_command_provider_is_not_waited_on_for_what_it_left_running() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let script = dir.path().join("acme-id");
-    std::fs::write(
+    write_provider(
         &script,
         "#!/bin/sh\ncat >/dev/null\nsleep 30 &\necho \"acme signature\"\n",
-    )
-    .unwrap();
-    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+    );
     let provider = CommandProvider {
         name: "acme".into(),
         command: vec![script.display().to_string()],
