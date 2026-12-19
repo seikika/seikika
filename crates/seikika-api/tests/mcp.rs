@@ -128,9 +128,76 @@ async fn call(url: &str, params: Value) -> (Value, String, bool) {
 }
 
 async fn ok(url: &str, params: Value) -> (Value, String) {
+    let tool = params["name"].as_str().unwrap().to_owned();
     let (v, text, is_error) = call(url, params).await;
     assert!(!is_error, "{text}");
+    assert!(v.as_object().is_some_and(|o| !o.is_empty()), "{tool}: {v}");
+    // The fixture assertions below check the meaning of these results. The
+    // consumer discards the entire trace if any of those assertions fails.
+    observed("mcp-calls", &tool);
     (v, text)
+}
+
+fn observed(kind: &str, name: &str) {
+    use std::io::Write;
+    if let Some(path) = std::env::var_os("SEIKIKA_USER_CONTRACTS") {
+        let mut file = std::fs::OpenOptions::new().append(true).open(path).unwrap();
+        file.write_all(format!("{kind} {name}\n").as_bytes())
+            .unwrap();
+    }
+}
+
+// The API crate can run without a CLI build. scripts/user-contracts.py supplies
+// the consumer binary and checks the complete command and tool inventory.
+async fn cli_json(url: &str, args: &[&str]) -> Value {
+    use std::process::Stdio;
+    use tokio::io::AsyncWriteExt;
+    let mut child = tokio::process::Command::new(std::env::var_os("SEIKIKA_TEST_CLI").unwrap())
+        .args(args)
+        .args(["--url", url, "--as", "dave", "-o", "json"])
+        .env_remove("SEIKIKA_TOKEN")
+        .env("NO_PROXY", "127.0.0.1")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true)
+        .spawn()
+        .unwrap();
+    if args == ["mcp"] {
+        let request = json!({"jsonrpc":"2.0","id":7,"method":"tools/call",
+            "params":{"name":"get","arguments":{"id":"repository:checkout-web"}}});
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(format!("{request}\n").as_bytes())
+            .await
+            .unwrap();
+    }
+    let out = tokio::time::timeout(Duration::from_secs(20), child.wait_with_output())
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let v: Value = serde_json::from_slice(&out.stdout).expect("CLI must return one JSON value");
+    if args == ["mcp"] {
+        assert_eq!(v["id"], 7);
+        assert_eq!(v["jsonrpc"], "2.0");
+        assert_ne!(v["result"]["isError"], true);
+        return v["result"]["structuredContent"].clone();
+    }
+    v
+}
+
+async fn compare_cli(url: &str, tool: &str, args: &[&str], expected: &Value) {
+    if std::env::var_os("SEIKIKA_TEST_CLI").is_some() {
+        assert_eq!(cli_json(url, args).await, *expected, "{args:?}");
+        observed("cli-calls", &format!("{} {tool}", args[0]));
+    }
 }
 
 #[tokio::test]
@@ -171,7 +238,11 @@ async fn tools_list_describes_every_input() {
         ]
     );
     for t in tools.as_array().unwrap() {
-        assert!(t["annotations"]["readOnlyHint"].is_boolean(), "{t}");
+        let writes = matches!(
+            t["name"].as_str().unwrap(),
+            "refresh_entity" | "run_action" | "record_standard_decision"
+        );
+        assert_eq!(t["annotations"]["readOnlyHint"], !writes, "{t}");
         for (prop, schema) in t["inputSchema"]["properties"].as_object().unwrap() {
             assert!(
                 schema["description"].is_string(),
@@ -206,6 +277,7 @@ async fn named_collection_pages_and_scorecard_eligibility_over_tools_call() {
         read_collection(json!({"name": null, "after": null, "limit": null, "snapshot": null}))
             .await;
     assert_eq!(list_with_nulls, list);
+    compare_cli(&url, "catalog_collection", &["collection"], &list).await;
 
     let (first, text) = read_collection(json!({"name": "software", "limit": 1})).await;
     assert_eq!(
@@ -319,6 +391,9 @@ async fn read_tools_over_tools_call() {
     .await;
     assert_eq!(v["items"].as_array().unwrap().len(), 1);
     assert_eq!(v["items"][0]["id"], "repository:ledger");
+    let (search, _) = ok(&url, json!({"name":"search","arguments":{"query":"LED"}})).await;
+    assert_eq!(search["items"][0]["id"], "repository:ledger");
+    compare_cli(&url, "search", &["search", "LED"], &search).await;
     assert!(
         text.starts_with("1 result(s):\n- `repository:ledger` ledger"),
         "{text}"
@@ -330,6 +405,8 @@ async fn read_tools_over_tools_call() {
     )
     .await;
     assert_eq!(v["kind"], "Repository");
+    compare_cli(&url, "get", &["get", "repository:checkout-web"], &v).await;
+    compare_cli(&url, "get", &["mcp"], &v).await;
     assert_eq!(v["fields"]["ownership"]["owner"], "group:checkout");
     assert_eq!(v["provenance"]["ownership"], "authority:codeowners");
     assert!(
@@ -359,6 +436,21 @@ async fn read_tools_over_tools_call() {
         ]
     );
     assert!(v["items"][0]["fields"].get("title").is_none(), "projection");
+    compare_cli(
+        &url,
+        "query",
+        &[
+            "query",
+            "--kind",
+            "Repository",
+            "--filter",
+            "entity.ownership.status != 'verified'",
+            "--fields",
+            "ownership",
+        ],
+        &v,
+    )
+    .await;
     assert!(
         text.contains("- `repository:platform-infra`  — owner group:platform (inferred)"),
         "{text}"
@@ -371,6 +463,22 @@ async fn read_tools_over_tools_call() {
     )
     .await;
     assert_eq!(v["root"], "repository:checkout-web");
+    compare_cli(
+        &url,
+        "graph",
+        &[
+            "graph",
+            "repository:checkout-web",
+            "--relation",
+            "installedOn",
+            "--direction",
+            "in",
+            "--depth",
+            "1",
+        ],
+        &v,
+    )
+    .await;
     assert_eq!(
         v["edges"],
         json!([
@@ -413,6 +521,7 @@ async fn read_tools_over_tools_call() {
     )
     .await;
     assert_eq!(v["field"], "ownership");
+    compare_cli(&url, "owner_of", &["owner", "repository:ledger"], &v).await;
     assert_eq!(v["authority"]["status"], "unverified");
     assert!(
         text.starts_with("**repository:ledger**: no applied owner — ownership **unverified**."),
@@ -446,6 +555,19 @@ async fn read_tools_over_tools_call() {
         1,
         "the structured result is narrowed too: {v}"
     );
+    let (all, _) = ok(
+        &url,
+        json!({"name":"scorecard_status","arguments":{"id":"repository:checkout-web"}}),
+    )
+    .await;
+    assert_eq!(all["scorecards"]["ownership"]["level"], "bronze");
+    compare_cli(
+        &url,
+        "scorecard_status",
+        &["score", "repository:checkout-web"],
+        &all,
+    )
+    .await;
 
     let (v, text) = ok(
         &url,
@@ -482,6 +604,18 @@ async fn read_tools_over_tools_call() {
     )
     .await;
     assert_eq!(v["outcome"], "fail");
+    compare_cli(
+        &url,
+        "explain",
+        &[
+            "explain",
+            "repository:checkout-web",
+            "--rule",
+            "github-app-hygiene/only-approved-apps",
+        ],
+        &v,
+    )
+    .await;
     assert_eq!(
         v["observed"]["installedApps"],
         json!(["renovate", "sketchy-bot"])
@@ -531,6 +665,13 @@ async fn action_tools_over_tools_call() {
         .map(|a| a["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["install-approved-app", "remove-app"]);
+    compare_cli(
+        &url,
+        "list_actions",
+        &["actions", "repository:checkout-web"],
+        &v,
+    )
+    .await;
     assert_eq!(v["actions"][0]["allowed"], true);
     assert!(
         text.contains("- `remove-app`: Remove this repository"),
@@ -613,6 +754,13 @@ async fn campaign_and_pending_run_over_tools_call() {
     )
     .await;
     assert_eq!(campaign["campaign"]["name"], "ownership-drive");
+    compare_cli(
+        &url,
+        "campaign_report",
+        &["campaign", "ownership-drive"],
+        &campaign,
+    )
+    .await;
     assert!(text.contains("**ownership-drive**"), "{text}");
 
     let inputs =
@@ -684,7 +832,7 @@ async fn refresh_entity_over_tools_call() {
     .await
     .unwrap();
     assert_eq!(r.status(), 202);
-    let connector = {
+    let connector = || {
         let (c, url) = (c.clone(), url.clone());
         tokio::spawn(async move {
             let cmds: Value = c
@@ -719,12 +867,13 @@ async fn refresh_entity_over_tools_call() {
         })
     };
 
+    let first = connector();
     let (v, text) = ok(
         &url,
         json!({"name": "refresh_entity", "arguments": {"id": "user:dave"}}),
     )
     .await;
-    connector.await.unwrap();
+    first.await.unwrap();
     assert_eq!(v["entity"], "user:dave");
     let done = &v["commands"][0];
     assert_eq!(
@@ -762,6 +911,20 @@ async fn refresh_entity_over_tools_call() {
     )
     .await;
     assert_eq!(v["fields"]["name"], "Dave Kim-Park");
+    // A second refresh has a different snapshot and no field changes.
+    if std::env::var_os("SEIKIKA_TEST_CLI").is_some() {
+        let second = connector();
+        let cli = cli_json(&url, &["refresh", "user:dave"]).await;
+        second.await.unwrap();
+        assert_eq!(cli["entity"], "user:dave");
+        assert_eq!(cli["commands"][0]["status"], done["status"]);
+        assert_eq!(cli["commands"][0]["connector"], done["connector"]);
+        assert!(cli["commands"][0]["snapshot"].is_string());
+        assert_eq!(cli["changes"]["from"], snapshot, "{cli}");
+        assert_eq!(cli["changes"]["to"], cli["commands"][0]["snapshot"]);
+        assert_eq!(cli["changes"]["fields"], json!([]));
+        observed("cli-calls", "refresh refresh_entity");
+    }
 }
 
 #[tokio::test]
@@ -776,6 +939,7 @@ async fn scorecard_report_over_tools_call() {
         .map(|c| c["name"].as_str().unwrap())
         .collect();
     assert_eq!(names, ["ownership", "github-app-hygiene", "app-approval"]);
+    compare_cli(&url, "scorecard_report", &["scorecard"], &v).await;
     assert_eq!(
         v["scorecards"][0]["by_level"],
         json!({"bronze": 2, "none": 1, "silver": 1, "skipped": 1})

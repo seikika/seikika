@@ -46,7 +46,7 @@ rubric asks a reviewer.
 | P7 | **Examples are runnable and match the contract.** Every `include:` example in the README and the public guide uses only declared parameters, and sets every required one. | Copy-paste setups that fail `seikika validate` on first use. | Measured: `examples-match-contract`. |
 | P8 | **Declare what it needs and what it can't see.** The README names each program a job runs and the minimum Seikika. A missing input yields *unknown*, never a pass or a fail. | A CI job that passes because a tool was missing, or fails with an unexplained error. | Measured: `prerequisites-named`, for programs. Judged: `limits-stated`, and the minimum Seikika under `compatibility-stated`. |
 | P9 | **Tested at the contract.** A test portal includes the package exactly as a consumer would, with fixtures that make every rule pass and fail (D71). The fixture is the adapter's real output, so it is also a contract test of the record shape. | A package that passes its own tests and breaks in a consumer. | Measured: `tested-at-contract`; meta-scoring's D71 rules. |
-| P10 | **Taken out, it still works.** The adapter runs on its own with the same arguments and prints the same records (D01M7ZRAJT47W11X5X3FEJ6QTX8). | A tool that only works inside Seikika, so nobody can debug it alone. | Judged: `survives-a-rewrite`. |
+| P10 | **Taken out, it still works.** The adapter runs on its own with the same arguments and prints the same records (D01M7ZRAJT47W11X5X3FEJ6QTX8). | A tool that only works inside Seikika, so nobody can debug it alone. | Run the standalone adapter and compare its records with the consumer fixture. See `packages/package-contract/tests/test_inspect_packages.py` for one verified adapter. |
 
 ## 3. Recommendations beyond the checks
 

@@ -61,6 +61,94 @@ pub(crate) fn connector_guide(root: &Path, site: &str, package: &str) -> Option<
     Some(route)
 }
 
+fn overview_prose(page: &str) -> bool {
+    use pulldown_cmark::{Event, Parser, Tag, TagEnd};
+    let mut in_paragraph = false;
+    let mut labels = 0;
+    Parser::new(page).any(|e| {
+        match e {
+            Event::Start(Tag::Paragraph) => in_paragraph = true,
+            Event::End(TagEnd::Paragraph) => in_paragraph = false,
+            Event::Start(Tag::Link { .. } | Tag::Image { .. }) => labels += 1,
+            Event::End(TagEnd::Link | TagEnd::Image) => labels -= 1,
+            Event::Text(t) if in_paragraph && labels == 0 && !t.starts_with("import ") => {
+                return t
+                    .split_whitespace()
+                    .filter(|w| w.chars().any(char::is_alphabetic))
+                    .count()
+                    >= 2;
+            }
+            _ => {}
+        }
+        false
+    })
+}
+
+fn fixture_command(page: &str, name: &str) -> bool {
+    use pulldown_cmark::{CodeBlockKind, Event, Parser, Tag};
+    let command = format!("seikika report packages/{name}/tests --fixtures");
+    let html = format!("{command} -o html --out report.html");
+    Parser::new(page).into_offset_iter().any(|(event, range)| {
+        let Event::Start(Tag::CodeBlock(CodeBlockKind::Fenced(lang))) = event else {
+            return false;
+        };
+        let mut lines = page[range.clone()].lines();
+        let Some(fence) = lines
+            .next()
+            .and_then(|l| l.trim().strip_suffix(lang.as_ref()))
+        else {
+            return false;
+        };
+        matches!(lang.as_ref(), "sh" | "bash" | "shell")
+            && lines.next_back().is_some_and(|l| l.trim() == fence)
+            && lines.any(|l| l.trim() == command || l.trim() == html)
+            && overview_prose(&page[range.end..])
+    })
+}
+
+/// Return the missing parts of the published package walkthrough. A reviewer
+/// still needs to judge whether the procedure leads to the promised result.
+pub(crate) fn guide_gaps(root: &Path, site: &str, name: &str) -> Vec<&'static str> {
+    let base = format!("{site}/src/content/docs/packages/{name}");
+    let body = |suffix: &str, page: &str| {
+        let rel = format!("{base}{suffix}");
+        if !is_published_page(root, &rel, &format!("packages/{name}{page}")) {
+            return String::new();
+        }
+        let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
+        text.lines()
+            .skip(1)
+            .skip_while(|l| *l != "---")
+            .skip(1)
+            .collect::<Vec<_>>()
+            .join("\n")
+    };
+    let mut gaps = Vec::new();
+    if ![".md", ".mdx", "/index.md", "/index.mdx"]
+        .iter()
+        .any(|ext| overview_prose(&body(ext, "")))
+    {
+        gaps.push("overview prose");
+    }
+    let component = format!(r#"<PackageParameters slug="{name}" />"#);
+    let reference = body("/reference.mdx", "/reference");
+    if !pulldown_cmark::Parser::new(&reference)
+        .into_offset_iter()
+        .any(|(e, range)| {
+            matches!(
+                e,
+                pulldown_cmark::Event::Start(pulldown_cmark::Tag::HtmlBlock)
+            ) && reference[range].trim() == component
+        })
+    {
+        gaps.push("parameter reference for this package");
+    }
+    if !fixture_command(&body("/example.md", "/example"), name) {
+        gaps.push("worked example with a fixture report");
+    }
+    gaps
+}
+
 pub(crate) fn public_guide(root: &Path, site: &str, section: &str, name: &str) -> Option<String> {
     if name.is_empty()
         || !name
@@ -377,6 +465,73 @@ mod tests {
             std::fs::write(path, body).unwrap();
         }
         Tmp(root)
+    }
+
+    #[test]
+    fn a_package_needs_prose_its_own_parameters_and_a_fixture_replay() {
+        let header = "---\ntitle: Files\ndescription: File sizes.\n---\n";
+        let overview = "npm/site/src/content/docs/packages/files.md";
+        let example = "npm/site/src/content/docs/packages/files/example.md";
+        let reference = "npm/site/src/content/docs/packages/files/reference.mdx";
+        let tmp = scratch(
+            "package-guide",
+            &[
+                (
+                    "npm/site/astro.config.mjs",
+                    "sidebar: [{ autogenerate: { directory: 'packages' } }]",
+                ),
+                (overview, header),
+                (example, header),
+                (reference, header),
+            ],
+        );
+        let gaps = || guide_gaps(&tmp.0, "npm/site", "files");
+        assert_eq!(gaps().len(), 3);
+        std::fs::write(
+            tmp.0.join(overview),
+            format!("{header}Install the scanner."),
+        )
+        .unwrap();
+        for name in ["other", "files"] {
+            std::fs::write(
+                tmp.0.join(reference),
+                format!("{header}<PackageParameters slug=\"{name}\" />"),
+            )
+            .unwrap();
+            std::fs::write(
+                tmp.0.join(example),
+                format!("{header}```sh\nseikika report packages/{name}/tests --fixtures\n```\nOpen the report."),
+            )
+            .unwrap();
+            assert_eq!(gaps().len(), if name == "files" { 0 } else { 2 });
+        }
+        std::fs::write(
+            tmp.0.join(overview),
+            format!("{header}## Setup\n<!-- placeholder -->"),
+        )
+        .unwrap();
+        assert_eq!(gaps(), ["overview prose"]);
+        let hidden = "<!--\nInstall the scanner.\n-->\n```\nInstall the scanner.\n```";
+        assert!(!overview_prose(hidden));
+        let command = "seikika report packages/files/tests --fixtures";
+        let footer = "![A screenshot](example.png)\n\n[Package overview](/packages/files/)";
+        assert!(!fixture_command(
+            &format!("```sh\n{command}\n```\n{footer}"),
+            "files"
+        ));
+        assert!(!fixture_command(&format!("```sh\n{command}"), "files"));
+        assert!(!fixture_command(&format!("```sh\n{command}\n```"), "files"));
+        assert!(!fixture_command(
+            &format!("```text\n{command}\n```"),
+            "files"
+        ));
+        let tag = "<PackageParameters slug=\"files\" />";
+        std::fs::write(
+            tmp.0.join(reference),
+            format!("{header}<!--\n{tag}\n-->\n```\n{tag}\n```"),
+        )
+        .unwrap();
+        assert_eq!(gaps().len(), 2);
     }
 
     #[test]

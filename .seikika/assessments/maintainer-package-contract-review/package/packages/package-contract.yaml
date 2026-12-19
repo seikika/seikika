@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 9b686c8bd266
-rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
-at: 2026-12-18T20:35:40Z
+subjectHash: c1b64ef1434d
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
+at: 2026-12-19
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -21,19 +21,21 @@ verdicts:
       line: 44
       text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
   - criterion: survives-a-rewrite
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The fragment locates its adapter in the package directory so consumers
-      can keep the same parameters when it changes. The README also shows how
-      to run it independently.
+      The package glob selects consumer directories. The returned path
+      identifies the package in the checkout independently of the discovery
+      library or interpreter.
     quotes:
-    - path: packages/package-contract/fragments/package-contract.yaml
-      line: 13
-      text: '- ${seikika:package}/inspect-packages.py'
     - path: packages/package-contract/README.md
-      line: 24
-      text: 'there is nothing to copy. Include it from the checkout root:'
+      line: 30
+      text: >-
+        packages: [packages/*]
+    - path: packages/package-contract/fragments/package-contract.yaml
+      line: 38
+      text: >-
+        description: The package directory, relative to the root.
   - criterion: safe-defaults
     revision: 1
     verdict: pass
@@ -47,55 +49,50 @@ verdicts:
         Every parameter is optional: with no `with:` block it scores
         `packages/*` and reads READMEs only.
   - criterion: compatibility-stated
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      Only the manifest version changed from v0.14.0 to 0.15.0.
-      packages/package-contract/README.md names the public parameters,
-      records, rules and deprecation policy.
+      The README identifies the public parameters, rule names and records, the
+      deprecation window and the tested Seikika, Python and PyYAML versions.
+      Consumers can plan around removals at a major release.
     quotes:
     - path: packages/package-contract/README.md
-      line: 62
-      text: >-
-        The public surface is the parameters above, the scorecard and rule
-        names, the `PackageContract`
-    - path: packages/package-contract/README.md
-      line: 63
+      line: 65
       text: >-
         fields and the record shape. A renamed parameter keeps working, marked
         `deprecated:` with its
+    - path: packages/package-contract/README.md
+      line: 68
+      text: >-
+        We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4. Changes
+        that
+    - path: packages/package-contract/README.md
+      line: 69
+      text: >-
+        remove a public field or rule require a major version.
   - criterion: limits-stated
     revision: 1
-    verdict: fail
-    since: 2026-12-18
+    verdict: pass
     reason: >-
-      The 0.15 package still scans fragment text. I replaced the root argument
-      with a dot in a temporary copy. The adapter flagged root as unused.
-      Adding a comment containing ${param:root} cleared the finding without
-      changing the command. The README describes a parameter read, which the
-      text search cannot establish.
+      The public guide now explains that a comment can mask an unused
+      parameter. It also states which example blocks the scanner recognizes. A
+      pass establishes a textual reference, not that the adapter consumes the
+      value.
     quotes:
+    - path: npm/site/src/content/docs/packages/package-contract.md
+      line: 79
+      text: >-
+        an unused parameter. The adapter treats files under `examples/` as
+        templates
     - path: packages/package-contract/README.md
-      line: 50
+      line: 51
       text: >-
-        - A parameter counts as used when a fragment reads it. Whether its name
-        says what the consumer
-    - path: packages/package-contract/inspect-packages.py
-      line: 223
-      text: >-
-        fragment_text = "\n".join(p.read_text(encoding="utf-8") for p in
-        fragments)
-    - path: packages/package-contract/inspect-packages.py
-      line: 275
-      text: >-
-        "unusedParameters": sorted(k for k in params if k not in referenced and
-        k not in deprecated),
-    suggestion: >-
-      Document the textual approximation or exclude comments when finding
-      references. Add a comment-only fixture.
+        - The inspector looks for parameter references in fragment text. A
+        reference in a comment
 summary: >-
-  The configuration is portable. A comment can still mask an unused
-  parameter.
+  The package documents its text scan, supported environment and
+  compatibility policy. The example and result names remain meaningful
+  across adapter changes.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor

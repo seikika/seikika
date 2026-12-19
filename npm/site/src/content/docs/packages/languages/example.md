@@ -17,7 +17,7 @@ seikika test packages/languages/tests
 seikika report packages/languages/tests --fixtures -o html --out report.html
 ```
 
-The test prints `8 passed, 0 failed`.
+Check that the test for code units and their languages passes.
 
 ## Inspect the result
 

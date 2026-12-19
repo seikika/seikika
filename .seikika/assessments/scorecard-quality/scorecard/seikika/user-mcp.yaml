@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-mcp
 rubric: scorecard-quality
-subjectHash: 615f179c15bb
+subjectHash: c6243c326686
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
+at: 2026-12-19
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,35 +15,28 @@ verdicts:
       (.seikika/standards/cli.yaml)
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      annotated only tests for the presence of readOnlyHint. A write operation
-      incorrectly marked read-only passes even though it misinforms the
-      client's approval decision. (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Compare the annotation with an operation-level read/write contract and
-      test a deliberately wrong hint.
-    since: 2026-12-05
+      annotated in .seikika/standards/cli.yaml and the listing test in
+      crates/seikika-api/tests/mcp.rs require false for run_action,
+      refresh_entity and record_standard_decision. The fixture marks
+      run_action read-only and fails that rule.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      contract-tested — Without observations, one static call site earns
-      credit alongside an observed successful call. Static mode cannot prove a
-      response was checked. See .seikika/obligations/challenges.json and
-      .seikika/standards/cli.yaml.
-    suggestion: >-
-      Record a successful direct call and validate the returned payload for
-      the requested tool.
-    since: 2026-12-05
+      contract-tested in .seikika/tests/standards.test.yaml gives no credit
+      for CLI access alone or zero successful checks. A direct get with
+      assertions reaches gold. scripts/user-contracts.py publishes nothing if
+      even one assertion fails.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      For observed calls the repair now requires valid arguments and a
-      successful response. One success with zero errors clears
-      contract-tested. The existing all-error control in
-      .seikika/tests/standards.test.yaml fails.
+      The repair identifies the Rust suite and requires a successful
+      structuredContent assertion. scripts/user-contracts.py matches its
+      observations against the full advertised inventory before emitting the
+      records.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -54,18 +47,15 @@ verdicts:
       (.seikika/standards/cli.yaml)
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The contract-tested rationale promises to protect MCP schema and
-      structuredContent. Neither a static mention nor a count of successful
-      calls verifies the returned schema. (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Validate the actual shape and semantics of the direct tools/call result
-      in a consumer assertion.
-    since: 2026-12-05
+      The discovery rules cover input descriptions, specification and
+      operation type. crates/seikika-api/tests/mcp.rs checks successful direct
+      responses including owner identity, returned rows and refresh changes.
+      Separate CLI comparisons cannot replace the direct assertions.
 summary: >-
-  An observed successful call now has clear repair instructions. Static
-  mode can still reward an unexecuted call site.
+  All 22 direct calls returned checked results. The suite also enforces
+  the read and write boundary clients use for approval.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-14

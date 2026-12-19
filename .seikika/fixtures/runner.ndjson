@@ -4,6 +4,10 @@
 {"data": {"crate": "seikika-derive", "durationMs": 800, "errors": 0, "messages": [], "status": "pass", "warnings": 0}, "externalId": "clippy:seikika-derive", "kind": "clippy", "type": "record"}
 {"data": {"crate": "seikika-connector-git-files", "durationMs": 400, "failed": 0, "ignored": 2, "passed": 0, "status": "pass", "suites": 1}, "externalId": "test:seikika-connector-git-files", "kind": "test", "type": "record"}
 {"data": {"crate": "seikika-connector-git-files", "durationMs": 700, "errors": 0, "messages": ["src/main.rs:12 clippy::needless_return unneeded `return` statement"], "status": "fail", "warnings": 1}, "externalId": "clippy:seikika-connector-git-files", "kind": "clippy", "type": "record"}
-{"data": {"calls": 2, "errors": 2, "tool": "get"}, "externalId": "mcp-calls:get", "kind": "mcp-calls", "type": "record"}
-{"data": {"calls": 4, "errors": 1, "tool": "search"}, "externalId": "mcp-calls:search", "kind": "mcp-calls", "type": "record"}
 {"data": {"crate": "fixture-undocumented", "durationMs": 1, "errors": 0, "messages": [], "status": "error", "warnings": 0}, "externalId": "clippy:fixture-undocumented", "kind": "clippy", "type": "record"}
+{"data": {"checked": 1, "name": "get"}, "externalId": "mcp-calls:get", "kind": "mcp-calls", "type": "record"}
+{"data": {"checked": 3, "name": "search"}, "externalId": "mcp-calls:search", "kind": "mcp-calls", "type": "record"}
+{"data": {"checked": 1, "name": "owner", "tool": "owner_of"}, "externalId": "cli-calls:owner", "kind": "cli-calls", "type": "record"}
+{"data": {"checked": 1, "name": "mcp", "tool": "get"}, "externalId": "cli-calls:mcp", "kind": "cli-calls", "type": "record"}
+{"data": {"checked": 1, "name": "inspect", "tool": "get"}, "externalId": "cli-calls:inspect", "kind": "cli-calls", "type": "record"}
+{"data": {"checked": 0, "name": "inspect"}, "externalId": "mcp-calls:inspect", "kind": "mcp-calls", "type": "record"}

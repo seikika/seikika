@@ -784,23 +784,17 @@ connectors:
           - --all-targets
           - --message-format=json
           parse: clippy
-        # MCP calls the contract tests actually make (SEIKIKA_MCP_TRACE), not just name (F9)
-        - name: mcp-calls
-          command:
-          - sh
-          - -c
-          - >-
-            SEIKIKA_MCP_TRACE="$PWD/target/mcp-trace.ndjson" cargo test -q -p
-            seikika-api --test mcp
-          parse: tally
-          file: target/mcp-trace.ndjson
-          key: tool
-    records: [test, clippy, mcp-calls]
+        - name: user-contracts
+          command: [python3, scripts/user-contracts.py]
+          parse: ndjson
+          kinds: [mcp-calls, cli-calls]
+    records: [test, clippy, mcp-calls, cli-calls]
     refresh:
       test: [external_ids]
       clippy: [external_ids]
       mcp-calls: [external_ids]
-    freshness: {test: 1h, clippy: 1h, mcp-calls: 1h}
+      cli-calls: [external_ids]
+    freshness: {test: 1h, clippy: 1h, mcp-calls: 1h, cli-calls: 1h}
   - name: surfaces
     package: builtin:runner # CLI, MCP, SDK and application surfaces
     runtime: in-image

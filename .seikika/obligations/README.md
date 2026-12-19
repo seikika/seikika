@@ -400,6 +400,33 @@ until their checks distinguish the remaining counterexamples.
   becomes stale. Reassessment fails task completion because absent samples
   establish no count. The connector card still checks guide availability.
 
+#### Package walkthrough and CLI evidence
+
+On 2026-12-19 we replayed all 24 package test portals. For each package
+under review, start at its published overview. Check that the purpose fits
+the task. Follow the parameter reference and compare the prerequisites,
+include and settings with the manifest and the consumer in
+`packages/<name>/tests/seikika.yaml`. From the same checkout, run
+`pnpm verify:package <name>` and the commands in the worked example.
+Find the named entity in the HTML report, check its values and failed rule
+against the fixture, and try the proposed repair before recommending it.
+Record a mismatch in the guide review even if the publication rule passes.
+
+The publication check rejects an empty overview, a reference to a different
+package and an example missing the fixture command or follow-up prose. It
+cannot decide whether that prose gives correct advice. Replaying the examples
+caught an absent `review-language:rust` entity and three outdated test counts.
+The Rust result belongs to `language:rust`. For meta-scoring we also installed
+the package in a clean starter. All 21 bundled reviews passed. Breaking a
+local rule's repair instructions failed `explains-fix`. Restoring them left
+local reviews and charter adoption with the consumer.
+
+With the built CLI on PATH, run `python3 scripts/user-contracts.py`. The
+passing suite emitted 22 direct tool records and 13 command comparisons.
+A wrapper that returned `{"wrong":1}` for `owner` with exit zero failed the
+comparison and emitted no records. A skipped runner leaves these checks
+unknown. The reference CLI task runs the suite separately in CI.
+
 #### Replay the remaining shortcuts
 
 [Challenge pairs](challenges.json) record one trial per scorecard. The
@@ -408,7 +435,7 @@ diagnostic substitutes each pair of facts into the current CEL predicate
 in a temporary portal. It expects rejection of the challenge and acceptance
 of the repair. It leaves the normal regression suite unchanged.
 
-All 50 repairs pass and **36 challenges still get credit**, down from 46.
+All 50 repairs pass and **33 challenges still get credit**, down from 36.
 The separate repository policy tests can reject a change even when a
 shared predicate gives the same result. Conversely, rejecting a literal
 assertion still leaves an irrelevant assertion about a helper unchallenged.

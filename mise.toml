@@ -730,7 +730,11 @@ tags = ["seikika:maintainer:verify"]
 [tasks."check:reference:cli"]
 description = "Validate, test and derive the reference portal with the built CLI and compare its expected outputs"
 depends = ["build:rust"]
-run = "python3 scripts/check-reference-cli.py"
+run = [
+  "python3 scripts/check-reference-cli.py",
+  "python3 scripts/user-contracts.py",
+]
+env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:pnpm-expo"]

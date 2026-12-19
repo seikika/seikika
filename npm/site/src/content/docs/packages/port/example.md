@@ -13,7 +13,7 @@ seikika test packages/port/tests
 seikika report packages/port/tests --fixtures -o html --out report.html
 ```
 
-The test prints `5 passed, 0 failed`. Open the report and select `portscorecard:acme/service/readiness`. In **Port scorecard implementation**, the score reaches bronze. **Rules have descriptions** fails because the sole rule has no description.
+Check that the missing description test passes. Open the report and select `portscorecard:acme/service/readiness`. In **Port scorecard implementation**, the score reaches bronze. **Rules have descriptions** fails because the sole rule has no description.
 
 ![The readiness scorecard’s rule outcome fails and asks for each rule’s obligation and supporting evidence.](/packages/screens/port.png)
 

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-cli
 rubric: scorecard-quality
-subjectHash: b979d3623110
+subjectHash: 24820ee72035
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
+at: 2026-12-19
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,34 +15,27 @@ verdicts:
       (.seikika/standards/cli.yaml)
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      structured-output is populated by clap argument inspection in
-      crates/seikika-cli/src/main.rs. Declaring an output flag can pass even
-      when the command emits malformed JSON. (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Run each applicable command in JSON mode and parse its output against
-      the promised shape.
-    since: 2026-12-05
+      The user-cli checks in .seikika/standards/cli.yaml read observations
+      from scripts/user-contracts.py. Each command must exit successfully and
+      return parsed JSON. The stdio bridge must answer a get request. A
+      declared output flag alone leaves the execution unknown.
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      exercised — A captured literal in an inert script and an actual
-      invocation produce the same nonempty exercisedBy. The predicate accepts
-      both. See .seikika/obligations/challenges.json and
-      .seikika/standards/cli.yaml.
-    suggestion: >-
-      Require a recorded invocation that asserts an expected response and exit
-      code.
-    since: 2026-12-05
+      exercised rejects inspect with a result from the wrong tool in
+      .seikika/tests/standards.test.yaml. Replacing owner output with
+      {"wrong":1} failed read_tools_over_tools_call and produced no records.
+      Restoring the binary produced all 13 pairs.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The exercised remedy names the literal invocation and source location to
-      produce a capture. It asks for an assertion and a check of exercisedBy,
-      addressing indirect invocations missed by .seikika/standards/docs.yaml.
+      The repair points to crates/seikika-api/tests/mcp.rs and the suite
+      command. Adding the matching tool and a checked response restores
+      credit, as the owner and mcp fixtures demonstrate.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -52,17 +45,13 @@ verdicts:
       argument guidance and test exercise. (.seikika/standards/cli.yaml)
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The user-facing interface must be usable in applications.
-      structured-output does not check a parsed response, and exercised does
-      not compare the CLI result with the corresponding portal tool or
-      endpoint. (.seikika/standards/cli.yaml)
-    suggestion: >-
-      Add a consumer fixture that parses the result and compares it with the
-      corresponding public operation where one exists.
-    since: 2026-12-05
+      The consumer calls in crates/seikika-api/tests/mcp.rs check JSON against
+      the same portal and caller as the corresponding MCP operation. Refresh
+      checks the second snapshot range and empty field delta. Help and
+      argument rules cover discovery.
 summary: >-
-  Output flags and command mentions cannot prove that a client can parse a
-  successful invocation.
+  The consumer suite checked all 13 user commands. A wrong but parseable
+  owner response failed the comparison and suppressed the entire batch.
 contributors: [cursor-assessor-14, Codex, Codex release assessor C]

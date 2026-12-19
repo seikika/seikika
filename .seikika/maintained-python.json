@@ -176,6 +176,7 @@
     "maintainer-python:scripts/test_data_release.py",
     "maintainer-python:scripts/test_friction.py",
     "maintainer-python:scripts/test_line_coverage.py",
+    "maintainer-python:scripts/user-contracts.py",
     "maintainer-python:scripts/validate-parity.py",
     "maintainer-python:sites/good-standard-bad-standard/public/evidence/lint-pair.py",
     "maintainer-python:verification/examples/demo.py",

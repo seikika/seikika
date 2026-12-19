@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 1c2ba007e25f
-rubricHash: dd9489e2ffdc0b3d3a850c150282c6b84d7ae449ed9af4b94f81d0d01fb19dc3
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
-at: 2026-12-18T20:35:40Z
+subjectHash: 04bce4572f33
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
+at: 2026-12-19
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -21,22 +21,22 @@ verdicts:
       line: 15
       text: '- --stages=${param:stages}'
   - criterion: survives-a-rewrite
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      The fragment runs list-tasks.py from the package directory, and no
-      consumer example or default names it, so replacing the Python adapter
-      with another language changes the fragment only. The adapter also runs
-      alone with the same root and stages, as the README shows.
+      A consumer asks for maintainer:test and operator:validate. The result
+      lists uncovered stages using the same public names regardless of how the
+      adapter discovers the runner tasks.
     quotes:
-    - path: packages/task-runner/fragments/task-runner.yaml
-      line: 13
-      text: '- ${seikika:package}/list-tasks.py'
     - path: packages/task-runner/README.md
-      line: 31
+      line: 38
       text: >-
-        the adapter from the package's own directory, so there is nothing to
-        copy. List each SDLC stage
+        stages: [maintainer:test, operator:validate]
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 193
+      text: >-
+        description: Required SDLC stages no task is tagged with (primary runner
+        only).
   - criterion: safe-defaults
     revision: 1
     verdict: pass
@@ -54,14 +54,14 @@ verdicts:
       line: 42
       text: 'default: []'
   - criterion: compatibility-stated
-    revision: 1
+    revision: 2
     verdict: fail
     since: 2026-12-18
     reason: >-
-      Only the package version changed since 0.14.0. Both guides still promise
-      Python 3 with PyYAML. The adapter imports tomllib before discovery, so a
-      Python 3.10 installation meeting those requirements can fail before the
-      runner is checked. Python 3.11 added tomllib to the standard library.
+      Both guides still promise Python 3 with PyYAML. The adapter imports
+      tomllib before discovery, so a Python 3.10 installation meeting those
+      requirements can fail before the runner is checked. Python 3.11 added
+      tomllib to the standard library.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
@@ -92,8 +92,8 @@ verdicts:
       line: 52
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  The package keeps the same inputs and scoring rules. Its adapter needs a
-  newer Python than the instructions specify.
+  Required stages retain their meaning across implementations. The Python
+  prerequisite remains too broad for the tomllib import.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
