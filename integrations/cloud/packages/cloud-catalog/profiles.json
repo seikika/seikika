@@ -1,0 +1,312 @@
+{
+  "airbyte": {
+    "kind": "connection",
+    "key": "connectionId",
+    "type": "string"
+  },
+  "anthropic": {
+    "kind": "workspace",
+    "key": "id",
+    "type": "string"
+  },
+  "bbot": {
+    "kind": "scan",
+    "key": "id",
+    "type": "string"
+  },
+  "bigfix": {
+    "kind": "computer",
+    "key": "ID",
+    "type": "string"
+  },
+  "bitbucket": {
+    "kind": "project",
+    "key": "uuid",
+    "type": "string"
+  },
+  "circleci": {
+    "kind": "collaboration",
+    "key": "id",
+    "type": "string"
+  },
+  "crowdstrike": {
+    "kind": "device",
+    "key": "device_id",
+    "type": "string"
+  },
+  "cve": {
+    "kind": "advisory",
+    "key": "id",
+    "type": "string"
+  },
+  "cve_metadata": {
+    "kind": "advisory",
+    "key": "cveID",
+    "type": "string"
+  },
+  "databricks": {
+    "kind": "account",
+    "key": "account_id",
+    "type": "string"
+  },
+  "digitalocean": {
+    "kind": "droplet",
+    "key": "id",
+    "type": "integer"
+  },
+  "docker_scout": {
+    "kind": "image",
+    "key": "digest",
+    "type": "string"
+  },
+  "duo": {
+    "kind": "endpoint",
+    "key": "epkey",
+    "type": "string"
+  },
+  "github": {
+    "kind": "organization",
+    "key": "id",
+    "type": "integer"
+  },
+  "gitlab": {
+    "kind": "group",
+    "key": "id",
+    "type": "integer"
+  },
+  "googleworkspace": {
+    "kind": "user",
+    "key": "id",
+    "type": "string"
+  },
+  "gsuite": {
+    "kind": "user",
+    "key": "id",
+    "type": "string"
+  },
+  "huntress": {
+    "kind": "organization",
+    "key": "id",
+    "type": "integer"
+  },
+  "jamf": {
+    "kind": "computer",
+    "key": "id",
+    "type": "integer"
+  },
+  "jira": {
+    "kind": "user",
+    "key": "accountId",
+    "type": "string"
+  },
+  "jumpcloud": {
+    "kind": "application",
+    "key": "id",
+    "type": "string"
+  },
+  "kandji": {
+    "kind": "device",
+    "key": "device_id",
+    "type": "string"
+  },
+  "keycloak": {
+    "kind": "realm",
+    "key": "id",
+    "type": "string"
+  },
+  "langsmith": {
+    "kind": "deployment",
+    "key": "id",
+    "type": "string"
+  },
+  "lastpass": {
+    "kind": "user",
+    "key": "id",
+    "type": "integer"
+  },
+  "microsoft": {
+    "kind": "machine",
+    "key": "id",
+    "type": "string"
+  },
+  "miradore": {
+    "kind": "device",
+    "key": "ID",
+    "type": "string"
+  },
+  "modal": {
+    "kind": "environment",
+    "key": "id",
+    "type": "string"
+  },
+  "neon": {
+    "kind": "organization",
+    "key": "id",
+    "type": "string"
+  },
+  "netlify": {
+    "kind": "account",
+    "key": "id",
+    "type": "string"
+  },
+  "notion": {
+    "kind": "page",
+    "key": "id",
+    "type": "string"
+  },
+  "oci": {
+    "kind": "user",
+    "key": "id",
+    "type": "string"
+  },
+  "okta": {
+    "kind": "application",
+    "key": "id",
+    "type": "string"
+  },
+  "onepassword": {
+    "kind": "account",
+    "key": "account_id",
+    "type": "string"
+  },
+  "openai": {
+    "kind": "project",
+    "key": "id",
+    "type": "string"
+  },
+  "opsgenie": {
+    "kind": "team",
+    "key": "id",
+    "type": "string"
+  },
+  "orca": {
+    "kind": "organization",
+    "key": "id",
+    "type": "string"
+  },
+  "pagerduty": {
+    "kind": "team",
+    "key": "id",
+    "type": "string"
+  },
+  "railway": {
+    "kind": "project",
+    "key": "id",
+    "type": "string"
+  },
+  "salesforce": {
+    "kind": "organization",
+    "key": "Id",
+    "type": "string"
+  },
+  "scaleway": {
+    "kind": "server",
+    "key": "id",
+    "type": "string"
+  },
+  "semgrep": {
+    "kind": "deployment",
+    "key": "id",
+    "type": "string"
+  },
+  "sentinelone": {
+    "kind": "account",
+    "key": "id",
+    "type": "string"
+  },
+  "sentra": {
+    "kind": "organization",
+    "key": "organization_id",
+    "type": "integer"
+  },
+  "sentry": {
+    "kind": "rule",
+    "key": "id",
+    "type": "string"
+  },
+  "slack": {
+    "kind": "channel",
+    "key": "id",
+    "type": "string"
+  },
+  "snipeit": {
+    "kind": "asset",
+    "key": "id",
+    "type": "integer"
+  },
+  "snowflake": {
+    "kind": "account",
+    "key": "account_locator",
+    "type": "string"
+  },
+  "socketdev": {
+    "kind": "alert",
+    "key": "id",
+    "type": "string"
+  },
+  "spacelift": {
+    "kind": "space",
+    "key": "id",
+    "type": "string"
+  },
+  "subimage": {
+    "kind": "framework",
+    "key": "id",
+    "type": "string"
+  },
+  "supabase": {
+    "kind": "organization",
+    "key": "id",
+    "type": "string"
+  },
+  "tailscale": {
+    "kind": "device",
+    "key": "id",
+    "type": "string"
+  },
+  "tenable": {
+    "kind": "asset",
+    "key": "id",
+    "type": "string"
+  },
+  "ubuntu": {
+    "kind": "advisory",
+    "key": "id",
+    "type": "string"
+  },
+  "vercel": {
+    "kind": "access-group",
+    "key": "accessGroupId",
+    "type": "string"
+  },
+  "wiz": {
+    "kind": "issue",
+    "key": "id",
+    "type": "string"
+  },
+  "workday": {
+    "kind": "employee",
+    "key": "Employee_ID",
+    "type": "string"
+  },
+  "workos": {
+    "kind": "application",
+    "key": "id",
+    "type": "string"
+  },
+  "zendesk": {
+    "kind": "user",
+    "key": "id",
+    "type": "integer"
+  },
+  "zizmor": {
+    "kind": "rule",
+    "key": "ident",
+    "type": "string"
+  },
+  "zoom": {
+    "kind": "role",
+    "key": "id",
+    "type": "string"
+  }
+}

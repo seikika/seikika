@@ -1,0 +1,506 @@
+{
+  "commit": "3a2d79a4e3811b871cf3619c38da08c7c9a04b9a",
+  "cases": {
+    "airbyte": {
+      "fixture": "airbyte/connections.py",
+      "selector": "AIRBYTE_CONNECTIONS",
+      "reference": "airbyte/test_connections.py",
+      "sha256": "174ba9d360d4106cfd6fe21d28e7e9770d1fc23c7f3e060728e5a5464462c639",
+      "count": 1,
+      "identities": "461baed49073af52253baab41b3d0e134f412745bbd86a261608363133f078ec"
+    },
+    "anthropic": {
+      "fixture": "anthropic/workspaces.py",
+      "selector": "ANTHROPIC_WORKSPACES",
+      "reference": "anthropic/test_workspaces.py",
+      "sha256": "182302f6ad5603bfa35c219f22c13c8ad7434643492627c3571a077e08bf991a",
+      "count": 1,
+      "identities": "6058b02a8fff0dab71cf01e14525e11623284ac035dab87f38408f3cc4c2e30c"
+    },
+    "bbot": {
+      "fixture": "bbot/events.py",
+      "selector": "SCAN_ID",
+      "reference": "bbot/test_bbot.py",
+      "sha256": "6f65595d841e12eed79d1acb881662f31b0df462d73e6d6bdf1e1e48dc6c0834",
+      "count": 1,
+      "identities": "d4c432428eb0bd5c30613d5c7bf602512bb4c87447a2490f9a506c239444317d"
+    },
+    "bigfix": {
+      "fixture": "bigfix/computers.py",
+      "selector": "BF_COMPUTER_LIST",
+      "reference": "bigfix/test_bf_computers.py",
+      "sha256": "fd6e287f46e57a8d3c5af1d2de7ebf01dc210225411eed32ed22b6ef2353620a",
+      "count": 3,
+      "identities": "33187aab0e0e653cb36efcdd359057d78492a33bac0b8ca15726a1d16e26a713"
+    },
+    "bitbucket": {
+      "fixture": "bitbucket/projects.py",
+      "selector": "MOCK_PROJECTS.values",
+      "reference": "bitbucket/test_projects.py",
+      "sha256": "5c700ebec61cdeaf2aaae3a6c3d97e7adc2b7f0513a9af3e20002054ae6a13e0",
+      "count": 1,
+      "identities": "efd1237715e435a83eb6553cbb4c769cc920edb843d2e68ff925923b0c6b2576"
+    },
+    "circleci": {
+      "fixture": "circleci/organizations.py",
+      "selector": "CIRCLECI_COLLABORATIONS",
+      "reference": "circleci/test_organizations.py",
+      "sha256": "6d12796e4f10a4e95f8c26b41c4aac0527d2dadf2d38bf2ad435021b3f9ff9af",
+      "count": 2,
+      "identities": "d56519ae2aca9d0a1f3deafa08ac7e6925bd3a475aee6e4f595caa5bff495466"
+    },
+    "crowdstrike": {
+      "fixture": "crowdstrike/endpoints.py",
+      "selector": "GET_HOSTS",
+      "reference": "crowdstrike/test_endpoints.py",
+      "sha256": "5d60ffd84ea62ddcc5ce5123c678475511050a26e0e16fc1995cfa5d31271149",
+      "count": 1,
+      "identities": "0e8bb5fc54e457ed51e53b465d2b7128f8f95dd669fc7cc96aac1f983d73d749"
+    },
+    "cve": {
+      "fixture": "cve/feed.py",
+      "selector": "GET_CVE_API_DATA.vulnerabilities.*.cve",
+      "reference": "cve/test_feed.py",
+      "sha256": "b74757540a22297f57a207d19f1ecbac48f833561704ca335d3d3e35e0549538",
+      "count": 5,
+      "identities": "bbdd556a1502d4e077ffbfaa03d9d474c5b950c5dd547c0071cf412dda50d7c1"
+    },
+    "cve_metadata": {
+      "fixture": "cve_metadata/kev.py",
+      "selector": "GET_KEV_CATALOG.vulnerabilities",
+      "reference": "cve_metadata/test_cve_metadata.py",
+      "sha256": "599482ec100b738178c8db4a24532a78932fe210d2e9a7016ba83460881c4768",
+      "count": 2,
+      "identities": "78e840e9df4af2196759ca597687789f66b15758979762183270f4d61e935baf"
+    },
+    "databricks": {
+      "fixture": "databricks/account.py",
+      "selector": "DATABRICKS_ACCOUNT",
+      "reference": "databricks/test_account.py",
+      "sha256": "3f9e8e45a13cc6229cf7fc3b751ca85d3eed7cec6498d4ca0b53ee0f26caadb0",
+      "count": 1,
+      "identities": "43a04faf69bf7d3f1a661b5d02446b6cc2dbc2f696b230ce1d2aff0647845952"
+    },
+    "digitalocean": {
+      "fixture": "digitalocean/compute.py",
+      "selector": "DROPLETS_RESPONSE.droplets",
+      "reference": "digitalocean/test_compute.py",
+      "sha256": "3bb801ca7339bda2e37c06edfef60df72ac5ee6cdf1e009cf01b9a568df80799",
+      "count": 1,
+      "identities": "87b0e3fbfb810b8c609d9c3bef81280d1ab94bb975277a785f3b6067861e81f1"
+    },
+    "docker_scout": {
+      "fixture": "docker_scout/mock_data.py",
+      "selector": "TEST_ECR_IMAGE_DIGEST",
+      "reference": "docker_scout/test_docker_scout.py",
+      "sha256": "438fd769a84d548784ae6ae1e4c3e45a256492f2f2e8d9e54371d1ace6d65c66",
+      "count": 1,
+      "identities": "b7c69176eccf54b84122301dc180538038d8e0406ac9109ffe60bde30425ab50"
+    },
+    "duo": {
+      "fixture": "duo/endpoints.py",
+      "selector": "GET_ENDPOINTS_RESPONSE",
+      "reference": "duo/test_endpoints.py",
+      "sha256": "507db13255e11e334fad3b8eee4ea03ff6fb4b02a0621fc49bb294954f80691f",
+      "count": 5,
+      "identities": "1930116546922548381073546be70e5a0b3525fc22573d8dc4931f95bf0ad6f4"
+    },
+    "github": {
+      "fixture": "github/organizations.py",
+      "selector": "ORG_REST",
+      "reference": "github/test_dockerfiles.py",
+      "sha256": "51491477e2a66b8ce0b0fbd679863b476c523f7b47c9536c31d0951b780781e7",
+      "count": 1,
+      "identities": "31bb245b21d205b47e615db9fd95143d63854913fad0b67021ca0beac3df676c"
+    },
+    "gitlab": {
+      "fixture": "gitlab/groups.py",
+      "selector": "GET_GITLAB_GROUPS_RESPONSE",
+      "reference": "gitlab/test_groups.py",
+      "sha256": "13d5618a5ae4fb2f819cb1f1731aadeaa6b4ec518102df270b95fab29a8cf563",
+      "count": 3,
+      "identities": "5eaad528e480436775bf461ea06b7750f7192065e7dd72bfc0574cf80d13a53d"
+    },
+    "googleworkspace": {
+      "fixture": "googleworkspace/api.py",
+      "selector": "MOCK_GOOGLEWORKSPACE_USERS_RESPONSE.*.users",
+      "reference": "googleworkspace/test_groups.py",
+      "sha256": "f42d0742b91cada99e44188fe288c081eb30f7a1f164b05df6ea94a8f3b8e01c",
+      "count": 2,
+      "identities": "703faf48689d28a4dfa0ebbbca61f2502363e1a3002af6aa4459b302bf602bfe"
+    },
+    "gsuite": {
+      "fixture": "gsuite/api.py",
+      "selector": "MOCK_GSUITE_USERS_RESPONSE.*.users",
+      "reference": "gsuite/test_api.py",
+      "sha256": "3280e55d4ab2e91c0009ee9dff5bc94120b3ddc38890337375348a3b9cc6793f",
+      "count": 2,
+      "identities": "3a4b2e822bbaad60b059a79e3430a70cac7906c3fe8648950aec9839d8e69aa6"
+    },
+    "huntress": {
+      "fixture": "huntress/organizations.py",
+      "selector": "ORGANIZATIONS",
+      "reference": "huntress/test_huntress.py",
+      "sha256": "4d71abf997ce8ae12310c830b626a425b0595390e66ab1038830c7599753fe1a",
+      "count": 2,
+      "identities": "41d150405cbc8543dfdffac225c4b9ef2a8a6bb7097b7145b92d88655cbe09ff"
+    },
+    "jamf": {
+      "fixture": "jamf/computers.py",
+      "selector": "COMPUTERS_RESPONSE.results",
+      "reference": "jamf/test_jamf.py",
+      "sha256": "541b02198f3e11e3dccc4b00bb459cd096e9bd41b3eda602aceb5d5952cb8ac4",
+      "count": 2,
+      "identities": "6605443a48b5bafac6df2cb688bb94945037130de256e7764b7c0feb8526869a"
+    },
+    "jira": {
+      "fixture": "jira/access.py",
+      "selector": "USERS",
+      "reference": "jira/test_access.py",
+      "sha256": "670bda6e11f42fab53e5f59218bf2c558d1ebcb663de09bd96b7a00f4c5cb6c2",
+      "count": 2,
+      "identities": "c65938329d524825e1c349c6596f789352a5708de1409b2ad0915e693ec6e023"
+    },
+    "jumpcloud": {
+      "fixture": "jumpcloud/applications.py",
+      "selector": "JUMPCLOUD_APPLICATIONS",
+      "reference": "jumpcloud/test_applications.py",
+      "sha256": "740ec379d2403d68062a4d697f5edcd0f6bda7c9e517c8794dc32c225cd7fd64",
+      "count": 2,
+      "identities": "fc54c8df79dbf29ce59111ff85d37f5d0abc0eecd0fe7a4593532987d099f611"
+    },
+    "kandji": {
+      "fixture": "kandji/devices.py",
+      "selector": "DEVICES.simpson_corp_devices",
+      "reference": "kandji/test_kandji.py",
+      "sha256": "9cfd0b8504e0d1a718f8e7fb11a0685709a64856ab650a2fc918f1b80e4e5699",
+      "count": 2,
+      "identities": "66482835c44782b139115b4be97dc47c5a68bb64ff9178723f00f2008aa6518f"
+    },
+    "keycloak": {
+      "fixture": "keycloak/realms.py",
+      "selector": "KEYCLOAK_REALMS",
+      "reference": "keycloak/test_clients.py",
+      "sha256": "c47d00a2a2e32c6baeffcfe5e934c49f49b05b617b3cdab4c5888fee5fe1006c",
+      "count": 1,
+      "identities": "7375f74424b04e890bb3a3cc76c38a015bd3c8b6106570d8b02957f77b2444a4"
+    },
+    "langsmith": {
+      "fixture": "langsmith/deployments.py",
+      "selector": "SUPPORT_DEPLOYMENT_ID",
+      "reference": "langsmith/test_langsmith.py",
+      "sha256": "27875c31df89033edfa96fff9f7a808db30ac76131f0acb5d1a00b6238450872",
+      "count": 1,
+      "identities": "bfb38f61a3b027c09788f12701b13122b870b6e700da2f24ffdaa3b6f6f9d69f"
+    },
+    "lastpass": {
+      "fixture": "lastpass/users.py",
+      "selector": "LASTPASS_USERS.Users",
+      "reference": "lastpass/test_users.py",
+      "sha256": "3a956275c7a7f45ea97bd61f6321ee738b39d83e93ce987593012f385205eb23",
+      "count": 2,
+      "identities": "71ba03824d9bbb510d6dd61056908a9ed932ca13b30845e459cc3d3fc043f5d2"
+    },
+    "microsoft": {
+      "fixture": "microsoft/defender.py",
+      "selector": "MACHINES",
+      "reference": "microsoft/test_defender.py",
+      "sha256": "f49260333ffeecdaff415b225510b9ca2e0cc09ed51633c7ea8c976dc57fd218",
+      "count": 2,
+      "identities": "963f6cdd49db09fd3e060e132793d1942d2c6c244d74fbadc41bec566f642c67"
+    },
+    "miradore": {
+      "fixture": "miradore/devices.py",
+      "selector": "DEVICES",
+      "reference": "miradore/test_miradore.py",
+      "sha256": "e63f532c1443c8196bb8069d6d3c3ef604191a04315e241d7a6be9bd2215fc3d",
+      "count": 4,
+      "identities": "61aa8d1ba09d2a2ae1a93882bff677b72baef9ccc0ae4a95d680962a1905ae65"
+    },
+    "modal": {
+      "fixture": "modal/environments.py",
+      "selector": "MODAL_ENVIRONMENTS",
+      "reference": "modal/test_environment_cascade.py",
+      "sha256": "3ea6a88c48398a322084d650b77180ba9ef939a9f9597f81ebdf1f757863adf7",
+      "count": 2,
+      "identities": "2ac4485a895454d4684b78781bc5104cc0a29d07e3d7d0be9d32ffd6280afeae"
+    },
+    "neon": {
+      "fixture": "neon/neon_api.py",
+      "selector": "ORGANIZATIONS.organizations",
+      "reference": "neon/test_neon.py",
+      "sha256": "29ede364417187faaa924f5b1156e2907824a2387a999f88d0757ca187836278",
+      "count": 1,
+      "identities": "e807d2927faa3a676172fe53e9f1f14e5473167b03d830aae615bdb81e4b2921"
+    },
+    "netlify": {
+      "fixture": "netlify/accounts.py",
+      "selector": "NETLIFY_ACCOUNTS",
+      "reference": "netlify/test_accounts.py",
+      "sha256": "e327046648618a4ea3f3491bd4e4e2df1b346a9a24bcd5b28da89cd7c6d0f29e",
+      "count": 1,
+      "identities": "5d6f55676074d2cd4a1c82e9f73733d176c80947a706a78442ed346bada5660a"
+    },
+    "notion": {
+      "fixture": "notion/pages.py",
+      "selector": "PUBLIC_PAGE",
+      "reference": "notion/test_pages.py",
+      "sha256": "c87126dbc12b2bb3150341342fe47678fb62b1f9b5a493cabd3d0a0cf9d808ae",
+      "count": 1,
+      "identities": "d0e0137e87e46808c2a4c4d26512b03f9f2aa299042b0a1228730701425378a9"
+    },
+    "oci": {
+      "fixture": "oci/iam.py",
+      "selector": "LIST_USERS.Users",
+      "reference": "oci/test_iam.py",
+      "sha256": "dbe3335e0740b898d4a3a3e03823e47784745fc7ff801cdfb5a5ce9ddab4bba8",
+      "count": 2,
+      "identities": "86d0749a96d30255d1cb65873a75f243be6209b853e0ae98fb24ea3f8881b809"
+    },
+    "okta": {
+      "fixture": "okta/application.py",
+      "selector": "SAML_APPLICATION_WITH_UNKNOWN_FEATURE",
+      "reference": "okta/test_applications.py",
+      "sha256": "7dd33b5e79062c1480fd04c9b12202b6836c67af69b01911f01175da0de66343",
+      "count": 1,
+      "identities": "ddc10ae6133cfdd6857b9f227f61acce6ab4e585a5c26cac1269480f537c30d8"
+    },
+    "onepassword": {
+      "fixture": "onepassword/snapshots.py",
+      "selector": "SNAPSHOT",
+      "reference": "onepassword/test_onepassword.py",
+      "sha256": "1357ec2d94451dc65d50c9fa36ab23b8dc385d011a3ed9f5a0a090b95e497c20",
+      "count": 1,
+      "identities": "58fbfc7c7b374083bddb4af42b37e663730f4bd9167fa88303ec2a7ed04556da"
+    },
+    "openai": {
+      "fixture": "openai/projects.py",
+      "selector": "OPENAI_PROJECTS",
+      "reference": "openai/test_apikeys.py",
+      "sha256": "35e83ec92899783a508016ec104dac530ced849b659f23a75e15cfc8785c851c",
+      "count": 1,
+      "identities": "cb2b6ea5815caa93fba6254e34b04d074fbdbdf7723dfa71f6dfd897b61965af"
+    },
+    "opsgenie": {
+      "fixture": "opsgenie/data.py",
+      "selector": "TEAMS",
+      "reference": "opsgenie/test_opsgenie.py",
+      "sha256": "a310a47bff95ae8033842bdc1994a6beca7148d62543f9e80f0edd30d07eb3df",
+      "count": 2,
+      "identities": "08654fa61dfdc6934c02537727104de21a2aead8c32779679889a89035045ce1"
+    },
+    "orca": {
+      "fixture": "orca/__init__.py",
+      "selector": "ORGANIZATION",
+      "reference": "orca/test_orca.py",
+      "sha256": "0a5337130e9ff1064a50e67b609a0c6f83de36e66cc35922f9e8596b512a0a11",
+      "count": 1,
+      "identities": "b66325ef400543a3bde795daf162f3100f94b37b90bee8a0ea11d481a089eef9"
+    },
+    "pagerduty": {
+      "fixture": "pagerduty/teams.py",
+      "selector": "GET_TEAMS_DATA",
+      "reference": "pagerduty/test_teams.py",
+      "sha256": "980a8fb6d4b16cf086ee4f2a69188c2326d1c040c08ee88af11b5e7437cf893e",
+      "count": 1,
+      "identities": "be9bb54955e6113aea22e713fa378a5ef545648f28f7ee61d0a0568e34205269"
+    },
+    "railway": {
+      "fixture": "railway/projects.py",
+      "selector": "RAILWAY_PROJECTS",
+      "reference": "railway/test_projects.py",
+      "sha256": "df26837ae475325ecb068fc70e0cc6767702aa3ba63dcb732f3829a969da1987",
+      "count": 2,
+      "identities": "203c86ff104dd9ec5e8a695d98744383252f3b7b242eb94073119807bceefb77"
+    },
+    "salesforce": {
+      "fixture": "salesforce/data.py",
+      "selector": "SALESFORCE_ORGANIZATION",
+      "reference": "salesforce/test_organization.py",
+      "sha256": "eae88965e0e6fca6801b1575f3cc7da6050a10aea19bb76ce7fdebbe65428da1",
+      "count": 1,
+      "identities": "69ed1c37c3779721a201f4df0c8f1c7ce539f67e3d9603f0d5effc13676d0947"
+    },
+    "scaleway": {
+      "fixture": "scaleway/instances.py",
+      "selector": "SCALEWAY_INSTANCES",
+      "reference": "scaleway/test_instances.py",
+      "sha256": "97dd24665164fa9bdf128972fdd604a1fdd5ccbb1bd67d45d9a918115ed12b95",
+      "count": 1,
+      "identities": "ecc3ad137e3c4de08a71f38a9688735c6272516ec0c9592bfac6ed3404fe9006"
+    },
+    "semgrep": {
+      "fixture": "semgrep/deployment.py",
+      "selector": "DEPLOYMENTS",
+      "reference": "semgrep/test_dependencies.py",
+      "sha256": "cae22bcc9384e836c72f657af131b2642d38d97d07689dcb32a88eb9dc355055",
+      "count": 1,
+      "identities": "75408980b3219378a6d01f726b34d6e343ffcc0823789ca4d52be21b1fbda497"
+    },
+    "sentinelone": {
+      "fixture": "sentinelone/account.py",
+      "selector": "ACCOUNTS_DATA",
+      "reference": "sentinelone/test_account.py",
+      "sha256": "14fe1a1fdaeed61ed4ef8fc941860060a72c7155617e598fa8aaa63f8f60fb0a",
+      "count": 3,
+      "identities": "2d126e69b82bc8e23019472ed4ec0ffce849fe7668b3b3e720b754056849bc8e"
+    },
+    "sentra": {
+      "fixture": "sentra/__init__.py",
+      "selector": "CURRENT_USER",
+      "reference": "sentra/test_sentra.py",
+      "sha256": "e207a34599e6956defb57c6cc1ab56cd0704000719fa00387889a96fc1a8f8f2",
+      "count": 1,
+      "identities": "d8101232fa9a9b25117331127303805cbe1a287fc865266b30aedf5a2700b5ca"
+    },
+    "sentry": {
+      "fixture": "sentry/alertrules.py",
+      "selector": "SENTRY_ALERT_RULES",
+      "reference": "sentry/test_alertrules.py",
+      "sha256": "bbbc938b85f5155a1d039594abe5545dda4aecaba649593df2b9fb86e4512e98",
+      "count": 2,
+      "identities": "f2948a5f20a8ea92f63fa693d022525a9bde05ed55e40adbc06478bd16cd7db1"
+    },
+    "slack": {
+      "fixture": "slack/channels.py",
+      "selector": "SLACK_CHANNELS.channels",
+      "reference": "slack/test_channels.py",
+      "sha256": "b035968978ac8d215da2a66401f25d30b745ee172cc51aa9f6f016b47bb4a52f",
+      "count": 3,
+      "identities": "40be5af00abb98b2355fddfe69320047cc0079427d3b7bcf0ccce32e744681c1"
+    },
+    "snipeit": {
+      "fixture": "snipeit/assets.py",
+      "selector": "ASSETS.simpson_corp",
+      "reference": "snipeit/test_snipeit_assets.py",
+      "sha256": "89abfc212bec914149609d8b5578d8aefd3c8b5ef6dcc589235946d2fcf80a9a",
+      "count": 5,
+      "identities": "c314e56c1fe9030d4ed7235e9edd9cb0fd44b5b65ef5d9aeb9a9b18427bf4b0d"
+    },
+    "snowflake": {
+      "fixture": "snowflake/account.py",
+      "selector": "SNOWFLAKE_ACCOUNTS",
+      "reference": "snowflake/test_account.py",
+      "sha256": "cbd69df27b1e57905100376cc2b0601fca1ddef91c3b8849a6a44bffec803ab6",
+      "count": 2,
+      "identities": "bafd20753c23d68b629d6ab27e1ce49884d98700c66ca773d257b7dfa202389c"
+    },
+    "socketdev": {
+      "fixture": "socketdev/alerts.py",
+      "selector": "ALERTS_RESPONSE.items",
+      "reference": "socketdev/test_alerts.py",
+      "sha256": "d24bcd98cb6db981f35e9e57ffd4800f3e34fa30d7e03c6622a4816d3abcb6bb",
+      "count": 2,
+      "identities": "97b8e30fa30f3b4cd0fe4b0bd9970b14f4d73a3145919865b3d67d64c2cf6ce8"
+    },
+    "spacelift": {
+      "fixture": "spacelift/spacelift_data.py",
+      "selector": "SPACES_DATA.data.spaces",
+      "reference": "spacelift/test_spacelift.py",
+      "sha256": "01fb5468ac7f76d4888cbca88cde123403ac50f84020b8505fbcad662e2b4e11",
+      "count": 2,
+      "identities": "255bfb4e6a4c72cc1d59722840ae77394b40413736b6bf05f1a6f84cffc569c4"
+    },
+    "subimage": {
+      "fixture": "subimage/frameworks.py",
+      "selector": "SUBIMAGE_FRAMEWORKS",
+      "reference": "subimage/test_frameworks.py",
+      "sha256": "7039c8a46f56d1c25c6651276af5a17e9e2de71cbdbe8cd4067ad21d71711dfb",
+      "count": 2,
+      "identities": "9d6978542cbd52d32fccccced4497cb092d9b33bdb0dd5814750e80e7c25b799"
+    },
+    "supabase": {
+      "fixture": "supabase/organizations.py",
+      "selector": "SUPABASE_ORGANIZATIONS",
+      "reference": "supabase/test_orchestration.py",
+      "sha256": "e18781567c8387868f7f41a5f9cd1462b98041cb7e2f7b0236bf5dd2aa0a130b",
+      "count": 2,
+      "identities": "aaf2474acc79cd4177d46e4c43f65531dc3beab0a4801005e84cc7eb7e8ca67a"
+    },
+    "tailscale": {
+      "fixture": "tailscale/devices.py",
+      "selector": "TAILSCALE_DEVICES",
+      "reference": "tailscale/test_devices.py",
+      "sha256": "93e035b7b5d9b039167f7eca2766e1741a5d6bde2023644e242192e2e918091e",
+      "count": 4,
+      "identities": "e11d6920cf67b0d18c7a35175c669035b71b11a362857ef9765a5bf6d8471057"
+    },
+    "tenable": {
+      "fixture": "tenable/assets.py",
+      "selector": "ASSETS_DATA",
+      "reference": "tenable/test_assets.py",
+      "sha256": "d99d1b9d1cd553665db2c2666f2897eb06fc04ba37865422102f6e98868c0807",
+      "count": 2,
+      "identities": "9874404f5f7f4f8f926f75e0eb3d46bb6fe488c117ed1436b62c78e632bc8ca2"
+    },
+    "ubuntu": {
+      "fixture": "ubuntu/cves.py",
+      "selector": "UBUNTU_CVES_RESPONSE",
+      "reference": "ubuntu/test_cves.py",
+      "sha256": "66501061b642e2fcf50cad311c795eb174763fe2433b764c8f204f4c6574a0d5",
+      "count": 3,
+      "identities": "74a8b4c1d94ae2072a50cdb463c415164fb1097a2e7f65c567803bddbb58fb51"
+    },
+    "vercel": {
+      "fixture": "vercel/accessgroups.py",
+      "selector": "VERCEL_RAW_ACCESS_GROUPS",
+      "reference": "vercel/test_accessgroups.py",
+      "sha256": "c71f08b9f65d789d769cfcb61e631b6c8444f2ec972ce2e0c7b8bbe57b7a378d",
+      "count": 2,
+      "identities": "ba16cc76434d00a9c22dc8b5278d36722e5e4eaf97721a9b58c982000710645c"
+    },
+    "wiz": {
+      "fixture": "wiz.py",
+      "selector": "ISSUES",
+      "reference": "wiz/test_wiz.py",
+      "sha256": "1bc764d783f9dd6ddcb49d1acf0d0ca952732539908aa98d77bf1056b399c460",
+      "count": 1,
+      "identities": "2f426cf52709edf0ba7be7d9e069b9885e96bc6e9929910ccb33dc1b10a5d4c2"
+    },
+    "workday": {
+      "fixture": "workday/people.py",
+      "selector": "GET_WORKDAY_DIRECTORY_RESPONSE.Report_Entry",
+      "reference": "workday/test_people.py",
+      "sha256": "8a209fd7b29bc7aaaa2a2aa59d4ef8f94f084f9b2983b1ca6af4281c71833464",
+      "count": 4,
+      "identities": "c5e5dc10517c4776beb4d3e4ee5096afff2faca37205b4c04b1f929eb9dbe252"
+    },
+    "workos": {
+      "fixture": "workos/applications.py",
+      "selector": "WORKOS_APPLICATIONS",
+      "reference": "workos/test_applications.py",
+      "sha256": "5f3386c6b55334a157f6bb04db68567ca1cce397e7574710570526e105f21350",
+      "count": 2,
+      "identities": "c831b6679bb2233ed9eeecf416c5c43a208cf054773df55af0dd1ceda088fe60"
+    },
+    "zendesk": {
+      "fixture": "zendesk/users.py",
+      "selector": "USERS",
+      "reference": "zendesk/test_sync.py",
+      "sha256": "0b6ad11241a1a4399ebbd0364c4c91e8e26d64f627a43b05e33a6e4294412c47",
+      "count": 3,
+      "identities": "91339d5b6381a29c7b09acecd561ab4418461b7a600b52c058256f9cfd0c1510"
+    },
+    "zizmor": {
+      "fixture": "zizmor/zizmor_report.json",
+      "selector": "-",
+      "reference": "zizmor/test_zizmor.py",
+      "sha256": "a51bfdbffa314009ed4b078e1d87137dcf7502af75ff68de56d7ace1937913fc",
+      "count": 4,
+      "identities": "ce38d8f2dd21a2a6fb0cbc8c9d86b8a55c82aea69f804ad746bf2b7b835aa269"
+    },
+    "zoom": {
+      "fixture": "zoom/security.py",
+      "selector": "ROLES",
+      "reference": "zoom/test_ontology.py",
+      "sha256": "1d039cabc53e635c32b1e48bb85bd9b06c7a0fa13463910a85978c760cef910c",
+      "count": 1,
+      "identities": "ad94dab453430ca5f9c8432226d8acb3db7524015c154ff64a45243bbf99c6ab"
+    }
+  },
+  "cloudflare": {
+    "dnsrecords": "f88629c13ac4a96ed3691b8c4e23113d30ebf845d8fe63ea2b46d41894f58c8e",
+    "r2buckets": "108c0f19f5a7bed8cbc1cc96b1587cc3f7da37fc7c6157541ce17db587527a6e",
+    "rulesets": "21563a0cb4ef16aee52e4f7216fa84034f2b9b9691648507129f2b09a0f49a3e"
+  }
+}
