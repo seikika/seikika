@@ -29,6 +29,13 @@ impl ExprValue {
         from_cel(&self.0)
     }
 
+    /// A list of already converted values, sharing nested maps and lists.
+    pub fn list(values: impl IntoIterator<Item = ExprValue>) -> Self {
+        Self(Value::List(Arc::new(
+            values.into_iter().map(|value| value.0).collect(),
+        )))
+    }
+
     /// A map from string keys.
     pub fn map(entries: impl IntoIterator<Item = (String, ExprValue)>) -> Self {
         ExprValue(map_value(entries.into_iter().map(|(k, v)| (k, v.0))))
@@ -377,6 +384,21 @@ mod tests {
             .eval(&[])
             .unwrap();
         assert_eq!(m.to_json(), Ok(json!({"1": "i", "2": "u", "true": "b"})));
+    }
+
+    #[test]
+    fn traversal_lists_are_scoped_and_preserve_order() {
+        let paths = ExprValue::list(
+            ["b", "a", "b"].map(|id| ExprValue::list([ExprValue::from_json(&json!({"id":id}))])),
+        );
+        let source = "paths.map(p, p[0].id)";
+        assert!(crate::check(source, crate::Site::Computed).is_err());
+        assert!(crate::check(source, crate::Site::Traversal).is_ok());
+        let result = Expr::compile(source)
+            .unwrap()
+            .eval(&[("paths", &paths)])
+            .unwrap();
+        assert_eq!(result.to_json(), Ok(json!(["b", "a", "b"])));
     }
 
     #[test]

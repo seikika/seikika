@@ -37,3 +37,8 @@ assert:
       entity('user:initech/ghost').name == 'Ghost' &&
       !has(entity('user:initech/ghost').email) && 'initech/ghost' in
       entity('group:initech/tps').members
+  - name: An API consumer finds its provider across catalogs through an alias
+    expect: >-
+      entity('component:initech/tps-reports').apiSuppliers ==
+      ['component:acme/identity-service'] &&
+      entity('component:acme/identity-service').apiSuppliers == []

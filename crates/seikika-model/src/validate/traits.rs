@@ -183,7 +183,7 @@ fn field_visibility(kind: &Kind, name: &str, visiting: &mut BTreeSet<String>) ->
         .as_deref()
         .and_then(|source| analyse(source).ok())
     {
-        if analysis.identifiers.contains("inbound") {
+        if analysis.identifiers.contains("inbound") || analysis.identifiers.contains("paths") {
             Facet::Operator
         } else {
             kind.fields

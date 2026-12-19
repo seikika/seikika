@@ -116,7 +116,13 @@ def reuse(report):
     if "mismatch: false" not in report or "bypassed: false" not in report:
         raise RuntimeError(f"Verification did not succeed. {report}")
     groups = re.findall(r"(\w+): Work \{ total: (\d+), reused: (\d+) \}", report)
-    return " ".join(f"{name}={reused}/{total}" for name, total, reused in groups)
+    # The released CLI omits walks. This fixture has no paths, so only an
+    # empty counter is equivalent to its absence.
+    return " ".join(
+        f"{name}={reused}/{total}"
+        for name, total, reused in groups
+        if (name, total, reused) != ("walks", "0", "0")
+    )
 
 
 def run(binary, mode, root):

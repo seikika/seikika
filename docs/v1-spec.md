@@ -181,7 +181,7 @@ prose and the model disagree, fix one of them in the same commit.
 | 4. Merge | Fragments | Field values + provenance per field | — |
 | 5. Authority | Merged fields, Groups | Authority fields (e.g. `ownership`) | — |
 | 6. Relations | Edges | `inbound.<relation>` lists (empty list when declared but absent) | — |
-| 7. Computed | Entities | Computed fields | `entity`, `inbound`, `policy` |
+| 7. Computed | Entities | Computed fields | `entity`, `inbound`, `policy`, `paths` (with `traverse`) |
 | 8. Scorecards | Entities | Per rule `pass | fail | unknown`; level or `skipped` | `entity`, `policy` |
 | 8b. Campaigns | Scorecard results | Per campaign: status, `inScope` / `meeting` / `percent`, per-entity gaps | (from scores) |
 | 9. Tuples | Entities | Sorted, de-duplicated OpenFGA tuples | `entity`, `policy` |
@@ -223,6 +223,35 @@ Rules, in order of importance:
   their evaluation order doesn't matter. `inbound.<relation>` is a lazy list: `size()` and the
   iteration macros (`map`, `exists`, `all`, `filter`) work; indexing and `in` don't (implementation
   note from M1, where converting 2M inbound elements eagerly cost seconds).
+
+#### Following a fixed sequence of relations
+
+A computed field can declare `traverse` with one to six relation names. Each name follows
+an outbound edge. Prefix it with `^` to follow an inbound edge. For example, if services
+depend on other services, find the active dependencies of their direct dependencies.
+
+```yaml
+activeDownstream:
+  type: list
+  items: string
+  facet: operator
+  traverse: [dependsOn, dependsOn]
+  computed: paths.filter(p, p[1].active).map(p, p[1].id)
+```
+
+Only that field's expression receives `paths`. Each complete walk lists visited entities
+in order, excluding the starting entity. The first neighbor is `p[0]`. Each step reads the
+same pre-computation fields as `inbound`. Directed edges are deduplicated and sorted by ID.
+Different walks can end at the same entity, and a cycle can revisit the start. A missing
+edge contributes no walk. Validation rejects a step unreachable from every possible kind
+at that position. More than 16,384 edge visits for one field on one entity produces
+`computed.error` and leaves the field unset. Guard against missing values before scoring.
+
+This is manifest-time policy evaluated on a trusted snapshot. It does not apply a caller's
+individual permissions to each hop. Restrict sensitive results and scorecard details to
+operators. The incremental engine checks every previously expanded neighbor list, including
+empty ones, before reusing a walk. It also checks ordered entity IDs and changed fields
+before reusing a computed value. See the [Backstage example](../packages/backstage/fragments/catalog.yaml).
 
 ### 6.3 Deletions and safety valves
 
