@@ -1,16 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-expr
 rubric: crate-design
-subjectHash: 32cd030a4d05
+subjectHash: be812c6854e8
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - cursor-cloud-agent
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
-at: 2026-12-11
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -18,12 +19,37 @@ verdicts:
       crates/seikika-expr/src/lib.rs documents CEL validation, evaluation,
       lazy inputs and expression analysis. All four serve the
       expression-language role in docs/v1-spec.md §4.
+    quotes:
+    - path: crates/seikika-expr/src/lib.rs
+      line: 1
+      text: >-
+        //! CEL for Seikika (docs/v1-spec.md §4 "CEL compile and evaluate",
+        §6.2): one crate owns the
+    - path: crates/seikika-expr/src/lib.rs
+      line: 8
+      text: >-
+        //! - **Compile and evaluate** ([`Expr`], [`eval`]): JSON in and out
+        through [`ExprValue`], variables
+    - path: crates/seikika-expr/src/lib.rs
+      line: 12
+      text: >-
+        //! - **Analysis** ([`analysis`]): node count, depth, loop nesting and
+        the fields an expression
   - criterion: small-contract
     verdict: pass
     reason: >-
       crates/seikika-derive/src/lib.rs imports Expr, ExprValue and Scope, and
       crates/seikika-model/src/validate.rs consumes site checks. Callers use
       the wrapper's type vocabulary.
+    quotes:
+    - path: crates/seikika-derive/src/traversal.rs
+      line: 137
+      text: >-
+        .map(|path| ExprValue::list(path.iter().map(|&i| base[i as
+        usize].clone()))),
+    - path: crates/seikika-model/src/validate.rs
+      line: 14
+      text: use seikika_expr::Site;
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
@@ -31,6 +57,18 @@ verdicts:
       context in crate-private fields. Scope::with_vars accepts ExprValue and
       supplies a Seikika Scope to its callback, keeping the implementation’s
       nested CEL context private.
+    quotes:
+    - path: crates/seikika-expr/src/eval.rs
+      line: 13
+      text: pub struct ExprValue(pub(crate) Value);
+    - path: crates/seikika-expr/src/eval.rs
+      line: 114
+      text: pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
+    - path: crates/seikika-expr/src/eval.rs
+      line: 119
+      text: >-
+        pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl
+        FnOnce(&Scope<'_>) -> R) -> R {
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
@@ -39,4 +77,20 @@ verdicts:
       that missing inputs do not become exemptions.
       crates/seikika-model/tests/trait_validation.rs exercises the identifier
       analysis used to restrict access to private observations in trait
-      scorecards.
+      scorecards. The traversal test in crates/seikika-expr/src/eval.rs
+      rejects paths at an ordinary computed site. It accepts the same
+      expression at a traversal site and checks the order and repeated ID in
+      the result.
+    quotes:
+    - path: crates/seikika-expr/src/eval.rs
+      line: 395
+      text: assert!(crate::check(source, crate::Site::Computed).is_err());
+    - path: crates/seikika-expr/src/eval.rs
+      line: 396
+      text: assert!(crate::check(source, crate::Site::Traversal).is_ok());
+    - path: crates/seikika-expr/src/eval.rs
+      line: 401
+      text: assert_eq!(result.to_json(), Ok(json!(["b", "a", "b"])));
+    - path: crates/seikika-expr/src/known.rs
+      line: 77
+      text: fn partial_records_do_not_turn_missing_inputs_into_exemptions() {

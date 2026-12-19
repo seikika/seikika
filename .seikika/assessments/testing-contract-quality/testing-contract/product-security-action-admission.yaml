@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 1aed55c192ee
+subjectHash: ee4d07c97fec
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -14,7 +14,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:27:27Z
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -26,6 +27,24 @@ verdicts:
       file write and reacquisition of its locks, and that a released run lease
       is free while child processes are being spawned.
     revision: 1
+    quotes:
+    - path: scripts/action-durability-acceptance.py
+      line: 224
+      text: >-
+        sql("ALTER TABLE seikika.runs ADD CONSTRAINT test_no_admission CHECK
+        (false) NOT VALID")
+    - path: scripts/action-durability-acceptance.py
+      line: 226
+      text: expect(urls[0], base + "/runs", 503, rejected)
+    - path: scripts/action-durability-acceptance.py
+      line: 255
+      text: peers[owner].close()
+    - path: crates/seikika-api/src/actions/storage.rs
+      line: 400
+      text: async fn cancelled_file_write_keeps_both_locks_until_it_finishes() {
+    - path: crates/seikika-api/src/actions/storage.rs
+      line: 473
+      text: fn a_released_lease_is_free_while_children_are_spawned() {
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -34,17 +53,60 @@ verdicts:
       scripts/action-durability-acceptance.py checks zero spent tokens, run
       rows and effects after refused persistence, then requires the concurrent
       confirmations to return 202 and 409, one run ID and one matching effect.
-      Its restart check requires an uncertain outcome and rejects replay.
+      Its restart check requires an uncertain outcome and rejects replay. The
+      stale approval trial waits for both replicas to observe a new reviewer.
+      It checks that the old reviewer cannot add another effect. The new graph
+      visibility test exercises a read and supplies no evidence of durable
+      admission.
     revision: 2
+    quotes:
+    - path: scripts/action-durability-acceptance.py
+      line: 228
+      text: assert sql("SELECT count(*) FROM seikika.runs") == "0"
+    - path: scripts/action-durability-acceptance.py
+      line: 229
+      text: assert sql("SELECT count(*) FROM seikika.spent_tokens") == "0"
+    - path: scripts/action-durability-acceptance.py
+      line: 230
+      text: assert not (work / "effects").exists()
+    - path: scripts/action-durability-acceptance.py
+      line: 240
+      text: assert sorted(status for status, _ in results) == [202, 409], results
+    - path: scripts/action-durability-acceptance.py
+      line: 263
+      text: assert "unknown" in restored["error"].lower(), restored
+    - path: scripts/action-durability-acceptance.py
+      line: 265
+      text: assert effects.read_text().splitlines() == [run_id]
+    - path: scripts/action-durability-acceptance.py
+      line: 296
+      text: >-
+        assert result.get("state") == "failed" and "stale" in result["error"],
+        result
+    - path: scripts/action-durability-acceptance.py
+      line: 297
+      text: assert effects.read_text().splitlines() == expected_effects
   - criterion: reliable-execution
     verdict: pass
     reason: >-
       scripts/m2-acceptance.sh and scripts/action-durability-acceptance.py
       share one PostgreSQL database across replicas. That creates real
       contention on the admission record. In-memory replicas would each see an
-      unused token. At 87f30cd8 both replicas must observe each new input
-      version before the next trial. The executor still holds the preview open
-      across publication. The test requires the superseded request to fail
-      without adding a run, exposing command output or writing an effect. A
-      retry of the request would hide that risk.
+      unused token. The stale approval case waits for both replicas to see the
+      new input version before attempting approval. The executor still holds
+      the preview open across publication. The test requires the superseded
+      request to fail without adding a run, exposing command output or writing
+      an effect. A retry of the request would hide that risk.
     revision: 2
+    quotes:
+    - path: scripts/action-durability-acceptance.py
+      line: 251
+      text: >-
+        reader = stack.enter_context(server(binary, database, work,
+        "peer-restarted"))
+    - path: scripts/action-durability-acceptance.py
+      line: 294
+      text: expect(replica, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
+    - path: scripts/action-durability-acceptance.py
+      line: 298
+      text: check_revision_fences(reader, work, peers=(recovered,))

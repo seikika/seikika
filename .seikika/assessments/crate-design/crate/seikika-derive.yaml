@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 9329a361f7fc
+subjectHash: 48626490ede8
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - Codex
   - claude-code
@@ -13,7 +13,8 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:04:50Z
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -45,6 +46,15 @@ verdicts:
       or keep it private and let each caller own its format.
     revision: 1
     since: 2026-12-02
+    quotes:
+    - path: crates/seikika-cli/src/install.rs
+      line: 308
+      text: let text = seikika_derive::pyjson::pretty(&lock);
+    - path: crates/seikika-cli/src/assess/run.rs
+      line: 117
+      text: >-
+        std::fs::write(path, format!("{}\n",
+        seikika_derive::pyjson::pretty(doc)))
   - criterion: replaceable-defaults
     verdict: fail
     since: 2026-12-18
@@ -60,7 +70,7 @@ verdicts:
     revision: 1
     quotes:
     - path: crates/seikika-derive/src/incremental.rs
-      line: 132
+      line: 134
       text: impl DerivedState for Incremental {
     - path: crates/seikika-api/src/state.rs
       line: 32
@@ -71,11 +81,15 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reviewed workspace 8bd24da3. The reference tests compare canonical bytes
-      and arrival order. Incremental tests exercise a permission revocation
-      after a sparse edit, a new manifest with identical serialized bytes and
-      a mismatch that forces the verifier to serve the reference result. These
-      cover both stale authorization and incorrect cache reuse.
+      The reference tests compare canonical bytes and arrival order.
+      Incremental tests exercise a permission revocation after a sparse edit,
+      a new manifest with identical serialized bytes and a mismatch that
+      forces the verifier to serve the reference result. These cover both
+      stale authorization and incorrect cache reuse. An independent scan
+      enumerates all 512 directed graphs on three vertices in
+      crates/seikika-derive/src/traversal.rs. The incremental tests check
+      rewiring, a lost edge, overflow and recovery when entity ordinals
+      change. These cases constrain both wrong paths and stale reuse.
     revision: 1
     quotes:
     - path: crates/seikika-derive/src/incremental/tests.rs
@@ -91,3 +105,26 @@ verdicts:
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 308
       text: fn verification_serves_reference_and_quarantines_divergence() {
+    - path: crates/seikika-derive/src/traversal.rs
+      line: 148
+      text: assert!(graph.walk(0, &["^self".into()], None).is_err());
+    - path: crates/seikika-derive/src/traversal.rs
+      line: 188
+      text: for mask in 0_u32..512 {
+    - path: crates/seikika-derive/src/traversal.rs
+      line: 225
+      text: "*result.paths, expected,"
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 444
+      text: >-
+        assert!(rewired.walks.reused > 0 && rewired.walks.reused <
+        rewired.walks.total);
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 451
+      text: assert_eq!(d.entities["service:a"].fields["downstream"], json!([]));
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 489
+      text: .any(|d| d.code == "computed.error" && d.location == "service:a.six")
+    - path: crates/seikika-derive/src/incremental/tests.rs
+      line: 494
+      text: assert_eq!(state.entities["service:a"].fields["six"], json!(1));
