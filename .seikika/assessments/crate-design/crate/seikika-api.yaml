@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: e5944606445e
+subjectHash: 33d05c5a849a
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -18,7 +18,8 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex v0.16.0 release assessor
-at: 2026-12-19T05:37:47Z
+  - Codex 0.16 graph release assessor
+at: 2026-12-19T08:25:23Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -72,7 +73,11 @@ verdicts:
       the fixture's protocol results. That catches disagreement across
       transports. It adds to the existing snapshot, redaction, cancellation
       and divergence checks. The host still exposes storage and planning
-      details to callers.
+      details to callers. The two-hop field in
+      crates/seikika-api/tests/authz.rs runs against OpenFGA. Alice receives a
+      redacted field without the other repository name. Dave can see the
+      related repository. This tests access to an operator field. It does not
+      establish permission checks at every hop.
     revision: 1
     quotes:
     - path: crates/seikika-api/tests/mcp.rs
@@ -96,3 +101,12 @@ verdicts:
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 308
       text: fn verification_serves_reference_and_quarantines_divergence() {
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1434
+      text: assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1438
+      text: .contains("checkout-web")
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1446
+      text: .contains(&json!("repository:checkout-web"))
