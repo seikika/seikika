@@ -17,6 +17,11 @@ looks for a matching package and Rust connector, and identifies available
 inventory evidence. A label count is a navigation aid. It misses generated or
 shared labels, and an equal count does not prove equal semantics.
 
+The benchmark registry pins the [source commit for tag 0.145.0](https://github.com/cartography-cncf/cartography/commit/3a2d79a4e3811b871cf3619c38da08c7c9a04b9a).
+The measurements ran the published wheel. The source pin documents the
+release reference and does not attest a byte-for-byte rebuild. These studies
+remain exploratory under the repository's benchmark protocol.
+
 The registry has 70 input stages plus index creation, ontology and analysis.
 Eight input stages have partial evidence here. **62 have no replacement
 evidence in this exercise.** GitHub and GitLab already have Rust connectors,

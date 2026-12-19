@@ -528,11 +528,10 @@ tags = ["seikika:package-author:test"]
 
 [tasks."test:cloud-inventory"]
 description = "Test the inventory packages and replay offline Cartography comparisons with the debug CLI"
-run = """
-export PATH="$PWD/target/debug:$PATH"
-python3 -B -m unittest discover -s experiments/security-catalog
-python3 -B -m unittest discover -s experiments/cartography
-"""
+run = [
+  "python3 -B -m unittest discover -s experiments/security-catalog",
+  "python3 -B -m unittest discover -s experiments/cartography",
+]
 tags = ["seikika:package-author:test"]
 
 [tasks."test:connector-sdks"]
