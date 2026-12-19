@@ -49,10 +49,12 @@ verdicts:
     quotes:
     - path: crates/seikika-cli/src/install.rs
       line: 308
-      text: "let text = seikika_derive::pyjson::pretty(&lock);"
+      text: let text = seikika_derive::pyjson::pretty(&lock);
     - path: crates/seikika-cli/src/assess/run.rs
       line: 117
-      text: "std::fs::write(path, format!(\"{}\\n\", seikika_derive::pyjson::pretty(doc)))"
+      text: >-
+        std::fs::write(path, format!("{}\n",
+        seikika_derive::pyjson::pretty(doc)))
   - criterion: replaceable-defaults
     verdict: fail
     since: 2026-12-18
@@ -105,22 +107,24 @@ verdicts:
       text: fn verification_serves_reference_and_quarantines_divergence() {
     - path: crates/seikika-derive/src/traversal.rs
       line: 148
-      text: "assert!(graph.walk(0, &[\"^self\".into()], None).is_err());"
+      text: assert!(graph.walk(0, &["^self".into()], None).is_err());
     - path: crates/seikika-derive/src/traversal.rs
       line: 188
-      text: "for mask in 0_u32..512 {"
+      text: for mask in 0_u32..512 {
     - path: crates/seikika-derive/src/traversal.rs
       line: 225
       text: "*result.paths, expected,"
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 444
-      text: "assert!(rewired.walks.reused > 0 && rewired.walks.reused < rewired.walks.total);"
+      text: >-
+        assert!(rewired.walks.reused > 0 && rewired.walks.reused <
+        rewired.walks.total);
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 451
-      text: "assert_eq!(d.entities[\"service:a\"].fields[\"downstream\"], json!([]));"
+      text: assert_eq!(d.entities["service:a"].fields["downstream"], json!([]));
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 489
-      text: ".any(|d| d.code == \"computed.error\" && d.location == \"service:a.six\")"
+      text: .any(|d| d.code == "computed.error" && d.location == "service:a.six")
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 494
-      text: "assert_eq!(state.entities[\"service:a\"].fields[\"six\"], json!(1));"
+      text: assert_eq!(state.entities["service:a"].fields["six"], json!(1));

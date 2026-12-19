@@ -30,16 +30,16 @@ verdicts:
     quotes:
     - path: crates/seikika-cli/src/server.rs
       line: 788
-      text: "fn header_auth_is_the_default_only_on_loopback() {"
+      text: fn header_auth_is_the_default_only_on_loopback() {
     - path: crates/seikika-cli/src/server.rs
       line: 821
-      text: "fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {"
+      text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
     - path: crates/seikika-authz/tests/authn.rs
       line: 242
-      text: "for field in [\"issuer\", \"audience\", \"iss\", \"aud\"] {"
+      text: for field in ["issuer", "audience", "iss", "aud"] {
     - path: crates/seikika-api/tests/authz.rs
       line: 1063
-      text: "async fn email_identity_requires_one_exact_catalog_mapping() {"
+      text: async fn email_identity_requires_one_exact_catalog_mapping() {
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
@@ -54,32 +54,42 @@ verdicts:
     quotes:
     - path: scripts/security-smoke.py
       line: 95
-      text: "assert request(port, \"/v1/me\")[0] == 401, \"anonymous REST request must be refused\""
+      text: >-
+        assert request(port, "/v1/me")[0] == 401, "anonymous REST request must
+        be refused"
     - path: scripts/security-smoke.py
       line: 97
-      text: "assert request(port, \"/mcp\", body=body)[0] == 401, \"anonymous MCP request must be refused\""
+      text: >-
+        assert request(port, "/mcp", body=body)[0] == 401, "anonymous MCP
+        request must be refused"
     - path: scripts/security-smoke.py
       line: 99
-      text: "assert status == 200 and json.loads(identity)[\"user\"] == \"user:smoke\", \"valid token must authenticate\""
+      text: >-
+        assert status == 200 and json.loads(identity)["user"] == "user:smoke",
+        "valid token must authenticate"
   - criterion: reliable-execution
     verdict: pass
     reason: >-
       scripts/security-smoke.py starts the built binary with deployment
       environment variables and makes real requests. Testing a parsed
       configuration alone would omit the interaction between bind address and
-      the chosen authentication mode.
-      The smoke test checks the advertised address and token mode and makes
-      loopback requests. External reachability still depends on the
-      deployment network. The operator field test supplies its own identity
-      and cannot prove the default authentication mode.
+      the chosen authentication mode. The smoke test checks the advertised
+      address and token mode and makes loopback requests. External
+      reachability still depends on the deployment network. The operator field
+      test supplies its own identity and cannot prove the default
+      authentication mode.
     revision: 2
     quotes:
     - path: scripts/security-smoke.py
       line: 102
-      text: "assert f\"0.0.0.0:{port}\" in startup, \"PORT must bind all interfaces\""
+      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
     - path: scripts/security-smoke.py
       line: 103
-      text: "assert '\"Token\" auth' in startup, \"PORT must default to token authentication\""
+      text: >-
+        assert '"Token" auth' in startup, "PORT must default to token
+        authentication"
     - path: scripts/security-smoke.py
       line: 157
-      text: "assert refused.returncode == 2 and \"SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK\" in refused.stderr, refused.stderr"
+      text: >-
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK"
+        in refused.stderr, refused.stderr

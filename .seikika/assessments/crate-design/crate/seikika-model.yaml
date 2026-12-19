@@ -99,10 +99,10 @@ verdicts:
       The exchange test exercises a short write and confirms that CI project
       restrictions survive serialization while local review paths and
       authority stay behind. In crates/seikika-model/tests/reference.rs a
-      repository reaches an installation and returns by the opposite step.
-      The test expects xref.traverse for a second inbound step and for a
-      missing relation. This catches validators that check names without
-      tracking direction.
+      repository reaches an installation and returns by the opposite step. The
+      test expects xref.traverse for a second inbound step and for a missing
+      relation. This catches validators that check names without tracking
+      direction.
     revision: 1
     quotes:
     - path: crates/seikika-model/tests/reference.rs
@@ -148,10 +148,10 @@ verdicts:
       text: assert_eq!(hosts.host("build"), Some(&portal.ci[0]));
     - path: crates/seikika-model/tests/reference.rs
       line: 260
-      text: "assert_eq!(m.relation_step(&apps, \"installedOn\"), start);"
+      text: assert_eq!(m.relation_step(&apps, "installedOn"), start);
     - path: crates/seikika-model/tests/reference.rs
       line: 263
-      text: "serde_json::json!([\"^installedOn\", \"^installedOn\"]),"
+      text: serde_json::json!(["^installedOn", "^installedOn"]),
     - path: crates/seikika-model/tests/reference.rs
       line: 269
-      text: "diagnostics.iter().any(|d| d.code == \"xref.traverse\"),"
+      text: diagnostics.iter().any(|d| d.code == "xref.traverse"),

@@ -17,13 +17,15 @@ verdicts:
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 32
-      text: "async fn watermark_covers_every_committed_writer() {"
+      text: async fn watermark_covers_every_committed_writer() {
     - path: crates/seikika-store/tests/publication.rs
       line: 115
-      text: "async fn publication_head_and_permissions_advance_atomically() {"
+      text: async fn publication_head_and_permissions_advance_atomically() {
     - path: scripts/m3-acceptance.sh
       line: 133
-      text: "sql \"ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate CHECK (input_version <= $V) NOT VALID\""
+      text: >-
+        sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
+        CHECK (input_version <= $V) NOT VALID"
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -37,19 +39,20 @@ verdicts:
     quotes:
     - path: scripts/m3-acceptance.sh
       line: 141
-      text: "for endpoint in \"$URL\" \"$REPLICA_URL\"; do"
+      text: for endpoint in "$URL" "$REPLICA_URL"; do
     - path: scripts/m3-acceptance.sh
       line: 146
-      text: "if [ \"$seen\" != \"$V\" ]; then"
+      text: if [ "$seen" != "$V" ]; then
     - path: scripts/m3-acceptance.sh
       line: 151
       text: "503) ;; # Refusing reads during synchronization is safe too."
     - path: scripts/m3-acceptance.sh
       line: 163
-      text: "as alice \"$endpoint$SCORES?min_snapshot=$NEW\" >\"$WORK/score.json\""
+      text: as alice "$endpoint$SCORES?min_snapshot=$NEW" >"$WORK/score.json"
     - path: scripts/m3-acceptance.sh
       line: 164
-      text: "[ \"$(json 'd[\"scorecards\"][\"ownership\"][\"rules\"][\"redacted\"]' <\"$WORK/score.json\")\" = True ]"
+      text: |-
+        [ "$(json 'd["scorecards"]["ownership"]["rules"]["redacted"]' <"$WORK/score.json")" = True ]
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -59,26 +62,26 @@ verdicts:
       could expose newer data under older permissions. With SEIKIKA_DERIVATION
       unset, state.rs uses FullRecompute. This observation covers default
       publication only. The optional incremental and verification modes need
-      separate evidence.
-      The new shared installation case in crates/seikika-api/tests/authz.rs
-      checks redaction in a single snapshot. Only the replica exercise here
-      observes reads while publication is blocked.
+      separate evidence. The new shared installation case in
+      crates/seikika-api/tests/authz.rs checks redaction in a single snapshot.
+      Only the replica exercise here observes reads while publication is
+      blocked.
     quotes:
     - path: crates/seikika-api/src/state.rs
       line: 35
-      text: "return FullRecompute.recompute(manifest, inputs);"
+      text: return FullRecompute.recompute(manifest, inputs);
     - path: crates/seikika-api/src/state.rs
       line: 475
-      text: "let mode = std::env::var(\"SEIKIKA_DERIVATION\").ok();"
+      text: let mode = std::env::var("SEIKIKA_DERIVATION").ok();
     - path: crates/seikika-api/tests/authz.rs
       line: 1434
-      text: "assert_eq!(limited[\"fields\"][\"sharedInstalls\"][\"redacted\"], true);"
+      text: assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
     - path: scripts/m3-acceptance.sh
       line: 159
-      text: "sql \"ALTER TABLE seikika.snapshots DROP CONSTRAINT m3_publication_gate\""
+      text: sql "ALTER TABLE seikika.snapshots DROP CONSTRAINT m3_publication_gate"
     - path: scripts/m3-acceptance.sh
       line: 160
-      text: "for endpoint in \"$URL\" \"$REPLICA_URL\"; do"
+      text: for endpoint in "$URL" "$REPLICA_URL"; do
 contributors:
   - Codex release contract reviewer
   - claude-code

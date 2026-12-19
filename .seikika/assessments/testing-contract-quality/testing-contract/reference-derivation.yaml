@@ -32,10 +32,10 @@ verdicts:
       text: fn plan_reports_provenance_changes_with_equal_values()
     - path: crates/seikika-derive/tests/reference.rs
       line: 87
-      text: "fn reference_outputs_survive_interleaved_record_arrival() {"
+      text: fn reference_outputs_survive_interleaved_record_arrival() {
     - path: crates/seikika-derive/tests/reference.rs
       line: 276
-      text: "assert_eq!(changes.actions_removed, [\"before-action\"]);"
+      text: assert_eq!(changes.actions_removed, ["before-action"]);
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -53,16 +53,16 @@ verdicts:
       text: assert!(back.tuples_removed.is_empty()
     - path: crates/seikika-derive/tests/reference.rs
       line: 43
-      text: "let expected = std::fs::read_to_string(portal().join(rel)).unwrap();"
+      text: let expected = std::fs::read_to_string(portal().join(rel)).unwrap();
     - path: crates/seikika-derive/tests/reference.rs
       line: 45
-      text: "text == expected,"
+      text: text == expected,
     - path: crates/seikika-derive/tests/reference.rs
       line: 135
-      text: "plan::diff(&m, &expected, &m, &actual).is_empty(),"
+      text: plan::diff(&m, &expected, &m, &actual).is_empty(),
     - path: crates/seikika-derive/src/traversal.rs
       line: 178
-      text: "fn every_three_vertex_graph_matches_independent_edge_scan() {"
+      text: fn every_three_vertex_graph_matches_independent_edge_scan() {
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -77,7 +77,7 @@ verdicts:
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 125
-      text: "store.ingest(connector, std::slice::from_ref(record));"
+      text: store.ingest(connector, std::slice::from_ref(record));
     - path: crates/seikika-derive/tests/reference.rs
       line: 128
-      text: "let actual = FullRecompute.recompute(&m, &store.snapshot());"
+      text: let actual = FullRecompute.recompute(&m, &store.snapshot());
