@@ -1,0 +1,34 @@
+connectors:
+  - name: cloud-gcp
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command:
+          - python3
+          - -B
+          - ${param:runtime}
+          - ${seikika:package}/collect.py
+          - ${param:plan}
+          - ${param:snapshot}
+          parse: ndjson
+          kinds:
+          - cloud-scope
+          - cloud-resource
+          - cloud-principal
+          - cloud-grant
+          - cloud-permission
+    records:
+    - cloud-scope
+    - cloud-resource
+    - cloud-principal
+    - cloud-grant
+    - cloud-permission
+    freshness:
+      cloud-scope: 15m
+      cloud-resource: 15m
+      cloud-principal: 15m
+      cloud-grant: 15m
+      cloud-permission: 15m

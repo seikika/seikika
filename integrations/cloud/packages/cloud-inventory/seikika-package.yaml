@@ -1,0 +1,5 @@
+apiVersion: seikika.com/package/v0
+name: cloud-inventory
+version: 0.1.0
+description: Shared scope and resource model for optional inventory sources.
+fragments: [fragments/inventory.yaml]
