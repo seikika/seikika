@@ -1,5 +1,11 @@
 # seikika-connector
 
+## 0.3.0
+
+### Minor Changes
+
+- Python connectors can now load one snapshot across multiple record kinds with the optional before_resync callback.
+
 ## 0.2.1
 
 ### Patch Changes

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 0.16.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Package reviews now track configured guide changes. Reassess adapter portability
+  and upgrade guidance against the revised criteria. Maintainers can check each
+  package guide for a parameter reference and a fixture walkthrough.
+- Computed fields can now follow up to six named relations in either direction.
+  Backstage operators can see which components provide the APIs a component consumes.
+  Upgrade the engine before adopting this Backstage package.
+- The operator plugin now offers one optional `seikika` skill. Replace named command
+  skills in installer selections and refresh the lockfile. CLI commands and the MCP
+  bridge remain available. See the [migration guide](https://seikika.com/agents/operator-plugin/).
+
 ## 0.15.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
