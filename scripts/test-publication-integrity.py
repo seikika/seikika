@@ -27,6 +27,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PreparedArchives(unittest.TestCase):
+    def test_github_metadata_on_windows(self):
+        # The v0.16.0 lookup failed before selecting a run because even the
+        # repository description travels in GitHub's UTF-8 response.
+        response = '{"repository":{"description":"正規化 - せいきか"}}'.encode("utf-8")
+
+        def gh(args, *, text=False, encoding=None):
+            self.assertEqual(args[:2], ("gh", "api"))
+            if text or encoding:
+                return response.decode(encoding or "cp1252")
+            return response
+
+        with patch.object(subprocess, "check_output", gh):
+            self.assertEqual(prepared_dist.api("runs")["repository"]["description"], "正規化 - せいきか")
+
     def test_untrusted_runs_and_different_artifacts(self):
         source = dict(full_name=prepared_dist.REPO)
         run = dict(id=42, event="push", head_sha="base", head_branch="main",
