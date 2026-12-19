@@ -11,7 +11,7 @@ You need an operator who controls the portal, the measurement jobs and the reade
 
 ## Score two existing files
 
-In a trusted checkout of the [Seikika repository](https://github.com/seikika/seikika), start at the root with Python 3.11 or later and `seikika` on your path. Run the [worked example](https://github.com/seikika/seikika/tree/v0.14.0/examples/portable-observations) on Linux.
+In a trusted checkout of the [Seikika repository](https://github.com/seikika/seikika), start at the root with Python 3.11 or later and `seikika` on your path. Run the [worked example](https://github.com/seikika/seikika/tree/v0.15.0/examples/portable-observations) on Linux.
 
 ```bash
 python3 -B examples/portable-observations/smoke.py
@@ -30,7 +30,7 @@ Follow the example's handoff to inspect the files. A trusted script checks the j
 | You want to compare against live data | `observe-only` | The reader compares pinned facts with a live run and scores live data on agreement. |
 | Several reports need one new run | `live` | Start with an unpinned request and capture the results once. |
 
-For live capture, prepare a [request](https://github.com/seikika/seikika/blob/v0.14.0/experiments/evidence-contract/compatibility/profile.md#use-the-report-plan) for your own portal. Run from the repository root in Bash. Set `STATE` from the inputs you expect to measure, such as `tree:` followed by a digest of the effective source tree. Set `DEST` to a new directory under a private parent for this attempt. Check the installed tool versions before capture.
+For live capture, prepare a [request](https://github.com/seikika/seikika/blob/v0.15.0/experiments/evidence-contract/compatibility/profile.md#use-the-report-plan) for your own portal. Run from the repository root in Bash. Set `STATE` from the inputs you expect to measure, such as `tree:` followed by a digest of the effective source tree. Set `DEST` to a new directory under a private parent for this attempt. Check the installed tool versions before capture.
 
 For a Runner job that parses SARIF, use this argument order with `.py` or `.pyi` files. Runner replaces `{files}` with the explicit paths. You can insert `--select` and a list of rule codes immediately after `--isolated`.
 
@@ -95,7 +95,7 @@ covers the measurements the reviewer uses.
 
 ## Share a report with a parent portal
 
-For the [three-level federation example](https://github.com/seikika/seikika/blob/v0.14.0/experiments/evidence-contract/operation.py), replace `-o json` in the replay command with `-o web --out out`. The child portal must have no identity configuration or federation report sources. Review the publication for its intended audience and share `out/report.json` through your approved channel. A parent can read this publication using its existing report source. Keep the private plan and observation files at the child.
+For the [three-level federation example](https://github.com/seikika/seikika/blob/v0.15.0/experiments/evidence-contract/operation.py), replace `-o json` in the replay command with `-o web --out out`. The child portal must have no identity configuration or federation report sources. Review the publication for its intended audience and share `out/report.json` through your approved channel. A parent can read this publication using its existing report source. Keep the private plan and observation files at the child.
 
 Check authorization and original measurement age at every hop. For a source with `timestamped: false`, the row times do not contribute to `publication.asOf`. A recent confirmation or a timestamp from another source can hide old data. Withhold the report from a gate if the parent cannot verify the age of every required source.
 
@@ -105,7 +105,7 @@ Keep your [existing gate](/operators/ci/) while you compare the same subjects, t
 
 Switch one job to `require-existing` after the results agree and reuse saves work. Keep original inputs through rollback. Exit 2 signals an input or execution problem, including expired data or an unsupported requirement. On drift, a missing subject or an unexpected unknown, stop the rollout. Withdraw the pin, isolate the files and rerun the original live gate on trusted inputs. Use ordinary reports to update baselines.
 
-The [version 1 profile](https://github.com/seikika/seikika/blob/v0.14.0/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.
+The [version 1 profile](https://github.com/seikika/seikika/blob/v0.15.0/experiments/evidence-contract/compatibility/profile.md) defines file limits and compatibility. Keep original bytes when forwarding optional metadata. If a reader lacks a required feature, upgrade it or use an independently valid older export. Never remove a requirement to make the file load.
 
 <a id="reuse-a-whole-portal-tree-in-a-development-build"></a>
 
@@ -114,10 +114,10 @@ The [version 1 profile](https://github.com/seikika/seikika/blob/v0.14.0/experime
 If one team runs all the jobs, collect the inputs once and reuse the private
 bundle for reports and reviews. Use the same Seikika build on both workers.
 Run `seikika report --help` and look for `--capture-inputs`. If it is missing,
-[install Seikika 0.14.0 or later](/start/install/) on both workers.
+[install Seikika 0.15.0 or later](/start/install/) on both workers.
 
-For the [three-level example](https://github.com/seikika/seikika/blob/v0.14.0/examples/portable-observations/federation.py),
-start at the root of a trusted checkout of the `v0.14.0` tag on Linux with
+For the [three-level example](https://github.com/seikika/seikika/blob/v0.15.0/examples/portable-observations/federation.py),
+start at the root of a trusted checkout of the `v0.15.0` tag on Linux with
 Python 3.11 or later and that release of `seikika` on your path.
 
 ```bash
@@ -157,7 +157,7 @@ stops replay. Discard the pin and rerun trusted collection. Check the age of
 the original rows separately. Replay reads local policy and uses the captured
 review documents. Keep the bundle private even if the resulting report is public.
 
-The [store adapter guide](https://github.com/seikika/seikika/blob/v0.14.0/docs/design/evidence-contract.md#choose-the-store-for-each-component)
+The [store adapter guide](https://github.com/seikika/seikika/blob/v0.15.0/docs/design/evidence-contract.md#choose-the-store-for-each-component)
 covers remote records and native revisions. Keep identity verification and
 writes on the live path.
 
@@ -169,10 +169,10 @@ report. A dataset is a directory of data files and a list of their hashes in
 contain restricted fields and assessment documents.
 
 Run `seikika report --help` and look for `--dataset` and `--export-dataset`.
-If either is missing, [install Seikika 0.14.0 or later](/start/install/).
+If either is missing, [install Seikika 0.15.0 or later](/start/install/).
 
-For the [worked example](https://github.com/seikika/seikika/tree/v0.14.0/examples/portable-datasets),
-start at the root of a trusted checkout of the `v0.14.0` tag on Linux with
+For the [worked example](https://github.com/seikika/seikika/tree/v0.15.0/examples/portable-datasets),
+start at the root of a trusted checkout of the `v0.15.0` tag on Linux with
 Python 3.11 or later, SQLite JSON functions and that release of `seikika`
 on your path.
 
@@ -218,7 +218,7 @@ Look for a `reused` event from the report and a queue for the root portal.
 A changed child or a digest mismatch stops the read. Withdraw the pin
 and collect again. Delete the private directory when its retention period ends.
 
-The [dataset format](https://github.com/seikika/seikika/blob/v0.14.0/docs/design/portable-datasets.md)
+The [dataset format](https://github.com/seikika/seikika/blob/v0.15.0/docs/design/portable-datasets.md)
 also covers independent connector records and carrying existing observation
 packets with a trusted plan. A packet keeps its original measurement time.
 Use the existing observation commands with older readers.
