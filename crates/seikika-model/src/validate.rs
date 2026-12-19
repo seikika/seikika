@@ -1147,6 +1147,22 @@ impl Checker {
         });
     }
 
+    fn traversal(&mut self, m: &Manifest, start: usize, field: &str, steps: &[String]) {
+        let mut reachable = BTreeSet::from([m.kinds[start].name.as_str()]);
+        for (i, step) in steps.iter().enumerate() {
+            let next = m.relation_step(&reachable, step);
+            if next.is_empty() {
+                self.push(
+                    "xref.traverse",
+                    format!("/kinds/{start}/fields/{field}/traverse/{i}"),
+                    format!("no relation {step} from {reachable:?}"),
+                );
+                break;
+            }
+            reachable = next;
+        }
+    }
+
     fn cross_references(&mut self, m: &Manifest) {
         let connectors: BTreeMap<&str, BTreeSet<&str>> = m
             .connectors
@@ -1327,6 +1343,9 @@ impl Checker {
                 }
             }
             for (fname, f) in &k.fields {
+                if !f.traverse.is_empty() {
+                    self.traversal(m, ki, fname, &f.traverse);
+                }
                 if let Some(to) = &f.to
                     && !kinds.contains_key(to.as_str())
                 {
@@ -2397,7 +2416,11 @@ impl Checker {
                     exprs.push((
                         format!("/kinds/{ki}/fields/{fname}/computed"),
                         e,
-                        Site::Computed,
+                        if f.traverse.is_empty() {
+                            Site::Computed
+                        } else {
+                            Site::Traversal
+                        },
                     ));
                 }
             }

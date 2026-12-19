@@ -29,6 +29,13 @@ impl ExprValue {
         from_cel(&self.0)
     }
 
+    /// A list of already converted values, sharing nested maps and lists.
+    pub fn list(values: impl IntoIterator<Item = ExprValue>) -> Self {
+        Self(Value::List(Arc::new(
+            values.into_iter().map(|value| value.0).collect(),
+        )))
+    }
+
     /// A map from string keys.
     pub fn map(entries: impl IntoIterator<Item = (String, ExprValue)>) -> Self {
         ExprValue(map_value(entries.into_iter().map(|(k, v)| (k, v.0))))

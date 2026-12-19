@@ -401,3 +401,133 @@ fn verification_uses_one_campaign_date_per_refresh_even_with_warm_outputs() {
     assert_eq!(after.campaigns["rollout"].status, "active");
     assert_eq!(next.outputs.reused, 3);
 }
+
+#[test]
+fn dependency_walk_reuses_only_unchanged_paths() {
+    let mut doc: Value = serde_norway::from_str(PORTAL).unwrap();
+    doc["kinds"][0]["fields"]["downstream"] = json!({
+        "type":"list","items":"string","traverse":["dependsOn","dependsOn"],
+        "computed":"paths.filter(p,p[1].active).map(p,p[0].id + '/' + p[1].id)"
+    });
+    doc["kinds"][0]["fields"]["peers"] = json!({
+        "type":"list","items":"string","traverse":["dependsOn","^dependsOn"],
+        "computed":"paths.map(p,p[1].id)"
+    });
+    let (m, errors) = seikika_model::validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:?}");
+    let engine = Incremental::new(Arc::new(m.unwrap()));
+    let mut s = inputs();
+    s.records.push(record("a", &["service:b", "service:b"]));
+    let (d, _) = check(&engine, &s);
+    assert_eq!(
+        d.entities["service:a"].fields["downstream"],
+        json!(["service:b/service:c"])
+    );
+    assert_eq!(
+        d.entities["service:a"].fields["peers"],
+        json!(["service:a"])
+    );
+    assert_eq!(check(&engine, &s).1.computed.reused, 4);
+    s.records[1].data["active"] = json!(false);
+    let (d, r) = check(&engine, &s);
+    assert_eq!(d.entities["service:a"].fields["downstream"], json!([]));
+    assert!(r.computed.reused > 0);
+    assert_eq!(
+        r.walks,
+        Work {
+            total: 8,
+            reused: 8
+        }
+    );
+    s.records[0] = record("b", &["service:d"]);
+    let (d, rewired) = check(&engine, &s);
+    assert!(rewired.walks.reused > 0 && rewired.walks.reused < rewired.walks.total);
+    assert_eq!(
+        d.entities["service:a"].fields["downstream"],
+        json!(["service:b/service:d"])
+    );
+    s.records.remove(2);
+    let (d, _) = check(&engine, &s);
+    assert_eq!(d.entities["service:a"].fields["downstream"], json!([]));
+    doc["kinds"][0]["fields"]["downstream"]["traverse"] = json!(["dependsOn", "missing"]);
+    assert!(
+        !seikika_model::validate_manifest(&doc, "seikika.yaml")
+            .1
+            .is_empty()
+    );
+}
+
+#[test]
+fn six_hops_recover_after_overflow_and_ordinal_changes() {
+    let mut doc: Value = serde_norway::from_str(PORTAL).unwrap();
+    doc["kinds"][0]["fields"]["six"] = json!({
+        "type":"number","traverse":vec!["dependsOn"; 6],"computed":"size(paths)"
+    });
+    let (model, errors) = seikika_model::validate_manifest(&doc, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:?}");
+    let engine = Incremental::new(Arc::new(model.unwrap()));
+    let mut snapshot = inputs();
+    // 5^1 + ... + 5^6 exceeds the budget. An error must not become a cached zero.
+    let targets = [
+        "service:a",
+        "service:b",
+        "service:c",
+        "service:d",
+        "service:e",
+    ];
+    snapshot.records = ["a", "b", "c", "d", "e"]
+        .iter()
+        .map(|name| record(name, &targets))
+        .collect();
+    for _ in 0..2 {
+        let (state, _) = check(&engine, &snapshot);
+        assert!(!state.entities["service:a"].fields.contains_key("six"));
+        assert!(
+            state
+                .diagnostics
+                .iter()
+                .any(|d| d.code == "computed.error" && d.location == "service:a.six")
+        );
+    }
+    snapshot.records = vec![record("a", &["service:b"]), record("b", &["service:a"])];
+    let (state, _) = check(&engine, &snapshot);
+    assert_eq!(state.entities["service:a"].fields["six"], json!(1));
+    snapshot.records.push(record("0", &[]));
+    snapshot.records.reverse();
+    assert_eq!(
+        check(&engine, &snapshot).0.entities["service:a"].fields["six"],
+        json!(1)
+    );
+    snapshot.records[1] = record("b", &[]);
+    assert_eq!(
+        check(&engine, &snapshot).0.entities["service:a"].fields["six"],
+        json!(0)
+    );
+    snapshot.records[1] = record("b", &["service:a"]);
+    assert_eq!(
+        check(&engine, &snapshot).0.entities["service:a"].fields["six"],
+        json!(1)
+    );
+}
+
+#[test]
+fn traversal_requires_a_computed_field_and_a_reachable_bounded_route() {
+    let base: Value = serde_norway::from_str(PORTAL).unwrap();
+    for field in [
+        json!({"type":"number","computed":"size(paths)"}),
+        json!({"type":"number","traverse":["dependsOn"]}),
+        json!({"type":"number","computed":"size(paths)","traverse":[]}),
+        json!({"type":"number","computed":"size(paths)","traverse":vec!["dependsOn";7]}),
+        json!({"type":"number","computed":"size(paths)","traverse":["^missing"]}),
+        json!({"type":"number","computed":"size(paths)","traverse":["dependsOn","^"]}),
+    ] {
+        let mut doc = base.clone();
+        doc["kinds"][0]["fields"]["test"] = field.clone();
+        assert!(
+            !seikika_model::validate_manifest(&doc, "seikika.yaml")
+                .1
+                .is_empty(),
+            "{field}"
+        );
+    }
+}

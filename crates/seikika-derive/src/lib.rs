@@ -12,6 +12,7 @@ pub mod plan;
 pub mod pyjson;
 mod relations;
 pub mod testing;
+mod traversal;
 
 use rayon::prelude::*;
 use seikika_expr::{Expr, ExprValue, Scope, lazy_map, with_vals, with_vars};
@@ -845,6 +846,7 @@ impl<'m> Pipeline<'m> {
             .map(|id| entity_value(id, &d.entities[id]))
             .collect();
         let changed = pass.map(|pass| pass.changed_bases(&d.entities));
+        let graph = traversal::Graph::new(self.m, inbound);
         let computed: Vec<(&str, ComputedFields)> = ids
             .par_iter()
             .enumerate()
@@ -858,6 +860,7 @@ impl<'m> Pipeline<'m> {
                 if fields.is_empty() {
                     return None;
                 }
+                let routes = graph.routes(i as u32, kind, pass);
                 let evaluate = || {
                     let lists = inbound[i].iter().map(|(rel, srcs)| {
                         (
@@ -875,13 +878,27 @@ impl<'m> Pipeline<'m> {
                         |ctx| {
                             fields
                                 .into_iter()
-                                .map(|(n, c)| (n.clone(), self.json_in(c, ctx)))
+                                .map(|(n, c)| {
+                                    let result = match routes.get(n.as_str()) {
+                                        None => self.json_in(c, ctx),
+                                        Some(Err(message)) => Err(message.to_string()),
+                                        Some(Ok(paths)) => {
+                                            let value = traversal::values(paths, &base);
+                                            ctx.with_vars(&[("paths", &value)], |scope| {
+                                                self.json_in(c, scope)
+                                            })
+                                        }
+                                    };
+                                    (n.clone(), result)
+                                })
                                 .collect::<Vec<_>>()
                         },
                     )
                 };
                 let values = match pass.zip(changed.as_ref()) {
-                    Some((pass, changed)) => pass.computed(id, &inbound[i], ids, changed, evaluate),
+                    Some((pass, changed)) => {
+                        pass.computed(id, &inbound[i], ids, changed, &routes, evaluate)
+                    }
                     None => evaluate(),
                 };
                 Some((id.as_str(), values))

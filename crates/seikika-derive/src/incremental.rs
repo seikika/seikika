@@ -40,6 +40,8 @@ pub struct Report {
     pub mappings: Work,
     /// One group per entity with computed fields.
     pub computed: Work,
+    /// Walks whose adjacency lists were checked or expanded.
+    pub walks: Work,
     /// One group per entity with local scorecards, tuples or options.
     pub outputs: Work,
     /// Verification detected a difference and disabled reuse on this instance.
@@ -144,6 +146,7 @@ struct Cache {
     bases: HashSet<Vec<u8>>,
     computed: HashMap<String, (Inbound, Arc<ComputedFields>)>,
     outputs: HashMap<Vec<u8>, Arc<EntityOut>>,
+    walks: HashMap<(u32, Vec<String>), Arc<super::traversal::Memo>>,
     report: Report,
 }
 
@@ -201,22 +204,58 @@ impl Pass {
         changed
     }
 
+    pub(super) fn routes(
+        &self,
+        graph: &super::traversal::Graph<'_>,
+        root: u32,
+        steps: &[String],
+    ) -> super::traversal::Paths {
+        let key = (root, steps.to_owned());
+        let hit = self
+            .previous
+            .walks
+            .get(&key)
+            .filter(|m| m.unchanged(graph, steps));
+        let memo = match hit {
+            Some(prev) => prev.clone(),
+            None => Arc::new(graph.fresh(root, steps)?),
+        };
+        if let Ok(mut next) = self.next.lock() {
+            next.report.walks.record(hit.is_some());
+            next.walks.insert(key, memo.clone());
+        }
+        Ok(memo.paths.clone())
+    }
+
     pub(super) fn computed(
         &self,
         id: &str,
         inbound: &BTreeMap<&str, Vec<u32>>,
         ids: &[String],
         changed: &HashSet<String>,
+        routes: &super::traversal::Routes<'_>,
         evaluate: impl FnOnce() -> ComputedFields,
     ) -> ComputedFields {
         // Numeric source ordinals are local to this snapshot.
-        let named: Inbound = inbound
+        let mut named: Inbound = inbound
             .iter()
             .map(|(name, sources)| {
                 let sources = sources.iter().map(|&i| ids[i as usize].clone()).collect();
                 ((*name).to_owned(), sources)
             })
             .collect();
+        // Each field has a fixed width. Ordered IDs capture paths and rewires,
+        // including a change to an intermediate hop with unchanged endpoints.
+        for (field, result) in routes {
+            let key = format!("/traverse/{field}/{}", result.is_ok());
+            let sources = result
+                .iter()
+                .flat_map(|paths| paths.iter())
+                .flatten()
+                .map(|&i| ids[i as usize].clone())
+                .collect();
+            named.insert(key, sources);
+        }
         let hit = self.previous.computed.get(id).filter(|(old, _)| {
             !changed.contains(id)
                 && *old == named

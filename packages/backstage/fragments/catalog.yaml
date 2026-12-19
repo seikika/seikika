@@ -117,6 +117,13 @@ kinds:
         type: ref
         to: System
         description: The system the component is part of.
+      apiSuppliers:
+        facet: operator
+        type: list
+        items: string
+        description: Provider component IDs, one per resolved API consumption path.
+        traverse: [consumesApi, ^providesApi]
+        computed: paths.map(p, p[1].id)
       subcomponentOf:
         type: ref
         to: Component
