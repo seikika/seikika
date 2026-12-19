@@ -6,6 +6,7 @@ import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import runpy
 import os
 from pathlib import Path
 import shutil
@@ -83,6 +84,17 @@ class PreparedArchives(unittest.TestCase):
             archive.unlink()
             with self.assertRaisesRegex(SystemExit, "missing"):
                 verify(root, "target", "v1.0.0", plan)
+
+    def test_windows_partitions_cover_the_same_installs(self):
+        smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
+        for tokei in (False, True):
+            groups = smoke["groups"](tokei)
+            before = smoke["BINARIES"] + (["seikika-connector-tokei"] if tokei else [])
+            self.assertCountEqual(groups["all"], before)
+            self.assertCountEqual(groups["portal"] + groups["independent"], before)
+            self.assertIn("seikika-cli", groups["portal"])
+            self.assertIn("seikika-connector-workspace", groups["portal"])
+            self.assertIn("seikika-connector-scim", groups["independent"])
 
     def test_parallel_work_cannot_authorize_publication(self):
         workflows = ROOT / ".github/workflows"

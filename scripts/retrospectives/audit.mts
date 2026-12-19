@@ -87,12 +87,14 @@ function inventory() {
 const elapsed = (value?: number | null) => value == null ? "unknown" : value + " min";
 
 export function audit(today = new Date().toISOString().slice(0, 10), json = false, ledger?: string) {
+  const pending: Account[] = [];
   const rows = inventory().map(attempt => {
     const path = join(portal, "reviews", attempt.id.split("/").at(-1) + ".json");
+    if (ledger && !existsSync(path)) pending.push(request(attempt));
     return assess(attempt, day(today), existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : undefined);
   });
   const onTime = rows.filter(r => r.status === "reviewed on time").length;
-  if (ledger) writeFileSync(ledger, JSON.stringify({ rows, onTime }, null, 2) + "\n");
+  if (ledger) writeFileSync(ledger, JSON.stringify({ rows, onTime, pending }, null, 2) + "\n");
   if (json) console.log(JSON.stringify({ rows, onTime }, null, 2));
   else {
     for (const { id, owner, source, due, status, decision, delivery: d } of rows) {

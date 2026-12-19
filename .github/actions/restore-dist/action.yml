@@ -12,13 +12,14 @@ runs:
   steps:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with: {python-version: "3.13"}
+    - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint rejects $/
     - id: lookup
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
         TARGET: ${{ inputs.target }}
         DIST_RUNNER: ${{ inputs.machine }}
-      run: python scripts/prepared_dist.py lookup
+      run: mise run release:archives lookup
     - if: steps.lookup.outputs.artifact != ''
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
@@ -38,4 +39,4 @@ runs:
         export DIST_TAG
         if [[ $GITHUB_REF_TYPE == tag ]]; then test "$DIST_TAG" = "$GITHUB_REF_NAME"; fi
         dist plan --tag="$DIST_TAG" --output-format=json > "$DIST_PLAN"
-        python scripts/prepared_dist.py restore
+        mise run release:archives restore

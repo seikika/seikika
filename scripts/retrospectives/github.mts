@@ -134,6 +134,13 @@ function lastSuccessfulCheck(checks: Job[]) {
 export const platforms = ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-15", "windows-2025"];
 export const registryChecks = platforms.map(os => "registry-smoke / Smoke (" + os + ", locked)");
 
+// Earlier releases installed every Windows binary in the same job.
+export function requiredInstalls(jobs: Job[]) {
+  const connectors = "registry-smoke / Smoke (windows-2025-connectors, locked)";
+  return jobs.some(job => job.name === "prepare" || job.name === connectors)
+    ? [...registryChecks, connectors] : registryChecks;
+}
+
 export function exactChecks(jobs: Job[], expected: string[]) {
   const matched = jobs.filter(job => expected.includes(job.name));
   if (matched.length !== expected.length || new Set(matched.map(job => job.name)).size !== expected.length)
@@ -195,7 +202,7 @@ export function observation(
       ) {
         const details = jobs(run.id);
         if (run.path === rustPublication) {
-          const verified = exactChecks(details, [...registryChecks, "release-tag"]);
+          const verified = exactChecks(details, [...requiredInstalls(details), "release-tag"]);
           if (verified) observation.verifiedAt = verified;
         } else if (run.path === taggedRelease) {
           const installed = exactChecks(details, [

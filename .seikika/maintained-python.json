@@ -151,6 +151,7 @@
     "maintainer-python:scripts/internal-obligations.py",
     "maintainer-python:scripts/language-checks.py",
     "maintainer-python:scripts/line_coverage.py",
+    "maintainer-python:scripts/prepared_dist.py",
     "maintainer-python:scripts/py_coverage.py",
     "maintainer-python:scripts/render-get-skill.py",
     "maintainer-python:scripts/research-log.py",
