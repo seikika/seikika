@@ -69,7 +69,19 @@ fn reads_judgement(
     // A namespaced field (`entity.meta.reviewState`) is folded into the kind as `meta.reviewState`.
     let namespaced = a.entity_paths.iter().map(|(ns, f)| format!("{ns}.{f}"));
     a.fields.iter().cloned().chain(namespaced).any(|f| {
-        let computed = k.fields.get(&f).and_then(|fd| fd.computed.as_deref());
+        let Some(field) = k.fields.get(&f) else {
+            return false;
+        };
+        if !field.traverse.is_empty() {
+            let mut reachable = BTreeSet::from([kind]);
+            for step in &field.traverse {
+                reachable = m.relation_step(&reachable, step);
+                if !reachable.is_disjoint(assessed) {
+                    return true;
+                }
+            }
+        }
+        let computed = field.computed.as_deref();
         match computed {
             Some(c) if seen.insert(f.clone()) => reads_judgement(m, assessed, kind, c, seen),
             _ => false,
@@ -131,6 +143,16 @@ scorecards:
     }
 
     #[test]
+    fn assessment_via_declared_walk_is_judged() {
+        let portal = PORTAL.replace(
+            "computed: 'inbound.assesses.size() == 0 ? [] : inbound.assesses[0].failing'",
+            "traverse: ['^assesses']\n        computed: paths.map(p,p[0].failing)",
+        );
+        let m: Manifest = serde_norway::from_str(&portal).unwrap();
+        assert!(judged_rules(&m).contains(&("crate".into(), "reviewed".into())));
+    }
+
+    #[test]
     fn judged_through_a_namespaced_computed_field() {
         let portal = PORTAL
             .replace("      reviewFailing:\n", "      review.failing:\n")
@@ -161,5 +183,24 @@ scorecards:
         let m: Manifest =
             serde_norway::from_str(&PORTAL.replace("    reserved: true\n", "")).unwrap();
         assert!(judged_rules(&m).is_empty());
+    }
+
+    #[test]
+    fn absent_fields_and_invalid_expressions_cannot_identify_an_assessment() {
+        let m: Manifest = serde_norway::from_str(PORTAL).unwrap();
+        let assessed = assessment_kinds(&m);
+        for (kind, source) in [
+            ("Crate", "entity.unknown"),
+            ("Unknown", "entity.title"),
+            ("Crate", "entity."),
+        ] {
+            assert!(!reads_judgement(
+                &m,
+                &assessed,
+                kind,
+                source,
+                &mut BTreeSet::new()
+            ));
+        }
     }
 }

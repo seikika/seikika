@@ -35,12 +35,17 @@ fn add(out: &mut Readers, m: &Manifest, kind: &str, cel: &str, who: String) {
             .or_default()
             .insert(who.clone());
     }
-    if cel.contains("inbound") {
+    if cel.contains("inbound") || a.identifiers.contains("paths") {
+        let via = if a.identifiers.contains("paths") {
+            "paths"
+        } else {
+            "inbound"
+        };
         for k in &m.kinds {
             for f in a.selects.iter().filter(|f| k.fields.contains_key(*f)) {
                 out.entry((k.name.clone(), f.clone()))
                     .or_default()
-                    .insert(format!("{who} (via inbound)"));
+                    .insert(format!("{who} (via {via})"));
             }
         }
     }

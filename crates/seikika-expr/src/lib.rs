@@ -33,6 +33,8 @@ pub enum Site {
     Map,
     /// `kinds[].fields.*.computed`
     Computed,
+    /// A computed field with an explicit, validated relation sequence.
+    Traversal,
     /// `scorecards[].appliesTo`, `scorecards[].rules[].check`
     Scorecard,
     /// `authz.tuples[].emit`
@@ -63,6 +65,7 @@ impl Site {
             // `policy` lets a package keep tables an operator edits, such as aliases between
             // deployments, out of its rules (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
             Site::Map => Some(&["record", "observedAt", "policy"]),
+            Site::Traversal => Some(&["entity", "inbound", "paths", "policy"]),
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.
