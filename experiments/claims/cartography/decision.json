@@ -1,0 +1,5 @@
+{
+  "scope": "outcome",
+  "report": "037fb29c245a235f7e7fc349a1dea4e28cfcf4dcf910d16e9033c25c6f512b80",
+  "reason": "Exact synthetic inventory and path replays only. Different persistence and startup costs limit timing conclusions."
+}

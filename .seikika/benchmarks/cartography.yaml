@@ -1,0 +1,28 @@
+records:
+  - id: cartography
+    title: Cloud inventory and Kubernetes path replay
+    question: >-
+      Do both pipelines preserve storage membership, regions and Kubernetes
+      review paths?
+    layers: [operator]
+    stages: [operator/monitor]
+    hypotheses: [exact-inventory, exact-paths]
+    rival: >-
+      Cartography 0.145.0 AWS, Azure, GCP and Kubernetes loaders with Neo4j
+      Community 5.26.0
+    repos: [cartography-cncf/cartography@0.145.0]
+    status: complete
+    readme: experiments/cartography/README.md
+    ran: 2026-12-18
+    outcome: >-
+      All 27 paired synthetic replays matched the expected rows. Cartography
+      had the lower median time in eight of nine local workloads.
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    results: experiments/cartography/README.md
+    runsPerArm: 3
+    deterministic: true
+    measure: >-
+      Exact multiset equality with the synthetic oracle, with elapsed seconds
+      per replay.

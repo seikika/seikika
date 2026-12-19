@@ -1,0 +1,115 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: security-catalog, owner: group:platform, seikika: "0.1"}
+connectors:
+  - name: inventory
+    package: builtin:runner
+    runtime: in-image
+    config:
+      root: .
+      jobs:
+        - name: snapshot
+          command: [python3, -B, collect.py]
+          parse: ndjson
+          kinds: [pod, service, account, binding, role]
+    records: [pod, service, account, binding, role]
+    refresh: {}
+    freshness: {pod: 15m, service: 15m, account: 15m, binding: 15m, role: 15m}
+kinds:
+  - name: Pod
+    identityFrom: [connector:inventory]
+    fields:
+      title: {type: string}
+      owner: {type: string}
+      account: {type: string}
+      uid: {type: string}
+      balancers:
+        type: list
+        items: string
+        computed: >-
+          inbound.selects.filter(s, s.mode == 'LoadBalancer').map(s, s.title)
+      readers:
+        type: list
+        items: string
+        computed: >-
+          inbound.appliesTo.filter(b, b.rules.exists(r,
+            ('' in r.apiGroups || '*' in r.apiGroups) &&
+            ('configmaps' in r.resources || '*' in r.resources) &&
+            ('get' in r.verbs || '*' in r.verbs)
+          )).map(b, b.title + ' -> ' + b.role)
+    relations: {runsAs: {to: Account}}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/pod
+      id: record.id
+      set: >-
+        {'title': record.id, 'owner': record.owner, 'uid': record.uid,
+        'account': record.account}
+      relations: {runsAs: "[record.account]"}
+  - name: Service
+    identityFrom: [connector:inventory]
+    fields: {title: {type: string}, mode: {type: string}}
+    relations: {selects: {to: Pod, many: true}}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/service
+      id: record.id
+      set: "{'title': record.id, 'mode': record.mode}"
+      relations: {selects: record.targets}
+  - name: Account
+    identityFrom: [connector:inventory]
+    fields: {title: {type: string}}
+    sources: {default: [connector:inventory]}
+    map: [{from: inventory/account, id: record.id, set: "{'title': record.id}"}]
+  - name: Role
+    identityFrom: [connector:inventory]
+    fields: {title: {type: string}, rules: {type: list, items: object}}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/role
+      id: record.id
+      set: "{'title': record.id, 'rules': record.rules}"
+  - name: Binding
+    identityFrom: [connector:inventory]
+    fields:
+      title: {type: string}
+      role: {type: string}
+      rules: {type: list, items: object}
+    relations:
+      grants: {to: Account, many: true}
+      references: {to: Role}
+      appliesTo: {to: Pod, many: true}
+    sources: {default: [connector:inventory]}
+    map:
+    - from: inventory/binding
+      id: record.id
+      set: "{'title': record.id, 'role': record.role, 'rules': record.rules}"
+      relations:
+        grants: record.accounts
+        references: "[record.role]"
+        appliesTo: record.targets
+scorecards:
+  - name: workload
+    title: Workload review
+    kind: Pod
+    owner: group:platform
+    levels: [bronze, silver]
+    rationale: Route configuration access reviews to the team operating each pod.
+    rules:
+    - name: accountable
+      level: bronze
+      check: entity.owner != ''
+      evidence: "[entity.title]"
+      rationale: Discovered workloads need a team to review them.
+      fix: Register the workload label and team in the scoped ownership inventory.
+    - name: review-access
+      level: silver
+      check: size(entity.balancers) == 0 || size(entity.readers) == 0
+      evidence: >-
+        entity.readers.map(r, [entity.balancers, entity.title, entity.account,
+        r, entity.owner])
+      rationale: >-
+        A load-balanced workload with ConfigMap read access needs a least
+        privilege review.
+      fix: >-
+        Review the selector and the named binding with the owner. Remove
+        unnecessary grants and rescan.

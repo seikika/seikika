@@ -215,6 +215,11 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: The workspace binaries in target/debug, as job `rust` builds them
         run: cargo build --locked
+      - name: Check inventory packages and replay the reference queries offline
+        run: |
+          export PATH="$PWD/target/debug:$PATH"
+          python3 -B -m unittest discover -s experiments/security-catalog
+          python3 -B -m unittest discover -s experiments/cartography
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: >-
           Connector SDK distributions pass the protocol and host conformance

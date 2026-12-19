@@ -1,0 +1,32 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:cartography
+rubric: benchmark-claim-fit
+subjectHash: 4cf308b1a90b
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex independent reviewer, model: GPT-6}
+at: 2026-12-19T05:00:52Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      run.py loads the same S3 objects under two accounts and reads membership
+      and region. The 18 arm observations in results.json test the synthetic
+      tuples. Missing live accounts would leave those results unchanged.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The independent replay reproduced controls.json and the 18 expected row
+      digests. A duplicated bucket and a substituted account fail even if the
+      bucket names otherwise agree.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The same objects, scoped reset and multiset comparison apply on both
+      sides. A fresh CLI and an imported loader with a resident database incur
+      different costs. The order alternates and timings are descriptive.
+summary: >-
+  Independent review supports exact results for the registered synthetic
+  workload. Live coverage and general performance remain open.

@@ -1,0 +1,5 @@
+{
+  "scope": "outcome",
+  "report": "71d9b3ac13f9343982d0c7fc72fd853ebf99bf09565bb3262732b93ab50f06e1",
+  "reason": "Synthetic path equivalence only. Unequal storage costs and timing variability preclude an end-to-end speed claim."
+}
