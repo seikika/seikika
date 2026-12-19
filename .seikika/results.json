@@ -6,12 +6,6 @@
       "short": 2,
       "start": "2026-11-25"
     },
-    "cli-skill-coverage": {
-      "inScope": 27,
-      "recorded": "2026-11-21",
-      "short": 0,
-      "start": "2026-11-01"
-    },
     "close-review-findings": {
       "inScope": 310,
       "recorded": "2026-11-25",
@@ -792,269 +786,12 @@
           "6997dad5"
         ]
       },
+      "skill:.agents/skills/report-ux": {
+        "has-evals": [
+          "6997dad5"
+        ]
+      },
       "skill:.agents/skills/write-seikika-docs": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/actions": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/add-action": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/assess-brief": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/assess-check": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/assess-impact": {
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/assess-submit": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/author-connector": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/campaign": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/connector-drive": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/connector-records": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/connector-test": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/contract-check": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/contract-guard": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/contract-migrate": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/contract-verify": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/derive": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/describe-portal": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/display-eject": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/display-preview": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/display-show": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/doctor": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/explain": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/get": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/graph": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/identity": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/init": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/install": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/mcp": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/owner": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/plan": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/push": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/query": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/refresh": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/report-ux": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/run": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/score": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/scorecard": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/search": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/serve": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/skills-check": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/skills-compile": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/skills-preflight": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/test": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/token-create": {
-        "has-evals": [
-          "6997dad5"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/tools-config": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/tools-install": {
-        "has-evals": [
-          "6997dad5"
-        ],
-        "states-boundaries": [
-          "a03f0f37"
-        ]
-      },
-      "skill:plugins/seikika-operator/skills/vendor": {
         "has-evals": [
           "6997dad5"
         ]
@@ -1179,13 +916,6 @@
         "cites-everything": [
           "1ee55f38",
           "4834f2fd"
-        ]
-      }
-    },
-    "meta-campaign": {
-      "campaign:seikika/cli-skill-coverage": {
-        "has-milestone": [
-          "0b6fbb6f"
         ]
       }
     },
@@ -3215,7 +2945,6 @@
   "format": "seikika-report/v1",
   "portal": "seikika",
   "results": {
-    "cli-skill": {},
     "maintainer-action-deps": {
       "action:Swatinem/rust-cache": {
         "level": "bronze"
@@ -5443,6 +5172,9 @@
       "doc:experiments/security-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/skill-routing/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/spec-ab/README.md": {
         "level": "silver"
       },
@@ -5470,208 +5202,13 @@
       "doc:plugins/seikika-operator/README.md": {
         "level": "silver"
       },
-      "doc:plugins/seikika-operator/skills/actions/SKILL.md": {
+      "doc:plugins/seikika-operator/skills/seikika/SKILL.md": {
         "level": "silver"
       },
-      "doc:plugins/seikika-operator/skills/add-action/SKILL.md": {
+      "doc:plugins/seikika-operator/skills/seikika/references/build.md": {
         "level": "silver"
       },
-      "doc:plugins/seikika-operator/skills/add-permission/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/add-scorecard/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-brief/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-calibrate/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-check/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-entity/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-findings/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-impact/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-refresh/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/assess-submit/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/author-connector/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/campaign/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/collection/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/connector-drive/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/connector-records/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/connector-test/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/contract-check/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/contract-guard/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/contract-migrate/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/contract-verify/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/derive/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/describe-portal/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/design-audit/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/design-audit/references/rubric.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/design-standard-skill/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/display-eject/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/display-preview/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/display-show/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/doctor/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/explain/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/get/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/graph/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/identity/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/init/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/install/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/lifecycle-plan/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/mcp/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/owner/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/plan/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/push/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/query/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/rebellion/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/refresh/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/report-ux/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/report/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/resolve/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/review-plan/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/run/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/score/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/scorecard/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/search/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/seikika-authoring/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/serve/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/skills-check/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/skills-compile/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/skills-preflight/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/skills-publish/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/test/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/token-create/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/tools-config/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/tools-coverage-runs/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/tools-coverage/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/tools-install/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/tools-overview/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/validate/SKILL.md": {
-        "level": "silver"
-      },
-      "doc:plugins/seikika-operator/skills/vendor/SKILL.md": {
+      "doc:plugins/seikika-operator/skills/seikika/references/review.md": {
         "level": "silver"
       },
       "doc:plugins/seikika-repository/skills/seikika-repository-workflow/SKILL.md": {
@@ -6059,6 +5596,9 @@
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/skill-routing/README.md": {
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
@@ -7359,6 +6899,9 @@
         },
         "level": "silver"
       },
+      "skill:.agents/skills/design-audit": {
+        "level": "gold"
+      },
       "skill:.agents/skills/edit-seikika-package": {
         "failing": {
           "has-evals": 1
@@ -7377,362 +6920,20 @@
         },
         "level": "silver"
       },
+      "skill:.agents/skills/report-ux": {
+        "failing": {
+          "has-evals": 1
+        },
+        "level": "silver"
+      },
       "skill:.agents/skills/write-seikika-docs": {
         "failing": {
           "has-evals": 1
         },
         "level": "silver"
       },
-      "skill:plugins/seikika-operator/skills/actions": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/add-action": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/add-permission": {
+      "skill:plugins/seikika-operator/skills/seikika": {
         "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/add-scorecard": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/assess-brief": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/assess-calibrate": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/assess-check": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/assess-entity": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/assess-findings": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/assess-impact": {
-        "failing": {
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/assess-refresh": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/assess-submit": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/author-connector": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/campaign": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/collection": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/connector-drive": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/connector-records": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/connector-test": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/contract-check": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/contract-guard": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/contract-migrate": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/contract-verify": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/derive": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/describe-portal": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/design-audit": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/design-standard-skill": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/display-eject": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/display-preview": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/display-show": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/doctor": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/explain": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/get": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/graph": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/identity": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/init": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/install": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/lifecycle-plan": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/mcp": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/owner": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/plan": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/push": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/query": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/rebellion": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/refresh": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/report": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/report-ux": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/resolve": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/review-plan": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/run": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/score": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/scorecard": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/search": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/seikika-authoring": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/serve": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/skills-check": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/skills-compile": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/skills-preflight": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/skills-publish": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/test": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/token-create": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/tools-config": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/tools-coverage": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/tools-coverage-runs": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/tools-install": {
-        "failing": {
-          "has-evals": 1,
-          "states-boundaries": 1
-        },
-        "level": "silver"
-      },
-      "skill:plugins/seikika-operator/skills/tools-overview": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/validate": {
-        "level": "gold"
-      },
-      "skill:plugins/seikika-operator/skills/vendor": {
-        "failing": {
-          "has-evals": 1
-        },
-        "level": "silver"
       },
       "skill:plugins/seikika-repository/skills/seikika-repository-workflow": {
         "failing": {
@@ -7944,7 +7145,7 @@
       "task:mise:check:npm-release": {
         "level": "gold"
       },
-      "task:mise:check:operator-get-skill": {
+      "task:mise:check:operator-skill": {
         "level": "gold"
       },
       "task:mise:check:packages": {
@@ -8841,9 +8042,6 @@
       "assessment:scorecard-quality/scorecard:repo/repo-hygiene": {
         "level": "gold"
       },
-      "assessment:scorecard-quality/scorecard:seikika/cli-skill": {
-        "level": "gold"
-      },
       "assessment:scorecard-quality/scorecard:seikika/health-campaign": {
         "level": "gold"
       },
@@ -9108,16 +8306,7 @@
       "assessment:sdlc-stage-quality/sdlc-stage:user/test": {
         "level": "gold"
       },
-      "assessment:skill-quality/skill:plugins/seikika-operator/skills/assess-calibrate": {
-        "level": "gold"
-      },
-      "assessment:skill-quality/skill:plugins/seikika-operator/skills/assess-findings": {
-        "level": "gold"
-      },
-      "assessment:skill-quality/skill:plugins/seikika-operator/skills/report": {
-        "level": "gold"
-      },
-      "assessment:skill-quality/skill:plugins/seikika-operator/skills/validate": {
+      "assessment:skill-quality/skill:plugins/seikika-operator/skills/seikika": {
         "level": "gold"
       },
       "assessment:storybook-review-quality/storybook-review:portal": {
@@ -9181,12 +8370,6 @@
     "meta-campaign": {
       "campaign:seikika/ci-security-gold": {
         "level": "gold"
-      },
-      "campaign:seikika/cli-skill-coverage": {
-        "failing": {
-          "has-milestone": 1
-        },
-        "level": "silver"
       },
       "campaign:seikika/close-review-findings": {
         "level": "gold"
@@ -12434,9 +11617,6 @@
         },
         "level": "silver"
       },
-      "rule:seikika/cli-skill/has-skill": {
-        "level": "gold"
-      },
       "rule:seikika/health-campaign/closed-on-time": {
         "level": "gold"
       },
@@ -13622,9 +12802,6 @@
         "level": "gold"
       },
       "scorecard:repo/repo-hygiene": {
-        "level": "gold"
-      },
-      "scorecard:seikika/cli-skill": {
         "level": "gold"
       },
       "scorecard:seikika/health-campaign": {

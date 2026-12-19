@@ -438,7 +438,7 @@ languages:
           source: agents
         skill:
           paths: ['**/SKILL.md']
-          standards: {viaLanguage: [maintainer-skill, cli-skill]}
+          standards: {viaLanguage: [maintainer-skill]}
           source: agents
         site-page:
           paths: [npm/site/src/content/docs/**]

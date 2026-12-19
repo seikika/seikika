@@ -284,8 +284,8 @@ jobs:
           cmp experiments/benchmark-authoring/study/summary.json "$RUNNER_TEMP/authoring-summary.json"
       - name: Compiled writing and benchmark-authoring guidance matches its sources
         run: mise run check:skills:docs
-      - name: Operator get skill matches the shipped CLI
-        run: mise run check:operator-get-skill
+      - name: Operator routing and CLI discovery
+        run: mise run check:operator-skill
       - name: Compiled npm and schema guidance matches its sources
         run: mise run check:skills:edit
       - name: Check a working draft with the built maintainer connector

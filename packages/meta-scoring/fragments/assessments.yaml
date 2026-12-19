@@ -22,8 +22,8 @@ scorecards:
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WJVW700000000000000000.md
     - title: Scorecards for scorecards
       url: https://github.com/seikika/seikika/blob/main/docs/design/scorecards-for-scorecards.md#61-assessments-and-rubrics-are-standards-too-d80
-    - title: assess-entity skill
-      url: https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/assess-entity/SKILL.md
+    - title: Operator review guide
+      url: https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/seikika/references/review.md
     owner: ${param:owner}
     track: ${param:track}
     levels: [bronze, silver, gold]

@@ -1,0 +1,11 @@
+records:
+  - id: operator-routing
+    name: Operator routing
+    decision: D01MA6CSPPSJNZ92ZAD4ZVK55NR
+    decisionDoc: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
+    statement: >-
+      Keep one operator entry point with working guides and discoverable CLI
+      commands.
+    basis: measured
+    check: scripts/check-operator-skill.py
+    scope: [plugins/seikika-operator/skills, crates/seikika-cli/src/main.rs]

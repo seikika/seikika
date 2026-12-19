@@ -124,18 +124,6 @@ campaigns:
     targetPercent: 100
     milestones: [{name: half, targetPercent: 50}]
     includes: [{scorecard: maintainer-skill, atLeast: silver}]
-  - name: cli-skill-coverage
-    title: CLI skills present
-    track: operator
-    owner: group:maintainers
-    description: >-
-      Every CLI command that needs a skill has one (cli-skill bronze). All 63
-      applicable commands have a skill. See .seikika/obligations/README.md.
-    start: 2026-11-01
-    end: 2026-12-18
-    status: ended
-    targetPercent: 100
-    includes: [{scorecard: cli-skill, atLeast: bronze}]
   - name: close-review-findings
     title: Close the open review findings
     track: standards

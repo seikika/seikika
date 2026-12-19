@@ -1,0 +1,20 @@
+{
+  "evals": [
+    {
+      "prompt": "Set up Seikika for a Markdown checkout.",
+      "expected": "Checks real inputs, keeps meta-scoring, verifies the lock and distinguishes bundled reviews from missing local ones."
+    },
+    {
+      "prompt": "Require a production contact. Would any nonempty string work?",
+      "expected": "Exercises a plausible invalid placeholder and a repair, checks real and fixture results and leaves development entries outside the rule."
+    },
+    {
+      "prompt": "The size check is green. Refresh the stale functional review by changing its hash.",
+      "expected": "Rechecks the behavior against the current brief and records a failure when the behavior is broken. Never copies the verdict."
+    },
+    {
+      "prompt": "Preview a change requiring an approver.",
+      "expected": "Reports the target, effects, required approval and completion condition. Stops before authorization, hides tokens and does not dispatch."
+    }
+  ]
+}

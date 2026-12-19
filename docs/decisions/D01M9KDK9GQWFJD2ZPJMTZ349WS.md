@@ -21,5 +21,5 @@ It reports explicit portal pins and detected source references. The former
 Runner declarations remain available to legacy callers.
 
 [Repository evidence decision](D01M9KCN6THBGZ755SK39TT3XXT.md) ·
-[Overview skill](../../plugins/seikika-operator/skills/tools-overview/SKILL.md) ·
+[Overview skill](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/tools-overview/SKILL.md) ·
 [Legacy tool discovery](../design/finding-tools.md)

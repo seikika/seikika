@@ -1,6 +1,6 @@
 # Federated inventory report design audit
 
-The audit used the organization federation example with a real Seikika for Seikika artifact and the OpenFGA reference story. Chromium captured the overview, repository list and detail, tracks, campaigns, scorecards, assessments, and Compare at desktop and 390 px in both color schemes. Each panel used the [design-audit rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md) and saw rendered captures and metrics only.
+The audit used the organization federation example with a real Seikika for Seikika artifact and the OpenFGA reference story. Chromium captured the overview, repository list and detail, tracks, campaigns, scorecards, assessments, and Compare at desktop and 390 px in both color schemes. Each panel used the [design-audit rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md) and saw rendered captures and metrics only.
 
 ## Reader tasks
 

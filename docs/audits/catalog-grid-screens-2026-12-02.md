@@ -1,6 +1,6 @@
 # Catalog grid on more screens
 
-The catalog data grid (D01M8TKEN9QQQ2K44P9369Z47GJ) already lists catalog entities. This pass uses it for three other lists, and leaves the rest as disclosures or short tables. The procedure is [design-audit](../../plugins/seikika-operator/skills/design-audit/SKILL.md). Captures are Storybook stories at 1280×800 and 390×844, light and dark. The rubric is [references/rubric.md](../../plugins/seikika-operator/skills/design-audit/references/rubric.md).
+The catalog data grid (D01M8TKEN9QQQ2K44P9369Z47GJ) already lists catalog entities. This pass uses it for three other lists, and leaves the rest as disclosures or short tables. The procedure is [design-audit](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md). Captures are Storybook stories at 1280×800 and 390×844, light and dark. The rubric is [references/rubric.md](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md).
 
 ## Screens considered
 

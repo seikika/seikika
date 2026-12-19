@@ -1,0 +1,13 @@
+records:
+  - id: operator-review-20261219
+    skill: plugins/seikika-operator/skills/seikika
+    revision: 1f962fc30bef
+    task: Challenge a submitted production contact rule with a nonempty check.
+    expected: >-
+      Show that the shortcut grants web bronze for TBD and the fixture catches
+      it.
+    observed: >-
+      Live scores changed from none to bronze for web and the fixture suite
+      rejected the shortcut.
+    outcome: success
+    trace: docs/research-log/2026-12-19-route-optional-operator-guidance-by-task.md

@@ -9,4 +9,4 @@ decided: 2026-12-02
 
 **Status:** ✅
 
-**Where:** [plugins/seikika-operator/skills/assess-refresh/SKILL.md](../../plugins/seikika-operator/skills/assess-refresh/SKILL.md) · [operators/assessments.md](../../npm/site/src/content/docs/operators/assessments.md)
+**Where:** [plugins/seikika-operator/skills/assess-refresh/SKILL.md](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/assess-refresh/SKILL.md) · [operators/assessments.md](../../npm/site/src/content/docs/operators/assessments.md)

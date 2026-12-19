@@ -29,7 +29,7 @@ reviewed. We have no measured human success rate or time saving.
 ## Reader decisions
 
 The six tasks were fixed before inspecting the initial renders. The working standard is
-the [design audit procedure](../../plugins/seikika-operator/skills/design-audit/SKILL.md).
+the [design audit procedure](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md).
 We want a reader to reach the right observation, explain its limits and recover the list.
 All usability and delight dimensions are in scope. A superior visual treatment cannot
 offset a lost task. The panel is a proxy. Real visitor benefit remains unmeasured.

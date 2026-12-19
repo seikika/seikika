@@ -132,9 +132,9 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
-[tasks."check:operator-get-skill"]
-description = "Compare the installed get skill with the built Seikika CLI"
-run = "python3 scripts/render-get-skill.py target/debug/seikika --check"
+[tasks."check:operator-skill"]
+description = "Check the optional operator skill and walk the CLI help tree"
+run = "python3 scripts/check-operator-skill.py target/debug/seikika"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:decisions"]

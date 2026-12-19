@@ -19,5 +19,4 @@ seikika connector drive --kinds example-item --format catalog --out OUT/entities
 
 Both commands must exit 0. `--format catalog` writes `{kind,id,data}` NDJSON
 (decision [D01M83GQ1KP8A0WR3P2S7AG54WQ](../../docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md)).
-Agents: follow the `author-connector` skill in
-`plugins/seikika-operator/skills/author-connector/`.
+Follow the [connector guide](../../docs/design/connector-adapters.md) and check `seikika connector test --help`.

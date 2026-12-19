@@ -113,7 +113,7 @@ seikika rebellion respond CASE verify \
   --reason "Cargo found the package on the installed revision, and the rule passed."
 ```
 
-A filer or delegate can appeal an eligible decision or an overdue hearing. An independent appeal owner can affirm a disposition or remand the case for another hearing. A gate hold requires a separate gate-owner grant, the installed rule digest and an expiry. The case's `gate` records its decision. The served portal's `effectiveGate` accounts for other obligations on the same target and is null for a superseded binding. [Operator skill and command reference](https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/rebellion/SKILL.md)
+A filer or delegate can appeal an eligible decision or an overdue hearing. An independent appeal owner can affirm a disposition or remand the case for another hearing. A gate hold requires a separate gate-owner grant, the installed rule digest and an expiry. The case's `gate` records its decision. The served portal's `effectiveGate` accounts for other obligations on the same target and is null for a superseded binding. Run `seikika rebellion --help` for the available commands.
 
 In a federated report, read active rejections against the number of observed current assignments. A successor can have zero active rejections while the original revision retains a verified case. A missing report leaves the team's position unknown. [Observed two-team hearing](/philosophy/agent-trials/#when-two-teams-disagree-and-both-have-evidence)
 

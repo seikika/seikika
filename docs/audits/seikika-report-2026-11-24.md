@@ -25,7 +25,7 @@ snapshot (*Findings still open*).
 | Audit 4 (cycle 3) | `c2ca288` unscored entities, unmeasurable campaigns, drill-down focus, state before definitions, the level leading the entity page |
 | Routes | `#overview`, `#catalog`, `#catalog/Skill`, `#entity/skill:plugins/seikika-operator/skills/actions`, `#campaigns`, `#campaign/skill-silver`, `#scorecards`, `#scorecard/maintainer-skill`; audits 3 and 4 also took their own extra screenshots |
 | Viewports | 1280×800 and 390×844, light and dark, plus a full-page desktop light shot |
-| Auditors | Four fresh local agents, one per audit. Each saw only its own capture, `metrics.json`, the tasks and [the rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md): no source, no diff and no earlier scores |
+| Auditors | Four fresh local agents, one per audit. Each saw only its own capture, `metrics.json`, the tasks and [the rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md): no source, no diff and no earlier scores |
 
 The tasks were written before the first capture and kept for every audit:
 

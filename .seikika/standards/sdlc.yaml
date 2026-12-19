@@ -411,8 +411,8 @@ scorecards:
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7WHQA9G0000000000000000.md
     - title: Findings first decision
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
-    - title: assess-entity skill
-      url: https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/assess-entity/SKILL.md
+    - title: Operator review guide
+      url: https://github.com/seikika/seikika/blob/main/plugins/seikika-operator/skills/seikika/references/review.md
     owner: group:maintainers
     track: evidence
     levels: [bronze, silver, gold]

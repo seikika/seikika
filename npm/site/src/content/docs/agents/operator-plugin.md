@@ -1,20 +1,24 @@
 ---
 title: Install the operator plugin
-description: Install Seikika's portal authoring skills and connect an agent to a running portal.
+description: Install Seikika's optional operator skill and connect an agent to a running portal.
 sidebar:
   order: 2
 ---
 
-Install the operator plugin when you maintain a portal, its standards, or its connectors. If your job is to follow the standards in an application repository, start with the [repository workflow skill](/agents/repository-workflow/).
+Start with `seikika --help` and the [operator guide](/operators/standards/). The CLI works without a plugin. Install the optional `seikika` skill for help adopting or changing standards, reviewing evidence and previewing actions. If you follow standards in an application repository, use the [repository workflow skill](/agents/repository-workflow/).
+
+## Upgrade from command skills
+
+In versions through 0.15.0, the plugin shipped individual command skills. If you selected skills by name, replace those selections with `seikika` when updating to a revision with the router. Remove superseded copies through the installer that owns them, update its lockfile and start a new session. Check that the operator plugin lists one skill. Keep locally generated skills. If a project depends on a previous procedure, stay on its reviewed revision while migrating.
 
 ## Install with the Skills CLI
 
-Choose the skills your agent needs. The example installs the operator authoring and preflight skills into a project with Codex or Cursor. Use `--list` to see the available skills or `--skill '*'` to select the whole bundle.
+From the project root, install the router for Codex or Cursor.
 
 ```sh
 repo=https://github.com/seikika/seikika
 operator_source=$repo/tree/main/plugins/seikika-operator
-npx skills add "$operator_source" --skill seikika-authoring skills-preflight -a codex cursor -y
+npx skills add "$operator_source" --skill seikika -a codex cursor -y
 ```
 
 For shared projects, use a reviewed tag or commit in place of `main` and commit `skills-lock.json`. Recreate the installation with `npx skills install --frozen-lockfile`. This installer provides the skill files. To connect a server, use the [MCP setup guide](/agents/reads/#connect-a-client). [Skills CLI reference](https://github.com/vercel-labs/skills/blob/main/docs/commands.md)
@@ -27,11 +31,11 @@ Install [Microsoft Agent Package Manager](https://microsoft.github.io/apm/gettin
 apm install seikika/seikika/plugins/seikika-operator --target copilot
 ```
 
-For other targets, use APM to install individual skill directories. For a complete Claude Code or Cursor plugin with the MCP bridge, use the marketplace steps below.
+For other targets, use APM to install the router directory. For a complete Claude Code or Cursor plugin with the MCP bridge, use the marketplace steps below.
 
 ```sh
 pkg=seikika/seikika/plugins/seikika-operator/skills
-apm install "$pkg/seikika-authoring" "$pkg/skills-preflight" --target claude,cursor
+apm install "$pkg/seikika" --target claude,cursor
 ```
 
 Review the deployed files and commit `apm.yml` and `apm.lock.yaml`. Add `#TAG` or `#COMMIT` to a source to select a reviewed revision. Restore with `apm install --frozen`. [APM reproducible installs](https://microsoft.github.io/apm/consumer/run-in-ci/)

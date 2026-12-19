@@ -17,15 +17,14 @@ paths:
   - docs/design/report-ux.md
   - docs/design/storybook-review.md
   - docs/audits/
-  - plugins/seikika-operator/skills/design-audit/
+  - .agents/skills/design-audit/
   - .seikika/standards/storybook.yaml
 scope: >-
   Judge a rendered journey on a named build, including the handbook
   itself. Start with the reader’s decision. Run the relevant probes, then
-  use the anchors in
-  plugins/seikika-operator/skills/design-audit/references/rubric.md. Zero
-  means absent or misleading, one requires help, two takes effort, three
-  succeeds with rough edges and four is effortless. Review the panel
+  use the anchors in .agents/skills/design-audit/references/rubric.md.
+  Zero means absent or misleading, one requires help, two takes effort,
+  three succeeds with rough edges and four is effortless. Review the panel
   alongside the individual scores. A stable two still needs work.
 implementation: verification/product/design/panel.py
 reopen: >-

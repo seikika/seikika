@@ -8,7 +8,7 @@ Start with the [UX design guide](../../../standards/design-panel.guide.yaml). Ru
 | --- | --- | --- |
 | Can a reviewer exercise the journey? | [Storybook review map and limits](../../../docs/design/storybook-review.md) | Readiness describes the review material. |
 | What did the interface do? | The four browser checks below, the [handbook reading check](../../../standards/reading.yaml) for its own surface and the relevant story probes | Keep each observation bound to the artifact and input method. |
-| What was the experience like? | [Design audit procedure](../../../docs/design/design-audit.md) and [rating anchors](../../../plugins/seikika-operator/skills/design-audit/references/rubric.md) | Report each task, each reviewer’s cited ratings and the fourteen medians. Keep [professional acceptance](../review/README.md) separate. |
+| What was the experience like? | [Design audit procedure](../../../docs/design/design-audit.md) and [rating anchors](../../../.agents/skills/design-audit/references/rubric.md) | Report each task, each reviewer’s cited ratings and the fourteen medians. Keep [professional acceptance](../review/README.md) separate. |
 
 ### What would make this delightful?
 

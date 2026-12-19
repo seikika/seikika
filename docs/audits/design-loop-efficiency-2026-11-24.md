@@ -122,7 +122,7 @@ The second portal kept paying for itself after the first render: it also showed 
 - `git log` of `cursor/report-ux-loop-2-8dda` (07:50 to 21:13 UTC, 161 commits; squash-merged as
   b15820e): commit counts and the file's growth.
 - [design-audit.md](../design/design-audit.md) and the
-  [`design-audit` skill](../../plugins/seikika-operator/skills/design-audit/SKILL.md): the loop
+  [`design-audit` skill](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/SKILL.md): the loop
   and its stop rule as run.
 - [maintainer-sdlc.md](../design/maintainer-sdlc.md): the check pyramid this stage joins.
 - Decisions D31 (`D01M7TCJ32P0000000000000000`), D45, `D01M7X0RYD20000000000000000` and

@@ -19,7 +19,7 @@ The panel evaluated six tasks on the same report editions throughout the compari
 The starting revision was `bf0072e9`. Its 209 stories passed in all four
 combinations of width and color scheme before the panel saw 72 captures.
 Three independent agents received only the questions, rendered views,
-metrics and the same [rubric](../../plugins/seikika-operator/skills/design-audit/references/rubric.md)
+metrics and the same [rubric](https://github.com/seikika/seikika/blob/ea86fc8e/plugins/seikika-operator/skills/design-audit/references/rubric.md)
 frozen for this exercise. Each rated tasks 1, 2, 3 and 5 successful with
 friction, and tasks 4 and 6 partial. A screenshot can establish recognition.
 It cannot demonstrate a working link, an approval or a verified run.
