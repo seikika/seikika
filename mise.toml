@@ -132,11 +132,6 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
-[tasks."check:operator-skill"]
-description = "Check the optional operator skill and walk the CLI help tree"
-run = "python3 scripts/check-operator-skill.py target/debug/seikika"
-tags = ["seikika:maintainer:test"]
-
 [tasks."check:decisions"]
 description = "Check the ULID encoding of decision ids"
 run = "python3 scripts/decision-id.py --self-test"
@@ -1037,11 +1032,11 @@ run = "pnpm check:packages"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:cli-docs"]
-description = "Check the site's CLI reference fingerprint matches the built CLI"
+description = "Check CLI discovery and the site reference against the built CLI"
 depends = ["build:rust"]
 dir = "npm/site"
 env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
-run = "pnpm check:cli-docs"
+run = "node scripts/check-cli-docs.mjs"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:distribution"]

@@ -33,8 +33,7 @@ operating.
 **Location and lifecycle:**
 - It lives at `plugins/seikika-operator/` in the Seikika repository and is **versioned and released with
   Seikika**: plugin `version` = Seikika version.
-- Generated reference material (SDK API, CLI help, error codes, the manifest schema) is regenerated
-  at release from the same sources as the docs, so skills never drift from the binary.
+- The CLI reference and its discovery check read the same command catalog from the binary.
 
 ### 2.1 Layout
 

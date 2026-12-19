@@ -3019,9 +3019,6 @@
     },
     "maintainer-advisories": {},
     "maintainer-agent-doc": {
-      "agent-doc:.cursor/rules/seikika-operator.mdc": {
-        "level": "gold"
-      },
       "agent-doc:AGENTS.md": {
         "level": "gold"
       },
@@ -7183,9 +7180,6 @@
         "level": "gold"
       },
       "task:mise:check:npm-release": {
-        "level": "gold"
-      },
-      "task:mise:check:operator-skill": {
         "level": "gold"
       },
       "task:mise:check:packages": {

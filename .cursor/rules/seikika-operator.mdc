@@ -1,7 +1,0 @@
----
-description: Follow repository instructions for Seikika changes
-globs: portal/**,packages/**,.github/**,plugins/**
-alwaysApply: false
----
-
-Read AGENTS.md and use the installed CLI help. For operator tasks the optional guide is plugins/seikika-operator/skills/seikika/SKILL.md. Follow the repository ratchet instructions before changing a baseline.

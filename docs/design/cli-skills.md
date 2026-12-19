@@ -14,10 +14,11 @@ previews and authorization boundaries are in the entry point itself.
 
 ## Verification
 
-Run `mise run check:operator-skill` after building the CLI. The check starts
-from the advertised inventory, follows the parent help for each command and
-opens its usage. It also verifies the packaged entry point and its local
-guides. The [skill standard](skill-standards.md) still checks structure and
+Run `mise run check:cli-docs` to verify the reference and command discovery.
+It follows each advertised command through its parent help and checks its usage.
+The CLI initialization tests check the optional router, its two guides and
+its validation example against a working portal and malformed input.
+The [skill standard](skill-standards.md) still checks structure and
 the [consumer pilot](../../experiments/skill-routing/README.md) records
 observed tasks. Neither a help listing nor a passing fixture establishes
 that an agent will choose the right task.
@@ -33,5 +34,6 @@ and repository-specific skills separate from the operator plugin.
 ## Sources
 
 - [Command definitions](../../crates/seikika-cli/src/main.rs)
-- [CLI discovery check](../../scripts/check-operator-skill.py)
+- [CLI reference check](../../npm/site/scripts/check-cli-docs.mjs)
+- [Operator example test](../../crates/seikika-cli/tests/init.rs)
 - [Assignments, observations and limitations](../../experiments/skill-routing/README.md)

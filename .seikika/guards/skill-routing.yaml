@@ -3,9 +3,15 @@ records:
     name: Operator routing
     decision: D01MA6CSPPSJNZ92ZAD4ZVK55NR
     decisionDoc: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
-    statement: >-
-      Keep one operator entry point with working guides and discoverable CLI
-      commands.
+    statement: Keep one operator entry point with working guides and a tested example.
     basis: measured
-    check: scripts/check-operator-skill.py
-    scope: [plugins/seikika-operator/skills, crates/seikika-cli/src/main.rs]
+    check: crates/seikika-cli/tests/init.rs
+    scope: [plugins/seikika-operator/skills]
+  - id: cli-discovery
+    name: CLI discovery
+    decision: D01MA6CSPPSJNZ92ZAD4ZVK55NR
+    decisionDoc: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
+    statement: Every advertised command must be reachable through the CLI help tree.
+    basis: measured
+    check: npm/site/scripts/check-cli-docs.mjs
+    scope: [crates/seikika-cli/src/main.rs, npm/site/src/lib/cli-describe.ts]
