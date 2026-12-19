@@ -6,7 +6,7 @@ commit: f9ec48b14d
 
 # Evidence for the Good Standard, Bad Standard rubric
 
-The [published methodology](../../sites/good-standard-bad-standard/src/pages/about.astro) traces the
+The [published methodology](https://github.com/seikika/seikika/blob/6432b64379cdade9061b2509f4038640b6abd973/sites/good-standard-bad-standard/src/pages/about.astro) traces the
 directory's criteria to W3C specification and implementation guidance, ISO/IEC drafting and
 review, IETF maturity requirements, the Java Community Process, CNCF conformance submissions,
 OpenStand and the Agent Skills format. The equal weights and agent checks are editorial choices.
@@ -16,5 +16,5 @@ practice and treating a portable output format as proof that a skill works acros
 An implementation review removed unsupported claims, required dates on individual findings and
 clarified downstream independence. The final checks compare all card, detail, Markdown and JSON
 scores, and cover the distinction between contrary evidence and an inconclusive trial. A separately
-recorded [Lighthouse trial](../../sites/good-standard-bad-standard/src/evidence/lighthouse.md)
+recorded [Lighthouse trial](https://github.com/seikika/seikika/blob/6432b64379cdade9061b2509f4038640b6abd973/sites/good-standard-bad-standard/src/evidence/lighthouse.md)
 produced no completed harness runs. Its deterministic fixture remains available for replay.

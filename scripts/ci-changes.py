@@ -201,7 +201,6 @@ JOBS = {
         "openclausespec/independent/package*.json",
         "scripts/github-emulate/package*.json",
         "scripts/playwright-ci/package*.json",
-        "sites/good-standard-bad-standard/package*.json",
         "extensions/connectors/node/package.json",
         "scripts/assessment-pr.py",
         "scripts/check-browser-waits*",

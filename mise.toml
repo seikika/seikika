@@ -996,12 +996,6 @@ dir = "experiments/typescript-builder"
 run = "npm run check"
 tags = ["seikika:maintainer:test"]
 
-[tasks."check:community-rubric"]
-description = "Validate the community rubric site's evidence rules and calibration cases"
-dir = "sites/good-standard-bad-standard"
-run = "node scripts/verify-scoring.mjs"
-tags = ["seikika:maintainer:test"]
-
 [tasks."rehearse:image:stage"]
 description = "Verify cargo-dist archives' checksums and stage their binaries into an image context"
 usage = '''

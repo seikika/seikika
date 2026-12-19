@@ -9,13 +9,13 @@
 | Unseen qualifying alternatives accepted | — | 2/2 | 2/2 |
 | Unseen faulty or inefficient alternatives rejected | — | 4/4 | 4/4 |
 
-The dashes mark measurements omitted from this pilot's starting scorecard. The earlier from-scratch authoring study remains **0/3 in each arm**. These two fresh authors had a different task. They started with a runnable benchmark, explicit instructions to calibrate, and three practice implementations. [Original study](https://goodstandardbadstandard.com/evidence/benchmark-authoring/study/)
+The dashes mark measurements omitted from this pilot's starting scorecard. The earlier from-scratch authoring study remains **0/3 in each arm**. These two fresh authors had a different task. They started with a runnable benchmark, explicit instructions to calibrate, and three practice implementations. [Original study](../study/RESULTS.md)
 
 ## What the check caught
 
 The starting benchmark measured its own search code even when given a different implementation. The public check substituted a linear scan, then an implementation that could return the wrong position for duplicate values. The benchmark approved both. Each author saw those two false approvals, repaired the benchmark to exercise the supplied module, and saved a new receipt. The runner records expected and actual verdicts, exit status and the benchmark's SHA-256. A timeout, process failure or missing final decision cannot earn rejection credit.
 
-The independent reviewer froze six other implementations before the authors began. They included a correct galloping search and a search that checks whether the whole input is sorted before it starts. The second search returns the right position but spends too many reads inspecting the input. Both final benchmarks distinguished them. The machine-readable scorecard includes all six cases, their expected and observed decisions, the oracle's correctness witnesses and read counts, both submitted benchmark hashes and the frozen reviewer hash. [Download scorecard JSON](https://goodstandardbadstandard.com/evidence/benchmark-authoring/repair.json)
+The independent reviewer froze six other implementations before the authors began. They included a correct galloping search and a search that checks whether the whole input is sorted before it starts. The second search returns the right position but spends too many reads inspecting the input. Both final benchmarks distinguished them. The machine-readable scorecard includes all six cases, their expected and observed decisions, the oracle's correctness witnesses and read counts, both submitted benchmark hashes and the frozen reviewer hash. [Download scorecard JSON](results.json)
 
 ## What Seikika added
 

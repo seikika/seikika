@@ -27,7 +27,7 @@ Keep the tools that work in the software’s own ecosystem. For example, a Pytho
 
 Give every standard prose that explains what it asks and why. Maintain the explanation, examples and repair guidance alongside the executable rule. Use runnable fixtures or a simulator to show what changes when an input changes. When a decision requires judgment, record the rubric, reviewer, evidence and revision. People and agents can use the same sources to act on a requirement or challenge its reasoning. [Generated skills](/operators/compiled-skills/) · [Assessments](/operators/assessments/) · [Federation evolution simulator](/federation/evolution/)
 
-Apply the same discipline to the standards themselves. A passing fixture shows what a check did on that input. A consumer trial shows whether following the advice helped someone finish the task. A claim of independent adoption or cross-harness portability needs its own evidence. [Review a standard](/packages/meta-scoring/#review-the-advice-a-standard-gives) · [Good Standard, Bad Standard methodology](https://goodstandardbadstandard.com/about/)
+Apply the same discipline to the standards themselves. A passing fixture shows what a check did on that input. A consumer trial shows whether following the advice helped someone finish the task. A claim of independent adoption or cross-harness portability needs its own evidence. [Review a standard](/packages/meta-scoring/#review-the-advice-a-standard-gives)
 
 ### The default workflow for internal builds
 
