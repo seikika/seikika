@@ -91,6 +91,7 @@
     "maintainer-python:integrations/cloud/graph.py",
     "maintainer-python:integrations/cloud/packages/cloud-aws/collect.py",
     "maintainer-python:integrations/cloud/packages/cloud-azure/collect.py",
+    "maintainer-python:integrations/cloud/packages/cloud-catalog/collect.py",
     "maintainer-python:integrations/cloud/packages/cloud-cloudflare/collect.py",
     "maintainer-python:integrations/cloud/packages/cloud-gcp/collect.py",
     "maintainer-python:integrations/cloud/packages/cloud-inventory/collect.py",

@@ -23,8 +23,9 @@ release reference and does not attest a byte-for-byte rebuild. These studies
 remain exploratory under the repository's benchmark protocol.
 
 The registry has 70 input stages plus index creation, ontology and analysis.
-Eight input stages have partial evidence here. **62 have no replacement
-evidence in this exercise.** GitHub and GitLab already have Rust connectors,
+The original inventory found partial evidence for eight inputs. The
+[follow-up replay](#offline-coverage-of-the-other-62-inputs) exercises
+selected identities for the other 62. GitHub and GitLab already have Rust connectors,
 but those alone do not establish Cartography query coverage. No stage is
 certified for complete replacement. There is no general Cypher compatibility
 layer. A production migration would require a list of the queries actually
@@ -37,6 +38,86 @@ an existing disposable control plane. Azure and Google Cloud offered SDK page
 readers. Syft and Trivy could inspect the actual Rust lockfile locally. AIBOM
 had a testable graph shape with no need for private application metadata.
 The earlier comparison remains specific to its [registered tasks](proposals.json).
+
+## Offline coverage of the other 62 inputs
+
+The [case register](providers.json) selects one identity projection for
+each input left unverified in the original inventory. It pins the upstream
+fixture bytes and the sorted identity digest. The related integration test
+helps readers locate context. The [package profiles](../../integrations/cloud/packages/cloud-catalog/profiles.json)
+define the field names, types and categories that a producer must emit.
+The register stays with the experiment so the package has no Cartography
+dependency. The [replay](provider_cases.py) requires the two rosters to match
+the original 62 gaps.
+
+| Check | Local result | Limit |
+| --- | --- | --- |
+| Simulated pages | 248 resources across 124 scopes. All 62 profiles used two accounts with overlapping IDs. | The test supplies the page boundaries. |
+| Upstream fixtures | 122 resources across 62 scopes matched the registered IDs and expected ownership decisions. | Selected identifiers only. Some fixtures supply constants, dictionary keys or constructed objects. Zizmor counts unique rule names. |
+| Cartography transforms | Native ID lists matched for Airbyte, Bitbucket, CircleCI, DigitalOcean, GitLab and Supabase. | The other 56 have fixture checks only. No live API, Neo4j load or full query comparison here. |
+| Cloudflare replay | Two DNS records, three buckets, six deployed rulesets and eight rules. | A local response simulator combines upstream data with synthetic account and zone context. These features remain outside the live soak. |
+| Upstream controls | 162 tests passed in nine upstream files with network access blocked. | These test Cartography itself. They do not add to Seikika's test count. |
+
+The Bitbucket transform strips braces from project UUIDs. The adapter
+normalizes that pair and rejects a collision. Duo's example leaves
+`device_id` blank, so the endpoint profile uses `epkey`. The Cloudflare
+control checks the same bucket name in separate jurisdictions, distinct
+account and zone execution targets and a disabled deployment. Treat an
+unmatched ID, lost page or scope change as incomplete evidence.
+
+### Try a replay
+
+Use the CLI and connectors from this checkout on PATH. The first two
+commands run without credentials, network access or a Cartography install.
+
+```sh
+python3 -B experiments/cartography/provider_cases.py
+python3 -B -m unittest discover -s experiments/cartography -p test_provider_cases.py
+```
+
+For the upstream pass, point `UPSTREAM` at a local Cartography source tree
+at the pinned commit above. The harness reads selected literals without
+importing the fixture modules. It rejects changed file hashes. The last
+command also needs the Cartography 0.145.0 wheel and its provider dependencies.
+
+```sh
+python3 -B experiments/cartography/provider_cases.py --upstream "$UPSTREAM"
+python3 -B experiments/cartography/provider_cases.py --upstream "$UPSTREAM" --transforms
+```
+
+To repeat the controls, use an isolated environment without credentials or
+network access. In the source tree run the following Bash command with
+pytest 8.4.2 and pytest-mock 3.15.1. Both are MIT licensed. The first run
+omitted the mock plugin and seven Jira tests could not start. The rerun
+loaded it explicitly. Python 3.12 emitted Cartography's compatibility
+warning. Use Python 3.13 for its supported test runtime.
+
+```bash
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -B -m pytest -q -c /dev/null \
+  --noconftest -p no:cacheprovider -p pytest_mock.plugin \
+  tests/unit/cartography/intel/{bitbucket/test_projects,digitalocean/test_pagination,jira/test_access,slack/test_channels,supabase/test_projects,zoom/test_users,cloudflare/test_access,cloudflare/test_cloudflare,cloudflare/test_dnsrecords}.py
+```
+
+### Supply projected pages
+
+Use the optional [catalog adapter](../../integrations/cloud/packages/cloud-catalog/collect.py)
+with the shared inventory package. A trusted producer strips unrelated
+fields and supplies a source, account, explicit total and ordered cursors.
+For example, this page belongs to scope `slack.east`.
+
+```json
+{"source":"slack","account":"east","cursor":null,"next":null,"items":[{"id":"C1"}],"total":1}
+```
+
+Call `pages("slack", "east", responses)` to check the stream before building a
+snapshot. Use the output as the value of `scopes["slack.east"]` under
+provider `catalog`. Keep the scope plan, required IDs and minimum counts
+independent of the response. The experiment sets its own expectations from
+known fixtures. Replaying an export cannot prove that a source listed every
+resource or that its asserted tenant is authentic. The adapter has no live
+capture mode. It maps scope membership and ownership, and leaves location
+unspecified. Effective access, richer relationships, deletion semantics
+and credentialed collection still require provider-specific work.
 
 ## Read-only Cloudflare reconciliation
 
@@ -193,7 +274,7 @@ timings have different storage costs and cannot predict a production speedup.
 
 | Tool or library | Version and source | Use and license |
 | --- | --- | --- |
-| Cartography | [0.145.0](https://pypi.org/project/cartography/0.145.0/) | Inspect the installed stage registry and model declarations, Apache-2.0 |
+| Cartography | [0.145.0](https://pypi.org/project/cartography/0.145.0/) | Inspect the registry, replay pinned [test data](https://github.com/cartography-cncf/cartography/tree/3a2d79a4e3811b871cf3619c38da08c7c9a04b9a/tests/data) locally and run selected tests and transforms, Apache-2.0. No upstream files are vendored. |
 | Cloudflare SDK and provider | [Python 5.11.0](https://pypi.org/project/cloudflare/5.11.0/) and [Terraform 5.10.1](https://registry.terraform.io/providers/cloudflare/cloudflare/5.10.1) | Owner-authorized SDK GETs and local planning with a verified provider archive, Apache-2.0 |
 | Moto and Boto3 | [5.1.17](https://pypi.org/project/moto/5.1.17/) and [1.40.61](https://pypi.org/project/boto3/1.40.61/) | In-process AWS simulation, Apache-2.0 |
 | Storage SDKs | [Azure 25.3.0](https://pypi.org/project/azure-mgmt-storage/25.3.0/) and [Google 3.18.2](https://pypi.org/project/google-cloud-storage/3.18.2/) | Local SDK paging on original examples, MIT and Apache-2.0 respectively |
