@@ -87,6 +87,41 @@ fn install_packages(temp: &Scratch, portal: &str, manifest: &Value) {
 }
 
 #[test]
+fn operator_router_links_its_guides_and_shows_a_working_validation_example() {
+    let skills =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins/seikika-operator/skills");
+    let router = skills.join("seikika");
+    let entries: Vec<_> = fs::read_dir(&skills)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|dir| dir.join("SKILL.md").is_file())
+        .collect();
+    assert_eq!(entries, std::slice::from_ref(&router));
+    let body = fs::read_to_string(router.join("SKILL.md")).unwrap();
+    for guide in ["references/build.md", "references/review.md"] {
+        assert!(
+            body.contains(&format!("]({guide})")),
+            "missing route to {guide}"
+        );
+        assert!(
+            !fs::read_to_string(router.join(guide))
+                .unwrap()
+                .trim()
+                .is_empty()
+        );
+    }
+
+    let temp = Scratch::new();
+    temp.ok(&["init"], "\n\nnone\nnone\n");
+    assert!(body.contains("```sh\nseikika --help\nseikika validate .seikika\n```"));
+    temp.ok(&["validate", ".seikika"], "");
+    fs::write(temp.0.join(".seikika/seikika.yaml"), "portal: [").unwrap();
+    let invalid = temp.command(&["validate", ".seikika"], "");
+    assert_eq!(invalid.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&invalid.stderr).contains("not valid YAML or JSON"));
+}
+
+#[test]
 fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let temp = Scratch::new();
     let output = temp.ok(&["init", "--yes"], "");

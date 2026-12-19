@@ -21,7 +21,7 @@ function repoRoot(start: string): string {
 export const REPO_ROOT = repoRoot(dirname(fileURLToPath(import.meta.url)));
 
 /** Locate the source-track CLI used by the documentation build. */
-export function resolveSeikika(): string {
+export function resolveSeikika({ allowPath = true } = {}): string {
   const env = process.env.SEIKIKA_BIN;
   if (env && existsSync(env)) return env;
   for (const c of [
@@ -30,8 +30,10 @@ export function resolveSeikika(): string {
   ]) {
     if (existsSync(c)) return c;
   }
-  const which = spawnSync('which', ['seikika'], { encoding: 'utf8' });
-  if (which.status === 0 && which.stdout.trim()) return which.stdout.trim();
+  if (allowPath) {
+    const which = spawnSync('which', ['seikika'], { encoding: 'utf8' });
+    if (which.status === 0 && which.stdout.trim()) return which.stdout.trim();
+  }
   const build = spawnSync('cargo', ['build', '-p', 'seikika-cli', '--locked'], {
     cwd: REPO_ROOT,
     encoding: 'utf8',
@@ -58,10 +60,10 @@ function parseUsage(help: string): string | null {
 }
 
 /** Load catalog from live CLI. Call only at build / check time (Node). */
-export function loadCliCatalog(opts: { enrichHelp?: boolean } = {}): CliCatalog {
+export function loadCliCatalog(opts: { enrichHelp?: boolean; binary?: string } = {}): CliCatalog {
   const enrichHelp = opts.enrichHelp !== false;
-  const seikika = process.env.SEIKIKA_DOCS_CHANNEL === 'stable'
-    ? process.env.SEIKIKA_STABLE_BIN : resolveSeikika();
+  const seikika = opts.binary ?? (process.env.SEIKIKA_DOCS_CHANNEL === 'stable'
+    ? process.env.SEIKIKA_STABLE_BIN : resolveSeikika());
   if (!seikika) throw new Error('A Stable documentation build requires SEIKIKA_STABLE_BIN from the published release');
   const raw = runSeikika(seikika, ['describe']);
   const commands: CliCommand[] = [];
@@ -102,11 +104,7 @@ export function loadCliCatalog(opts: { enrichHelp?: boolean } = {}): CliCatalog 
 
   if (enrichHelp) {
     for (const cmd of commands) {
-      const r = spawnSync(seikika, [...cmd.name.split(/\s+/), '--help'], {
-        cwd: REPO_ROOT,
-        encoding: 'utf8',
-      });
-      const help = (r.stdout || r.stderr || '').trimEnd();
+      const help = runSeikika(seikika, [...cmd.name.split(/\s+/), '--help']).trimEnd();
       cmd.helpText = help || null;
       cmd.usage = help ? parseUsage(help) : null;
     }

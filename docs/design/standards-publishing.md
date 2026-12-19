@@ -8,7 +8,7 @@ The renderer loads the same resolved manifest as the report. The package author 
 
 When a standard applies to a catalog subject such as a workspace, set `guidance.preflight: entity` in the scorecard. The Markdown and JSON commands then take `--entity ENTITY`. The default takes a file path and can resolve assignments for files that have yet to be created.
 
-Read command options from the installed CLI, for example `seikika get --help`. Run `mise run check:operator-skill` to check command discovery and the optional [operator router](cli-skills.md). The [earlier migration trial](../research-log/2026-12-06-publishing-and-cli-reference-in-agent-skills.md) rendered help into a command skill. Published guidance for a particular standard still comes from its package.
+Read command options from the installed CLI, for example `seikika get --help`. Run `mise run check:cli-docs` to check [command discovery](cli-skills.md). The [earlier migration trial](../research-log/2026-12-06-publishing-and-cli-reference-in-agent-skills.md) rendered help into a command skill. Published guidance for a particular standard still comes from its package.
 
 PR 401 makes the same choice for execution. It gives each maintained task a stable Mise name and has CI and agent guidance use that name. Standards publishing can point to the task an adopter already runs. The task runner remains the authority for command execution. [Task-runner change](https://github.com/seikika/seikika/pull/401)
 
