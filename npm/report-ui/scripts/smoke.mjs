@@ -38,6 +38,18 @@ const site = createServer(async (request, response) => {
 });
 const listen = server => new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
 
+async function checkReferenceGroups(page) {
+  // A guide can have its own Reference section. Only the item's own summary names it.
+  const groups = page.locator("#starlight__sidebar .top-level > li > details");
+  const named = name => groups.filter({
+    has: page.locator(":scope > summary > .group-label").getByText(name, { exact: true }),
+  });
+  const reference = named("Reference");
+  assert.equal(await reference.count(), 1, "Reference is a top-level navigation group.");
+  assert.equal(await named("Guides").count(), 1, "Guides is a sibling of Reference.");
+  return reference;
+}
+
 let portal, browser;
 try {
   await listen(site);
@@ -161,6 +173,7 @@ try {
   const nextOrigin = new URL('next/', docsOrigin).href;
   await checkConnectorGuides(page, nextOrigin, root);
   await page.goto(new URL('packages/', nextOrigin).href);
+  await checkReferenceGroups(page);
   await checkPackageGuides(page, nextOrigin, root);
   await checkPublicGuides(page, docsOrigin, root);
   await checkReadingJourney(page, docsOrigin);
@@ -168,15 +181,7 @@ try {
   await openDocsFromHome();
   await page.getByRole("main").getByRole("link", { name: "Browse Reference", exact: true }).click();
   await page.getByRole("heading", { name: "Reference", exact: true }).waitFor();
-  const sidebar = page.locator("#starlight__sidebar .top-level");
-  const referenceGroup = sidebar.locator(":scope > li").filter({
-    has: page.locator("summary > .group-label").getByText("Reference", { exact: true }),
-  });
-  const guideGroup = sidebar.locator(":scope > li").filter({
-    has: page.locator("summary > .group-label").getByText("Guides", { exact: true }),
-  });
-  assert.equal(await referenceGroup.count(), 1, "Reference is a top-level navigation group.");
-  assert.equal(await guideGroup.count(), 1, "Guides is a sibling of Reference.");
+  const referenceGroup = await checkReferenceGroups(page);
   const lookups = await page.getByRole("main").locator(".sl-link-card a").evaluateAll(
     links => links.map(link => link.pathname));
   assert.deepEqual(lookups, [
