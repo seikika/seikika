@@ -42,11 +42,13 @@ git add -A
 tree=$(git write-tree)
 if [[ -n "$previous" ]] &&
   [[ $(git show -s --format='%P %T' "$previous" 2>/dev/null || true) == "$base $tree" ]]; then
+  candidate=$previous
   echo "Candidate already pushed at $previous"
 else
   git -c user.name='github-actions[bot]' \
     -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
     commit -m "Version packages"
+  candidate=$(git rev-parse HEAD)
   git push --force-with-lease="$ref:$previous" origin "HEAD:$ref"
 fi
 
@@ -74,4 +76,10 @@ elif ! gh pr create --base main --head "$branch" --title "Version Packages" \
   --body-file "$body"; then
   echo "Candidate is on $branch. An authorized maintainer can open its PR against main or retry Version Packages." >&2
   exit 1
+fi
+
+# Only a candidate the writer produced from this main tree can supply builds.
+if [[ -n ${GITHUB_OUTPUT:-} && -n ${version:-} ]]; then
+  [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+  printf 'candidate=%s\ntag=v%s\n' "$candidate" "$version" >>"$GITHUB_OUTPUT"
 fi

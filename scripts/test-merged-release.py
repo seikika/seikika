@@ -48,7 +48,14 @@ case "$1 $2" in
     *ci.yml*) printf '[{"status":"completed","conclusion":"%s","url":"ci"}]' "$CI_RESULT" ;;
     *release.yml*) echo "$DIST_RUNS" ;;
     *) exit 2 ;; esac ;;
-  'auth setup-git'|'workflow run') exit 0 ;;
+  'workflow run')
+    if [ -n "$FAULT" ]; then
+      if [ "$FAULT" = timeout ] || [ "$(grep -c '^workflow run' "$CALLS")" = 1 ]; then
+        echo "$FAULT" >&2
+        exit 1
+      fi
+    fi ;;
+  'auth setup-git') exit 0 ;;
   *) exit 2 ;;
 esac
 """)
@@ -288,7 +295,12 @@ esac
         wrapper = self.work / "git"
         wrapper.write_text("""#!/bin/sh
 case "$1" in
-  ls-remote) printf '%s' "$REMOTE_TAG" ;;
+  ls-remote)
+    if grep -q '^push origin' "$CALLS"; then
+      echo "$GITHUB_SHA refs/tags/$RELEASE_TAG"
+    else
+      printf '%s' "$REMOTE_TAG"
+    fi ;;
   push) echo "$*" >> "$CALLS" ;;
   *) exec "$REAL_GIT" "$@" ;;
 esac
@@ -307,6 +319,21 @@ esac
             self.assertEqual(result.returncode == 0, ok, result.stderr)
             return self.calls.read_text()
 
+        pause = self.work / "sleep"
+        pause.write_text('#!/bin/sh\necho "sleep $*" >> "$CALLS"\n')
+        pause.chmod(0o755)
+        self.env["FAULT"] = "HTTP 403: secondary rate limit"
+        calls = run()
+        self.assertEqual(calls.count("workflow run"), 2)
+        self.assertEqual(calls.count("run list"), 2)
+        self.assertEqual(calls.count("push origin"), 1)
+        self.assertIn("sleep ", calls)
+        for fault in ("timeout", "HTTP 403: denied"):
+            self.env["FAULT"] = fault
+            calls = run(False)
+            self.assertEqual(calls.count("workflow run"), 1)
+            self.assertGreater(calls.count("run list"), 1)
+        del self.env["FAULT"]
         calls = run()
         self.assertIn(f"push origin {self.sha}:refs/tags/v0.3.0", calls)
         self.assertIn("workflow run release.yml --ref v0.3.0", calls)
