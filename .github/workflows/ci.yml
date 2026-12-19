@@ -1066,8 +1066,6 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
       - working-directory: scripts/playwright-ci
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - working-directory: sites/good-standard-bad-standard
-        run: npm ci --ignore-scripts --no-audit --no-fund
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       # The native lint coverage step above already enforces CSS, npm manifest and ESLint findings.
       - run: mise run check:ui

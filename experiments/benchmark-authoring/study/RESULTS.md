@@ -2,7 +2,7 @@
 
 **The Seikika group scored 0/3. The from-scratch group scored 0/3.** Neither group produced a benchmark with verified execution and correct decisions for every held-out implementation. All three Seikika authors read the compiled skill. None ran its deterministic checker. This measures what happened when authors received the workflow; the benefit of successfully applying the checker remains open.
 
-A follow-up tested whether authors could repair one of these submissions with runnable controls. [Read the benchmark repair pilot](https://goodstandardbadstandard.com/evidence/benchmark-authoring/repair/)
+A follow-up tested whether authors could repair one of these submissions with runnable controls. [Read the benchmark repair pilot](../calibration-pilot/README.md)
 
 ## What the authors did
 

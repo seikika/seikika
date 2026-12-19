@@ -446,7 +446,6 @@ class ThisRepository(unittest.TestCase):
             "openclausespec/independent",
             "scripts/github-emulate",
             "scripts/playwright-ci",
-            "sites/good-standard-bad-standard",
         ):
             for name in ("package.json", "package-lock.json"):
                 path = f"{directory}/{name}"
