@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 24775f3d4729
+subjectHash: 01eadff35837
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.16 operator release assessor
+  model: GPT-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -19,7 +22,8 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex execution evidence review
   - Codex v0.16.0 release assessor
-at: 2026-12-19T05:37:47Z
+  - Codex 0.16 operator release assessor
+at: 2026-12-19T14:55:54Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -43,12 +47,14 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      Checking both the process status and the unchanged baseline bytes in
-      crates/seikika-cli/tests/ratchet.rs catches a refusal that already
-      advanced the baseline. ratchet.rs checks exit 1, the affected entity,
-      the new evidence and its connector record. The protected baseline test
-      reads the bytes after a refused update, catching a rewrite even if the
-      CLI reports the correct status.
+      The ratchet tests compare status, evidence and bytes on disk. A
+      regression identifies the affected entity and connector record. The CLI
+      reports unknown coverage for an invalid roster and refuses the update
+      without changing the saved baseline. Replacing it with a valid roster
+      can restore complete coverage while CI still reports a stale revision.
+      The separate null rule case stays unknown even with a complete roster.
+      These checks catch a writer that advances after refusing an update or
+      mistakes complete inventory for successful validation.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 236
@@ -56,6 +62,24 @@ verdicts:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 865
       text: assert_eq!(std::fs::read(baseline_file).unwrap(), before);
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1031
+      text: assert_eq!(v["coverage"]["quality"]["status"], "unknown");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1032
+      text: assert_eq!(std::fs::read(&baseline).unwrap(), initial);
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1036
+      text: assert_eq!(v["coverage"]["quality"]["status"], "complete");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1038
+      text: assert_eq!((code, v["result"].as_str()), (1, Some("stale")));
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1044
+      text: assert_eq!(v["result"], "unknown");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 1045
+      text: assert_eq!(v["coverage"]["quality"]["status"], "complete");
   - criterion: reliable-execution
     revision: 2
     verdict: pass

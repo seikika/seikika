@@ -1,22 +1,27 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 4c8ca6335ebc
+subjectHash: 9b350a5c72a9
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
-at: 2026-12-18
+assessor:
+  kind: agent
+  name: Codex 0.16 operator release assessor
+  model: GPT-6
+at: 2026-12-19T14:55:54Z
 verdicts:
   - criterion: serves-the-goals
     revision: 2
     verdict: pass
     reason: >-
-      The eight track assignments match their purposes. Code health, delivery,
-      documentation, product controls and operator surfaces have direct
-      checks. The standards track combines structural checks with rubric
-      reviews, the evidence track covers the SDLC and benchmarks, and the
-      comparison cards cover the documented Backstage experiment. The page
-      inventory distinguishes mapping from illustration. Neither establishes
-      successful use by a reader.
+      The 81 cards cover the eight track goals. The operator track still tests
+      CLI and MCP discovery, plugin packaging and the quality of the remaining
+      skill. Its decision retired the one-skill-per-command count. A local
+      frozen install restored the single skill. Selecting the earlier validate
+      skill by name failed. The comparison covers the Backstage study,
+      evidence covers stages and benchmarks, and standards reviews the portal
+      itself. Maintainer, delivery, product security and documentation each
+      have direct checks. An installed skill alone cannot establish that an
+      operator completed a task.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 60
@@ -27,6 +32,12 @@ verdicts:
     - path: .seikika/standards/writing.yaml
       line: 101
       text: 'check: entity.total == 0'
+    - path: .seikika/campaigns.yaml
+      line: 49
+      text: "What portal authors and their agents touch: CLI commands, MCP tools, and"
+    - path: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
+      line: 12
+      text: the command-mention scorecard and its ended campaign. Check command
   - criterion: judges-what-needs-it
     since: 2026-12-05
     revision: 1
@@ -39,7 +50,7 @@ verdicts:
       SitePage writing rubric does not cover Example.
     quotes:
     - path: docs/design/standard-rebellion.md
-      line: 103
+      line: 107
       text: The internal portal evaluates use of the process.
     - path: .seikika/standards/examples.yaml
       line: 48
@@ -68,36 +79,52 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      From December 5 through December 18, 2026, the scorecard and stage
-      reviews accounted for 330 and 135 of the current 697 local verdicts. The
-      open findings campaign targets review-scorecard. Commit bdf790c3
-      supplied measured merge-to-delivery evidence in response to the release
-      feedback question.
+      From December 5 through December 19, 2026, scorecard and stage reviews
+      accounted for 324 and 135 of the current 683 local judgments. Both have
+      evidence of follow-up. Two campaigns target review-scorecard. The
+      release stage records the measured delivery interval in response to the
+      feedback concern. The 0.15 retrospective then identified a missed
+      navigation check. The release procedure now requires a candidate Stable
+      preview before publication.
     quotes:
     - path: .seikika/campaigns.yaml
+      line: 139
+      text: "includes: [{scorecard: review-scorecard, atLeast: bronze}]"
+    - path: .seikika/campaigns.yaml
       line: 151
-      text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
+      text: "includes: [{scorecard: review-scorecard, atLeast: gold}]"
     - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
       line: 59
       text: records 69 minutes from merge to delivery.
+    - path: docs/RELEASING.md
+      line: 831
+      text: >-
+        writer's commit. Verify the candidate PR's projected Stable navigation
+        along
+    - path: docs/RELEASING.md
+      line: 832
+      text: with the installed Stable and Next editions. The preview never ships.
   - criterion: honest-exceptions
     revision: 1
     verdict: pass
     reason: >-
       The thiserror waiver expires and a dependency change forces another
-      check. The ca8dc577 report confirmed seven completed campaigns, now
-      marked ended. The other five have end dates. Their historical shortfalls
-      describe that snapshot only.
+      check. The closure record lists seven historical campaigns, including
+      the since-retired command skill count. Six ended campaigns remain in the
+      portal. All five active campaigns have end dates and at least one
+      remaining shortfall. Earlier success in the skills campaign does not
+      imply that the current skill inventory meets its former target.
     quotes:
-    - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
+    - {path: .seikika/waivers.yaml, line: 16, text: "expires: 2027-06-01"}
     - path: .seikika/waivers.yaml
       line: 18
-      text: '- file: ../crates/seikika-connector-tokei/Cargo.toml'
+      text: "- file: ../crates/seikika-connector-tokei/Cargo.toml"
     - path: .seikika/obligations/README.md
-      line: 357
-      text: Every included entity met the target.
-    - {path: .seikika/seikika.yaml, line: 898, text: 'campaignStatus: ended'}
-    - {path: .seikika/campaigns.yaml, line: 160, text: 'end: 2027-03-27'}
+      line: 522
+      text: "| cli-skill-coverage | 63 / 63 | cli-skill |"
+    - {path: .seikika/seikika.yaml, line: 892, text: "campaignStatus: ended"}
+    - {path: .seikika/campaigns.yaml, line: 148, text: "end: 2027-03-27"}
+    - {path: .seikika/campaigns.yaml, line: 224, text: "end: 2027-03-31"}
 summary: >-
   Campaign endings and the scope of the hearing standard are explicit.
   Example procedures still need evidence that a reader can follow them.
@@ -112,3 +139,4 @@ contributors:
   - Codex v0.13.0 portal and ratchet assessor
   - Codex internal governance review
   - Codex v0.14.0 release assessor
+  - Codex 0.16 operator release assessor
