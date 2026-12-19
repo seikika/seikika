@@ -201,8 +201,8 @@ def main():
     print(f"verify cold reused {cold}")
     print(f"verify edit reused {edit}")
     if (
-        cold != "mappings=0/3 computed=0/3 outputs=0/3"
-        or edit != "mappings=3/3 computed=1/3 outputs=1/3"
+        cold != "mappings=0/3 computed=0/3 walks=0/0 outputs=0/3"
+        or edit != "mappings=3/3 computed=1/3 walks=0/0 outputs=1/3"
     ):
         raise RuntimeError("Unexpected reuse. Check the fixture and CLI version.")
     print("full and verify agree on all fields and scorecards")
