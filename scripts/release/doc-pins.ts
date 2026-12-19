@@ -7,22 +7,25 @@ import semver from "semver";
 type Pin = { version: string; sha: string };
 
 export function refresh(text: string, from: Pin, to: Pin) {
-  const old = from.version.replaceAll(".", "\\.");
   const active = new RegExp(
     "(github:seikika/seikika/[\\w/-]+@v?|github\\.com/seikika/seikika/(?:tree|blob|releases/tag)/v" +
     "|ghcr\\.io/seikika/seikika:|\\bSeikika(?:\\]\\(/start/install/\\))? v?|seikika-version: \"" +
     "|(?:checkout -q --detach|tag) v|[Tt]he |from the v|\\x60@|\\x60v|\\[v?)" +
-    old + "(?![\\w+-]|\\.\\d)", "g",
+    "(\\d+\\.\\d+\\.\\d+)(?![\\w+-]|\\.\\d)", "g",
   );
   const minor = (pin: Pin) => pin.version.split(".").slice(0, 2).join(".");
-  const compatibility = new RegExp('(\\bseikika: ")' + minor(from).replace(".", "\\.") + '"', "g");
+  const compatibility = /\bseikika: "(\d+\.\d+)"/g;
   return text.split("\n").map(line => {
-    if (/uses: seikika\/seikika\/actions\//.test(line) && line.includes("# v" + from.version)) {
+    if (/uses: seikika\/seikika\/actions\//.test(line) &&
+        /# v(\d+\.\d+\.\d+)\s*$/.exec(line)?.[1] === from.version) {
       if (!line.includes("@" + from.sha + " # v" + from.version)) throw Error("Action pin disagrees with tag");
       return line.replace("@" + from.sha + " # v" + from.version, "@" + to.sha + " # v" + to.version);
     }
-    return line.replace(compatibility, (_, prefix) => prefix + minor(to) + '"').replace(active, (match, prefix: string, offset: number) => {
-      const suffix = line.slice(offset + match.length);
+    const updated = line.replace(compatibility, (match, version) =>
+      version === minor(from) ? 'seikika: "' + minor(to) + '"' : match);
+    return updated.replace(active, (match, prefix: string, version: string, offset: number) => {
+      if (version !== from.version) return match;
+      const suffix = updated.slice(offset + match.length);
       if (prefix.toLowerCase() === "the " && !/^ (CLI|release tag|host|source)\b/.test(suffix)) return match;
       if (prefix.startsWith("[") && !/^ (release|message schema|source)\b/.test(suffix)) return match;
       if (prefix.startsWith("\x60") && !suffix.startsWith("\x60")) return match;
