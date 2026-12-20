@@ -2,4 +2,12 @@
 
 Measure pnpm toolchain alignment and Expo application configuration as NDJSON.
 
-Run `seikika-pnpm-expo` in a checkout or pass `--json` followed by one JSON object. Each output line is one JSON message.
+[Check an Expo app in a pnpm workspace](https://seikika.com/packages/pnpm-expo/).
+
+Run this command from the checkout root.
+
+```sh
+seikika-pnpm-expo --apps 'apps/*/app.json'
+```
+
+Each matching record appears on a separate line as JSON.

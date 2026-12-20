@@ -2,4 +2,12 @@
 
 Export Betterer baseline measures as NDJSON.
 
-Run `seikika-betterer` in a checkout or pass `--json` followed by one JSON object. Each output line is one JSON message.
+[Read a Betterer test baseline](https://seikika.com/connectors/workspace/reference/).
+
+Run this command from the checkout root.
+
+```sh
+seikika-betterer
+```
+
+Each matching record appears on a separate line as JSON.

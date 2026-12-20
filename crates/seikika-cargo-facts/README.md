@@ -2,4 +2,12 @@
 
 Report Cargo workspace members, Rust metrics and direct dependencies as NDJSON.
 
-Run `seikika-cargo-facts` in a checkout or pass `--json` followed by one JSON object. Each output line is one JSON message.
+[Inventory Cargo workspace members and their dependencies](https://seikika.com/connectors/workspace/reference/).
+
+Run this command from the checkout root.
+
+```sh
+seikika-cargo-facts
+```
+
+Each matching record appears on a separate line as JSON.

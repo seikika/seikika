@@ -2,4 +2,12 @@
 
 Read declared YAML and JSON records and verify their evidence paths.
 
-Run `seikika-data-facts` in a checkout or pass `--json` followed by one JSON object. Each output line is one JSON message.
+[Load service records from YAML files](https://seikika.com/packages/service-catalog/).
+
+Run this command from the checkout root.
+
+```sh
+seikika-data-facts --json '{"data":[{"kind":"service","globs":["services/*.yaml"]}]}'
+```
+
+Each matching record appears on a separate line as JSON.

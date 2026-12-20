@@ -2,4 +2,12 @@
 
 Report Storybook projects, configuration and test coverage signals as NDJSON.
 
-Run `seikika-storybook` in a checkout or pass `--json` followed by one JSON object. Each output line is one JSON message.
+[Check Storybook configuration and test coverage](https://seikika.com/packages/storybook/).
+
+Run this command from the checkout root.
+
+```sh
+seikika-storybook
+```
+
+Each matching record appears on a separate line as JSON.
