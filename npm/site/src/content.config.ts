@@ -8,6 +8,7 @@ import { docsChannel, readInventory, releaseProvides, requirements, stableReleas
 const loader = docsLoader();
 const channel = docsChannel();
 const release = stableRelease(readInventory());
+const listsWorkspace = channel === 'stable' && release.binaries.includes('seikika-connector-workspace');
 
 export const collections = {
   examples: defineCollection({
@@ -45,7 +46,13 @@ export const collections = {
           }
           const explicit = entry.data.availability as { requires: string[] } | undefined;
           const keys = requirements(id, explicit?.requires);
-          if (channel === 'stable' && !releaseProvides(release, keys)) context.store.delete(id);
+          if (channel === 'stable' && !releaseProvides(release, keys)) {
+            context.store.delete(id);
+          } else if (!listsWorkspace && (id === 'connectors/workspace' || id.startsWith('connectors/workspace/'))) {
+            // Keep checkout guide links working after the standalone connector retires.
+            const sidebar = entry.data.sidebar as Record<string, unknown>;
+            context.store.set({ ...entry, digest: undefined, data: { ...entry.data, sidebar: { ...sidebar, hidden: true } } });
+          }
         }
       },
     },
