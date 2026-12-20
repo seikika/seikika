@@ -28,7 +28,6 @@ BINARIES = [
     CLI,
     *(f"seikika-connector-{name}" for name in CONNECTOR_CONFIGS),
     "seikika-connector-scim",
-    "seikika-connector-workspace",
 ]
 
 
@@ -122,13 +121,22 @@ def ships_tokei(source_root):
     return "crates-io" in publish if isinstance(publish, list) else publish is True
 
 
-def groups(has_tokei):
+def groups(has_tokei, legacy=False):
     # Keep the CLI with the connectors it drives. Other processes are
     # independent and can start from a separate, equally cold Cargo home.
-    portal = [CLI, "seikika-connector-workspace"]
+    portal = [CLI]
+    if legacy:
+        portal.append("seikika-connector-workspace")
+    else:
+        portal.extend(["seikika-connector-runner", "seikika-file-facts"])
     if has_tokei:
         portal.append("seikika-connector-tokei")
     independent = [name for name in BINARIES if name not in portal]
+    if not legacy:
+        independent.extend([
+            "seikika-data-facts", "seikika-npm-facts", "seikika-cargo-facts",
+            "seikika-workflow-facts", "seikika-betterer", "seikika-storybook", "seikika-pnpm-expo",
+        ])
     return {"portal": portal, "independent": independent, "all": portal + independent}
 
 
@@ -149,13 +157,14 @@ def smoke_registry(version, resolution, full, work, source_root, group):
     if resolution == "locked":
         command.append("--locked")
     has_tokei = ships_tokei(source_root)
-    binaries = groups(has_tokei)[group]
+    legacy = (source_root / "crates/seikika-connector-workspace/Cargo.toml").exists()
+    binaries = groups(has_tokei, legacy)[group]
     subprocess.run([*command, *binaries], cwd=work, env=env, check=True)
 
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = install / "bin"
     if group != "portal":
-        check_independent(version, bin_dir, suffix, work, env)
+        check_independent(version, bin_dir, suffix, work, env, binaries)
     if group == "independent":
         return
     cli = bin_dir / f"seikika{suffix}"
@@ -188,7 +197,7 @@ def smoke_registry(version, resolution, full, work, source_root, group):
     subprocess.run(
         [cli, "connector", "test", "--name", "workspace", "--portal", starter,
          "--config", json.dumps({"root": str(fixture)}),
-         "--", bin_dir / f"seikika-connector-workspace{suffix}"],
+         "--", bin_dir / f"seikika-connector-{'workspace' if legacy else 'runner'}{suffix}"],
         cwd=work, check=True, timeout=60,
     )
     if full:
@@ -201,8 +210,10 @@ def smoke_registry(version, resolution, full, work, source_root, group):
         )
 
 
-def check_independent(version, bin_dir, suffix, work, env):
+def check_independent(version, bin_dir, suffix, work, env, binaries):
     for name, config in CONNECTOR_CONFIGS.items():
+        if f"seikika-connector-{name}" not in binaries:
+            continue
         result = subprocess.run(
             [bin_dir / f"seikika-connector-{name}{suffix}"], input="",
             cwd=work, env={**env, "SEIKIKA_CONNECTOR_CONFIG": json.dumps(config)},

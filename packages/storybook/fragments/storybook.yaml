@@ -1,11 +1,24 @@
-# Storybook catalog standards (D01M7YNZFP68W0DR24PEA6T3FVM).
-# Requires a `workspace` connector with `storybooks` globs.
+connectors:
+  - name: storybook
+    package: builtin:runner
+    runtime: in-image
+    config:
+      localOnly: true
+      jobs:
+        - name: storybook
+          command: [seikika-storybook, --json]
+          parse: ndjson
+          kinds: [storybook]
+          jsonArg: {storybooks: "${param:configs}"}
+    records: [storybook]
+    refresh: {storybook: [external_ids]}
+    freshness: {storybook: 5m}
 kinds:
   - name: Storybook
     description: >-
       A Storybook project: main config, storybook dependency, story files,
       a11y addon, telemetry policy and CI build/test signals.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:storybook]
     fields:
       path: {type: string}
       name: {type: string}
@@ -22,9 +35,9 @@ kinds:
       ciBuildsStorybook: {type: boolean}
       ciTestsStories: {type: boolean}
       framework: {type: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:storybook]}
     map:
-    - from: workspace/storybook
+    - from: storybook/storybook
       id: "'storybook:' + record.path"
       set: >-
         {'path': record.path, 'name': record.name, 'configPath': record.configPath,

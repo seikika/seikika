@@ -2,14 +2,20 @@
 # named from the parameters, so a portal can include the package more than once.
 connectors:
   - name: ${param:name}
-    package: builtin:workspace # reads files only: no build, no network, no history walk
+    package: builtin:runner # reads files only: no build, no network, no history walk
     runtime: in-image
     config:
-      root: ${param:root}
-      crates: false
-      lastChange: false
-      files: ${param:files}
-      exclude: ${param:exclude}
+      localOnly: true
+      jobs:
+        - name: file-facts
+          command: [seikika-file-facts, --json]
+          parse: ndjson
+          kinds: [file]
+          jsonArg:
+            root: ${param:root}
+            lastChange: false
+            files: ${param:files}
+            exclude: ${param:exclude}
     records: [file]
     refresh: {file: [external_ids]}
     freshness: {file: 5m}

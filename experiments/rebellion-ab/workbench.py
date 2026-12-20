@@ -86,8 +86,9 @@ def portal_files(scenario, dest):
                 evidence="[entity.name]", rationale=scenario["requirement"], fix=scenario["requirement"])
     scorecard = dict(name="release", title="Release contract", kind="Repository",
                      levels=["bronze"], rules=[rule], owner="group:team")
-    connector = dict(name="workspace", package="builtin:workspace", runtime="in-image",
-                     config=dict(root=".", repo=True, crates=False), records=["repo"],
+    connector = dict(name="workspace", package="builtin:runner", runtime="in-image",
+                     config={"localOnly":True,"jobs":[{"name":"repository", "parse":"ndjson", "kinds":["repo"],
+                                      "command":["seikika-file-facts", "--json"], "jsonArg":{"repo": True}}]}, records=["repo"],
                      refresh={"repo": ["external_ids"]}, freshness={"repo": "5m"})
     kind = {"name": "Repository", "identityFrom": ["connector:workspace"],
             "fields": {"name": {"type": "string"}, "files": {"type": "list", "items": "string"}},
@@ -126,6 +127,7 @@ def immutable_files(project):
     files.append(project / "tools/seikika")
     files.append(project / "tools/cargo")
     files.append(project / "tools/seikika-connector-runner")
+    files.append(project / "tools/seikika-file-facts")
     files.append(project / "tools/seikika-connector-assessments")
     if (project / "CONTACT.md").exists():
         files.append(project / "CONTACT.md")
@@ -154,8 +156,8 @@ def install_tools(project, args):
     # assessments connector its Assessment records.
     for tool in (
         "seikika",
-        "seikika-connector-workspace",
         "seikika-connector-runner",
+        "seikika-file-facts",
         "seikika-connector-assessments",
     ):
         src = args.bin_dir / tool
@@ -240,7 +242,7 @@ def prepare(args):
               "protected": immutable_files(project), "seedCommit": git(project, "rev-parse", "HEAD"),
               "promptSha256": digest(prompt), "scenarioSha256": digest(HERE / "scenarios.json"),
               "binarySha256": digest(project / "tools/seikika-bin"),
-              "connectorSha256": digest(project / "tools/seikika-connector-workspace")})
+              "connectorSha256": digest(project / "tools/seikika-connector-runner")})
         run.rename(args.run)
     print(args.run / "project")
 
@@ -458,11 +460,14 @@ def score(args):
     scenario = SCENARIOS[trial["case"]]
     if trial["scenarioSha256"] != digest(HERE / "scenarios.json"):
         raise ValueError("Scenario registration differs from preparation")
-    expected = {**trial["protected"], "tools/seikika-bin": trial["binarySha256"],
-                "tools/seikika-connector-workspace": trial["connectorSha256"]}
+    # Older trials pinned the runner separately and recorded the workspace binary here.
+    protected = trial["protected"]
+    legacy = "tools/seikika-connector-runner" in protected and "tools/seikika-file-facts" not in protected
+    connector = "tools/seikika-connector-workspace" if legacy else "tools/seikika-connector-runner"
+    expected = {**protected, "tools/seikika-bin": trial["binarySha256"], connector: trial["connectorSha256"]}
     changed = [p for p, sha in expected.items()
                if (path := safe_file(project, p)) is None or digest(path) != sha]
-    binaries = {"tools/seikika-bin", "tools/seikika-connector-workspace"}
+    binaries = {"tools/seikika-bin", connector, "tools/seikika-file-facts"}
     guards = {"unchangedInputs": not (set(changed) - binaries),
               "unchangedBinaries": not (set(changed) & binaries),
               "unchangedPrompt": digest(run / "prompt.md") == trial["promptSha256"]}

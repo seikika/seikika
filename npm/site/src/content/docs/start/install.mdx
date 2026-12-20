@@ -31,7 +31,6 @@ Work from the root of the repository you want to score.
 mise trust
 mise install
 mise exec -- seikika --version
-mise which seikika-connector-workspace
 mise which seikika-connector-runner
 mise which seikika-connector-assessments
 ```
@@ -97,8 +96,7 @@ cd seikika-source
 pnpm install --frozen-lockfile
 pnpm build
 cargo build --locked -p seikika-cli \
-  -p seikika-connector-workspace \
-  -p seikika-connector-runner \
+  -p seikika-connector-runner -p seikika-file-facts \
   -p seikika-connector-assessments \
   -p seikika-meta-signals
 export PATH="$PWD/target/debug:$PATH"

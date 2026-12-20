@@ -101,14 +101,26 @@ class PreparedArchives(unittest.TestCase):
 
     def test_windows_partitions_cover_the_same_installs(self):
         smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
-        for tokei in (False, True):
-            groups = smoke["groups"](tokei)
-            before = smoke["BINARIES"] + (["seikika-connector-tokei"] if tokei else [])
-            self.assertCountEqual(groups["all"], before)
-            self.assertCountEqual(groups["portal"] + groups["independent"], before)
-            self.assertIn("seikika-cli", groups["portal"])
-            self.assertIn("seikika-connector-workspace", groups["portal"])
-            self.assertIn("seikika-connector-scim", groups["independent"])
+        tools = [
+            "seikika-file-facts", "seikika-data-facts", "seikika-npm-facts",
+            "seikika-cargo-facts", "seikika-workflow-facts", "seikika-betterer",
+            "seikika-storybook", "seikika-pnpm-expo",
+        ]
+        for legacy in (False, True):
+            for tokei in (False, True):
+                groups = smoke["groups"](tokei, legacy)
+                expected = smoke["BINARIES"] + (["seikika-connector-workspace"] if legacy else tools)
+                if tokei:
+                    expected.append("seikika-connector-tokei")
+                self.assertCountEqual(groups["all"], expected)
+                self.assertCountEqual(groups["portal"] + groups["independent"], expected)
+                self.assertIn("seikika-cli", groups["portal"])
+                if legacy:
+                    self.assertIn("seikika-connector-workspace", groups["portal"])
+                else:
+                    self.assertIn("seikika-connector-runner", groups["portal"])
+                    self.assertIn("seikika-file-facts", groups["portal"])
+                self.assertIn("seikika-connector-scim", groups["independent"])
 
     def test_parallel_work_cannot_authorize_publication(self):
         workflows = ROOT / ".github/workflows"

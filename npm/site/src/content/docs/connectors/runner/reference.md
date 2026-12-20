@@ -8,12 +8,20 @@ sidebar:
 
 Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/runner/) · [Worked example](/connectors/runner/example/)
 
+## Checkout measurements
+
+Declare each command in a job. A package can ship the command, its arguments and
+its record mappings together. The [checkout example](/connectors/workspace/reference/#read-matching-files)
+shows a file measurement. Older manifests keep their original source names.
+
 ## Settings
 
 | Setting | Default or requirement | How to use it |
 | --- | --- | --- |
 | `name` | `runner` | Set to the manifest name when publishing the connector under a different name. |
 | `root` | `.` | Working directory for job commands. |
+| `localOnly` | `false` | Set to `true` for facts that must come from this checkout. The CLI excludes these sources from independent input datasets. |
+| `jobs[].jsonArg` | Omitted | Append a value as one JSON argument to an NDJSON command. |
 | `jobs` | Empty list | One entry per check to run. Use commands from a trusted manifest. |
 | `jobs[].name` | Required string | Identifies the job and supplies the kind for the named parsers. |
 | `jobs[].command` | Required nonempty argv | Each item is one argument. A whole `{files}` argument expands to matching paths. Use `{crate}` for per-crate jobs. |

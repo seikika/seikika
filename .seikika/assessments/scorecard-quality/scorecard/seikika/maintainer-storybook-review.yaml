@@ -18,8 +18,8 @@ verdicts:
     verdict: fail
     reason: >-
       evidence-resolves calls for an executable checker, but
-      crates/seikika-connector-workspace/src/data.rs checks only whether the
-      path exists. An unrelated existing file may satisfy this predicate.
+      crates/seikika-data-facts/src/data.rs checks only whether the path
+      exists. An unrelated existing file may satisfy this predicate.
     suggestion: >-
       Resolve an executable command or a verified CI run and include a
       wrong-file fixture.

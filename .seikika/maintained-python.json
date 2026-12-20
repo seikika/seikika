@@ -189,6 +189,7 @@
     "maintainer-python:scripts/test_check_pins.py",
     "maintainer-python:scripts/test_check_task_runs.py",
     "maintainer-python:scripts/test_check_yaml.py",
+    "maintainer-python:scripts/test_checkout.py",
     "maintainer-python:scripts/test_ci_changes.py",
     "maintainer-python:scripts/test_clean_target.py",
     "maintainer-python:scripts/test_data_release.py",

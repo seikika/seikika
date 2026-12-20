@@ -1,7 +1,7 @@
 # Repository evidence
 
 An operator can score a repository before its maintainers adopt Seikika. The package registers
-the released workspace connector as `census` and three repository scorecards. Scoring reads
+a local data reader as `census` and three repository scorecards. Scoring reads
 local JSON. No upstream code runs. Review the contents before publishing. Keep credentials,
 private data and unreviewed source files outside the portal.
 
@@ -9,8 +9,9 @@ private data and unreviewed source files outside the portal.
 
 The four packages live at `packages/portfolio/{practices,go,language,scope}` in seikika/seikika.
 Use a full, reviewed Git commit containing these packages. The CLI release number and package
-version are independent. With Seikika 0.12.1 and seikika-connector-workspace on PATH, from a new
-directory with a copy of a generated leaf's `repository.json` and `language.json`, run
+version are independent. Install `seikika`, `seikika-connector-runner` and `seikika-data-facts`
+from the same build (0.17 or later, or the source revision you chose). Add them to PATH.
+From a new directory containing a generated leaf's `repository.json` and `language.json`, run
 
 ```sh
 : "${REV:?Set REV to the reviewed 40-character commit}"

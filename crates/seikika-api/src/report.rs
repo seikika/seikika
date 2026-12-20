@@ -1135,13 +1135,16 @@ fn frozen_child_report<'a>(
     }
     let source = e.provenance.get(field)?.strip_prefix("connector:")?;
     let connector = m.connectors.iter().find(|c| c.name == source)?;
-    if matches!(
-        connector.package.as_str(),
-        "builtin:federation" | "builtin:workspace"
-    ) && e
-        .records
-        .iter()
-        .any(|(name, kind, _)| name == source && kind == "portal")
+    if (connector.package == "builtin:federation"
+        || connector.package == "builtin:workspace"
+        || (connector.package == "builtin:runner"
+            && connector
+                .config
+                .as_ref()
+                .is_some_and(|cfg| cfg["inspect"] == true)))
+        && e.records
+            .iter()
+            .any(|(name, kind, _)| name == source && kind == "portal")
     {
         e.fields.get(field)
     } else {

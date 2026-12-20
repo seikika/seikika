@@ -151,10 +151,8 @@ impl Schedule {
             for c in &node.manifest.connectors {
                 if o.skip.contains(&c.name)
                     || c.reserved
-                    || matches!(
-                        c.package.as_str(),
-                        "builtin:federation" | "builtin:workspace"
-                    )
+                    || c.package == "builtin:federation"
+                    || c.is_local_measurement()
                 {
                     continue;
                 }

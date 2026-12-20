@@ -13,7 +13,7 @@ It requires no organization credential, hosted database, or Cloudflare deploymen
 
 ```sh
 pnpm build
-cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-federation -p seikika-connector-assessments -p seikika-connector-runner
+cargo build --locked --workspace
 SEIKIKA_FEDERATION_OUT=/tmp/seikika-federation node npm/report-ui/scripts/federation-parity.mjs
 python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/seikika-federation
 ```
@@ -59,7 +59,7 @@ for the workflow audit and ensure it is on `PATH`.
 ```bash
 pnpm install --frozen-lockfile
 pnpm build
-cargo build --locked -p seikika-cli -p seikika-connector-workspace -p seikika-connector-federation -p seikika-connector-assessments -p seikika-connector-runner
+cargo build --locked --workspace
 target/debug/seikika tools install .seikika --via pipx
 target/debug/seikika validate examples/github-org-federation
 target/debug/seikika test examples/github-org-federation

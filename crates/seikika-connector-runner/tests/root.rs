@@ -5,11 +5,11 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn start(cwd: &Path, root: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_seikika-connector-workspace"))
+    Command::new(env!("CARGO_BIN_EXE_seikika-connector-runner"))
         .current_dir(cwd)
         .env(
             "SEIKIKA_CONNECTOR_CONFIG",
-            json!({"root": root, "repo": true, "crates": false, "lastChange": false}).to_string(),
+            json!({"inspect":true,"root": root, "repo": true, "crates": false, "lastChange": false}).to_string(),
         )
         .envs([seikika_connect::STDIO_PROTOCOL])
         .output()

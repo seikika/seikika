@@ -72,10 +72,10 @@ verdicts:
     reason: >-
       The declaration and source paths in .seikika/seikika.yaml include the
       implementation, tests, fixtures and specification.
-      crates/seikika-connector-workspace/src/data.rs hashes the named Markdown
-      section with its subsections, rejects a lost anchor and ignores sibling
-      edits. The revised questions no longer depend on mutable workflow
-      contents. A job edit changes discovery or run evidence separately.
+      crates/seikika-data-facts/src/data.rs hashes the named Markdown section
+      with its subsections, rejects a lost anchor and ignores sibling edits.
+      The revised questions no longer depend on mutable workflow contents. A
+      job edit changes discovery or run evidence separately.
     quotes:
     - path: .seikika/standards/testing.yaml
       line: 239

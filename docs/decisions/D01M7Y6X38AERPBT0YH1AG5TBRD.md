@@ -13,4 +13,4 @@ decided: 2026-11-21T04:50:00Z
 
 **Status:** ✅
 
-**Where:** [packages/pnpm-expo/](../../packages/pnpm-expo/), [crates/seikika-connector-workspace/src/js_workspace.rs](../../crates/seikika-connector-workspace/src/js_workspace.rs), [crates/seikika-connector-workspace/src/expo.rs](../../crates/seikika-connector-workspace/src/expo.rs)
+**Where:** [packages/pnpm-expo/](../../packages/pnpm-expo/), [crates/seikika-pnpm-expo/src/js_workspace.rs](../../crates/seikika-pnpm-expo/src/js_workspace.rs), [crates/seikika-pnpm-expo/src/expo.rs](../../crates/seikika-pnpm-expo/src/expo.rs)

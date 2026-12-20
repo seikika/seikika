@@ -238,7 +238,7 @@ covers the fact ([AGENTS.md](../../AGENTS.md), *Writing style*).
 ## Sources
 
 - [experiments/standards-ab](../../experiments/standards-ab/README.md): the friction tables (round 2 and the rerun)
-- [crates/seikika-connector-workspace/src/](../../crates/seikika-connector-workspace/src/): the extractors in §6 and their line counts
+- [crates/seikika-connector-runner/src/legacy.rs](../../crates/seikika-connector-runner/src/legacy.rs): the extractors in §6 and their line counts
 - [packages/github-actions/fragments/github-actions.yaml](../../packages/github-actions/fragments/github-actions.yaml): the actionlint flags in B1
 - Checked here, 2026-11-21:
   - actionlint 1.7.12 honours `.github/actionlint.yaml` `self-hosted-runner.labels` and `paths.<glob>.ignore`;

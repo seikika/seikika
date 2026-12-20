@@ -588,11 +588,11 @@ To repeat the check locally for a published tag, run the following from the repo
 mise exec -- python3 scripts/check-mise.py release v0.10.0
 ```
 
-`scripts/install-release.sh` unpacks `seikika`, `seikika-connector-workspace`,
+`scripts/install-release.sh` unpacks `seikika`,
 `seikika-connector-assessments`, `seikika-connector-federation`, `seikika-connector-runner`,
 `seikika-meta-signals` and `seikika-connector-tokei` into one directory after checking each
 `.sha256` (skipping an app the release predates), for a checkout that already exists (the same layout as
-`actions/report/install.sh`).
+`actions/report/install.sh`). Versions through 0.16 also require `seikika-connector-workspace`.
 
 In CI, set `seikika-version: "0.10.0"` on `seikika/seikika/actions/report` so the action
 downloads checksum-verified binaries instead of compiling.

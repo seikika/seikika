@@ -13,7 +13,7 @@ it like any consumer.
 | Kinds | `Workflow`, `ActionDependency` |
 | Scorecards | `ci-security`, `ci-reliability`, `ci-speed`, `action-deps`, each after the `prefix` parameter (Seikika for Seikika passes `maintainer-`) |
 
-The `workspace` connector's `workflows` globs should include `.github/workflows/*.y*ml`,
+The package runs `seikika-workflow-facts` as `workflow-inventory`. Set the package's `workflows` globs to include `.github/workflows/*.y*ml`,
 `.github/actions/**/action.y*ml`, and `actions/*/action.y*ml` so every file the
 package scans has a catalog entity.
 

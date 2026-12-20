@@ -26,7 +26,7 @@ cd "$(dirname "$0")/.."
 if [ -z "${SEIKIKA_BIN_DIR:-}" ]; then
   # Portal loading injects the runner and assessments connectors alongside Backstage.
   cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-runner \
-    -p seikika-connector-backstage -p seikika-surface-backstage
+    -p seikika-file-facts -p seikika-connector-backstage -p seikika-surface-backstage
 fi
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 PORTAL=examples/backstage-federation
@@ -44,7 +44,7 @@ fail() {
 
 TOKEN=backstage-canary-token-5d1e7b # the stand-in's, crates/seikika-connector-backstage/tests/common/mock.rs
 # Built each run, so a stale stand-in never answers; cargo does nothing when it is current.
-cargo build -q -p seikika-connector-backstage --example mock-backstage
+cargo build -q -p seikika-file-facts -p seikika-connector-backstage --example mock-backstage
 mock=$PWD/target/debug/examples/mock-backstage
 declare -A PID
 # Serve examples/backstage-federation/backstage/<deployment>.json, one stand-in per deployment.

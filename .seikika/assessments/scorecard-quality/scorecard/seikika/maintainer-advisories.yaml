@@ -27,9 +27,9 @@ verdicts:
     verdict: pass
     reason: >-
       OSV still reports zero for the bare IDs. The workspace test in
-      crates/seikika-connector-workspace/tests/evidence.rs rejects both a bare
-      ID and a reason without the reviewed exit. The four transitive notices
-      in osv-scanner.toml pass. Maintainers still need to revisit the
+      crates/seikika-connector-runner/tests/evidence.rs rejects both a bare ID
+      and a reason without the reviewed exit. The four transitive notices in
+      osv-scanner.toml pass. Maintainers still need to revisit the
       dependencies at each RustSec update.
   - criterion: fixes-lead-to-pass
     revision: 1

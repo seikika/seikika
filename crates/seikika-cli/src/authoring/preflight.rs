@@ -53,7 +53,7 @@ fn relative(path: &Path) -> Result<PathBuf, String> {
 /// kind it yields: what a path would become before any connector has run.
 const PATH_RECORDS: &[(&str, &[(&str, &str)])] = &[
     (
-        "builtin:workspace",
+        "inspection",
         &[
             ("files", "file"),
             ("docs", "doc"),
@@ -72,7 +72,14 @@ const PATH_RECORDS: &[(&str, &[(&str, &str)])] = &[
 ];
 
 /// The path selectors of a connector package, if it has any.
-fn path_records(package: &str) -> Option<&'static [(&'static str, &'static str)]> {
+fn path_records(
+    c: &seikika_model::manifest::Connector,
+) -> Option<&'static [(&'static str, &'static str)]> {
+    let package = if c.is_local_measurement() {
+        "inspection"
+    } else {
+        c.package.as_str()
+    };
     PATH_RECORDS
         .iter()
         .find(|(p, _)| *p == package)
@@ -288,32 +295,37 @@ fn lookup_path(
             .output()
             .is_ok_and(|s| s.status.success());
     for c in &lookup.m.connectors {
-        let selectors = path_records(&c.package);
+        let selectors = path_records(c);
         let selects = selectors.is_some();
         let observed_runner = existing && c.package == "builtin:runner";
         if !(selects || observed_runner) || c.runtime != "in-image" || skip.contains(&c.name) {
             continue;
         }
-        let Some((rel, root, cfg)) = collection::relative_to_connector(c, &cwd, path) else {
-            continue;
-        };
-        observed_subjects(lookup, rows, &c.name, &rel, selects);
-        if !selects {
-            // Runner records can establish path ownership after collection. Only the
-            // connectors in PATH_RECORDS have prospective path selectors.
-            continue;
-        }
-        for &(key, record) in selectors.unwrap_or_default() {
-            if !c.records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
+        for scope in collection::path_scopes(c, &cwd, path) {
+            let collection::PathScope {
+                relative: rel,
+                root,
+                config: cfg,
+                records,
+            } = scope;
+            observed_subjects(lookup, rows, &c.name, &rel, selects, &records);
+            if !selects {
+                // Runner records can establish path ownership after collection. Only the
+                // connectors in PATH_RECORDS have prospective path selectors.
                 continue;
             }
-            let excluded = workspace_excludes(&cfg, &rel, ignored)?;
-            rows.collections.push(json!({"connector":c.name,"record":record,"state":if excluded {"excluded"} else {"matched"}}));
-            if excluded || existing {
-                continue;
+            for &(key, record) in selectors.unwrap_or_default() {
+                if !records.iter().any(|r| r == record) || !matches(&cfg[key], &rel)? {
+                    continue;
+                }
+                let excluded = workspace_excludes(&cfg, &rel, ignored)?;
+                rows.collections.push(json!({"connector":c.name,"record":record,"state":if excluded {"excluded"} else {"matched"}}));
+                if excluded || existing {
+                    continue;
+                }
+                let facts = path_facts(record, &rel, &root, &cfg)?;
+                planned_subjects(lookup, rows, &c.name, record, &facts);
             }
-            let facts = path_facts(record, &rel, &root, &cfg)?;
-            planned_subjects(lookup, rows, &c.name, record, &facts);
         }
     }
     Ok(())
@@ -331,11 +343,13 @@ fn observed_subjects(
     connector: &str,
     rel: &str,
     selects: bool,
+    records: &[String],
 ) {
     // Match actual connector identity, including custom maps and renamed entities.
     for (id, e) in &lookup.d.entities {
         if e.records.iter().any(|(source, record, ext)| {
             source == connector
+                && records.contains(record)
                 && ((selects && ext == &format!("{record}:{rel}"))
                     || (e.provenance.get("path") == Some(&format!("connector:{connector}"))
                         && e.fields.get("path").and_then(Value::as_str) == Some(rel)))

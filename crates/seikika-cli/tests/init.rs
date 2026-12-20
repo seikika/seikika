@@ -125,7 +125,7 @@ fn operator_router_links_its_guides_and_shows_a_working_validation_example() {
 fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let temp = Scratch::new();
     let output = temp.ok(&["init", "--yes"], "");
-    for name in ["runner", "assessments", "workspace"] {
+    for name in ["runner", "assessments"] {
         assert!(output.contains(&format!("seikika-connector-{name}")));
     }
     assert!(output.contains("seikika install .seikika"));
@@ -134,7 +134,10 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     assert!(output.contains("seikika assess check --queue --with-briefs .seikika"));
     let path = temp.0.join(".seikika/seikika.yaml");
     let contents = fs::read_to_string(&path).unwrap();
-    assert!(contents.contains("builtin:workspace"));
+    assert!(!output.contains("seikika-connector-workspace"));
+    assert!(!contents.contains("inspect:"));
+    assert!(output.contains("seikika-file-facts"));
+    assert!(contents.contains("seikika-file-facts"));
     assert!(contents.contains("links-resolve"));
     let manifest: Value = serde_norway::from_str(&contents).unwrap();
     let packages = manifest["include"].as_array().unwrap();
@@ -294,6 +297,11 @@ fn init_combines_connectors_and_packages_into_an_installable_portal() {
             "storybook"
         ])
     );
+    let jobs = workspace["config"]["jobs"].as_array().unwrap();
+    assert_eq!(jobs.len(), 4);
+    for job in jobs {
+        assert!(output.contains(job["command"][0].as_str().unwrap()));
+    }
     assert_eq!(manifest["include"][0]["with"]["limit"], 120);
 
     install_packages(&temp, "new portal", &manifest);

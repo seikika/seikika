@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', 'x86_64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'];
-export const starterTools = ['seikika-cli', 'seikika-connector-workspace', 'seikika-connector-runner', 'seikika-connector-assessments'];
+export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
@@ -30,8 +30,15 @@ export function readInventory(file = process.env.SEIKIKA_DOCS_RELEASES) {
   return inventory;
 }
 
+// Match the starter's Markdown source to the tools shipped in that release.
+function installTools(version, tools) {
+  if (!tools.includes('seikika-cli')) return tools;
+  const checkout = compareVersions(version, '0.17.0') < 0 ? 'seikika-connector-workspace' : 'seikika-file-facts';
+  return [...new Set([...tools, checkout])];
+}
+
 export function stableRelease(inventory) {
-  const release = inventory.releases.filter(entry => starterTools.every(tool => entry.binaries.includes(tool)))
+  const release = inventory.releases.filter(entry => installTools(entry.version, starterTools).every(tool => entry.binaries.includes(tool)))
     .sort((a, b) => compareVersions(b.version, a.version))[0];
   if (!release) throw new Error('No complete published release for the documented starter tools');
   return release;
@@ -52,6 +59,9 @@ export function requirements(id, explicit = []) {
 }
 
 function supplies(release, key) {
+  if (key === 'connector:workspace' && compareVersions(release.version, '0.17.0') >= 0) {
+    return ['seikika-connector-runner', 'seikika-file-facts'].every(tool => release.binaries.includes(tool));
+  }
   const [kind, name] = key.split(':');
   if (kind === 'cli') return release.binaries.includes('seikika-cli') && compareVersions(release.version, name) >= 0;
   return kind === 'package' ? release.packages.includes(name) : release.binaries.includes(`seikika-${kind}-${name}`);
@@ -72,7 +82,8 @@ export function docsChannel(value = process.env.SEIKIKA_DOCS_CHANNEL ?? 'next') 
   return value;
 }
 
-export function miseConfig(release, tools = starterTools) {
+export function miseConfig(release, requested = starterTools) {
+  const tools = installTools(release.version, requested);
   if (!releaseVersionPattern.test(release.version) || tools.some(tool => !release.binaries.includes(tool))) {
     throw new Error('The release does not contain all requested installation artifacts');
   }

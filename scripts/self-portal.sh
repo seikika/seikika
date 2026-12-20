@@ -17,35 +17,21 @@ PORTAL=.seikika
 
 build() {
   pnpm build
-  cargo build -q -p seikika-cli -p seikika-connector-workspace -p seikika-connector-runner -p seikika-meta-signals \
+  cargo build -q -p seikika-cli -p seikika-connector-runner -p seikika-meta-signals \
     -p seikika-connector-tokei -p seikika-connector-assessments -p seikika-connector-federation \
-    -p seikika-maintainer-facts
+    -p seikika-maintainer-facts -p seikika-file-facts -p seikika-data-facts -p seikika-npm-facts -p seikika-cargo-facts -p seikika-workflow-facts -p seikika-betterer -p seikika-storybook -p seikika-pnpm-expo
 }
 
-# The connector's config from the manifest, as JSON.
-config() {
-  python3 -c 'import json,sys,yaml; m=yaml.safe_load(open(sys.argv[1])); print(json.dumps(next(c for c in m["connectors"] if c["name"]==sys.argv[2]).get("config",{})))' \
-    "$PORTAL/seikika.yaml" "$1"
-}
-
-# Run one connector's resync and keep only its record messages (fixture format).
+# Resolve the source name through the manifest, including multiple instances of the runner.
 resync() {
-  local name=$1 out=$2
-  echo '{"type":"command","command":"resync","command_id":"snapshot"}' |
-    SEIKIKA_CONNECTOR_CONFIG="$(config "$name")" "$T/seikika-connector-$name" |
-    python3 -c 'import json,sys
-for l in sys.stdin:
-    m=json.loads(l)
-    if m["type"]=="record":
-        m.pop("command_id",None); print(json.dumps(m,sort_keys=True))
-    elif m["type"]=="complete" and m["status"]!="succeeded":
-        sys.exit("connector failed: "+json.dumps(m.get("errors")))' >"$out"
+  "$T/seikika" connector records --name "$1" --portal "$PORTAL" >"$2"
 }
 
 snapshot() {
   local dir=$1 static=${2:-}
   mkdir -p "$dir"
   resync workspace "$dir/workspace.ndjson"
+  resync workflow-inventory "$dir/workflow-inventory.ndjson"
   resync surfaces "$dir/surfaces.ndjson"
   [[ "$static" == "--static" ]] || resync runner "$dir/runner.ndjson"
 }

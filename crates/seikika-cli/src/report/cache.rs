@@ -244,7 +244,7 @@ mod tests {
         let config = json!({"root": "."});
         let run = Run {
             name: "workspace",
-            program: "/nonexistent/seikika-connector-workspace",
+            program: "/nonexistent/seikika-connector-runner",
             config: &config,
             kinds: &kinds,
             cwd: None,

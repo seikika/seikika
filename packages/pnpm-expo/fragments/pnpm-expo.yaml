@@ -1,11 +1,23 @@
-# pnpm workspace + Expo app standards (D01M7Y6X38AERPBT0YH1AG5TBRD).
-# Requires a `workspace` connector with `jsWorkspace: true` and `expoApps` globs.
+connectors:
+  - name: pnpm-expo
+    package: builtin:runner
+    runtime: in-image
+    config:
+      localOnly: true
+      jobs:
+        - name: pnpm-expo
+          command: [seikika-pnpm-expo, --apps, "${param:apps}"]
+          parse: ndjson
+          kinds: [js-workspace, expo-app]
+    records: [js-workspace, expo-app]
+    refresh: {js-workspace: [external_ids], expo-app: [external_ids]}
+    freshness: {js-workspace: 5m, expo-app: 5m}
 kinds:
   - name: JsWorkspace
     description: >-
       The JavaScript package-manager workspace at the repository root:
       workspace file, packageManager pin, lockfile, linker and toolchain pins.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:pnpm-expo]
     fields:
       path: {type: string}
       hasWorkspaceFile: {type: boolean}
@@ -29,9 +41,9 @@ kinds:
       wildcardRanges: {type: list, items: string}
       gitRanges: {type: list, items: string}
       hasExpoApps: {type: boolean}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:pnpm-expo]}
     map:
-    - from: workspace/js-workspace
+    - from: pnpm-expo/js-workspace
       id: "'js-workspace:' + record.path"
       set: >-
         {'path': record.path, 'hasWorkspaceFile': record.hasWorkspaceFile,
@@ -53,7 +65,7 @@ kinds:
     description: >-
       An Expo application directory: app config, expo/react-native deps, EAS
       profiles, Metro default config and expo-doctor pin in CI.
-    identityFrom: [connector:workspace]
+    identityFrom: [connector:pnpm-expo]
     fields:
       path: {type: string}
       name: {type: string}
@@ -71,9 +83,9 @@ kinds:
       easProfiles: {type: list, items: string}
       doctorPinnedInCi: {type: boolean}
       doctorPin: {type: string}
-    sources: {default: [connector:workspace]}
+    sources: {default: [connector:pnpm-expo]}
     map:
-    - from: workspace/expo-app
+    - from: pnpm-expo/expo-app
       id: "'expo-app:' + record.path"
       set: >-
         {'path': record.path, 'name': record.name, 'hasExpoDep': record.hasExpoDep,

@@ -1510,6 +1510,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `githubRepo`: `"seikika"`
   - `prefix`: `"maintainer-"`
   - `track`: `"delivery"`
+  - `workflows`: `[".github/workflows/*.y*ml",".github/actions/**/action.y*ml","actions/*/action.y*ml"]`
 - `../packages/openssf-scorecard`
   - `campaignEnd`: `"2026-12-18"`
   - `campaignOutcome`: `"All ten selected local checks scored ten. See the closure record in .seikika/obligations/README.md."`

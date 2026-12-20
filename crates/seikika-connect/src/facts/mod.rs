@@ -16,5 +16,6 @@ pub mod config;
 pub mod history;
 pub mod hygiene;
 pub mod markdown;
+pub mod measure;
 pub mod repo;
 pub mod tasks;

@@ -20,14 +20,22 @@ scorecards:
     levels: [bronze]
 connectors:
   - name: workspace
-    package: builtin:workspace
+    package: builtin:runner
     runtime: in-image
     config:
-      crates: false
-      root: .
-      lastChange: false
-      data:
-        - {kind: receipt-file, globs: [receipt-records.json], hashPaths: [path]}
+      localOnly: true
+      jobs:
+        - name: data-facts
+          command: [seikika-data-facts, --json]
+          parse: ndjson
+          kinds: [receipt-file]
+          jsonArg:
+            root: .
+            lastChange: false
+            data:
+              - kind: receipt-file
+                globs: [receipt-records.json]
+                hashPaths: [path]
     records: [receipt-file]
 kinds:
   - name: ReceiptModule

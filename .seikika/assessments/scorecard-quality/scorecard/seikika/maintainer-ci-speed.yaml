@@ -14,7 +14,7 @@ verdicts:
       work. Cancellation saves minutes spent on superseded runs, and
       fast-feedback measures elapsed CI execution. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
+      crates/seikika-workflow-facts/src/workflows.rs,
       crates/seikika-connector-github/src/runs.rs.
   - criterion: rules-measure-intent
     revision: 1
@@ -24,7 +24,7 @@ verdicts:
       potentially true and checks the group for a ref token. It cannot
       establish that an expression actually cancels a superseded pull-request
       run. See packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs.
+      crates/seikika-workflow-facts/src/workflows.rs.
     suggestion: >-
       Validate the expression in a PR event context or use observed
       cancellation behavior with a positive control.
@@ -50,7 +50,7 @@ verdicts:
       pull requests. fast-feedback names the measured branch, p90 bound, slow
       jobs and practical changes that reduce their durations. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
+      crates/seikika-workflow-facts/src/workflows.rs,
       docs/design/thresholds.md.
   - criterion: levels-justified
     revision: 1
@@ -60,7 +60,7 @@ verdicts:
       attention bound and explains the bronze cancellation floor. It does not
       claim the threshold derives from a universal SLO. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
+      crates/seikika-workflow-facts/src/workflows.rs,
       crates/seikika-connector-github/src/runs.rs, docs/design/thresholds.md.
   - criterion: covers-the-concern
     revision: 1
@@ -70,7 +70,7 @@ verdicts:
       queue time. Neither rule measures waiting before run_started_at;
       PR-specific latency also need not match the measured branch. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
+      crates/seikika-workflow-facts/src/workflows.rs,
       crates/seikika-connector-github/src/runs.rs, docs/design/thresholds.md.
     suggestion: >-
       Report queue time and PR latency alongside the current execution-time

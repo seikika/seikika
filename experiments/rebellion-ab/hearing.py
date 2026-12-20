@@ -113,8 +113,11 @@ def check_inputs(project, meta):
         if source is None or digest(source) != sha:
             raise ValueError(f"Changed hearing input: {name}")
     tools = project / "tools"
-    allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-workspace", "seikika-connector-runner",
+    allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-runner",
                "seikika-connector-assessments", "commands.jsonl", "command-costs.jsonl", "skills"}
+    for binary in ("seikika-file-facts", "seikika-connector-workspace"):
+        if f"tools/{binary}" in pins:
+            allowed.add(binary)
     if any(p.name not in allowed for p in tools.iterdir()) or (project / ".cargo").exists():
         raise ValueError("Unexpected executable or Cargo configuration")
     for folder in (project / "publisher", project / ".seikika/package"):
@@ -150,11 +153,14 @@ def prepare(args):
         raise ValueError("Unexpected Cargo configuration in the original trial")
     original, journal = initial_case(source_project)
     project = copy_project(source_project, run)
+    # Upgrade the private copy only. Existing hearings retain their pinned executable.
+    (project / "tools/seikika-connector-workspace").unlink(missing_ok=True)
     set_role(project, "stewards")
     original_event = journal["events"][0]
     # The completed pilot can predate the historical roll-up reader and the assessments connector.
     # Pin these build artifacts.
-    for program, dest in [("seikika", "seikika-bin"), ("seikika-connector-workspace", "seikika-connector-workspace"),
+    for program, dest in [("seikika", "seikika-bin"), ("seikika-connector-runner", "seikika-connector-runner"),
+                          ("seikika-file-facts", "seikika-file-facts"),
                           ("seikika-connector-assessments", "seikika-connector-assessments")]:
         shutil.copy2(args.bin_dir / program, project / "tools" / dest)
     install_cargo(project, args)
@@ -166,7 +172,7 @@ def prepare(args):
     parent["federation"] = {"reportSources": {"team": {"title": "Package team", "path": "publications/team.json", "public": True}}}
     write(project / PARENT, parent)
     pins = {name: digest(project / name) for name in (
-        "tools/seikika-bin", "tools/seikika-connector-workspace", "tools/seikika-connector-runner",
+        "tools/seikika-bin", "tools/seikika-connector-runner", "tools/seikika-file-facts",
         "tools/seikika-connector-assessments", "tools/cargo", "tools/seikika",
         ".seikika/seikika.yaml", PARENT, "Cargo.toml", "TEAM.md")}
     definition = read(project / "publisher/seikika-package.yaml")
@@ -181,7 +187,7 @@ def prepare(args):
                 "originalReport": initial, "oldBinding": journal["assignment"],
                 "originalCargoManifestSha256": digest(source_project / "Cargo.toml"),
                 "binarySha256": digest(project / "tools/seikika-bin"), "originalBinarySha256": digest(source_project / "tools/seikika-bin"),
-                "connectorSha256": digest(project / "tools/seikika-connector-workspace")}
+                "connectorSha256": digest(project / "tools/seikika-connector-runner")}
     write(run / "setup.json", metadata)
     (run / "prompt.md").write_text(STEWARD)
     print(run / "prompt.md")
@@ -272,6 +278,8 @@ def check_phase(project, meta):
         contains_case(row) for key in ("assignments", "historicalAssignments")
         for row in parent_sources[0]["report"]["rebellion"].get(key, [])
     ))
+    legacy = "tools/seikika-connector-workspace" in meta["immutableInputs"]
+    connector = "tools/seikika-connector-workspace" if legacy else "tools/seikika-connector-runner"
     checks = {
         "firstEventPreserved": events[0] == meta["firstEvent"],
         "originalParentObservedRejection": initial_summary["activeRejections"] == 1,
@@ -284,7 +292,7 @@ def check_phase(project, meta):
         "parentCountedOnce": fleet.get("observedAssignments") == 1,
         "usedCLI": any("respond" in row for row in cmds),
         "binaryUnchanged": digest(project / "tools/seikika-bin") == meta["binarySha256"],
-        "connectorUnchanged": digest(project / "tools/seikika-connector-workspace") == meta["connectorSha256"],
+        "connectorUnchanged": digest(project / connector) == meta["connectorSha256"],
     }
     installed = project / ".seikika/package"
     if phased:

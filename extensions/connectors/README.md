@@ -114,7 +114,7 @@ cargo build --locked -p seikika-cli -p seikika-connector-gitlab
 extensions/connectors/tests/with-gitlab.sh
 ```
 
-The test provisions a disposable GitLab CE with the repository's [GitLab harness](../../scripts/gitlab/harness.sh). It seeds private groups, memberships and a project and compares every record field with Rust using a local read-only token. Add `--federation` to run the repository's federated actions acceptance script with the Python implementation installed as the GitLab connector. That mode also needs the workspace connector (`cargo build --locked -p seikika-connector-workspace`), a GitLab Runner and the host resources described by the harness.
+The test provisions a disposable GitLab CE with the repository's [GitLab harness](../../scripts/gitlab/harness.sh). It seeds private groups, memberships and a project and compares every record field with Rust using a local read-only token. Add `--federation` to run the repository's federated actions acceptance script with the Python implementation installed as the GitLab connector. That mode also needs the federation and assessment connectors, the runner and the file tool (`cargo build --locked -p seikika-connector-federation -p seikika-connector-assessments -p seikika-connector-runner -p seikika-file-facts`), a GitLab Runner and the host resources described by the harness.
 
 ## Run conformance and integration checks
 
@@ -142,6 +142,6 @@ the npm tarball, and installs them in an isolated consumer. The checks exercise 
 starters and the Grafana readers with the real host. The Node consumer also checks the shipped
 declarations in strict TypeScript mode. [Installed-package checks](tests/installed.py)
 
-For a service-backed integration run, use `with-grafana.sh`. After the workspace and runner binaries are built, `python3 extensions/connectors/tests/native_scope.py` checks their scoped refreshes across record kinds. [Verification record](verification.md)
+For a service-backed integration run, use `with-grafana.sh`. Build the runner and file tool with `cargo build --locked -p seikika-connector-runner -p seikika-file-facts`. Run `python3 extensions/connectors/tests/native_scope.py` to check scoped refreshes across record kinds. [Verification record](verification.md)
 
 For release qualification, run the [host recovery, database restart and confinement checks](operations.md).

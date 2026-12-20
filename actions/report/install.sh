@@ -58,9 +58,18 @@ for app in ${SEIKIKA_EXTRA:-}; do
       ;;
   esac
 done
+# Releases through 0.16 shipped checkout measurements in the workspace connector.
+measurements=()
+case "$tag" in
+  v0.[0-9].* | v0.1[0-6].*) ;;
+  *) measurements=(seikika-file-facts seikika-data-facts seikika-npm-facts seikika-cargo-facts seikika-workflow-facts seikika-betterer seikika-storybook seikika-pnpm-expo) ;;
+esac
 for app in seikika-cli seikika-connector-workspace seikika-connector-assessments seikika-connector-federation \
-  seikika-connector-runner seikika-meta-signals seikika-connector-tokei "${extra[@]}"; do
+  seikika-connector-runner "${measurements[@]}" seikika-meta-signals seikika-connector-tokei "${extra[@]}"; do
   case "$app:$tag" in
+    # The standalone checkout connector shipped through 0.16.
+    seikika-connector-workspace:v0.[0-9].* | seikika-connector-workspace:v0.1[0-6].*) ;;
+    seikika-connector-workspace:*) continue ;;
     seikika-connector-tokei:v0.[0-5].*) continue ;;
   esac
   file="$app-$target.$ext"

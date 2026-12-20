@@ -164,10 +164,10 @@ JOBS = {
         Crates(
             "seikika-cli",
             "seikika-connector-gitlab",
-            "seikika-connector-workspace",
             "seikika-connector-assessments",
             "seikika-connector-federation",
             "seikika-connector-runner",
+            "seikika-file-facts",
         )
     ]
     + EMBEDDED_UI

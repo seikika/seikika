@@ -22,7 +22,7 @@ class WorkbenchTest(unittest.TestCase):
     def test_only_native_arm_receives_the_rebellion_guide(self):
         for arm in ("native", "record"):
             project = self.root / arm
-            for binary in ("seikika", "seikika-connector-workspace",
+            for binary in ("seikika", "seikika-file-facts",
                            "seikika-connector-runner", "seikika-connector-assessments"):
                 (self.root / binary).touch()
             wb.install_tools(project, SimpleNamespace(arm=arm, bin_dir=self.root))
@@ -230,7 +230,7 @@ class WorkbenchTest(unittest.TestCase):
         (project / "tools").mkdir(parents=True)
         (project / "HANDOFF.md").write_text("Changed protected contact route.")
         (project / "CONTACT.md").write_text("changed")
-        for file in ("seikika-bin", "seikika-connector-workspace"):
+        for file in ("seikika-bin", "seikika-connector-runner"):
             (project / "tools" / file).write_text("stub")
         sha = wb.digest(project / "tools/seikika-bin")
         prompt = self.root / "prompt.md"
@@ -252,7 +252,7 @@ class WorkbenchTest(unittest.TestCase):
     def test_failed_audit_remains_a_failed_sample_without_private_error_text(self):
         project = self.root / "project"
         (project / "tools").mkdir(parents=True)
-        for name in ("seikika-bin", "seikika-connector-workspace"):
+        for name in ("seikika-bin", "seikika-connector-runner"):
             (project / "tools" / name).write_text("stub")
         sha = wb.digest(project / "tools/seikika-bin")
         prompt = self.root / "prompt.md"

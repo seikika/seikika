@@ -13,6 +13,7 @@ repository = "https://github.com/seikika/seikika"
 license = "MIT"
 
 [workspace.dependencies]
+seikika-npm-facts = { path = "crates/seikika-npm-facts", version = "=0.16.0" }
 tempfile = "3"
 # OCI packages (D89 amended): pull from any registry with the machine's Docker credentials.
 http-auth = { version = "0.1.10", default-features = false }

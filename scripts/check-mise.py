@@ -19,7 +19,6 @@ APPS = {
     "seikika": "seikika-cli",
     "seikika-connector-assessments": "seikika-connector-assessments",
     "seikika-connector-runner": "seikika-connector-runner",
-    "seikika-connector-workspace": "seikika-connector-workspace",
     "seikika-meta-signals": "seikika-meta-signals",
 }
 FIRST_BOOTSTRAP_RELEASE = (0, 3)
@@ -92,6 +91,9 @@ def check_release(config_text, pinned_version, tag):
         tagged.check_returncode()
 
     version = tag.removeprefix("v") if tag else pinned_version
+    # A newer tag uses the runner even when the example still pins a pre-split release.
+    if tuple(map(int, version.split(".", 2)[:2])) >= (0, 17):
+        config_text = config_text.replace("seikika-connector-workspace", "seikika-file-facts")
     if version != pinned_version:
         # A new release can be tested before it becomes the version recommended in the docs.
         config_text = config_text.replace(f'version = "{pinned_version}"', f'version = "{version}"')

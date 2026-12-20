@@ -513,111 +513,147 @@ languages:
 
 connectors:
   - name: workspace
-    package: builtin:workspace # reads files; fast, so it resyncs often
+    package: builtin:runner # reads files; fast, so it resyncs often
     runtime: in-image
     config:
-      root: .
-      # Generated files / harness scaffolds are not scored as maintained packages.
-      exclude:
-        - .seikika/STANDARD.md
-        - experiments/connector-ab/**/package.json
-        - experiments/connector-repair-ab/**/package.json
-        # A fixture repository the task-runner package lists tasks from.
-        - packages/*/tests/repository/**
-      docs:
-        - "*.md"
-        - docs/**/*.md
-        - examples/*/README.md
-        - experiments/*/README.md
-        - plugins/**/*.md
-        - .seikika/*.md
-        - actions/*/README.md
-      files:
-        - scripts/*
-        - crates/*/tests/*.rs
-        - examples/reference-portal/tools/*.py
-        - .github/workflows/*.yml
-        # The task bodies CI calls with `mise run` (docs/design/task-runners.md §5).
-        - mise.toml
-      captures:
-        # Capture words following `seikika`, `"$T/seikika"` or the acceptance scripts' `ask`.
-        # Relations keep only the prefixes that resolve to a leaf from `seikika describe`.
-        commands: (?:\bseikika"?|\bask)\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)
-        # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
-        # comments: a quoted name alone, or in a comment, calls nothing.
-        tools: (?m)^[^/#\n]*?"name"\s*:\s*"([a-z][a-z_]*)"\s*,\s*"arguments"
-      capturePrefixes: [commands]
-      counts:
-        sdlc: \bSDLC\b
-        # A named layer (`maintainer SDLC`, `*operator* SDLC`), the layer model itself, or a quoted mention
-        layeredSdlc: >-
-          (?i:maintainer|operator|user|agent|three|four|author|portal)[*_
-          ’'-]*s?[*_]*\s+SDLC\b|\bSDLC\s+(?:layers?\b|stages?\b|has\b|in
-          Seikika)|"SDLC"
-      # GitHub Actions workflows and action metadata (docs/design/github-actions-standards.md)
-      workflows:
-        - .github/workflows/*.y*ml
-        - .github/actions/**/action.y*ml
-        - actions/*/action.y*ml
-      # Direct Cargo dependencies (docs/design/dependency-standards.md).
-      dependencies: true
-      # The checkout itself: supply-chain config and the repository rollup (D85, D86).
-      repo: true
-      # npm manifests (docs/design/package-standards.md). One record per package.json.
-      packages: ["**/package.json"]
-      # The SDLC layers and their stages, declared as data (D87)
-      data:
-        - {kind: sdlc-layer, globs: [.seikika/sdlc/layers.yaml], paths: [doc]}
-        - kind: sdlc-stage
-          globs: [.seikika/sdlc/stages/*.yaml]
-          paths: [docs, checks, references]
-          commands: [commands]
-          ci: [checks]
-          naming: [docs]
-        # DX Benchmarks, one entry per benchmark (docs/design/dx-benchmarks.md)
-        - kind: benchmark
-          globs: [.seikika/benchmarks/*.yaml]
-          paths: [readme, results, prompts]
-        - kind: observability
-          globs: [.seikika/observability/*.yaml]
-          paths:
-          - crate
-          - catalog
-          - serviceNameDoc
-          - promTest
-          - structuredLogTest
-          - alerts
-          - monitorAssessment
-          - otlpTestbed
-          ci: [otlpTestbed]
-        - kind: testing-contract
-          globs: [.seikika/testing/*.yaml]
-          paths: [specification, implementation, tests, fixtures, ci]
-          # Not `ci`: one workflow serves every contract, so any CI edit would stale them all.
-          # `notInCi` (ci-discovers-tests) still fails a test no workflow runs
-          # (D01M8T5JVWYE01JCDHEEK56YB71).
-          hashPaths: [specification, implementation, tests, fixtures]
-          ci: [tests]
-        - kind: storybook-review
-          globs: [.seikika/storybook/*.yaml]
-          paths: [guide, map, checker, stories]
-          hashPaths: [guide, map, checker, stories]
-        # What each decision forbids and what catches a breach (docs/design/assessment-trust.md §2)
-        - {kind: skill-trial, globs: [.seikika/trials/*.yaml], paths: [trace]}
-        - kind: decision-guard
-          globs: [.seikika/guards/*.yaml, .seikika/dispositions/*.yaml]
-          paths: [decisionDoc, check, policy, scope]
-          ci: [check]
-          naming: [policy]
-        # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
-        - {kind: product, globs: [.seikika/comparisons/*.yaml]}
+      localOnly: true
+      jobs:
+        - name: cargo-facts
+          command: [seikika-cargo-facts, --json]
+          parse: ndjson
+          kinds: [crate, dependency]
+          jsonArg: {crates: true, dependencies: true}
+        - name: file-facts
+          command: [seikika-file-facts, --json]
+          parse: ndjson
+          kinds: [repo, doc, file]
+          jsonArg:
+            repo: true
+            # Generated files / harness scaffolds are not scored as maintained packages.
+            exclude:
+              - .seikika/STANDARD.md
+              - experiments/connector-ab/**/package.json
+              - experiments/connector-repair-ab/**/package.json
+              # A fixture repository the task-runner package lists tasks from.
+              - packages/*/tests/repository/**
+            docs:
+              - "*.md"
+              - docs/**/*.md
+              - examples/*/README.md
+              - experiments/*/README.md
+              - plugins/**/*.md
+              - .seikika/*.md
+              - actions/*/README.md
+            files:
+              - scripts/*
+              - crates/*/tests/*.rs
+              - examples/reference-portal/tools/*.py
+              - .github/workflows/*.yml
+              # The task bodies CI calls with `mise run` (docs/design/task-runners.md §5).
+              - mise.toml
+            captures:
+              # Capture words following `seikika`, `"$T/seikika"` or the acceptance scripts' `ask`.
+              # Relations keep only the prefixes that resolve to a leaf from `seikika describe`.
+              commands: (?:\bseikika"?|\bask)\s+([a-z][a-z0-9-]*(?:[ \t]+[a-z][a-z0-9-]*)*)
+              # MCP tools/call bodies, {"name": "owner_of", "arguments": …}, on lines that aren't
+              # comments: a quoted name alone, or in a comment, calls nothing.
+              tools: (?m)^[^/#\n]*?"name"\s*:\s*"([a-z][a-z_]*)"\s*,\s*"arguments"
+            capturePrefixes: [commands]
+            counts:
+              sdlc: \bSDLC\b
+              # A named layer (`maintainer SDLC`, `*operator* SDLC`), the layer model itself, or a quoted mention
+              layeredSdlc: >-
+                (?i:maintainer|operator|user|agent|three|four|author|portal)[*_
+                ’'-]*s?[*_]*\s+SDLC\b|\bSDLC\s+(?:layers?\b|stages?\b|has\b|in
+                Seikika)|"SDLC"
+        - name: data-facts
+          command: [seikika-data-facts, --json]
+          parse: ndjson
+          kinds:
+          - sdlc-layer
+          - sdlc-stage
+          - observability
+          - benchmark
+          - product
+          - testing-contract
+          - storybook-review
+          - decision-guard
+          - skill-trial
+          jsonArg:
+            exclude:
+              - .seikika/STANDARD.md
+              - experiments/connector-ab/**/package.json
+              - experiments/connector-repair-ab/**/package.json
+              # A fixture repository the task-runner package lists tasks from.
+              - packages/*/tests/repository/**
+            # The SDLC layers and their stages, declared as data (D87)
+            data:
+              - kind: sdlc-layer
+                globs: [.seikika/sdlc/layers.yaml]
+                paths: [doc]
+              - kind: sdlc-stage
+                globs: [.seikika/sdlc/stages/*.yaml]
+                paths: [docs, checks, references]
+                commands: [commands]
+                ci: [checks]
+                naming: [docs]
+              # DX Benchmarks, one entry per benchmark (docs/design/dx-benchmarks.md)
+              - kind: benchmark
+                globs: [.seikika/benchmarks/*.yaml]
+                paths: [readme, results, prompts]
+              - kind: observability
+                globs: [.seikika/observability/*.yaml]
+                paths:
+                - crate
+                - catalog
+                - serviceNameDoc
+                - promTest
+                - structuredLogTest
+                - alerts
+                - monitorAssessment
+                - otlpTestbed
+                ci: [otlpTestbed]
+              - kind: testing-contract
+                globs: [.seikika/testing/*.yaml]
+                paths: [specification, implementation, tests, fixtures, ci]
+                # Not `ci`: one workflow serves every contract, so any CI edit would stale them all.
+                # `notInCi` (ci-discovers-tests) still fails a test no workflow runs
+                # (D01M8T5JVWYE01JCDHEEK56YB71).
+                hashPaths: [specification, implementation, tests, fixtures]
+                ci: [tests]
+              - kind: storybook-review
+                globs: [.seikika/storybook/*.yaml]
+                paths: [guide, map, checker, stories]
+                hashPaths: [guide, map, checker, stories]
+              # What each decision forbids and what catches a breach (docs/design/assessment-trust.md §2)
+              - kind: skill-trial
+                globs: [.seikika/trials/*.yaml]
+                paths: [trace]
+              - kind: decision-guard
+                globs: [.seikika/guards/*.yaml, .seikika/dispositions/*.yaml]
+                paths: [decisionDoc, check, policy, scope]
+                ci: [check]
+                naming: [policy]
+              # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
+              - {kind: product, globs: [.seikika/comparisons/*.yaml]}
+        - name: npm-facts
+          command: [seikika-npm-facts, --json]
+          parse: ndjson
+          kinds: [package-json]
+          jsonArg:
+            exclude:
+              - .seikika/STANDARD.md
+              - experiments/connector-ab/**/package.json
+              - experiments/connector-repair-ab/**/package.json
+              # A fixture repository the task-runner package lists tasks from.
+              - packages/*/tests/repository/**
+            # npm manifests (docs/design/package-standards.md). One record per package.json.
+            packages: ["**/package.json"]
     records:
     - crate
     - doc
     - file
     - repo
-    - workflow
-    - action-ref
     - dependency
     - package-json
     - sdlc-layer
@@ -634,8 +670,6 @@ connectors:
       doc: [external_ids]
       file: [external_ids]
       repo: [external_ids]
-      workflow: [external_ids]
-      action-ref: [external_ids]
       dependency: [external_ids]
       package-json: [external_ids]
       sdlc-layer: [external_ids]
@@ -652,8 +686,6 @@ connectors:
       doc: 5m
       file: 5m
       repo: 5m
-      workflow: 5m
-      action-ref: 5m
       dependency: 5m
       package-json: 5m
       sdlc-layer: 5m
@@ -875,6 +907,10 @@ include:
   # Our GitHub Actions standards, as the package pilots will use (D89): connectors, tools, kinds, scorecards.
   - package: ../packages/github-actions
     with:
+      workflows:
+        - .github/workflows/*.y*ml
+        - .github/actions/**/action.y*ml
+        - actions/*/action.y*ml
       githubOrg: seikika
       githubRepo: seikika
       track: delivery

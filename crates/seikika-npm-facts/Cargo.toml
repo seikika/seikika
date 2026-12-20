@@ -1,0 +1,29 @@
+[package]
+name = "seikika-npm-facts"
+description = "Measure npm manifests, dependency ranges and CI install practices as NDJSON."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex.workspace = true
+serde_json.workspace = true
+seikika-connect = { workspace = true, features = ["facts"] }
+serde_norway.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.dist]
+dist = true
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/v{ version }/{ name }-{ target-triple }{ archive-suffix }"
+bin-dir = "{ name }-{ target-triple }/{ bin }{ binary-ext }"
+pkg-fmt = "txz"
+
+[package.metadata.binstall.overrides.x86_64-pc-windows-msvc]
+pkg-fmt = "zip"

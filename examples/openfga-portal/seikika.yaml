@@ -81,31 +81,35 @@ languages:
 
 connectors:
   - name: portal
-    package: builtin:workspace # this directory: the comparison records
+    package: builtin:runner # this directory: the comparison records
     runtime: in-image
     config:
-      root: ..
-      crates: false
-      data: [{kind: product, globs: [comparisons/*.yaml]}]
+      localOnly: true
+      jobs:
+        - name: data-facts
+          command: [seikika-data-facts, --json]
+          parse: ndjson
+          kinds: [product]
+          jsonArg:
+            root: ..
+            data: [{kind: product, globs: [comparisons/*.yaml]}]
     records: [product]
     refresh: {product: [external_ids]}
     freshness: {product: 5m}
   - name: workspace
-    package: builtin:workspace # the OpenFGA checkout
+    package: builtin:runner # the OpenFGA checkout
     runtime: in-image
     config:
-      root: .
-      crates: false
-      repo: true
-      docs: ["*.md", docs/**/*.md]
-      workflows: [.github/workflows/*.y*ml]
-    records: [repo, doc, workflow, action-ref]
-    refresh:
-      repo: [external_ids]
-      doc: [external_ids]
-      workflow: [external_ids]
-      action-ref: [external_ids]
-    freshness: {repo: 5m, doc: 5m, workflow: 5m, action-ref: 5m}
+      localOnly: true
+      jobs:
+        - name: file-facts
+          command: [seikika-file-facts, --json]
+          parse: ndjson
+          kinds: [repo, doc]
+          jsonArg: {root: ., repo: true, docs: ["*.md", docs/**/*.md]}
+    records: [repo, doc]
+    refresh: {repo: [external_ids], doc: [external_ids]}
+    freshness: {repo: 5m, doc: 5m}
 
 include:
   - standards/*.yaml
@@ -153,6 +157,7 @@ include:
       owner: group:openfga-maintainers
   - package: ../../packages/github-actions
     with:
+      workflows: [.github/workflows/*.y*ml]
       githubOrg: openfga
       githubRepo: openfga
       track: delivery

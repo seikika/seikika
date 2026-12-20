@@ -134,9 +134,9 @@ depends = ["otel"]
     #[test]
     fn expands_calls_on_the_same_line() {
         let bodies = parse_bodies(MISE);
-        let line = "mise run test:connector workspace target/debug/seikika-connector-workspace";
+        let line = "mise run test:connector workspace target/debug/seikika-connector-runner";
         let expanded = expand_mise_runs(line, &bodies);
-        assert!(expanded.contains("seikika-connector-workspace"));
+        assert!(expanded.contains("seikika-connector-runner"));
         assert!(expanded.contains("connector test"));
         let quiet = expand_mise_runs("OTEL=1 mise run -q otel", &bodies);
         assert!(quiet.contains("score.sh"));

@@ -147,22 +147,28 @@
         "reason": "The published report depends on the UI version in its packed manifest."
       },
       {
-        "from": "seikika-connector-workspace",
+        "from": "seikika-pnpm-expo",
         "to": "pnpm-expo",
         "effect": "verify",
-        "reason": "Its rules consume workspace connector records supplied by the portal."
+        "reason": "The package owns the command producing its records."
       },
       {
-        "from": "seikika-connector-workspace",
+        "from": "seikika-workflow-facts",
+        "to": "github-actions",
+        "effect": "verify",
+        "reason": "The package includes the workflow inventory tool."
+      },
+      {
+        "from": "seikika-storybook",
         "to": "storybook",
         "effect": "verify",
-        "reason": "Its rules consume workspace connector records supplied by the portal."
+        "reason": "The package owns the command producing its records."
       }
     ],
     "cargoDependencies": true,
     "checkHostedOrder": true,
     "builtinConnectors": {
-      "builtin:workspace": "seikika-connector-workspace",
+      "builtin:workspace": "seikika-connector-runner",
       "builtin:federation": "seikika-connector-federation",
       "builtin:assessments": "seikika-connector-assessments",
       "builtin:grafana": "seikika-connector-grafana",

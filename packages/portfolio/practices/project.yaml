@@ -1,15 +1,20 @@
 connectors:
   - name: census
-    package: builtin:workspace
+    package: builtin:runner
     runtime: in-image
     config:
-      root: .
-      crates: false
-      repo: false
-      lastChange: false
-      data:
-        - {kind: repository, globs: [repository.json]}
-        - {kind: language, globs: [language.json]}
+      localOnly: true
+      jobs:
+        - name: data-facts
+          command: [seikika-data-facts, --json]
+          parse: ndjson
+          kinds: [repository, language]
+          jsonArg:
+            root: .
+            lastChange: false
+            data:
+              - {kind: repository, globs: [repository.json]}
+              - {kind: language, globs: [language.json]}
     records: [repository, language]
 kinds:
   - name: Repository

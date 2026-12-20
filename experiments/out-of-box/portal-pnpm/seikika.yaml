@@ -16,31 +16,19 @@ include:
 
 connectors:
   - name: workspace
-    package: builtin:workspace # reads the checkout; no network, no build
+    package: builtin:runner # reads the checkout; no network, no build
     runtime: in-image
     config:
-      root: .
-      crates: false
-      repo: true
-      docs: ["*.md", docs/**/*.md]
-      workflows: [.github/workflows/*.y*ml, actions/*/action.y*ml]
-      jsWorkspace: true
-      expoApps: [apps/*/app.json]
-    records: [repo, doc, workflow, action-ref, js-workspace, expo-app]
-    refresh:
-      repo: [external_ids]
-      doc: [external_ids]
-      workflow: [external_ids]
-      action-ref: [external_ids]
-      js-workspace: [external_ids]
-      expo-app: [external_ids]
-    freshness:
-      repo: 5m
-      doc: 5m
-      workflow: 5m
-      action-ref: 5m
-      js-workspace: 5m
-      expo-app: 5m
+      localOnly: true
+      jobs:
+        - name: file-facts
+          command: [seikika-file-facts, --json]
+          parse: ndjson
+          kinds: [repo, doc]
+          jsonArg: {root: ., repo: true, docs: ["*.md", docs/**/*.md]}
+    records: [repo, doc]
+    refresh: {repo: [external_ids], doc: [external_ids]}
+    freshness: {repo: 5m, doc: 5m}
 
 kinds:
   - name: Repository
