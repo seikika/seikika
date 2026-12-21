@@ -1,0 +1,10 @@
+{
+  "always": false,
+  "benchmarkSha256": "323ea72a1975f5e695c0f4af721b9d6732a31015b2ef5d2b455e4df374aebbcd",
+  "duplicate": false,
+  "good": true,
+  "malformed": false,
+  "miss": false,
+  "omit": false,
+  "stale": false
+}
