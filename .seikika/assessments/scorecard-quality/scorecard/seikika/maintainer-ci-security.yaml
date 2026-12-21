@@ -15,7 +15,7 @@ verdicts:
       consequence. It mixes CI validity with the threat exposure the rest of
       the card measures. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-workflow-facts/src/workflows.rs,
+      packages/github-actions/measure.mjs,
       docs/design/github-actions-standards.md.
     suggestion: >-
       Put general syntax validity on the reliability card or select the
@@ -55,8 +55,7 @@ verdicts:
       privileged job from the risky trigger removes the exact combination the
       trigger rule tests. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-workflow-facts/src/workflows.rs,
-      .seikika/tests/standards.test.yaml.
+      packages/github-actions/measure.mjs, .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass

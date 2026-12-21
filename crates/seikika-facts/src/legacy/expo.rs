@@ -1,9 +1,9 @@
 //! `expo-app` records: one per Expo app config matching configured globs
 //! (packages/pnpm-expo, D01M7Y6X38AERPBT0YH1AG5TBRD).
 
+use crate::manifest::dep_version;
+use crate::manifest::read_json;
 use regex::Regex;
-use seikika_npm_facts::dep_version;
-use seikika_npm_facts::read_json;
 use serde_json::{Value, json};
 use std::path::Path;
 

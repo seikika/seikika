@@ -13,7 +13,9 @@ it like any consumer.
 | Kinds | `Workflow`, `ActionDependency` |
 | Scorecards | `ci-security`, `ci-reliability`, `ci-speed`, `action-deps`, each after the `prefix` parameter (Seikika for Seikika passes `maintainer-`) |
 
-The package runs `seikika-workflow-facts` as `workflow-inventory`. Set the package's `workflows` globs to include `.github/workflows/*.y*ml`,
+The package runs `node packages/github-actions/measure.mjs` as `workflow-inventory`.
+Run it from the checkout with Node.js 22 or later and `seikika-facts` on `PATH`.
+The script reads the selected YAML and reports workflow and action records without executing any steps. Set the package's `workflows` globs to include `.github/workflows/*.y*ml`,
 `.github/actions/**/action.y*ml`, and `actions/*/action.y*ml` so every file the
 package scans has a catalog entity.
 

@@ -30,7 +30,7 @@ connectors:
       localOnly: true
       jobs:
         - name: workflow-facts
-          command: [seikika-data-facts, --json]
+          command: [seikika-facts, data, --json]
           parse: ndjson
           kinds: [workflow-fact]
           jsonArg: {data: [{kind: workflow-fact, globs: [workflow.json]}]}

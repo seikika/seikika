@@ -2,10 +2,10 @@
 //! pin, root lockfile, linker policy, mise pins, and whether CI installs from a frozen lockfile
 //! (packages/pnpm-expo, D01M7Y6X38AERPBT0YH1AG5TBRD).
 
+use crate::manifest::is_remote;
+use crate::manifest::is_wildcard;
+use crate::manifest::read_json;
 use regex::Regex;
-use seikika_npm_facts::is_remote;
-use seikika_npm_facts::is_wildcard;
-use seikika_npm_facts::read_json;
 use serde_json::{Value, json};
 use std::path::Path;
 

@@ -8,7 +8,7 @@ connectors:
       localOnly: true
       jobs:
         - name: markdown
-          command: [seikika-file-facts, --json]
+          command: [seikika-facts, files, --json]
           parse: ndjson
           kinds: [doc]
           jsonArg: {docs: ["*.md", docs/**/*.md]}
@@ -167,7 +167,7 @@ packages:
     # This pinned package still expects records from a source named workspace.
     job:
       name: workflows
-      command: [seikika-workflow-facts, --json]
+      command: [seikika-facts, legacy-workflows, --json]
       parse: ndjson
       kinds: [workflow, action-ref]
       jsonArg: {workflows: [.github/workflows/*.y*ml, actions/*/action.y*ml]}
@@ -189,7 +189,8 @@ packages:
     # This pinned package still expects records from a source named workspace.
     job:
       name: pnpm-expo
-      command: [seikika-pnpm-expo, --apps, apps/*/app.json]
+      command: [seikika-facts, legacy-expo, --json]
+      jsonArg: {jsWorkspace: true, expoApps: [apps/*/app.json]}
       parse: ndjson
       kinds: [js-workspace, expo-app]
   - name: sarif
@@ -223,7 +224,7 @@ packages:
     # This pinned package still expects records from a source named workspace.
     job:
       name: storybook
-      command: [seikika-storybook, --json]
+      command: [seikika-facts, legacy-storybook, --json]
       parse: ndjson
       kinds: [storybook]
       jsonArg: {storybooks: ["**/.storybook/main.*"]}

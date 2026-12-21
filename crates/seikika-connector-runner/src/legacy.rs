@@ -115,14 +115,13 @@ fn jobs_for(cfg: &Value) -> Result<Value, String> {
     let mut jobs = Vec::new();
     let mut add = |tool: &str, kinds: Vec<&str>, options: Value| {
         if !kinds.is_empty() {
-            let program = format!("seikika-{tool}");
-            jobs.push(json!({"name":kinds[0],"kinds":kinds,"command":[program,"--json"],"jsonArg":options}));
+            jobs.push(json!({"name":kinds[0],"kinds":kinds,"command":["seikika-facts",tool,"--json"],"jsonArg":options}));
         }
     };
     let has = |key: &str| cfg[key].as_array().is_some_and(|a| !a.is_empty());
     if cfg["crates"].as_bool().unwrap_or(true) {
         add(
-            "cargo-facts",
+            "cargo",
             vec!["crate"],
             json!({"root":cfg["root"],"lastChange":cfg["lastChange"]}),
         );
@@ -137,16 +136,16 @@ fn jobs_for(cfg: &Value) -> Result<Value, String> {
     if has("files") {
         files.push("file");
     }
-    add("file-facts", files, cfg.clone());
+    add("files", files, cfg.clone());
     if has("workflows") {
         add(
-            "workflow-facts",
+            "legacy-workflows",
             vec!["workflow", "action-ref"],
             cfg.clone(),
         );
     }
     if has("betterer") {
-        add("betterer", vec!["betterer"], cfg.clone());
+        add("legacy-betterer", vec!["betterer"], cfg.clone());
     }
     let data = cfg["data"]
         .as_array()
@@ -159,25 +158,25 @@ fn jobs_for(cfg: &Value) -> Result<Value, String> {
                 .ok_or_else(|| format!("data[{i}].kind must be a string"))
         })
         .collect::<Result<Vec<_>, _>>()?;
-    add("data-facts", data, cfg.clone());
+    add("data", data, cfg.clone());
     if cfg["dependencies"] == true {
         add(
-            "cargo-facts",
+            "cargo",
             vec!["dependency"],
             json!({"root":cfg["root"],"crates":false,"dependencies":true}),
         );
     }
     if has("packages") {
-        add("npm-facts", vec!["package-json"], cfg.clone());
+        add("npm", vec!["package-json"], cfg.clone());
     }
     if has("expoApps") {
-        add("pnpm-expo", vec!["expo-app"], cfg.clone());
+        add("legacy-expo", vec!["expo-app"], cfg.clone());
     }
     if has("storybooks") {
-        add("storybook", vec!["storybook"], cfg.clone());
+        add("legacy-storybook", vec!["storybook"], cfg.clone());
     }
     if cfg["jsWorkspace"] == true {
-        add("pnpm-expo", vec!["js-workspace"], cfg.clone());
+        add("legacy-expo", vec!["js-workspace"], cfg.clone());
     }
     Ok(json!({"jobs":jobs}))
 }

@@ -1,9 +1,10 @@
 //! Read declared YAML and JSON records, preserving the identifiers in the input.
-mod data;
-use seikika_connect::facts::{config, measure};
+use crate::data;
+use crate::measure;
+use seikika_connect::facts::config;
 use serde_json::json;
 
-fn main() -> Result<(), String> {
+pub(crate) fn run() -> Result<(), String> {
     let cfg = measure::options(json!({}))?;
     let root = measure::root(&cfg);
     let paths = measure::paths(&root, &cfg)?;

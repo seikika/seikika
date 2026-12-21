@@ -6,24 +6,28 @@ package](../../packages/pnpm-expo/README.md) runs the following command when its
 `apps` parameter selects one project.
 
 ```sh
-seikika-pnpm-expo --apps 'apps/mobile/app.json'
+node packages/pnpm-expo/measure.mjs --apps 'apps/mobile/app.json'
 ```
 
 ## Choose a tool
 
+Install `seikika-facts` on `PATH` for reusable file selection and parsing.
+The package scripts use Node.js 22 or later. Run them from the repository
+being measured, adjusting the script path to the installed package.
+
 | Command | Records | Configuration |
 | --- | --- | --- |
-| `seikika-file-facts` | repo, doc, file | repo, docs, files, counts, captures, capturePrefixes |
-| `seikika-data-facts` | configured kinds | data |
-| `seikika-cargo-facts` | crate, dependency | crates, dependencies |
-| `seikika-workflow-facts` | workflow, action-ref | workflows |
-| `seikika-npm-facts` | package-json | packages |
-| `seikika-pnpm-expo` | js-workspace, expo-app | jsWorkspace, expoApps |
-| `seikika-storybook` | storybook | storybooks |
-| `seikika-betterer` | betterer | betterer |
+| `seikika-facts files` | repo, doc, file | repo, docs, files, counts, captures, capturePrefixes |
+| `seikika-facts data` | configured kinds | data |
+| `seikika-facts cargo` | crate, dependency | crates, dependencies |
+| `seikika-facts npm` | package-json | packages |
+| `node packages/github-actions/measure.mjs` | workflow, action-ref | workflows |
+| `node packages/pnpm-expo/measure.mjs` | js-workspace, expo-app | --apps GLOB |
+| `node packages/storybook/measure.mjs` | storybook | storybooks |
 
-Pass `--json` and one JSON object to a command. For example, run
-`seikika-file-facts --json '{"docs":["*.md"],"lastChange":false}'`.
+Betterer remains available to older declarations through the compatibility adapter.
+For commands other than Expo, pass `--json` and one JSON object. For example, run
+`seikika-facts files --json '{"docs":["*.md"],"lastChange":false}'`.
 The runner appends the value of `jsonArg` as one serialized argument.
 Set `localOnly: true` to require evidence from this checkout and exclude
 the source from independent input datasets. A job
@@ -39,7 +43,7 @@ connectors:
       localOnly: true
       jobs:
         - name: debug-statements
-          command: [seikika-file-facts, --json]
+          command: [seikika-facts, files, --json]
           parse: ndjson
           kinds: [file]
           jsonArg:
@@ -51,7 +55,7 @@ connectors:
 
 ## Upgrading
 
-Install the matching CLI, runner and measurement binaries. The release installer
+Install the matching CLI, runner and `seikika-facts`. The release installer
 places them together. A source build uses `cargo build --locked --workspace`.
 Keep a source's name, record kinds and external IDs when existing observations
 must remain addressable. Older in-image `builtin:workspace` declarations and
@@ -65,7 +69,7 @@ Upgrading the packages themselves changes provenance. The inventory sources are
 requests. Keep old package pins if stored observations must keep their original
 source. Test a resync before switching a hosted portal.
 
-## Configuration
+## Legacy configuration
 
 Every key is optional. Globs are over `/`-separated paths relative to `root`: `**` spans
 directories, `*` and `?` don't. `target`, `node_modules`, `.git`, `dist` and `.venv` are never

@@ -136,8 +136,8 @@ fn init_defaults_are_scriptable_and_refuse_to_replace_an_existing_portal() {
     let contents = fs::read_to_string(&path).unwrap();
     assert!(!output.contains("seikika-connector-workspace"));
     assert!(!contents.contains("inspect:"));
-    assert!(output.contains("seikika-file-facts"));
-    assert!(contents.contains("seikika-file-facts"));
+    assert!(output.contains("seikika-facts"));
+    assert!(contents.contains("seikika-facts"));
     assert!(contents.contains("links-resolve"));
     let manifest: Value = serde_norway::from_str(&contents).unwrap();
     let packages = manifest["include"].as_array().unwrap();

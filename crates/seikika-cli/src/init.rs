@@ -558,6 +558,7 @@ fn next_steps(
         .filter_map(|source| source["config"]["jobs"].as_array())
         .flatten()
         .filter_map(|job| job["command"][0].as_str())
+        .collect::<BTreeSet<_>>()
     {
         writeln!(output, "Install the matching {tool} beside the runner.")?;
     }

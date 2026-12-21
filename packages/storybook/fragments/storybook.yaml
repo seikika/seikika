@@ -6,7 +6,7 @@ connectors:
       localOnly: true
       jobs:
         - name: storybook
-          command: [seikika-storybook, --json]
+          command: [node, "${seikika:package}/measure.mjs", --json]
           parse: ndjson
           kinds: [storybook]
           jsonArg: {storybooks: "${param:configs}"}

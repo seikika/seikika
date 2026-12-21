@@ -7,23 +7,19 @@ image=${2:?specify the image context}
 tag=${3-}
 
 # Releases through 0.16 shipped checkout measurements in the workspace connector.
-measurements=()
+checkout=seikika-facts
 case "$tag" in
-  v0.[0-9].* | v0.1[0-6].*) ;;
-  *) measurements=(seikika-file-facts seikika-data-facts seikika-npm-facts seikika-cargo-facts seikika-workflow-facts seikika-betterer seikika-storybook seikika-pnpm-expo) ;;
+  v0.[0-9].* | v0.1[0-6].*) checkout=seikika-connector-workspace ;;
 esac
 mkdir -p "$archives"
 for pair in amd64:x86_64 arm64:aarch64; do
   arch=${pair%%:*}
   target=${pair##*:}-unknown-linux-gnu
   mkdir -p "$image/bin/$arch"
-  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner "${measurements[@]}" seikika-connector-workspace \
+  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner "$checkout" \
     seikika-connector-assessments seikika-connector-federation seikika-connector-scim seikika-meta-signals seikika-connector-tokei \
     seikika-dx; do
     case "$binary:$tag" in
-      # The standalone checkout connector shipped through 0.16.
-      seikika-connector-workspace:v0.[0-9].* | seikika-connector-workspace:v0.1[0-6].*) ;;
-      seikika-connector-workspace:*) continue ;;
       seikika-connector-tokei:v0.[0-5].* | seikika-meta-signals:v0.[0-5].*) continue ;;
       # The DX proxy is released after 0.7.0.
       seikika-dx:v0.[0-6].* | seikika-dx:v0.7.0) continue ;;

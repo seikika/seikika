@@ -12,7 +12,7 @@ setup() {
   export PATH="$stubs:$PATH"
 
   for app in seikika-cli seikika-connector-workspace seikika-connector-assessments seikika-connector-federation \
-    seikika-connector-runner seikika-file-facts seikika-data-facts seikika-npm-facts seikika-cargo-facts seikika-workflow-facts seikika-betterer seikika-storybook seikika-pnpm-expo seikika-meta-signals seikika-connector-tokei; do
+    seikika-connector-runner seikika-facts seikika-meta-signals seikika-connector-tokei; do
     local platform="$app-x86_64-unknown-linux-gnu"
     local binary="$app"
     if [[ "$app" == seikika-cli ]]; then binary=seikika; fi
@@ -81,8 +81,9 @@ SCRIPT
   run bash "$installer"
   [ "$status" -eq 0 ]
   [ -x "$SEIKIKA_BIN/seikika-connector-runner" ]
-  [ -x "$SEIKIKA_BIN/seikika-file-facts" ]
-  [ -x "$SEIKIKA_BIN/seikika-pnpm-expo" ]
+  [ -x "$SEIKIKA_BIN/seikika-facts" ]
+  run grep -Eq "seikika-(pnpm-expo|storybook|workflow-facts|betterer)" "$DOWNLOADS"
+  [ "$status" -eq 1 ]
   [ ! -e "$SEIKIKA_BIN/seikika-connector-workspace" ]
   ! grep -q 'seikika-connector-workspace' "$DOWNLOADS"
 }

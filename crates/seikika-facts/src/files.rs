@@ -1,7 +1,8 @@
 //! Repository metadata, Markdown links and text matches without a portal.
+use crate::measure;
 mod text;
 use regex::Regex;
-use seikika_connect::facts::{config, measure, repo};
+use seikika_connect::facts::{config, repo};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
@@ -22,7 +23,7 @@ impl Repository {
         })
     }
 }
-fn main() -> Result<(), String> {
+pub(crate) fn run() -> Result<(), String> {
     let cfg = measure::options(json!({"repo":true}))?;
     let source = Repository::new(&cfg)?;
     let paths = measure::paths(&source.root, &cfg)?;

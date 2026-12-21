@@ -88,11 +88,11 @@ test('portable reports need the supporting CLI and Runner in the same published 
   assert.equal(introducedIn({ releases: [later, previous, first] }, keys), '0.13.0');
 });
 
-test('the starter needs the file tool beginning with 0.17', () => {
-  const current = { version: '0.17.0', binaries: [...starterTools, 'seikika-file-facts'], packages: [] };
+test('the starter needs the checkout tool beginning with 0.17', () => {
+  const current = { version: '0.17.0', binaries: [...starterTools, 'seikika-facts'], packages: [] };
   assert.equal(stableRelease({ releases: [released, current] }), current);
   assert.match(miseConfig({ ...released, version: '0.16.0' }), /seikika-connector-workspace/);
-  assert.match(miseConfig(current), /seikika-file-facts/);
+  assert.match(miseConfig(current), /seikika-facts/);
   assert.doesNotMatch(miseConfig(current), /seikika-connector-workspace/);
   assert.equal(releaseProvides(current, requirements('connectors/workspace')), true);
   assert.throws(() => stableRelease({ releases: [{ ...released, binaries: starterTools }] }));

@@ -22,7 +22,7 @@ class WorkbenchTest(unittest.TestCase):
     def test_only_native_arm_receives_the_rebellion_guide(self):
         for arm in ("native", "record"):
             project = self.root / arm
-            for binary in ("seikika", "seikika-file-facts",
+            for binary in ("seikika", "seikika-facts",
                            "seikika-connector-runner", "seikika-connector-assessments"):
                 (self.root / binary).touch()
             wb.install_tools(project, SimpleNamespace(arm=arm, bin_dir=self.root))

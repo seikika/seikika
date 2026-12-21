@@ -19,7 +19,7 @@ build() {
   pnpm build
   cargo build -q -p seikika-cli -p seikika-connector-runner -p seikika-meta-signals \
     -p seikika-connector-tokei -p seikika-connector-assessments -p seikika-connector-federation \
-    -p seikika-maintainer-facts -p seikika-file-facts -p seikika-data-facts -p seikika-npm-facts -p seikika-cargo-facts -p seikika-workflow-facts -p seikika-betterer -p seikika-storybook -p seikika-pnpm-expo
+    -p seikika-maintainer-facts -p seikika-facts
 }
 
 # Resolve the source name through the manifest, including multiple instances of the runner.

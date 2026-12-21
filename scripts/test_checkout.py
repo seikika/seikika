@@ -69,6 +69,96 @@ def trace(binary, root, config, commands):
     return sorted(rows, key=lambda r: int(r.get("command_id", -1)))
 
 
+def package_parity(binary):
+    """Run vendored packages away from this repository, including malformed YAML."""
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        files = FILES | {
+            "apps/mobile/app.json": "{}",
+            "apps/mobile/package.json": FILES["package.json"],
+            "apps/mobile/eas.json": '{"build":{"release":{}}}',
+            "eas.json": "{}",
+            "metro.config.js": "// no default",
+            "src/button.stories.ts": "",
+            ".storybook/preview.ts": "export const a11y = { test: 'error' };",
+            ".github/workflows/broken.yml": "jobs: [",
+            ".github/workflows/build.yaml": (
+                "on: [pull_request_target]\npermissions: write-all\njobs:\n"
+                "  build:\n    steps:\n"
+                + "      - uses: actions/checkout@"
+                + "a" * 40
+                + " # v4.1.2\n"
+                "      - run: pnpm install && pnpm build-storybook\n"
+                "      - run: npx expo-doctor@1.2.3 || true\n"
+            ),
+        }
+        for rel, text in files.items():
+            path = root / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        packages = GOLDEN.parents[1] / "packages"
+        env = os.environ.copy()
+        env.pop("SEIKIKA_CONNECTORS_DIR", None)
+        env["PATH"] = os.pathsep.join(
+            d for d in os.get_exec_path() if Path(d).resolve() != binary.parent
+        )
+
+        def records(*argv, standalone=False):
+            # Exercise an absolute CLI install without adding its bin directory to PATH.
+            if standalone:
+                child = {**env, "SEIKIKA_CONNECTORS_DIR": str(binary.parent)}
+            else:
+                child = env
+            rows = subprocess.check_output(
+                argv, cwd=root, env=child, text=True, timeout=30
+            ).splitlines()
+            return [
+                {k: item[k] for k in ("kind", "externalId", "data")}
+                for item in map(json.loads, rows)
+            ]
+
+        for name, mode, cfg in [
+            (
+                "pnpm-expo",
+                "expo",
+                {"jsWorkspace": True, "expoApps": ["apps/*/app.json"]},
+            ),
+            ("storybook", "storybook", {"storybooks": ["**/.storybook/main.*"]}),
+            (
+                "github-actions",
+                "workflows",
+                {"workflows": [".github/workflows/*.y*ml", "actions/*/action.y*ml"]},
+            ),
+        ]:
+            folder = root / "vendor" / name
+            shutil.copytree(packages / name, folder)
+            expected = records(
+                binary.with_name("seikika-facts"),
+                "legacy-" + mode,
+                "--json",
+                json.dumps(cfg),
+            )
+            assert expected, name
+            test = unittest.TestCase()
+            test.assertEqual(
+                expected, records("node", folder / "measure.mjs", standalone=True), name
+            )
+            source = "workflow-inventory" if name == "github-actions" else name
+            test.assertEqual(
+                expected,
+                records(
+                    binary.with_name("seikika"),
+                    "connector",
+                    "records",
+                    "--portal",
+                    folder / "tests",
+                    "--name",
+                    source,
+                ),
+                name,
+            )
+
+
 def capture(binary, native):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "demo"
@@ -195,3 +285,4 @@ if __name__ == "__main__":
         else json.loads(GOLDEN.read_text())
     )
     unittest.TestCase().assertEqual(expected, capture(args.candidate.resolve(), True))
+    package_parity(args.candidate.resolve())

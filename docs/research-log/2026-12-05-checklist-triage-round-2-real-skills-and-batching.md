@@ -27,4 +27,4 @@ date: 2026-12-05
 - §6.1 step 4: the `no-obvious-gap` cluster is on a criterion retired on 2026-12-03 (837048c). The
   live `rubric-quality` cluster (`answerable` and `stable-subject`, 6 of 8 fail each) was read: each
   fail names a distinct, quoted defect. Two were verified by hand (`.seikika/standards/storybook.yaml`
-  names no source; `crates/seikika-data-facts/src/data.rs` drops `#anchor` before hashing).
+  names no source; `crates/seikika-facts/src/data.rs` drops `#anchor` before hashing).

@@ -3745,20 +3745,6 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-betterer": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
-      "crate:seikika-cargo-facts": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
       "crate:seikika-cli": {
         "failing": {
           "short-functions": 2,
@@ -3910,13 +3896,6 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-data-facts": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
       "crate:seikika-derive": {
         "failing": {
           "bounded-complexity": 1,
@@ -3951,7 +3930,7 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-file-facts": {
+      "crate:seikika-facts": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -4005,13 +3984,6 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-npm-facts": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
       "crate:seikika-org": {
         "level": "gold",
         "unknown": [
@@ -4020,13 +3992,6 @@
         ]
       },
       "crate:seikika-org-wasm": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
-      "crate:seikika-pnpm-expo": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -4048,13 +4013,6 @@
         ]
       },
       "crate:seikika-store": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
-      "crate:seikika-storybook": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -4089,13 +4047,6 @@
         ]
       },
       "crate:seikika-telemetry": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
-      "crate:seikika-workflow-facts": {
         "level": "gold",
         "unknown": [
           "clippy-clean",

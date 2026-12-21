@@ -96,7 +96,7 @@ cd seikika-source
 pnpm install --frozen-lockfile
 pnpm build
 cargo build --locked -p seikika-cli \
-  -p seikika-connector-runner -p seikika-file-facts \
+  -p seikika-connector-runner -p seikika-facts \
   -p seikika-connector-assessments \
   -p seikika-meta-signals
 export PATH="$PWD/target/debug:$PATH"

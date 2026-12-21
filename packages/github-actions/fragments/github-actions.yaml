@@ -12,7 +12,7 @@ connectors:
       localOnly: true
       jobs:
         - name: workflow-inventory
-          command: [seikika-workflow-facts, --json]
+          command: [node, "${seikika:package}/measure.mjs", --json]
           parse: ndjson
           kinds: [workflow, action-ref]
           jsonArg: {workflows: "${param:workflows}"}

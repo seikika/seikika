@@ -12,7 +12,7 @@ with the matching Seikika release or build both from the same source checkout.
 
 A package can run a tool with `parse: ndjson` and declare its record kinds.
 For a structured argument, use `jsonArg`. The runner appends the JSON as one argument.
-Run `seikika-file-facts --json '{"docs":["*.md"]}'` from a checkout to reproduce
+Run `seikika-facts files --json '{"docs":["*.md"]}'` from a checkout to reproduce
 Markdown records directly. Older manifests use a [compatibility adapter](../../docs/reference/workspace-connector.md).
 
 ## Use the connector

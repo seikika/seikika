@@ -16,8 +16,7 @@ for binary in seikika seikika-connector-assessments \
   seikika-connector-federation seikika-connector-github \
   seikika-connector-git-files seikika-connector-gitlab seikika-connector-runner \
   seikika-connector-scim seikika-connector-cloudflare seikika-connector-grafana \
-  seikika-file-facts seikika-data-facts seikika-npm-facts seikika-cargo-facts \
-  seikika-workflow-facts seikika-betterer seikika-storybook seikika-pnpm-expo \
+  seikika-facts \
   seikika-connector-tokei seikika-meta-signals; do
   install -D -m 0755 "$binaries_dir/$binary" "$destination/bin/$binary"
 done

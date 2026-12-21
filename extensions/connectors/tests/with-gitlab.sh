@@ -18,7 +18,7 @@ trap cleanup EXIT
 install -d -m 755 "$work/bin"
 if [[ ${1:-} == --federation ]]; then
   # Child portals are the federation connector's; every portal declares the assessments connector.
-  install -m 755 "$bin/seikika-file-facts" "$work/bin/"
+  install -m 755 "$bin/seikika-facts" "$work/bin/"
   for connector in runner federation assessments; do
     install -m 755 "$bin/seikika-connector-$connector" "$work/bin/"
   done

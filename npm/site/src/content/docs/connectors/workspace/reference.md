@@ -57,7 +57,7 @@ A Workspace connector configured with one of these keys stops at start, and its 
 
 ## Read matching files
 
-Install the CLI, `seikika-connector-runner` and `seikika-file-facts` from the same release (0.17 or later). Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#install-a-connector) · [Repo portal quickstart](/start/quickstart/)
+Install the CLI, `seikika-connector-runner` and `seikika-facts` from the same release (0.17 or later). Start in a checkout with a portal manifest and at least one Markdown file under `docs/`. [Install a connector](/start/install/#install-a-connector) · [Repo portal quickstart](/start/quickstart/)
 
 Add this entry to the `connectors` list in `seikika.yaml`. The `**` pattern includes nested directories.
 
@@ -70,7 +70,7 @@ connectors:
       localOnly: true
       jobs:
         - name: markdown
-          command: [seikika-file-facts, --json]
+          command: [seikika-facts, files, --json]
           parse: ndjson
           kinds: [file]
           jsonArg: {files: ["docs/**/*.md"]}
@@ -87,7 +87,7 @@ Look for a `file` record with an external ID such as `file:docs/setup.md`. Its d
 
 ## Choose other inputs
 
-Set `docs` to Markdown file patterns for `doc` records with links and other document facts. Set `repo: true` to collect facts about the README, license, and repository settings. Use a separate `seikika-cargo-facts` job for Cargo workspace members. The reference lists every option, including dependency and workflow records. [Workspace configuration and record reference](https://github.com/seikika/seikika/blob/main/docs/reference/workspace-connector.md)
+Set `docs` to Markdown file patterns for `doc` records with links and other document facts. Set `repo: true` to collect facts about the README, license, and repository settings. Use a separate `seikika-facts cargo` job for Cargo workspace members. The reference lists every option, including dependency and workflow records. [Workspace configuration and record reference](https://github.com/seikika/seikika/blob/main/docs/reference/workspace-connector.md)
 
 Workspace reads the local tree and never uses the network. To read child portals or score a GitHub organization, use the [Federation connector](/connectors/federation/).
 
@@ -97,4 +97,4 @@ Workspace reads the local tree and never uses the network. To read child portals
 - If Cargo metadata fails on a checkout without a Cargo workspace, set `crates: false`. On a Rust project, check that Cargo is on the path and that `cargo metadata` runs in the checkout.
 - If your report lacks entities, check that your manifest declares the emitted kinds and maps their fields. [Portal manifest reference](/operators/manifest/)
 
-[File measurement source](https://github.com/seikika/seikika/tree/main/crates/seikika-file-facts/src) · [Portal manifest](/operators/manifest/)
+[File measurement source](https://github.com/seikika/seikika/tree/main/crates/seikika-facts/src) · [Portal manifest](/operators/manifest/)

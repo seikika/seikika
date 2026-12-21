@@ -15,7 +15,8 @@ mkdir -p "$src/bin"
 while read -r _ fork sha; do
   [ -s "$src/$fork.tgz" ] || curl -fsSL -o "$src/$fork.tgz" "https://codeload.github.com/loganvolkers/$fork/tar.gz/$sha"
 done < "$repo_root/experiments/actions-ab/harness/repos.tsv"
-for b in "${SEIKIKA_BIN_DIR:-$repo_root/target/debug}"/seikika "${SEIKIKA_BIN_DIR:-$repo_root/target/debug}"/seikika-connector-*; do
+bin=${SEIKIKA_BIN_DIR:-$repo_root/target/debug}
+for b in "$bin"/seikika "$bin"/seikika-facts "$bin"/seikika-connector-*; do
   [ -f "$b" ] && [ -x "$b" ] && cp "$b" "$src/bin/"
 done
 glab=1.132.0 glab_sha=24d654844cae9f8f24193219ad481a4ebf01c1dc7340ea4107ee2bedd93f9e53

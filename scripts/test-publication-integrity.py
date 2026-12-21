@@ -101,11 +101,7 @@ class PreparedArchives(unittest.TestCase):
 
     def test_windows_partitions_cover_the_same_installs(self):
         smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
-        tools = [
-            "seikika-file-facts", "seikika-data-facts", "seikika-npm-facts",
-            "seikika-cargo-facts", "seikika-workflow-facts", "seikika-betterer",
-            "seikika-storybook", "seikika-pnpm-expo",
-        ]
+        tools = ["seikika-facts"]
         for legacy in (False, True):
             for tokei in (False, True):
                 groups = smoke["groups"](tokei, legacy)
@@ -119,7 +115,7 @@ class PreparedArchives(unittest.TestCase):
                     self.assertIn("seikika-connector-workspace", groups["portal"])
                 else:
                     self.assertIn("seikika-connector-runner", groups["portal"])
-                    self.assertIn("seikika-file-facts", groups["portal"])
+                    self.assertIn("seikika-facts", groups["portal"])
                 self.assertIn("seikika-connector-scim", groups["independent"])
 
     def test_parallel_work_cannot_authorize_publication(self):

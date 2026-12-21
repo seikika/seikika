@@ -8,7 +8,7 @@ Each tool launches a fresh Python container with a read-only root, 768 MiB memor
 
 Use Python 3.11+ on a Linux host with local Docker, a writable study state directory, a Workers AI account with inference permission, and Node with Pi installed. Set `CLOUDFLARE_API_TOKEN` in the model-host process. For an account token with access to multiple accounts set `AUTHOR_PROVIDER_URL` to the selected account’s Workers AI OpenAI-compatible base URL. Configure Docker socket access with `AUTHOR_DOCKER_HOST` if the local endpoint differs from `unix:///var/run/docker.sock`.
 
-From the frozen checkout, install Pi and pre-pull the pinned Python image. Build three executables from the frozen Seikika source. Place only copies of `seikika`, `seikika-data-facts` and `seikika-connector-runner` in an external binaries directory. Stripping debug symbols is permitted; the per-run receipt records the exact binary hashes. The following commands expect absolute paths in the variables naming external private directories.
+From the frozen checkout, install Pi and pre-pull the pinned Python image. Build three executables from the frozen Seikika source. Place only copies of `seikika`, `seikika-facts` and `seikika-connector-runner` in an external binaries directory. Stripping debug symbols is permitted; the per-run receipt records the exact binary hashes. The following commands expect absolute paths in the variables naming external private directories.
 
 ```sh
 npm install --prefix "$PI_INSTALL" --ignore-scripts --no-audit --no-fund @mariozechner/pi-coding-agent@0.73.1

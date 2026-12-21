@@ -526,15 +526,26 @@ impl Runner {
         // such as `seikika-meta-signals`) next to this connector.
         let first_party = argv[0] == "seikika"
             || (argv[0].starts_with("seikika-") && !argv[0].contains(['/', '\\']));
-        let bundled = first_party
-            .then(std::env::current_exe)
-            .and_then(Result::ok)
-            .map(|path| path.with_file_name(format!("{}{}", argv[0], std::env::consts::EXE_SUFFIX)))
+        let bin_dir = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(PathBuf::from));
+        let bundled = bin_dir
+            .as_ref()
+            .filter(|_| first_party)
+            .map(|path| path.join(format!("{}{}", argv[0], std::env::consts::EXE_SUFFIX)))
             .filter(|path| path.is_file());
         let program = bundled
             .as_deref()
             .unwrap_or_else(|| std::path::Path::new(&argv[0]));
-        let out = tokio::process::Command::new(program)
+        // A package script may also need a sibling tool when the CLI was
+        // launched by absolute path. Leave the user's PATH and overrides intact.
+        let mut child = tokio::process::Command::new(program);
+        if let Some(bin_dir) = bin_dir
+            && std::env::var_os("SEIKIKA_CONNECTORS_DIR").is_none()
+        {
+            child.env("SEIKIKA_CONNECTORS_DIR", bin_dir);
+        }
+        let out = child
             .args(&argv[1..])
             .current_dir(dir)
             .kill_on_drop(true)

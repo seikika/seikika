@@ -167,7 +167,7 @@ JOBS = {
             "seikika-connector-assessments",
             "seikika-connector-federation",
             "seikika-connector-runner",
-            "seikika-file-facts",
+            "seikika-facts",
         )
     ]
     + EMBEDDED_UI

@@ -6,7 +6,11 @@ connectors:
       localOnly: true
       jobs:
         - name: pnpm-expo
-          command: [seikika-pnpm-expo, --apps, "${param:apps}"]
+          command:
+          - node
+          - ${seikika:package}/measure.mjs
+          - --apps
+          - ${param:apps}
           parse: ndjson
           kinds: [js-workspace, expo-app]
     records: [js-workspace, expo-app]

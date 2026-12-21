@@ -115,7 +115,7 @@ def check_inputs(project, meta):
     tools = project / "tools"
     allowed = {"seikika", "seikika-bin", "cargo", "seikika-connector-runner",
                "seikika-connector-assessments", "commands.jsonl", "command-costs.jsonl", "skills"}
-    for binary in ("seikika-file-facts", "seikika-connector-workspace"):
+    for binary in ("seikika-facts", "seikika-connector-workspace"):
         if f"tools/{binary}" in pins:
             allowed.add(binary)
     if any(p.name not in allowed for p in tools.iterdir()) or (project / ".cargo").exists():
@@ -160,7 +160,7 @@ def prepare(args):
     # The completed pilot can predate the historical roll-up reader and the assessments connector.
     # Pin these build artifacts.
     for program, dest in [("seikika", "seikika-bin"), ("seikika-connector-runner", "seikika-connector-runner"),
-                          ("seikika-file-facts", "seikika-file-facts"),
+                          ("seikika-facts", "seikika-facts"),
                           ("seikika-connector-assessments", "seikika-connector-assessments")]:
         shutil.copy2(args.bin_dir / program, project / "tools" / dest)
     install_cargo(project, args)
@@ -172,7 +172,7 @@ def prepare(args):
     parent["federation"] = {"reportSources": {"team": {"title": "Package team", "path": "publications/team.json", "public": True}}}
     write(project / PARENT, parent)
     pins = {name: digest(project / name) for name in (
-        "tools/seikika-bin", "tools/seikika-connector-runner", "tools/seikika-file-facts",
+        "tools/seikika-bin", "tools/seikika-connector-runner", "tools/seikika-facts",
         "tools/seikika-connector-assessments", "tools/cargo", "tools/seikika",
         ".seikika/seikika.yaml", PARENT, "Cargo.toml", "TEAM.md")}
     definition = read(project / "publisher/seikika-package.yaml")

@@ -808,7 +808,7 @@ jobs:
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
           seikika-connector-assessments -p seikika-connector-federation -p
-          seikika-connector-runner -p seikika-file-facts
+          seikika-connector-runner -p seikika-facts
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: mise run acceptance:gitlab:harness up
       - name: >-

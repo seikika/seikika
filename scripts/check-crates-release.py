@@ -128,15 +128,10 @@ def groups(has_tokei, legacy=False):
     if legacy:
         portal.append("seikika-connector-workspace")
     else:
-        portal.extend(["seikika-connector-runner", "seikika-file-facts"])
+        portal.extend(["seikika-connector-runner", "seikika-facts"])
     if has_tokei:
         portal.append("seikika-connector-tokei")
     independent = [name for name in BINARIES if name not in portal]
-    if not legacy:
-        independent.extend([
-            "seikika-data-facts", "seikika-npm-facts", "seikika-cargo-facts",
-            "seikika-workflow-facts", "seikika-betterer", "seikika-storybook", "seikika-pnpm-expo",
-        ])
     return {"portal": portal, "independent": independent, "all": portal + independent}
 
 

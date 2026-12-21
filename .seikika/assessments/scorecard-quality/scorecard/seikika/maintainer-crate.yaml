@@ -13,7 +13,7 @@ verdicts:
       The Rust crate's tests, documented API, lint and complexity limits
       address one maintainer concern: whether another person can safely change
       the shipped crate. See .seikika/standards/crates.yaml,
-      crates/seikika-cargo-facts/src/rust.rs, docs/design/thresholds.md.
+      crates/seikika-facts/src/rust.rs, docs/design/thresholds.md.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -33,11 +33,11 @@ verdicts:
     reason: >-
       Two copies of one body in a thousand lines now fail where two distinct
       cases pass in .seikika/obligations/challenges.json.
-      crates/seikika-cargo-facts/src/rust.rs detects a renamed copy across
-      targets even with a comment and different spacing. Density measures
-      distinct bodies. The tests-match-risk review in
-      .seikika/standards/crates.yaml judges the remaining meaning. In the
-      sampled trial the manifest tests failed on a changed repeat flag.
+      crates/seikika-facts/src/rust.rs detects a renamed copy across targets
+      even with a comment and different spacing. Density measures distinct
+      bodies. The tests-match-risk review in .seikika/standards/crates.yaml
+      judges the remaining meaning. In the sampled trial the manifest tests
+      failed on a changed repeat flag.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -46,8 +46,7 @@ verdicts:
       thresholds. tests-pass explains zero passed tests, ignored tests and
       disabled configurations; enabling and fixing those tests addresses the
       failures the rule reports. See .seikika/standards/crates.yaml,
-      crates/seikika-cargo-facts/src/rust.rs,
-      .seikika/tests/standards.test.yaml.
+      crates/seikika-facts/src/rust.rs, .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -55,7 +54,7 @@ verdicts:
       docs/design/thresholds.md ties the two-tests-per-KLOC floor to workspace
       measurements, explains the 80% and 100% documentation stages, and
       records the chosen size, complexity and unwrap bounds. See
-      .seikika/standards/crates.yaml, crates/seikika-cargo-facts/src/rust.rs,
+      .seikika/standards/crates.yaml, crates/seikika-facts/src/rust.rs,
       docs/design/thresholds.md.
   - criterion: covers-the-concern
     revision: 1

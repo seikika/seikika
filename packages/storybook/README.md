@@ -6,10 +6,10 @@ Check Storybook setup in React and React Native Web projects. The package scores
 
 ## Add the package
 
-Install `seikika-storybook` and `seikika-connector-runner` beside the CLI.
-From the source checkout run `cargo build --locked -p seikika-storybook -p seikika-connector-runner`.
+Use Node.js 22 or later and install `seikika-facts` and `seikika-connector-runner` alongside the CLI.
+For a source build, run `cargo build --locked -p seikika-facts -p seikika-connector-runner` and add `target/debug` to `PATH`.
 The package declares its own source. Set `configs` to an array of checkout-relative Storybook configuration globs.
-Run `seikika-storybook` at the checkout root to see the default measurements without a portal.
+Run `node packages/storybook/measure.mjs` at the checkout root to see the default measurements without a portal.
 
 ```yaml
 include:

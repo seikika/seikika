@@ -6,10 +6,10 @@ Check pnpm workspace and Expo app setup in a monorepo. The package compares tool
 
 ## Add the package
 
-Install `seikika-pnpm-expo` and `seikika-connector-runner` beside the CLI.
-From the source checkout run `cargo build --locked -p seikika-pnpm-expo -p seikika-connector-runner`.
+Use Node.js 22 or later and install `seikika-facts` and `seikika-connector-runner` alongside the CLI.
+For a source build, run `cargo build --locked -p seikika-facts -p seikika-connector-runner` and add `target/debug` to `PATH`.
 The package declares its own source. Set `apps` to one checkout-relative app glob.
-Run `seikika-pnpm-expo` at the checkout root to see the default measurements without a portal.
+Run `node packages/pnpm-expo/measure.mjs` at the checkout root to see the default measurements without a portal.
 
 ```yaml
 include:

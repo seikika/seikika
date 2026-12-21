@@ -214,7 +214,7 @@ fn expand_self(root: &Path, doc: &mut Value) {
         "connectors",
         json!({
             "name": "self", "package": "builtin:runner", "runtime": "in-image",
-            "config": {"localOnly":true,"jobs":[{"name":"repository","command":["seikika-file-facts","--json"],
+            "config": {"localOnly":true,"jobs":[{"name":"repository","command":["seikika-facts","files","--json"],
                 "parse":"ndjson","kinds":["repo"],"jsonArg":{"root":repo.display().to_string(),"repo":true}}]},
             "records": ["repo"], "refresh": {"repo": ["external_ids"]}, "freshness": {"repo": "5m"}
         }),
@@ -418,7 +418,7 @@ mod tests {
         expand(Path::new("/r/alpha/.seikika"), &mut doc);
         let measurement = &doc["connectors"][0]["config"]["jobs"][0];
         assert_eq!(measurement["jsonArg"]["root"], "/r/alpha");
-        assert_eq!(measurement["command"][0], "seikika-file-facts");
+        assert_eq!(measurement["command"][0], "seikika-facts");
         assert_eq!(measurement["jsonArg"]["repo"], true);
         assert_eq!(doc["kinds"][0]["map"][0]["id"], "\"portal:alpha\"");
         assert_eq!(doc["kinds"][0]["map"][0]["from"], "self/repo");

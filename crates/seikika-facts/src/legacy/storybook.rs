@@ -1,9 +1,9 @@
 //! `storybook` records: one per Storybook main config matching configured globs
 //! (packages/storybook, D01M7YNZFP68W0DR24PEA6T3FVM).
 
+use crate::manifest::dep_version;
+use crate::manifest::read_json;
 use regex::Regex;
-use seikika_npm_facts::dep_version;
-use seikika_npm_facts::read_json;
 use serde_json::{Value, json};
 use std::path::Path;
 

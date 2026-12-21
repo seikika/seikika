@@ -3355,30 +3355,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "seikika-betterer"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "serde_json",
-]
-
-[[package]]
-name = "seikika-cargo-facts"
-version = "0.16.0"
-dependencies = [
- "proc-macro2",
- "regex",
- "seikika-connect",
- "serde_json",
- "sha2",
- "syn 3.0.10",
- "tempfile",
- "toml",
- "walkdir",
-]
-
-[[package]]
 name = "seikika-cli"
 version = "0.16.0"
 dependencies = [
@@ -3631,21 +3607,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "seikika-data-facts"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "serde_json",
- "serde_norway",
- "sha2",
- "syn 3.0.10",
- "tempfile",
- "toml",
- "walkdir",
-]
-
-[[package]]
 name = "seikika-derive"
 version = "0.16.0"
 dependencies = [
@@ -3705,12 +3666,19 @@ dependencies = [
 ]
 
 [[package]]
-name = "seikika-file-facts"
+name = "seikika-facts"
 version = "0.16.0"
 dependencies = [
+ "proc-macro2",
  "regex",
  "seikika-connect",
  "serde_json",
+ "serde_norway",
+ "sha2",
+ "syn 3.0.10",
+ "tempfile",
+ "toml",
+ "walkdir",
 ]
 
 [[package]]
@@ -3800,16 +3768,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "seikika-npm-facts"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "serde_json",
- "serde_norway",
-]
-
-[[package]]
 name = "seikika-org"
 version = "0.16.0"
 dependencies = [
@@ -3828,16 +3786,6 @@ version = "0.16.0"
 dependencies = [
  "getrandom 0.4.4",
  "seikika-org",
- "serde_json",
-]
-
-[[package]]
-name = "seikika-pnpm-expo"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "seikika-npm-facts",
  "serde_json",
 ]
 
@@ -3882,16 +3830,6 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
-]
-
-[[package]]
-name = "seikika-storybook"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "seikika-npm-facts",
- "serde_json",
 ]
 
 [[package]]
@@ -3957,16 +3895,6 @@ dependencies = [
  "tracing",
  "tracing-opentelemetry",
  "tracing-subscriber",
-]
-
-[[package]]
-name = "seikika-workflow-facts"
-version = "0.16.0"
-dependencies = [
- "regex",
- "seikika-connect",
- "serde_json",
- "serde_norway",
 ]
 
 [[package]]

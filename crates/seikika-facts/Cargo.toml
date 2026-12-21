@@ -1,20 +1,27 @@
 [package]
-name = "seikika-npm-facts"
-description = "Measure npm manifests, dependency ranges and CI install practices as NDJSON."
+name = "seikika-facts"
+description = "Read checkout files, structured data and package manifests as NDJSON."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
 homepage = "https://seikika.com/connectors/workspace/reference/"
-documentation = "https://docs.rs/seikika-npm-facts"
 rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
 regex.workspace = true
 serde_json.workspace = true
-seikika-connect = { workspace = true, features = ["facts"] }
 serde_norway.workspace = true
+seikika-connect = { workspace = true, features = ["facts"] }
+proc-macro2.workspace = true
+sha2.workspace = true
+syn.workspace = true
+toml.workspace = true
+walkdir.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

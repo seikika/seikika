@@ -8,7 +8,7 @@ connectors:
       localOnly: true
       jobs:
         - name: file-facts
-          command: [seikika-file-facts, --json]
+          command: [seikika-facts, files, --json]
           parse: ndjson
           kinds: [file]
           jsonArg:

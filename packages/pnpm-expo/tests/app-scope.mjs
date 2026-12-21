@@ -33,7 +33,7 @@ try {
     const run = (program, args) => execFileSync(program, args, { cwd: root, env, encoding: "utf8" })
       .trim().split("\n").map(line => JSON.parse(line))
       .map(({kind, externalId, data}) => ({kind, externalId, data}));
-    const direct = run(join(env.SEIKIKA_CONNECTORS_DIR, "seikika-pnpm-expo"), ["--apps", apps]);
+    const direct = run(process.execPath, [join(portal, "package/measure.mjs"), "--apps", apps]);
     const delivered = run(cli, ["connector", "records", "--portal", portal, "--name", "pnpm-expo"]);
     assert.deepEqual(delivered, direct);
     const observed = Object.keys(report()).sort();

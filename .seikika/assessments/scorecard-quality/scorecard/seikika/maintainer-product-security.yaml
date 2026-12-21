@@ -27,7 +27,7 @@ verdicts:
     reason: >-
       The checks-in-ci selection rule now requires job bindings in
       .seikika/standards/product-security.yaml.
-      crates/seikika-data-facts/src/data.rs limits discovery to the declared
+      crates/seikika-facts/src/data.rs limits discovery to the declared
       workflow and jobs. Moving the invocation to another workflow or job,
       disabling it or making its failure optional fails the controls. The
       monitoring contract binds both scanner invocations. A successful
@@ -36,10 +36,10 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      In crates/seikika-data-facts/src/data.rs an action label, a matrix run
-      key, an echo and a similarly named backup file all leave the test
-      unselected. An actual Python invocation selects it. The card checks
-      selection. Release sign-off still needs the matching run as specified in
+      In crates/seikika-facts/src/data.rs an action label, a matrix run key,
+      an echo and a similarly named backup file all leave the test unselected.
+      An actual Python invocation selects it. The card checks selection.
+      Release sign-off still needs the matching run as specified in
       docs/design/security-operations.md.
   - criterion: fixes-lead-to-pass
     revision: 1

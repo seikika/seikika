@@ -147,22 +147,22 @@
         "reason": "The published report depends on the UI version in its packed manifest."
       },
       {
-        "from": "seikika-pnpm-expo",
+        "from": "seikika-facts",
         "to": "pnpm-expo",
         "effect": "verify",
-        "reason": "The package owns the command producing its records."
+        "reason": "Verify the package script against the checkout selection format."
       },
       {
-        "from": "seikika-workflow-facts",
+        "from": "seikika-facts",
         "to": "github-actions",
         "effect": "verify",
-        "reason": "The package includes the workflow inventory tool."
+        "reason": "Verify the package script against the checkout selection format."
       },
       {
-        "from": "seikika-storybook",
+        "from": "seikika-facts",
         "to": "storybook",
         "effect": "verify",
-        "reason": "The package owns the command producing its records."
+        "reason": "Verify the package script against the checkout selection format."
       }
     ],
     "cargoDependencies": true,

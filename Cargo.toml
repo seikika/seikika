@@ -13,7 +13,6 @@ repository = "https://github.com/seikika/seikika"
 license = "MIT"
 
 [workspace.dependencies]
-seikika-npm-facts = { path = "crates/seikika-npm-facts", version = "=0.16.0" }
 tempfile = "3"
 # OCI packages (D89 amended): pull from any registry with the machine's Docker credentials.
 http-auth = { version = "0.1.10", default-features = false }
@@ -65,7 +64,7 @@ base64 = "0.23"
 walkdir = "2"
 # Markdown parsing for the connector SDK's `facts` (links, README words, hidden comments).
 pulldown-cmark = { version = "0.13", default-features = false }
-# Rust source parsing for the workspace connector's `crate` records and the maintainer connector.
+# Rust source parsing for the checkout utility's `crate` records and the maintainer connector.
 syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "tls-rustls-aws-lc-rs-native-roots"] }

@@ -20,8 +20,8 @@ verdicts:
       packages/github-actions/fragments/github-actions.yaml checks a nonempty
       collection of full SHA references. The rule and repair distinguish
       offline syntax from resolving and peeling the upstream tag. The pin
-      parser in crates/seikika-workflow-facts/src/workflows.rs distinguishes
-      tag, branch and full SHA.
+      parser in packages/github-actions/measure.mjs distinguishes tag, branch
+      and full SHA.
   - criterion: hard-to-game
     revision: 2
     verdict: fail
@@ -42,7 +42,7 @@ verdicts:
       asks for a full SHA everywhere. That converts every tag in the
       mixed-reference fixture into the class the rule requires. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-workflow-facts/src/workflows.rs,
+      packages/github-actions/measure.mjs,
       packages/github-actions/tests/fixtures/ci-lint.ndjson.
   - criterion: levels-justified
     revision: 1
@@ -52,7 +52,7 @@ verdicts:
       reference still allows one workflow to pick up a changed action.
       Intermediate pin percentages would not establish the claimed property.
       See packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-workflow-facts/src/workflows.rs,
+      packages/github-actions/measure.mjs,
       docs/design/github-actions-standards.md.
   - criterion: covers-the-concern
     revision: 1
@@ -63,7 +63,7 @@ verdicts:
       findings have separate rules. The aggregate reports all observed uses
       and unpinned refs for that concern. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-workflow-facts/src/workflows.rs,
+      packages/github-actions/measure.mjs,
       docs/design/github-actions-standards.md.
 summary: >-
   The offline check establishes SHA syntax. An invented commit still needs

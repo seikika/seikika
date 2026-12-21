@@ -519,12 +519,12 @@ connectors:
       localOnly: true
       jobs:
         - name: cargo-facts
-          command: [seikika-cargo-facts, --json]
+          command: [seikika-facts, cargo, --json]
           parse: ndjson
           kinds: [crate, dependency]
           jsonArg: {crates: true, dependencies: true}
         - name: file-facts
-          command: [seikika-file-facts, --json]
+          command: [seikika-facts, files, --json]
           parse: ndjson
           kinds: [repo, doc, file]
           jsonArg:
@@ -567,7 +567,7 @@ connectors:
                 ’'-]*s?[*_]*\s+SDLC\b|\bSDLC\s+(?:layers?\b|stages?\b|has\b|in
                 Seikika)|"SDLC"
         - name: data-facts
-          command: [seikika-data-facts, --json]
+          command: [seikika-facts, data, --json]
           parse: ndjson
           kinds:
           - sdlc-layer
@@ -637,7 +637,7 @@ connectors:
               # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
               - {kind: product, globs: [.seikika/comparisons/*.yaml]}
         - name: npm-facts
-          command: [seikika-npm-facts, --json]
+          command: [seikika-facts, npm, --json]
           parse: ndjson
           kinds: [package-json]
           jsonArg:

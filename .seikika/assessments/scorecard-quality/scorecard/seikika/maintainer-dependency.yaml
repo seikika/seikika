@@ -13,13 +13,12 @@ verdicts:
       Registry origin, a bounded requirement, one locked version and shared
       declarations concern reproducibility of direct Cargo dependencies for
       workspace maintainers. See .seikika/standards/dependencies.yaml,
-      crates/seikika-cargo-facts/src/deps.rs,
-      docs/design/dependency-standards.md.
+      crates/seikika-facts/src/deps.rs, docs/design/dependency-standards.md.
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-cargo-facts/src/deps.rs reads the dependency key in each
+      crates/seikika-facts/src/deps.rs reads the dependency key in each
       consuming manifest. With a root entry and one independent member the
       inherited fact is false and the mixed fixture in
       .seikika/tests/standards.test.yaml identifies only core.
@@ -27,8 +26,8 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The mixed manifest test in crates/seikika-cargo-facts/src/deps.rs keeps
-      the workspace entry fixed. A literal requirement in app-core fails
+      The mixed manifest test in crates/seikika-facts/src/deps.rs keeps the
+      workspace entry fixed. A literal requirement in app-core fails
       inheritance and converting it to workspace inheritance clears the gap.
       Editing only the root cannot earn gold.
   - criterion: fixes-lead-to-pass
@@ -38,8 +37,7 @@ verdicts:
       The shared-is-inherited fix asks authors to declare the dependency once
       and inherit it in the consuming members. The mixed fixture changes to
       gold once all member declarations inherit from the same root entry. See
-      .seikika/standards/dependencies.yaml,
-      crates/seikika-cargo-facts/src/deps.rs,
+      .seikika/standards/dependencies.yaml, crates/seikika-facts/src/deps.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
@@ -49,15 +47,14 @@ verdicts:
       resolution to silver, and consistency between multiple consumers to
       gold. The one-version boundary follows the stated one-resolved-version
       policy. See .seikika/standards/dependencies.yaml,
-      crates/seikika-cargo-facts/src/deps.rs,
-      docs/design/dependency-standards.md.
+      crates/seikika-facts/src/deps.rs, docs/design/dependency-standards.md.
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
     reason: >-
       The positive crates.io source, alternate registry and git source in
       .seikika/tests/standards.test.yaml separate allowed and unapproved
-      sources. The two-version test in crates/seikika-cargo-facts/src/deps.rs
+      sources. The two-version test in crates/seikika-facts/src/deps.rs
       preserves an absent source alongside a valid one, so a mixed lock cannot
       satisfy from-a-registry.
 summary: >-

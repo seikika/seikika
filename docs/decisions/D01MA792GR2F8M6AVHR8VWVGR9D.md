@@ -18,9 +18,17 @@ require an explicit adoption decision. Older package pins retain their provenanc
 
 **Alternatives.** Embedding the analyzers in the runner tied package evolution to a
 connector change. Replacing them with linters without comparing their observations
-would change evidence. Standalone Rust commands preserve the tested analysis and
-follow the repository's crate placement policy. A package may equally carry a local
-script or use a tool already installed by its consumer.
+would change evidence. Publishing a crate per measurement added seven releases to the workspace
+without giving operators independent versions. A new crate needs an independent
+compilation, dependency or distribution requirement.
+
+**Distribution.** One utility, `seikika-facts`, shares Git path selection,
+YAML decoding, file and manifest readers, and Cargo metadata. The Expo, Storybook
+and GitHub Actions packages own their Node scripts and can change independently.
+Only older declarations and starter pins use the frozen native readers under
+`src/legacy`, so those operators need no new runtime. Keep Betterer there until
+a package needs it. Compare the scripts and native readers on shared examples
+before changing a package contract.
 
 **Evidence.** The [trace test](../../scripts/test_checkout.py) compares the runner with a capture
 from revision `6e69db01`. It covers a complete snapshot, requested kinds, refresh, missing records,

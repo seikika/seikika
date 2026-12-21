@@ -1,12 +1,13 @@
 //! Export Rust metrics and dependency evidence using Cargo metadata.
-mod deps;
-mod rust;
-use seikika_connect::facts::{history, measure};
+use crate::deps;
+use crate::measure;
+use crate::rust;
+use seikika_connect::facts::history;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-fn main() -> Result<(), String> {
+pub(crate) fn run() -> Result<(), String> {
     let cfg = measure::options(json!({"crates":true,"dependencies":true}))?;
     let root = measure::root(&cfg);
     let want_crates = cfg["crates"].as_bool().unwrap_or(true);

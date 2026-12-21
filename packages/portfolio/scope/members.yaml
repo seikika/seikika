@@ -6,7 +6,7 @@ connectors:
       localOnly: true
       jobs:
         - name: data-facts
-          command: [seikika-data-facts, --json]
+          command: [seikika-facts, data, --json]
           parse: ndjson
           kinds: [project]
           jsonArg:

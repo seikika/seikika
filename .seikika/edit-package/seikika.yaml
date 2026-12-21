@@ -15,7 +15,7 @@ connectors:
       localOnly: true
       jobs:
         - name: npm-facts
-          command: [seikika-npm-facts, --json]
+          command: [seikika-facts, npm, --json]
           parse: ndjson
           kinds: [package-json]
           jsonArg: {root: ., packages: ["**/package.json"]}

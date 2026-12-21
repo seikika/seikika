@@ -5,7 +5,7 @@
 //! can run, and whether CI runs an install that may rewrite the lockfile (`npm install`, or
 //! `pnpm install` without `--frozen-lockfile`). Thresholds live in the manifest.
 
-use seikika_npm_facts::is_wildcard;
+use crate::manifest::is_wildcard;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
@@ -68,7 +68,7 @@ fn ranges(pkg: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
 
 // Only the per-package analyzer includes GitHub shorthand in gitRanges.
 fn is_remote(spec: &str) -> bool {
-    seikika_npm_facts::is_remote(spec) || github_shorthand(spec.trim())
+    crate::manifest::is_remote(spec) || github_shorthand(spec.trim())
 }
 
 fn github_shorthand(spec: &str) -> bool {

@@ -9,7 +9,7 @@ private data and unreviewed source files outside the portal.
 
 The four packages live at `packages/portfolio/{practices,go,language,scope}` in seikika/seikika.
 Use a full, reviewed Git commit containing these packages. The CLI release number and package
-version are independent. Install `seikika`, `seikika-connector-runner` and `seikika-data-facts`
+version are independent. Install `seikika`, `seikika-connector-runner` and `seikika-facts`
 from the same build (0.17 or later, or the source revision you chose). Add them to PATH.
 From a new directory containing a generated leaf's `repository.json` and `language.json`, run
 

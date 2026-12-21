@@ -46,7 +46,8 @@ inputs:
   seikika-dir:
     description: >-
       A directory that already holds the seikika binaries (seikika,
-      seikika-connector-*). Takes precedence over seikika-version.
+      seikika-facts, seikika-connector-*). Takes precedence over
+      seikika-version.
     default: ""
   seikika-version:
     description: >-
@@ -146,12 +147,10 @@ runs:
         cargo build --locked --target-dir "$RUNNER_TEMP/seikika-target" \
           -p seikika-cli -p seikika-connector-assessments \
           -p seikika-connector-federation -p seikika-connector-runner \
-          -p seikika-file-facts -p seikika-data-facts -p seikika-npm-facts -p seikika-cargo-facts -p seikika-workflow-facts -p seikika-betterer -p seikika-storybook -p seikika-pnpm-expo \
+          -p seikika-facts \
           -p seikika-meta-signals -p seikika-connector-tokei
         mkdir -p "$RUNNER_TEMP/seikika-bin"
-        for tool in seikika-file-facts seikika-data-facts seikika-npm-facts seikika-cargo-facts seikika-workflow-facts seikika-betterer seikika-storybook seikika-pnpm-expo; do
-          cp "$RUNNER_TEMP/seikika-target/debug/$tool" "$RUNNER_TEMP/seikika-bin/"
-        done
+        cp "$RUNNER_TEMP/seikika-target/debug/seikika-facts" "$RUNNER_TEMP/seikika-bin/"
         cp "$RUNNER_TEMP"/seikika-target/debug/seikika "$RUNNER_TEMP"/seikika-target/debug/seikika-connector-* "$RUNNER_TEMP"/seikika-target/debug/seikika-meta-signals "$RUNNER_TEMP/seikika-bin/" 2>/dev/null || true
         rm -f "$RUNNER_TEMP"/seikika-bin/*.d
     - name: Seikika report

@@ -1,9 +1,10 @@
 //! Standalone npm measurements. Run in a checkout or supply --json CONFIG.
-mod npm;
-use seikika_connect::facts::{config, measure};
+use crate::measure;
+use crate::npm;
+use seikika_connect::facts::config;
 use serde_json::json;
 
-fn main() -> Result<(), String> {
+pub(crate) fn run() -> Result<(), String> {
     let cfg = measure::options(json!({"packages":["**/package.json"]}))?;
     let root = measure::root(&cfg);
     let patterns = config::globs(&cfg, "packages", root.canonicalize().ok().as_deref())?;

@@ -33,7 +33,7 @@ export function readInventory(file = process.env.SEIKIKA_DOCS_RELEASES) {
 // Match the starter's Markdown source to the tools shipped in that release.
 function installTools(version, tools) {
   if (!tools.includes('seikika-cli')) return tools;
-  const checkout = compareVersions(version, '0.17.0') < 0 ? 'seikika-connector-workspace' : 'seikika-file-facts';
+  const checkout = compareVersions(version, '0.17.0') < 0 ? 'seikika-connector-workspace' : 'seikika-facts';
   return [...new Set([...tools, checkout])];
 }
 
@@ -60,7 +60,7 @@ export function requirements(id, explicit = []) {
 
 function supplies(release, key) {
   if (key === 'connector:workspace' && compareVersions(release.version, '0.17.0') >= 0) {
-    return ['seikika-connector-runner', 'seikika-file-facts'].every(tool => release.binaries.includes(tool));
+    return ['seikika-connector-runner', 'seikika-facts'].every(tool => release.binaries.includes(tool));
   }
   const [kind, name] = key.split(':');
   if (kind === 'cli') return release.binaries.includes('seikika-cli') && compareVersions(release.version, name) >= 0;
