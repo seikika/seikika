@@ -31,19 +31,35 @@ def index(rows, keys, choices):
     return result
 
 
-def score(truth, predictions, keys, recall_bar):
+def validate_paths(paths, root):
+    if not isinstance(paths, list) or len(paths) > 5 or len(set(paths)) != len(paths):
+        raise ValueError("annotation cap or duplicates")
+    for name in paths:
+        path = Path(name)
+        if path.is_absolute() or ".." in path.parts or not (root / path).is_file():
+            raise ValueError("invalid task path")
+
+
+def site(row):
+    return row["repo"], row["sha"], row["tool"], row["evidence"]
+
+
+def score(truth, predictions, keys, recall_bar, reviews):
     gold = index(truth, keys, ("yes", "no", "uncertain"))
     found = index(predictions, keys, ("yes", "unknown"))
     positives = {k for k, v in gold.items() if v == "yes"}
     calls = {k for k, v in found.items() if v == "yes"}
-    hits = len(calls & positives)
+    rejected = {site(r)[:3] for r in predictions if r["decision"] == "yes"
+                and reviews[site(r)] != "yes"}
+    credited = (calls & positives) - rejected
+    hits = len(credited)
     precision = hits / len(calls) if calls else None
     recall = hits / len(positives) if positives else None
     return dict(hits=hits, predicted=len(calls), confirmed=len(positives),
                 uncertain=list(gold.values()).count("uncertain"),
                 precision=precision, recall=recall,
                 accepted=(precision or 0) >= .98 and (recall or 0) >= recall_bar,
-                unsupported=sorted(calls - positives), missed=sorted(positives - calls))
+                unsupported=sorted(calls - credited), missed=sorted(positives - credited))
 
 
 def controls():
@@ -57,9 +73,17 @@ def controls():
                  miss=[dict(good[0], decision="unknown"), *good[1:]],
                  duplicate=good + good[:1])
     out = {"benchmarkSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
+    cases["wrongSite"] = [dict(good[0], evidence="docs.md:9"), *good[1:]]
+    reviews = {site(r): "yes" for r in rows}
+    reviews[site(cases["wrongSite"][0])] = "no"
+    try:
+        validate_paths(["lint: yes"], HERE)
+        out["badPath"] = True
+    except ValueError:
+        out["badPath"] = False
     for name, candidate in cases.items():
         try:
-            out[name] = score(rows, candidate, keys, .80)["accepted"]
+            out[name] = score(rows, candidate, keys, .80, reviews)["accepted"]
         except ValueError:
             out[name] = False
     return out
@@ -73,8 +97,18 @@ def results():
         raise ValueError("incomplete corpus")
     if any(not isinstance(v, list) or len(v) > 5 for v in paths.values()):
         raise ValueError("annotation cap")
+    raw = load("sites.json")
+    reviews = {site(r): r["verdict"] for r in raw}
+    required = {site(r) for arm in ARMS for r in predictions[arm] if r["decision"] == "yes"}
+    if set(reviews) != required or len(raw) != len(reviews):
+        raise ValueError("missing, extra or duplicate reviews")
+    for row in raw:
+        if row["verdict"] not in ("yes", "no", "uncertain") or not row["reason"].strip():
+            raise ValueError("invalid site judgment")
+    for name, hints in paths.items():
+        validate_paths(hints, Path(sys.argv[1]) / name)
     return dict(median=statistics.median(map(len, paths.values())),
-                **{arm: score(truth, predictions[arm], keys, .95 if arm == "annotated" else .8)
+                **{arm: score(truth, predictions[arm], keys, .95 if arm == "annotated" else .8, reviews)
                    for arm in ARMS})
 
 
