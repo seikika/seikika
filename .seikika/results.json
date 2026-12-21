@@ -143,6 +143,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:gradual-discovery": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:out-of-box": {
         "sound-method": [
           "9a88adff"
@@ -284,8 +289,7 @@
         ],
         "simple-functions": [
           "1af67094",
-          "63aa588b",
-          "a2a1dd02"
+          "63aa588b"
         ]
       },
       "crate:seikika-connect-core": {
@@ -614,6 +618,11 @@
         ]
       },
       "example:experiments/file-size-authoring/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/gradual-discovery/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
@@ -3107,6 +3116,12 @@
       "benchmark:gate-repair-ab": {
         "level": "gold"
       },
+      "benchmark:gradual-discovery": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:graphify-ab": {
         "level": "gold"
       },
@@ -3756,7 +3771,7 @@
       "crate:seikika-cli": {
         "failing": {
           "short-functions": 2,
-          "simple-functions": 3
+          "simple-functions": 2
         },
         "level": "silver",
         "unknown": [
@@ -5130,6 +5145,9 @@
       "doc:experiments/gitlab-fleet-ci/README.md": {
         "level": "silver"
       },
+      "doc:experiments/gradual-discovery/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/graphify-ab/README.md": {
         "level": "silver"
       },
@@ -5546,6 +5564,12 @@
       },
       "example:experiments/gitlab-fleet-ci/coverage/README.md": {
         "level": "gold"
+      },
+      "example:experiments/gradual-discovery/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/graphify-ab/README.md": {
         "level": "gold"
@@ -7134,6 +7158,9 @@
         "level": "bronze"
       },
       "task:mise:check:go-sdk": {
+        "level": "gold"
+      },
+      "task:mise:check:gradual": {
         "level": "gold"
       },
       "task:mise:check:language-coverage": {
@@ -13213,6 +13240,9 @@
         "level": "silver"
       },
       "command:describe-portal": {
+        "level": "silver"
+      },
+      "command:discover": {
         "level": "silver"
       },
       "command:display-eject": {
