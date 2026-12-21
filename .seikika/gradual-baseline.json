@@ -1,0 +1,1131 @@
+{
+  "status": "observed",
+  "profile": {
+    "schema": 2,
+    "node": "24",
+    "config": {
+      "tasks": [],
+      "scopes": {
+        "experiments": "review",
+        "fuzz": "review",
+        "scripts/testdata": "fixture"
+      },
+      "node": [
+        "scripts",
+        "extensions/connectors/node"
+      ],
+      "rust": [
+        ".",
+        "verification"
+      ]
+    },
+    "typescript": "5.9.3",
+    "eslint": "10.17.0",
+    "parser": "8.75.0",
+    "rules": "b2453788618079a5ced1afe0429408d7cd94ff17771269351f2137cc910edf80",
+    "declarations": "26.6.11"
+  },
+  "summary": {
+    "unresolved": 3,
+    "files": 55,
+    "crates": 42,
+    "checked": 44,
+    "strict": 35,
+    "linted": 52,
+    "typed": 35,
+    "clean": 42
+  },
+  "files": {
+    "scripts/check-browser-waits.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/check-browser-waits.test.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/check-coupling.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:8f313b8df361ca09b0a67a333fa904088276741ab80d292f9e21da016f6e25ee",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:f0e16a09c40a1f2ae881e1467993a833660a18dce7da9ba7b8bacead8a669f18",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:240e8c61068480b0e8ce89354cb2e8a6d5271e2b14ab2eabb7d8162c43abda3e",
+        "TS7006:45655909cf7606d1455aabd05a4ad4b83af4dcd55cdbd3a59797e915896d057d",
+        "TS7006:45655909cf7606d1455aabd05a4ad4b83af4dcd55cdbd3a59797e915896d057d",
+        "TS7006:45655909cf7606d1455aabd05a4ad4b83af4dcd55cdbd3a59797e915896d057d",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:9609cfe62cd58de7c11d0dd9362f166123988e331050082f11c8e9e0bd62acaf",
+        "TS7006:504219b181e07cac6c49a9d852bd78ec5101c5a5358f901aeb2821340e79dd7d",
+        "TS7006:5c1c7d9ace00d10b6f28f235e846028c2dccab00e50f68ad176b31a6804b0aed",
+        "TS7006:504219b181e07cac6c49a9d852bd78ec5101c5a5358f901aeb2821340e79dd7d",
+        "TS7006:f70a89663072410fa24b0278deb06e460b56e91902c1657d0fd364dc409cfec7",
+        "TS7006:f70a89663072410fa24b0278deb06e460b56e91902c1657d0fd364dc409cfec7",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:ef2b0623d7af3cb112eca61cf809ccb29bc466c671b77a6df82f42fd4960bd98",
+        "TS7006:ccb5e867384f08f93c16f1897dac313e9b170292196fa9a9abe0d7d42b5c98e9",
+        "TS7006:c35832b838e5afa9ecffd8fc8107943724242ac77a1a2bfa74a6948c5b1de4a8",
+        "TS7006:6fa45c1a2368e545142fecbe402e8ba0656b577d1183a78c96b206a49a7ab47a",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:3604cc13158ac6f48eaf135ed1f49e8f337f9f5d464f754e3034aa668fc0b922",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:d3c43c205fcc506ee2eb92f7e53d7f10d3387a42383ff8e446bd084f37c368a5",
+        "TS7006:ccb5e867384f08f93c16f1897dac313e9b170292196fa9a9abe0d7d42b5c98e9",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:d3c43c205fcc506ee2eb92f7e53d7f10d3387a42383ff8e446bd084f37c368a5",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS18048:c0bd29f62ad9b99a50073e65b87d24e399dbe6a50bb6eb0ba598efec4e7e7bb7",
+        "TS7053:2438e08d27c21d0abd1c8b20301c03c8bd1c4b6346d24894427feb2bcbaf5ccc"
+      ]
+    },
+    "scripts/check-coupling.test.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:ac1474228979b783ace3f4c0cecd5136fed2674f339331093d886cdf14f41704",
+        "TS7006:9609cfe62cd58de7c11d0dd9362f166123988e331050082f11c8e9e0bd62acaf",
+        "TS7019:31eb04b5384f9c6a2dfec22ad97f746ca8a247e252873adc3e3f72310f466411",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c",
+        "TS7006:1c703152ec6411c372fa156979bbcb5f40f58a5d305d2f3b338b82d2e4211d9c"
+      ]
+    },
+    "scripts/check-npm-release.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2339:658c3fda57427a8707f6ec8b56dc0563feb90670fe5b2fcc54dafd33336eeaec",
+        "TS2339:5ce7c9c4f23468ada0d580ea8818b57df49f2a394e50ec39fca4abedd8c0a3c3",
+        "TS2769:f5f0ea16a813a301d0d151e1ee1880f3fd79621795698c9b586ad261122c63d4",
+        "TS2769:f5f0ea16a813a301d0d151e1ee1880f3fd79621795698c9b586ad261122c63d4",
+        "TS2769:62d34931d4482e9d92b5b106087a0d437222fa9683ea18e1afe1265b640e908d"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:f0e16a09c40a1f2ae881e1467993a833660a18dce7da9ba7b8bacead8a669f18",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:9baec8fdd3d3c070b8d9d90dd53da1356592ec1ff4d1da6c5af4dda850cda8cf",
+        "TS7006:2c19700e3f994cffa9aa459600de8f14988b4644230cc18c5f9a1fe7c6002fac",
+        "TS7006:45655909cf7606d1455aabd05a4ad4b83af4dcd55cdbd3a59797e915896d057d",
+        "TS7006:ad05641d50cc572079a7d2f99201da6ec30378851415a7c9630704724cc9963c",
+        "TS2339:658c3fda57427a8707f6ec8b56dc0563feb90670fe5b2fcc54dafd33336eeaec",
+        "TS2339:5ce7c9c4f23468ada0d580ea8818b57df49f2a394e50ec39fca4abedd8c0a3c3",
+        "TS7019:31eb04b5384f9c6a2dfec22ad97f746ca8a247e252873adc3e3f72310f466411",
+        "TS2769:9fa05344de0ea2fb25ee05c61569142482713795fff6f4c465135306a091b546",
+        "TS2769:9fa05344de0ea2fb25ee05c61569142482713795fff6f4c465135306a091b546",
+        "TS2769:e5c0f58031df4098339de43494f2f64a20e0b532770f54a137e3ba6018fdf883"
+      ]
+    },
+    "scripts/check-ui-packages.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/github-emulate/connector.test.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2307:3ce906b3d6d54d4d4f4608e1aae7f316fdce08073ed093f0767285b604365a1f",
+        "TS2769:2108a329fc12f7dd278ab1f82e70dfcc2ade3aa28a57d3002970986f02d196e8",
+        "TS2339:e58a388890479fc43aa16a06ff88e8f94e1c4b2c25feee58f233224f94c09bcc",
+        "TS2322:a9f00bf809566c7e17824db320922f7e4540577337844f5a2ca031682cb8cf4f",
+        "TS2345:cde438756b0a3a20beaa06481113a7ece348dab2995c54974f86bc90b769fd34",
+        "TS2345:cde438756b0a3a20beaa06481113a7ece348dab2995c54974f86bc90b769fd34",
+        "TS2345:b67d22fb51d862d46b1a1b7eb0c2464b0c68610b004c78cb4cfe82d390aff1cb",
+        "TS2769:2108a329fc12f7dd278ab1f82e70dfcc2ade3aa28a57d3002970986f02d196e8",
+        "TS2339:e58a388890479fc43aa16a06ff88e8f94e1c4b2c25feee58f233224f94c09bcc"
+      ],
+      "unresolved": 1,
+      "strict": [
+        "TS2307:3ce906b3d6d54d4d4f4608e1aae7f316fdce08073ed093f0767285b604365a1f",
+        "TS7034:ce4d3e1a975c55c001a48c6406f65f6385f6c99fbd577c2d540b3498a4c1d3ca",
+        "TS7034:2cbc3b66a2e76b26793323c2cbeb4be6b66040143702710fb2933ff46ad7437b",
+        "TS7034:9b6c8eb2c2273513f8ee3df2ce4816e19d01ec79ad6f444e2e02f9fd8b0ada81",
+        "TS7034:44df7dad4bffcff4dfed3783d18672ff14e1b889a031ca3f95c2342411cea89c",
+        "TS7034:5d8dc724fe70a2c02628df9de5a8c1d6ef5973f46444de26ec06a3365784c982",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:b196296d00942a1499a36aed924b74ab3154546c7e7f63664f2a87dce80aa441",
+        "TS7005:112745a3afbe9fa7d81963ba9fd6ee2c2009ca0e323d33634404e616bb770fa9",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:9609cfe62cd58de7c11d0dd9362f166123988e331050082f11c8e9e0bd62acaf",
+        "TS7005:112745a3afbe9fa7d81963ba9fd6ee2c2009ca0e323d33634404e616bb770fa9",
+        "TS7005:112745a3afbe9fa7d81963ba9fd6ee2c2009ca0e323d33634404e616bb770fa9",
+        "TS7006:1a4f3d0e478c705cb956b86f1fce9344cd690e8d04e3a4d2e7a24ece7ab5a026",
+        "TS7006:25d068f59669ea7b33afbe891fb1c01f34f78f823f4ff4ceb78bf2c18f333644",
+        "TS7005:112745a3afbe9fa7d81963ba9fd6ee2c2009ca0e323d33634404e616bb770fa9",
+        "TS7006:4684b4f1d569d175d860042b0fd4f6422b9601915055b926fa0787e626a0faa5",
+        "TS2339:f2191d6c672c851180fd21c51ca88eca71fe644845352503830b5b4993d2d01f",
+        "TS7006:127d2618c5153c9affeb107e86590b8e8a9fdbdaba57f4735cdce93a44a1a8aa",
+        "TS7006:a42f3cdfaa93bc2c9314aa8dad28a6245b79a2b38e23cc0a17cb4701191cf348",
+        "TS7006:b6cf79d6d34c640c8c4b38bc50a7c715b28bf7358279a1a34a700840964c9b7e",
+        "TS18047:b5b0d2e80f9554c6023588b8af187edc8ba31a1491054f96103f7a4e544cfb38",
+        "TS18047:b5b0d2e80f9554c6023588b8af187edc8ba31a1491054f96103f7a4e544cfb38",
+        "TS7006:848da5531d4be95e7f5aab886abfaaa8ad33bdc42fbbfd4fbaf6627c5b855a17",
+        "TS7006:4cb35c0ce5c93de09648513de9dbe38faced76a162747b09222406169e29901d",
+        "TS7006:1a4f3d0e478c705cb956b86f1fce9344cd690e8d04e3a4d2e7a24ece7ab5a026",
+        "TS7006:75d2c43e1c0a25d3eaa70d519cbb863cd26d5922b3a0e20ca91dddb8875b88f1",
+        "TS7006:5463b5f526af4da57ef75195aa5d58cdc51af836fb2d274cd4992af105ffadd6",
+        "TS7031:fd78b30e3f5afa441ae954bc3cdccdf998172f11cb168cc903a31a532127a163",
+        "TS7031:7286079da89f1ee1c424b3f009e1d1a367888e161a8fa222fa590db2f62eb565",
+        "TS7006:4cb35c0ce5c93de09648513de9dbe38faced76a162747b09222406169e29901d",
+        "TS7006:3604cc13158ac6f48eaf135ed1f49e8f337f9f5d464f754e3034aa668fc0b922",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS7005:cb8561d5d439e217bde27a3dedb59f47fcea37e6dba7a63b2a83d2c30f124b40",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS7005:cb8561d5d439e217bde27a3dedb59f47fcea37e6dba7a63b2a83d2c30f124b40",
+        "TS7034:f5a603538d4381f67dc6c5bcf16b3a17842fcb1b8c521061fb579152091408af",
+        "TS7034:ea68c93d639b228b0bdf043f3969051b5c33b93a6aca161d20eec52271983380",
+        "TS7005:e16e8c1b9e853ad595ad78084a2d4921f1ce0929572ae343357d0850fe852b13",
+        "TS2769:2108a329fc12f7dd278ab1f82e70dfcc2ade3aa28a57d3002970986f02d196e8",
+        "TS2531:663bfd6c105624f304129a0480cccc8f963a3a9f2aed4f6ce2c16f2548cc4e8c",
+        "TS2339:e58a388890479fc43aa16a06ff88e8f94e1c4b2c25feee58f233224f94c09bcc",
+        "TS7006:f3645cc45536b1b73f3837522a665f4cb37d3ebed79b16343141b66fa1fbd082",
+        "TS7006:f3645cc45536b1b73f3837522a665f4cb37d3ebed79b16343141b66fa1fbd082",
+        "TS7005:ee70c558be010972dcf0a9c9b1e16145bb56a6261ddcbcc5fa0d1f8d64890bae",
+        "TS2322:0cc6eb165c4bdb9545e85a695cdaba48bcc8e15b4b5d7d874d49955cc2620046",
+        "TS7006:f3645cc45536b1b73f3837522a665f4cb37d3ebed79b16343141b66fa1fbd082",
+        "TS7005:ee70c558be010972dcf0a9c9b1e16145bb56a6261ddcbcc5fa0d1f8d64890bae",
+        "TS2810:006204daa057c13f0e2281fd662adb25f32424909cc3a5d7bd3938481104d803",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS7005:cb8561d5d439e217bde27a3dedb59f47fcea37e6dba7a63b2a83d2c30f124b40",
+        "TS7005:4ae626acebf1216e18996097e004afbc70c3178cbb376d2050860658557afd59",
+        "TS7005:f780b550e7018a8f223952f7b7f91f2daa73320889fd8c7f38e51173c8ea8c0d",
+        "TS7005:112745a3afbe9fa7d81963ba9fd6ee2c2009ca0e323d33634404e616bb770fa9",
+        "TS7031:19744b1a14b24def4784949ce667970e57e024aa37a6097ebedc71a708c20768",
+        "TS7031:06df069db4c593a13ab8d4d37d4d4a0fec6c2a6580b987aba3207c54a2755065",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS2345:cde438756b0a3a20beaa06481113a7ece348dab2995c54974f86bc90b769fd34",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS7005:cb8561d5d439e217bde27a3dedb59f47fcea37e6dba7a63b2a83d2c30f124b40",
+        "TS2345:cde438756b0a3a20beaa06481113a7ece348dab2995c54974f86bc90b769fd34",
+        "TS7005:cb8561d5d439e217bde27a3dedb59f47fcea37e6dba7a63b2a83d2c30f124b40",
+        "TS2353:0d559c3192a61d08bc22ff37e833f9491884079210137f7029a4e6045aff878a",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS7005:721c2f23ce3fc6268b97ee522da9298c084ee0365a1a5f431d771c6ce08bb78d",
+        "TS2345:75e0dcbb007e8cd2594eabcd0e54b7a6ee0d621402167783f71df6f21cc26933",
+        "TS7053:da3bb3a4b8e56c595a0bf4f28bd47bc0aa8ff3c720f21b9f45dd94c002458c4c",
+        "TS2769:2108a329fc12f7dd278ab1f82e70dfcc2ade3aa28a57d3002970986f02d196e8",
+        "TS2531:663bfd6c105624f304129a0480cccc8f963a3a9f2aed4f6ce2c16f2548cc4e8c",
+        "TS2339:e58a388890479fc43aa16a06ff88e8f94e1c4b2c25feee58f233224f94c09bcc",
+        "TS2810:006204daa057c13f0e2281fd662adb25f32424909cc3a5d7bd3938481104d803"
+      ]
+    },
+    "scripts/js-coverage.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:f77199a451aba633e61190091cd50f426c5def9b11126c766ee43f9ab624c890",
+        "TS7006:5730ced44cbb9c1b1f9a0c2d502b5a0e18cbd62375afc8c680cffd9bd7ec2f7b",
+        "TS7006:f77199a451aba633e61190091cd50f426c5def9b11126c766ee43f9ab624c890",
+        "TS7034:201016ebcf691319781deec7fa463286eb425dcfd971bc0683c637c1b95410aa",
+        "TS7034:aeb7c2b6dd70c6d0791b07827401a86c3f243181d0cda943443ac1fb44734058",
+        "TS7034:3bb449a3cec249f5f34fd159120058b7e85297dc6854abbe1d0b238b478ddb47",
+        "TS7005:877fa9e722c9256cbdf915751674c92baab9ff2f2d69aad00dc1030d37d72a8f",
+        "TS7005:b902205e5b359ff3952f8866d1978884b01216d043d027a02ebeef3ca1c44a3b",
+        "TS7005:a94872c470f69bfd225becb4a5bac46081861f6a8f38cec0c85c009d4bfed2e9",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:134cf04ca5f1df83a6a8ad1aeba184c7c615e7271d8bf01341db50d174540452",
+        "TS7006:848da5531d4be95e7f5aab886abfaaa8ad33bdc42fbbfd4fbaf6627c5b855a17",
+        "TS7006:848da5531d4be95e7f5aab886abfaaa8ad33bdc42fbbfd4fbaf6627c5b855a17",
+        "TS7006:7718002efa01642d7ca6aa469db4a7a5d17e5da79547126747fbe3072153a821",
+        "TS7006:5730ced44cbb9c1b1f9a0c2d502b5a0e18cbd62375afc8c680cffd9bd7ec2f7b",
+        "TS7006:f77199a451aba633e61190091cd50f426c5def9b11126c766ee43f9ab624c890",
+        "TS7006:134cf04ca5f1df83a6a8ad1aeba184c7c615e7271d8bf01341db50d174540452",
+        "TS7034:604fa308a231619d52f972f4dab4ac12d88ece1b60bb136fa81cc4f74b050bca",
+        "TS7034:190e1829fcdad194ab7ad619f07ef2525cbbd4accd59190150ee8d3b5de18c89",
+        "TS7034:be6fff7386c097c08f284c735136317aaf4d8bc9974ecf3799766fd2f1f116bf",
+        "TS7005:fcf0cf37190196a1daf3c589c9a7a3dfbe17eb38d620017a07e8e6be82c36368",
+        "TS7005:8459dcb7f9c408fc5d8ce3c75283ae8fd580a8009d7088d0fec951a2ae03bd72",
+        "TS7005:fcf0cf37190196a1daf3c589c9a7a3dfbe17eb38d620017a07e8e6be82c36368",
+        "TS7005:fcf0cf37190196a1daf3c589c9a7a3dfbe17eb38d620017a07e8e6be82c36368",
+        "TS7005:8459dcb7f9c408fc5d8ce3c75283ae8fd580a8009d7088d0fec951a2ae03bd72",
+        "TS7005:e2a3c5ab65a57058703ecd4a0f7bbcf875be9022385e12421a87761b870fd8a8"
+      ]
+    },
+    "scripts/js-coverage.test.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/lint-language-files.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2769:d01efea55b7e60c40ff5cf1e0eb9fc3b0dea517788c1e81407c32d8c54f7ec79"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:9e4ba05ddc2ac08e8452a2ccc07dd2450aa9f62b5b183ae7da705e1afb61fdc3",
+        "TS18046:bac87006155f9f3538d48704155ab3d2d0fda073e14f675bfdc8547f209b2861",
+        "TS18046:bac87006155f9f3538d48704155ab3d2d0fda073e14f675bfdc8547f209b2861",
+        "TS2345:d4922eba9b85a2afb651e6db237f9401ed0abaa80d03e0d43044b43f32a0e47b",
+        "TS2769:a02519ff3bc353f9b5ef66b89d4ec37eae41ad76a7f63025858bb2b6e8ccbcd9"
+      ]
+    },
+    "scripts/release/apply.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/candidate.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/changeset-mirror.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/crate-index.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/dist-host.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/dist-host.ts": {
+      "typed": true,
+      "lint": [
+        "preserve-caught-error:72bed02b9c840fee9652d8d76662c3cc9ee0557ed17b11b4c3030fa4c8707a51"
+      ],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/doc-pins.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/doc-pins.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/hosted-order.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/hosted-order.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/impact.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/impact.ts": {
+      "typed": true,
+      "lint": [
+        "no-control-regex:2c1c8fda8b48c4a783db3044d15e8a610c18ab35fca0efbcccddae2f4cf31598"
+      ],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/measure.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/merged.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/native-edges.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/npm-lock.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/output-digests.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/output-digests.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/portable.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/prerequisites.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/prerequisites.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2339:acdfe61baef1d4d1b4c289d7698c47a9e041bb76b39bf74fa9004086121b09de",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:eb281eb1967f45ac4a3319da1a79265e3fa4e322e06852b0b3aa8760e79adf7d",
+        "TS2339:090e47ccc6d02e257acd8adde6b27e75ca83cc538791586476ca5d05ef57f880",
+        "TS2339:090e47ccc6d02e257acd8adde6b27e75ca83cc538791586476ca5d05ef57f880",
+        "TS2339:f265d1d123e6a1bff7bfcf70ae3e29e13d391583e5c326ed39be9d56052d8d7f",
+        "TS2339:f265d1d123e6a1bff7bfcf70ae3e29e13d391583e5c326ed39be9d56052d8d7f",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:cbc0d2738ec5129110f596f9424939bea595c84cc28bc71a7596eebc47cc96d5",
+        "TS2339:229c21c0b82ccf6683736b60ff9046a6814634f38946dd5e5e3b61d214a074ac",
+        "TS2339:44bce99bfc77338196dbc3865601db3564ebbd2e2f728f8ef757c6cfc5122f7b",
+        "TS2339:f37e2418ffc73e17c418c878d044f98e9349a9608c40e1a7200bb54d251de858",
+        "TS2339:7368632765b8d9f9c3106bca6c281420e129e5c13d60e0ce29287a54b735e8c2",
+        "TS2339:7368632765b8d9f9c3106bca6c281420e129e5c13d60e0ce29287a54b735e8c2"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3",
+        "TS18046:aeaf2c9ae16334b766b6313e8a0e08125e03aa8b44ae4af0062b0b266df2acc3"
+      ]
+    },
+    "scripts/release/publication.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/publication.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/publish-npm.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2339:acdfe61baef1d4d1b4c289d7698c47a9e041bb76b39bf74fa9004086121b09de",
+        "TS2339:7498dcd395828fee13c45c8c32b964b4fc4c19792156350cc8544094c6c683d1",
+        "TS2339:eb281eb1967f45ac4a3319da1a79265e3fa4e322e06852b0b3aa8760e79adf7d"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS18046:f78dc99986cae2a5123334a93cd21bbcc2c298d38b65cf8046a4b6f4c30ec6d7",
+        "TS18046:f78dc99986cae2a5123334a93cd21bbcc2c298d38b65cf8046a4b6f4c30ec6d7",
+        "TS18046:f78dc99986cae2a5123334a93cd21bbcc2c298d38b65cf8046a4b6f4c30ec6d7"
+      ]
+    },
+    "scripts/release/registry.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/require-cases.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:34e71c0bae84daafdd9704d87ca04d5f959a73b31be2c60e5341d0163722b204"
+      ]
+    },
+    "scripts/release/require-cases.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/transaction.test.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/release/transaction.ts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/retrospectives/audit.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS18048:074158cb4605114ac36639bf8f71a618475afc8e1c2443b0ca6a3821423cc973"
+      ]
+    },
+    "scripts/retrospectives/github.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/retrospectives/pilot.test.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/retrospectives/recovery.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/retrospectives/status.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2339:4d095bd6fd81be6d9fab26e67c57e1bcd546b22a627a9483f4ef12bb56183984",
+        "TS2339:4d095bd6fd81be6d9fab26e67c57e1bcd546b22a627a9483f4ef12bb56183984",
+        "TS2339:76a8af6ff2c543a1775d4bf270b3b9a7175c62477d1aabad09592c81b2745c66",
+        "TS2339:e05f80e09d8e3f747c196abd60f4117a72033db7da03450fac7e0bbdc5659f76",
+        "TS2339:e05f80e09d8e3f747c196abd60f4117a72033db7da03450fac7e0bbdc5659f76",
+        "TS2339:e05f80e09d8e3f747c196abd60f4117a72033db7da03450fac7e0bbdc5659f76"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a",
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a",
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a",
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a",
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a",
+        "TS18046:55087958f6eb8aacf674df7ffe4224e7d12883fbc2d30b0c32d352963e25e17a"
+      ]
+    },
+    "scripts/sdk-docs.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:c600a6762ab1a5c027da062f3f901a2ce950b44169cb8c9ea1f2e525cf94350b",
+        "TS7006:8f313b8df361ca09b0a67a333fa904088276741ab80d292f9e21da016f6e25ee",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:d079db630e9f1df95890438910332837b5e0ddbb5d508eb1e92e41286bbf2c65",
+        "TS7006:8256e66dfc9170ce70962569d2751a6fb3e2c1a2ec9050f53e6a8276f882c711",
+        "TS7006:adf3c308f3dd709d9a8f6a5703242a49e8af2c198b9fe131a86a32c5c3db2ca5",
+        "TS7006:a0c198a1fca29714209b1678ed8ba38f6013bbfaa6376f1dd8cc12f6ef24ebed",
+        "TS7006:848da5531d4be95e7f5aab886abfaaa8ad33bdc42fbbfd4fbaf6627c5b855a17",
+        "TS7006:45655909cf7606d1455aabd05a4ad4b83af4dcd55cdbd3a59797e915896d057d",
+        "TS7034:1ee6444489af3160425d943720feebcc4cfbe7ea50d52ce2595e4af9bb4fc31e",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:4b7e2aa71caf6bcf5223810deeba66c3f8dc3b5bbbc6f960f4fb60f581a4f00b",
+        "TS7006:148c95f83dfeca8e66c99dc7d38eb52058a72f1700509b50dfe4f4dd30a2d00f",
+        "TS7006:148c95f83dfeca8e66c99dc7d38eb52058a72f1700509b50dfe4f4dd30a2d00f",
+        "TS7006:2622c31eb17da6d487b630d3a9f2a89aedfeff27efad18da28c65d28d38fdf1a",
+        "TS7006:4b7e2aa71caf6bcf5223810deeba66c3f8dc3b5bbbc6f960f4fb60f581a4f00b",
+        "TS7006:5d5f0ebe6836320c999ee6a0466db0c79d473a74451d56bf32f2db2cb0d3dda0",
+        "TS7006:5c872eea7ec7d813c786f09998f9c7aedfecd486f61406604ca3a7630d039b53",
+        "TS7006:bc34097ca0e357badc38ee7f6a3305f379a22237f2893298b16d3761adeea85b",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:0562a1174f136ff21695557c521f0c3bc15d2db823fc99fdb8a203f0bd446e70",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7006:d3c43c205fcc506ee2eb92f7e53d7f10d3387a42383ff8e446bd084f37c368a5",
+        "TS7006:d3c43c205fcc506ee2eb92f7e53d7f10d3387a42383ff8e446bd084f37c368a5",
+        "TS7006:498ca0df84167960b13f331c05352b9ee9645f4ba61b8bc61503b7ad829cdf22",
+        "TS7005:5b0bdb78d9cff3ff1efb5026baf52d85906d8bed8fd4f0440927823a343fa406"
+      ]
+    },
+    "scripts/sdk-docs.test.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "scripts/test-npm-release-selection.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7019:96a1bd08764a6e025d4820c3e1986c137ab752db637d07de60d35a8d6218a3f3"
+      ]
+    },
+    "scripts/test-writing.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2345:28f37118941ae912df71efb8d5287286d9d805c31dd0074ec4007429e7c0e2bb"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7006:8ba0381cc37cdfac1d343f7e9be0cd20f268af7f305cad27abab2a43b2265bf6",
+        "TS7019:4630658af590d75ea7bfde38ced7ff2da0501cfc3f2f07454e5801423ce9cd7f",
+        "TS7006:a1410f0f6f768bb0da616ee7405fa8f957ba8469c053871e0d756a6b4f34749f",
+        "TS7006:8db76c76904217f5d02311fe37e8a4ce3049c790f67f277839bb184cf1f89194",
+        "TS7019:7438fa4111a97f0bfb5370e105ba0c6b6005deb80c4a096733a77a43fdebdfcc",
+        "TS7006:c600a6762ab1a5c027da062f3f901a2ce950b44169cb8c9ea1f2e525cf94350b",
+        "TS7019:31eb04b5384f9c6a2dfec22ad97f746ca8a247e252873adc3e3f72310f466411",
+        "TS2345:28f37118941ae912df71efb8d5287286d9d805c31dd0074ec4007429e7c0e2bb",
+        "TS7006:ccb5e867384f08f93c16f1897dac313e9b170292196fa9a9abe0d7d42b5c98e9",
+        "TS7006:3473c626cd5fb569df3974e45b46995a4dd16100e6513d085eb254d0579cee23",
+        "TS7006:c0ff2120a564107f6a27169dec7f251ffd217bac1a2981d44c5d4e8aac13be84",
+        "TS7006:320849671d5bd9e55df40d4ceb8daf609281bc2c808e6e649483d5c2d42cc1d6",
+        "TS7006:2ede52923b06c5c862e9e55f4618c2abb560a19cfc482ac77b8b90818da3ffe4",
+        "TS7006:fb496e19c48a34aaa6e7bc96df644ae838e0c64247e975ea902d4da929a6e3bf",
+        "TS7006:77e98b0549916a86d3740d2d76383b925a153d06981bda288cb90426a13ea2a6",
+        "TS7006:58e27333b0b8899cdfeebc12a6b46e919ccc6dafabc37042a89f6a3600c4887b",
+        "TS7006:c35832b838e5afa9ecffd8fc8107943724242ac77a1a2bfa74a6948c5b1de4a8"
+      ]
+    },
+    "scripts/ui-a11.cjs": {
+      "typed": false,
+      "lint": [
+        "no-undef:22818135316167c004db4efbb68b5f15a9680507daae7bba24ab82466a7d6684"
+      ],
+      "waivers": [],
+      "types": [
+        "TS2307:25a30617659cf0260bb62f90a9be6984b091691cf0d5398906c2772070690358",
+        "TS2584:f11aace1c160c97a368194803fc34dce4492ff7584e817e8947490f9cb608ca5"
+      ],
+      "unresolved": 1,
+      "strict": [
+        "TS2307:25a30617659cf0260bb62f90a9be6984b091691cf0d5398906c2772070690358",
+        "TS7006:f3645cc45536b1b73f3837522a665f4cb37d3ebed79b16343141b66fa1fbd082",
+        "TS7034:3fce25ac39b34060def9828f8d6fdc308b3787693e7d670604f9b865efcbc078",
+        "TS7006:c98f952e8a18ad2c584f0a81ab3d3d4107ff4bff2bf42eea18c7f4f8762509ea",
+        "TS7006:964c48cf6fdbbee03f7312f9d3c7877c88733d97ab6419b67dafc8676e54b15b",
+        "TS7006:a1ea8ed541bc4331fd71fafd2ed57bdbcc2184024d4dc9975072e56e1684b0d3",
+        "TS7006:a1ea8ed541bc4331fd71fafd2ed57bdbcc2184024d4dc9975072e56e1684b0d3",
+        "TS7005:a3446be357140572d57455545bace8f0152c83db2b91f6b386f992d39d77c1e9",
+        "TS7006:70be16377170ea6ccab7767317a28635109bc7e588587a78d27bfa5492207230",
+        "TS2584:f11aace1c160c97a368194803fc34dce4492ff7584e817e8947490f9cb608ca5",
+        "TS7006:dafc05a5be39080dfc1016b667b7b628ece3272553e87655db63596fcd885f67",
+        "TS7006:964c48cf6fdbbee03f7312f9d3c7877c88733d97ab6419b67dafc8676e54b15b",
+        "TS7006:964c48cf6fdbbee03f7312f9d3c7877c88733d97ab6419b67dafc8676e54b15b"
+      ]
+    },
+    "scripts/ui-standard-decisions.cjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2307:25a30617659cf0260bb62f90a9be6984b091691cf0d5398906c2772070690358",
+        "TS2339:d26198433481dd15318f234abea5411c260169022ce01dab04b35afc11da5070",
+        "TS2339:7b88f753a16af65b224e212b6e4f851324d044f4b568d9974b44eb59463ccddc",
+        "TS2339:7b88f753a16af65b224e212b6e4f851324d044f4b568d9974b44eb59463ccddc",
+        "TS2339:7b88f753a16af65b224e212b6e4f851324d044f4b568d9974b44eb59463ccddc"
+      ],
+      "unresolved": 1,
+      "strict": [
+        "TS2307:25a30617659cf0260bb62f90a9be6984b091691cf0d5398906c2772070690358",
+        "TS2339:13c7cec8b3259435124d760a8655797828a2f6d63f54b14d00733eaf50302f88",
+        "TS7034:9ca5bdb429c742330a0b5031ddedab5136d06526970d24d4a9ea24a45a652441",
+        "TS18046:dc95c65d755c2a49515c076fe70e4dcd5bbbcba713f8cd57f66051ec87cf7582",
+        "TS18046:dc95c65d755c2a49515c076fe70e4dcd5bbbcba713f8cd57f66051ec87cf7582",
+        "TS18046:dc95c65d755c2a49515c076fe70e4dcd5bbbcba713f8cd57f66051ec87cf7582",
+        "TS7005:40ce06d1e736607fc2ee0f7a2f02c98eed86d4349f111542284839dd347b632f"
+      ]
+    },
+    "extensions/connectors/node/grafana-dashboards.mts": {
+      "typed": true,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2339:d30190770af685bb581c1b5f8674b5fd9629832fdfdf3d82694df88f41c76253"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS2339:14411319589ec48739c42fbd17f1f77859b2554abf4815d1d7e327952109c873"
+      ]
+    },
+    "extensions/connectors/node/index.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:317a7728fd7696417f2f99a724f00fbc74103de2630bc0b76df186c991514cb0",
+        "TS7023:58442dbef6a0919ba5e13d5348418bcb67c9e35a40785b6af18ee90d75b99bee",
+        "TS7006:317a7728fd7696417f2f99a724f00fbc74103de2630bc0b76df186c991514cb0",
+        "TS7023:049e6243e7c63dd6eb1d9feb58ceae5ed0bc0a26da12033e964e19633b2442cf",
+        "TS7006:97ca54702a5276d1eba78494d48494668031b6bc1a03bc7cb247ed929054b95c",
+        "TS7022:17558830c45fb3d3d2f0ccd19b3e6810b08e32e6fe892136dce6d19b94a8401d",
+        "TS7024:e4bea45f237e3603fe0a678c55374962ddbef1a8054ffa76497838f4545d3e8f",
+        "TS7006:fd8f18b519c79f946d5d644b46d5a43391433aa450a35cd94f389bbc347328bd",
+        "TS2810:006204daa057c13f0e2281fd662adb25f32424909cc3a5d7bd3938481104d803",
+        "TS7006:5264518915ccf78b3c2c759e9ac2be7e2dbd74ebedebc5d6e9afb5c56f7387a2",
+        "TS7006:317a7728fd7696417f2f99a724f00fbc74103de2630bc0b76df186c991514cb0",
+        "TS7031:bd12d173ffafddb70965866999819708043a0a80684e543898c673e528fbcc6a",
+        "TS7031:0b6e54b4c3b77095a8acd2825164cc8bad95a12803501ba695e38dceadbc3f60",
+        "TS7031:a2ad04d813e479e869f297989ef28fecae11a31e3c1043f39c253d0e49eadf74",
+        "TS7006:fd8f18b519c79f946d5d644b46d5a43391433aa450a35cd94f389bbc347328bd",
+        "TS7006:1a4f3d0e478c705cb956b86f1fce9344cd690e8d04e3a4d2e7a24ece7ab5a026",
+        "TS7006:e4111b9d6bca7905c00427b129110c1689c206fba332760079d998cd739f92f9",
+        "TS7006:e14105c4679887964a15f365a9e69ff71f1ad3bbbdd627a19d38ef6aeccce2be",
+        "TS7006:4d130c081fd6932796f0f4b51282422dd5030430b1d6ef7be5c60229d272e55c",
+        "TS7006:4d130c081fd6932796f0f4b51282422dd5030430b1d6ef7be5c60229d272e55c",
+        "TS7006:2002cd4ea26a2bed926c6efc2218a6e675f7f591aa476aadbb48f5d3e009d40b",
+        "TS2339:ffb9ee30adaab336066ff06287e7126ba053fd6c507805bd6f6ba241519d7698",
+        "TS2339:28f57db0642e5b31aad29c3ec022172420ab88e75a58ddf8570697311f55e064"
+      ]
+    },
+    "extensions/connectors/node/index.test.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [
+        "TS2345:d914b4f77b32ffb191cf40c9caeff6080d6395a9d08ab25b37eaf71345509915",
+        "TS2322:4005c0e9227fa6e144578e79430d31e769a0d8db84b7a61a5f7ebd6bfdc9915f",
+        "TS2345:358c413d340e34b57ee8ab276ff5e4a66d63f9f53ca4d894b994ea16cb88ab37",
+        "TS2488:a5a146c2bc2fa15d43c612a03449c2c278db1158f167ced9dea22d50965b1aed"
+      ],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:8f58ada25cb7d4df52e86e7e91e6204250d7aa00a6a0226ec3103ad39276694f",
+        "TS7006:04acdd10f24381615b2e807b4d1eaa35d8902e17d1f79b46bb4a98bb45564c0b",
+        "TS7006:bafe5ef3534f2a54dc612e45297422853ff498e8b0469ec5317fd8ce80ce31ef",
+        "TS2345:7a0e0647207c79a3cfc1a5907f8a9a4c742b9b6a8d023221cac94fb9f84847e8",
+        "TS7006:2002cd4ea26a2bed926c6efc2218a6e675f7f591aa476aadbb48f5d3e009d40b",
+        "TS2322:0fa3a451511143319a35e9b980551ef182cfe80d7314c5b61b5706342e2c81f1",
+        "TS2345:358c413d340e34b57ee8ab276ff5e4a66d63f9f53ca4d894b994ea16cb88ab37",
+        "TS2488:a5a146c2bc2fa15d43c612a03449c2c278db1158f167ced9dea22d50965b1aed",
+        "TS7006:03bda17efc52fa4771d3d7ca3d269575a692e7f49e260a5b922fbed140cca862",
+        "TS7019:31eb04b5384f9c6a2dfec22ad97f746ca8a247e252873adc3e3f72310f466411"
+      ]
+    },
+    "extensions/connectors/node/init.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": [
+        "TS7006:f0e16a09c40a1f2ae881e1467993a833660a18dce7da9ba7b8bacead8a669f18",
+        "TS18046:bac87006155f9f3538d48704155ab3d2d0fda073e14f675bfdc8547f209b2861",
+        "TS18046:bac87006155f9f3538d48704155ab3d2d0fda073e14f675bfdc8547f209b2861"
+      ]
+    },
+    "extensions/connectors/node/starter/connector.mjs": {
+      "typed": false,
+      "lint": [],
+      "waivers": [],
+      "types": [],
+      "unresolved": 0,
+      "strict": []
+    },
+    "crates/seikika-action-playground/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-action-playground/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-action-playground/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-action-playground/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-exec/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-exec/src/executor/change.rs:ba50c1ef33cbda8918d26e548e2b10facfb1977db59b4382e2a3ccbc3b9ab67f"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-expr/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connect/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-connect/src/sdk.rs:3d0e05b10aab4337a69e867f80dd190eb0eb5d398fe7b458291cf4d5375e27db",
+        "crates/seikika-connect/src/sdk.rs:3d0e05b10aab4337a69e867f80dd190eb0eb5d398fe7b458291cf4d5375e27db"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connect-core/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-model/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-model/src/rebellion/storage.rs:eef799383fd459f9521dd0cfa554da26855f1daf10e1f3c32a8a83330fcfa116"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-derive/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-store/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-api/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-authz/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-authz/src/authn.rs:2db8d1e822af8f55deb178312cfc01b31d35790df63f374340887d5e4e290c34"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-identity/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-secrets/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-telemetry/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-org/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-cli/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-languages/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-languages/src/records.rs:6e238e036310b1f762faa93c7ccb4ef47ce8aadf31c2966f788b65c8cd8106d5"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connect-wasm/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-connect-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-connect-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-connect-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-connect-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-argocd/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-connector-argocd/tests/common/mock.rs:de172218ff50822e1e676744c18825b7a92017d1e36f7af785a11aae2ee33e12"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-assessments/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-backstage/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-connector-backstage/tests/common/mock.rs:de172218ff50822e1e676744c18825b7a92017d1e36f7af785a11aae2ee33e12"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-cloudflare/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-federation/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-git-files/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-github/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-gitlab/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-grafana/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-port/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-runner/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-scim/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-singer/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-connector-singer/src/translate.rs:7179c19c2c19b66eac81ac00011e968ab87397998f7372f0ab024d3a8128836f",
+        "crates/seikika-connector-singer/tests/common/mod.rs:de172218ff50822e1e676744c18825b7a92017d1e36f7af785a11aae2ee33e12"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-tokei/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-connector-workspace/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-dx/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-maintainer-facts/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-meta-signals/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-org-wasm/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-org-wasm/src/lib.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-standards-wasm/Cargo.toml": {
+      "clippy": [],
+      "waivers": [
+        "crates/seikika-standards-wasm/src/abi.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-standards-wasm/src/abi.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-standards-wasm/src/abi.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2",
+        "crates/seikika-standards-wasm/src/abi.rs:c85e15acbf17e4c086b8f7e4d1dcd8b9c2344ddd3c59d56132f5db23f0d489e2"
+      ],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-surface/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-surface-backstage/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "crates/seikika-surface-port/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "verification/core/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    },
+    "verification/Cargo.toml": {
+      "clippy": [],
+      "waivers": [],
+      "tool": "clippy 0.1.97 (2d8144b788 2026-07-07)"
+    }
+  }
+}

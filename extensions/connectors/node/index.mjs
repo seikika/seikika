@@ -6,6 +6,11 @@ const maxDataDepth = 126;
 const utf8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export class ConnectorError extends Error {
+  /**
+   * @param {string} code
+   * @param {string} message
+   * @param {NonNullable<ConstructorParameters<typeof import('./index.mjs').ConnectorError>[2]>} [options]
+   */
   constructor(code, message, { retryAfter } = {}) {
     if (typeof code !== 'string' || !code.isWellFormed() ||
         typeof message !== 'string' || !message.isWellFormed()) {

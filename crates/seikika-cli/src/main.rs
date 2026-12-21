@@ -924,6 +924,12 @@ fn main() -> ExitCode {
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Assess { what } => assess_command(*what),
+        other => run_maintainer_command(other),
+    }
+}
+
+fn run_maintainer_command(command: Command) -> ExitCode {
+    match command {
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Discover(options) => discover::run(options),
@@ -937,6 +943,12 @@ fn main() -> ExitCode {
         Command::Contract { command } => contract::run(command),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
+        other => run_operational_command(other),
+    }
+}
+
+fn run_operational_command(command: Command) -> ExitCode {
+    match command {
         Command::Serve(o) => serve_command(*o),
         Command::Push { path, url } => server::push(&path, &url),
         Command::Campaign {

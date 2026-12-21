@@ -9,7 +9,10 @@ test("a read between an action and the next wait is a race, wherever it sits", (
     "const rows = content.locator('tbody tr');",
     "assert.deepEqual(await rows.allTextContents(), names);",
   ].join("\n");
-  assert.deepEqual(findRaces(source), [{ line: 4, action: 1, text: "assert.deepEqual(await rows.allTextContents(), names);" }]);
+  const expected: ReturnType<typeof findRaces> = [
+    { line: 4, action: 1, text: "assert.deepEqual(await rows.allTextContents(), names);" },
+  ];
+  assert.deepEqual(findRaces(source), expected);
 });
 
 test("a wait, a settled comment or a new probe ends the window", () => {

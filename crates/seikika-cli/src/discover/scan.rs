@@ -63,7 +63,7 @@ fn expressions(lib: &Library) -> Result<BTreeMap<String, Regex>, String> {
         .iter()
         .map(|(id, def)| {
             let re = format!(
-                r#"(?:^|[;&|(:]\s*|\$\(\s*|\s+)(?:(?:\./)?node_modules/\.bin/)?{}(?:\s|$|[;&|)"])"#,
+                r#"(?:^|[;&|(]\s*|\$\(\s*|\s+)(?:(?:\./)?node_modules/\.bin/)?{}(?:\s|$|[;&|)"])"#,
                 def.command
             );
             Regex::new(&re)
@@ -73,34 +73,37 @@ fn expressions(lib: &Library) -> Result<BTreeMap<String, Regex>, String> {
         .collect()
 }
 
-fn commands(file: &str, name: &str, data: &str) -> Result<Vec<(usize, String)>, String> {
-    if name == "package.json" || name == "deno.json" {
-        let doc: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
-        let mut scripts = Vec::new();
-        let field = if name == "package.json" {
-            "scripts"
-        } else {
-            "tasks"
-        };
-        if let Some(map) = doc[field].as_object() {
-            for (key, value) in map {
-                if let Some(cmd) = value.as_str() {
-                    let literal = value.to_string();
-                    let line = data
-                        .lines()
-                        .position(|l| {
-                            l.contains(&literal)
-                                && l.contains(&serde_json::Value::String(key.clone()).to_string())
-                        })
-                        .or_else(|| data.lines().position(|l| l.contains(&literal)));
-                    if let Some(i) = line {
-                        scripts.push((i + 1, cmd.to_owned()));
-                    }
+fn json_tasks(name: &str, data: &str) -> Result<Vec<(usize, String)>, String> {
+    let doc: serde_json::Value = serde_json::from_str(data).map_err(|e| e.to_string())?;
+    let mut scripts = Vec::new();
+    let field = if name == "package.json" {
+        "scripts"
+    } else {
+        "tasks"
+    };
+    if let Some(map) = doc[field].as_object() {
+        for (key, value) in map {
+            if let Some(cmd) = value.as_str() {
+                let literal = value.to_string();
+                let line = data
+                    .lines()
+                    .position(|l| {
+                        l.contains(&literal)
+                            && l.contains(&serde_json::Value::String(key.clone()).to_string())
+                    })
+                    .or_else(|| data.lines().position(|l| l.contains(&literal)));
+                if let Some(i) = line {
+                    scripts.push((i + 1, cmd.to_owned()));
                 }
             }
         }
-        scripts.sort();
-        return Ok(scripts);
+    }
+    scripts.sort();
+    Ok(scripts)
+}
+fn commands(file: &str, name: &str, data: &str) -> Result<Vec<(usize, String)>, String> {
+    if name == "package.json" || name == "deno.json" {
+        return json_tasks(name, data);
     }
     let workflow = file.starts_with(".github/workflows/");
     let mut block = None;
@@ -131,7 +134,10 @@ fn commands(file: &str, name: &str, data: &str) -> Result<Vec<(usize, String)>, 
             cmd = value.trim();
         }
         cmd = cmd.trim_start_matches(['@', '-', ' ', '"', '\'']);
-        if cmd.starts_with("echo ") || cmd.starts_with("printf ") || cmd.starts_with("name:") {
+        if ["echo ", "printf ", "name:"]
+            .iter()
+            .any(|prefix| cmd.starts_with(prefix))
+        {
             continue;
         }
         lines.push((
@@ -149,16 +155,7 @@ pub(super) fn inventory(
     mode: Mode,
 ) -> Result<Inventory, String> {
     let all = paths(root, &lib.node)?;
-    for hint in &cfg.tasks {
-        if !all.contains(hint) {
-            return Err(format!("unknown task file: {hint}"));
-        }
-    }
-    for prefix in cfg.scopes.keys() {
-        if !all.iter().any(|f| under(f, prefix)) {
-            return Err(format!("unmatched scope: {prefix}"));
-        }
-    }
+    validate_hints(&all, cfg)?;
     let rules = expressions(lib)?;
     let mut out = Inventory::default();
     for (id, s) in &lib.standards {
@@ -193,35 +190,65 @@ pub(super) fn inventory(
         if !cfg.tasks.contains(file) && !task(file, name, &lib.node, mode) {
             continue;
         }
-        let path = root.join(file);
-        let lines = fs::metadata(&path)
-            .ok()
-            .filter(|m| m.len() <= 1048576)
-            .and_then(|_| fs::read_to_string(&path).ok())
-            .and_then(|s| commands(file, name, &s).ok());
-        let Some(lines) = lines else {
-            out.gaps.push(file.clone());
+        record_task(root, file, name, &rules, &mut out);
+    }
+    Ok(out)
+}
+
+fn record_task(
+    root: &Path,
+    file: &str,
+    name: &str,
+    rules: &BTreeMap<String, Regex>,
+    out: &mut Inventory,
+) {
+    let path = root.join(file);
+    let lines = fs::metadata(&path)
+        .ok()
+        .filter(|m| m.len() <= 1048576)
+        .and_then(|_| fs::read_to_string(&path).ok())
+        .and_then(|s| commands(file, name, &s).ok());
+    let Some(lines) = lines else {
+        out.gaps.push(file.to_owned());
+        return;
+    };
+    for (line, cmd) in lines {
+        if [
+            "npm install ",
+            "npm i ",
+            "pnpm add ",
+            "pnpm install ",
+            "yarn add ",
+            "rustup component ",
+        ]
+        .iter()
+        .any(|prefix| cmd.starts_with(prefix))
+        {
             continue;
-        };
-        for (line, cmd) in lines {
-            if cmd.starts_with("npm install ")
-                || cmd.starts_with("npm i ")
-                || cmd.starts_with("pnpm add ")
+        }
+        for (id, re) in rules {
+            if re.is_match(&cmd)
+                && !cmd.contains("--version")
+                && !cmd.contains("--help")
+                && !(id == "types" && (cmd.contains("--noCheck") || cmd.contains("--showConfig")))
+                && let Some(f) = out.standards.get_mut(id)
             {
-                continue;
-            }
-            for (id, re) in &rules {
-                if re.is_match(&cmd)
-                    && !cmd.contains("--version")
-                    && !cmd.contains("--help")
-                    && !(id == "types"
-                        && (cmd.contains("--noCheck") || cmd.contains("--showConfig")))
-                    && let Some(f) = out.standards.get_mut(id)
-                {
-                    f.sites.push(format!("{file}:{line}"));
-                }
+                f.sites.push(format!("{file}:{line}"));
             }
         }
     }
-    Ok(out)
+}
+
+fn validate_hints(all: &BTreeSet<String>, cfg: &Annotations) -> Result<(), String> {
+    for hint in &cfg.tasks {
+        if !all.contains(hint) {
+            return Err(format!("unknown task file: {hint}"));
+        }
+    }
+    for prefix in cfg.scopes.keys() {
+        if !all.iter().any(|f| under(f, prefix)) {
+            return Err(format!("unmatched scope: {prefix}"));
+        }
+    }
+    Ok(())
 }

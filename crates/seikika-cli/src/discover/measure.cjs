@@ -11,7 +11,7 @@ const hash = s => crypto.createHash("sha256").update(s).digest("hex");
 const read = p => fs.readFileSync(p, "utf8");
 const slash = p => p.split(path.sep).join("/");
 const relative = p => slash(path.relative(root, p));
-const profile = { schema: 1, node: process.versions.node.split(".")[0], config };
+const profile = { schema: 2, node: process.versions.node.split(".")[0], config };
 const files = Object.create(null);
 
 function local(p) {
@@ -72,6 +72,7 @@ async function nodeFiles() {
     rules: hash(JSON.stringify([js.configs.recommended.rules, globals.node])),
     declarations: tools("@types/node/package.json").version });
   const engine = new ESLint({ overrideConfigFile: true, ignore: false, overrideConfig: [
+    { linterOptions: { noInlineConfig: true } },
     { files: ["**/*.{js,cjs,mjs,jsx}"], languageOptions: { globals: globals.node, parserOptions: { ecmaFeatures: { jsx: true } } },
       rules: js.configs.recommended.rules },
     { files: ["**/*.{ts,cts,mts,tsx}"], languageOptions: { globals: globals.node, parser: typed.parser },
@@ -85,7 +86,7 @@ async function nodeFiles() {
     files[relative(p)] = {
       typed: /\.[cm]?tsx?$/.test(p),
       lint: r.messages.map(m => m.ruleId + ":" + hash(m.message)),
-      waivers: text.split("\n").filter(s => /@ts-(?:ignore|expect-error|nocheck)|eslint-disable/.test(s)).map(s => hash(s.trim()))
+      waivers: text.split("\n").filter(s => /^\s*(?:\/\/\/?|\/\*+|\*)\s*@ts-(?:ignore|expect-error|nocheck)\b/.test(s)).map(s => hash(s.trim()))
     };
   }
   typeCheck(ts, [...selected], false);
@@ -142,7 +143,7 @@ function rust(scope) {
     }
     visit(dir);
     for (const file of sources) {
-      for (const m of read(file).matchAll(/#!?\s*\[\s*(?:allow|expect)\s*\([^\]]*\)|^[^#\n]*=\s*["']allow["']/gm))
+      for (const m of read(file).matchAll(/#!?\s*\[\s*(?:cfg_attr\s*\([^\]]*?)?(?:allow|expect)\s*\([^\]]*\]|^[^#\n]*=\s*["']allow["']/gm))
         files[key].waivers.push(slash(file) + ":" + hash(m[0]));
     }
   }
@@ -185,8 +186,7 @@ function compare(base) {
   for (const p of remaining) {
     const row = files[p], q = quality(row);
     if (!(q.clean ?? (q.checked && q.linted)) || row.waivers.length) issues.push("Uncovered addition: " + p);
-    if (q.checked) gains.checked++;
-    if (q.linted) gains.linted++;
+    // New files must be clean, but milestones apply to previously enrolled paths.
   }
   const goal = process.env.SEIKIKA_ADVANCE;
   if (goal && !gains[goal]) issues.push("No gain in " + goal);

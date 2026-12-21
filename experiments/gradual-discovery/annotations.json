@@ -1,0 +1,44 @@
+{
+  "sindresorhus/ky": [],
+  "sindresorhus/p-map": [],
+  "ai/nanoid": [],
+  "chalk/chalk": [],
+  "tj/commander.js": [],
+  "expressjs/cookie-parser": [],
+  "fastify/fast-json-stringify": [],
+  "dequelabs/axe-core": [],
+  "unjs/ofetch": [],
+  "lukeed/clsx": [],
+  "BurntSushi/ripgrep": [],
+  "sharkdp/bat": [],
+  "sharkdp/fd": [],
+  "XAMPPRocky/tokei": [],
+  "casey/just": [
+    "justfile"
+  ],
+  "dtolnay/anyhow": [],
+  "seanmonstar/reqwest": [],
+  "rust-lang/regex": [],
+  "serde-rs/json": [],
+  "rust-cli/env_logger": [],
+  "napi-rs/node-rs": [],
+  "napi-rs/napi-rs": [
+    "async-runtime/workerd-subpath.test.js"
+  ],
+  "wasm-bindgen/wasm-bindgen": [
+    "justfile",
+    "crates/typescript-tests/run.sh",
+    "crates/cli/tests/wasm-bindgen/main.rs"
+  ],
+  "parcel-bundler/lightningcss": [],
+  "dprint/dprint": [],
+  "tauri-apps/plugins-workspace": [],
+  "swc-project/swc-node": [],
+  "unrs/unrs-resolver": [
+    "justfile"
+  ],
+  "Brooooooklyn/canvas": [],
+  "oxc-project/oxc-resolver": [
+    "justfile"
+  ]
+}

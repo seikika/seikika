@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @ts-check
 // Find browser-test reads that can see the page from before the last action.
 //
 // Playwright waits for an element before acting on it, and a click or key press returns once any
@@ -20,8 +21,11 @@ const WAIT = /\bwaitFor\w*\(|\.goto\(/;
 const READ = /\.(count|allTextContents|allInnerTexts|evaluateAll|isVisible|isHidden)\(\)/;
 const SCOPE = /^(async\s+)?(function\b|\(?[\w\s,{}]*\)?\s*=>\s*\{$)|^"[^"]+":\s*async\b|^\}/;
 
-/** Lines in `source` where a non-waiting read follows an action with no wait in between. */
+/** Lines in `source` where a non-waiting read follows an action with no wait in between.
+ * @param {string} source
+ */
 export function findRaces(source) {
+  /** @type {{ line: number, action: number, text: string }[]} */
   const races = [];
   let action = 0;
   source.split("\n").forEach((raw, index) => {

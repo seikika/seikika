@@ -1,0 +1,17 @@
+{
+  "clippy": {
+    "missing": "unknown",
+    "neutral": "pass",
+    "regression": "fail"
+  },
+  "lint": {
+    "missing": "unknown",
+    "neutral": "pass",
+    "regression": "fail"
+  },
+  "types": {
+    "missing": "unknown",
+    "neutral": "pass",
+    "regression": "fail"
+  }
+}

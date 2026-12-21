@@ -728,6 +728,49 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "discover",
+      "about": "Inventory local TypeScript, JavaScript lint and Clippy standards without executing tasks",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "path",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "mode",
+          "long": "mode",
+          "positional": false
+        },
+        {
+          "name": "annotations",
+          "long": "annotations",
+          "positional": false
+        },
+        {
+          "name": "json",
+          "long": "json",
+          "positional": false
+        },
+        {
+          "name": "measure",
+          "long": "measure",
+          "positional": false
+        },
+        {
+          "name": "baseline",
+          "long": "baseline",
+          "positional": false
+        },
+        {
+          "name": "advance",
+          "long": "advance",
+          "positional": false
+        }
+      ],
+      "usage": "seikika discover [OPTIONS] [PATH]"
+    },
+    {
       "name": "display eject",
       "about": "Print a kind's page as a Vue component for a version 2 page extension: one slot per section of the resolved page, in order, so the component shows the same page until edited",
       "mcpTool": null,
@@ -834,6 +877,11 @@
       "about": "Why a field has its value (--field) or why a rule passes or fails (--rule scorecard/rule)",
       "mcpTool": "explain",
       "args": [
+        {
+          "name": "local",
+          "long": "local",
+          "positional": false
+        },
         {
           "name": "id",
           "long": null,

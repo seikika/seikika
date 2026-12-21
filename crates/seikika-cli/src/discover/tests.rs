@@ -61,3 +61,21 @@ fn ignore_fixtures_and_workflow_titles() {
     );
     assert!(inv.standards["clippy"].sites.is_empty());
 }
+
+#[test]
+fn installing_a_tool_or_naming_a_task_does_not_run_it() {
+    let d = tempdir().unwrap();
+    let lib: Library = serde_json::from_str(LIBRARY).unwrap();
+    fs::write(
+        d.path().join("package.json"),
+        r#"{"scripts":{
+        "install":"yarn add eslint",
+        "fake":"pnpm run test:tsc",
+        "test:tsc":"echo ok",
+        "setup":"rustup component add cargo clippy"
+    }}"#,
+    )
+    .unwrap();
+    let inv = scan::inventory(d.path(), &lib, &Annotations::default(), Mode::Annotated).unwrap();
+    assert!(inv.standards.values().all(|s| s.sites.is_empty()));
+}

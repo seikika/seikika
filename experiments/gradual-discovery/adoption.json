@@ -1,0 +1,134 @@
+{
+  "detector": "bcc1e881",
+  "advance": "converted",
+  "profile": {
+    "schema": 1,
+    "node": "24",
+    "config": {
+      "tasks": [],
+      "scopes": {
+        "experiments": "review",
+        "fuzz": "review",
+        "scripts/testdata": "fixture"
+      },
+      "node": [
+        "scripts",
+        "extensions/connectors/node"
+      ],
+      "rust": [
+        ".",
+        "verification"
+      ]
+    },
+    "typescript": "5.9.3",
+    "eslint": "10.17.0",
+    "parser": "8.75.0",
+    "rules": "b2453788618079a5ced1afe0429408d7cd94ff17771269351f2137cc910edf80",
+    "declarations": "26.6.11"
+  },
+  "before": {
+    "unresolved": 3,
+    "files": 55,
+    "crates": 42,
+    "checked": 43,
+    "strict": 34,
+    "linted": 51,
+    "typed": 34,
+    "clean": 42
+  },
+  "after": {
+    "unresolved": 3,
+    "files": 55,
+    "crates": 42,
+    "checked": 44,
+    "strict": 35,
+    "linted": 52,
+    "typed": 35,
+    "clean": 42
+  },
+  "gains": {
+    "linted": 1,
+    "checked": 1,
+    "converted": 1
+  },
+  "status": "pass",
+  "issues": [],
+  "changed": {
+    "extensions/connectors/node/index.mjs": {
+      "before": {
+        "typed": false,
+        "lint": 0,
+        "waivers": 0,
+        "types": 1,
+        "unresolved": 0,
+        "strict": 26
+      },
+      "after": {
+        "typed": false,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 23
+      }
+    },
+    "scripts/check-browser-waits.mjs": {
+      "before": {
+        "typed": false,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 5
+      },
+      "after": {
+        "typed": false,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 0
+      }
+    },
+    "scripts/check-browser-waits.test.mjs": {
+      "before": {
+        "typed": false,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 0
+      },
+      "after": null
+    },
+    "scripts/check-browser-waits.test.mts": {
+      "before": null,
+      "after": {
+        "typed": true,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 0
+      }
+    },
+    "scripts/retrospectives/github.mts": {
+      "before": {
+        "typed": true,
+        "lint": 1,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 0
+      },
+      "after": {
+        "typed": true,
+        "lint": 0,
+        "waivers": 0,
+        "types": 0,
+        "unresolved": 0,
+        "strict": 0
+      }
+    }
+  }
+}

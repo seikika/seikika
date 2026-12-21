@@ -1,0 +1,211 @@
+{
+  "annotated": {
+    "accepted": false,
+    "confirmed": 31,
+    "hits": 26,
+    "missed": [
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "clippy"
+      ],
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "types"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "types"
+      ],
+      [
+        "tauri-apps/plugins-workspace",
+        "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+        "clippy"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "types"
+      ]
+    ],
+    "precision": 0.896551724137931,
+    "predicted": 29,
+    "recall": 0.8387096774193549,
+    "uncertain": 0,
+    "unsupported": [
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "clippy"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "types"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "types"
+      ]
+    ]
+  },
+  "library": {
+    "accepted": false,
+    "confirmed": 31,
+    "hits": 26,
+    "missed": [
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "clippy"
+      ],
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "types"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "types"
+      ],
+      [
+        "tauri-apps/plugins-workspace",
+        "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+        "clippy"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "types"
+      ]
+    ],
+    "precision": 0.896551724137931,
+    "predicted": 29,
+    "recall": 0.8387096774193549,
+    "uncertain": 0,
+    "unsupported": [
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "clippy"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "types"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "types"
+      ]
+    ]
+  },
+  "median": 0.0,
+  "root": {
+    "accepted": false,
+    "confirmed": 31,
+    "hits": 13,
+    "missed": [
+      [
+        "Brooooooklyn/canvas",
+        "83d39352c3ad12103edaa1cdbde1af3c0c1c5758",
+        "clippy"
+      ],
+      [
+        "casey/just",
+        "debd90f78f42da6b74bfd405435ed4c9fe5d84dd",
+        "clippy"
+      ],
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "clippy"
+      ],
+      [
+        "dprint/dprint",
+        "749573a3c7d4e225e17b1549d36be69698b183c6",
+        "types"
+      ],
+      [
+        "dtolnay/anyhow",
+        "d31ea48146d747359f550c4df79914b9c75aeefe",
+        "clippy"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "clippy"
+      ],
+      [
+        "napi-rs/napi-rs",
+        "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+        "types"
+      ],
+      [
+        "napi-rs/node-rs",
+        "4531610d66f84d85d45e505e6ccca89c32d0970a",
+        "clippy"
+      ],
+      [
+        "oxc-project/oxc-resolver",
+        "5d34db42190f7cfd8cd730c881e56f6397f5eb5f",
+        "clippy"
+      ],
+      [
+        "rust-cli/env_logger",
+        "81832d4ce79659dbaa2a4ee812acd26ea8b05166",
+        "clippy"
+      ],
+      [
+        "serde-rs/json",
+        "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+        "clippy"
+      ],
+      [
+        "sharkdp/bat",
+        "e5d61eed0c8a64b1a865a7df4903753fdae84c28",
+        "clippy"
+      ],
+      [
+        "sharkdp/fd",
+        "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+        "clippy"
+      ],
+      [
+        "tauri-apps/plugins-workspace",
+        "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+        "clippy"
+      ],
+      [
+        "tauri-apps/plugins-workspace",
+        "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+        "types"
+      ],
+      [
+        "unrs/unrs-resolver",
+        "f60f840be433baa0bf39fbf038340c86d159d6c3",
+        "clippy"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "clippy"
+      ],
+      [
+        "wasm-bindgen/wasm-bindgen",
+        "df0929f4e1e5a752ce36fe8566453744e706e928",
+        "types"
+      ]
+    ],
+    "precision": 1.0,
+    "predicted": 13,
+    "recall": 0.41935483870967744,
+    "uncertain": 0,
+    "unsupported": []
+  }
+}

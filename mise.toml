@@ -970,9 +970,14 @@ description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.
 run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:gradual"]
+description = "Check enrolled Node tools and Rust workspaces against the reviewed gradual baseline (trusted checkout)"
+run = "target/debug/seikika discover --measure --baseline .seikika/gradual-baseline.json"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."test:check-scripts"]
 description = "Unit-test the module-coupling and browser-wait checks"
-run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mjs"]
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:portal-regression"]
