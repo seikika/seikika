@@ -10,6 +10,7 @@ mod contract;
 mod coverage;
 #[cfg(unix)]
 mod detach;
+mod discover;
 mod display;
 mod init;
 mod install;
@@ -53,6 +54,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Inventory local TypeScript, JavaScript lint and Clippy standards without executing tasks.
+    Discover(discover::Options),
     /// Create a portal with an interactive choice of connectors and standards packages.
     Init {
         /// Portal directory to create or initialize.
@@ -238,7 +241,10 @@ enum Command {
     },
     /// Why a field has its value (--field) or why a rule passes or fails (--rule scorecard/rule).
     Explain {
-        /// Entity id.
+        /// Inspect a local discovery standard or source file instead of querying a portal.
+        #[arg(long, value_name = "DIR", conflicts_with_all = ["field", "rule"])]
+        local: Option<PathBuf>,
+        /// Entity id, local path or local standard (lint, types, clippy).
         id: String,
         /// Field to explain.
         #[arg(long)]
@@ -736,6 +742,7 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         ),
         Command::Owner { id, remote } => (remote, "owner_of", json!({"id": id})),
         Command::Explain {
+            local: None,
             id,
             field,
             rule,
@@ -919,6 +926,13 @@ fn main() -> ExitCode {
         Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
+        Command::Discover(options) => discover::run(options),
+        Command::Explain {
+            local: Some(dir),
+            id,
+            remote,
+            ..
+        } => discover::explain(dir, &id, &remote.output),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
         Command::Identity { path } => identity(&path),
