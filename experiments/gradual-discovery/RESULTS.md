@@ -6,6 +6,18 @@
 
 [Registration](README.md) landed locally in `3618e320`. An independent review found the grader would accept invented citations. The [amendment](grade.py) in `23a5dfd9` fixed the scoring protocol before implementation and any scored run. Detector `bcc1e881` was frozen before inspecting results. The commit order records local registration, without an external timestamping service.
 
+### Public replay references
+
+The local registrations and frozen detector above use their original IDs. GitHub declined the original email metadata. Republished commits use the author's no-reply address, with identical trees, review trailers and dates. The local and public IDs below name the same content.
+
+| Stage | Local | Public |
+|---|---|---|
+| Initial registration | `3618e320` | `93fc8a8d` |
+| Amendment | `23a5dfd9` | `a75db26e` |
+| Frozen CLI | `bcc1e881` | `baa8908d` |
+
+The catalog gives this experiment silver. The deterministic replay checks repeated execution of the same detector against the same manual labels. We did not preregister repeated independent labeling rounds or freeze every reviewer prompt under [protocol 2](../../docs/design/dx-benchmarks.md). The independent audit checks reproducibility on these labels. It cannot establish that another panel would make identical judgments.
+
 Three reviewers examined ten projects apiece without predictions. A separate curator nominated [task files](annotations.json) without labels. A site reviewer checked the first citation per positive. An independent auditor replayed the detector, recomputed counts and ran the controls. Separation was procedural in a shared workspace. The [sample](sample.json) was selected by name outside the prior study, ten JavaScript, ten Rust and ten mixed selections. The only external test was reading pinned text snapshots. No third-party project code ran.
 
 All 90 repository and practice pairs were judged, 31 positive and 59 negative. All tree hashes matched. All three arms repeated identically on all 30 projects.
@@ -56,7 +68,7 @@ From the branch root with Python 3, curl, Git and the [local measurement tools](
 set -eu
 e=experiments/gradual-discovery
 tmp=$(mktemp -d)
-git worktree add --detach "$tmp/src" bcc1e881
+git worktree add --detach "$tmp/src" baa8908d
 cargo build --locked --manifest-path "$tmp/src/Cargo.toml" -p seikika-cli --bin seikika --target-dir "$tmp/target"
 cli="$tmp/target/debug/seikika"
 python3 -B "$e/fetch.py" "$tmp/trees"
