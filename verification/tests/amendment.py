@@ -34,6 +34,9 @@ with tempfile.TemporaryDirectory() as directory:
     if compare(other, other, ref)["prior_policy_rejections"]:
         raise AssertionError("the negative control must satisfy itself")
     result = compare(Path.cwd(), other, ref)
+    semantics = result["changes"][0]["semantics"]
+    if semantics["relation"] != "weaker" or "unknowns" in semantics["proposed_only"]:
+        raise AssertionError(semantics)
     if result["prior_policy_rejections"] != ["behavior"] or not any(
         row["previous"] == "fail" and row["proposed"] == "pass"
         for row in result["changes"][0]["replay"]
