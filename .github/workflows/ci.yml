@@ -391,6 +391,8 @@ jobs:
           mise run test:local-code-review
           mise run test:open-code-review
           mise run test:task-runner
+          cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
+          mise run check:adoption
           mise run test:retrospectives
           for t in packages/*/tests; do
             mise run test:portal "$t"

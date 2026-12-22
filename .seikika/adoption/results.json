@@ -1,0 +1,159 @@
+{
+  "evidence": {},
+  "format": "seikika-report/v1",
+  "portal": "adoption",
+  "results": {
+    "check-routes": {
+      "practice:clippy": {
+        "level": "gold"
+      },
+      "practice:lint": {
+        "level": "gold"
+      },
+      "practice:types": {
+        "level": "gold"
+      }
+    },
+    "gradual-javascript": {
+      "source:scripts/check-browser-waits.mjs": {
+        "failing": {
+          "converted": null
+        },
+        "level": "silver"
+      },
+      "source:scripts/check-browser-waits.test.mts": {
+        "level": "gold"
+      },
+      "source:scripts/check-coupling.mjs": {
+        "failing": {
+          "checked": null,
+          "converted": null,
+          "types-clean": 0
+        },
+        "level": "bronze"
+      }
+    },
+    "gradual-rust": {
+      "crate:crates/seikika-action-playground/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-api/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-authz/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-cli/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connect-core/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connect-wasm/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connect/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-argocd/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-assessments/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-backstage/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-cloudflare/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-federation/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-git-files/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-github/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-gitlab/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-grafana/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-port/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-runner/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-scim/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-singer/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-connector-tokei/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-derive/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-dx/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-exec/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-expr/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-facts/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-identity/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-languages/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-maintainer-facts/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-meta-signals/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-model/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-org-wasm/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-org/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-secrets/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-standards-wasm/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-store/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-surface-backstage/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-surface-port/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-surface/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-telemetry/Cargo.toml": {
+        "level": "gold"
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "a": [
+    [
+      "npm:types",
+      "npm:types"
+    ],
+    [
+      "direct",
+      "npm:types"
+    ]
+  ],
+  "b": [
+    [
+      "mise:lint",
+      "mise:lint"
+    ],
+    [
+      "broken",
+      "mise:lint"
+    ]
+  ],
+  "c": [
+    [
+      "npm:lint",
+      "direct"
+    ],
+    [
+      "npm:lint",
+      "direct"
+    ]
+  ],
+  "d": [
+    [
+      "unknown",
+      "unknown"
+    ],
+    [
+      "unknown",
+      "unknown"
+    ]
+  ],
+  "e": [
+    [
+      "direct",
+      "direct"
+    ],
+    [
+      "broken",
+      "direct"
+    ]
+  ],
+  "f": [
+    [
+      "unknown",
+      "unknown"
+    ],
+    [
+      "direct",
+      "unknown"
+    ]
+  ],
+  "g": [
+    [
+      "none",
+      "none"
+    ],
+    [
+      "direct",
+      "none"
+    ]
+  ],
+  "h": [
+    [
+      "mise:compile",
+      "mise:compile"
+    ],
+    [
+      "mise:compile",
+      "mise:compile"
+    ]
+  ]
+}

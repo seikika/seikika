@@ -1,0 +1,102 @@
+# Include this fragment with a runner named analysis. Keep enrollment in the consuming portal.
+kinds:
+  - name: Practice
+    identityFrom: &identity [connector:analysis]
+    sources: &sources {default: [connector:analysis]}
+    fields:
+      local: &strings {type: list, items: string}
+      ci: *strings
+      agent: *strings
+      shared: *strings
+      direct: *strings
+    map:
+    - from: analysis/practice
+      id: "'practice:' + record.practice"
+      set: >-
+        {'local': record.local, 'ci': record.ci, 'agent': record.agent,
+        'shared': record.shared, 'direct': record.direct}
+  - name: Source
+    identityFrom: *identity
+    sources: *sources
+    fields:
+      path: {type: string}
+      typed: &flag {type: boolean}
+      checked: *flag
+      linted: *flag
+      typesClean: *flag
+      lintClean: *flag
+      errors: *strings
+      rules: *strings
+    map:
+    - from: analysis/source
+      id: "'source:' + record.path"
+      set: >-
+        {'path': record.path, 'typed': record.typed, 'checked': record.checked,
+        'linted': record.linted, 'typesClean': record.typesClean, 'lintClean':
+        record.lintClean, 'errors': record.errors, 'rules': record.rules}
+  - name: Crate
+    identityFrom: *identity
+    sources: *sources
+    fields: {path: {type: string}, warnings: *strings}
+    map:
+    - from: analysis/crate
+      id: "'crate:' + record.path"
+      set: "{'path': record.path, 'warnings': record.warnings}"
+scorecards:
+  - name: check-routes
+    kind: Practice
+    owner: group:maintainers
+    levels: [bronze, silver, gold]
+    rules:
+    - name: named
+      level: bronze
+      check: entity.local.size() > 0
+      fix: Give the local check a named task in mise or package.json.
+    - name: shared
+      level: silver
+      check: entity.shared.size() > 0
+      fix: >-
+        Trace CI and the agent guide to a common named check. Review their
+        contexts.
+    - name: routed
+      level: gold
+      check: entity.direct.size() == 0
+      evidence: entity.direct
+      fix: Replace duplicated direct invocations with the shared task.
+  - name: gradual-javascript
+    kind: Source
+    owner: group:maintainers
+    levels: [bronze, silver, gold]
+    rules:
+    - name: linted
+      level: bronze
+      check: entity.linted
+      fix: Enroll this file in the effective ESLint configuration.
+    - name: lint-clean
+      level: bronze
+      check: entity.lintClean
+      evidence: entity.rules
+      fix: Resolve the listed ESLint findings.
+    - name: checked
+      level: silver
+      check: entity.checked
+      fix: Restore compiler membership and enable checking for this file.
+    - name: types-clean
+      level: silver
+      check: entity.typesClean
+      evidence: entity.errors
+      fix: Repair type errors in the enrolled project.
+    - name: converted
+      level: gold
+      check: entity.typed
+      fix: Convert this source to TypeScript and update its enrollment.
+  - name: gradual-rust
+    kind: Crate
+    owner: group:maintainers
+    levels: [gold]
+    rules:
+    - name: clean
+      level: gold
+      check: entity.warnings.size() == 0
+      evidence: entity.warnings
+      fix: Resolve compiler and Clippy warnings on all targets.

@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import runpy
 import shlex
 import sys
@@ -73,12 +74,19 @@ def callers(root):
     for name in TASKS["AGENT_DOCS"]:
         raw = read(root, name)
         if raw:
-            for index, cmd in enumerate(TASKS["command_spans"](raw.decode())):
-                yield "agent", f"{name}#code[{index}]", cmd
+            for number, line in enumerate(raw.decode().splitlines(), 1):
+                # Instructions are mentions. Skip explicit prohibitions and prose outside code spans.
+                if re.search(r"\b(?:do not|don't|never|avoid|deprecated|instead of)\b", line, re.I):
+                    continue
+                for cmd in TASKS["command_spans"](line):
+                    yield "agent", f"{name}:{number}", cmd
 
 
 def split(script):
     if not isinstance(script, str) or any(c in script for c in ("$", "<", ">", chr(96), "{{", "\\\n")):
+        return [None]
+    # Quoted separators lose their quoting in shlex. Never reinterpret them as commands.
+    if any(q in script for q in ("'", '"')) and any(c in script for c in ";&|"):
         return [None]
     lexer = shlex.shlex(script, posix=True, punctuation_chars=";&|()")
     lexer.whitespace_split = True
@@ -144,17 +152,30 @@ def inventory(root, checks, annotations):
     entries = tasks(root)
     reviewed = bindings(root, annotations)
     routes = []
+    visits = 0
 
     def visit(caller, location, script, chain=(), evidence=()):
+        nonlocal visits
+        visits += 1
+        if visits > 20000:
+            raise ValueError("task expansion limit reached")
+
         def record(status, check=None, trace=chain, sources=evidence):
             routes.append(dict(caller=caller, location=location, chain=trace,
                                sources=sources, status=status, check=check))
 
+        if isinstance(script, str) and ("<<" in script or re.search(
+                r"(?:^|[;&|\n])\s*(?:cd|pushd|popd)\b", script)):
+            record("unknown")
+            return
         for line in (script.splitlines() if isinstance(script, str) else [None]):
             for argv in split(line):
-                if not argv or len(chain) >= 32 or len(routes) >= 20000:
-                    if len(routes) >= 20000:
-                        raise ValueError("task expansion limit reached")
+                if not argv or len(chain) >= 32:
+                    record("unknown")
+                    continue
+                if argv[0] in MANAGERS | {"mise"} and (
+                        "--" in argv or argv[1:2] in (["run"], ["run-script"], ["r"])
+                        and any(arg.startswith("-") for arg in argv[2:])):
                     record("unknown")
                     continue
                 task = reference(argv, entries)

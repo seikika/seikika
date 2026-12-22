@@ -20,9 +20,9 @@ target/debug/seikika explain scripts/check-browser-waits.mjs --local .
 target/debug/seikika discover . --json
 ```
 
-The bundled [library](../../crates/seikika-cli/src/discover/library.json) describes task locations, source extensions, tool commands and common review paths. A task match is a candidate. A file explanation lists repository-level candidates for the relevant language. It cannot prove the task runs on that file. Missing tasks stay unknown.
+The bundled [library](https://github.com/seikika/seikika/blob/0bc8d288/crates/seikika-cli/src/discover/library.json) describes task locations, source extensions, tool commands and common review paths. A task match is a candidate. A file explanation lists repository-level candidates for the relevant language. It cannot prove the task runs on that file. Missing tasks stay unknown.
 
-The [enrollment](../../.seikika/gradual.json) uses relative paths. An optional `tasks` array adds task files such as a custom build recipe. The most specific `scopes` prefix wins (`maintained`, `fixture` or `review`). The `node` array selects trees for measurement, with fixture and review overrides excluded. The `rust` array selects whole Cargo workspaces. Rust scope hints do not exclude workspace members. Use `--mode root` or `--mode library` to inspect without annotations.
+The [enrollment](https://github.com/seikika/seikika/blob/0bc8d288/.seikika/gradual.json) uses relative paths. An optional `tasks` array adds task files such as a custom build recipe. The most specific `scopes` prefix wins (`maintained`, `fixture` or `review`). The `node` array selects trees for measurement, with fixture and review overrides excluded. The `rust` array selects whole Cargo workspaces. Rust scope hints do not exclude workspace members. Use `--mode root` or `--mode library` to inspect without annotations.
 
 ## Run the gate
 
@@ -37,7 +37,7 @@ export RUSTUP_TOOLCHAIN=1.97.0
 mise run check:gradual
 ```
 
-Direct dependencies are pinned here. Transitive resolution and local import availability may vary. A tool or scope change requires review. The task compares against the [reviewed baseline](../../.seikika/gradual-baseline.json) and never updates it. For a first observation, save `target/debug/seikika discover --measure --json` separately and inspect the profile, scope, unresolved imports, waivers and diagnostic lists. Use only a successful observation as a baseline. Exit 0 means observed without a baseline or passed against one. Regression exits 1. Unavailable evidence exits 2.
+Direct dependencies are pinned here. Transitive resolution and local import availability may vary. A tool or scope change requires review. The task compares against the [reviewed baseline](https://github.com/seikika/seikika/blob/0bc8d288/.seikika/gradual-baseline.json) and never updates it. For a first observation, save `target/debug/seikika discover --measure --json` separately and inspect the profile, scope, unresolved imports, waivers and diagnostic lists. Use only a successful observation as a baseline. Exit 0 means observed without a baseline or passed against one. Regression exits 1. Unavailable evidence exits 2.
 
 The Node profile runs checkJs with and without strict mode and an embedded ESLint recommended profile with Node globals and TypeScript parsing. It measures these fixed checks independently of project lint config. Clippy runs locked, offline, on all workspace targets. Every member needs a compiler artifact. Existing stricter project checks still apply. File and package identities, diagnostic counts by fingerprint, and waiver counts matter. A deletion needs review. A matching JS to TS extension change can carry the identity forward.
 

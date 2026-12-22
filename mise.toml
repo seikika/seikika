@@ -174,9 +174,29 @@ description = "Plan the cargo-dist release without building it"
 run = "dist plan"
 tags = ["seikika:maintainer:release"]
 
+[tasks."check:scripts-types"]
+description = "Check the enrolled JavaScript and TypeScript scripts"
+run = "pnpm exec tsc --project scripts/tsconfig.checks.json"
+tags = ["seikika:maintainer:test"]
+
+[tasks."lint:scripts"]
+description = "Lint the enrolled maintainer scripts"
+run = "pnpm exec eslint --config scripts/eslint.checks.mjs scripts/check-browser-waits.mjs scripts/check-browser-waits.test.mts scripts/check-coupling.mjs"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:adoption"]
+description = "Verify shared check tasks and enrolled source coverage in a trusted checkout"
+depends = ["check:scripts-types", "lint:scripts"]
+run = "target/debug/seikika report .seikika/adoption --baseline .seikika/adoption/results.json --ci --fail-on-unknown"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."test:task-runner"]
 description = "Unit-test the task-runner package's adapter"
-run = "python3 packages/task-runner/tests/test_list_tasks.py"
+run = [
+  "python3 packages/task-runner/tests/test_list_tasks.py",
+  "python3 -B packages/task-runner/tests/test_discover.py",
+  "python3 -B packages/task-runner/tests/test_adoption.py",
+]
 tags = ["seikika:package-author:test"]
 
 [tasks."test:open-code-review"]
