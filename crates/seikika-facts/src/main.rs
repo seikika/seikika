@@ -1,6 +1,7 @@
 //! Reusable checkout primitives. Each invocation reads one input family.
 //! Packages own their record selection, interpretation and scoring.
 mod cargo;
+mod contracts;
 mod data;
 mod declared;
 mod deps;
@@ -10,6 +11,7 @@ mod measure;
 mod npm;
 mod packages;
 mod rust;
+mod workflows;
 
 mod legacy;
 
@@ -55,4 +57,15 @@ fn select() -> Result<(), String> {
         );
     }
     Ok(())
+}
+
+#[cfg(test)]
+fn scratch(files: &[(&str, &str)]) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    for (rel, text) in files {
+        let path = root.path().join(rel);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(path, text).unwrap();
+    }
+    root
 }
