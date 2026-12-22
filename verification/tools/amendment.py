@@ -8,6 +8,10 @@ import runpy
 import sys
 
 
+# Load code beside this trusted tool, never from either data tree.
+semantic_diff = runpy.run_path(str(Path(__file__).resolve().parents[2] / "openclausespec/impact.py"))["compare"]
+
+
 def read_tree(root, ref):
     path = root / "standards"
     if path.is_symlink() or any(p.is_symlink() for p in path.rglob("*")):
@@ -73,6 +77,7 @@ def compare(base, candidate, ref):
             continue
         delta = dict(id=key, before=old, after=new, replay=[])
         if old and new:
+            delta["semantics"] = semantic_diff(old, new)
             if old["evidence"] != new["evidence"]:
                 delta["recollect"] = True
             else:
