@@ -218,6 +218,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:task-field": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:task-inference": {
         "sound-method": [
           "9a88adff"
@@ -3223,6 +3228,12 @@
         },
         "level": "silver"
       },
+      "benchmark:task-field": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:task-inference": {
         "failing": {
           "sound-method": 1
@@ -5226,6 +5237,9 @@
       "doc:experiments/standards-publishing/README.md": {
         "level": "silver"
       },
+      "doc:experiments/task-field/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/task-inference/README.md": {
         "level": "silver"
       },
@@ -5665,6 +5679,9 @@
         "level": "gold"
       },
       "example:experiments/standards-publishing/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/task-field/README.md": {
         "level": "gold"
       },
       "example:experiments/task-inference/README.md": {
