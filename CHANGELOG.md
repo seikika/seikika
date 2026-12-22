@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.17.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Breaking change for checkout packages in 0.17. Packages now select their own measurements. Install the matching seikika-facts utility and runner.
+  The new Expo, Storybook and GitHub Actions packages use Node.js 22 or later.
+  Move Expo, Storybook and workflow globs into the package parameters. The new
+  sources are pnpm-expo, storybook and workflow-inventory. Keep older package pins
+  to retain existing source provenance. The workspace executable has retired.
+
 ## 0.16.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
