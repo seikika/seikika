@@ -48,3 +48,17 @@ pub(crate) fn record(kind: &str, id: &str, data: &Value) {
         json!({"type":"record","kind":kind,"externalId":id,"data":data})
     );
 }
+
+/// Read the string elements of a list. A scalar is not a list.
+pub(crate) fn string_list(value: &Value) -> impl Iterator<Item = &str> {
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+}
+
+/// Declaration fields and mise commands may also be single strings.
+pub(crate) fn strings(value: &Value) -> impl Iterator<Item = &str> {
+    value.as_str().into_iter().chain(string_list(value))
+}
