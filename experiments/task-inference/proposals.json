@@ -1,0 +1,66 @@
+[
+  {
+    "id": "task-inference",
+    "claim": "Trace named check routes on these synthetic task layouts.",
+    "task": "Identify terminal tasks reached by CI and contributor instructions before and after edits.",
+    "artifact": "Two caller pairs per case, exact route strings.",
+    "measurement": "Both callers must match the authored routes in each phase.",
+    "unit": "Project and revision",
+    "threshold": "Seven non-wrapper cases correct per phase. Publish the wrapper separately.",
+    "limits": [
+      "Open calibration, no workflow execution or generalization."
+    ],
+    "sharedConditions": [
+      "Same files, prompt and limits. Assisted agents also see the inventory."
+    ],
+    "heldOut": "Open synthetic calibration. Keep the key away from agent readers. Independent review before and after.",
+    "expected": {
+      "correct": true,
+      "duplicate": false,
+      "incomplete": false,
+      "malformed": false,
+      "stale": false,
+      "wrongTask": false
+    },
+    "observations": {
+      "correct": {
+        "pointer": "/correct",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "incomplete": {
+        "pointer": "/incomplete",
+        "equals": true
+      },
+      "malformed": {
+        "pointer": "/malformed",
+        "equals": true
+      },
+      "stale": {
+        "pointer": "/stale",
+        "equals": true
+      },
+      "wrongTask": {
+        "pointer": "/wrongTask",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "correct",
+      "targetMiss": "wrongTask",
+      "invalidSuccess": "malformed"
+    },
+    "replayFiles": [
+      "experiments/task-inference/cases.py",
+      "experiments/task-inference/prompt.md",
+      "experiments/task-inference/README.md"
+    ],
+    "graderFile": "experiments/task-inference/grade.py",
+    "benchmarkSource": "experiments/task-inference/grade.py",
+    "receipt": "experiments/task-inference/receipt.json",
+    "replayCommand": "python3 experiments/task-inference/grade.py controls"
+  }
+]

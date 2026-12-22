@@ -1,0 +1,9 @@
+{
+  "benchmarkSha256": "c4a16125f37e1b479a02101f1b0fc27c2edb77a938e9e142a15a9d7c21804319",
+  "correct": true,
+  "duplicate": false,
+  "incomplete": false,
+  "malformed": false,
+  "stale": false,
+  "wrongTask": false
+}
