@@ -2,7 +2,7 @@
 
 This public working draft defines one clause and how to decide whether a supplied observation satisfies it. [FORMAT.md](FORMAT.md) is normative. Select the profile out of band and check the [compatibility notes](FORMAT.md#compatibility-and-versioning) before changing profiles.
 
-Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. Run `make check` with Python and PyYAML.
+Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. From this directory, review and trust [mise.toml](mise.toml), then run `mise run check` with Python and PyYAML.
 
 A clause is one reviewable requirement with a stable ID and a decision anyone can reproduce from the same facts. Start with a single UTF-8 YAML file in the repository that needs it.
 
@@ -47,13 +47,13 @@ The comparison treats each fact as independently optional and uses exact boolean
 
 ### Check the interval model
 
-With [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) on PATH, run `make -C openclausespec proof`. CI checks changes to this directory with the same command. [Intervals.lean](Intervals.lean) proves when typed intervals are disjoint, when one contains another and how two bounds imply a target for a present fact. Ordinary scans use Python alone.
+With [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) on PATH, run `mise -C openclausespec run proof`. CI checks changes to this directory with the same command. [Intervals.lean](Intervals.lean) proves when typed intervals are disjoint, when one contains another and how two bounds imply a target for a present fact. Ordinary scans use Python alone.
 
-The formal model assumes valid intervals. It leaves parsing, missing facts and selection of supporting clauses to implementation tests. `make -C openclausespec check` compares all 20,449 ordered pairs of a finite set of two-fact requirements with the reference evaluator.
+The formal model assumes valid intervals. It leaves parsing, missing facts and selection of supporting clauses to implementation tests. `mise -C openclausespec run check` compares all 20,449 ordered pairs of a finite set of two-fact requirements with the reference evaluator.
 
 ### Replay historical evidence
 
-Add `--roster PATH` to `diff` with an operator-approved [assessment roster](../verification/README.md) and signed receipts. Use trusted historical subject digests, keys, scopes and challenges. Set `--verifier PATH` if `seikika-verify` is outside PATH. Run `make -C verification replay` to exercise the signed Click and itoa trial.
+Add `--roster PATH` to `diff` with an operator-approved [assessment roster](../verification/README.md) and signed receipts. Use trusted historical subject digests, keys, scopes and challenges. Set `--verifier PATH` if `seikika-verify` is outside PATH. Run `mise -C verification run replay` to exercise the signed Click and itoa trial.
 
 The tool calls `assess` twice, pins the input bytes for consistency and rejects changed subjects or receipt digests. These pins cannot establish operator approval. Inspect `replay.transitions` and each subject’s decision and basis, including missing evidence and expired exemptions. A successful diff exits 0 even when subjects regress. Keep the adoption decision separate from this report.
 
@@ -75,10 +75,10 @@ Run `python3 reference.py` to check all examples or `python3 reference.py exampl
 
 ```sh
 python3 -m pip install -r requirements.txt
-make check
+mise run check
 ```
 
-[The reference evaluator](reference.py) checks the [governed examples](vectors.json) and [validation and decision cases](conformance.json). The latter preserve YAML and JSON as raw text so independent implementations can detect duplicate keys and exact numeric spellings. See the [corpus interface](FORMAT.md#conformance-cases). `make check` also exercises malformed bytes and the measurement of isolated failures.
+[The reference evaluator](reference.py) checks the [governed examples](vectors.json) and [validation and decision cases](conformance.json). The latter preserve YAML and JSON as raw text so independent implementations can detect duplicate keys and exact numeric spellings. See the [corpus interface](FORMAT.md#conformance-cases). `mise run check` also exercises malformed bytes and the measurement of isolated failures.
 
 From this directory, try the same observation against two clauses.
 
@@ -103,4 +103,4 @@ This experimental revision replaces the earlier package and engine design. No ru
 
 A separate implementer received only FORMAT.md and a YAML library. Before seeing the shared corpus, the [JavaScript implementation](independent/README.md) produced all 109 expected outcomes on its first blind run. It has its own parser, exact integer handling and tests. The comparison driver withholds expected outcomes from the implementation.
 
-With Node.js 20 or newer, run `npm ci --prefix independent --ignore-scripts` and `make independent` to compare the two implementations on the raw corpus, the five example clauses and 54 generated boundary cases. These finite tests do not certify arbitrary YAML parsers, the truth of observations or a production trust policy.
+With Node.js 20 or newer, run `npm ci --prefix independent --ignore-scripts` and `mise run independent` to compare the two implementations on the raw corpus, the five example clauses and 54 generated boundary cases. These finite tests do not certify arbitrary YAML parsers, the truth of observations or a production trust policy.

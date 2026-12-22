@@ -20,7 +20,7 @@ Use the repository toolchain, workspace dependencies and Python with PyYAML. Fro
 pnpm install --frozen-lockfile
 mise run build
 mise run test:openclausespec
-make -C verification build
+mise -C verification run build
 pnpm --filter @seikika/astro-report exec playwright install chromium
 mise run test:product
 ```

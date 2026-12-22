@@ -13,14 +13,14 @@ A complexity of 18 meets the ceiling of 30 and misses the target of 15.
 
 ## What CI verifies
 
-From the repository root, run `make -C verification check meta`. Rust and
+From the repository root, run `mise -C verification run check ::: meta`. Rust and
 Python both exercise [the examples](vectors.json). Each clause needs a pass,
 an unknown and a failure for each requirement in isolation. The
 [portal integration](../../integrations/portal/test.py) signs the observations
 and checks the campaign. This proves coverage of the definitions. To claim
 a crate meets a complexity limit we still need evidence from its own source.
 
-The same target runs [clause analysis](../../openclausespec/README.md#review-a-change-before-adoption)
+The meta task runs [clause analysis](../../openclausespec/README.md#review-a-change-before-adoption)
 on this inventory. Within a contract we check whether one observation could meet
 both targets. The scan also checks whether several clauses together imply another.
 A contradiction fails the scan. Implications remain visible so we

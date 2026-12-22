@@ -41,7 +41,7 @@ The assumed owners of both rules in this exercise are the Seikika maintainers. T
 
 ## Repeat it
 
-From the `verification/` directory run `make replay`. [Saved observations](evidence/inventory.json) and [the harness](replay.py) are included. The deliberate failures are checked as expected results. To write individual JSON reports, supply a new output directory.
+From the `verification/` directory run `mise run replay`. [Saved observations](evidence/inventory.json) and [the harness](replay.py) are included. The deliberate failures are checked as expected results. To write individual JSON reports, supply a new output directory.
 
 ```sh
 s=../target/verification/debug/seikika-verify
@@ -65,7 +65,7 @@ This trial shows reproducibility of a decision from supplied evidence. It cannot
 
 ## Can different producers share a rule?
 
-Run `make replay` for the [JavaScript](debugger.yaml) and [Pod](token.yaml) trial as well. The Seikika maintainers own these experimental rules. Each starts as one local file. A second consumer installs both from a single data-only bundle. The [harness](transfer.py) checks exact clause bytes, every signed fact, the basis for each decision and the expected outcome on both sides. The fixture bundles the pin and public keys with its evidence for repeatability. Production consumers must obtain those independently.
+Run `mise run replay` for the [JavaScript](debugger.yaml) and [Pod](token.yaml) trial as well. The Seikika maintainers own these experimental rules. Each starts as one local file. A second consumer installs both from a single data-only bundle. The [harness](transfer.py) checks exact clause bytes, every signed fact, the basis for each decision and the expected outcome on both sides. The fixture bundles the pin and public keys with its evidence for repeatability. Production consumers must obtain those independently.
 
 | Input | Expected observation and decision |
 | --- | --- |
@@ -97,7 +97,7 @@ The open question is whether separate teams can maintain these contracts more ch
 
 ## Measure local replay time
 
-Run `make -C verification benchmark` from the repository root with the Rust
+Run `mise -C verification run benchmark` from the repository root with the Rust
 toolchain, Python, PyYAML and cryptography (tested with 50.0.0). The command
 builds the debug verifier, makes temporary signed receipts with a disposable
 key and times the public `impact.py diff --roster` command. Each invocation

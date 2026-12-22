@@ -3,7 +3,7 @@ chapter: Lifecycle and delivery
 clause: verification/standards/task-review.yaml
 contract: standards/tasks.contract.yaml
 owner: Lifecycle owner
-paths: [mise.toml, verification/Makefile, scripts/]
+paths: [mise.toml, openclausespec/mise.toml, verification/mise.toml, scripts/]
 scope: >-
   The applicable maintainer or package-author workflow. Fix the stage
   roster, selected projects and evidence window before assessing adoption.

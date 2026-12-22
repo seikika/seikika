@@ -6072,9 +6072,6 @@
       "language:json": {
         "level": "standardized"
       },
-      "language:makefile": {
-        "level": "standardized"
-      },
       "language:open-policy-agent": {
         "level": "standardized"
       },
@@ -7223,6 +7220,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:check:task-definitions": {
+        "level": "gold"
       },
       "task:mise:check:tasks": {
         "level": "gold"

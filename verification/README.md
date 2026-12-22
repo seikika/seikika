@@ -42,22 +42,23 @@ The Rust library [seikika-core](core/src/lib.rs) supports verification directly 
 
 ## Try it
 
-Use Rust 1.97, Python 3.11+, Make and a POSIX environment. Run from this directory.
+Use Rust 1.97, Python 3.11+, mise and a POSIX environment. Run from this directory after reviewing and trusting [mise.toml](mise.toml).
 
 ```sh
-make build
-make check
-make replay
-make demo
+mise run build
+mise run check
+mise run meta
+mise run replay
+mise run demo
 ```
 
-`make check` runs Rust formatting, Clippy, workspace tests, local clause
-governance and a request-binding test. `make meta` also needs the reviewed
+`mise run check` runs Rust formatting, Clippy, workspace tests, local clause
+governance and a request-binding test. `mise run meta` also needs the reviewed
 [OpenClauseSpec reference](../openclausespec/) and PyYAML.
 
-`make replay` checks 13 scenarios against real signed evidence already in the checkout. It also verifies 14 signed [JavaScript and Pod observations](trial/README.md#can-different-producers-share-a-rule) before and after installation. Replay needs no upstream repository, linter, pytest installation or signing key.
+`mise run replay` checks 13 scenarios against real signed evidence already in the checkout. It also verifies 14 signed [JavaScript and Pod observations](trial/README.md#can-different-producers-share-a-rule) before and after installation. Replay needs no upstream repository, linter, pytest installation or signing key.
 
-`make demo` creates two disposable project directories and two independent signing keys. A deliberate Python test failure in the middle is expected. [The demo](examples/demo.py) checks the following sequence and asserts the installed clause has identical bytes.
+`mise run demo` creates two disposable project directories and two independent signing keys. A deliberate Python test failure in the middle is expected. [The demo](examples/demo.py) checks the following sequence and asserts the installed clause has identical bytes.
 
 | Event | Pricing · Python | Billing · Rust | Docs | Team |
 | --- | --- | --- | --- | --- |
@@ -175,9 +176,11 @@ Within a trusted team, an authenticated inventory of exact observation digests c
 
 ## A standard for standards
 
-The [local governance test](tests/governance.rs) applies the [pinned behavior clause](standards/behavior.yaml) to every adopted clause, including itself, during `make check`. It requires no external checkout.
+Run `mise run ci` for the ordered suite, including `mise run handbook`. It builds the verifier once. Set `BUILD_DIR` to override the default `../target/verification` output directory. The [replay benchmark](trial/README.md#measure-local-replay-time) runs separately with `mise run benchmark`.
 
-For the additional interoperability check, run `make meta` with PyYAML and the trusted sibling OpenClauseSpec checkout. Set `SPEC_DIR` to use another local checkout. [The trial](tests/meta.py) uses the ordinary CLI and pins the behavior clause's exact SHA-256 on the consumer side. It also checks all internal examples with the independent implementation. [The conformance check](tests/conformance.py) holds the expected example inventory and replays the cases with the Rust verifier.
+The [local governance test](tests/governance.rs) applies the [pinned behavior clause](standards/behavior.yaml) to every adopted clause, including itself, during `mise run check`. It requires no external checkout.
+
+For the additional interoperability check, run `mise run meta` with PyYAML and the trusted sibling OpenClauseSpec checkout. Set `SPEC_DIR` to use another local checkout. [The trial](tests/meta.py) uses the ordinary CLI and pins the behavior clause's exact SHA-256 on the consumer side. It also checks all internal examples with the independent implementation. [The conformance check](tests/conformance.py) holds the expected example inventory and replays the cases with the Rust verifier.
 
 1. Measure each YAML file against the examples using the independent Python reference. Bind the evidence to the file bytes and include the hashes of the reference implementation and example set in its scope.
 2. Verify the signed observations under the behavior clause, including the row whose subject digest equals the policy digest.

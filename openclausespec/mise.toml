@@ -1,0 +1,15 @@
+[tasks.check]
+description = "Check the reference evaluator, clause examples and impact analysis"
+run = [
+  "python3 -B reference.py",
+  "python3 -B -m unittest test_reference test_impact",
+]
+
+[tasks.independent]
+description = "Compare Python and JavaScript decisions after installing the independent reader"
+depends = ["check"]
+run = ["npm --prefix independent test", "python3 -B compare.py"]
+
+[tasks.proof]
+description = "Check the interval proofs with Lean and treat warnings as errors"
+run = "lean -DwarningAsError=true Intervals.lean"

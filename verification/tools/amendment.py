@@ -8,10 +8,6 @@ import runpy
 import sys
 
 
-# Load code beside this trusted tool, never from either data tree.
-semantic_diff = runpy.run_path(str(Path(__file__).resolve().parents[2] / "openclausespec/impact.py"))["compare"]
-
-
 def read_tree(root, ref):
     path = root / "standards"
     if path.is_symlink() or any(p.is_symlink() for p in path.rglob("*")):
@@ -60,6 +56,9 @@ def read_tree(root, ref):
 
 
 def compare(base, candidate, ref):
+    # Both readers come from the selected trusted checkout, never the data trees.
+    impact = Path(ref["__file__"]).resolve().with_name("impact.py")
+    semantic_diff = runpy.run_path(str(impact))["compare"]
     before, after = (read_tree(d, ref) for d in (base, candidate))
     prior = next(c for c in before.values() if c["slug"] == "behavior")
     pin = (base / "standards/behavior.sha256").read_text().strip()

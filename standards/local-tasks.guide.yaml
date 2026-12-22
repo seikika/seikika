@@ -4,14 +4,14 @@ clause: verification/standards/local-tasks.yaml
 contract: standards/repository.contract.yaml
 owner: Repository maintainers
 paths:
-  - verification/Makefile
+  - verification/mise.toml
   - verification/rust-toolchain.toml
   - verification/README.md
 scope: >-
-  The portable verification workspace uses Make. The root project
-  documents its own mise entry points.
-implementation: verification/Makefile
-reopen: Revisit after renaming Make targets or changing the toolchain.
+  The portable verification workspace defines its own mise tasks. The root
+  project runs the full suite through the ci task.
+implementation: verification/mise.toml
+reopen: Revisit after renaming mise tasks or changing the toolchain.
 related: [task-review, workflow-review]
 history:
   - date: 2026-12-13
@@ -28,7 +28,7 @@ examples:
       A successor can reach each operation through a documented entry point
       with a known compiler version.
   - situation: >-
-      Replay exists in the Makefile but its invocation is missing from the
+      Replay exists in mise.toml but its invocation is missing from the
       guide.
     facts: {missing_tasks: 0, missing_task_docs: 1, toolchain_pinned: true}
     expect: fail
