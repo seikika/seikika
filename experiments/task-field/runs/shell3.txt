@@ -1,0 +1,27 @@
+Static tracing only. Workflow names are relative to .github/workflows/. Package paths below denote package.json unless a file is specified. G denotes guide and C denotes CI. Counted compiler calls that emit artifacts when type checking remains enabled. Matrices and workspace selectors were resolved where literal inputs suffice.
+
+01.types C test.yml:39,41 → packages/resolution:19 test:all → test-resolution.ts:25,86 and packages/integration:16–18 test:source, test:built. Root build only selects zod and mini.
+01.lint C test.yml:52–53 and G AGENTS.md:26–28 → root:70–74. Both format commands use Biome check. Implicit postbuild omitted.
+02.types C ci-library.yml:40,165 and G AGENTS.md:58 → packages/remeda:53–54 (G check only). test:types uses Vitest.
+02.lint C ci-library.yml:242, ci-docs.yml:63 and G AGENTS.md:59 → packages/remeda:56 or packages/docs:13.
+03.types C ci.yml:39 nr typecheck → root:43.
+03.lint C ci.yml:36 nr lint → root:38.
+04.clippy C workflow.yml:64 cargo clippy.
+05.clippy C CICD.yml:69 cargo clippy.
+06.clippy C CI.yml:30 cargo clippy.
+07.types C ci.yml:63 → root:14 and ci-adapters.yml:48 → root:36 → adapters/deno:18 and peers. Both use test. vp lint/check fall outside the specified tools.
+08.types C tests.yml:334,594 direct, :326 → packages/toolkit:233 type-tests, :345–367,421 matrix vite → examples/publish-ci/vite:8 build. Root lint is oxlint.
+09.types C autofix.yml:41 → root:33 generate-docs. pr.yml:37,55 → root:16,29 Nx targets → packages/angular-query:40 build and integrations/react/vite:7 test:types. nx.json:84 and packages/react-query:65 → packages/query-core:19 compile. packages/query-core:21–27 npm-run-all pattern matches ts57, ts58, ts59, tscurrent, ts70, ts71 tasks. integrations/react/nodenext:6–9 adds ts6, ts7, ts71. Counted node calls to local tsc.js.
+09.lint C pr.yml:37 → root:16 Nx affected → packages/svelte-query:30 test:eslint. G only refers to other documentation.
+10.clippy C ci.yml:259–265 → Makefile:36–37 pattern rule for minimal, full and release. Used the literal target names.
+11.clippy No clippy call located in rust.yml's xtask operations or the local xtask implementation.
+12.clippy C ci.yml:183–188 folded cargo --config ... clippy. G AGENTS.md:16 → .cargo/config.toml:37 nuclippy. Ambiguous line 17 describes what nuclippy-tests does without asking to run it. Excluded as a mention despite a real alias at config:40.
+13.types C ci.yml:91 and G AGENTS.md:19 → packages/svelte:163 check. G AGENTS.md:21 → packages/svelte:168 generate:types. CI build.js launches the JS generator alone. tsgo is outside scope.
+13.lint C ci.yml:94 and G AGENTS.md:20 → root:19 lint.
+14.types C ci.yml:173,182 and G .github/copilot-instructions.md:7 → root:38 → packages/vite:60–64 build-types-check. C also root:25 typecheck. Lint uses oxlint.
+15.types C main-ci.yml:49,54 and G AGENTS.md:79–81 → root:15,19 → Turbo build/test. packages/diagnostics:50 build, packages/solid:124 test-types, packages/babel-plugin:16 typecheck, packages/signals:48,51 types. turbo.json:17–35,41–44 brings in packages/solid:119–121 types:src and packages/web:359–366 types:web, types:web-storage, types:web-performance-tracks.
+15.types G additionally root:20 Turbo types → packages/h:52–56 types:h and types:jsx, packages/html:39–41 types:html, packages/universal:48–50 types:universal. Ambiguity on CI transit through test-integration, which has no build script. Excluded that missing task and release.yml:57 uses input.
+16.clippy C ci.yml:119 and G .github/copilot-instructions.md:81 → .cargo/config.toml:2 xtask → xtask/src/commands.rs:109–110,139–140 → commands/clippy.rs:16,48,63 → main.rs:77–78. Both subcommands are arguments to one alias.
+17.clippy C ci.yaml:218 and G CLAUDE.md:56 direct. G CLAUDE.md:57 → .cargo/config.toml:5 lint.
+18.types C ci.yml:64,67 and G AGENTS.md:38,156 → root:37 typecheck and packages/ui:48 typecheck:client. Lint uses oxlint.
+18.types C ci.yml:172,218 fixed matrix includes unit → root:33. G AGENTS.md:44 → root:29. Both @vitest/test-* selectors include pnpm-workspace.yaml:30 test/e2e/dts/* packages. See dts/config:6 test, dts/mock-types:6–8 build and check, dts/chai-types:6–8 test:ts5 and test:ts7.

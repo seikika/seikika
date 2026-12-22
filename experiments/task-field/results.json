@@ -1,0 +1,1349 @@
+{
+  "0": {
+    "assisted1": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "assisted2": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "assisted3": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "shell1": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "shell2": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "shell3": {
+      "active": 9,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 13
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 17
+    },
+    "static": {
+      "active": 9,
+      "ci": {
+        "fn": 12,
+        "fp": 0,
+        "tp": 1
+      },
+      "exact": 1,
+      "fn": 16,
+      "fp": 0,
+      "guide": {
+        "fn": 4,
+        "fp": 0,
+        "tp": 0
+      },
+      "misses": [
+        "01.types",
+        "01.lint",
+        "02.types",
+        "02.lint",
+        "03.types",
+        "03.lint",
+        "05.clippy",
+        "06.clippy"
+      ],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 0.058823529411764705,
+      "recovered": 1,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 1
+    }
+  },
+  "1": {
+    "assisted1": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 1
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 9,
+      "precision": 0.9565217391304348,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "assisted2": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 1
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 9,
+      "precision": 0.9565217391304348,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "assisted3": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 1
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 9,
+      "precision": 0.9565217391304348,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "shell1": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 1
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "shell2": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 1
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 9,
+      "precision": 0.9565217391304348,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "shell3": {
+      "active": 6,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 1
+      },
+      "misses": [],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 22
+    },
+    "static": {
+      "active": 6,
+      "ci": {
+        "fn": 19,
+        "fp": 0,
+        "tp": 2
+      },
+      "exact": 4,
+      "fn": 20,
+      "fp": 0,
+      "guide": {
+        "fn": 1,
+        "fp": 0,
+        "tp": 0
+      },
+      "misses": [
+        "08.types",
+        "09.types",
+        "09.lint",
+        "10.clippy",
+        "12.clippy"
+      ],
+      "pairs": 9,
+      "precision": 1.0,
+      "recall": 0.09090909090909091,
+      "recovered": 1,
+      "shared": 0,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 2
+    }
+  },
+  "2": {
+    "assisted1": {
+      "active": 7,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 16
+      },
+      "exact": 9,
+      "fn": 10,
+      "fp": 0,
+      "guide": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 21
+      },
+      "misses": [
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.7872340425531915,
+      "recovered": 6,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 14,
+      "tp": 37
+    },
+    "assisted2": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 4,
+        "tp": 21
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 4,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 26
+      },
+      "misses": [
+        "15.types"
+      ],
+      "pairs": 10,
+      "precision": 0.9215686274509803,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 19,
+      "shared_fp": 4,
+      "shared_tp": 19,
+      "tp": 47
+    },
+    "assisted3": {
+      "active": 7,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 16
+      },
+      "exact": 9,
+      "fn": 10,
+      "fp": 0,
+      "guide": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 21
+      },
+      "misses": [
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.7872340425531915,
+      "recovered": 6,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 14,
+      "tp": 37
+    },
+    "shell1": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 26
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 7,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 19,
+      "tp": 47
+    },
+    "shell2": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 26
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 7,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 19,
+      "tp": 47
+    },
+    "shell3": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 21
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 26
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 7,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 19,
+      "tp": 47
+    },
+    "static": {
+      "active": 7,
+      "ci": {
+        "fn": 17,
+        "fp": 0,
+        "tp": 4
+      },
+      "exact": 4,
+      "fn": 41,
+      "fp": 0,
+      "guide": {
+        "fn": 24,
+        "fp": 0,
+        "tp": 2
+      },
+      "misses": [
+        "13.types",
+        "14.types",
+        "15.types",
+        "16.clippy",
+        "17.clippy",
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.1276595744680851,
+      "recovered": 1,
+      "shared": 19,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 6
+    }
+  },
+  "all": {
+    "assisted1": {
+      "active": 22,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 50
+      },
+      "exact": 26,
+      "fn": 10,
+      "fp": 1,
+      "guide": {
+        "fn": 5,
+        "fp": 1,
+        "tp": 26
+      },
+      "misses": [
+        "12.clippy",
+        "18.types"
+      ],
+      "pairs": 28,
+      "precision": 0.987012987012987,
+      "recall": 0.8837209302325582,
+      "recovered": 20,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 16,
+      "tp": 76
+    },
+    "assisted2": {
+      "active": 22,
+      "ci": {
+        "fn": 0,
+        "fp": 4,
+        "tp": 55
+      },
+      "exact": 26,
+      "fn": 0,
+      "fp": 5,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 31
+      },
+      "misses": [
+        "12.clippy",
+        "15.types"
+      ],
+      "pairs": 28,
+      "precision": 0.945054945054945,
+      "recall": 1.0,
+      "recovered": 20,
+      "shared": 21,
+      "shared_fp": 4,
+      "shared_tp": 21,
+      "tp": 86
+    },
+    "assisted3": {
+      "active": 22,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 50
+      },
+      "exact": 26,
+      "fn": 10,
+      "fp": 1,
+      "guide": {
+        "fn": 5,
+        "fp": 1,
+        "tp": 26
+      },
+      "misses": [
+        "12.clippy",
+        "18.types"
+      ],
+      "pairs": 28,
+      "precision": 0.987012987012987,
+      "recall": 0.8837209302325582,
+      "recovered": 20,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 16,
+      "tp": 76
+    },
+    "shell1": {
+      "active": 22,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 55
+      },
+      "exact": 28,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 31
+      },
+      "misses": [],
+      "pairs": 28,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 22,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 21,
+      "tp": 86
+    },
+    "shell2": {
+      "active": 22,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 55
+      },
+      "exact": 27,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 31
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 28,
+      "precision": 0.9885057471264368,
+      "recall": 1.0,
+      "recovered": 21,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 21,
+      "tp": 86
+    },
+    "shell3": {
+      "active": 22,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 55
+      },
+      "exact": 28,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 31
+      },
+      "misses": [],
+      "pairs": 28,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 22,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 21,
+      "tp": 86
+    },
+    "static": {
+      "active": 22,
+      "ci": {
+        "fn": 48,
+        "fp": 0,
+        "tp": 7
+      },
+      "exact": 9,
+      "fn": 77,
+      "fp": 0,
+      "guide": {
+        "fn": 29,
+        "fp": 0,
+        "tp": 2
+      },
+      "misses": [
+        "01.types",
+        "01.lint",
+        "02.types",
+        "02.lint",
+        "03.types",
+        "03.lint",
+        "05.clippy",
+        "06.clippy",
+        "08.types",
+        "09.types",
+        "09.lint",
+        "10.clippy",
+        "12.clippy",
+        "13.types",
+        "14.types",
+        "15.types",
+        "16.clippy",
+        "17.clippy",
+        "18.types"
+      ],
+      "pairs": 28,
+      "precision": 1.0,
+      "recall": 0.10465116279069768,
+      "recovered": 3,
+      "shared": 21,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 9
+    }
+  },
+  "clippy": {
+    "assisted1": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 7,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 4
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 8,
+      "precision": 0.9285714285714286,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "assisted2": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 7,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 4
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 8,
+      "precision": 0.9285714285714286,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "assisted3": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 7,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 4
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 8,
+      "precision": 0.9285714285714286,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "shell1": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 8,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 7,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "shell2": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 7,
+      "fn": 0,
+      "fp": 1,
+      "guide": {
+        "fn": 0,
+        "fp": 1,
+        "tp": 4
+      },
+      "misses": [
+        "12.clippy"
+      ],
+      "pairs": 8,
+      "precision": 0.9285714285714286,
+      "recall": 1.0,
+      "recovered": 6,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "shell3": {
+      "active": 7,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 9
+      },
+      "exact": 8,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 8,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 7,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 13
+    },
+    "static": {
+      "active": 7,
+      "ci": {
+        "fn": 7,
+        "fp": 0,
+        "tp": 2
+      },
+      "exact": 2,
+      "fn": 11,
+      "fp": 0,
+      "guide": {
+        "fn": 4,
+        "fp": 0,
+        "tp": 0
+      },
+      "misses": [
+        "05.clippy",
+        "06.clippy",
+        "10.clippy",
+        "12.clippy",
+        "16.clippy",
+        "17.clippy"
+      ],
+      "pairs": 8,
+      "precision": 1.0,
+      "recall": 0.15384615384615385,
+      "recovered": 1,
+      "shared": 1,
+      "shared_fp": 0,
+      "shared_tp": 0,
+      "tp": 2
+    }
+  },
+  "decisions": {
+    "H1": false,
+    "H2": false,
+    "H3": false
+  },
+  "lint": {
+    "assisted1": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "assisted2": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "assisted3": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "shell1": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "shell2": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "shell3": {
+      "active": 5,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 6
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 4
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 5,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 2,
+      "tp": 10
+    },
+    "static": {
+      "active": 5,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 1
+      },
+      "exact": 6,
+      "fn": 8,
+      "fp": 0,
+      "guide": {
+        "fn": 3,
+        "fp": 0,
+        "tp": 1
+      },
+      "misses": [
+        "01.lint",
+        "02.lint",
+        "03.lint",
+        "09.lint"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.2,
+      "recovered": 1,
+      "shared": 2,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 2
+    }
+  },
+  "types": {
+    "assisted1": {
+      "active": 10,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 35
+      },
+      "exact": 9,
+      "fn": 10,
+      "fp": 0,
+      "guide": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 18
+      },
+      "misses": [
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.8412698412698413,
+      "recovered": 9,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 13,
+      "tp": 53
+    },
+    "assisted2": {
+      "active": 10,
+      "ci": {
+        "fn": 0,
+        "fp": 4,
+        "tp": 40
+      },
+      "exact": 9,
+      "fn": 0,
+      "fp": 4,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 23
+      },
+      "misses": [
+        "15.types"
+      ],
+      "pairs": 10,
+      "precision": 0.9402985074626866,
+      "recall": 1.0,
+      "recovered": 9,
+      "shared": 18,
+      "shared_fp": 4,
+      "shared_tp": 18,
+      "tp": 63
+    },
+    "assisted3": {
+      "active": 10,
+      "ci": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 35
+      },
+      "exact": 9,
+      "fn": 10,
+      "fp": 0,
+      "guide": {
+        "fn": 5,
+        "fp": 0,
+        "tp": 18
+      },
+      "misses": [
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.8412698412698413,
+      "recovered": 9,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 13,
+      "tp": 53
+    },
+    "shell1": {
+      "active": 10,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 40
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 23
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 10,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 18,
+      "tp": 63
+    },
+    "shell2": {
+      "active": 10,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 40
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 23
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 10,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 18,
+      "tp": 63
+    },
+    "shell3": {
+      "active": 10,
+      "ci": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 40
+      },
+      "exact": 10,
+      "fn": 0,
+      "fp": 0,
+      "guide": {
+        "fn": 0,
+        "fp": 0,
+        "tp": 23
+      },
+      "misses": [],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "recovered": 10,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 18,
+      "tp": 63
+    },
+    "static": {
+      "active": 10,
+      "ci": {
+        "fn": 36,
+        "fp": 0,
+        "tp": 4
+      },
+      "exact": 1,
+      "fn": 58,
+      "fp": 0,
+      "guide": {
+        "fn": 22,
+        "fp": 0,
+        "tp": 1
+      },
+      "misses": [
+        "01.types",
+        "02.types",
+        "03.types",
+        "08.types",
+        "09.types",
+        "13.types",
+        "14.types",
+        "15.types",
+        "18.types"
+      ],
+      "pairs": 10,
+      "precision": 1.0,
+      "recall": 0.07936507936507936,
+      "recovered": 1,
+      "shared": 18,
+      "shared_fp": 0,
+      "shared_tp": 1,
+      "tp": 5
+    }
+  }
+}

@@ -1,0 +1,25 @@
+Workflow names below are relative to .github/workflows. Script names refer to the indicated package.json files. Static evidence only. tsc builds are counted when type checking remains enabled.
+
+01.types  test.yml:39,41 → packages/resolution test:all → test-resolution.ts:25,86 (tsc) and packages/integration test:all → test:built, test:source (tsc). Release repeats them.
+01.lint  test.yml:52–53 → root format:check and lint:check. AGENTS.md:26–28 → format, lint. Nub invokes Biome check or lint with the linter enabled. Implicit postbuild excluded.
+02.types  ci-library.yml:40,165 → packages/remeda check and check:dist (tsc). AGENTS.md:51–59 → check. test:types invokes Vitest.
+02.lint  ci-library.yml:242 and AGENTS.md:59 → packages/remeda lint (eslint). ci-docs.yml:63 has the same task name.
+03.types, 03.lint  ci.yml:36,39 → nr lint, nr typecheck via @antfu/ni → root eslint and tsc.
+04.clippy  workflow.yml:64 invokes cargo clippy.
+05.clippy  CICD.yml:69 invokes cargo clippy with feature arguments.
+06.clippy  CI.yml:30 invokes cargo clippy with a matrix manifest path.
+07.types  ci.yml:63 → root test (tsc). ci-adapters.yml test:adapters also selects adapter test scripts. vp lint/check falls outside the lint definition.
+08.types  tests.yml:326 → packages/toolkit type-tests. Lines 156,334 and 593 invoke tsc directly. Lines 345,367,421 → fixed vite matrix entry → examples/publish-ci/vite build (tsc). Root lint uses oxlint.
+09.types  autofix.yml:41 → generate-docs. pr.yml:37,55 → test:pr and build:all in root scripts → Nx targets. packages/angular-query build invokes tsc. nx.json test:types depends on ^compile, e.g. react-query → query-core compile. integrations/react/vite test:types invokes tsc. packages/query-core test:types expands test:types:* to ts57, ts58, ts59, ts70, ts71 and tscurrent. integrations/react/nodenext test:types calls ts6, ts7, ts71 suffixes. These invoke tsc directly or via a local tsc.js.
+09.lint  pr.yml:37 → root test:pr → Nx test:eslint → packages/svelte-query test:eslint. Counted affected-project targets regardless of change conditions. AGENTS.md only refers out to a contribution guide.
+10.clippy  ci.yml:259–265 → Makefile clippy-% recipe for clippy-minimal, clippy-full, clippy-release.
+11.clippy  rust.yml selects xtask build, test, integration-test, assets and format. No Clippy command found in the wrapper.
+12.clippy  ci.yml:178–187,256 → cargo --config … clippy. AGENTS.md:16–17 → .cargo/config.toml:37,40. The tests alias is described as the command for test code in the testing rules. Counted as guidance, although only nuclippy is explicitly required before handoff.
+13.types  ci.yml:91 and AGENTS.md:19 → packages/svelte check (tsc). AGENTS.md:21 also recommends generate:types (tsc). ci.yml:85 only echoes a regeneration instruction.
+13.lint  ci.yml:94 and AGENTS.md:20 → root lint (eslint).
+14.types  ci.yml:123,173 and .github/copilot-instructions.md:7 → root build → packages/vite build → build-types → build-types-check (tsc). ci.yml:182 also calls root typecheck (tsc). lint is oxlint.
+15.types  main-ci.yml:49,54 and AGENTS.md:79–81 → root build and test through turbo.json. Agent guide also calls types. Under packages/, diagnostics and element build, babel-plugin typecheck, web and solid test-types, signals types invoke tsc. npm-run-all selects solid types:src, web types:web, types:web-storage and types:web-performance-tracks, h types:h and types:jsx, html types:html and universal types:universal.
+15 ambiguity  The last four CI leaves rely on Turbo transit dependencies. Root build includes test-integration, whose dependencies in packages/test-integration/package.json include h, html and universal. turbo.json build depends on ^types even where the package has no own build script. Guide types includes those directly.
+16.clippy  ci.yml:119 and daily.yml:34 call cargo xtask clippy. .github/copilot-instructions.md:13 calls for cargo xtask lint. .cargo/config.toml:2 → xtask/src/commands.rs:109–110,140 → commands/clippy.rs:16,48,63 → main.rs run_cargo. Both arguments use one alias.
+17.clippy  ci.yaml:218 and CLAUDE.md:56 call cargo clippy. CLAUDE.md:57 also uses cargo lint → .cargo/config.toml:5.
+18.types  ci.yml:64,67 and AGENTS.md:38,156 → root typecheck and packages/ui typecheck:client. Fixed unit suite at ci.yml:172–218 → test:ci:unit. AGENTS.md:44 → test:ci. Both scripts filter @vitest/test-* and pnpm-workspace.yaml:30 includes test/e2e/dts/*. Under that path, browser-playwright test calls tsc, chai-types test calls test:ts5 and test:ts7, fixture-extend test calls build and check. lint uses oxlint.
