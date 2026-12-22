@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 4ed86e7f70fc
+subjectHash: c763399f7edb
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
 assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
-at: 2026-12-22T22:12:11Z
+at: 2026-12-22T22:23:47Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -58,11 +58,11 @@ verdicts:
     verdict: fail
     since: 2026-12-18
     reason: >-
-      The example pins its task tools and the source. All 19 fixture checks
-      passed, but they do not prove support for every Python 3 interpreter the
-      guide allows. The adapter imports tomllib before discovery. A stock
-      Python 3.10 installation with PyYAML still lacks that module, which
-      entered the standard library in 3.11.
+      All 19 checks passed with the projected 0.17.0 manifest and the
+      preparation CLI at 37355fb1. The writer changed no adapter code. Both
+      guides still allow Python 3 with PyYAML, but the adapter imports tomllib
+      before discovery. That module arrived in Python 3.11, so stock Python
+      3.10 fails even with PyYAML installed.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
