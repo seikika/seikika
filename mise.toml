@@ -123,10 +123,19 @@ description = "Check Yamark formatting of every tracked YAML file (D97), with th
 run = ["python3 scripts/test_check_yaml.py", "python3 scripts/check-yaml.py"]
 tags = ["seikika:maintainer:test"]
 
-[tasks."check:tasks"]
-description = "Validate these task definitions, their scripts' executable bits and usage quoting"
+[tasks."check:task-definitions"]
+description = "Validate the root, OpenClauseSpec and verification task definitions"
 run = [
   "mise tasks validate",
+  "mise -C openclausespec tasks validate",
+  "mise -C verification tasks validate",
+]
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:tasks"]
+description = "Validate task definitions and check root scripts' executable bits and usage quoting"
+depends = ["check:task-definitions"]
+run = [
   "python3 scripts/test_check_task_runs.py",
   "python3 scripts/check-task-runs.py",
 ]
@@ -333,7 +342,7 @@ tags = ["seikika:maintainer:test"]
 description = "Compare the independent clause readers using the locked JavaScript test dependency"
 run = [
   "npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund",
-  "make -C openclausespec independent",
+  "mise -C openclausespec run independent",
 ]
 tags = ["seikika:maintainer:test"]
 
@@ -350,7 +359,7 @@ depends = ["build:rust", "test:openclausespec"]
 env.SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug"
 env._.path = ["{{config_root}}/target/verification/debug"]
 run = [
-  "make -C verification check meta demo replay handbook",
+  "mise -C verification run ci",
   "seikika validate integrations/portal",
   "python3 -B integrations/portal/test.py",
 ]

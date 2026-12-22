@@ -22,7 +22,7 @@
     "graderFile": "verification/trial/benchmark.py",
     "benchmarkSource": "verification/trial/benchmark.py",
     "receipt": "benchmark/controls.json",
-    "replayCommand": "make -C verification benchmark",
+    "replayCommand": "mise -C verification run benchmark",
     "replayFiles": ["openclausespec/impact.py", "verification/trial/evidence/policy/suite.yaml", "verification/trial/evidence/policy/twelve.yaml"]
   }
 ]

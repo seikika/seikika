@@ -59,7 +59,7 @@ def article(page, pages, number, links):
            f'<h3>Where it applies</h3><p>{e(g["scope"])}</p>',
            f'<h3>How to put it right</h3><p>{e(c["fix"])}</p>',
            ('<p>These instructions refer to the original trial checkout. In this repository, run '
-            '<code>make -C verification handbook</code> to test the definition. Consult '
+            '<code>mise -C verification run handbook</code> to test the definition. Consult '
             '<code>.seikika/STANDARD.md</code> for the active checks and fixes.</p>' if 'trial' in g else ''),
            '</section>',
            '<section><h2>Try the decision</h2><p>Worked examples · No live result implied</p>']

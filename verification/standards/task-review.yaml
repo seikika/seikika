@@ -4,7 +4,7 @@ must: >-
   effects and require confirmation before any destructive operation.
 why: Opaque commands can perform unintended work in automation.
 fix: >-
-  Document inputs and effects for the affected make command and require
+  Document inputs and effects for the affected mise task and require
   confirmation for destructive work.
 evidence: https://seikika.com/evidence/tasks/v1
 require:

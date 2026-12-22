@@ -19,7 +19,7 @@ fields:
   security_policy: A published security policy identifies how to report a concern.
   missing_tasks: >-
     Required build, test, verification or replay entry points absent from
-    the Make interface.
+    the documented task interface.
   missing_task_docs: Required tasks without usage guidance.
   toolchain_pinned: The Rust toolchain version is pinned.
   canonical: Harness aliases lead back to one authoritative AGENTS.md.

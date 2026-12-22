@@ -7,7 +7,7 @@ paths: [crates/, verification/src/, verification/core/src/]
 scope: >-
   One production crate at the selected revision. Keep source metrics
   separate from what the test runner actually executed.
-implementation: verification/Makefile
+implementation: verification/mise.toml
 reopen: Recheck when pinning a new toolchain or adding a target.
 related: [clippy-clean, yaml-format]
 history:

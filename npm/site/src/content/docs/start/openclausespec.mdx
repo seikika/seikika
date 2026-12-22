@@ -34,12 +34,12 @@ Expect `seikika-verify 0.1.0`. If your shell cannot find it, add Cargo’s bin d
 
 ## Write your first clause
 
-Try this smaller rule on two local samples. You need a checkout of the [Seikika source](https://github.com/seikika/seikika), a POSIX shell, Make, Rust 1.97 with Cargo and Python 3.11 or later. The draft verifier builds separately from the released CLI. You can run this exercise without a portal or account.
+Try this smaller rule on two local samples. You need a checkout of the [Seikika source](https://github.com/seikika/seikika), a POSIX shell, mise, Rust 1.97 with Cargo and Python 3.11 or later. The draft verifier builds separately from the released CLI. You can run this exercise without a portal or account.
 
-From the checkout root, build the verifier and create a fresh workspace. Keep this shell open for the remaining steps.
+Review and trust the root and verification mise configurations. From the checkout root, build the verifier and create a fresh workspace. Keep this shell open for the remaining steps.
 
 ```sh
-make -C verification build
+mise -C verification run build
 cd verification
 s=../target/verification/debug/seikika-verify
 work=$(mktemp -d)

@@ -12,7 +12,7 @@ Keep identities stable, editions distinguishable and measurement meanings explic
 
 The OpenClauseSpec maintainers own the [example clauses](examples/), [conformance cases](vectors.json) and [reference evaluator](reference.py). Our [behavior clause](examples/behavior.yaml) applies to every one of those clauses, itself included. Each needs a passing example, an unknown example and an isolated failure for every requirement. All observed decisions must agree with their expected outcomes.
 
-Run `make check` before accepting a change. The reference evaluator checks the expected inventory and [accepted policy digest](behavior.sha256), then measures the examples and applies the same clause to all of them. Failure or missing evidence requires resolution. This is the project's publishing practice. Other adopters choose their own governance policy.
+Run `mise run check` before accepting a change. The reference evaluator checks the expected inventory and [accepted policy digest](behavior.sha256), then measures the examples and applies the same clause to all of them. Failure or missing evidence requires resolution. This is the project's publishing practice. Other adopters choose their own governance policy.
 
 For changes to decision semantics, publish discriminating examples and compare an independent implementation with the reference. Explain disagreements before claiming portability. Reviewers must also check that the examples and executable comparisons reflect the words people read.
 

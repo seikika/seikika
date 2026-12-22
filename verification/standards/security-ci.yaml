@@ -4,8 +4,8 @@ must: >-
   acceptance and security checks.
 why: A check that CI never executes cannot protect a release.
 fix: >-
-  Connect the maintained Makefile targets to the release runner and retain
-  its execution report.
+  Connect the maintained mise tasks to the release runner and retain its
+  execution report.
 evidence: https://seikika.com/evidence/automation/v1
 require:
   contract_paths_resolve: true

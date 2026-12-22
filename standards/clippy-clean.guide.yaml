@@ -7,7 +7,7 @@ paths: [crates/, verification/src/, verification/core/src/]
 scope: >-
   One production crate at the selected revision. Keep source metrics
   separate from what the test runner actually executed.
-implementation: verification/Makefile
+implementation: verification/mise.toml
 reopen: Repeat when target selection, lint levels or the compiler changes.
 related: [rust-format, crate-tests]
 history:
