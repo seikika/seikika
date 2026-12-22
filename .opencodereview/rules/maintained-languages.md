@@ -29,6 +29,10 @@ and npm workspace lint and type diagnostics to their existing checks.
 - **jq.** Check that transformations preserve project identity and revision
   and keep missing, stale and unexpected projects distinguishable from a pass.
   Ask for a replay case when a new branch changes the fleet verdict.
+- **Lean 4.** Compare each theorem with the decision it models. Check whether
+  its assumptions exclude a valid input such as two intervals sharing an
+  endpoint. Flag unproved claims, added axioms and missing implementation
+  tests for behavior outside the model.
 - **Python.** Check that subprocess failures, incomplete inputs and partial
   results reach the caller. Preserve the distinction between an empty valid
   result and a failed read. Flag a fallback that turns missing evidence into

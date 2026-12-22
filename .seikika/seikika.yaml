@@ -197,6 +197,10 @@ languages:
       agent-plugin: {kind: Plugin, id: 'plugin:{path}'}
       repository: {kind: Repository, id: repo:seikika/seikika}
   profiles:
+    Lean 4:
+      tools: [{tool: lean, role: tests, mode: file, source: review:.lean}]
+      standards: {viaLanguage: [maintainer-review-languages]}
+      review: {checklists: [.opencodereview/rules/maintained-languages.md]}
     Rust:
       tools:
         - {tool: rustfmt, role: formatter, mode: file, source: catalog:rustfmt}
