@@ -4,6 +4,8 @@ This public working draft defines one clause and how to decide whether a supplie
 
 Our [foundational charter](CHARTER.md) requires us to check our own clauses, including the rule that governs them. From this directory, review and trust [mise.toml](mise.toml), then run `mise run check` with Python and PyYAML.
 
+From the Seikika root, run `mise run openclausespec:check`, `mise run openclausespec:proof` or `mise run openclausespec:independent`. Inside this directory or a standalone checkout, omit the `openclausespec:` prefix.
+
 A clause is one reviewable requirement with a stable ID and a decision anyone can reproduce from the same facts. Start with a single UTF-8 YAML file in the repository that needs it.
 
 ```yaml
@@ -47,13 +49,13 @@ The comparison treats each fact as independently optional and uses exact boolean
 
 ### Check the interval model
 
-With [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) on PATH, run `mise -C openclausespec run proof`. CI checks changes to this directory with the same command. [Intervals.lean](Intervals.lean) proves when typed intervals are disjoint, when one contains another and how two bounds imply a target for a present fact. Ordinary scans use Python alone.
+With [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) on PATH, run `mise run openclausespec:proof`. CI checks changes to this directory with the same command. [Intervals.lean](Intervals.lean) proves when typed intervals are disjoint, when one contains another and how two bounds imply a target for a present fact. Ordinary scans use Python alone.
 
-The formal model assumes valid intervals. It leaves parsing, missing facts and selection of supporting clauses to implementation tests. `mise -C openclausespec run check` compares all 20,449 ordered pairs of a finite set of two-fact requirements with the reference evaluator.
+The formal model assumes valid intervals. It leaves parsing, missing facts and selection of supporting clauses to implementation tests. `mise run openclausespec:check` compares all 20,449 ordered pairs of a finite set of two-fact requirements with the reference evaluator.
 
 ### Replay historical evidence
 
-Add `--roster PATH` to `diff` with an operator-approved [assessment roster](../verification/README.md) and signed receipts. Use trusted historical subject digests, keys, scopes and challenges. Set `--verifier PATH` if `seikika-verify` is outside PATH. Run `mise -C verification run replay` to exercise the signed Click and itoa trial.
+Add `--roster PATH` to `diff` with an operator-approved [assessment roster](../verification/README.md) and signed receipts. Use trusted historical subject digests, keys, scopes and challenges. Set `--verifier PATH` if `seikika-verify` is outside PATH. Run `mise run verification:replay` to exercise the signed Click and itoa trial.
 
 The tool calls `assess` twice, pins the input bytes for consistency and rejects changed subjects or receipt digests. These pins cannot establish operator approval. Inspect `replay.transitions` and each subject’s decision and basis, including missing evidence and expired exemptions. A successful diff exits 0 even when subjects regress. Keep the adoption decision separate from this report.
 

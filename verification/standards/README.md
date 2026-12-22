@@ -13,7 +13,7 @@ A complexity of 18 meets the ceiling of 30 and misses the target of 15.
 
 ## What CI verifies
 
-From the repository root, run `mise -C verification run check ::: meta`. Rust and
+From the repository root, run `mise run verification:check ::: verification:meta`. Rust and
 Python both exercise [the examples](vectors.json). Each clause needs a pass,
 an unknown and a failure for each requirement in isolation. The
 [portal integration](../../integrations/portal/test.py) signs the observations

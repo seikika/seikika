@@ -42,7 +42,7 @@ The Rust library [seikika-core](core/src/lib.rs) supports verification directly 
 
 ## Try it
 
-Use Rust 1.97, Python 3.11+, mise and a POSIX environment. Run from this directory after reviewing and trusting [mise.toml](mise.toml).
+Use Rust 1.97, Python 3.11+, mise and a POSIX environment. Review and trust [mise.toml](mise.toml) before running tasks. From the Seikika root, prefix any task below with `verification:`, as in `mise run verification:build`. From this directory or a standalone checkout, use the short names.
 
 ```sh
 mise run build

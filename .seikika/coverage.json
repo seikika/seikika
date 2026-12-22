@@ -3,7 +3,7 @@
   "portal": "seikika",
   "fileTypeReviewExclude": ["experiments/**"],
   "fileTypeReviews": {
-    ".lean": "mise -C openclausespec run proof checks Intervals.lean with Lean 4.19.0 (Apache-2.0) and treats warnings as errors. CI checks changes to the proof and the model it describes. The proof covers typed interval reasoning. Reference tests check the Python implementation separately.",
+    ".lean": "mise run openclausespec:proof checks Intervals.lean with Lean 4.19.0 (Apache-2.0) and treats warnings as errors. CI checks changes to the proof and the model it describes. The proof covers typed interval reasoning. Reference tests check the Python implementation separately.",
     ".ini": "Vale reads .vale.ini for check:writing and test:writing. CI exercises the selected profiles against real paths. Review other INI consumers separately.",
     ".tmpl": "Vale renders the SARIF Go template in test:writing. CI checks the output against native alerts and the maintainer-writing scorecard. Other template engines need separate review.",
     ".sarif": "The portable observations example reads a Ruff SARIF 2.1.0 fixture. CI runs examples/portable-observations/smoke.py through the evidence rehearsal. Its adapter checks the producer, exit status and finding locations. Controls exercise clean and failing results and reject an unsuccessful scan. Revisit the checks before admitting other tools or SARIF features.",

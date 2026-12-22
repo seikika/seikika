@@ -107,7 +107,7 @@ Inspect [the export contract](recovery.contract.yaml) independently of [the thre
 For a working example, run the following from the repository root. Use fresh output paths. The subject contains a small trusted original and the selected backup. The demonstration adapters are for controlled local fixtures only.
 
 ```sh
-mise -C verification run build
+mise run verification:build
 cli="$PWD/target/verification/debug/seikika-verify"
 python3 -B verification/guide/test_guide.py "$cli"
 dir=$(mktemp -d)
@@ -138,7 +138,7 @@ The controlled listing adapter returns correctly typed facts and can trick the v
 | Presentation | Run [the reading rule](reading.yaml) against generated HTML. Check keyboard access, printed coverage and parity with the JSON export. | Ask a reader to make a decision in their own words. Browser measurements cannot establish usability or accessibility certification. |
 | Claims of improvement | Read the [handoff trial](../experiments/handbook-study/RESULTS.md). Use fresh successors, a strong manual, unseen adverse cases, an independent judge and a predeclared stopping rule. | A tie at the ceiling does not establish equivalence. Collect real use of both options before asking for comparative preference. |
 
-Run `mise -C verification run handbook` for the portable checks. With the built report, CLI binaries on PATH and the project's Chromium setup, run `python3 -B verification/product/check.py --area design --out /tmp/reader-check` to retain the HTML, agent export, receipt and verification report. Inspect `reading-report.json` alongside `handbook.html`. Use `python3 -B verification/guide export` for the full machine-readable catalog. The command exits with an error on invalid sources. A path lookup with no matches returns 2 and an empty JSON list. Successful publication checks apply to the companion material only.
+Run `mise run verification:handbook` for the portable checks. With the built report, CLI binaries on PATH and the project's Chromium setup, run `python3 -B verification/product/check.py --area design --out /tmp/reader-check` to retain the HTML, agent export, receipt and verification report. Inspect `reading-report.json` alongside `handbook.html`. Use `python3 -B verification/guide export` for the full machine-readable catalog. The command exits with an error on invalid sources. A path lookup with no matches returns 2 and an empty JSON list. Successful publication checks apply to the companion material only.
 
 ## Can the process finish while the outcome fails?
 

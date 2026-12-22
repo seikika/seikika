@@ -6,6 +6,7 @@ python3 scripts/test_check_task_runs.py      (part of mise run check:tasks)
 
 import importlib.util
 from pathlib import Path
+import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -67,6 +68,17 @@ class UsageQuoting(unittest.TestCase):
 
 
 class ThisRepository(unittest.TestCase):
+    def test_root_exposes_each_standalone_task(self):
+        root = tomllib.loads((ROOT / "mise.toml").read_text())["tasks"]
+        for project in ("openclausespec", "verification"):
+            local = tomllib.loads((ROOT / project / "mise.toml").read_text())["tasks"]
+            for name in local:
+                with self.subTest(project=project, task=name):
+                    self.assertEqual(
+                        root[f"{project}:{name}"]["run"],
+                        f"mise -C {project} run {name}",
+                    )
+
     def test_mise_toml_passes(self):
         self.assertEqual(check.main(), 0)
 

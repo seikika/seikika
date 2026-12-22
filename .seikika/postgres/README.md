@@ -115,7 +115,7 @@ Python 3.11+, PyYAML and the verification workspace prerequisites installed, run
 ```sh
 export PATH="$PWD/target/debug:$PWD/target/verification/debug:$PATH"
 export SEIKIKA_CONNECTORS_DIR="$PWD/target/debug"
-mise -C verification run build
+mise run verification:build
 python3 -B verification/guide show postgres-upgrade
 seikika validate .seikika/postgres
 seikika test .seikika/postgres
