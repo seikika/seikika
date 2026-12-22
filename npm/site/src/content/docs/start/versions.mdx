@@ -17,6 +17,25 @@ Stable covers published capabilities. Next describes the current source and has 
 | 0.1 releases | The release tag's README and `toolbox` assets. These releases predate the Seikika command and manifest rename. |
 | Planned | Design documents describe work such as live remote planning and a generated portal client. Check [what Seikika supports](/concepts/capabilities/) for available workflows and proposed features. |
 
+## Build a tagged example
+
+The 0.16.0 tag has [source](https://github.com/seikika/seikika/tree/v0.16.0) and [crates](https://crates.io/crates/seikika-cli/0.16.0). Its binary archives and container image are unavailable. To run an example pinned to that tag, use Rust and Cargo in a fresh shell. Install only the connectors your example needs. This Bash loop keeps the tools separate from your usual installation.
+
+```bash
+tools=$(mktemp -d)
+for app in cli connector-workspace connector-runner connector-assessments; do
+  cargo install --locked --root "$tools" "seikika-$app@0.16.0" || break
+done
+export PATH="$tools/bin:$PATH"
+"$tools/bin/seikika" --version
+```
+
+Check that each install succeeded and that the CLI prints 0.16.0. For another connector, add its crate suffix to the loop, such as `connector-github`.
+
+## Upgrade checkout packages
+
+Starting with 0.17, use the matching `seikika-facts` executable and Runner connector in place of the Workspace executable. For Expo, Storybook and GitHub Actions, install Node.js 22 or later and move your globs from the Workspace configuration into the package parameters. Check the new source names (`pnpm-expo`, `storybook` and `workflow-inventory`) before comparing results with older observations. Keep the old tools and package pins together if you need to reproduce the earlier results.
+
 ## Change a release pin with mise
 
 In your portal repository's mise config, set `version` for the CLI and each Seikika

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: f4e280edaeea
+subjectHash: 6fd3cf450d93
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -19,18 +19,23 @@ contributors:
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
   - Codex v0.16.0 release assessor
-at: 2026-12-19T05:37:47Z
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
   verdict: pass
   reason: >-
-    dist-host.test.ts rejects moved tags, changed manifests, extra, missing
-    and substituted files, and conflicting local or remote digests. It waits
-    for a delayed draft, resumes uploads after a rate limit, and
-    test-publication-integrity.py checks the recovered installer revision
-    reaches the Stable inventory step.
+    The host fixtures reject a moved tag, a changed manifest and a
+    conflicting digest. The Windows regression test decodes GitHub metadata
+    containing Japanese text under a simulated CP1252 default. The partition
+    check includes both the old Workspace binary and the new checkout tool
+    in their respective inventories. These tests passed locally. A live
+    Windows install still requires release verification.
   quotes:
+  - path: scripts/test-publication-integrity.py
+    line: 38
+    text: return response.decode(encoding or "cp1252")
   - path: scripts/release/dist-host.test.ts
     line: 123
     text: refused(producer, /release tag changed/);
@@ -40,7 +45,7 @@ verdicts:
       assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
       differs from manifest/);
   - path: scripts/test-publication-integrity.py
-    line: 259
+    line: 281
     text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
 - criterion: meaningful-oracles
   revision: 2
@@ -93,8 +98,8 @@ verdicts:
       writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
       }));
   - path: .github/workflows/ci.yml
-    line: 227
+    line: 238
     text: mise run test:release:planning
   - path: .github/workflows/ci.yml
-    line: 228
+    line: 239
     text: mise run test:release:workflows

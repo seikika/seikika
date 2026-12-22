@@ -70,7 +70,7 @@ Run the [worked example](tests/coverage.py) from a Seikika checkout with Python 
 python3 packages/sarif/tests/coverage.py
 ```
 
-The example creates a disposable consumer, vendors the package and runs the ordinary CLI for each decision above. For a Git-derived roster checked in CI, see the [maintainer portal](../../.seikika/README.md#maintained-python-inventory). The [operator CI guide](../../npm/site/src/content/docs/operators/ci.md) describes how coverage interacts with advisory scorecards and unknown outcomes.
+The example creates a disposable consumer, vendors the package and runs the ordinary CLI for each decision above. For a Git-derived roster checked in CI, see the [maintainer portal](../../.seikika/README.md#maintained-python-inventory). The [operator CI guide](../../npm/site/src/content/docs/operators/ci.mdx) describes how coverage interacts with advisory scorecards and unknown outcomes.
 
 | Tool | `command` | Checked here |
 |---|---|---|

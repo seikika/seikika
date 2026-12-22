@@ -12,7 +12,7 @@ review evidence behind its scorecards.
 
 ## Review your first standard
 
-In Seikika 0.15.0, `seikika init --yes` includes the matching package
+In Seikika 0.16.0, `seikika init --yes` includes the matching package
 and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
 using them. For a manual include, set `reviews: true` alongside `package` only when your
 CLI and package support this option. Omit the option for the older release below.

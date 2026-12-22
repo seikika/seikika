@@ -27,7 +27,7 @@ Read all the returned scorecards, owners and tracks. Campaigns list their lifecy
 
 For a saved file, preflight collects records that can identify the path, then collects the remaining inputs for the matched catalog kinds and their direct relations. The JSON field `collectedConnectors` lists the connectors that ran.
 
-For a new file, the lookup uses the path globs and record mappings of the workspace connector and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. The lookup does not cover paths that the connector excludes. An existing subject can belong to several scorecards.
+For a new file, the lookup uses the path globs and record mappings of local measurement jobs and, in Seikika's own portal, the maintainer connector. It can resolve an explicit path-based exemption. A selector that needs file contents remains pending until you save the file and run the lookup again. The lookup does not cover paths that the connector excludes. An existing subject can belong to several scorecards.
 
 The JSON lists matching GitHub Actions steps that invoke Seikika's report action with literal inputs. It gives the command, mode and job or step conditions. If every matching CI step uses the same skip list, the lookup uses that list unless you pass `--skip`. A campaign target by itself only describes a goal. Check custom scripts, dynamic workflows and repository-wide gates separately. Prospective path matching covers file, doc, site-page, npm manifest, JSON Schema and example records. Run the full report after saving for indirect and externally collected obligations.
 
@@ -62,7 +62,7 @@ Add a named level-two section to a guide in the package. State the intended outc
 
 ## Operators bind the local standard
 
-Start with the worked example, using the [published CLI](/start/install/) and [workspace connector](/connectors/workspace/) from the same release. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
+Start with the worked example, using the [CLI](/start/install/), [Runner connector](/connectors/runner/) and `seikika-facts` from the same 0.17 or later release. Use a fresh folder containing the example's `seikika.yaml`, `recipe.json`, `check-receipt.py` and `src` directory. Set `PACKAGE_DIR` to the absolute path of the author's file-size package. The example portal includes that package under the local scorecard name `receipt-size`. [Example files](https://github.com/seikika/seikika/tree/main/examples/standard-skill-consumer)
 
 ```sh
 seikika vendor "$PACKAGE_DIR" --portal .

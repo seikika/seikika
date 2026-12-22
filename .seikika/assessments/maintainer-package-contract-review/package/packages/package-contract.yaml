@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: ad900f804981
+subjectHash: 815938ab2111
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
-at: 2026-12-19T05:37:47Z
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -52,9 +52,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The README identifies the public parameters, rule names and records, the
-      deprecation window and the tested Seikika, Python and PyYAML versions.
-      Consumers can plan around removals at a major release.
+      The worked example pins the source and CLI together and gives the
+      fixture command. All 11 fixture assertions passed with the candidate
+      code. The README specifies the public fields, Python and PyYAML versions
+      and a replacement period for renamed parameters. The fixture checks
+      package scoring, while the guide states the support window.
     quotes:
     - path: packages/package-contract/README.md
       line: 65
@@ -108,3 +110,4 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex consumer contract review
   - Codex v0.16.0 release assessor
+  - Codex 0.17 release assessor

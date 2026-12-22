@@ -11,8 +11,7 @@ ratchet and a campaign:
 - the campaign `<name>-zero` counts files over the limit, and lines over it, from the day the
   baseline first records it.
 
-It needs nothing but the `seikika` binaries: the files are read by `builtin:workspace`, without a
-build or the network. Include it once per standard, with that standard's files and limit.
+The Runner connector calls `seikika-facts files` locally without a build or network access. Include it once per standard, with that standard's files and limit.
 
 **Box or tool:** this package is a **jig**, a quick tool made from Seikika's own primitives
 ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md) §4). It suits a proof of concept in
@@ -20,7 +19,7 @@ one repository. For a standard many repositories share, prefer a tool that count
 
 | Brings | Named |
 |---|---|
-| Connector | `<name>` (`builtin:workspace`, `file` records) |
+| Connector | `<name>` (`builtin:runner`, `file` records) |
 | Kind | `<kind>` (default `SizedFile`): `path`, `lines` |
 | Scorecard | `<name>`, one level `within-limit`, rule `within-limit` |
 | Campaign | `<name>-zero` |

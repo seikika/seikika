@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 556b959802e3
+subjectHash: d0cfde6e7a14
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.15.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.13.0 crate-design assessor
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
-at: 2026-12-18T20:04:50Z
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -90,14 +91,16 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reviewed workspace 8bd24da3. The SDK tests cover cancellation, deadlines
-      and lost batches. The CLI installer exercises review precedence, changed
-      definitions, duplicate records and fabricated quotes. The new checks in
-      facts/repo.rs test removal of a default owner and incomplete workflow
-      coverage. The assessment reader flags a punctuation-only suggestion as
-      missing.
+      The task expansion fixture now checks that the Runner binary survives
+      expansion. The SDK tests cover cancellation and lost batches. The CLI
+      init suite passed with 21 current reviews and exercises rejection of
+      copied reasons, fabricated quotes and duplicates. Changing one
+      definition leaves only 20 matching reviews in that negative case.
     revision: 1
     quotes:
+    - path: crates/seikika-connect/src/facts/tasks.rs
+      line: 139
+      text: assert!(expanded.contains("seikika-connector-runner"));
     - path: crates/seikika-connect/src/sdk.rs
       line: 1002
       text: >-
@@ -108,22 +111,22 @@ verdicts:
       line: 1237
       text: async fn a_batch_after_a_dropped_one_takes_its_number() {
     - path: crates/seikika-cli/tests/init.rs
-      line: 312
+      line: 355
       text: assert_eq!(changed.len(), 20);
     - path: crates/seikika-cli/tests/init.rs
-      line: 379
+      line: 422
       text: ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
     - path: crates/seikika-cli/tests/init.rs
-      line: 387
+      line: 430
       text: assert!(reviews().is_err(), "{pointer}");
     - path: crates/seikika-cli/tests/init.rs
-      line: 392
+      line: 435
       text: assert!(reviews().is_err());
     - path: crates/seikika-cli/tests/init.rs
-      line: 557
+      line: 600
       text: assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
     - path: crates/seikika-cli/tests/init.rs
-      line: 566
+      line: 609
       text: assert_eq!(reviews(&m).unwrap().len(), 20);
     - path: crates/seikika-connect/src/facts/repo.rs
       line: 397

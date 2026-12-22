@@ -10,7 +10,7 @@ secrets ([docs/design/repo-portals.md](../../docs/design/repo-portals.md)).
 For separate steps, use [setup](../setup/README.md) to install the CLI,
 [ratchet](../ratchet/README.md) to enforce the baseline, or
 [build-portal](../build-portal/README.md) to produce a static snapshot. The
-[operator CI guide](../../npm/site/src/content/docs/operators/ci.md) shows how to compose them.
+[operator CI guide](../../npm/site/src/content/docs/operators/ci.mdx) shows how to compose them.
 
 ## Adopt it in a repository
 

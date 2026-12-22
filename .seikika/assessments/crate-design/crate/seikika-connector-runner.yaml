@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-runner
 rubric: crate-design
-subjectHash: 0dcef15fa020
+subjectHash: 731086bfc925
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
@@ -11,33 +11,41 @@ contributors:
   - Codex v0.8.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex portable observations crate-design assessor
-at: 2026-12-18T20:34:02Z
+  - Codex execution evidence review
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The runner in crates/seikika-connector-runner/src/main.rs runs local
-      tools and reports their results as specified in docs/v1-spec.md §4. Its
-      strict Ruff path requires explicit Python files and rejects
-      response-file arguments before launching the command.
+      The compatibility adapter expands old selectors into local jobs. It
+      rejects jobs mixed into legacy configuration and chooses fixed tool
+      names. The runner continues to run local commands and report their
+      records. Measurement stays in the external tool. The explicit Ruff path
+      still rejects response files.
     revision: 1
     quotes:
+    - path: crates/seikika-connector-runner/src/legacy.rs
+      line: 91
+      text: >-
+        return Err("use separate runner declarations for legacy sources and
+        command jobs".into());
     - path: crates/seikika-connector-runner/src/main.rs
       line: 1
       text: >-
         //! The `runner` connector (in-image, stdio): runs local commands and
         reports their results.
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 114
+      line: 115
       text: "|| args.iter().any(|a| a.starts_with('@'))"
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 115
+      line: 116
       text: "|| files.iter().any(|p| p.starts_with('@'))"
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 119
+      line: 120
       text: .any(|p| !p.ends_with(".py") && !p.ends_with(".pyi"))
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 578
+      line: 615
       text: explicit_ruff(job, &files)?;
   - criterion: small-contract
     verdict: pass
@@ -48,25 +56,29 @@ verdicts:
     revision: 1
     quotes:
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 888
+      line: 947
       text: impl Source for Runner {
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 1039
+      line: 1109
       text: Ok(src) => run_stdio(src).await,
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      In crates/seikika-connector-runner/src/main.rs a job supplies its own
-      command and can emit NDJSON records. A replacement tool can use this
-      protocol without adopting the Ruff capture checks documented in
-      docs/design/evidence-admission.md.
+      The legacy adapter names seikika-facts for old declarations. A new job
+      supplies its own command and returns NDJSON through the same runner. The
+      scoped refresh test uses an independent producer and drops records
+      emitted before a failing exit. Replacing a new job does not require
+      changing the compatibility adapter.
     revision: 1
     quotes:
+    - path: crates/seikika-connector-runner/src/legacy.rs
+      line: 118
+      text: jobs.push(json!({"name":kinds[0],"kinds":kinds,"command":["seikika-facts",tool,"--json"],"jsonArg":options}));
     - path: crates/seikika-connector-runner/src/main.rs
       line: 41
       text: "command: Vec<String>,"
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 792
+      line: 851
       text: _ => self.run_ndjson(job, out).await,
   - criterion: tests-match-risk
     verdict: pass

@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 33d05c5a849a
+subjectHash: f1457896c713
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -19,16 +19,23 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex v0.16.0 release assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-api/src/lib.rs describes the REST, MCP and browser host.
-      crates/seikika-api/src/state.rs publishes its snapshots and the actions
-      module serves its runs, matching docs/v1-spec.md §4.
+      The host still assembles portal views as described in
+      crates/seikika-api/src/lib.rs. In frozen_child_report, an inspection
+      runner must have both the inspection flag and a matching portal record.
+      A command job with an unrelated record cannot supply a frozen child
+      through this branch. Storage and offline clients still cross the
+      boundaries identified below.
     revision: 1
     quotes:
+    - path: crates/seikika-api/src/report.rs
+      line: 1140
+      text: '|| (connector.package == "builtin:runner"'
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.

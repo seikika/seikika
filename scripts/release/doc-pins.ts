@@ -49,9 +49,7 @@ if (import.meta.main) {
   for (const file of git("ls-files", "--", ...["authors", "operators", "packages", "reference"].map(d => docs + d)).split("\n")) {
     if (!/\.mdx?$/.test(file)) continue;
     const text = readFileSync(file, "utf8");
-    let next = refresh(text, before, after);
-    if (file === docs + "packages/sarif.md")
-      next = next.replace('      version: "' + from + '"', '      version: "' + to + '"');
+    const next = refresh(text, before, after);
     if (next !== text) edits.set(file, next);
   }
   for (const [file, text] of edits) {

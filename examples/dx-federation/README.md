@@ -430,5 +430,5 @@ appears in the organization's public report.
 Decisions and designs: [portal identity](../../docs/design/portal-identity.md),
 [schema contracts](../../docs/design/schema-contracts.md),
 [federated storage](../../docs/design/federated-storage.md) (the `command` transport, audiences and
-digests), [publishing to GitHub Pages](../../npm/site/src/content/docs/operators/publish.md) and
+digests), [publishing to GitHub Pages](../../npm/site/src/content/docs/operators/publish.mdx) and
 [Seikika and tools](../../docs/design/seikika-and-tools.md) (a fitting between tools).
