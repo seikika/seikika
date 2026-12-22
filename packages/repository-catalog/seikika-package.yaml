@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: repository-catalog
-version: 0.16.0
+version: 0.17.0
 description: Catalog repositories from a configured GitLab or GitHub connector.
 parameters:
   connector:
