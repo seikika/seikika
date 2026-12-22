@@ -76,6 +76,86 @@ class ImpactTests(unittest.TestCase):
                     self.assertEqual(decide(source["require"], example), "pass")
                     self.assertNotEqual(decide(target["require"], example), "pass")
 
+    def test_two_fact_domain(self):
+        # All 143 nonempty rules over these two keys, both directions.
+        # 4 and MAX-1 represent the interval between 3 and MAX.
+        def objects(values):
+            for pair in product(values, repeat=2):
+                yield {k: v for k, v in zip("xy", pair) if v is not None}
+
+        values = [None, False, True, 0, 1, 2, 3, MAX]
+        facts = list(objects(values + [4, MAX - 1]))
+        rules = objects(values + [{"min": 1}, {"max": 2}, {"max": 0}, {"min": MAX}])
+        cases = [
+            (
+                dict(require=r, evidence="v1"),
+                {i for i, f in enumerate(facts) if decide(r, f) == "pass"},
+            )
+            for r in rules
+            if r
+        ]
+        self.assertEqual(len(cases), 143)
+        for (a, left), (b, right) in product(cases, repeat=2):
+            result = impact.compare(a, b)
+            relation = (
+                "equivalent"
+                if left == right
+                else "stronger"
+                if left > right
+                else "weaker"
+                if left < right
+                else "incomparable"
+            )
+            self.assertEqual(result["relation"], relation, (a, b))
+            self.assertEqual(bool(result["conflicts"]), left.isdisjoint(right))
+            for side, source, target, difference in (
+                ("previous_only", a, b, left - right),
+                ("proposed_only", b, a, right - left),
+            ):
+                example = result[side]
+                self.assertEqual(example is not None, bool(difference))
+                if example is not None:
+                    self.assertEqual(decide(source["require"], example), "pass")
+                    self.assertNotEqual(decide(target["require"], example), "pass")
+
+    def test_collective(self):
+        a, b, c = clause("a", {"min": 3}), clause("b", {"max": 3}), clause("c", 3)
+        report = impact.analyze([a, b, c])
+        self.assertEqual(
+            report["findings"][-1],
+            dict(kind="collective", evidence="v1", sources=["a", "b"], implied="c"),
+        )
+        self.assertIn(
+            "a and b together imply c", "\n".join(impact.describe_scan(report))
+        )
+        # An empty intersection must never imply arbitrary clauses.
+        conflict = impact.analyze([a, b, c, clause("d", True)])
+        self.assertEqual(conflict["skipped_collective"], ["v1"])
+        self.assertFalse(any(f["kind"] == "collective" for f in conflict["findings"]))
+
+    def test_multiple_sources(self):
+        a, b, c = clause("a", True), clause("b", 1), clause("c", True)
+        b["require"] = {"y": 1}
+        c["require"]["y"] = 1
+        self.assertEqual(
+            impact.analyze([a, b, c])["findings"][-1]["sources"], ["a", "b"]
+        )
+        c["require"]["z"] = {"min": 0}
+        self.assertFalse(
+            any(
+                f["kind"] == "collective" for f in impact.analyze([a, b, c])["findings"]
+            )
+        )
+
+    def test_partition_before_enumeration(self):
+        groups = [clause(str(i), 0, str(i // 2)) for i in range(100)]
+        with patch.object(impact, "combinations", wraps=impact.combinations) as pairs:
+            report = impact.analyze(groups)
+        self.assertEqual(pairs.call_count, 50)
+        self.assertEqual(report["compared_pairs"], 50)
+        self.assertEqual(len(report["findings"]), 50)
+        self.assertIn("one subject", report["assumption"])
+
     def test_joint_requirements(self):
         old, new = clause("a", 1), clause("a", 1)
         new["require"]["y"] = True
@@ -113,6 +193,15 @@ class ImpactTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertEqual(
                 json.loads(result.stdout)["findings"][0]["kind"], "contradiction"
+            )
+            text = subprocess.run(
+                [*cli, "analyze", a, b, "--format", "text"], capture_output=True
+            )
+            self.assertEqual(text.returncode, 1)
+            self.assertIn(b'conflict on ["x"]', text.stdout)
+            self.assertIn(
+                b"equivalent",
+                subprocess.check_output([*cli, "diff", a, a, "--format", "text"]),
             )
             for command in (["diff", a, b], ["analyze", write("c", "-1")]):
                 result = subprocess.run([*cli, *command], capture_output=True)

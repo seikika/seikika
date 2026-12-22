@@ -1,0 +1,28 @@
+[
+  {
+    "id": "clause-replay",
+    "claim": "Elapsed time for complete local signed roster replay on this machine.",
+    "task": "Replay the one-test and twelve-test editions at 100, 1000 and 5000 subjects using the checkout based on ad64f759.",
+    "artifact": "JSON transition counts and individual wall times for each roster size.",
+    "measurement": "Median of three fresh CLI invocations including both assessments and JSON output. Exclude fixture creation.",
+    "unit": "milliseconds per roster",
+    "threshold": "Publish timings only if every subject, decision pair, basis, receipt digest and transition count matches. No latency gate.",
+    "limits": ["Synthetic local files, one signer, warm filesystem. No production throughput or comparative claim."],
+    "sharedConditions": ["Same binary, host and two editions. Alternate records of 11 and 12 passes, with every tenth receipt missing."],
+    "heldOut": "Open calibration. The maintainer reviews all cases.",
+    "controlRoles": {"targetMiss": "omission", "invalidSuccess": "swapped", "positive": "complete"},
+    "expected": {"omission": false, "swapped": false, "missingDigest": false, "wrongBasis": false, "complete": true},
+    "observations": {
+      "omission": {"pointer": "/omission", "equals": true},
+      "swapped": {"pointer": "/swapped", "equals": true},
+      "missingDigest": {"pointer": "/missingDigest", "equals": true},
+      "wrongBasis": {"pointer": "/wrongBasis", "equals": true},
+      "complete": {"pointer": "/complete", "equals": true}
+    },
+    "graderFile": "verification/trial/benchmark.py",
+    "benchmarkSource": "verification/trial/benchmark.py",
+    "receipt": "benchmark/controls.json",
+    "replayCommand": "make -C verification benchmark",
+    "replayFiles": ["openclausespec/impact.py", "verification/trial/evidence/policy/suite.yaml", "verification/trial/evidence/policy/twelve.yaml"]
+  }
+]
