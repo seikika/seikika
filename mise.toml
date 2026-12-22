@@ -502,12 +502,17 @@ description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; L
 run = "cargo test --locked -p seikika-authz -p seikika-api"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:checkout"]
+description = "Compare runner checkout inspections against the frozen protocol trace"
+run = "python3 -B scripts/test_checkout.py target/debug/seikika-connector-runner"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:connector"]
 description = "Run the connector conformance kit against one built connector"
 usage = '''
 arg "<name>" help="The connector's name in the portal, e.g. workspace"
 arg "<portal>" help="The portal that configures it, e.g. .seikika"
-arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-workspace"
+arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-runner"
 '''
 run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
 tags = ["seikika:package-author:test"]
@@ -969,11 +974,6 @@ description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.
 # Double quotes, not single: cmd.exe passes them through, so the line stays portable.
 run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
-
-[tasks."check:gradual"]
-description = "Check enrolled Node tools and Rust workspaces against the reviewed gradual baseline (trusted checkout)"
-run = "target/debug/seikika discover --measure --baseline .seikika/gradual-baseline.json"
-tags = ["seikika:maintainer:verify"]
 
 [tasks."test:check-scripts"]
 description = "Unit-test the module-coupling and browser-wait checks"

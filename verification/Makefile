@@ -18,10 +18,11 @@ demo: build
 	python3 -B examples/demo.py "$(CLI)"
 
 replay: build
-	python3 -B trial/replay.py "$(CLI)" trial/evidence
+	python3 -B trial/replay.py "$(CLI)" trial/evidence --impact "$(SPEC_DIR)/impact.py"
 	python3 -B trial/transfer.py "$(CLI)" replay trial/transfer.json
 
 meta: build
+	python3 -B "$(SPEC_DIR)/impact.py" analyze standards/*.yaml
 	python3 -B tests/conformance.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/meta.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/amendment.py "$(SPEC_DIR)"

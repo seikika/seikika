@@ -51,7 +51,7 @@ case $arm in
   seikika)
     bin=$(cd "${SEIKIKA_BIN_DIR:-$repo_root/target/debug}" && pwd)
     mkdir -p "$dest/bin"
-    for b in "$bin"/seikika "$bin"/seikika-connector-*; do
+    for b in "$bin"/seikika "$bin"/seikika-facts "$bin"/seikika-connector-*; do
       [ -f "$b" ] && [ -x "$b" ] && cp "$b" "$dest/bin/"
     done
     mkdir -p "$dest/seikika-docs/examples"

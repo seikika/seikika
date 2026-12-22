@@ -3560,8 +3560,12 @@ version = "0.16.0"
 dependencies = [
  "regex",
  "seikika-connect",
+ "serde",
  "serde_json",
+ "serde_norway",
+ "tempfile",
  "tokio",
+ "toml",
 ]
 
 [[package]]
@@ -3600,24 +3604,6 @@ dependencies = [
  "tempfile",
  "tokei",
  "tokio",
-]
-
-[[package]]
-name = "seikika-connector-workspace"
-version = "0.16.0"
-dependencies = [
- "proc-macro2",
- "regex",
- "seikika-connect",
- "serde",
- "serde_json",
- "serde_norway",
- "sha2",
- "syn 3.0.10",
- "tempfile",
- "tokio",
- "toml",
- "walkdir",
 ]
 
 [[package]]
@@ -3677,6 +3663,22 @@ version = "0.16.0"
 dependencies = [
  "cel",
  "serde_json",
+]
+
+[[package]]
+name = "seikika-facts"
+version = "0.16.0"
+dependencies = [
+ "proc-macro2",
+ "regex",
+ "seikika-connect",
+ "serde_json",
+ "serde_norway",
+ "sha2",
+ "syn 3.0.10",
+ "tempfile",
+ "toml",
+ "walkdir",
 ]
 
 [[package]]

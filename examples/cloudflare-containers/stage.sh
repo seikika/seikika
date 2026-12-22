@@ -12,10 +12,11 @@ test -f "$portal_dir/seikika.yaml"
 mkdir -p "$destination"
 cp -- "$example_dir"/{Dockerfile,worker.mjs,reliability.mjs,wrangler.toml,.dockerignore,package.json,package-lock.json} "$destination/"
 cp -R -T -- "$portal_dir" "$destination/portal"
-for binary in seikika seikika-connector-workspace seikika-connector-assessments \
+for binary in seikika seikika-connector-assessments \
   seikika-connector-federation seikika-connector-github \
   seikika-connector-git-files seikika-connector-gitlab seikika-connector-runner \
   seikika-connector-scim seikika-connector-cloudflare seikika-connector-grafana \
+  seikika-facts \
   seikika-connector-tokei seikika-meta-signals; do
   install -D -m 0755 "$binaries_dir/$binary" "$destination/bin/$binary"
 done

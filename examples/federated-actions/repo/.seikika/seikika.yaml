@@ -21,12 +21,18 @@ include: [{package: packages/org-actions}]
 
 connectors:
   - name: workspace
-    package: builtin:workspace # reads the checkout; no network, no build
+    package: builtin:runner # reads the checkout; no network, no build
     runtime: in-image
     config:
-      root: .
-      crates: false # set true in a Rust workspace for per-crate metrics
-      repo: true # README, LICENSE, CODEOWNERS
+      localOnly: true
+      jobs:
+        - name: file-facts
+          command: [seikika-facts, files, --json]
+          parse: ndjson
+          kinds: [repo]
+          jsonArg:
+            root: .
+            repo: true # README, LICENSE, CODEOWNERS
     records: [repo]
     refresh: {repo: [external_ids]}
     freshness: {repo: 5m}

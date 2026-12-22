@@ -15,7 +15,7 @@ verdicts:
       consequence. It mixes CI validity with the threat exposure the rest of
       the card measures. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
+      packages/github-actions/measure.mjs,
       docs/design/github-actions-standards.md.
     suggestion: >-
       Put general syntax validity on the reliability card or select the
@@ -26,8 +26,8 @@ verdicts:
     verdict: fail
     reason: >-
       The top-level write trial now fails and
-      crates/seikika-connector-workspace/tests/evidence.rs bounds grants by
-      job in this checkout. The shared rule in
+      crates/seikika-connector-runner/tests/evidence.rs bounds grants by job
+      in this checkout. The shared rule in
       packages/github-actions/fragments/github-actions.yaml still permits an
       explicit job-level write-all. The package alone cannot establish least
       privilege.
@@ -42,10 +42,10 @@ verdicts:
       packages/github-actions/tests/standards.test.yaml rejects an explicit
       workflow contents write with no missing declarations and accepts the
       read-only control. In this repository
-      crates/seikika-connector-workspace/tests/evidence.rs also rejects
-      inherited writes to build and a job with write-all while accepting the
-      scoped Pages deployment. New recipients require a change to the reviewed
-      job list.
+      crates/seikika-connector-runner/tests/evidence.rs also rejects inherited
+      writes to build and a job with write-all while accepting the scoped
+      Pages deployment. New recipients require a change to the reviewed job
+      list.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -55,8 +55,7 @@ verdicts:
       privileged job from the risky trigger removes the exact combination the
       trigger rule tests. See
       packages/github-actions/fragments/github-actions.yaml,
-      crates/seikika-connector-workspace/src/workflows.rs,
-      .seikika/tests/standards.test.yaml.
+      packages/github-actions/measure.mjs, .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass

@@ -113,7 +113,7 @@ jobs:
           VERSION: ${{ steps.pilot.outputs.version }}
         run: |
           test "$(seikika --version)" = "seikika $VERSION"
-          for binary in seikika seikika-connector-workspace seikika-connector-runner; do
+          for binary in seikika seikika-connector-runner; do
             test "$(command -v "$binary")" = "$BIN_DIR/$binary"
           done
           seikika validate .seikika

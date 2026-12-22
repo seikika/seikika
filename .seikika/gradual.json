@@ -1,9 +1,0 @@
-{
-  "node": ["scripts", "extensions/connectors/node"],
-  "rust": [".", "verification"],
-  "scopes": {
-    "scripts/testdata": "fixture",
-    "fuzz": "review",
-    "experiments": "review"
-  }
-}

@@ -175,6 +175,7 @@ impl Plan {
                 .ok_or_else(|| format!("missing connector {name}"))?;
             if c.runtime != "in-image"
                 || c.package != "builtin:runner"
+                || c.is_local_measurement()
                 || source.component != "."
                 || source.subject != doc.checkout
             {

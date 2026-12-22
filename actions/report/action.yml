@@ -46,7 +46,8 @@ inputs:
   seikika-dir:
     description: >-
       A directory that already holds the seikika binaries (seikika,
-      seikika-connector-*). Takes precedence over seikika-version.
+      seikika-facts, seikika-connector-*). Takes precedence over
+      seikika-version.
     default: ""
   seikika-version:
     description: >-
@@ -144,10 +145,12 @@ runs:
         pnpm install --frozen-lockfile
         pnpm build
         cargo build --locked --target-dir "$RUNNER_TEMP/seikika-target" \
-          -p seikika-cli -p seikika-connector-workspace -p seikika-connector-assessments \
+          -p seikika-cli -p seikika-connector-assessments \
           -p seikika-connector-federation -p seikika-connector-runner \
+          -p seikika-facts \
           -p seikika-meta-signals -p seikika-connector-tokei
         mkdir -p "$RUNNER_TEMP/seikika-bin"
+        cp "$RUNNER_TEMP/seikika-target/debug/seikika-facts" "$RUNNER_TEMP/seikika-bin/"
         cp "$RUNNER_TEMP"/seikika-target/debug/seikika "$RUNNER_TEMP"/seikika-target/debug/seikika-connector-* "$RUNNER_TEMP"/seikika-target/debug/seikika-meta-signals "$RUNNER_TEMP/seikika-bin/" 2>/dev/null || true
         rm -f "$RUNNER_TEMP"/seikika-bin/*.d
     - name: Seikika report

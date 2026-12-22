@@ -1,4 +1,4 @@
-"""Check that the first-party runner and workspace connectors honor refresh kind."""
+"""Check that the runner honors the refresh kind for legacy and current jobs."""
 
 import json
 from pathlib import Path
@@ -40,8 +40,8 @@ def main():
         root = Path(directory)
         (root / "sample.md").write_text("fixture")
         refresh(
-            bin_dir / "seikika-connector-workspace",
-            {"root": directory, "docs": ["*.md"], "files": ["*.md"]},
+            bin_dir / "seikika-connector-runner",
+            {"inspect": True, "root": directory, "docs": ["*.md"], "files": ["*.md"]},
             "doc",
             ["doc:sample.md", "file:sample.md", "missing:other"],
         )
@@ -74,7 +74,7 @@ def main():
             runner, config, "note", ["source:first", "source:second", "missing:other"]
         )
         refresh(runner, config, "note", ["source:first"])
-    print("Workspace and runner refreshes returned only the requested kind")
+    print("Inspection and command job refreshes returned only the requested kind")
 
 
 if __name__ == "__main__":

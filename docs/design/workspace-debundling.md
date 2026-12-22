@@ -1,6 +1,12 @@
 # Debundling the Workspace Connector
 
-*Status: steps 0–3 of §4 are built (D01M94HAJTXVYWXFT058HMQYGA6, 2026-12-06); steps 4 and 5 are
+*Status: implemented. Packages now run independent measurement commands.*
+
+[D01MA792GR2F8M6AVHR8VWVGR9D](../decisions/D01MA792GR2F8M6AVHR8VWVGR9D.md)
+retires the standalone connector. The [measurement reference](../reference/workspace-connector.md)
+covers configuration, migration and direct NDJSON use. The original proposal follows for context.
+
+*Original status: steps 0–3 of §4 are built (D01M94HAJTXVYWXFT058HMQYGA6, 2026-12-06); steps 4 and 5 are
 proposals. §7 records where the build departs from the proposal. It extends the extractor review in
 [seikika-and-tools.md](./seikika-and-tools.md) §6 (D01M7ZRAJT47W11X5X3FEJ6QTX8) with a destination for
 every record kind and a migration order. It is about the box (what `builtin:workspace` carries and
@@ -232,7 +238,7 @@ changes nothing but the binaries it installs. Steps 0, 1 and 4 change no configu
 
 | Step | What changed | Evidence |
 |---|---|---|
-| 0 | `the_record_kinds_are_frozen` asserts the narrowed list of twelve kinds; its message names this doc | `crates/seikika-connector-workspace/src/main.rs` |
+| 0 | `the_record_kinds_are_frozen` asserts the narrowed list of twelve kinds; its message names this doc | `crates/seikika-connector-runner/src/legacy.rs` |
 | 1 | `main.rs` is config parsing and dispatch; Cargo crates went to `cargo.rs`, doc and file records to `text.rs`. `hygiene.rs`, `repo.rs`, Markdown links, the `git log` history and config globs moved to `seikika_connect::facts` (feature `facts`) | `crates/seikika-connect/src/facts/` |
 | 2 | `builtin:federation` and `builtin:assessments`, each its own crate and release asset; `reserved.rs` and `federation.rs` declare them, and the server forwards a GitHub token only to `builtin:federation`. The workspace crate no longer links `reqwest` | `crates/seikika-connector-federation/`, `crates/seikika-connector-assessments/` |
 | 3 | `builtin:maintainer` (§3.5) with `doc-conventions` records, which S4S's `Doc` kind merges by path | `crates/seikika-maintainer-facts/`, `.seikika/standards/docs.yaml` |
@@ -252,7 +258,7 @@ exactly one connector, field for field, apart from the facts about the crates th
 
 ## Sources
 
-- [crates/seikika-connector-workspace/src/](../../crates/seikika-connector-workspace/src/main.rs): module docs, config keys and record kinds (read for this proposal)
+- [crates/seikika-connector-runner/src/legacy.rs](../../crates/seikika-connector-runner/src/legacy.rs): module docs, config keys and record kinds (read for this proposal)
 - [seikika-and-tools.md](./seikika-and-tools.md) §4, §6, §7: the box's promises, the extractor verdicts and "not next"
 - [crates/seikika-model/src/reserved.rs](../../crates/seikika-model/src/reserved.rs) and [federation.rs](../../crates/seikika-model/src/federation.rs): where the core injects `builtin:workspace`
 - [docs/reference/workspace-connector.md](../reference/workspace-connector.md): the operator-facing config surface

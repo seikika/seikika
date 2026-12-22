@@ -19,7 +19,6 @@ APPS = {
     "seikika": "seikika-cli",
     "seikika-connector-assessments": "seikika-connector-assessments",
     "seikika-connector-runner": "seikika-connector-runner",
-    "seikika-connector-workspace": "seikika-connector-workspace",
     "seikika-meta-signals": "seikika-meta-signals",
 }
 FIRST_BOOTSTRAP_RELEASE = (0, 3)
@@ -32,12 +31,23 @@ TARGETS = {
 }
 
 
+def checkout_tool(version):
+    if tuple(map(int, version.split(".", 2)[:2])) >= (0, 17):
+        return "seikika-facts"
+    return "seikika-connector-workspace"
+
+
+def apps(checkout):
+    return {**APPS, checkout: checkout}
+
+
 def archive_name(app, platform):
     ext = "zip" if platform == "windows-x64" else "tar.xz"
     return f"{app}-{TARGETS[platform]}.{ext}"
 
 
-def check_maintainer(config):
+def check_maintainer(config_text):
+    config = tomllib.loads(config_text.replace("seikika-connector-workspace", "seikika-facts"))
     rust_pin = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())["toolchain"]["channel"]
     selected_rust = subprocess.check_output(["mise", "current", "rust"], text=True).strip()
     actual_rust = subprocess.check_output(["rustc", "--version"], text=True).split()[1]
@@ -58,7 +68,7 @@ def check_maintainer(config):
         ["dist", "plan", "--output-format=json"], cwd=ROOT, text=True,
     ))
     artifacts = plan["artifacts"]
-    for tool, app in APPS.items():
+    for tool, app in apps("seikika-facts").items():
         matching = config["tools"][tool]["matching"]
         for platform, target in TARGETS.items():
             expected_archive = archive_name(app, platform)
@@ -92,11 +102,15 @@ def check_release(config_text, pinned_version, tag):
         tagged.check_returncode()
 
     version = tag.removeprefix("v") if tag else pinned_version
+    # Test the selected tag even when the example pins the other checkout tool.
+    checkout = checkout_tool(version)
+    pinned_checkout = checkout_tool(pinned_version)
+    config_text = config_text.replace(pinned_checkout, checkout)
     if version != pinned_version:
         # A new release can be tested before it becomes the version recommended in the docs.
         config_text = config_text.replace(f'version = "{pinned_version}"', f'version = "{version}"')
         tools = tomllib.loads(config_text)["tools"]
-        if any(tools[tool]["version"] != version for tool in APPS):
+        if any(tools[tool]["version"] != version for tool in apps(checkout)):
             raise SystemExit(f"Could not set starter pins to {version}")
 
     with tempfile.TemporaryDirectory(prefix="seikika-mise-") as tmp:
@@ -120,7 +134,7 @@ def check_release(config_text, pinned_version, tag):
         run("git", "init", "--quiet")
         run("mise", "trust")
         run("mise", "install")
-        executables = {tool: Path(run("mise", "which", tool, capture_output=True).stdout.strip()) for tool in APPS}
+        executables = {tool: Path(run("mise", "which", tool, capture_output=True).stdout.strip()) for tool in apps(checkout)}
         for tool, executable in executables.items():
             if not executable.is_relative_to(work):
                 raise SystemExit(f"mise resolved {tool} outside the clean install: {executable}")
@@ -136,7 +150,7 @@ def check_release(config_text, pinned_version, tag):
 
         run("mise", "lock", "--platform", ",".join(TARGETS))
         locked_tools = tomllib.loads((project / "mise.lock").read_text())["tools"]
-        for tool, app in APPS.items():
+        for tool, app in apps(checkout).items():
             [locked] = locked_tools[tool]
             for platform in TARGETS:
                 asset = locked.get(f"platforms.{platform}", {})
@@ -154,14 +168,15 @@ def main():
 
     config_text = (STARTER / "mise.example.toml").read_text()
     config = tomllib.loads(config_text)
-    for tool in APPS:
+    starter = apps(checkout_tool(config["tools"]["seikika"]["version"]))
+    for tool in starter:
         if config["tool_alias"].get(tool) != f"github:{REPOSITORY}":
             raise SystemExit(f"{tool} must install from {REPOSITORY} releases")
-    versions = {config["tools"][tool]["version"] for tool in APPS}
+    versions = {config["tools"][tool]["version"] for tool in starter}
     if len(versions) != 1:
         raise SystemExit(f"The starter CLI and connectors must pin one release, found {sorted(versions)}")
     if args.check == "maintainer":
-        check_maintainer(config)
+        check_maintainer(config_text)
     else:
         check_release(config_text, versions.pop(), args.tag)
 

@@ -13,4 +13,4 @@ decided: 2026-11-21T09:15:00Z
 
 **Status:** ✅
 
-**Where:** [packages/storybook/](../../packages/storybook/), [crates/seikika-connector-workspace/src/storybook.rs](../../crates/seikika-connector-workspace/src/storybook.rs)
+**Where:** [packages/storybook/](../../packages/storybook/), [packages/storybook/measure.mjs](../../packages/storybook/measure.mjs)

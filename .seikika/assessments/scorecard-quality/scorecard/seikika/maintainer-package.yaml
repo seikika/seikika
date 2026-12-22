@@ -17,9 +17,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      In crates/seikika-connector-workspace/src/npm.rs an excluded package, a
-      filtered or disabled step and a directory change get no frozen install.
-      A matching npm ci and the root pnpm install select their own locks.
+      In crates/seikika-facts/src/npm.rs an excluded package, a filtered or
+      disabled step and a directory change get no frozen install. A matching
+      npm ci and the root pnpm install select their own locks.
       .seikika/standards/packages.yaml requires that positive evidence as well
       as the absence of an unlocked install. scripts/test_ci_changes.py checks
       the job is selected on each independent manifest and lock edit.
@@ -27,8 +27,8 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The check_scripts probe in crates/seikika-connector-workspace/src/npm.rs
-      counts only tsc among true, exit 0, a shell no-op and tsc. The rule in
+      The check_scripts probe in crates/seikika-facts/src/npm.rs counts only
+      tsc among true, exit 0, a shell no-op and tsc. The rule in
       .seikika/standards/packages.yaml limits the claim to a declaration and
       directs the reviewer to try a regression separately.
   - criterion: fixes-lead-to-pass
@@ -37,8 +37,7 @@ verdicts:
     reason: >-
       The unsafe fixture has an unbounded requirement and an unlocked install.
       Replacing the named range and changing an attributed npm install to npm
-      ci address the corresponding fields in
-      crates/seikika-connector-workspace/src/npm.rs.
+      ci address the corresponding fields in crates/seikika-facts/src/npm.rs.
   - criterion: levels-justified
     revision: 1
     verdict: pass

@@ -1,6 +1,8 @@
 //! `storybook` records: one per Storybook main config matching configured globs
 //! (packages/storybook, D01M7YNZFP68W0DR24PEA6T3FVM).
 
+use crate::manifest::dep_version;
+use crate::manifest::read_json;
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -63,22 +65,6 @@ pub fn analyse(root: &Path, config_rel: &str, paths: &[String]) -> Value {
         "ciTestsStories": ci_tests,
         "framework": framework,
     })
-}
-
-fn read_json(root: &Path, rel: &str) -> Value {
-    std::fs::read_to_string(root.join(rel))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null)
-}
-
-fn dep_version(pkg: &Value, name: &str) -> String {
-    for section in ["dependencies", "devDependencies", "peerDependencies"] {
-        if let Some(v) = pkg[section][name].as_str() {
-            return v.trim().trim_start_matches(['^', '~', '=']).to_owned();
-        }
-    }
-    String::new()
 }
 
 fn dep_present(pkg: &Value, name: &str) -> bool {

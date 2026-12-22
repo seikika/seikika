@@ -62,6 +62,8 @@ A diagnostic rerun after these fixes changed one cited location in all three arm
 
 ## Replay
 
+For the original gate challenges, use [the last prototype](https://github.com/seikika/seikika/tree/0bc8d288) as the branch checkout. The later package implementation retires the CLI experiment.
+
 From the branch root with Python 3, curl, Git and the [local measurement tools](../../docs/research-log/2026-12-21-gradual-discovery.md), use a fresh temporary directory. Build from the frozen checkout with the normal CLI development prerequisites, including the embedded UI. Keep the evidence files from the branch tip.
 
 ```sh

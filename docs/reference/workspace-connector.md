@@ -1,28 +1,75 @@
-# Workspace Connector Reference
+# Checkout measurements
 
-**`builtin:workspace` reads a local checkout, without building it or using the network, and
-reports one record per matching file, directory or fact.** Child portals and GitHub
-organizations are read by `builtin:federation`, and assessment files by `builtin:assessments`
-([workspace-debundling.md](../design/workspace-debundling.md)). A portal turns records into entities with a kind's `map`. This page lists its configuration and its records' fields. For a standard
-over files, start from a package that configures it for you:
-[`file-size`](../../packages/file-size/README.md) (lines per file) or
-[`pattern-count`](../../packages/pattern-count/README.md) (matches of a regex per file).
+A package selects its command, arguments, record kinds and standards. Each command
+works from a checkout without a portal. For example, the [pnpm and Expo
+package](../../packages/pnpm-expo/README.md) runs the following command when its
+`apps` parameter selects one project.
+
+```sh
+node packages/pnpm-expo/measure.mjs --apps 'apps/mobile/app.json'
+```
+
+## Choose a tool
+
+Install `seikika-facts` on `PATH` for reusable file selection and parsing.
+The package scripts use Node.js 22 or later. Run them from the repository
+being measured, adjusting the script path to the installed package.
+
+| Command | Records | Configuration |
+| --- | --- | --- |
+| `seikika-facts files` | repo, doc, file | repo, docs, files, counts, captures, capturePrefixes |
+| `seikika-facts data` | configured kinds | data |
+| `seikika-facts cargo` | crate, dependency | crates, dependencies |
+| `seikika-facts npm` | package-json | packages |
+| `node packages/github-actions/measure.mjs` | workflow, action-ref | workflows |
+| `node packages/pnpm-expo/measure.mjs` | js-workspace, expo-app | --apps GLOB |
+| `node packages/storybook/measure.mjs` | storybook | storybooks |
+
+Betterer remains available to older declarations through the compatibility adapter.
+For commands other than Expo, pass `--json` and one JSON object. For example, run
+`seikika-facts files --json '{"docs":["*.md"],"lastChange":false}'`.
+The runner appends the value of `jsonArg` as one serialized argument.
+Set `localOnly: true` to require evidence from this checkout and exclude
+the source from independent input datasets. A job
+publishes its declared kinds and closes each requested snapshot, including
+empty ones. A failed command fails the collection.
 
 ```yaml
 connectors:
-  - name: workspace
-    package: builtin:workspace
+  - name: sources
+    package: builtin:runner
     runtime: in-image
     config:
-      root: .
-      crates: false
-      files: ["web/src/**/*.ts"]
-      exclude: ["**/tests/**"]
-      counts: {debug: '\bconsole\.log\('}
+      localOnly: true
+      jobs:
+        - name: debug-statements
+          command: [seikika-facts, files, --json]
+          parse: ndjson
+          kinds: [file]
+          jsonArg:
+            files: ["web/src/**/*.ts"]
+            exclude: ["**/tests/**"]
+            counts: {debug: '\bconsole\.log\('}
     records: [file]
 ```
 
-## Configuration
+## Upgrading
+
+Install the matching CLI, runner and `seikika-facts`. The release installer
+places them together. A source build uses `cargo build --locked --workspace`.
+Keep a source's name, record kinds and external IDs when existing observations
+must remain addressable. Older in-image `builtin:workspace` declarations and
+`inspect: true` configs expand to fixed commands and reject user-defined jobs.
+For old command pipelines `seikika-connector-runner --inspect` still accepts
+a JSON object on stdin. Version 0.16 and earlier require the original connector.
+
+Upgrading the packages themselves changes provenance. The inventory sources are
+`pnpm-expo`, `storybook` and `workflow-inventory`. Move the old globs to
+`apps`, `configs` and `workflows` respectively and remove duplicate inventory
+requests. Keep old package pins if stored observations must keep their original
+source. Test a resync before switching a hosted portal.
+
+## Legacy configuration
 
 Every key is optional. Globs are over `/`-separated paths relative to `root`: `**` spans
 directories, `*` and `?` don't. `target`, `node_modules`, `.git`, `dist` and `.venv` are never
@@ -65,7 +112,7 @@ the hash covers the declaration as before.
 
 A key below stops the connector at start with an error that names the connector that reads it
 now, rather than reporting nothing (`MOVED` in
-[main.rs](../../crates/seikika-connector-workspace/src/main.rs)).
+[mod.rs](../../crates/seikika-connector-runner/src/legacy.rs)).
 
 | Keys | Read by |
 |---|---|
@@ -90,12 +137,12 @@ The external id is `<kind>:<path>` for per-file records.
 ## Checking a configuration
 
 ```bash
-seikika connector test --name workspace --portal .seikika -- seikika-connector-workspace   # the protocol
+seikika connector test --name workspace --portal .seikika -- seikika-connector-runner   # the protocol
 seikika report .seikika -o failures                   # what the portal's rules make of the records
 ```
 
 ## Sources
 
-- [crates/seikika-connector-workspace/src/main.rs](../../crates/seikika-connector-workspace/src/main.rs): the configuration and records, in its module comment
+- [crates/seikika-connector-runner/src/legacy.rs](../../crates/seikika-connector-runner/src/legacy.rs): configuration and record routing
 - [docs/design/workspace-debundling.md](../design/workspace-debundling.md): which records moved to which connector, and why
 - [docs/design/seikika-for-seikika.md](../design/seikika-for-seikika.md) §3: why the connector reads files statically

@@ -28,7 +28,7 @@ def onboarding(work, seikika=None):
         built = ROOT / "target/debug/seikika"
         seikika = built if built.is_file() else shutil.which("seikika")
         if seikika is None:
-            raise ValueError("build Seikika and its workspace connector before running the walkthrough")
+            raise ValueError("build Seikika and the runner before running the walkthrough")
     elif seikika.name != "seikika" or not seikika.is_file() or not os.access(seikika, os.X_OK):
         raise ValueError(f"expected an executable named seikika at {seikika}")
     env = os.environ | {"PATH": f"{Path(seikika).absolute().parent}:{os.environ['PATH']}"}

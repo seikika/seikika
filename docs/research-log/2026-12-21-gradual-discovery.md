@@ -4,6 +4,8 @@ date: 2026-12-21
 
 # Gradual discovery
 
+Historical trial at [0bc8d288](https://github.com/seikika/seikika/tree/0bc8d288). The team retired this CLI prototype. All relative source links and commands below refer to that checkout.
+
 The first release candidate exposes the inventory and an opt-in local measurement. The [30-project trial](../../experiments/gradual-discovery/RESULTS.md) missed the joint thresholds in every arm. We kept declarations advisory and enrolled two Node trees and two Rust workspaces for actual checks.
 
 ## Try it locally

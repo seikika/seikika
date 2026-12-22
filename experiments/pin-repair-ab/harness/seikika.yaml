@@ -13,15 +13,20 @@ portal:
 
 connectors:
   - name: workspace
-    package: builtin:workspace # reads the checkout; no network, no build
+    package: builtin:runner # reads the checkout; no network, no build
     runtime: in-image
     config:
-      root: .
-      crates: false # set true in a Rust workspace for per-crate metrics
-      repo: true # README, LICENSE, CODEOWNERS
-      docs: ["*.md", docs/**/*.md]
-      workflows: [.github/workflows/*.y*ml]
-    records: [repo, doc, workflow, action-ref]
+      localOnly: true
+      jobs:
+        - name: file-facts
+          command: [seikika-facts, files, --json]
+          parse: ndjson
+          kinds: [repo, doc]
+          jsonArg:
+            root: .
+            repo: true # README, LICENSE, CODEOWNERS
+            docs: ["*.md", docs/**/*.md]
+    records: [repo, doc]
     refresh: {repo: [external_ids], doc: [external_ids]}
     freshness: {repo: 5m, doc: 5m}
 

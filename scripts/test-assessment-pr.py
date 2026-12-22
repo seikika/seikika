@@ -105,7 +105,7 @@ class AssessmentTests(unittest.TestCase):
             "crates/seikika-cli/src/main.rs",
             "crates/seikika-cli/src/init.rs",
             "crates/seikika-cli/src/init-catalog.yaml",
-            "crates/seikika-connector-workspace/src/text.rs",
+            "crates/seikika-facts/src/files/text.rs",
         ):
             with self.subTest(path=path):
                 self.git("switch", "--quiet", "--detach", base)

@@ -141,4 +141,4 @@ fleets that already use Betterer. A is rejected.
   was read from its GitHub repository on 2026-11-20.
 - Seikika: [seikika-for-seikika.md](./seikika-for-seikika.md), `crates/seikika-cli/src/report/ratchet.rs`
   (the gate) and `report/compare.rs` (the comparison),
-  `crates/seikika-connector-workspace/src/betterer.rs`.
+  `crates/seikika-facts/src/legacy/betterer.rs`.

@@ -17,7 +17,7 @@ const runtime = profile.runtime === 'remote' ? 'Remote process' : 'In-image bina
 <section class="profile" aria-label={profile.name + ' overview'}>
   <div class="identity">
     <img class="mark" src={`/connectors/marks/${slug}.svg`} alt="" width="52" height="52" />
-    <div><span>{profile.family}</span><code>builtin:{slug}</code></div>
+    <div><span>{profile.family}</span><code>builtin:{slug === 'workspace' ? 'runner' : slug}</code></div>
   </div>
   <h2>{profile.headline}</h2>
   <p>{profile.purpose}</p>
