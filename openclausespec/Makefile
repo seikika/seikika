@@ -7,3 +7,7 @@ check:
 independent: check
 	cd independent && npm test
 	python3 -B compare.py
+
+.PHONY: proof
+proof:
+	lean -DwarningAsError=true Intervals.lean

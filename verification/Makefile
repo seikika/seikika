@@ -22,7 +22,7 @@ replay: build
 	python3 -B trial/transfer.py "$(CLI)" replay trial/transfer.json
 
 meta: build
-	python3 -B "$(SPEC_DIR)/impact.py" analyze standards/*.yaml
+	python3 -B "$(SPEC_DIR)/impact.py" analyze standards/*.yaml --format text
 	python3 -B tests/conformance.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/meta.py "$(SPEC_DIR)" "$(CLI)"
 	python3 -B tests/amendment.py "$(SPEC_DIR)"
@@ -34,3 +34,8 @@ handbook: build
 	python3 -B guide/test_guide.py "$(CLI)"
 	python3 -B guide/test_inspection.py
 	python3 -B product/design/test_panel.py "$(CLI)"
+
+.PHONY: benchmark
+benchmark: build
+	python3 -B trial/benchmark.py "$(CLI)" --controls | diff -u ../benchmark/controls.json -
+	python3 -B trial/benchmark.py "$(CLI)"

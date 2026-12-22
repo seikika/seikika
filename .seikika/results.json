@@ -769,7 +769,7 @@
           "d083df9f"
         ]
       },
-      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
+      "review-rule:go-lean-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
         "compiled-from-standards": [
           "d083df9f"
         ]
@@ -6125,7 +6125,7 @@
       "review-rule:experiments-security-ab-data-a1-a3-scorecard-run": {
         "level": "compiled"
       },
-      "review-rule:go-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
+      "review-rule:go-lean-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile": {
         "failing": {
           "compiled-from-standards": 1
         },

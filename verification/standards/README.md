@@ -20,9 +20,10 @@ an unknown and a failure for each requirement in isolation. The
 and checks the campaign. This proves coverage of the definitions. To claim
 a crate meets a complexity limit we still need evidence from its own source.
 
-The same target runs [pairwise analysis](../../openclausespec/README.md#review-a-change-before-adoption)
+The same target runs [clause analysis](../../openclausespec/README.md#review-a-change-before-adoption)
 on this inventory. Within a contract we check whether one observation could meet
-both targets. A contradiction fails the scan. Implications remain visible so we
+both targets. The scan also checks whether several clauses together imply another.
+A contradiction fails the scan. Implications remain visible so we
 can review the purpose of different targets. For example, the 80-line target
 implies the 150-line ceiling. Keep both to distinguish progress from a violation
 of the ceiling.

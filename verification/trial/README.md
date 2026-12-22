@@ -94,3 +94,31 @@ Run `python3 -B trial/reuse.py ../target/verification/debug/seikika-verify` for 
 Changing a debugger count from two to zero reverses the local decision with loose JSON. A trusted digest of the cache catches the edit. The signed verifier rejects the modified receipt under the original public key. A trusted cache is a good choice within a single trust boundary. Individual signatures become useful when different producers issue observations independently and a consumer needs to verify a subset without trusting the intermediary. Neither method detects a dishonest authorized producer.
 
 The open question is whether separate teams can maintain these contracts more cheaply than their current checks. Before claiming a DX benefit, use an independent reviewer and [benchmark procedure](../standards/MEASUREMENTS.md#comparative-benchmarks). Give fresh maintainers a repository, a second adopter and then a policy change. Include native checks with a trusted result cache. Record setup time, changed files, correct decisions, rejected stale evidence, work to onboard the second consumer and what breaks when a producer is replaced. Stop expanding the format if simple cache sharing delivers the same outcome at lower cost.
+
+## Measure local replay time
+
+Run `make -C verification benchmark` from the repository root with the Rust
+toolchain, Python, PyYAML and cryptography (tested with 50.0.0). The command
+builds the debug verifier, makes temporary signed receipts with a disposable
+key and times the public `impact.py diff --roster` command. Each invocation
+includes Python startup, two assessments and JSON output. Fixture generation
+and checking the output happen outside the timed interval.
+
+The [plan](../../benchmark/proposals.json) fixes the workload. Each subject
+has eleven or twelve passing tests. Every tenth receipt is missing. The
+[grader](benchmark.py) checks each decision, basis, receipt digest and the
+transition totals before printing timings. Run
+`python3 -B verification/trial/benchmark.py target/verification/debug/seikika-verify --controls`
+to reproduce the [control results](../../benchmark/controls.json). The controls
+include omitted and swapped subjects, incorrect reasons and missing digests.
+
+A Linux run on a warm local filesystem gave these medians over three invocations.
+
+| Subjects | Median time | Stayed passing | Became failing | Stayed unknown |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 141 ms | 40 | 50 | 10 |
+| 1,000 | 714 ms | 400 | 500 | 100 |
+| 5,000 | 3,310 ms | 2,000 | 2,500 | 500 |
+
+These measurements describe synthetic local files with one signer. Production
+storage, hardware and workload can change latency. The benchmark has no time gate.

@@ -31,15 +31,25 @@ The same observation can answer [did any selected test fail unexpectedly?](examp
 From the repository root, run these standalone checks with Python and PyYAML.
 
 ```sh
-python3 -B openclausespec/impact.py analyze verification/standards/*.yaml
+python3 -B openclausespec/impact.py analyze verification/standards/*.yaml --format text
 python3 -B openclausespec/impact.py diff verification/trial/evidence/policy/{suite,twelve}.yaml
 ```
 
-For `analyze`, choose clauses that apply together to one subject and one observation per evidence contract. Supply one edition per ID. The JSON lists pairs that cannot both pass, pairs with identical pass conditions and pairs where passing one guarantees the other. The `implied` clause may still be useful as a reporting target. Exit 1 means a contradiction. Exit 0 includes advisory findings and exit 2 indicates an input error.
+For `analyze`, choose clauses that apply together to one subject and one observation per evidence contract. Supply one edition per ID. Both commands default to JSON. Add `--format text` for a review summary. The scan groups clauses by contract before comparing pairs. The JSON lists pairs that cannot both pass, pairs with identical pass conditions and pairs where passing one guarantees the other. The `implied` clause may still be useful as a reporting target. Exit 1 means a contradiction. Exit 0 includes advisory findings and exit 2 indicates an input error.
+
+A `collective` finding lists clauses that together imply another clause when no single clause does. For example, requiring at least three replicas and at most three replicas implies exactly three. The reported sources suffice and may include extra clauses. Review one removal at a time and rescan. Removing every implied clause at once can lose requirements.
+
+The scan assumes all inputs apply together. Run separate scans for distinct scopes such as development and production. An inconsistent group appears under `skipped_collective` because no observation can satisfy it. The scan still reports its pairwise findings.
 
 For `diff`, supply two editions of the same ID. Raising the minimum from one to twelve gives `stronger`. Eleven passes and zero failures is a `previous_only` example. A `proposed_only` example demonstrates the reverse. Both examples mean the change is `incomparable`. A missing fact can give `unknown` on the other side. A changed evidence contract requires fresh evidence and skips replay.
 
 The comparison treats each fact as independently optional and uses exact boolean values and inclusive unsigned integer ranges. Counterexamples describe possible fact objects under the draft. Review whether a producer can actually emit them. The comparison cannot establish prose equivalence, producer invariants, real applicability or the value of a requirement.
+
+### Check the interval model
+
+With [Lean 4.19.0](https://github.com/leanprover/lean4/releases/tag/v4.19.0) on PATH, run `make -C openclausespec proof`. CI checks changes to this directory with the same command. [Intervals.lean](Intervals.lean) proves when typed intervals are disjoint, when one contains another and how two bounds imply a target for a present fact. Ordinary scans use Python alone.
+
+The formal model assumes valid intervals. It leaves parsing, missing facts and selection of supporting clauses to implementation tests. `make -C openclausespec check` compares all 20,449 ordered pairs of a finite set of two-fact requirements with the reference evaluator.
 
 ### Replay historical evidence
 

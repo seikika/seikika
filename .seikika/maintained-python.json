@@ -225,6 +225,7 @@
     "maintainer-python:verification/tests/live.py",
     "maintainer-python:verification/tests/meta.py",
     "maintainer-python:verification/tools/amendment.py",
+    "maintainer-python:verification/trial/benchmark.py",
     "maintainer-python:verification/trial/capture.py",
     "maintainer-python:verification/trial/click_probe.py",
     "maintainer-python:verification/trial/crosscheck.py",
