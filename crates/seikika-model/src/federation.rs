@@ -7,7 +7,7 @@
 //!   `portal` records map to, keyed `portal:<key>`; `federation.portals: Portal`; and
 //!   `runners.local.portals` listing the children, unless `runners.local` is declared.
 //! - **An action on kind `Portal` in a portal that declares no `Portal` kind** (a repo portal):
-//!   the `self` connector (builtin:workspace, `repo` record of the portal's repository) and the
+//!   the `self` connector (builtin:runner, `repo` record of the portal's repository) and the
 //!   `Portal` kind with one entity, `portal:<name>`, the portal itself.
 //!
 //! Whatever the author declares (a connector named `federation` or `self`, a `Portal` kind) is
@@ -213,8 +213,9 @@ fn expand_self(root: &Path, doc: &mut Value) {
         doc,
         "connectors",
         json!({
-            "name": "self", "package": "builtin:workspace", "runtime": "in-image",
-            "config": {"root": repo.display().to_string(), "crates": false, "repo": true},
+            "name": "self", "package": "builtin:runner", "runtime": "in-image",
+            "config": {"localOnly":true,"jobs":[{"name":"repository","command":["seikika-facts","files","--json"],
+                "parse":"ndjson","kinds":["repo"],"jsonArg":{"root":repo.display().to_string(),"repo":true}}]},
             "records": ["repo"], "refresh": {"repo": ["external_ids"]}, "freshness": {"repo": "5m"}
         }),
     );
@@ -415,7 +416,10 @@ mod tests {
         let mut doc = json!({"portal": {"name": "alpha", "owner": "group:m"},
             "actions": [{"name": "x", "kind": "Portal"}]});
         expand(Path::new("/r/alpha/.seikika"), &mut doc);
-        assert_eq!(doc["connectors"][0]["config"]["root"], "/r/alpha");
+        let measurement = &doc["connectors"][0]["config"]["jobs"][0];
+        assert_eq!(measurement["jsonArg"]["root"], "/r/alpha");
+        assert_eq!(measurement["command"][0], "seikika-facts");
+        assert_eq!(measurement["jsonArg"]["repo"], true);
         assert_eq!(doc["kinds"][0]["map"][0]["id"], "\"portal:alpha\"");
         assert_eq!(doc["kinds"][0]["map"][0]["from"], "self/repo");
         let mut doc = json!({"portal": {"name": "alpha", "owner": "group:m"},

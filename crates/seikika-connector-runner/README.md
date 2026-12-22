@@ -8,6 +8,13 @@ output, lint findings, or records printed as newline-delimited JSON.
 This connector brings data from its source into a Seikika portal. Use the binary
 with the matching Seikika release or build both from the same source checkout.
 
+## Package jobs
+
+A package can run a tool with `parse: ndjson` and declare its record kinds.
+For a structured argument, use `jsonArg`. The runner appends the JSON as one argument.
+Run `seikika-facts files --json '{"docs":["*.md"]}'` from a checkout to reproduce
+Markdown records directly. Older manifests use a [compatibility adapter](../../docs/reference/workspace-connector.md).
+
 ## Use the connector
 
 Run it with commands and a checkout you trust. Jobs execute with the connector process’s

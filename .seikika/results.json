@@ -2580,11 +2580,6 @@
       }
     },
     "operator-cli": {
-      "command:connector-records": {
-        "exercised": [
-          "9160eedd"
-        ]
-      },
       "command:contract-guard": {
         "args-described": [
           "0fff3219",
@@ -3714,9 +3709,6 @@
       },
       "connector:crates/seikika-connector-tokei": {
         "level": "gold"
-      },
-      "connector:crates/seikika-connector-workspace": {
-        "level": "gold"
       }
     },
     "maintainer-crate": {
@@ -3904,13 +3896,6 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-connector-workspace": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
       "crate:seikika-derive": {
         "failing": {
           "bounded-complexity": 1,
@@ -3939,6 +3924,13 @@
         ]
       },
       "crate:seikika-expr": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-facts": {
         "level": "gold",
         "unknown": [
           "clippy-clean",
@@ -7421,6 +7413,9 @@
       "task:mise:test:check-scripts": {
         "level": "gold"
       },
+      "task:mise:test:checkout": {
+        "level": "gold"
+      },
       "task:mise:test:ci-changes": {
         "level": "gold"
       },
@@ -7967,9 +7962,6 @@
         },
         "level": "silver"
       },
-      "assessment:crate-design/crate:seikika-connector-workspace": {
-        "level": "gold"
-      },
       "assessment:crate-design/crate:seikika-derive": {
         "level": "gold"
       },
@@ -8498,6 +8490,9 @@
         "level": "gold"
       },
       "connector:seikika/tokei": {
+        "level": "gold"
+      },
+      "connector:seikika/workflow-inventory": {
         "level": "gold"
       },
       "connector:seikika/workspace": {
@@ -13177,10 +13172,7 @@
         "level": "silver"
       },
       "command:connector-records": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:connector-test": {
         "level": "silver"

@@ -6,21 +6,21 @@ records:
     decision: D01M94HAJTXVYWXFT058HMQYGA6
     decisionDoc: docs/decisions/D01M94HAJTXVYWXFT058HMQYGA6.md
     statement: >-
-      The workspace connector reports exactly the record kinds the split left
-      it; a new kind there fails a test that points at the design.
+      The compatibility adapter advertises exactly the record kinds the split
+      left it; a new kind there fails a test that points at the design.
     basis: measured
-    check: crates/seikika-connector-workspace/src/main.rs
-    scope: [crates/seikika-connector-workspace/src]
+    check: crates/seikika-connector-runner/src/legacy.rs
+    scope: [crates/seikika-connector-runner/src/legacy.rs]
   - id: moved-keys-fail-loudly
     name: a_moved_key_names_the_connector_that_reads_it_now
     decision: D01M94HAJTXVYWXFT058HMQYGA6
     decisionDoc: docs/decisions/D01M94HAJTXVYWXFT058HMQYGA6.md
     statement: >-
-      A workspace connector configured with a key that moved stops at start
-      and names the connector that reads it now, instead of reporting nothing.
+      An inspection configured with a key that moved stops at start and names
+      the connector that reads it now, instead of reporting nothing.
     basis: measured
-    check: crates/seikika-connector-workspace/src/main.rs
-    scope: [crates/seikika-connector-workspace/src/main.rs]
+    check: crates/seikika-connector-runner/src/legacy.rs
+    scope: [crates/seikika-connector-runner/src/legacy.rs]
   - id: core-declares-the-split-connectors
     name: inject_appends_the_core_and_resolves_paths
     decision: D01M94HAJTXVYWXFT058HMQYGA6
@@ -43,3 +43,13 @@ records:
     basis: measured
     check: crates/seikika-api/src/connectors.rs
     scope: [crates/seikika-api/src/connectors.rs]
+  - id: preserve-checkout-source
+    name: migrate_only_the_implementation_of_a_legacy_source
+    decision: D01MA792GR2F8M6AVHR8VWVGR9D
+    decisionDoc: docs/decisions/D01MA792GR2F8M6AVHR8VWVGR9D.md
+    statement: >-
+      Translating an older checkout source preserves its name and selectors
+      and cannot enable an executable job.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]

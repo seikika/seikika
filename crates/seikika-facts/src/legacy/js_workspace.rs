@@ -2,6 +2,9 @@
 //! pin, root lockfile, linker policy, mise pins, and whether CI installs from a frozen lockfile
 //! (packages/pnpm-expo, D01M7Y6X38AERPBT0YH1AG5TBRD).
 
+use crate::manifest::is_remote;
+use crate::manifest::is_wildcard;
+use crate::manifest::read_json;
 use regex::Regex;
 use serde_json::{Value, json};
 use std::path::Path;
@@ -57,13 +60,6 @@ pub fn record(root: &Path, paths: &[String], has_expo_apps: bool) -> Value {
         "gitRanges": git_ranges,
         "hasExpoApps": has_expo_apps,
     })
-}
-
-fn read_json(root: &Path, rel: &str) -> Value {
-    std::fs::read_to_string(root.join(rel))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null)
 }
 
 fn workspace_file(root: &Path, pkg: &Value) -> (String, bool) {
@@ -332,54 +328,6 @@ fn root_ranges(pkg: &Value) -> (Vec<String>, Vec<String>) {
     wild.sort();
     git.sort();
     (wild, git)
-}
-
-fn is_local(spec: &str) -> bool {
-    let s = spec.trim();
-    ["workspace:", "file:", "link:", "portal:"]
-        .iter()
-        .any(|p| s.starts_with(p))
-}
-
-fn is_wildcard(spec: &str) -> bool {
-    if is_local(spec) {
-        return false;
-    }
-    let s = spec.trim();
-    if s.is_empty() || s == "*" || s == "x" || s == "X" || s.eq_ignore_ascii_case("latest") {
-        return true;
-    }
-    if s.starts_with('>') {
-        return true;
-    }
-    s.split([' ', '|']).any(|part| {
-        let p = part.trim().trim_start_matches(['^', '~', '=']);
-        p == "*"
-            || p == "x"
-            || p == "X"
-            || p.ends_with(".x")
-            || p.ends_with(".X")
-            || p.ends_with(".*")
-    })
-}
-
-fn is_remote(spec: &str) -> bool {
-    if is_local(spec) {
-        return false;
-    }
-    let s = spec.trim();
-    [
-        "git+",
-        "git:",
-        "github:",
-        "gitlab:",
-        "bitbucket:",
-        "http://",
-        "https://",
-    ]
-    .iter()
-    .any(|p| s.starts_with(p))
-        || s.contains("git+")
 }
 
 fn compile(pat: &str) -> Regex {

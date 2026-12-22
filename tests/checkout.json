@@ -1,0 +1,1367 @@
+[
+  [
+    {
+      "capabilities": {
+        "max_concurrency": 1,
+        "refresh": {
+          "action-ref": [
+            "external_ids"
+          ],
+          "crate": [
+            "external_ids"
+          ],
+          "dependency": [
+            "external_ids"
+          ],
+          "doc": [
+            "external_ids"
+          ],
+          "expo-app": [
+            "external_ids"
+          ],
+          "file": [
+            "external_ids"
+          ],
+          "js-workspace": [
+            "external_ids"
+          ],
+          "package-json": [
+            "external_ids"
+          ],
+          "repo": [
+            "external_ids"
+          ],
+          "service": [
+            "external_ids"
+          ],
+          "storybook": [
+            "external_ids"
+          ],
+          "workflow": [
+            "external_ids"
+          ]
+        },
+        "resync": [
+          "repo",
+          "crate",
+          "doc",
+          "file",
+          "betterer",
+          "workflow",
+          "action-ref",
+          "dependency",
+          "package-json",
+          "js-workspace",
+          "expo-app",
+          "storybook",
+          "service"
+        ]
+      },
+      "connector": "workspace",
+      "type": "register"
+    },
+    {
+      "command_id": "0",
+      "type": "ack"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "codeLines": 1,
+        "crateDoc": true,
+        "dependsOn": [],
+        "description": null,
+        "disabledTests": [],
+        "duplicateTestBodies": 0,
+        "explainedIgnores": [],
+        "externalDeps": 1,
+        "files": 1,
+        "functions": [
+          {
+            "at": "src/lib.rs:2",
+            "complexity": 1,
+            "lines": 1,
+            "name": "answer"
+          }
+        ],
+        "hash": "c96ec155ef1d",
+        "integrationTests": 0,
+        "lastChange": null,
+        "maxComplexity": 1,
+        "maxFnLines": 1,
+        "name": "demo",
+        "parseErrors": [],
+        "path": "",
+        "pubDocumented": 0,
+        "pubItems": 1,
+        "readme": true,
+        "targets": [
+          "lib"
+        ],
+        "testCodeLines": 0,
+        "testsWithoutAsserts": [],
+        "undocumented": [
+          "answer (src/lib.rs:2)"
+        ],
+        "unexplainedIgnores": [],
+        "unitTests": 0,
+        "unwraps": 0
+      },
+      "externalId": "crate:demo",
+      "kind": "crate",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "crate",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "codeScanning": false,
+        "codeScanningPinned": false,
+        "codeowners": null,
+        "dependabotGaps": [
+          "cargo",
+          "npm",
+          "github-actions"
+        ],
+        "files": [
+          ".github/workflows/test.yml",
+          "Cargo.toml",
+          "README.md",
+          "app.json",
+          "package.json",
+          "results.ts",
+          "services.json"
+        ],
+        "license": null,
+        "licenseHasContent": false,
+        "name": "demo",
+        "owners": [],
+        "ownersOk": false,
+        "readme": "README.md",
+        "readmeEntrypoint": true,
+        "readmeWords": 3,
+        "scanningGaps": [
+          "missing CodeQL step"
+        ],
+        "securityPolicy": false,
+        "workflowOwners": false
+      },
+      "externalId": "repo:demo",
+      "kind": "repo",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "repo",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "brokenLinks": [
+          "missing.md"
+        ],
+        "captures": {
+          "names": []
+        },
+        "codeSpans": [],
+        "counts": {
+          "functions": 0
+        },
+        "lastChange": null,
+        "links": 1,
+        "path": "README.md",
+        "title": "Demo",
+        "words": 4
+      },
+      "externalId": "doc:README.md",
+      "kind": "doc",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "doc",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "captures": {
+          "names": [
+            "answer"
+          ]
+        },
+        "counts": {
+          "functions": 1
+        },
+        "extension": "rs",
+        "lastChange": null,
+        "lines": 2,
+        "matchLines": {
+          "functions": [
+            2
+          ]
+        },
+        "path": "src/lib.rs"
+      },
+      "externalId": "file:src/lib.rs",
+      "kind": "file",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "file",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "actions": [
+          "actions/checkout"
+        ],
+        "cancelsSuperseded": false,
+        "concurrency": false,
+        "hiddenFailures": [],
+        "jobs": 1,
+        "jobsWithWrite": [],
+        "jobsWithoutPermissions": [
+          "test"
+        ],
+        "jobsWithoutTimeout": [
+          "test"
+        ],
+        "name": ".github/workflows/test.yml",
+        "path": ".github/workflows/test.yml",
+        "riskyTriggers": [],
+        "topPermissions": false,
+        "topWriteScopes": [],
+        "triggers": [
+          "push"
+        ],
+        "type": "workflow",
+        "unpinned": [
+          "actions/checkout@v4"
+        ],
+        "unpinnedAt": [
+          "actions/checkout@v4 at line 6"
+        ],
+        "uses": [
+          {
+            "action": "actions/checkout",
+            "at": "jobs.test.steps[0]",
+            "pin": "tag",
+            "ref": "actions/checkout@v4"
+          }
+        ]
+      },
+      "externalId": "workflow:.github/workflows/test.yml",
+      "kind": "workflow",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "workflow",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "name": "actions/checkout",
+        "owner": "actions",
+        "pinHints": [
+          "actions/checkout@v4"
+        ],
+        "pins": [
+          "tag"
+        ],
+        "refs": [
+          "actions/checkout@v4"
+        ],
+        "shaPins": [],
+        "usedBy": [
+          ".github/workflows/test.yml"
+        ]
+      },
+      "externalId": "action-ref:actions/checkout",
+      "kind": "action-ref",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "action-ref",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "kind": "number",
+        "number": 1234,
+        "path": "results.ts",
+        "test": "size",
+        "value": "1234"
+      },
+      "externalId": "betterer:results.ts#size",
+      "kind": "betterer",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "betterer",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "file": "services.json",
+        "hash": "eff8f8211fa4",
+        "id": "web",
+        "missingPaths": [],
+        "path": "src/lib.rs"
+      },
+      "externalId": "service:web",
+      "kind": "service",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "service",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "ecosystem": "cargo",
+        "git": false,
+        "independent": [
+          "demo"
+        ],
+        "inherited": false,
+        "name": "serde",
+        "requirements": [
+          "^1"
+        ],
+        "sources": [],
+        "usedBy": [
+          "demo"
+        ],
+        "versions": [],
+        "wildcard": false
+      },
+      "externalId": "dependency:cargo:serde",
+      "kind": "dependency",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "dependency",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "checkScripts": 0,
+        "ciFrozenInstalls": [],
+        "ciUsesInstall": false,
+        "descriptionChars": 0,
+        "engines": false,
+        "gitRanges": [],
+        "lockfile": "",
+        "name": "demo",
+        "path": "package.json",
+        "private": false,
+        "publishAccess": "",
+        "requirements": [
+          "expo@^53.0.0",
+          "react@*"
+        ],
+        "secretHits": [],
+        "version": "",
+        "wildcardRanges": [
+          "react@*"
+        ]
+      },
+      "externalId": "package-json:package.json",
+      "kind": "package-json",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "package-json",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "appConfig": "app.json",
+        "conflictingRootEas": false,
+        "doctorPin": "",
+        "doctorPinnedInCi": false,
+        "easPath": "",
+        "easProfiles": [],
+        "expoVersion": "53.0.0",
+        "hasAppConfig": true,
+        "hasEas": false,
+        "hasExpoDep": true,
+        "hasReact": true,
+        "hasReactNative": false,
+        "metroUsesExpoDefault": true,
+        "name": "demo",
+        "path": ".",
+        "singleCanonicalEas": true
+      },
+      "externalId": "expo-app:.",
+      "kind": "expo-app",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "expo-app",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "a11yFailsOnViolation": false,
+        "ciBuildsStorybook": false,
+        "ciTestsStories": false,
+        "configPath": ".storybook/main.ts",
+        "framework": "",
+        "hasA11yAddon": false,
+        "hasConfig": true,
+        "hasStories": false,
+        "hasStorybookDep": false,
+        "name": "demo",
+        "path": ".",
+        "storiesGlobDeclared": false,
+        "storyFileCount": 0,
+        "storybookVersion": "",
+        "telemetryDisabled": false
+      },
+      "externalId": "storybook:.",
+      "kind": "storybook",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "storybook",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "ciFrozenInstall": false,
+        "ciNodeSatisfiesEngines": false,
+        "ciNodeVersionSources": [],
+        "ciNodeVersions": [],
+        "enginesNode": "",
+        "gitRanges": [],
+        "hasExpoApps": true,
+        "hasWorkspaceFile": false,
+        "linker": "",
+        "linkerDeclared": false,
+        "linkerHoisted": false,
+        "miseConcrete": true,
+        "miseMatchesPackageManager": false,
+        "miseNode": "",
+        "misePnpm": "",
+        "packageManager": "",
+        "packageManagerPinned": false,
+        "path": ".",
+        "rootLockfile": "",
+        "toolchainAligned": false,
+        "wildcardRanges": [
+          "react@*"
+        ],
+        "workspaceFile": ""
+      },
+      "externalId": "js-workspace:.",
+      "kind": "js-workspace",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "js-workspace",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "counts": {
+        "not_found": 0,
+        "records": 13
+      },
+      "status": "succeeded",
+      "type": "complete"
+    }
+  ],
+  [
+    {
+      "capabilities": {
+        "max_concurrency": 1,
+        "refresh": {
+          "action-ref": [
+            "external_ids"
+          ],
+          "crate": [
+            "external_ids"
+          ],
+          "dependency": [
+            "external_ids"
+          ],
+          "doc": [
+            "external_ids"
+          ],
+          "expo-app": [
+            "external_ids"
+          ],
+          "file": [
+            "external_ids"
+          ],
+          "js-workspace": [
+            "external_ids"
+          ],
+          "package-json": [
+            "external_ids"
+          ],
+          "repo": [
+            "external_ids"
+          ],
+          "service": [
+            "external_ids"
+          ],
+          "storybook": [
+            "external_ids"
+          ],
+          "workflow": [
+            "external_ids"
+          ]
+        },
+        "resync": [
+          "repo",
+          "crate",
+          "doc",
+          "file",
+          "betterer",
+          "workflow",
+          "action-ref",
+          "dependency",
+          "package-json",
+          "js-workspace",
+          "expo-app",
+          "storybook",
+          "service"
+        ]
+      },
+      "connector": "workspace",
+      "type": "register"
+    },
+    {
+      "command_id": "0",
+      "type": "ack"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "captures": {
+          "names": [
+            "answer"
+          ]
+        },
+        "counts": {
+          "functions": 1
+        },
+        "extension": "rs",
+        "lastChange": null,
+        "lines": 2,
+        "matchLines": {
+          "functions": [
+            2
+          ]
+        },
+        "path": "src/lib.rs"
+      },
+      "externalId": "file:src/lib.rs",
+      "kind": "file",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "file",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "file": "services.json",
+        "hash": "eff8f8211fa4",
+        "id": "web",
+        "missingPaths": [],
+        "path": "src/lib.rs"
+      },
+      "externalId": "service:web",
+      "kind": "service",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "kind": "service",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "0",
+      "counts": {
+        "not_found": 0,
+        "records": 2
+      },
+      "status": "succeeded",
+      "type": "complete"
+    }
+  ],
+  [
+    {
+      "capabilities": {
+        "max_concurrency": 1,
+        "refresh": {
+          "action-ref": [
+            "external_ids"
+          ],
+          "crate": [
+            "external_ids"
+          ],
+          "dependency": [
+            "external_ids"
+          ],
+          "doc": [
+            "external_ids"
+          ],
+          "expo-app": [
+            "external_ids"
+          ],
+          "file": [
+            "external_ids"
+          ],
+          "js-workspace": [
+            "external_ids"
+          ],
+          "package-json": [
+            "external_ids"
+          ],
+          "repo": [
+            "external_ids"
+          ],
+          "service": [
+            "external_ids"
+          ],
+          "storybook": [
+            "external_ids"
+          ],
+          "workflow": [
+            "external_ids"
+          ]
+        },
+        "resync": [
+          "repo",
+          "crate",
+          "doc",
+          "file",
+          "betterer",
+          "workflow",
+          "action-ref",
+          "dependency",
+          "package-json",
+          "js-workspace",
+          "expo-app",
+          "storybook",
+          "service"
+        ]
+      },
+      "connector": "workspace",
+      "type": "register"
+    },
+    {
+      "command_id": "0",
+      "type": "ack"
+    },
+    {
+      "command_id": "0",
+      "data": {
+        "name": "actions/checkout",
+        "owner": "actions",
+        "pinHints": [
+          "actions/checkout@v4"
+        ],
+        "pins": [
+          "tag"
+        ],
+        "refs": [
+          "actions/checkout@v4"
+        ],
+        "shaPins": [],
+        "usedBy": [
+          ".github/workflows/test.yml"
+        ]
+      },
+      "externalId": "action-ref:actions/checkout",
+      "kind": "action-ref",
+      "type": "record"
+    },
+    {
+      "command_id": "0",
+      "externalId": "action-ref:missing",
+      "kind": "action-ref",
+      "type": "not_found"
+    },
+    {
+      "command_id": "0",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "1",
+      "type": "ack"
+    },
+    {
+      "command_id": "1",
+      "data": {
+        "codeLines": 1,
+        "crateDoc": true,
+        "dependsOn": [],
+        "description": null,
+        "disabledTests": [],
+        "duplicateTestBodies": 0,
+        "explainedIgnores": [],
+        "externalDeps": 1,
+        "files": 1,
+        "functions": [
+          {
+            "at": "src/lib.rs:2",
+            "complexity": 1,
+            "lines": 1,
+            "name": "answer"
+          }
+        ],
+        "hash": "c96ec155ef1d",
+        "integrationTests": 0,
+        "lastChange": null,
+        "maxComplexity": 1,
+        "maxFnLines": 1,
+        "name": "demo",
+        "parseErrors": [],
+        "path": "",
+        "pubDocumented": 0,
+        "pubItems": 1,
+        "readme": true,
+        "targets": [
+          "lib"
+        ],
+        "testCodeLines": 0,
+        "testsWithoutAsserts": [],
+        "undocumented": [
+          "answer (src/lib.rs:2)"
+        ],
+        "unexplainedIgnores": [],
+        "unitTests": 0,
+        "unwraps": 0
+      },
+      "externalId": "crate:demo",
+      "kind": "crate",
+      "type": "record"
+    },
+    {
+      "command_id": "1",
+      "externalId": "crate:missing",
+      "kind": "crate",
+      "type": "not_found"
+    },
+    {
+      "command_id": "1",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "2",
+      "type": "ack"
+    },
+    {
+      "command_id": "2",
+      "data": {
+        "ecosystem": "cargo",
+        "git": false,
+        "independent": [
+          "demo"
+        ],
+        "inherited": false,
+        "name": "serde",
+        "requirements": [
+          "^1"
+        ],
+        "sources": [],
+        "usedBy": [
+          "demo"
+        ],
+        "versions": [],
+        "wildcard": false
+      },
+      "externalId": "dependency:cargo:serde",
+      "kind": "dependency",
+      "type": "record"
+    },
+    {
+      "command_id": "2",
+      "externalId": "dependency:missing",
+      "kind": "dependency",
+      "type": "not_found"
+    },
+    {
+      "command_id": "2",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "3",
+      "type": "ack"
+    },
+    {
+      "command_id": "3",
+      "data": {
+        "brokenLinks": [
+          "missing.md"
+        ],
+        "captures": {
+          "names": []
+        },
+        "codeSpans": [],
+        "counts": {
+          "functions": 0
+        },
+        "lastChange": null,
+        "links": 1,
+        "path": "README.md",
+        "title": "Demo",
+        "words": 4
+      },
+      "externalId": "doc:README.md",
+      "kind": "doc",
+      "type": "record"
+    },
+    {
+      "command_id": "3",
+      "externalId": "doc:missing",
+      "kind": "doc",
+      "type": "not_found"
+    },
+    {
+      "command_id": "3",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "4",
+      "type": "ack"
+    },
+    {
+      "command_id": "4",
+      "data": {
+        "appConfig": "app.json",
+        "conflictingRootEas": false,
+        "doctorPin": "",
+        "doctorPinnedInCi": false,
+        "easPath": "",
+        "easProfiles": [],
+        "expoVersion": "53.0.0",
+        "hasAppConfig": true,
+        "hasEas": false,
+        "hasExpoDep": true,
+        "hasReact": true,
+        "hasReactNative": false,
+        "metroUsesExpoDefault": true,
+        "name": "demo",
+        "path": ".",
+        "singleCanonicalEas": true
+      },
+      "externalId": "expo-app:.",
+      "kind": "expo-app",
+      "type": "record"
+    },
+    {
+      "command_id": "4",
+      "externalId": "expo-app:missing",
+      "kind": "expo-app",
+      "type": "not_found"
+    },
+    {
+      "command_id": "4",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "5",
+      "type": "ack"
+    },
+    {
+      "command_id": "5",
+      "data": {
+        "captures": {
+          "names": [
+            "answer"
+          ]
+        },
+        "counts": {
+          "functions": 1
+        },
+        "extension": "rs",
+        "lastChange": null,
+        "lines": 2,
+        "matchLines": {
+          "functions": [
+            2
+          ]
+        },
+        "path": "src/lib.rs"
+      },
+      "externalId": "file:src/lib.rs",
+      "kind": "file",
+      "type": "record"
+    },
+    {
+      "command_id": "5",
+      "externalId": "file:missing",
+      "kind": "file",
+      "type": "not_found"
+    },
+    {
+      "command_id": "5",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "6",
+      "type": "ack"
+    },
+    {
+      "command_id": "6",
+      "data": {
+        "ciFrozenInstall": false,
+        "ciNodeSatisfiesEngines": false,
+        "ciNodeVersionSources": [],
+        "ciNodeVersions": [],
+        "enginesNode": "",
+        "gitRanges": [],
+        "hasExpoApps": true,
+        "hasWorkspaceFile": false,
+        "linker": "",
+        "linkerDeclared": false,
+        "linkerHoisted": false,
+        "miseConcrete": true,
+        "miseMatchesPackageManager": false,
+        "miseNode": "",
+        "misePnpm": "",
+        "packageManager": "",
+        "packageManagerPinned": false,
+        "path": ".",
+        "rootLockfile": "",
+        "toolchainAligned": false,
+        "wildcardRanges": [
+          "react@*"
+        ],
+        "workspaceFile": ""
+      },
+      "externalId": "js-workspace:.",
+      "kind": "js-workspace",
+      "type": "record"
+    },
+    {
+      "command_id": "6",
+      "externalId": "js-workspace:missing",
+      "kind": "js-workspace",
+      "type": "not_found"
+    },
+    {
+      "command_id": "6",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "7",
+      "type": "ack"
+    },
+    {
+      "command_id": "7",
+      "data": {
+        "checkScripts": 0,
+        "ciFrozenInstalls": [],
+        "ciUsesInstall": false,
+        "descriptionChars": 0,
+        "engines": false,
+        "gitRanges": [],
+        "lockfile": "",
+        "name": "demo",
+        "path": "package.json",
+        "private": false,
+        "publishAccess": "",
+        "requirements": [
+          "expo@^53.0.0",
+          "react@*"
+        ],
+        "secretHits": [],
+        "version": "",
+        "wildcardRanges": [
+          "react@*"
+        ]
+      },
+      "externalId": "package-json:package.json",
+      "kind": "package-json",
+      "type": "record"
+    },
+    {
+      "command_id": "7",
+      "externalId": "package-json:missing",
+      "kind": "package-json",
+      "type": "not_found"
+    },
+    {
+      "command_id": "7",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "8",
+      "type": "ack"
+    },
+    {
+      "command_id": "8",
+      "data": {
+        "codeScanning": false,
+        "codeScanningPinned": false,
+        "codeowners": null,
+        "dependabotGaps": [
+          "cargo",
+          "npm",
+          "github-actions"
+        ],
+        "files": [
+          ".github/workflows/test.yml",
+          "Cargo.toml",
+          "README.md",
+          "app.json",
+          "package.json",
+          "results.ts",
+          "services.json"
+        ],
+        "license": null,
+        "licenseHasContent": false,
+        "name": "demo",
+        "owners": [],
+        "ownersOk": false,
+        "readme": "README.md",
+        "readmeEntrypoint": true,
+        "readmeWords": 3,
+        "scanningGaps": [
+          "missing CodeQL step"
+        ],
+        "securityPolicy": false,
+        "workflowOwners": false
+      },
+      "externalId": "repo:demo",
+      "kind": "repo",
+      "type": "record"
+    },
+    {
+      "command_id": "8",
+      "externalId": "repo:missing",
+      "kind": "repo",
+      "type": "not_found"
+    },
+    {
+      "command_id": "8",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "9",
+      "type": "ack"
+    },
+    {
+      "command_id": "9",
+      "data": {
+        "file": "services.json",
+        "hash": "eff8f8211fa4",
+        "id": "web",
+        "missingPaths": [],
+        "path": "src/lib.rs"
+      },
+      "externalId": "service:web",
+      "kind": "service",
+      "type": "record"
+    },
+    {
+      "command_id": "9",
+      "externalId": "service:missing",
+      "kind": "service",
+      "type": "not_found"
+    },
+    {
+      "command_id": "9",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "10",
+      "type": "ack"
+    },
+    {
+      "command_id": "10",
+      "data": {
+        "a11yFailsOnViolation": false,
+        "ciBuildsStorybook": false,
+        "ciTestsStories": false,
+        "configPath": ".storybook/main.ts",
+        "framework": "",
+        "hasA11yAddon": false,
+        "hasConfig": true,
+        "hasStories": false,
+        "hasStorybookDep": false,
+        "name": "demo",
+        "path": ".",
+        "storiesGlobDeclared": false,
+        "storyFileCount": 0,
+        "storybookVersion": "",
+        "telemetryDisabled": false
+      },
+      "externalId": "storybook:.",
+      "kind": "storybook",
+      "type": "record"
+    },
+    {
+      "command_id": "10",
+      "externalId": "storybook:missing",
+      "kind": "storybook",
+      "type": "not_found"
+    },
+    {
+      "command_id": "10",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "11",
+      "type": "ack"
+    },
+    {
+      "command_id": "11",
+      "data": {
+        "actions": [
+          "actions/checkout"
+        ],
+        "cancelsSuperseded": false,
+        "concurrency": false,
+        "hiddenFailures": [],
+        "jobs": 1,
+        "jobsWithWrite": [],
+        "jobsWithoutPermissions": [
+          "test"
+        ],
+        "jobsWithoutTimeout": [
+          "test"
+        ],
+        "name": ".github/workflows/test.yml",
+        "path": ".github/workflows/test.yml",
+        "riskyTriggers": [],
+        "topPermissions": false,
+        "topWriteScopes": [],
+        "triggers": [
+          "push"
+        ],
+        "type": "workflow",
+        "unpinned": [
+          "actions/checkout@v4"
+        ],
+        "unpinnedAt": [
+          "actions/checkout@v4 at line 6"
+        ],
+        "uses": [
+          {
+            "action": "actions/checkout",
+            "at": "jobs.test.steps[0]",
+            "pin": "tag",
+            "ref": "actions/checkout@v4"
+          }
+        ]
+      },
+      "externalId": "workflow:.github/workflows/test.yml",
+      "kind": "workflow",
+      "type": "record"
+    },
+    {
+      "command_id": "11",
+      "externalId": "workflow:missing",
+      "kind": "workflow",
+      "type": "not_found"
+    },
+    {
+      "command_id": "11",
+      "counts": {
+        "not_found": 1,
+        "records": 1
+      },
+      "status": "succeeded",
+      "type": "complete"
+    }
+  ],
+  [
+    {
+      "capabilities": {
+        "max_concurrency": 1,
+        "refresh": {
+          "action-ref": [
+            "external_ids"
+          ],
+          "crate": [
+            "external_ids"
+          ],
+          "dependency": [
+            "external_ids"
+          ],
+          "doc": [
+            "external_ids"
+          ],
+          "expo-app": [
+            "external_ids"
+          ],
+          "file": [
+            "external_ids"
+          ],
+          "js-workspace": [
+            "external_ids"
+          ],
+          "package-json": [
+            "external_ids"
+          ],
+          "repo": [
+            "external_ids"
+          ],
+          "service": [
+            "external_ids"
+          ],
+          "storybook": [
+            "external_ids"
+          ],
+          "workflow": [
+            "external_ids"
+          ]
+        },
+        "resync": [
+          "repo",
+          "crate",
+          "doc",
+          "file",
+          "betterer",
+          "workflow",
+          "action-ref",
+          "dependency",
+          "package-json",
+          "js-workspace",
+          "expo-app",
+          "storybook",
+          "service"
+        ]
+      },
+      "connector": "workspace",
+      "type": "register"
+    },
+    {
+      "level": "warn",
+      "message": "services.json: did not find expected node content at line 2 column 1, while parsing a flow node",
+      "type": "log"
+    },
+    {
+      "command_id": "0",
+      "type": "ack"
+    },
+    {
+      "command_id": "0",
+      "externalId": "doc:README.md",
+      "kind": "doc",
+      "type": "not_found"
+    },
+    {
+      "command_id": "0",
+      "counts": {
+        "not_found": 1,
+        "records": 0
+      },
+      "status": "succeeded",
+      "type": "complete"
+    },
+    {
+      "command_id": "1",
+      "type": "ack"
+    },
+    {
+      "command_id": "1",
+      "kind": "doc",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "1",
+      "kind": "service",
+      "type": "snapshot_complete"
+    },
+    {
+      "command_id": "1",
+      "counts": {
+        "not_found": 0,
+        "records": 0
+      },
+      "status": "succeeded",
+      "type": "complete"
+    }
+  ]
+]

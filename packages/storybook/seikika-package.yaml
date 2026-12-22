@@ -1,5 +1,3 @@
-# Storybook catalog hygiene (D01M7YNZFP68W0DR24PEA6T3FVM). Needs a workspace connector
-# with storybooks globs (facts from seikika-connector-workspace).
 apiVersion: seikika.com/package/v0
 name: storybook
 version: 0.16.0
@@ -7,6 +5,10 @@ description: >-
   Storybook project hygiene: config, story files, a11y addon, telemetry
   off, CI build and story tests.
 parameters:
+  configs:
+    type: array
+    default: ["**/.storybook/main.*"]
+    description: Checkout-relative globs selecting configs for the inventory.
   requireA11yAddon:
     type: boolean
     default: true

@@ -231,11 +231,11 @@ there; this checklist is the short path aimed at a *second* package author who h
 | `tests/seikika.yaml` + `tests/*.test.yaml` | Mini-portal that includes the package and asserts levels |
 | `README.md` | Consumer diff: exact `include`, connector config delta, **minimum Seikika binary** |
 
-### 6.2 When you must extend `seikika-connector-workspace`
+### 6.2 When a package needs new facts
 
 | Need | SDLC layer | What to do |
 |---|---|---|
-| New record kinds / fields from files in the checkout (e.g. `js-workspace`, `expo-app`) | **maintainer SDLC** | Change `crates/seikika-connector-workspace`, ship in a Seikika release, then write package YAML against those facts |
+| New record kinds / fields from files in the checkout (e.g. `js-workspace`, `expo-app`) | **package author SDLC** | Supply an independent NDJSON tool, declare its record kinds in a runner job and test the package with the emitted facts |
 | New scorecards / CEL over **existing** record shapes | **package author SDLC** | Fragments + fixtures + `seikika test` only |
 | Remote / executable connector | **package author SDLC** (after executable connectors land) | Outside the in-image path; see §3.2 |
 

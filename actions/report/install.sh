@@ -58,7 +58,12 @@ for app in ${SEIKIKA_EXTRA:-}; do
       ;;
   esac
 done
-for app in seikika-cli seikika-connector-workspace seikika-connector-assessments seikika-connector-federation \
+# Releases through 0.16 shipped checkout measurements in the workspace connector.
+checkout=seikika-facts
+case "$tag" in
+  v0.[0-9].* | v0.1[0-6].*) checkout=seikika-connector-workspace ;;
+esac
+for app in seikika-cli "$checkout" seikika-connector-assessments seikika-connector-federation \
   seikika-connector-runner seikika-meta-signals seikika-connector-tokei "${extra[@]}"; do
   case "$app:$tag" in
     seikika-connector-tokei:v0.[0-5].*) continue ;;

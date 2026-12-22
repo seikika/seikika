@@ -6,12 +6,17 @@ archives=${1:?usage: stage-image-archives.sh ARCHIVE_DIR IMAGE_DIR [RELEASE_TAG]
 image=${2:?specify the image context}
 tag=${3-}
 
+# Releases through 0.16 shipped checkout measurements in the workspace connector.
+checkout=seikika-facts
+case "$tag" in
+  v0.[0-9].* | v0.1[0-6].*) checkout=seikika-connector-workspace ;;
+esac
 mkdir -p "$archives"
 for pair in amd64:x86_64 arm64:aarch64; do
   arch=${pair%%:*}
   target=${pair##*:}-unknown-linux-gnu
   mkdir -p "$image/bin/$arch"
-  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner seikika-connector-workspace \
+  for binary in seikika seikika-connector-github seikika-connector-git-files seikika-connector-runner "$checkout" \
     seikika-connector-assessments seikika-connector-federation seikika-connector-scim seikika-meta-signals seikika-connector-tokei \
     seikika-dx; do
     case "$binary:$tag" in

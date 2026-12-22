@@ -1,7 +1,6 @@
 //! The `runner` connector (in-image, stdio): runs local commands and reports their results.
-//! Where the `workspace` connector reads files, this one *executes* things, so its records are
-//! slower to produce and are refreshed per entity: `refresh_entity crate:seikika-derive` reruns
-//! only that crate's jobs (docs/design/seikika-for-seikika.md §3).
+//! NDJSON jobs may append one structured configuration argument with `jsonArg`.
+//! Older checkout declarations are translated to jobs at startup.
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG`: `{"name"?: "runner", "root"?: ".", "jobs": [job]}` where a job is
 //! `{"name", "command": [argv], "per"?: "crate" | "once", "parse": "cargo-test" | "clippy" | "ndjson" | "tally" | "sarif" | "zizmor" | "actionlint" | "semgrep" | "scorecard"}`, and `"tracked": true` to run in an export of the git-tracked files.
@@ -24,6 +23,7 @@
 //! line with `"error": true` is an error, and a line with `"declared": true` only declares the key,
 //! so keys nothing used are reported with zero calls); the file is removed before each run.
 
+mod legacy;
 mod lint;
 mod scorecard;
 
@@ -75,6 +75,7 @@ impl Job {
 }
 
 struct Runner {
+    legacy_capabilities: Option<Value>,
     /// The connector's name in the manifest (`name` in the config; default `runner`).
     name: String,
     root: PathBuf,
@@ -218,6 +219,10 @@ struct NdjsonRecord {
 
 /// Read record messages while skipping other connector message types. Unusable lines fail the job.
 fn ndjson_records(stdout: &str) -> Result<Vec<NdjsonRecord>, String> {
+    read_ndjson(stdout, |_, _| {})
+}
+
+fn read_ndjson(stdout: &str, mut log: impl FnMut(&str, &str)) -> Result<Vec<NdjsonRecord>, String> {
     let mut records = Vec::new();
     let mut unusable = Vec::new();
     for line in stdout.lines().filter(|l| !l.trim().is_empty()) {
@@ -246,6 +251,10 @@ fn ndjson_records(stdout: &str) -> Result<Vec<NdjsonRecord>, String> {
                 }),
                 _ => unusable.push(line),
             },
+            Some("log") => log(
+                m["level"].as_str().unwrap_or("info"),
+                m["message"].as_str().unwrap_or(""),
+            ),
             Some(_) => {}
             None => unusable.push(line),
         }
@@ -417,13 +426,27 @@ impl Runner {
             &std::env::var("SEIKIKA_CONNECTOR_CONFIG").unwrap_or_else(|_| "{}".into()),
         )
         .map_err(|e| format!("SEIKIKA_CONNECTOR_CONFIG: {e}"))?;
+        match cfg.get("inspect") {
+            None | Some(Value::Bool(false)) => (),
+            Some(Value::Bool(true)) => return legacy::expand(&cfg),
+            _ => return Err("inspect must be a boolean".into()),
+        }
+        Ok(Runner {
+            name: cfg["name"].as_str().unwrap_or("runner").to_owned(),
+            legacy_capabilities: None,
+            root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
+            jobs: Self::parse_jobs(&cfg)?,
+        })
+    }
+
+    fn parse_jobs(cfg: &Value) -> Result<Vec<Job>, String> {
         let mut jobs = Vec::new();
         for j in cfg["jobs"].as_array().into_iter().flatten() {
             let name = j["name"]
                 .as_str()
                 .ok_or("every job needs a `name`")?
                 .to_owned();
-            let command: Vec<String> = j["command"]
+            let mut command: Vec<String> = j["command"]
                 .as_array()
                 .ok_or(format!("job {name}: `command` must be a list"))?
                 .iter()
@@ -433,6 +456,12 @@ impl Runner {
                 return Err(format!("job {name}: empty command"));
             }
             let parser = j["parse"].as_str().unwrap_or("ndjson");
+            if let Some(argument) = j.get("jsonArg") {
+                if parser != "ndjson" {
+                    return Err(format!("job {name}: jsonArg requires ndjson"));
+                }
+                command.push(argument.to_string());
+            }
             let strict_sarif = parser == "sarif-capture";
             let parse = if strict_sarif { "sarif" } else { parser }.to_owned();
             if !matches!(
@@ -484,11 +513,7 @@ impl Runner {
                 kinds,
             });
         }
-        Ok(Runner {
-            name: cfg["name"].as_str().unwrap_or("runner").to_owned(),
-            root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
-            jobs,
-        })
+        Ok(jobs)
     }
 
     async fn run(&self, argv: &[String]) -> Run {
@@ -501,17 +526,29 @@ impl Runner {
         // such as `seikika-meta-signals`) next to this connector.
         let first_party = argv[0] == "seikika"
             || (argv[0].starts_with("seikika-") && !argv[0].contains(['/', '\\']));
-        let bundled = first_party
-            .then(std::env::current_exe)
-            .and_then(Result::ok)
-            .map(|path| path.with_file_name(format!("{}{}", argv[0], std::env::consts::EXE_SUFFIX)))
+        let bin_dir = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(PathBuf::from));
+        let bundled = bin_dir
+            .as_ref()
+            .filter(|_| first_party)
+            .map(|path| path.join(format!("{}{}", argv[0], std::env::consts::EXE_SUFFIX)))
             .filter(|path| path.is_file());
         let program = bundled
             .as_deref()
             .unwrap_or_else(|| std::path::Path::new(&argv[0]));
-        let out = tokio::process::Command::new(program)
+        // A package script may also need a sibling tool when the CLI was
+        // launched by absolute path. Leave the user's PATH and overrides intact.
+        let mut child = tokio::process::Command::new(program);
+        if let Some(bin_dir) = bin_dir
+            && std::env::var_os("SEIKIKA_CONNECTORS_DIR").is_none()
+        {
+            child.env("SEIKIKA_CONNECTORS_DIR", bin_dir);
+        }
+        let out = child
             .args(&argv[1..])
             .current_dir(dir)
+            .kill_on_drop(true)
             .output()
             .await;
         let millis = start.elapsed().as_millis() as u64;
@@ -777,7 +814,29 @@ impl Runner {
                 tail(&run.stderr, 500).trim()
             ));
         }
-        for record in ndjson_records(&run.stdout).map_err(|e| format!("job {}: {e}", job.name))? {
+        let records = read_ndjson(&run.stdout, |level, message| {
+            if out.ids.is_none() {
+                out.log(level, message);
+            }
+        })
+        .map_err(|e| format!("job {}: {e}", job.name))?;
+        if self.legacy_capabilities.is_some() {
+            // Close each requested kind exactly once, even when it has no records.
+            let mut by_kind = BTreeMap::<String, Vec<NdjsonRecord>>::new();
+            for record in records {
+                by_kind.entry(record.kind.clone()).or_default().push(record);
+            }
+            for kind in &job.kinds {
+                for record in by_kind.remove(kind).into_iter().flatten() {
+                    out.record_at(kind, &record.id, record.data, record.observed_at);
+                }
+                if out.ids.is_none() {
+                    out.snapshot_complete(kind);
+                }
+            }
+            return Ok(());
+        }
+        for record in records {
             out.record_at(&record.kind, &record.id, record.data, record.observed_at);
         }
         Ok(())
@@ -821,7 +880,7 @@ impl Runner {
             } else {
                 continue;
             }
-            if resync {
+            if resync && self.legacy_capabilities.is_none() {
                 for k in self.kinds_of(job) {
                     out.snapshot_complete(k);
                 }
@@ -895,6 +954,9 @@ impl Source for Runner {
     }
 
     fn capabilities(&self) -> Value {
+        if let Some(caps) = &self.legacy_capabilities {
+            return caps.clone();
+        }
         let kinds: Vec<&str> = self.jobs.iter().flat_map(|j| self.kinds_of(j)).collect();
         let refresh: serde_json::Map<String, Value> = kinds
             .iter()
@@ -1035,6 +1097,14 @@ fn with_files(command: &[String], files: &[String]) -> Option<Vec<String>> {
 
 #[tokio::main]
 async fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--inspect")) {
+        let result = legacy::export().await;
+        if let Err(e) = result {
+            eprintln!("inspection: {e}");
+            std::process::exit(2);
+        }
+        return;
+    }
     match Runner::from_env() {
         Ok(src) => run_stdio(src).await,
         Err(e) => {

@@ -26,23 +26,81 @@ struct Definitions {
     ids: BTreeMap<String, String>,
 }
 
-/// Return the source's checkout-relative path using the same root conventions as path lookup.
-pub(super) fn relative_to_connector(
-    c: &Connector,
-    cwd: &Path,
-    path: &Path,
-) -> Option<(String, std::path::PathBuf, Value)> {
+pub(super) struct PathScope {
+    pub relative: String,
+    pub root: std::path::PathBuf,
+    pub config: Value,
+    pub records: Vec<String>,
+}
+
+/// Each command starts in the runner's directory and applies its own path selectors.
+pub(super) fn path_scopes(c: &Connector, cwd: &Path, path: &Path) -> Vec<PathScope> {
     let cfg =
         seikika_api::connectors::resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
-    let root = cwd.join(cfg["root"].as_str().unwrap_or("."));
-    let root = root.canonicalize().unwrap_or(root);
-    let relative = cwd
-        .join(path)
-        .strip_prefix(&root)
-        .ok()?
-        .to_string_lossy()
-        .replace(std::path::MAIN_SEPARATOR, "/");
-    Some((relative, root, cfg))
+    let base = cwd.join(cfg["root"].as_str().unwrap_or("."));
+    let scope = |root: std::path::PathBuf, config, records| {
+        let root = root.canonicalize().unwrap_or(root);
+        let relative = cwd
+            .join(path)
+            .strip_prefix(&root)
+            .ok()?
+            .to_string_lossy()
+            .replace(std::path::MAIN_SEPARATOR, "/");
+        Some(PathScope {
+            relative,
+            root,
+            config,
+            records,
+        })
+    };
+    if c.is_local_measurement()
+        && let Some(jobs) = cfg["jobs"].as_array()
+    {
+        return jobs
+            .iter()
+            .filter_map(|job| {
+                let options = &job["jsonArg"];
+                let root = base.join(options["root"].as_str().unwrap_or("."));
+                let records = c
+                    .records
+                    .iter()
+                    .filter(|record| {
+                        job["kinds"]
+                            .as_array()
+                            .is_none_or(|kinds| kinds.iter().any(|k| k == *record))
+                    })
+                    .cloned()
+                    .collect();
+                scope(root, options.clone(), records)
+            })
+            .collect();
+    }
+    scope(base, cfg, c.records.clone()).into_iter().collect()
+}
+
+#[test]
+fn job_selectors_are_relative_to_the_runner_and_isolated_from_each_other() {
+    let c = serde_json::from_value(serde_json::json!({
+        "name":"local", "package":"builtin:runner", "runtime":"in-image",
+        "records":["doc","file"], "config":{"root":"app","localOnly":true,"jobs":[
+            {"kinds":["doc"],"jsonArg":{"root":"docs","docs":["*.md"]}},
+            {"kinds":["file"],"jsonArg":{"files":["**"],"exclude":["docs/**"]}}
+        ]}
+    }))
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let cwd = dir.path().canonicalize().unwrap();
+    std::fs::create_dir_all(cwd.join("app/docs")).unwrap();
+    for name in ["app/docs/README.md", "app/docs/NEW.md"] {
+        let scopes = path_scopes(&c, &cwd, Path::new(name));
+        assert_eq!(scopes.len(), 2);
+        assert_eq!(scopes[0].records, ["doc"]);
+        assert!(!scopes[0].relative.contains('/'));
+        assert!(scopes[0].config["exclude"].is_null());
+        assert_eq!(scopes[1].records, ["file"]);
+        assert!(scopes[1].relative.starts_with("docs/"));
+    }
+    assert!(path_scopes(&c, &cwd, Path::new("NEW.md")).is_empty());
 }
 
 fn path_projection(kind: &Kind, map: &MapRule) -> Option<Expr> {
@@ -66,24 +124,29 @@ fn direct_sources<'a>(
     cwd: &Path,
     path: &Path,
     skip: &[String],
-) -> BTreeMap<&'a str, PathSource> {
-    m.connectors
-        .iter()
-        .filter_map(|c| {
-            if c.runtime != "in-image" || skip.contains(&c.name) {
-                return None;
-            }
-            let builtin = path_records(&c.package).is_some();
-            if !builtin && c.package != "builtin:runner" {
-                return None;
-            }
-            let (relative, _, cfg) = relative_to_connector(c, cwd, path)?;
-            let records = c
+) -> BTreeMap<&'a str, Vec<PathSource>> {
+    let mut sources = BTreeMap::<_, Vec<_>>::new();
+    for c in &m.connectors {
+        let builtin = path_records(c).is_some();
+        if c.runtime != "in-image"
+            || skip.contains(&c.name)
+            || (!builtin && c.package != "builtin:runner")
+        {
+            continue;
+        }
+        for scope in path_scopes(c, cwd, path) {
+            let records = scope
                 .records
-                .iter()
+                .into_iter()
                 .filter(|record| {
                     if builtin {
-                        return builtin_record_can_claim(m, c, record, &relative, &cfg);
+                        return builtin_record_can_claim(
+                            m,
+                            c,
+                            record,
+                            &scope.relative,
+                            &scope.config,
+                        );
                     }
                     m.kinds.iter().any(|kind| {
                         kind.map.iter().any(|map| {
@@ -92,18 +155,20 @@ fn direct_sources<'a>(
                         })
                     })
                 })
-                .cloned()
                 .collect::<BTreeSet<_>>();
-            (!records.is_empty()).then_some((
-                c.name.as_str(),
-                PathSource {
-                    relative,
-                    builtin,
-                    records,
-                },
-            ))
-        })
-        .collect()
+            if !records.is_empty() {
+                sources
+                    .entry(c.name.as_str())
+                    .or_default()
+                    .push(PathSource {
+                        relative: scope.relative,
+                        builtin,
+                        records,
+                    });
+            }
+        }
+    }
+    sources
 }
 
 fn builtin_record_can_claim(
@@ -118,14 +183,16 @@ fn builtin_record_can_claim(
             (map.from_parts() == (c.name.as_str(), record)).then_some((kind, map))
         })
     });
-    if let Some((key, _)) = path_records(&c.package)
+    if let Some((key, _)) = path_records(c)
         .into_iter()
         .flatten()
         .find(|(_, kind)| *kind == record)
+        // Commands can also take selectors in argv. Collect their observed records
+        // when no declarative glob is available to rule them out.
+        && let Some(patterns) = cfg.get(*key)
     {
         // These built-ins assign both record.path and their ID from the matched file.
         // A custom mapping can still turn another file's record into this path.
-        let patterns = &cfg[key];
         // The connector normalizes absolute globs relative to its root. Keep those
         // requests in scope even if the literal pattern cannot match a relative path.
         let has_absolute = patterns
@@ -140,13 +207,13 @@ fn builtin_record_can_claim(
                 .filter_map(|(kind, map)| path_projection(kind, map))
                 .any(|expr| expr.may_rewrite_field("path", "record"));
     }
-    match (c.package.as_str(), record) {
+    match (c.is_local_measurement(), record) {
         // Cargo crate paths are directories, and crate external IDs contain a bare name.
-        ("builtin:workspace", "crate") if path.contains('/') => mappings
+        (true, "crate") if path.contains('/') => mappings
             .filter_map(|(kind, map)| path_projection(kind, map))
             .any(|expr| expr.may_rewrite_field("path", "record")),
         // A dependency's external ID is dependency:<ecosystem>:<name>.
-        ("builtin:workspace", "dependency") if !path.contains(':') => {
+        (true, "dependency") if !path.contains(':') => {
             mappings.any(|(kind, map)| path_projection(kind, map).is_some())
         }
         _ => mappings.next().is_some(),
@@ -187,7 +254,7 @@ fn claims_path(
 
 fn matching_kinds<'a>(
     m: &'a Manifest,
-    paths: &BTreeMap<&str, PathSource>,
+    paths: &BTreeMap<&str, Vec<PathSource>>,
     definitions: &Definitions,
     records: &[Record],
 ) -> BTreeSet<&'a str> {
@@ -212,9 +279,10 @@ fn matching_kinds<'a>(
                         .iter()
                         .any(|r| definitions.ids.contains_key(&r.external_id));
                 is_definition
-                    || paths
-                        .get(name)
-                        .is_some_and(|source| claims_path(kind, map, source, rows, &policy))
+                    || paths.get(name).into_iter().flatten().any(|source| {
+                        source.records.contains(record)
+                            && claims_path(kind, map, source, rows, &policy)
+                    })
             })
         })
         .map(|kind| kind.name.as_str())
@@ -357,7 +425,11 @@ pub(super) fn saved_path(
     let paths = direct_sources(m, &cwd, path, skip);
     let definitions = definition_records(m, portal, path, skip)?;
     let first = selected_connectors(m, skip, |c, r| {
-        paths.get(c).is_some_and(|path| path.records.contains(r))
+        paths
+            .get(c)
+            .into_iter()
+            .flatten()
+            .any(|path| path.records.contains(r))
             || definitions.records.contains(&(c.into(), r.into()))
     });
     let mut store = MemStore::new();

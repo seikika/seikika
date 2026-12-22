@@ -610,6 +610,75 @@ fn include_package(
     Ok(())
 }
 
+/// Preserve source names, mappings and stored keys when reading older portals and packages.
+/// Never reinterpret a legacy configuration as an executable command job.
+fn migrate_inspections(doc: &mut Value, path: &str) -> Result<(), LoadError> {
+    for c in doc
+        .get_mut("connectors")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+    {
+        if c["package"] != "builtin:workspace" || c["runtime"] != "in-image" {
+            continue;
+        }
+        let cfg = &mut c["config"];
+        if cfg.is_null() {
+            *cfg = serde_json::json!({});
+        }
+        if !cfg.is_object() || cfg.get("jobs").is_some() {
+            return Err(LoadError::Parse {
+                path: path.to_owned(),
+                message: "builtin:workspace requires an inspection config without jobs".into(),
+            });
+        }
+        cfg["inspect"] = Value::Bool(true);
+        c["package"] = Value::from("builtin:runner");
+    }
+    Ok(())
+}
+
+#[test]
+fn migrate_only_the_implementation_of_a_legacy_source() {
+    let mut doc = serde_json::json!({"connectors":[
+        {"name":"files","package":"builtin:workspace","runtime":"in-image","config":{"docs":["*.md"]}},
+        {"name":"other","package":"builtin:runner","runtime":"in-image","config":{"jobs":[]}}
+    ]});
+    migrate_inspections(&mut doc, "portal").unwrap();
+    let sources = &doc["connectors"];
+    assert_eq!(sources[0]["name"], "files");
+    assert_eq!(sources[0]["package"], "builtin:runner");
+    assert_eq!(
+        sources[0]["config"],
+        serde_json::json!({"docs":["*.md"],"inspect":true})
+    );
+    assert!(sources[1]["config"].get("inspect").is_none());
+    let mut empty = serde_json::json!({"connectors":[
+        {"name":"empty","package":"builtin:workspace","runtime":"in-image","records":[]}
+    ]});
+    let inspection = |item: &Value| {
+        serde_json::from_value::<crate::manifest::Connector>(item.clone())
+            .unwrap()
+            .is_local_measurement()
+    };
+    assert!(inspection(&empty["connectors"][0]));
+    migrate_inspections(&mut empty, "portal").unwrap();
+    let source = &mut empty["connectors"][0];
+    assert!(inspection(source));
+    source["config"] = serde_json::json!({"jobs":[]});
+    assert!(!inspection(source));
+    source["config"] = serde_json::json!({"jobs":[{"name":"project","parse":"ndjson","jsonArg":{"files":["*.txt"]}}]});
+    assert!(!inspection(source));
+    source["config"]["localOnly"] = Value::Bool(true);
+    assert!(inspection(source));
+    source["config"] = serde_json::json!({"localOnly":true,"jobs":[{"command":["tool"]}]});
+    assert!(inspection(source));
+    source["config"] = Value::Null;
+    assert!(!inspection(source));
+    doc["connectors"][1]["package"] = Value::from("builtin:workspace");
+    assert!(migrate_inspections(&mut doc, "portal").is_err());
+}
+
 /// Load the portal at `path` (a manifest file or a portal directory).
 pub fn load(path: &Path) -> Result<Source, LoadError> {
     let (root, manifest_file) = resolve(path)?;
@@ -662,6 +731,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
         });
     }
     crate::federation::expand(&root, &mut document);
+    migrate_inspections(&mut document, &manifest_file)?;
     Ok(Source {
         root,
         manifest_file,

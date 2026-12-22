@@ -751,21 +751,14 @@ mod tests {
         assert_eq!(runner["genericKinds"], true);
         assert!(runner["tests"].as_i64().unwrap() >= 1);
 
-        let workspace = analyse(
-            &root,
-            "crates/seikika-connector-workspace/Cargo.toml",
-            "site",
-        );
-        assert!(workspace["descriptionChars"].as_i64().unwrap() > 0);
-        assert_eq!(workspace["crateDoc"], true);
-        assert_eq!(workspace["configDocumented"], true);
-        assert!(workspace["tests"].as_i64().unwrap() >= 1);
+        assert!(runner["descriptionChars"].as_i64().unwrap() > 0);
+        assert_eq!(runner["crateDoc"], true);
+        assert_eq!(runner["configDocumented"], true);
         for (label, rec) in [
             ("github", github),
             ("scim", scim),
             ("git-files", files),
             ("runner", runner),
-            ("workspace", workspace),
         ] {
             assert_eq!(rec["secretHits"], json!([]), "{label}");
         }

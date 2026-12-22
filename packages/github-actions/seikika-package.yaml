@@ -7,6 +7,10 @@ description: >-
   Score GitHub Actions workflows and the third-party actions they use,
   with zizmor, actionlint and run history.
 parameters:
+  workflows:
+    type: array
+    default: [.github/workflows/*.y*ml, actions/*/action.y*ml]
+    description: Checkout-relative globs selecting workflows for the inventory.
   track:
     type: string
     default: null

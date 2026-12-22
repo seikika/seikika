@@ -32,6 +32,7 @@ struct Choice {
 
 #[derive(Deserialize)]
 struct Connector {
+    binary: Option<String>,
     #[serde(flatten)]
     choice: Choice,
     #[serde(default = "in_image")]
@@ -42,6 +43,12 @@ struct Connector {
     kinds: Vec<Value>,
     #[serde(default)]
     scorecards: Vec<Value>,
+}
+
+impl Connector {
+    fn binary(&self) -> &str {
+        self.binary.as_deref().unwrap_or(&self.choice.name)
+    }
 }
 
 fn in_image() -> String {
@@ -55,13 +62,7 @@ struct Package {
     revision: Option<String>,
     #[serde(default)]
     uses: Vec<String>,
-    workspace: Option<Workspace>,
-}
-
-#[derive(Deserialize)]
-struct Workspace {
-    config: Map<String, Value>,
-    records: Vec<String>,
+    job: Option<Value>,
 }
 
 #[derive(Deserialize)]
@@ -282,7 +283,7 @@ impl Draft {
             *config.pointer_mut(&key).expect("catalog config path") = value;
         }
         let mut declaration = json!({
-            "name": name, "package": format!("builtin:{name}"), "runtime": connector.runtime,
+            "name": name, "package": format!("builtin:{}", connector.binary()), "runtime": connector.runtime,
             "records": connector.records,
         });
         if !connector.config.is_empty() {
@@ -454,17 +455,19 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     for i in packages {
         let package = &catalog.packages[i];
         let name = &package.choice.name;
-        if let Some(additions) = &package.workspace {
+        if let Some(job) = &package.job {
             if !selected.contains(&workspace) {
                 writeln!(prompt.output, "Adding Workspace for {name}.")?;
                 selected.push(workspace);
             }
-            connectors[workspace]
-                .config
-                .extend(additions.config.clone());
-            connectors[workspace]
-                .records
-                .extend(additions.records.iter().cloned());
+            let source = &mut connectors[workspace];
+            let kinds: Vec<String> =
+                serde_json::from_value(job["kinds"].clone()).expect("catalog job kinds");
+            source.records.extend(kinds);
+            source.config["jobs"]
+                .as_array_mut()
+                .expect("catalog jobs")
+                .push(job.clone());
         }
         let settings = prompt.settings(&package.choice)?;
         draft.add_package(package, &catalog.package_revision, settings);
@@ -474,7 +477,7 @@ fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     for i in selected {
         let connector = &connectors[i];
         draft.add_connector(connector, prompt.settings(&connector.choice)?);
-        binaries.insert(connector.choice.name.as_str());
+        binaries.insert(connector.binary());
     }
     draft.complete();
     let manifest = path.join("seikika.yaml");
@@ -547,6 +550,17 @@ fn next_steps(
                 "  seikika-connector-{name}  https://seikika.com/connectors/{name}/"
             )?;
         }
+    }
+    for tool in draft
+        .connectors
+        .iter()
+        .filter(|source| source["name"] == DEFAULT_CONNECTOR)
+        .filter_map(|source| source["config"]["jobs"].as_array())
+        .flatten()
+        .filter_map(|job| job["command"][0].as_str())
+        .collect::<BTreeSet<_>>()
+    {
+        writeln!(output, "Install the matching {tool} beside the runner.")?;
     }
     let arg = shell_path(path);
     if !packages.is_empty() {

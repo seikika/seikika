@@ -24,9 +24,16 @@ function manifest(portal, scope = "") {
 portal: {name: ${portal}, title: "${portal} portal", owner: "group:maintainers", seikika: "0.2"${branding}}
 connectors:
   - name: workspace
-    package: builtin:workspace
+    package: builtin:runner
     runtime: in-image
-    config: {crates: false, data: [{kind: workflow-fact, globs: [workflow.json]}]}
+    config:
+      localOnly: true
+      jobs:
+        - name: workflow-facts
+          command: [seikika-facts, data, --json]
+          parse: ndjson
+          kinds: [workflow-fact]
+          jsonArg: {data: [{kind: workflow-fact, globs: [workflow.json]}]}
     records: [workflow-fact]
 kinds:
   - name: Workflow

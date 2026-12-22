@@ -18,9 +18,9 @@ verdicts:
     verdict: pass
     reason: >-
       An orphan src/unused.rs with a test fails discovery in
-      crates/seikika-connector-workspace/src/data.rs. Adding its module
-      declaration selects it. The declared jobs must also contain the named
-      commands. For the conventional Rust targets here,
+      crates/seikika-facts/src/data.rs. Adding its module declaration selects
+      it. The declared jobs must also contain the named commands. For the
+      conventional Rust targets here,
       crates/seikika-maintainer-facts/examples/execution.rs independently
       checks the compiled target and actual cases, including duplicate binary
       names. Unusual module layouts need explicit support.
@@ -28,11 +28,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The negative trials in crates/seikika-connector-workspace/src/data.rs
-      exclude another package, the wrong integration target, a filter,
-      --no-run, and a display-only action input. The matching target and the
-      quoted workspace task select the positive control. Job logs remain the
-      independent check for skipped cases.
+      The negative trials in crates/seikika-facts/src/data.rs exclude another
+      package, the wrong integration target, a filter, --no-run, and a
+      display-only action input. The matching target and the quoted workspace
+      task select the positive control. Job logs remain the independent check
+      for skipped cases.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass

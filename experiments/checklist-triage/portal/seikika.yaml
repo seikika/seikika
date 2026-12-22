@@ -10,7 +10,7 @@ portal:
   seikika: '0.1'
 connectors:
   - name: workspace
-    package: builtin:workspace
+    package: builtin:maintainer
     runtime: in-image
     config: {root: ., skills: []}
     records: [skill]

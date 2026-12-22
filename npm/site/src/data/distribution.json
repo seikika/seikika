@@ -94,10 +94,10 @@
     "task": "Count lines of code by language",
     "url": "https://crates.io/crates/seikika-connector-tokei"
   },
-  "seikika-connector-workspace": {
-    "guide": "/connectors/workspace/",
-    "task": "Collect files and manifests from a local checkout",
-    "url": "https://crates.io/crates/seikika-connector-workspace"
+  "seikika-facts": {
+    "guide": "/connectors/workspace/reference/",
+    "task": "Read checkout files and manifests",
+    "url": "https://crates.io/crates/seikika-facts"
   },
   "seikika-derive": {
     "guide": "/concepts/scorecards/",

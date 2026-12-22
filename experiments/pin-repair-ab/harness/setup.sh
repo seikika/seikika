@@ -6,7 +6,7 @@
 #
 # <openfga-src> is an export of loganvolkers/openfga@7d89a566 (README §3). <seikika-checkout> is the
 # frozen Seikika commit the round runs on; its packages/github-actions is vendored into arm A, and
-# <seikika-target-dir> holds its `seikika` and `seikika-connector-*` binaries.
+# <seikika-target-dir> holds the CLI, connectors and checkout utility. Current packages use Node.js.
 set -euo pipefail
 src=$1 arm=$2 dest=$3 checkout=$4 target=$5
 here=$(cd "$(dirname "$0")" && pwd)
@@ -15,6 +15,9 @@ dest=$(realpath -m "$dest")
 mkdir -p "$dest/bin"
 for tool in zizmor actionlint reviewdog; do ln -s "$(command -v "$tool")" "$dest/bin/$tool"; done
 cp "$target/seikika" "$target"/seikika-connector-* "$dest/bin/"
+if [ -x "$target/seikika-facts" ]; then
+  cp "$target/seikika-facts" "$dest/bin/"
+fi
 rm -f "$dest"/bin/*.d
 export PATH="$dest/bin:$PATH"
 

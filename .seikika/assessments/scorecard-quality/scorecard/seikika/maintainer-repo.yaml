@@ -26,7 +26,7 @@ verdicts:
     verdict: pass
     reason: >-
       Deleting one low-ranked card still changes the minimum. The independent
-      roster in crates/seikika-connector-workspace/tests/evidence.rs now fails
+      roster in crates/seikika-connector-runner/tests/evidence.rs now fails
       the workspace job on any missing, duplicated or added name. A deliberate
       change requires reviewing that diff with its effect on rank. The
       thirteen current names match.

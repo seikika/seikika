@@ -1,11 +1,17 @@
 connectors:
   - name: service-inventory
-    package: builtin:workspace
+    package: builtin:runner
     runtime: in-image
     config:
-      root: ${param:root}
-      crates: false
-      data: [{kind: service, globs: [catalog/services.yaml]}]
+      localOnly: true
+      jobs:
+        - name: data-facts
+          command: [seikika-facts, data, --json]
+          parse: ndjson
+          kinds: [service]
+          jsonArg:
+            root: ${param:root}
+            data: [{kind: service, globs: [catalog/services.yaml]}]
     records: [service]
     freshness: {service: 15m}
 kinds:

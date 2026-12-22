@@ -2,8 +2,16 @@
 packageRevision: 5818e032cac3cefec1fe9f6a2a4559bd410174cf
 connectors:
   - name: workspace
+    binary: runner
     description: Read Markdown and other files in a local checkout.
-    config: {root: ., crates: false, docs: ["*.md", docs/**/*.md]}
+    config:
+      localOnly: true
+      jobs:
+        - name: markdown
+          command: [seikika-facts, files, --json]
+          parse: ndjson
+          kinds: [doc]
+          jsonArg: {docs: ["*.md", docs/**/*.md]}
     records: [doc]
     kinds:
     - name: Doc
@@ -144,7 +152,7 @@ connectors:
 packages:
   - name: file-size
     description: Limit the line count of matching files.
-    uses: [workspace]
+    uses: [runner]
     inputs:
     - {key: files, label: File globs (JSON array), type: string-list}
     - key: limit
@@ -156,9 +164,13 @@ packages:
       Check workflow security and reliability with zizmor, actionlint, and run
       history.
     uses: [github, runner]
-    workspace:
-      config: {workflows: [.github/workflows/*.y*ml, actions/*/action.y*ml]}
-      records: [workflow, action-ref]
+    # This pinned package still expects records from a source named workspace.
+    job:
+      name: workflows
+      command: [seikika-facts, legacy-workflows, --json]
+      parse: ndjson
+      kinds: [workflow, action-ref]
+      jsonArg: {workflows: [.github/workflows/*.y*ml, actions/*/action.y*ml]}
     inputs:
     - {key: githubOrg, label: GitHub organization for run history}
     - {key: githubRepo, label: GitHub repository name for run history}
@@ -168,15 +180,19 @@ packages:
     uses: [runner]
   - name: pattern-count
     description: Count matches of a regular expression in matching files.
-    uses: [workspace]
+    uses: [runner]
     inputs:
     - {key: files, label: File globs (JSON array), type: string-list}
     - {key: pattern, label: Pattern (Rust regular expression), type: regex}
   - name: pnpm-expo
     description: Check pnpm workspace and Expo configuration.
-    workspace:
-      config: {jsWorkspace: true, expoApps: [apps/*/app.json]}
-      records: [js-workspace, expo-app]
+    # This pinned package still expects records from a source named workspace.
+    job:
+      name: pnpm-expo
+      command: [seikika-facts, legacy-expo, --json]
+      jsonArg: {jsWorkspace: true, expoApps: [apps/*/app.json]}
+      parse: ndjson
+      kinds: [js-workspace, expo-app]
   - name: sarif
     description: Turn a tool's SARIF findings into a scorecard.
     uses: [runner]
@@ -205,9 +221,13 @@ packages:
       type: string-list
   - name: storybook
     description: Check Storybook stories, accessibility tooling, and CI wiring.
-    workspace:
-      config: {storybooks: ["**/.storybook/main.*"]}
-      records: [storybook]
+    # This pinned package still expects records from a source named workspace.
+    job:
+      name: storybook
+      command: [seikika-facts, legacy-storybook, --json]
+      parse: ndjson
+      kinds: [storybook]
+      jsonArg: {storybooks: ["**/.storybook/main.*"]}
   - name: meta-scoring
     description: Check the portal's kinds, rules, scorecards, and assessment evidence.
     revision: 62b5a68e1a8ee5b2b2c0fca3fce873f8bd3be2be
