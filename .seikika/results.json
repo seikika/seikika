@@ -143,6 +143,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:gradual-discovery": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
       "benchmark:out-of-box": {
         "sound-method": [
           "9a88adff"
@@ -209,6 +214,11 @@
         ]
       },
       "benchmark:standards-publishing": {
+        "sound-method": [
+          "9a88adff"
+        ]
+      },
+      "benchmark:task-inference": {
         "sound-method": [
           "9a88adff"
         ]
@@ -618,9 +628,19 @@
           "a1817f31"
         ]
       },
+      "example:experiments/gradual-discovery/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:experiments/pre-edit-lookup/README.md": {
         "cites-the-design": [
           "a1817f31"
+        ]
+      },
+      "example:experiments/task-inference/README.md": {
+        "says-how-to-check": [
+          "825aff0c"
         ]
       },
       "example:experiments/writing-assessments/authoring/README.md": {
@@ -3102,6 +3122,12 @@
       "benchmark:gate-repair-ab": {
         "level": "gold"
       },
+      "benchmark:gradual-discovery": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
       "benchmark:graphify-ab": {
         "level": "gold"
       },
@@ -3192,6 +3218,12 @@
         "level": "silver"
       },
       "benchmark:standards-publishing": {
+        "failing": {
+          "sound-method": 1
+        },
+        "level": "silver"
+      },
+      "benchmark:task-inference": {
         "failing": {
           "sound-method": 1
         },
@@ -5122,6 +5154,9 @@
       "doc:experiments/gitlab-fleet-ci/README.md": {
         "level": "silver"
       },
+      "doc:experiments/gradual-discovery/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/graphify-ab/README.md": {
         "level": "silver"
       },
@@ -5189,6 +5224,9 @@
         "level": "silver"
       },
       "doc:experiments/standards-publishing/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/task-inference/README.md": {
         "level": "silver"
       },
       "doc:experiments/typescript-builder/README.md": {
@@ -5539,6 +5577,12 @@
       "example:experiments/gitlab-fleet-ci/coverage/README.md": {
         "level": "gold"
       },
+      "example:experiments/gradual-discovery/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
       "example:experiments/graphify-ab/README.md": {
         "level": "gold"
       },
@@ -5622,6 +5666,12 @@
       },
       "example:experiments/standards-publishing/README.md": {
         "level": "gold"
+      },
+      "example:experiments/task-inference/README.md": {
+        "failing": {
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/typescript-builder/README.md": {
         "level": "gold"
@@ -7071,6 +7121,9 @@
       "task:mise:check": {
         "level": "gold"
       },
+      "task:mise:check:adoption": {
+        "level": "gold"
+      },
       "task:mise:check:assess-brief": {
         "level": "gold"
       },
@@ -7203,6 +7256,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:check:scripts-types": {
+        "level": "gold"
+      },
       "task:mise:check:security": {
         "level": "gold"
       },
@@ -7297,6 +7353,9 @@
         "level": "gold"
       },
       "task:mise:lint:rust": {
+        "level": "gold"
+      },
+      "task:mise:lint:scripts": {
         "level": "gold"
       },
       "task:mise:rehearse:benchmark-authoring": {
