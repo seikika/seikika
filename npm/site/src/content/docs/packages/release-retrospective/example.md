@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Release 12 failed. The authorization still supplied an owner and a revision. [Install Seikika](/start/install/) 0.15.0. From the root of a clone of the [v0.15.0 source](https://github.com/seikika/seikika/tree/v0.15.0), check the release's deterministic score, then run the lifecycle planner to list the judgments that are due.
+Release 12 failed. The authorization still supplied an owner and a revision. [Install Seikika 0.16.0](/start/versions/#build-a-tagged-example). From the root of a clone of the [v0.16.0 source](https://github.com/seikika/seikika/tree/v0.16.0), check the release's deterministic score, then run the lifecycle planner to list the judgments that are due.
 
 ```sh
 seikika report packages/release-retrospective/tests --fixtures

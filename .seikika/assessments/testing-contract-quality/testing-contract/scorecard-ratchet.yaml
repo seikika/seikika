@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 01eadff35837
+subjectHash: 95dc1337d80b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Codex 0.16 operator release assessor
-  model: GPT-6
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -23,7 +20,8 @@ contributors:
   - Codex execution evidence review
   - Codex v0.16.0 release assessor
   - Codex 0.16 operator release assessor
-at: 2026-12-19T14:55:54Z
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -84,11 +82,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The Cargo-built CLI reads and writes a real temporary baseline in
-      crates/seikika-cli/tests/ratchet.rs. The preview, invalid baseline and
-      skipped entity tests exercise separate paths. A successful preview
-      cannot establish that CI refused an update, which the protected baseline
-      test checks by reading back the bytes.
+      All 21 ratchet tests passed with the candidate CLI code. The preview
+      test checks for a regression without changing the baseline. A separate
+      invalid-input case reloads the file to catch a destructive update. The
+      falling-ratchet test checks a failing process status, so success with a
+      warning alone would break the suite.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 54

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 73ab39c2cf31
+subjectHash: 3f69fc1b5dd6
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
-at: 2026-12-19T05:37:47Z
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -46,12 +46,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The candidate preparation jobs consume a commit only after the version
-      writer succeeds. The release plan tests still evaluate three-node
-      topologies against transitive closure. The npm changeset suite checks
-      that graph errors leave files intact and an unchanged importer agrees
-      with the lockfile. Those disk checks can catch mistakes in applying an
-      otherwise correct plan.
+      The impact tests compare the release set with an independent graph walk
+      and check ordering without selecting extra work. They passed locally.
+      The checkout changeset originally selected a major release across the
+      graph. With the corrected minor intent the dry run selects 0.17.0. CI
+      runs the planning tests separately from the writer, so checking the plan
+      requires no publication.
     quotes:
     - path: scripts/test-npm-changesets.py
       line: 219
@@ -75,3 +75,4 @@ contributors:
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
   - Codex v0.16.0 release assessor
+  - Codex 0.17 release assessor

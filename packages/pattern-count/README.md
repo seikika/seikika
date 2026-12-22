@@ -11,7 +11,7 @@ standard, a ratchet and a campaign:
 - the campaign `<name>-zero` counts files with matches, and matches, from the day the baseline
   first records it.
 
-It needs nothing but the `seikika` binaries: files are read by `builtin:workspace`. If the pattern is
+The Runner connector calls `seikika-facts files` locally. If the pattern is
 already a semgrep rule, use [`packages/semgrep`](../semgrep/README.md) instead: it keeps the rule
 in one place and counts its `nosemgrep` suppressions.
 
@@ -21,7 +21,7 @@ one repository. A regex matches text, so a rename can fool it. For a standard th
 
 | Brings | Named |
 |---|---|
-| Connector | `<name>` (`builtin:workspace`, `file` records with `counts` and `matchLines`) |
+| Connector | `<name>` (`builtin:runner`, `file` records with `counts` and `matchLines`) |
 | Kind | `<kind>` (default `PatternFile`): `path`, `matches`, `matchLines` |
 | Scorecard | `<name>`, one level `clean`, rule `no-matches` |
 | Campaign | `<name>-zero` |

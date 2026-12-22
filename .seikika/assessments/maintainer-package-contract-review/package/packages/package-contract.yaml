@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: ad900f804981
+subjectHash: 2a102690f819
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex v0.16.0 release assessor, model: GPT-6}
-at: 2026-12-19T05:37:47Z
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+at: 2026-12-22T22:23:47Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -52,9 +52,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The README identifies the public parameters, rule names and records, the
-      deprecation window and the tested Seikika, Python and PyYAML versions.
-      Consumers can plan around removals at a major release.
+      I tested the projected 0.17.0 package with the preparation CLI at
+      37355fb1. The writer changes only the manifest version. All 11 checks
+      passed, including the examples at different levels. The README
+      identifies the public record shape, supported runtimes and replacement
+      policy for parameter renames. The worked example remains reproducible
+      from the matching 0.16.0 tag.
     quotes:
     - path: packages/package-contract/README.md
       line: 65
@@ -108,3 +111,4 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex consumer contract review
   - Codex v0.16.0 release assessor
+  - Codex 0.17 release assessor

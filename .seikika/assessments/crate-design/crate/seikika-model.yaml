@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: d4c827cd8fd7
+subjectHash: 8135e3d873c7
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex
@@ -19,7 +19,8 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+  - Codex 0.17 release assessor
+at: 2026-12-22T22:12:11Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
@@ -92,19 +93,17 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Reference tests check schema diagnostics and trait_validation.rs checks
-      privacy for computed and authority observations. The package test in
-      crates/seikika-model/src/load.rs rejects a string permission, checks
-      opt-out and limits review sources to the imported scorecard and rubric.
-      The exchange test exercises a short write and confirms that CI project
-      restrictions survive serialization while local review paths and
-      authority stay behind. In crates/seikika-model/tests/reference.rs a
-      repository reaches an installation and returns by the opposite step. The
-      test expects xref.traverse for a second inbound step and for a missing
-      relation. This catches validators that check names without tracking
-      direction.
+      The load test preserves the source name and document globs, leaves
+      ordinary Runner configuration alone and rejects a legacy source
+      containing jobs. It passed against the current loader. This checks a
+      risk the schema alone misses, silently turning an old inspection into an
+      executable job. Existing reference and trait tests cover diagnostics and
+      privacy.
     revision: 1
     quotes:
+    - path: crates/seikika-model/src/load.rs
+      line: 679
+      text: assert!(migrate_inspections(&mut doc, "portal").is_err());
     - path: crates/seikika-model/tests/reference.rs
       line: 68
       text: fn negative_cases_are_rejected() {
@@ -114,22 +113,22 @@ verdicts:
         fn
         privacy_of_computed_and_authority_observations_follows_their_sources() {
     - path: crates/seikika-model/src/load.rs
-      line: 916
+      line: 986
       text: assert!(portal(json!(false)).unwrap().review_sources().is_empty());
     - path: crates/seikika-model/src/load.rs
-      line: 918
+      line: 988
       text: portal(json!("true"))
     - path: crates/seikika-model/src/load.rs
-      line: 921
+      line: 991
       text: .contains("boolean")
     - path: crates/seikika-model/src/load.rs
-      line: 924
+      line: 994
       text: assert_eq!(sources.len(), 2);
     - path: crates/seikika-model/src/load.rs
-      line: 925
+      line: 995
       text: assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
     - path: crates/seikika-model/src/load.rs
-      line: 926
+      line: 996
       text: assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);
     - path: crates/seikika-model/tests/manifest_exchange.rs
       line: 24

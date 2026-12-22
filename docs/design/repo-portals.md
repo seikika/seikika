@@ -135,7 +135,7 @@ its static portal. The scheduled and manual runs use the starter's pinned versio
 [Release smoke workflow](../../.github/workflows/mise.yml)
 
 [Consumer action comparison](../audits/consumer-github-actions.md) ·
-[Operator workflow examples](../../npm/site/src/content/docs/operators/ci.md)
+[Operator workflow examples](../../npm/site/src/content/docs/operators/ci.mdx)
 
 ## Sources
 
