@@ -1,4 +1,5 @@
 """Replay signed observations without running upstream code. Requires only Python and the CLI."""
+import argparse
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -7,10 +8,13 @@ import subprocess
 import sys
 import tempfile
 
-if len(sys.argv) not in (3,4):
-    raise SystemExit("usage: replay.py CLI CAPTURE_DIR [NEW_REPORT_DIR]")
-cli, capture = (Path(arg).resolve() for arg in sys.argv[1:3])
-reports = Path(sys.argv[3]) if len(sys.argv) == 4 else None
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("cli", type=Path)
+parser.add_argument("capture", type=Path)
+parser.add_argument("reports", nargs="?", type=Path)
+parser.add_argument("--impact", type=Path, help="also exercise the impact tool (requires PyYAML)")
+args = parser.parse_args()
+cli, capture, reports = args.cli.resolve(), args.capture.resolve(), args.reports
 if reports:
     reports.mkdir()
 inventory = json.loads((capture / "inventory.json").read_text())
@@ -72,3 +76,35 @@ for label, override, reason in [
     ("missing-repo", {"receipt": "missing.json"}, "unavailable"),
 ]:
     check(label, "suite", dict(default, click=dict(click, **override)), "unknown", {"click": reason})
+
+
+# Check the public change report against the independent assessments above.
+def check_impact(tool):
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        for receipt in capture.glob("*.json"):
+            shutil.copy(receipt, root)
+        roster = root / "roster.json"
+        roster.write_text(json.dumps(dict(default, missing=dict(itoa, receipt="missing.json"))))
+        output = subprocess.check_output([
+            sys.executable, "-B", tool, "diff", policies / "suite.yaml",
+            policies / "twelve.yaml", "--roster", roster, "--verifier", cli,
+        ])
+    report = json.loads(output)
+    replay = report["replay"]
+    expected = {"pass->pass": 1, "pass->fail": 1, "unknown->unknown": 1}
+    if report["relation"] != "stronger" or replay["transitions"] != expected:
+        raise AssertionError(report)
+    for row in replay["rows"]:
+        name = row["name"]
+        if name in default and (
+            row["receipt_sha256"] != health[name]["receipt_sha256"]
+            or row["previous"] != health[name]["status"]
+            or row["proposed"] != strict[name]["status"]
+        ):
+            raise AssertionError(row)
+    print("Suite threshold impact", replay["transitions"])
+
+
+if args.impact:
+    check_impact(args.impact)

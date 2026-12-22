@@ -502,12 +502,17 @@ description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; L
 run = "cargo test --locked -p seikika-authz -p seikika-api"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:checkout"]
+description = "Compare runner checkout inspections against the frozen protocol trace"
+run = "python3 -B scripts/test_checkout.py target/debug/seikika-connector-runner"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:connector"]
 description = "Run the connector conformance kit against one built connector"
 usage = '''
 arg "<name>" help="The connector's name in the portal, e.g. workspace"
 arg "<portal>" help="The portal that configures it, e.g. .seikika"
-arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-workspace"
+arg "<binary>" help="The connector binary, e.g. target/debug/seikika-connector-runner"
 '''
 run = "seikika connector test --name {{usage.name | quote}} --portal {{usage.portal | quote}} -- {{usage.binary | quote}}"
 tags = ["seikika:package-author:test"]

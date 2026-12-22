@@ -1,7 +1,7 @@
 //! `doc` and `file` records: the jig bench (docs/design/seikika-and-tools.md §4). Each matching
 //! Markdown file or other file, with its size, links, `counts` and `captures`.
 
-use crate::Workspace;
+use super::Repository;
 use regex::Regex;
 use seikika_connect::facts::{config, history, markdown};
 use serde_json::{Map, Value, json};
@@ -71,7 +71,7 @@ impl Capture {
     }
 }
 
-impl Workspace {
+impl Repository {
     /// `captures` and `counts` for a file's text.
     fn scan(&self, text: &str) -> (Value, Value) {
         let mut caps = Map::new();
@@ -95,10 +95,11 @@ impl Workspace {
             .trim()
             .to_owned();
         let (links, broken) = markdown::links_in(&self.root, rel, &text);
-        let span = Regex::new(r"`([^`\n]{1,80})`").unwrap();
-        let spans: BTreeSet<&str> = span
+        let spans: BTreeSet<&str> = self
+            .code_span
             .captures_iter(&text)
-            .map(|c| c.get(1).unwrap().as_str().trim())
+            .filter_map(|c| c.get(1))
+            .map(|m| m.as_str().trim())
             .collect();
         Some(json!({
             "path": rel,
@@ -158,7 +159,7 @@ mod tests {
             },
             "capturePrefixes": ["commands"],
         });
-        let workspace = Workspace::from_config(&config).unwrap();
+        let workspace = Repository::new(&config).unwrap();
         let (captures, _) = workspace.scan(concat!(
             "🚀 seikika catalog\ttransfer dry-run and seikika validate .\n",
             "\"$T/seikika\" catalog transfer dry-run --target staging\n",

@@ -5,6 +5,7 @@
 //! can run, and whether CI runs an install that may rewrite the lockfile (`npm install`, or
 //! `pnpm install` without `--frozen-lockfile`). Thresholds live in the manifest.
 
+use crate::manifest::is_wildcard;
 use serde_json::{Map, Value, json};
 use std::path::Path;
 
@@ -65,53 +66,9 @@ fn ranges(pkg: &Value) -> (Vec<String>, Vec<String>, Vec<String>) {
     (all, wild, git)
 }
 
-fn is_local(spec: &str) -> bool {
-    let s = spec.trim();
-    ["workspace:", "file:", "link:", "portal:"]
-        .iter()
-        .any(|p| s.starts_with(p))
-}
-
-fn is_wildcard(spec: &str) -> bool {
-    if is_local(spec) {
-        return false;
-    }
-    let s = spec.trim();
-    if s.is_empty() || s == "*" || s == "x" || s == "X" || s.eq_ignore_ascii_case("latest") {
-        return true;
-    }
-    if s.starts_with('>') {
-        return true;
-    }
-    s.split([' ', '|']).any(|part| {
-        let p = part.trim().trim_start_matches(['^', '~', '=']);
-        p == "*"
-            || p == "x"
-            || p == "X"
-            || p.ends_with(".x")
-            || p.ends_with(".X")
-            || p.ends_with(".*")
-    })
-}
-
+// Only the per-package analyzer includes GitHub shorthand in gitRanges.
 fn is_remote(spec: &str) -> bool {
-    if is_local(spec) {
-        return false;
-    }
-    let s = spec.trim();
-    [
-        "git+",
-        "git:",
-        "github:",
-        "gitlab:",
-        "bitbucket:",
-        "http://",
-        "https://",
-    ]
-    .iter()
-    .any(|p| s.starts_with(p))
-        || s.contains("git+")
-        || github_shorthand(s)
+    crate::manifest::is_remote(spec) || github_shorthand(spec.trim())
 }
 
 fn github_shorthand(spec: &str) -> bool {
@@ -233,11 +190,11 @@ fn installs(root: &Path, dir: &str, lock: &str) -> (bool, Vec<String>) {
             continue;
         };
         for (name, job) in doc["jobs"].as_object().into_iter().flatten() {
-            if super::data::disabled(job) {
+            if disabled(job) {
                 continue;
             }
             for step in job["steps"].as_array().into_iter().flatten() {
-                if super::data::disabled(step) {
+                if disabled(step) {
                     continue;
                 }
                 let workflow = format!("{}/{name}", entry.file_name().to_string_lossy());
@@ -355,6 +312,15 @@ fn unlocked_install(line: &str) -> bool {
 
 fn secrets(rel: &str, text: &str) -> Vec<String> {
     seikika_connect::facts::hygiene::secrets(rel, text)
+}
+
+fn disabled(item: &Value) -> bool {
+    let test = item["if"].as_str().unwrap_or_default().trim();
+    let expression = test
+        .strip_prefix("${{")
+        .and_then(|s| s.strip_suffix("}}"))
+        .unwrap_or(test);
+    item["if"] == false || expression.trim().eq_ignore_ascii_case("false")
 }
 
 #[cfg(test)]

@@ -114,7 +114,7 @@ listed sources that omit `policy`. An extra, duplicate or missing source
 blocks the whole plan.
 
 - Omit skipped and reserved connectors, `builtin:federation`,
-  `builtin:workspace` and connectors in components supplied by a store.
+  runner inspections and connectors in components supplied by a store.
 - Include a [worker binding](/data/protocol/#binding-file) for each selected
   remote connector, even on a cache hit.
 

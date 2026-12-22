@@ -26,8 +26,8 @@ verdicts:
     verdict: pass
     reason: >-
       An unexplained SC2034 disable and a blanket disable both fail
-      crates/seikika-connector-workspace/tests/evidence.rs. The reviewed
-      SC2016 exception in scripts/self-report.sh retains the explanation about
+      crates/seikika-connector-runner/tests/evidence.rs. The reviewed SC2016
+      exception in scripts/self-report.sh retains the explanation about
       expansion in the caller. The independent suppression review still
       decides whether that explanation holds.
   - criterion: fixes-lead-to-pass

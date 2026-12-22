@@ -1,5 +1,3 @@
-# pnpm workspace + Expo app hygiene (D01M7Y6X38AERPBT0YH1AG5TBRD). Needs a workspace connector
-# with jsWorkspace: true and expoApps globs (facts from seikika-connector-workspace).
 apiVersion: seikika.com/package/v0
 name: pnpm-expo
 version: 0.16.0
@@ -8,14 +6,16 @@ description: >-
   frozen CI, linker policy, toolchain alignment, Expo SDK / EAS /
   doctor-in-CI.
 parameters:
+  apps:
+    type: string
+    default: apps/*/app.json
+    description: Glob for Expo configuration files relative to the checkout.
   expoAppGlobs:
     type: string
     default: apps/*/app.json
-    deprecated: Set config.expoApps on the consuming workspace connector.
+    deprecated: Use apps to select Expo configurations.
     description: >-
-      Accepted for compatibility. Set config.expoApps on the consuming
-      workspace connector to select app paths. Package fragments do not read
-      this key.
+      Accepted for compatibility. Use apps to select app paths.
   requireHoisted:
     type: boolean
     default: false

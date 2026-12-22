@@ -26,6 +26,27 @@ Read the [format and example measurement contracts](FORMAT.md) and compare [unit
 
 The same observation can answer [did any selected test fail unexpectedly?](examples/suite.yaml) and [did we deselect any collected cases?](examples/selection.yaml). A report that omits deselections can settle the first question and leave the second unknown. Changing a threshold changes the clause edition. Changing how a skip is counted changes the measurement contract.
 
+## Review a change before adoption
+
+From the repository root, run these standalone checks with Python and PyYAML.
+
+```sh
+python3 -B openclausespec/impact.py analyze verification/standards/*.yaml
+python3 -B openclausespec/impact.py diff verification/trial/evidence/policy/{suite,twelve}.yaml
+```
+
+For `analyze`, choose clauses that apply together to one subject and one observation per evidence contract. Supply one edition per ID. The JSON lists pairs that cannot both pass, pairs with identical pass conditions and pairs where passing one guarantees the other. The `implied` clause may still be useful as a reporting target. Exit 1 means a contradiction. Exit 0 includes advisory findings and exit 2 indicates an input error.
+
+For `diff`, supply two editions of the same ID. Raising the minimum from one to twelve gives `stronger`. Eleven passes and zero failures is a `previous_only` example. A `proposed_only` example demonstrates the reverse. Both examples mean the change is `incomparable`. A missing fact can give `unknown` on the other side. A changed evidence contract requires fresh evidence and skips replay.
+
+The comparison treats each fact as independently optional and uses exact boolean values and inclusive unsigned integer ranges. Counterexamples describe possible fact objects under the draft. Review whether a producer can actually emit them. The comparison cannot establish prose equivalence, producer invariants, real applicability or the value of a requirement.
+
+### Replay historical evidence
+
+Add `--roster PATH` to `diff` with an operator-approved [assessment roster](../verification/README.md) and signed receipts. Use trusted historical subject digests, keys, scopes and challenges. Set `--verifier PATH` if `seikika-verify` is outside PATH. Run `make -C verification replay` to exercise the signed Click and itoa trial.
+
+The tool calls `assess` twice, pins the input bytes for consistency and rejects changed subjects or receipt digests. These pins cannot establish operator approval. Inspect `replay.transitions` and each subject’s decision and basis, including missing evidence and expired exemptions. A successful diff exits 0 even when subjects regress. Keep the adoption decision separate from this report.
+
 ## Handoff between tools
 
 * **Authors** should quote ambiguous keys such as `"on"`, `"no"` and `"2026-01-12"` when a clause will also pass through older YAML software. A YAML 1.1 reader can interpret these as booleans or dates. Decide the spelling before pinning the edition. Reformatting a published rule changes its digest.

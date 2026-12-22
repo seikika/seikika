@@ -108,7 +108,7 @@ jobs:
             test "$("${run[@]}" "$image" --version)" = "seikika $version"
             "${run[@]}" --entrypoint openfga "$image" version
             test "$("${run[@]}" --entrypoint seikika-dx "$image" --version)" = "seikika-dx $version"
-            for connector in github git-files runner workspace; do
+            for connector in github git-files runner; do
               "${run[@]}" -e 'SEIKIKA_CONNECTOR_CONFIG={"org":"rehearsal"}' --entrypoint "seikika-connector-$connector" "$image" |
                 jq -se --arg name "$connector" --arg version "$version" \
                   'any(.[]; .type == "register" and .connector == $name and .version == $version)'

@@ -140,7 +140,8 @@ jobs:
         # outlasts the kit's 30 s wait, so report:sdk-docs builds it first.
         run: |
           mise run report:sdk-docs > /dev/null
-          mise run test:connector workspace .seikika target/debug/seikika-connector-workspace
+          mise run test:checkout
+          mise run test:connector workspace .seikika target/debug/seikika-connector-runner
           mise run test:connector maintainer .seikika target/debug/seikika-connector-maintainer
           mise run test:connector seikika-assessments .seikika target/debug/seikika-connector-assessments
           mise run test:connector children examples/federated-actions/org target/debug/seikika-connector-federation
@@ -806,8 +807,8 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-workspace -p seikika-connector-assessments -p
-          seikika-connector-federation -p seikika-connector-runner
+          seikika-connector-assessments -p seikika-connector-federation -p
+          seikika-connector-runner -p seikika-facts
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: mise run acceptance:gitlab:harness up
       - name: >-

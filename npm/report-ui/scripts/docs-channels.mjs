@@ -30,6 +30,14 @@ export async function checkDocsChannels(page, origin) {
   await page.goto(url('connectors/'));
   assert.equal(await page.locator('.sl-markdown-content a[href="/connectors/backstage/"]').count(), Number(backstage));
   assert.equal(await page.locator('.sl-markdown-content a[href="/connectors/port/"]').count(), Number(port));
+  const workspace = release.binaries.includes('seikika-connector-workspace');
+  for (const section of ['.sl-markdown-content', '#starlight__sidebar']) {
+    assert.equal(await page.locator(`${section} a[href="/connectors/workspace/"]`).count(), Number(workspace));
+  }
+  for (const path of ['connectors/workspace/', 'connectors/workspace/reference/', 'connectors/workspace/example/']) {
+    assert.equal((await page.request.get(url(path))).status(), 200, path);
+    assert.equal((await page.request.get(url('next/' + path))).status(), 200, 'next/' + path);
+  }
   assert.equal((await search(page, '/', 'Port catalog standards')).some(path => path === '/packages/port/'), port);
   await page.goto(url('compare/port/'));
   assert.equal(await page.locator('main a[href="/packages/port/"]').count(), Number(port));

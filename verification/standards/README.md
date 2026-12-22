@@ -20,6 +20,24 @@ an unknown and a failure for each requirement in isolation. The
 and checks the campaign. This proves coverage of the definitions. To claim
 a crate meets a complexity limit we still need evidence from its own source.
 
+The same target runs [pairwise analysis](../../openclausespec/README.md#review-a-change-before-adoption)
+on this inventory. Within a contract we check whether one observation could meet
+both targets. A contradiction fails the scan. Implications remain visible so we
+can review the purpose of different targets. For example, the 80-line target
+implies the 150-line ceiling. Keep both to distinguish progress from a violation
+of the ceiling.
+
+To compare two checkouts, run the following from a trusted checkout. Each
+argument before the reference points to a directory containing `standards/`.
+
+```sh
+python3 -B verification/tools/amendment.py "$BASE/verification" "$PROPOSED/verification" openclausespec/reference.py
+```
+
+For edited clauses, compare `semantics` with `replay`. The former reasons about
+all fact objects and the latter shows changed outcomes on worked examples.
+Use a signed roster for claims about actual repositories.
+
 ## Independent evidence
 
 Use the [measurement guide](MEASUREMENTS.md) for the review scope and

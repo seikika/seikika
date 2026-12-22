@@ -147,10 +147,8 @@ fn standalone(o: &Options, node: &Node, mut records: Vec<Record>) -> Result<Vec<
         || m.connectors.iter().any(|c| {
             !o.skip.contains(&c.name)
                 && (c.reserved
-                    || matches!(
-                        c.package.as_str(),
-                        "builtin:federation" | "builtin:workspace"
-                    )
+                    || c.package == "builtin:federation"
+                    || c.is_local_measurement()
                     || (o.export.dataset_plan.is_none() && c.package.starts_with("builtin:")))
         })
     {

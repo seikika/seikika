@@ -26,9 +26,9 @@ verdicts:
     verdict: pass
     reason: >-
       Adding an F401 ignore for scripts or a global extension now fails
-      crates/seikika-connector-workspace/tests/evidence.rs even with clean
-      SARIF. The compact reference oracle in ruff.toml passes only for its
-      four reviewed codes. Removing an unnecessary exception is allowed.
+      crates/seikika-connector-runner/tests/evidence.rs even with clean SARIF.
+      The compact reference oracle in ruff.toml passes only for its four
+      reviewed codes. Removing an unnecessary exception is allowed.
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass

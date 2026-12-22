@@ -227,7 +227,7 @@ def session(a):
     if json.loads(package.read_text())["version"] != PI_VERSION:
         raise ValueError("Wrong Pi version")
     cli = a.binaries.resolve()
-    allowed = {"seikika", "seikika-connector-runner", "seikika-connector-workspace"}
+    allowed = {"seikika", "seikika-connector-runner", "seikika-facts"}
     if {p.name for p in cli.iterdir()} != allowed or any(
         p.is_symlink() for p in cli.iterdir()
     ):

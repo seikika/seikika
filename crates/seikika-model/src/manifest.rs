@@ -546,6 +546,18 @@ pub struct Connector {
     pub freshness: BTreeMap<String, String>,
 }
 
+impl Connector {
+    /// Local measurement jobs cannot be supplied by an independent dataset.
+    pub fn is_local_measurement(&self) -> bool {
+        self.package == "builtin:workspace"
+            || (self.package == "builtin:runner"
+                && self
+                    .config
+                    .as_ref()
+                    .is_some_and(|cfg| cfg["inspect"] == true || cfg["localOnly"] == true))
+    }
+}
+
 /// Another product's API, answered by a program `seikika serve` runs and puts behind
 /// `/x/<name>/` (D01M96X8TGAM7WXTFXRARRX1PCQ). The program reads `/v1` as each caller.
 #[derive(Debug, Clone, Deserialize, Serialize)]
