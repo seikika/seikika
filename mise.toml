@@ -1,5 +1,11 @@
 min_version = "2026.11.14"
 
+monorepo_root = true
+
+# mise tasks ls --all lists each project's tasks alongside the root tasks.
+[monorepo]
+config_roots = ["openclausespec", "verification"]
+
 [settings]
 idiomatic_version_file_enable_tools = ["rust"]
 
@@ -338,68 +344,11 @@ description = "Unit-test the standard rebellion simulation's oracles and workloa
 run = "python3 -m unittest discover -s experiments/rebellion-ab"
 tags = ["seikika:maintainer:test"]
 
-# Keep the recipes, dependency order and environment in the standalone projects.
-# Only these entry points need to know where each project lives.
-[tasks."openclausespec:check"]
-description = "Check the reference evaluator, clause examples and impact analysis"
-run = "mise -C openclausespec run check"
-tags = ["seikika:maintainer:test"]
-
-[tasks."openclausespec:independent"]
-description = "Compare Python and JavaScript decisions after installing the independent reader"
-run = "mise -C openclausespec run independent"
-tags = ["seikika:maintainer:test"]
-
-[tasks."openclausespec:proof"]
-description = "Check the interval proofs with Lean and treat warnings as errors"
-run = "mise -C openclausespec run proof"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:build"]
-description = "Build the standalone verifier from the locked workspace"
-run = "mise -C verification run build"
-tags = ["seikika:maintainer:build"]
-
-[tasks."verification:check"]
-description = "Check dependency boundaries, Rust code and live verification"
-run = "mise -C verification run check"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:demo"]
-description = "Try signing and verifying evidence in disposable projects"
-run = "mise -C verification run demo"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:replay"]
-description = "Replay signed observations and check policy changes"
-run = "mise -C verification run replay"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:meta"]
-description = "Analyze internal clauses and check conformance, examples and amendments"
-run = "mise -C verification run meta"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:handbook"]
-description = "Verify handbook decisions, inspection plans and review examples"
-run = "mise -C verification run handbook"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:benchmark"]
-description = "Check control results and time signed roster replay"
-run = "mise -C verification run benchmark"
-tags = ["seikika:maintainer:test"]
-
-[tasks."verification:ci"]
-description = "Run the portable verification suite in order"
-run = "mise -C verification run ci"
-tags = ["seikika:maintainer:test"]
-
 [tasks."test:openclausespec"]
 description = "Compare the independent clause readers using the locked JavaScript test dependency"
 run = [
   "npm ci --prefix openclausespec/independent --ignore-scripts --no-audit --no-fund",
-  { task = "openclausespec:independent" },
+  { task = "//openclausespec:independent" },
 ]
 tags = ["seikika:maintainer:test"]
 
@@ -416,7 +365,7 @@ depends = ["build:rust", "test:openclausespec"]
 env.SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug"
 env._.path = ["{{config_root}}/target/verification/debug"]
 run = [
-  { task = "verification:ci" },
+  { task = "//verification:ci" },
   "seikika validate integrations/portal",
   "python3 -B integrations/portal/test.py",
 ]

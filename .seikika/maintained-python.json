@@ -219,6 +219,7 @@
     "maintainer-python:verification/product/review/test_review.py",
     "maintainer-python:verification/product/writing/controls.py",
     "maintainer-python:verification/product/writing/measure.py",
+    "maintainer-python:verification/tasks.py",
     "maintainer-python:verification/tests/amendment.py",
     "maintainer-python:verification/tests/boundaries.py",
     "maintainer-python:verification/tests/conformance.py",

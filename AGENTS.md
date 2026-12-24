@@ -88,7 +88,7 @@ MCP, CLI, data model, properties) and test against
 **Building:** run `mise trust` and `mise install` for the development toolchain (see
 [local prerequisites](./docs/design/maintainer-sdlc.md#5-local-prerequisites)). The checks are mise
 tasks with the names CI calls ([task-runners.md](./docs/design/task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P):
-`mise tasks ls` lists them. On a fresh checkout, run `pnpm install --frozen-lockfile` and `mise run build`
+`mise tasks ls --all` includes OpenClauseSpec and verification tasks. On a fresh checkout, run `pnpm install --frozen-lockfile` and `mise run build`
 to generate the Rust-embedded UI and offline report and build `target/debug`; rebuild after frontend edits.
 `mise run check` runs the fast checks: the task definitions, Yamark formatting (yamark 0.6.1, D97, pinned
 in `scripts/requirements-yamark.txt`) of every tracked `.yaml` and `.yml` except the generated
