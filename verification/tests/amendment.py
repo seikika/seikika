@@ -37,11 +37,21 @@ with tempfile.TemporaryDirectory() as directory:
     semantics = result["changes"][0]["semantics"]
     if semantics["relation"] != "weaker" or "unknowns" in semantics["proposed_only"]:
         raise AssertionError(semantics)
+    changes = {(r["previous"], r["proposed"]) for r in semantics["counterexamples"]}
+    if changes != {("fail", "pass"), ("unknown", "pass"), ("fail", "unknown")}:
+        raise AssertionError(semantics)
     if result["prior_policy_rejections"] != ["behavior"] or not any(
         row["previous"] == "fail" and row["proposed"] == "pass"
         for row in result["changes"][0]["replay"]
     ):
         raise AssertionError(result)
+    # Equal in Python but distinct JSON facts. Each changes from fail to pass.
+    facts = next(f for name, f, _ in records if name == "behavior" and f.get("unknowns") == 0)
+    typed = [["behavior", dict(facts, extra=value), "pass"] for value in (True, 1, True)]
+    examples.write_text(json.dumps(json.loads(examples.read_bytes()) + typed))
+    rows = compare(Path.cwd(), other, ref)["changes"][0]["replay"]
+    if [type(r["facts"]["extra"]) for r in rows if "extra" in r["facts"]] != [bool, int]:
+        raise AssertionError(rows)
     print(
         "Prior policy caught an internally consistent change to the rule, examples and pin"
     )

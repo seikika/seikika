@@ -44,10 +44,76 @@ def witness(source, target):
     return None
 
 
+# The larger rank wins in a conjunction. A definite failure overrides missing facts.
+STATUSES = ("pass", "unknown", "fail")
+
+
+def outcome(bounds, value):
+    if bounds is None:
+        return 0  # This edition ignores the key.
+    lo, hi = bounds
+    if type(value) is not type(lo):
+        return 1
+    return 0 if lo <= value <= hi else 2
+
+
+def local_choices(a, b):
+    """One value per reachable pair of decisions on this key, omission first."""
+    # Unsigned comparisons only change at a lower bound or just above an upper
+    # bound. Keep booleans out of the integer set (False == 0 in Python).
+    starts = {0}
+    for bounds in (a, b):
+        if bounds and type(bounds[0]) is int:
+            lo, hi = bounds
+            starts.add(lo)
+            if hi < 2**64 - 1:
+                starts.add(hi + 1)
+    choices = {}
+    for value in (None, False, True, *sorted(starts)):
+        choices.setdefault((outcome(a, value), outcome(b, value)), value)
+    return choices
+
+
+def decision_changes(left, right):
+    """Find a smallest fact object for each possible change, without a Cartesian product.
+
+    Future keys see only the two accumulated verdicts. Keep at most nine
+    prefixes, sharing their histories instead of copying facts at each step.
+    """
+    states = {(0, 0): (0, None)}
+    for key in sorted(left.keys() | right.keys()):
+        a = interval(left[key]) if key in left else None
+        b = interval(right[key]) if key in right else None
+        following = {}
+        for (x, y), value in local_choices(a, b).items():
+            for (i, j), (size, history) in states.items():
+                pair = max(i, x), max(j, y)
+                cost = size + (value is not None)
+                if pair not in following or cost < following[pair][0]:
+                    tail = history if value is None else (key, value, history)
+                    following[pair] = cost, tail
+        states = following
+
+    rows = []
+    for (i, j), (_, tail) in sorted(states.items()):
+        if i == j:
+            continue
+        facts = {}
+        while tail is not None:
+            key, value, tail = tail
+            facts[key] = value
+        rows.append(dict(previous=STATUSES[i], proposed=STATUSES[j], facts=facts))
+    return rows
+
+
 def compare(previous, proposed):
     if previous["evidence"] != proposed["evidence"]:
         return {"relation": "different_contract", "recollect": True}
     left, right = previous["require"], proposed["require"]
+    return dict(**pass_sets(left, right), counterexamples=decision_changes(left, right))
+
+
+def pass_sets(left, right):
     conflicts = sorted(k for k in left.keys() & right if disjoint(left[k], right[k]))
     old_only = witness(left, right)
     new_only = witness(right, left)
@@ -66,7 +132,7 @@ def compare(previous, proposed):
 
 
 def pair_finding(a, b):
-    result = compare(a, b)
+    result = pass_sets(a["require"], b["require"])
     kind = result["relation"]
     if result["conflicts"]:
         return dict(kind="contradiction", facts=result["conflicts"])
@@ -121,6 +187,11 @@ def analyze(clauses):
             pair = pair_finding(a, b)
             if pair is None:
                 continue
+            if pair["kind"] != "equivalent":
+                pair["counterexamples"] = [
+                    dict(left=row["previous"], right=row["proposed"], facts=row["facts"])
+                    for row in decision_changes(a["require"], b["require"])
+                ]
             findings.append(
                 dict(left=a["id"], right=b["id"], evidence=evidence, **pair)
             )
@@ -174,6 +245,9 @@ def describe_scan(report):
                 source = b if item["implied"] == a else a
                 line = f"{source} implies {item['implied']}"
         yield f"{line} ({item['evidence']})"
+        for row in item.get("counterexamples", []):
+            yield (f"  {item['left']} {row['left']}, {item['right']} {row['right']} "
+                   f"for {json.dumps(row['facts'], sort_keys=True)} (synthetic).")
     for evidence in report["skipped_collective"]:
         yield f"Skipped collective implications for inconsistent contract {evidence}."
 
@@ -187,6 +261,9 @@ def describe_diff(report):
         facts = report[side + "_only"]
         if facts is not None:
             yield f"Only the {side} edition passes for {json.dumps(facts, sort_keys=True)}."
+    for row in report["counterexamples"]:
+        yield (f"Synthetic {row['previous']} -> {row['proposed']} "
+               f"for {json.dumps(row['facts'], sort_keys=True)}.")
     if report["conflicts"]:
         yield f"No common pass on {json.dumps(report['conflicts'])}."
     if "replay" in report:

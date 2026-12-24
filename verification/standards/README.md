@@ -37,7 +37,11 @@ python3 -B verification/tools/amendment.py "$BASE/verification" "$PROPOSED/verif
 
 For edited clauses, compare `semantics` with `replay`. The former reasons about
 all fact objects and the latter shows changed outcomes on worked examples.
-Use a signed roster for claims about actual repositories.
+The `amendments` artifact on pull requests compares the base inventory with the
+proposed checkout. Look in `semantics.counterexamples` for synthetic changes
+that the worked examples may miss. A changed contract requires new evidence.
+Use a signed roster for claims about actual repositories. CI runs the proposed
+code, so repeat the comparison from a trusted checkout before approving adoption.
 
 ## Independent evidence
 

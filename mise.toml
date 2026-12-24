@@ -858,6 +858,11 @@ depends = ["build:rust"]
 run = "seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixtures -o json"
 tags = ["seikika:operator:monitor"]
 
+[tasks."check:amendments"]
+description = "Compare adopted clauses and replay examples (pass base, candidate and trusted reference)"
+run = "python3 -B verification/tools/amendment.py"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."check:claims"]
 description = "Admit benchmark conclusions against frozen observations (pass the base revision)"
 run = "python3 -B experiments/benchmark-authoring/claims.py"

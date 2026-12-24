@@ -102,6 +102,22 @@ jobs:
           PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH" mise run openclausespec:proof
       - name: Portable verification and portal projection
         run: mise run test:portable
+      - name: Compare adopted clauses with the pull request base
+        id: amendments
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          prior=$(mktemp -d)
+          git archive "$BASE" verification/standards | tar -x -C "$prior"
+          mise run check:amendments -- "$prior/verification" verification openclausespec/reference.py > "$RUNNER_TEMP/amendments.json"
+      - name: Preserve amendment evidence including prior policy rejections
+        if: ${{ !cancelled() && steps.amendments.outcome != 'skipped' && github.event_name == 'pull_request' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: amendments
+          path: ${{ runner.temp }}/amendments.json
+          if-no-files-found: error
       - name: Admit benchmark conclusions and plan inspections
         if: ${{ github.event_name == 'pull_request' }}
         env:

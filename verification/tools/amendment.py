@@ -80,10 +80,18 @@ def compare(base, candidate, ref):
             if old["evidence"] != new["evidence"]:
                 delta["recollect"] = True
             else:
+                for row in delta["semantics"]["counterexamples"]:
+                    for side, edition in (("previous", old), ("proposed", new)):
+                        if ref["decide"](edition["require"], row["facts"]) != row[side]:
+                            raise ValueError(f"invalid semantic counterexample for {key}")
+                seen = set()
                 for facts, _ in old["examples"] + new["examples"]:
                     a, b = (ref["decide"](r["require"], facts) for r in (old, new))
                     diff = dict(facts=facts, previous=a, proposed=b)
-                    if a != b and diff not in delta["replay"]:
+                    # Python object equality would collapse true and 1.
+                    identity = json.dumps(facts, sort_keys=True)
+                    if a != b and identity not in seen:
+                        seen.add(identity)
                         delta["replay"].append(diff)
         changes.append(delta)
     if prior["id"] not in after or after[prior["id"]]["mode"] != "gate":
