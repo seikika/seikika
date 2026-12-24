@@ -820,6 +820,38 @@
       }
     },
     "maintainer-task-runner-tasks": {
+      "task:mise://verification:benchmark": {
+        "portable": [
+          "6f3839d1"
+        ]
+      },
+      "task:mise://verification:check": {
+        "portable": [
+          "6f3839d1"
+        ]
+      },
+      "task:mise://verification:demo": {
+        "portable": [
+          "6f3839d1"
+        ]
+      },
+      "task:mise://verification:handbook": {
+        "portable": [
+          "6f3839d1",
+          "eed8d96e"
+        ]
+      },
+      "task:mise://verification:meta": {
+        "portable": [
+          "6f3839d1",
+          "b63bfef4"
+        ]
+      },
+      "task:mise://verification:replay": {
+        "portable": [
+          "6f3839d1"
+        ]
+      },
       "task:mise:acceptance:argocd": {
         "portable": [
           "ccc4726c"
@@ -6966,6 +6998,60 @@
       }
     },
     "maintainer-task-runner-tasks": {
+      "task:mise://openclausespec:check": {
+        "level": "gold"
+      },
+      "task:mise://openclausespec:independent": {
+        "level": "gold"
+      },
+      "task:mise://openclausespec:proof": {
+        "level": "gold"
+      },
+      "task:mise://verification:benchmark": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise://verification:build": {
+        "level": "gold"
+      },
+      "task:mise://verification:check": {
+        "failing": {
+          "portable": 1,
+          "short-body": 5
+        },
+        "level": "bronze"
+      },
+      "task:mise://verification:ci": {
+        "level": "gold"
+      },
+      "task:mise://verification:demo": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise://verification:handbook": {
+        "failing": {
+          "portable": 2,
+          "short-body": 5
+        },
+        "level": "bronze"
+      },
+      "task:mise://verification:meta": {
+        "failing": {
+          "portable": 2,
+          "short-body": 4
+        },
+        "level": "bronze"
+      },
+      "task:mise://verification:replay": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:acceptance:argocd": {
         "failing": {
           "portable": 1
@@ -7299,15 +7385,6 @@
       "task:mise:lint:rust": {
         "level": "gold"
       },
-      "task:mise:openclausespec:check": {
-        "level": "gold"
-      },
-      "task:mise:openclausespec:independent": {
-        "level": "gold"
-      },
-      "task:mise:openclausespec:proof": {
-        "level": "gold"
-      },
       "task:mise:rehearse:benchmark-authoring": {
         "level": "gold"
       },
@@ -7567,30 +7644,6 @@
         "level": "gold"
       },
       "task:mise:test:writing:portal": {
-        "level": "gold"
-      },
-      "task:mise:verification:benchmark": {
-        "level": "gold"
-      },
-      "task:mise:verification:build": {
-        "level": "gold"
-      },
-      "task:mise:verification:check": {
-        "level": "gold"
-      },
-      "task:mise:verification:ci": {
-        "level": "gold"
-      },
-      "task:mise:verification:demo": {
-        "level": "gold"
-      },
-      "task:mise:verification:handbook": {
-        "level": "gold"
-      },
-      "task:mise:verification:meta": {
-        "level": "gold"
-      },
-      "task:mise:verification:replay": {
         "level": "gold"
       },
       "task:npm:build": {

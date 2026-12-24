@@ -215,6 +215,32 @@ class Collect(unittest.TestCase):
         windows = {r["data"]["name"]: r["data"]["windows"] for r in records if r["kind"] == "task"}
         self.assertEqual(windows, {"test": "portable", "lint": "needs-sh"})
 
+    def test_mise_monorepo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            config = root / "mise.toml"
+            config.write_text('monorepo_root = true\n[monorepo]\nconfig_roots = ["app"]\n')
+            child = root / "app/mise.toml"
+            child.parent.mkdir()
+            child.write_text('[tasks.test]\nconfirm = "Test?"\n')
+            listing = [
+                {"source": str(config), "name": "//:ci", "run": [{"task": "//app:test"}]},
+                {"source": str(config), "name": "//:test"},
+                {"source": str(child), "name": "//app:build"},
+                {"source": str(child), "name": "//app:test", "depends": ["build", "//:test"]},
+            ]
+            with mock.patch.object(lt, "run", side_effect=[(0, json.dumps(listing)), (0, "{}")]) as run:
+                records, info = lt.mise_tasks(root)
+            self.assertIn("--all", run.call_args_list[0].args[0])
+            root_task, app = records[0]["data"], records[-1]["data"]
+            self.assertEqual((root_task["name"], root_task["depends"]), ("ci", ["//app:test"]))
+            self.assertEqual(app["nameParts"], ["app", "test"])
+            self.assertEqual(app["depends"], ["//app:build", "test"])
+            self.assertTrue(app["confirm"])
+            runner = lt.runner_record(root, "mise", info, records, primary=True, stages=[], ci=[],
+                                      docs="`mise run app:test` and `mise run //:test`", primary_tasks=[])
+            self.assertEqual(runner["data"]["danglingTaskRefs"], [])
+
     def test_mise_listing_and_toml_gaps(self):
         listing = [{
             "name": "serve", "description": "Serve", "hide": False, "depends": [], "depends_post": [],

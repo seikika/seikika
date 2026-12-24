@@ -196,6 +196,7 @@ def task_record(runner, name, *, description, hidden, depends, commands, sources
                 args=(), confirm=False, windows, tags=(), deprecated=(), unstable=(), file="",
                 command):
     stages = stages_of(tags)
+    grouped = name.replace("/", ":") if runner == "mise" and name.startswith("//") else name
     subcommand = seikika_call(commands)
     syntax = sorted({s for c in commands for s in shell_syntax(c)})
     return {
@@ -205,7 +206,7 @@ def task_record(runner, name, *, description, hidden, depends, commands, sources
         "data": {
             "runner": runner,
             "name": name,
-            "nameParts": [p for p in re.split(r"::|:", name) if p],
+            "nameParts": [p for p in re.split(r"::|:", grouped) if p],
             "description": description or "",
             "hidden": bool(hidden),
             "depends": list(depends),
@@ -239,11 +240,24 @@ def portable(commands, shell_ok=True):
 # --- the runners ---------------------------------------------------------------------------
 
 
+def mise_dependency(project, dep):
+    """Bare task references in a mise project resolve within that project."""
+    if not isinstance(dep, str) or dep.startswith(("./", "../")):
+        return dep
+    if dep.startswith("//"):
+        return dep.removeprefix("//:")
+    return f"{project}:{dep.lstrip(':')}" if project else dep
+
+
 def mise_tasks(root):
     config = next((root / c for c in MISE_CONFIGS if (root / c).is_file()), None)
     if config is None:
         return None
-    _, out = run(["mise", "tasks", "ls", "--json", "--hidden"], root)
+    settings = tomllib.loads(config.read_text(encoding="utf-8"))
+    listing = ["mise", "tasks", "ls", "--json", "--hidden"]
+    if settings.get("monorepo_root"):
+        listing.append("--all")
+    _, out = run(listing, root)
     listed = [t for t in json.loads(out or "[]") if not t.get("global")]
     listed = [t for t in listed if _inside(root, t.get("source") or "")]
     toml = {}
@@ -251,11 +265,16 @@ def mise_tasks(root):
         toml[source] = tomllib.loads(Path(source).read_text(encoding="utf-8")).get("tasks", {})
     records = []
     for task in listed:
-        raw = toml.get(task.get("source"), {}).get(task["name"], {})
+        # Keep root IDs stable. A child task //project:test and a root task
+        # named project:test are distinct, even though mise accepts short names.
+        name = task["name"].removeprefix("//:")
+        project, local = name.split(":", 1) if name.startswith("//") else ("", name)
+        raw = toml.get(task.get("source"), {}).get(local, {})
         raw = raw if isinstance(raw, dict) else {}
         steps = task.get("run") or []
         commands = [s for s in steps if isinstance(s, str)]
         refs = [s.get("task") or s.get("tasks") for s in steps if isinstance(s, dict)]
+        deps = [*task.get("depends", []), *task.get("depends_post", []), *_flat(refs)]
         file = task.get("file") or ""
         if "run_windows" in raw:
             windows = "variant"
@@ -273,10 +292,10 @@ def mise_tasks(root):
         if isinstance(cache, dict) and cache.get("enabled"):
             unstable.append("cache")
         records.append(task_record(
-            "mise", task["name"],
+            "mise", name,
             description=task.get("description"),
             hidden=task.get("hide"),
-            depends=[*task.get("depends", []), *task.get("depends_post", []), *_flat(refs)],
+            depends=[mise_dependency(project, dep) for dep in deps],
             commands=commands,
             sources=task.get("sources") or [],
             outputs=task["outputs"] if isinstance(task.get("outputs"), list) else [],
@@ -292,7 +311,6 @@ def mise_tasks(root):
     code, out = run(["mise", "tasks", "validate", "--json"], root, ok=(0, 1))
     issues = json.loads(out or "{}").get("issues", []) if out.strip() else []
     errors = sum(1 for i in issues if i.get("severity") == "error") or (1 if code else 0)
-    settings = tomllib.loads(config.read_text(encoding="utf-8"))
     runner = {
         "path": _rel(root, str(config)),
         "minVersion": str(settings.get("min_version", "")),
@@ -303,7 +321,7 @@ def mise_tasks(root):
         "deprecated": ["experimental_monorepo_root"] if settings.get("experimental_monorepo_root") else [],
         "unstable": [],
         "caches": [],
-        "command": "mise tasks ls --json --hidden",
+        "command": shlex.join(listing),
     }
     return records, runner
 
@@ -782,6 +800,10 @@ def runner_record(root, runner, info, tasks, *, primary, stages, ci, docs, prima
     names = {t["data"]["name"] for t in tasks}
     commands = "\n".join(command_spans(docs))
     refs = {r for _, line in ci for r in task_refs(line, runner)} | set(task_refs(commands, runner))
+    if runner == "mise":
+        # CLI calls can omit // for child tasks or explicitly address //:root.
+        refs = {r.removeprefix("//:") for r in refs}
+        names |= {n[2:] for n in names if n.startswith("//")}
     shorthand = mise_shorthands(docs + "\n".join(line for _, line in ci), names) if runner == "mise" else []
     covered = {s for t in tasks for s in t["data"]["stages"]}
     undelegated = []

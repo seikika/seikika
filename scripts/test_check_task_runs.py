@@ -5,7 +5,9 @@ python3 scripts/test_check_task_runs.py      (part of mise run check:tasks)
 """
 
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
 import tomllib
 import unittest
 
@@ -69,15 +71,16 @@ class UsageQuoting(unittest.TestCase):
 
 class ThisRepository(unittest.TestCase):
     def test_root_exposes_each_standalone_task(self):
-        root = tomllib.loads((ROOT / "mise.toml").read_text())["tasks"]
+        listing = subprocess.check_output(
+            ["mise", "tasks", "ls", "--all", "--hidden", "--json"], cwd=ROOT,
+        )
+        tasks = {task["name"]: Path(task["source"]) for task in json.loads(listing)}
         for project in ("openclausespec", "verification"):
-            local = tomllib.loads((ROOT / project / "mise.toml").read_text())["tasks"]
-            for name in local:
+            config = ROOT / project / "mise.toml"
+            for name in tomllib.loads(config.read_text())["tasks"]:
                 with self.subTest(project=project, task=name):
-                    self.assertEqual(
-                        root[f"{project}:{name}"]["run"],
-                        f"mise -C {project} run {name}",
-                    )
+                    self.assertEqual(tasks[f"//{project}:{name}"], config)
+                    self.assertNotIn(f"//:{project}:{name}", tasks)
 
     def test_mise_toml_passes(self):
         self.assertEqual(check.main(), 0)
