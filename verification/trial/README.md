@@ -97,7 +97,7 @@ The open question is whether separate teams can maintain these contracts more ch
 
 ## Measure local replay time
 
-Run `mise -C verification run benchmark` from the repository root with the Rust
+Run `mise run verification:benchmark` from the repository root with the Rust
 toolchain, Python, PyYAML and cryptography (tested with 50.0.0). The command
 builds the debug verifier, makes temporary signed receipts with a disposable
 key and times the public `impact.py diff --roster` command. Each invocation

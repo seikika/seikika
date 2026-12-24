@@ -12,7 +12,7 @@ const temp = mkdtempSync(join(tmpdir(), 'seikika-portable-'));
 const run = (program, ...args) => execFileSync(program, args, { cwd: root, stdio: 'inherit' });
 const verifier = process.env.SEIKIKA_VERIFY_BIN ?? join(root, 'target/verification/debug/seikika-verify');
 try {
-  if (!process.env.SEIKIKA_VERIFY_BIN) run('mise', '-C', 'verification', 'run', 'build');
+  if (!process.env.SEIKIKA_VERIFY_BIN) run('mise', 'run', 'verification:build');
   const trials = join(temp, 'reports');
   const evidence = 'verification/trial/evidence';
   run('python3', '-B', 'verification/trial/replay.py', verifier, evidence, trials);

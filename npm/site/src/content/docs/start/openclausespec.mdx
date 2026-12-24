@@ -39,7 +39,7 @@ Try this smaller rule on two local samples. You need a checkout of the [Seikika 
 Review and trust the root and verification mise configurations. From the checkout root, build the verifier and create a fresh workspace. Keep this shell open for the remaining steps.
 
 ```sh
-mise -C verification run build
+mise run verification:build
 cd verification
 s=../target/verification/debug/seikika-verify
 work=$(mktemp -d)

@@ -7299,6 +7299,15 @@
       "task:mise:lint:rust": {
         "level": "gold"
       },
+      "task:mise:openclausespec:check": {
+        "level": "gold"
+      },
+      "task:mise:openclausespec:independent": {
+        "level": "gold"
+      },
+      "task:mise:openclausespec:proof": {
+        "level": "gold"
+      },
       "task:mise:rehearse:benchmark-authoring": {
         "level": "gold"
       },
@@ -7558,6 +7567,30 @@
         "level": "gold"
       },
       "task:mise:test:writing:portal": {
+        "level": "gold"
+      },
+      "task:mise:verification:benchmark": {
+        "level": "gold"
+      },
+      "task:mise:verification:build": {
+        "level": "gold"
+      },
+      "task:mise:verification:check": {
+        "level": "gold"
+      },
+      "task:mise:verification:ci": {
+        "level": "gold"
+      },
+      "task:mise:verification:demo": {
+        "level": "gold"
+      },
+      "task:mise:verification:handbook": {
+        "level": "gold"
+      },
+      "task:mise:verification:meta": {
+        "level": "gold"
+      },
+      "task:mise:verification:replay": {
         "level": "gold"
       },
       "task:npm:build": {
