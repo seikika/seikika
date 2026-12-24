@@ -10,55 +10,32 @@ run = "cargo build --locked"
 [tasks.check]
 description = "Check dependency boundaries, Rust code and live verification"
 depends = ["build"]
-run = [
-  "python3 -B tests/boundaries.py",
-  "cargo fmt --all --check",
-  "cargo clippy --locked --workspace --all-targets -- -D warnings",
-  "cargo test --locked --workspace",
-  'python3 -B tests/live.py "$VERIFY_CLI"',
-]
+run = "python3 -B tasks.py check"
 
 [tasks.demo]
 description = "Try signing and verifying evidence in disposable projects"
 depends = ["build"]
-run = 'python3 -B examples/demo.py "$VERIFY_CLI"'
+run = "python3 -B tasks.py demo"
 
 [tasks.replay]
 description = "Replay signed observations and check policy changes"
 depends = ["build"]
-run = [
-  'python3 -B trial/replay.py "$VERIFY_CLI" trial/evidence --impact "$SPEC_DIR/impact.py"',
-  'python3 -B trial/transfer.py "$VERIFY_CLI" replay trial/transfer.json',
-]
+run = "python3 -B tasks.py replay"
 
 [tasks.meta]
 description = "Analyze internal clauses and check conformance, examples and amendments"
 depends = ["build"]
-run = [
-  'python3 -B "$SPEC_DIR/impact.py" analyze standards/*.yaml --format text',
-  'python3 -B tests/conformance.py "$SPEC_DIR" "$VERIFY_CLI"',
-  'python3 -B tests/meta.py "$SPEC_DIR" "$VERIFY_CLI"',
-  'python3 -B tests/amendment.py "$SPEC_DIR"',
-]
+run = "python3 -B tasks.py meta"
 
 [tasks.handbook]
 description = "Verify handbook decisions, inspection plans and review examples"
 depends = ["build"]
-run = [
-  "python3 -B ../experiments/benchmark-authoring/test_claims.py",
-  'VERIFY="$VERIFY_CLI" python3 -B ../experiments/professional-use/verify_use.py',
-  'python3 -B guide/test_guide.py "$VERIFY_CLI"',
-  "python3 -B guide/test_inspection.py",
-  'python3 -B product/design/test_panel.py "$VERIFY_CLI"',
-]
+run = "python3 -B tasks.py handbook"
 
 [tasks.benchmark]
 description = "Check control results and time signed roster replay"
 depends = ["build"]
-run = [
-  'python3 -B trial/benchmark.py "$VERIFY_CLI" --controls | diff -u ../benchmark/controls.json -',
-  'python3 -B trial/benchmark.py "$VERIFY_CLI"',
-]
+run = "python3 -B tasks.py benchmark"
 
 [tasks.ci]
 description = "Run the portable verification suite in order"

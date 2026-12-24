@@ -820,38 +820,6 @@
       }
     },
     "maintainer-task-runner-tasks": {
-      "task:mise://verification:benchmark": {
-        "portable": [
-          "6f3839d1"
-        ]
-      },
-      "task:mise://verification:check": {
-        "portable": [
-          "6f3839d1"
-        ]
-      },
-      "task:mise://verification:demo": {
-        "portable": [
-          "6f3839d1"
-        ]
-      },
-      "task:mise://verification:handbook": {
-        "portable": [
-          "6f3839d1",
-          "eed8d96e"
-        ]
-      },
-      "task:mise://verification:meta": {
-        "portable": [
-          "6f3839d1",
-          "b63bfef4"
-        ]
-      },
-      "task:mise://verification:replay": {
-        "portable": [
-          "6f3839d1"
-        ]
-      },
       "task:mise:acceptance:argocd": {
         "portable": [
           "ccc4726c"
@@ -7008,49 +6976,28 @@
         "level": "gold"
       },
       "task:mise://verification:benchmark": {
-        "failing": {
-          "portable": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise://verification:build": {
         "level": "gold"
       },
       "task:mise://verification:check": {
-        "failing": {
-          "portable": 1,
-          "short-body": 5
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise://verification:ci": {
         "level": "gold"
       },
       "task:mise://verification:demo": {
-        "failing": {
-          "portable": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise://verification:handbook": {
-        "failing": {
-          "portable": 2,
-          "short-body": 5
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise://verification:meta": {
-        "failing": {
-          "portable": 2,
-          "short-body": 4
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise://verification:replay": {
-        "failing": {
-          "portable": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "task:mise:acceptance:argocd": {
         "failing": {
