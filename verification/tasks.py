@@ -17,6 +17,7 @@ def check(cli):
     subprocess.run(["cargo", "fmt", "--all", "--check"], check=True)
     subprocess.run(["cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings"], check=True)
     subprocess.run(["cargo", "test", "--locked", "--workspace"], check=True)
+    subprocess.run(["cargo", "test", "--locked", "--example", "impact"], check=True)
     python("tests/live.py", cli)
 
 
@@ -36,6 +37,9 @@ def meta(cli):
     if not clauses:
         sys.exit("No verification standards found")
     python(spec / "impact.py", "analyze", *clauses, "--format", "text")
+    subprocess.run(["cargo", "build", "--locked", "--example", "impact"], check=True)
+    engine = Path(cli).parent / "examples" / ("impact.exe" if os.name == "nt" else "impact")
+    python(spec / "differential.py", engine, "--standards", "standards")
     python("tests/test_conformance.py")
     python("tests/conformance.py", spec, cli)
     python("tests/meta.py", spec, cli)
