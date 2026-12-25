@@ -232,3 +232,50 @@ a narrower CI command lets a defect through. Judge the escape separately.
 These are synthetic cases. Agreement tests interpretation on these examples.
 It cannot establish that a reviewer will find an omitted obligation in a real
 project. Challenge the next disputed judgment with a new case and a control.
+
+## Inventory a checkout before adopting checks
+
+Run the trusted package from this repository with Python 3.11 and PyYAML.
+Pass a source checkout as the last argument. The reader treats tasks and
+workflows as text and runs no commands from that checkout.
+
+```sh
+python3 -IB packages/task-runner/inventory.py .
+python3 -IB packages/task-runner/inventory.py --json /path/to/checkout
+```
+
+Start with the table. For a missing or unexpected check, inspect the JSON
+route, caller, definition files and trigger context. A shared task can still
+receive different flags. Delegations, shell expansion and inherited settings
+need review. A question mark means the reader has no confirmed evidence.
+Use `--bindings` only for a reviewed wrapper with a matching source digest.
+Use `--records` to supply practice records for adoption.yaml. Direct calls
+remain separate from named tasks. Existing portals keep their current reader.
+
+To try another check, copy [the declarations](declarations/) into a trusted
+directory, add this file as go.json and pass the directory to
+`--declarations`. That directory replaces the defaults.
+
+```json
+{
+  "version": 1, "name": "go", "kind": "practice", "practice": "formatting",
+  "commands": [["gofmt", "-l"]], "exclude": [],
+  "limits": "Check whether the job fails when the formatter lists paths."
+}
+```
+
+A practice declares command prefixes. Runners describe scripts, tasks and
+aliases. The caller declaration lists workflows and guides. Conflicting
+owners cause an error. A new file syntax requires a package reader.
+
+For this checkout, join the saved adoption and enforcement evidence.
+
+```sh
+seikika assess check .seikika/adequacy -o json > /tmp/adequacy.json
+python3 -IB packages/task-runner/inventory.py . \
+  --baseline .seikika/adoption/results.json --assessments /tmp/adequacy.json
+```
+
+Confirm that both snapshots belong to this checkout and revision. The JSON
+includes input digests. A fresh assessment records a judgment at capture
+time. Verify current runs and branch rules separately.

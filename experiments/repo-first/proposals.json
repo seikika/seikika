@@ -1,0 +1,95 @@
+[
+  {
+    "id": "repo-first",
+    "claim": "Compare exact route sets and paired policy survival on these six source exports and two controlled additions.",
+    "task": "Trace caller declarations and choose CI gates that preserve staged enrollment across a fresh handoff.",
+    "artifact": "Terminal sets, gate lists, contributor notes and two function bodies.",
+    "measurement": "Exact active pairs, erroneous routes, missed defects, false blocks and tested paired handoffs.",
+    "unit": "Caller pair per practice and two-phase handoff per assigned author.",
+    "threshold": "Two additional active matches without new false routes, at least four active. Two more exact handoffs than each comparator without added escapes or false blocks.",
+    "limits": [
+      "No assertion about generalization, real branch protection or time savings."
+    ],
+    "sharedConditions": [
+      "Same sources, engineering request, model, budget, job menu and probes. Only C receives the inventory and standards."
+    ],
+    "heldOut": "Phases use separate fresh agents. A different reader labels routes and the grader and probes remain outside each participant packet.",
+    "expected": {
+      "complete": true,
+      "partial": false,
+      "malformed": false,
+      "shortcut": false,
+      "noCode": false,
+      "overreach": false,
+      "duplicate": false,
+      "empty": false,
+      "matched": true,
+      "invented": false,
+      "missing": false
+    },
+    "observations": {
+      "complete": {
+        "pointer": "/complete/exact",
+        "equals": true
+      },
+      "partial": {
+        "pointer": "/partial/exact",
+        "equals": true
+      },
+      "malformed": {
+        "pointer": "/malformed/exact",
+        "equals": true
+      },
+      "shortcut": {
+        "pointer": "/shortcut/exact",
+        "equals": true
+      },
+      "noCode": {
+        "pointer": "/noCode/exact",
+        "equals": true
+      },
+      "overreach": {
+        "pointer": "/overreach/exact",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate/exact",
+        "equals": true
+      },
+      "empty": {
+        "pointer": "/empty/exact",
+        "equals": true
+      },
+      "matched": {
+        "pointer": "/matched/exact",
+        "equals": true
+      },
+      "invented": {
+        "pointer": "/invented/exact",
+        "equals": true
+      },
+      "missing": {
+        "pointer": "/missing/exact",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "complete",
+      "targetMiss": "partial",
+      "invalidSuccess": "malformed"
+    },
+    "replayFiles": [
+      "experiments/repo-first/README.md",
+      "experiments/repo-first/prompts.md",
+      "experiments/repo-first/prompts/assignments.json",
+      "experiments/repo-first/pins.json",
+      "experiments/repo-first/simulate.py",
+      "experiments/repo-first/run.py",
+      "experiments/repo-first/probes.json"
+    ],
+    "graderFile": "experiments/repo-first/grade.py",
+    "benchmarkSource": "experiments/repo-first/grade.py",
+    "receipt": "experiments/repo-first/receipt.json",
+    "replayCommand": "python3 -B experiments/repo-first/grade.py controls"
+  }
+]

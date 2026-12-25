@@ -102,3 +102,9 @@ verdicts in place until release preflight unless a change invalidates one.
 To reproduce the [earlier review counts](../../docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md),
 use the reader and watches from `6fd00fa2`. The new command requires a
 baseline that the earliest checkouts lack.
+
+## Inspect the starting point
+
+Use the [checkout inventory](../../packages/task-runner/README.md#inventory-a-checkout-before-adopting-checks)
+to compare contributor guidance, local commands and CI with the saved
+evidence. Review unresolved calls before proposing another obligation.

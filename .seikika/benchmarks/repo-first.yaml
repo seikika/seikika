@@ -1,0 +1,33 @@
+records:
+  - id: repo-first
+    title: Choose CI obligations and preserve them through a handoff
+    question: >-
+      Do portable declarations recover more routes and does review support
+      improve policy selection?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [route-recovery, policy-survival]
+    rival: Ordinary maintenance and deliberate direct CI with contributor guidance.
+    repos:
+    - sindresorhus/execa@6f856d55bd3ea8b3f240a7fc4502d2ac50697eec
+    - unjs/defu@82632b66f5914e9946edce300e10633a3d5c0cb7
+    - axios/axios@c044b62edc4eca49a19928a12cd480d706054e9f
+    - dtolnay/thiserror@6e9c3187672d4500180e58ccf1944c0a40ca7d3e
+    - tokio-rs/bytes@67edc2b999d669eb4f471aff576e213dbcb58871
+    - rust-lang/log@38d4dd42bac93ebca745e1d5e935205275ae8861
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/repo-first/README.md
+    results: ''
+    protocol: 2
+    prompts: experiments/repo-first/prompts/assignments.json
+    runsPerArm: 3
+    measure: >-
+      Exact active routes and pairs passing both policy challenges and native
+      handoff tests.
+    designer: Study coordinator
+    adjudicator: Independent masked packet reviewer
