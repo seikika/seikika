@@ -530,7 +530,9 @@ option.
 ### 8.2 OpenFGA tables
 
 OpenFGA uses its own schema with its Postgres datastore; its `tuple` table is replaced by a view over
-`seikika.derived_tuples` (the critique's §7.2 experiment). OpenFGA's write API is never used.
+`seikika.derived_tuples` (the critique's §7.2 experiment). OpenFGA's write API is never used. A read
+takes a check's answer from its snapshot's own tuples when they settle it, and from OpenFGA otherwise
+(D01MAP3HSZ6WC7N5ZJVVH3G7HJ1).
 
 **Multiple instances:** every instance recomputes in memory from the same snapshot (deterministic, P1).
 One instance, holding a Postgres advisory lock, publishes `snapshots` rows and the tuple delta. Any
@@ -590,6 +592,7 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
+| `SEIKIKA_AUTHZ_CHECKS` | `snapshot` (the default, including unset or empty) answers a permission check from the snapshot's own tuples when they settle it, and asks OpenFGA otherwise. `verify` serves OpenFGA's answers and logs an error where the tuples would have differed. `openfga` asks OpenFGA every check. Any other value makes `serve` exit 2 (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1) |
 | `SEIKIKA_SECRET_<NAME>` | Env backend for `${secret:…}` (uppercase, `-` → `_`) |
 | `SEIKIKA_SECRETS_DIR` | Refused: Seikika reads no secret from a file, which every connector could read (D01M8VTR44WHRZXHKDKCWYZ7JP0). Use `SEIKIKA_SECRET_<NAME>` or a secret manager |
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path (or inline JSON) listing backends: env, file, Vault KV, AWS/GCP/Azure secret managers, plus logical→provider maps ([secret-vault.md](./design/secret-vault.md)) |

@@ -21,12 +21,12 @@ pub struct Caller {
 }
 
 tokio::task_local! {
-    /// The snapshot (id and permission generation) a read was checked against before it ran, and
-    /// is checked against again after (`routes::coherent_read`). In a portal that shares Postgres,
-    /// the publication head only moves forward, so every authorization answer such a read gets
-    /// is one that snapshot's permissions give, and only such a read may use or keep the
+    /// The snapshot (id and permission generation) a read is made against, and is checked against
+    /// before its answer is served (`routes::coherent_read`). In a portal that shares Postgres,
+    /// the publication head only moves forward, so every authorization answer in a read that is
+    /// served is one that snapshot's permissions give, and only such a read may use or keep the
     /// snapshot's decisions. A read that raced a newer publication may keep a newer answer under
-    /// the old snapshot, but no later read can be fenced to that snapshot again.
+    /// the old snapshot, but no read of that snapshot can be served again.
     pub(crate) static FENCE: (String, i64);
 }
 
@@ -191,6 +191,7 @@ impl AppState {
     /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A
     /// portal that shares Postgres uses them only inside a read fenced to that same snapshot
     /// ([`FENCE`]): its permissions can move on under it, and only the fence proves they had not.
+    /// Any other read there asks OpenFGA, which reads the permissions as they are now.
     async fn decide(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
         let Some(authz) = &self.authz else {
             return Ok(vec![true; checks.len()]);
@@ -212,12 +213,7 @@ impl AppState {
         else {
             return authz.batch_check(checks).await;
         };
-        cache
-            .resolve(
-                checks,
-                |misses| async move { authz.batch_check(&misses).await },
-            )
-            .await
+        cache.decide(checks, authz.as_ref()).await
     }
 
     /// Which of `groups` the caller belongs to, by this portal's own model (`member` on

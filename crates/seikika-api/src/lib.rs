@@ -18,6 +18,7 @@ mod public_catalog;
 pub mod reads;
 mod rebellion;
 pub mod report;
+mod rounds;
 pub mod routes;
 pub mod scope;
 pub mod state;
@@ -80,6 +81,7 @@ pub fn app_state_with(
         pg,
         current,
         publication: Default::default(),
+        heads: Default::default(),
         changed: tokio::sync::Notify::new(),
         config,
         report_publications,

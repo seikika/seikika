@@ -215,6 +215,14 @@ publishes as deltas. OpenFGA never receives writes, so tuples exist once, as der
 | The view's contract | Each column holds what OpenFGA's own write would store, because some reads filter on a column and others don't. `user_type` follows `tuple.GetUserTypeFromUser`: usersets and wildcards (`*`, `type:*`) are `userset`. Labelling `user:*` as `user` made `can_view` checks deny intermittently, more often as the run went on (fixed 2026-11-21; [research log](./research-log/2026-11-21-openfga-wrong-denials.md)). M3 acceptance step 9 checks every row |
 | Not yet tested over the view | Conditions, wildcards other than `user:*`, `ListUsers` at scale (Phase 0 spike) |
 
+**Checks answered without a call (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1).** Each snapshot
+carries an index of its own tuples ([`graph.rs`](../crates/seikika-authz/src/graph.rs)). A read
+fenced to the snapshot takes its answer from the index when the relation is built from direct types,
+usersets, wildcards, `or`, computed relations and `from`. A relation that uses `and` or `but not` is
+left to OpenFGA, as are unusual names, more than 20 nested relations and reads that are not fenced.
+[Random models](../crates/seikika-authz/tests/graph.rs) check that the two agree.
+`SEIKIKA_AUTHZ_CHECKS=openfga` turns the index off and `verify` compares the two in service.
+
 #### Alternative kept for Q11: OpenFGA linked in-process as a Go module
 
 OpenFGA is designed to be embeddable:
@@ -438,8 +446,9 @@ boundary.**
 - Revocation latency is a published metric and alert ([plan.md](./plan.md) §6).
 - Seikika keeps each OpenFGA decision with the snapshot it was made in, not for a TTL. Every tuple
   is derived, so tuples change only when a snapshot is published, and the next snapshot starts with
-  no decisions: a revoked grant is denied by the first read of that snapshot. Only the instance that
-  wrote the snapshot's tuples keeps decisions (a follower may ask before the leader writes). OpenFGA's
+  no decisions: a revoked grant is denied by the first read of that snapshot. On Postgres every
+  instance keeps decisions, and serves a read only if its snapshot is still the installed one once
+  the read has finished. OpenFGA's
   own TTL caches stay off: with them, a new entity read through `min_snapshot` stayed hidden for the
   10 s TTL. On the Backstage comparison's 1k catalog, kept decisions raised checked entity reads
   from about 1,300 to about 140,000 per second

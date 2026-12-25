@@ -9,7 +9,7 @@ use seikika_store::{PgStore, PublicationHead, Store};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, watch};
 
@@ -66,15 +66,39 @@ pub struct Published {
     pub by_field: FieldIndex,
 }
 
-/// Entity ids by the string value of one declared field of one kind, built for a snapshot the
-/// first time a list filters on that field.
+/// Lookups over one snapshot's entities, each built the first time a read needs it.
 #[derive(Debug, Default)]
-pub struct FieldIndex(Mutex<HashMap<(String, String), Arc<IdsByValue>>>);
+pub struct FieldIndex {
+    /// Entity ids by the string value of one declared field of one kind.
+    by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
+    /// See [`FieldIndex::declared_edges`].
+    declared: OnceLock<HashMap<String, Vec<(String, String)>>>,
+}
 
 /// Entity ids, in id order, by a field's string value.
 pub type IdsByValue = HashMap<String, Vec<String>>;
 
 impl FieldIndex {
+    /// The `(relation, target)` of each declared relation `source` has, in target order. The
+    /// derived state holds them on the target, so finding them there reads every entity.
+    pub fn declared_edges(&self, derived: &Derived, source: &str) -> &[(String, String)] {
+        let edges = self.declared.get_or_init(|| {
+            let mut edges: HashMap<String, Vec<(String, String)>> = HashMap::new();
+            for (target, entity) in &derived.entities {
+                for (relation, sources) in &entity.inbound {
+                    for source in sources {
+                        edges
+                            .entry(source.clone())
+                            .or_default()
+                            .push((relation.clone(), target.clone()));
+                    }
+                }
+            }
+            edges
+        });
+        edges.get(source).map_or(&[], Vec::as_slice)
+    }
+
     /// Ids in id order for each value of `field` across entities of `kind`.
     pub fn get(
         &self,
@@ -83,7 +107,7 @@ impl FieldIndex {
         field: &str,
     ) -> Arc<HashMap<String, Vec<String>>> {
         let key = (kind.to_owned(), field.to_owned());
-        if let Some(ix) = self.0.lock().unwrap().get(&key) {
+        if let Some(ix) = self.by_value.lock().unwrap().get(&key) {
             return ix.clone();
         }
         let mut ix = IdsByValue::new();
@@ -93,7 +117,7 @@ impl FieldIndex {
             }
         }
         let ix = Arc::new(ix);
-        self.0.lock().unwrap().insert(key, ix.clone());
+        self.by_value.lock().unwrap().insert(key, ix.clone());
         ix
     }
 }
@@ -115,6 +139,8 @@ pub struct AppState {
     pub current: watch::Sender<Option<Arc<Published>>>,
     pub changed: Notify,
     pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
+    /// Reads asking Postgres for the installed publication, `None` if it could not say.
+    pub(crate) heads: crate::rounds::Rounds<Option<Option<PublicationHead>>>,
     pub config: Config,
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
@@ -149,6 +175,8 @@ pub struct Config {
     pub poll: Duration,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
+    /// Who answers a permission check that the snapshot's tuples settle.
+    pub authz_checks: crate::decisions::Checks,
 }
 
 impl Default for Config {
@@ -164,6 +192,7 @@ impl Default for Config {
             max_lag: Duration::from_secs(5),
             poll: Duration::from_secs(1),
             connector_confinement: Default::default(),
+            authz_checks: Default::default(),
         }
     }
 }
@@ -212,15 +241,19 @@ impl AppState {
         }
         match &self.pg {
             None => Revision::Current,
-            Some(pg) => match pg.published_snapshot().await {
-                Ok(Some(head))
+            Some(pg) => match self
+                .heads
+                .ask(|| async { pg.published_snapshot().await.ok() })
+                .await
+            {
+                Some(Some(head))
                     if head.generation == snapshot.permission_generation
                         && head.snapshot_id == snapshot.snapshot_id =>
                 {
                     Revision::Current
                 }
-                Ok(_) => Revision::Moved,
-                Err(_) => Revision::Unreachable,
+                Some(_) => Revision::Moved,
+                None => Revision::Unreachable,
             },
         }
     }
@@ -319,6 +352,9 @@ impl AppState {
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        let derived = Arc::new(derived);
+        // Indexed before anything is published, so readers don't wait for it.
+        let mut graph = self.tuple_graph(&derived).await;
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
@@ -364,11 +400,24 @@ impl AppState {
                 all: &all,
                 previous_snapshot: previous_snapshot.as_ref(),
             };
-            match pg.publish(&publication).await {
-                Ok(Some(head)) => {
+            match pg.publish_installing(&publication).await {
+                Ok(Some((head, installed))) => {
+                    // Another instance published this snapshot first. It may run another release,
+                    // so check that the tuples it installed are these before answering from these.
+                    let ours = installed
+                        || pg.installed_tuples(head.generation).await.ok().as_ref()
+                            == Some(&tuples);
+                    if !ours {
+                        tracing::warn!(
+                            snapshot = %snapshot_id,
+                            "the installed permissions are not this instance's; OpenFGA answers every check"
+                        );
+                        graph = None;
+                    }
                     permission_generation = head.generation;
                     *previous_snapshot = Some(head);
-                    *previous_tuples = Some(tuples);
+                    // A delta from tuples that are not installed would leave the difference behind.
+                    *previous_tuples = ours.then_some(tuples);
                     tuples_written = true;
                 }
                 Ok(None) => {
@@ -429,16 +478,31 @@ impl AppState {
             snapshot_id,
             permission_generation,
             input_version,
-            derived: Arc::new(derived),
+            derived,
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
             epoch,
             store: self.store.kind(),
             as_of,
-            decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
+            decisions: (tuples_written || self.pg.is_some())
+                .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
         });
         self.current.send_replace(Some(published));
+    }
+
+    /// The snapshot's tuples indexed for checks, if the authorizer's answers follow from them.
+    async fn tuple_graph(
+        &self,
+        derived: &Arc<Derived>,
+    ) -> Option<seikika_authz::graph::TupleGraph> {
+        if self.config.authz_checks == crate::decisions::Checks::OpenFga {
+            return None;
+        }
+        let (authz, derived) = (self.authz.clone()?, derived.clone());
+        tokio::task::spawn_blocking(move || authz.graph(&derived.tuples))
+            .await
+            .expect("tuple index task")
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {
