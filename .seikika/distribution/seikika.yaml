@@ -22,7 +22,7 @@ connectors:
 kinds:
   - name: Distribution
     description: >-
-      One public distribution and the Stable guide that leads readers back to
+      One public distribution and the guide that leads readers back to
       it.
     identityFrom: [connector:distribution]
     sources: {default: [connector:distribution]}
@@ -48,7 +48,7 @@ scorecards:
     track: discovery
     description: >-
       Verify a public distribution against its listing metadata, instructions
-      and rendered Stable guide.
+      and rendered guide.
     rationale: >-
       Readers arriving from a registry must be able to identify the project
       and find the matching release or source.
@@ -76,8 +76,8 @@ scorecards:
         A source file or preview URL may be missing from the release readers
         use.
       fix: >-
-        Link the public README to a rendered Stable guide with its own canonical
-        URL.
+        Link the README to the canonical Stable guide. For packages awaiting
+        their first release, use the canonical Next guide.
     - name: first-task-and-return
       level: gold
       check: entity.adoptionGaps.size() == 0

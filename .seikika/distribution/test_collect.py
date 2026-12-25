@@ -42,7 +42,7 @@ class DistributionTest(unittest.TestCase):
             readme.write_text("[Run a check](https://seikika.com/start/)")
 
             def score():
-                return measure(artifact, entry, root, "1.0.0")
+                return measure(artifact, entry, root, {"version": "1.0.0"}, "abc")
 
             self.assertTrue(score()["guideGaps"])
             page.write_text(
@@ -56,6 +56,42 @@ class DistributionTest(unittest.TestCase):
             self.assertTrue(score()["adoptionGaps"])
             page.write_text(page.read_text().replace(SITE, "https://preview.example"))
             self.assertTrue(score()["guideGaps"])
+
+    def test_package_promotion_requires_the_published_guide_and_tag(self):
+        with TemporaryDirectory(dir=ROOT / "target") as folder:
+            root = Path(folder)
+            manifest = root / "sample/seikika-package.yaml"
+            manifest.parent.mkdir()
+            target = "https://github.com/seikika/seikika/tree/main/packages/sample"
+            artifact = Artifact("packages/sample", "package", manifest, target, {"name": "sample"})
+            entry = {"guide": "/packages/sample/", "task": "Run a check", "url": target}
+            release = {"version": "1.0.0", "packages": ["other"]}
+            (manifest.parent / "README.md").write_text(
+                f"[Run a check]({SITE}/next/packages/sample/)\n[Run a check]({SITE}/packages/sample/)"
+            )
+
+            def score():
+                return measure(artifact, entry, root, release, "abc")
+
+            def build(prefix, ref):
+                route = prefix + entry["guide"]
+                page = root / route[1:] / "index.html"
+                page.parent.mkdir(parents=True, exist_ok=True)
+                source = target.replace("/main/", f"/{ref}/")
+                page.write_text(
+                    f'<link rel="canonical" href="{SITE}{route}"><main><a href="{source}">Source</a></main>'
+                )
+
+            build("/next", "old")
+            self.assertTrue(score()["adoptionGaps"])
+            build("/next", "abc")
+            self.assertFalse(score()["guideGaps"] or score()["adoptionGaps"])
+            release["packages"].append("sample")
+            self.assertTrue(score()["guideGaps"])
+            build("", "abc")
+            self.assertTrue(score()["adoptionGaps"])
+            build("", "v1.0.0")
+            self.assertFalse(score()["guideGaps"] or score()["adoptionGaps"])
 
     def test_gate_rejects_missing_subjects_skips_fixtures_and_unknowns(self):
         report = {

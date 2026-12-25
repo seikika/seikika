@@ -1,8 +1,8 @@
 # Repository onboarding
 
-A repository owner can use this advisory scorecard to decide what to improve
-next in a local Seikika portal. It uses the box's own catalog and assessment
-records. It installs no collector, runs no extra jobs and needs no account.
+On Next, [Check repository onboarding](https://seikika.com/next/packages/repo-adoption/).
+After release, [Check repository onboarding](https://seikika.com/packages/repo-adoption/) on Stable.
+This advisory scorecard uses existing catalog and assessment records without an extra job or account.
 
 **Start with the first unmet level.** Each rule has a repair in the report.
 All rules through a level must pass. A large service cannot earn enough

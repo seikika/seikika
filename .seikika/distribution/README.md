@@ -3,7 +3,7 @@
 Maintainers own this discovery standard for the Seikika CLI, libraries, connectors,
 standards packages, automation and public installation channels. A reader arriving
 from a registry should be able to try one relevant task and get back to the right
-listing or source from Stable. This score measures that journey. It cannot establish
+listing or source from the guide. This score measures that journey. It cannot establish
 search rank, registry availability or whether the instructions work for every reader.
 
 ## How to earn gold
@@ -11,7 +11,7 @@ search rank, registry availability or whether the instructions work for every re
 | Level | Evidence required in addition to previous levels | Repair |
 | --- | --- | --- |
 | Bronze | The distribution has the expected identity, source and channel metadata. | Set the homepage to the specific guide and preserve the repository URL. Use the channel conventions below. |
-| Silver | A visible inline link in the README or skill instructions points to the Stable guide. Its built HTML declares that exact URL as canonical. | Fix the Markdown link and rebuild. A link inside a code example or a page available only on Next cannot pass. |
+| Silver | A visible inline link in the README or skill instructions points to the applicable guide. Its built HTML declares that exact URL as canonical. | Fix the Markdown link and rebuild. A code example or a preview of a released package cannot pass. |
 | Gold | The link names the reviewed first task. The guide's main content links to the exact registry listing, release or source. | Update the [task and destination](../../npm/site/src/data/distribution.json) together with the README. Confirm that the instructions explain the named task. |
 
 For example, a reader of `seikika-connector-github` can start by importing repositories
@@ -25,7 +25,12 @@ for API documentation. npm includes the monorepo directory. Python supplies proj
 URLs. The image has OCI source, homepage and documentation labels. Validate the
 portable plugin and both marketplace manifests together. Actions, skills, Go and
 Git packages use their native manifest identity and adjacent instructions. The
-package guide links to the exact Stable Git tag. GitHub Releases cover the binary
+package guide links to the exact Stable Git tag. Only packages absent from the
+published package inventory use the Next guide and the checkout commit instead.
+Provide both task links before the first release. Once listed, a package must
+pass on Stable even if the Next guide still works.
+
+GitHub Releases cover the binary
 archives and generated shell and PowerShell installers. The changelog generator
 includes the installation guide in the release notes.
 
