@@ -21,6 +21,14 @@ parameters:
       The deployment whose components' TechDocs a git-files connector entry
       with `documents: true` reads, such as acme. Pages show on
       component:acme/<name>. Empty leaves TechDocs out.
+  githubIds:
+    type: string
+    default: ''
+    description: >-
+      The connector entry whose `github.com/user-id` annotations say which
+      GitHub account is whose, such as acme, for a portal that signs people in
+      with GitHub. Whoever can edit a User there decides who signs in as that
+      person. Empty reads none.
   workloadsFacet:
     type: string
     default: public

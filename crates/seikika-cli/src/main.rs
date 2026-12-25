@@ -114,7 +114,7 @@ enum Command {
     ///
     /// Sign-in: on a loopback address callers say who they are (`--as user:<id>` on `seikika run
     /// --url` and the reads); elsewhere they need a token. `SEIKIKA_AUTH_MODE` overrides (`dev`,
-    /// `token`, `iap-google`, `cloudflare-access`, `oidc`).
+    /// `token`, `iap-google`, `cloudflare-access`, `oidc`, `github`).
     ///
     /// Connectors: each in-image connector starts in its own Landlock domain. On a host without
     /// Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT=best-effort` (the default) starts it unconfined

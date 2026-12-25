@@ -66,7 +66,7 @@ fn truthy(v: Option<String>) -> bool {
 }
 use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
 use seikika_authz::signin::{
-    DEFAULT_SESSION_TTL, MemorySessions, SessionStore, SignIn, SignInConfig,
+    DEFAULT_SESSION_TTL, MemorySessions, Protocol, SessionStore, SignIn, SignInConfig,
 };
 use seikika_store::{SharedMem, Store};
 use std::process::ExitCode;
@@ -115,20 +115,56 @@ impl SessionStore for PgSessions {
     }
 }
 
-/// What browser sign-in is configured with, or `None` when `SEIKIKA_OIDC_CLIENT_ID` is unset. A
-/// setting that would have no effect is an error, so nobody believes sign-in is on when it is not.
+/// How long a session lasts, from `SEIKIKA_SESSION_TTL`.
+fn session_ttl(value: Option<String>) -> Result<std::time::Duration, String> {
+    let Some(ttl) = value else {
+        return Ok(DEFAULT_SESSION_TTL);
+    };
+    Ok(seikika_model::manifest::parse_duration(&ttl)
+        .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
+        .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?)
+}
+
+/// What browser sign-in is configured with, or `None` when neither `github` mode nor
+/// `SEIKIKA_OIDC_CLIENT_ID` asks for it. A setting that would have no effect is an error, so
+/// nobody believes sign-in is on, or matches people another way, when it does not.
 fn sign_in_config(
     auth: &AuthConfig,
     env: impl Fn(&str) -> Option<String>,
 ) -> Result<Option<SignInConfig>, String> {
     let get = |key: &str| env(key).filter(|v| !v.trim().is_empty());
+    let first_set = |keys: &[&'static str]| keys.iter().copied().find(|key| get(key).is_some());
+    let github = ["SEIKIKA_GITHUB_CLIENT_ID", "SEIKIKA_GITHUB_CLIENT_SECRET"];
+    if auth.mode == Mode::GitHub {
+        let other = [
+            "SEIKIKA_OIDC_CLIENT_ID",
+            "SEIKIKA_OIDC_CLIENT_SECRET",
+            "SEIKIKA_OIDC_SCOPES",
+            "SEIKIKA_SUBJECT_CLAIM",
+            "SEIKIKA_ISSUER",
+            "SEIKIKA_AUDIENCE",
+            "SEIKIKA_JWKS_URL",
+        ];
+        if let Some(key) = first_set(&other) {
+            return Err(format!("{key} has no effect with SEIKIKA_AUTH_MODE=github"));
+        }
+        return Ok(Some(SignInConfig::github(
+            get(github[0]).unwrap_or_default(),
+            get(github[1]),
+            get("SEIKIKA_PUBLIC_URL").unwrap_or_default(),
+            session_ttl(get("SEIKIKA_SESSION_TTL"))?,
+        )));
+    }
+    if let Some(key) = first_set(&github) {
+        return Err(format!("{key} requires SEIKIKA_AUTH_MODE=github"));
+    }
     let Some(client_id) = get("SEIKIKA_OIDC_CLIENT_ID") else {
         let unused = [
             "SEIKIKA_OIDC_CLIENT_SECRET",
             "SEIKIKA_OIDC_SCOPES",
             "SEIKIKA_SESSION_TTL",
         ];
-        return match unused.into_iter().find(|key| get(key).is_some()) {
+        return match first_set(&unused) {
             Some(key) => Err(format!("{key} needs SEIKIKA_OIDC_CLIENT_ID")),
             None => Ok(None),
         };
@@ -136,13 +172,8 @@ fn sign_in_config(
     if auth.mode != Mode::Oidc {
         return Err("SEIKIKA_OIDC_CLIENT_ID requires SEIKIKA_AUTH_MODE=oidc".into());
     }
-    let session_ttl = match get("SEIKIKA_SESSION_TTL") {
-        None => DEFAULT_SESSION_TTL,
-        Some(ttl) => seikika_model::manifest::parse_duration(&ttl)
-            .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
-            .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?,
-    };
     Ok(Some(SignInConfig {
+        protocol: Protocol::OpenIdConnect,
         issuer: auth.issuer.clone().unwrap_or_default(),
         client_id,
         client_secret: get("SEIKIKA_OIDC_CLIENT_SECRET"),
@@ -154,7 +185,7 @@ fn sign_in_config(
             .map(str::to_owned)
             .collect(),
         subject_claim: auth.subject_claim.clone(),
-        session_ttl,
+        session_ttl: session_ttl(get("SEIKIKA_SESSION_TTL"))?,
     }))
 }
 
@@ -852,8 +883,28 @@ mod tests {
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "soon")]),
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "1m")]),
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "31d")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_GITHUB_CLIENT_ID", "g")]),
+            (Mode::Token, vec![("SEIKIKA_GITHUB_CLIENT_SECRET", "s")]),
+            (Mode::GitHub, vec![client]),
+            (Mode::GitHub, vec![("SEIKIKA_SUBJECT_CLAIM", "login")]),
+            (Mode::GitHub, vec![("SEIKIKA_AUDIENCE", "api")]),
+            (Mode::GitHub, vec![("SEIKIKA_SESSION_TTL", "1m")]),
         ] {
             assert!(configured(mode, &vars).is_err(), "{vars:?}");
+        }
+        let app = ("SEIKIKA_GITHUB_CLIENT_ID", "g");
+        let secret = ("SEIKIKA_GITHUB_CLIENT_SECRET", "s");
+        let url = ("SEIKIKA_PUBLIC_URL", "https://portal.example");
+        // GitHub mode is sign-in, so a part left out stops the server.
+        for (vars, whole) in [
+            (vec![app, secret, url], true),
+            (vec![app, secret], false),
+            (vec![app, url], false),
+            (vec![secret, url], false),
+        ] {
+            let config = configured(Mode::GitHub, &vars).unwrap().unwrap();
+            let made = super::SignIn::new(config, Box::<super::MemorySessions>::default());
+            assert_eq!(made.is_ok(), whole, "{vars:?}");
         }
     }
 

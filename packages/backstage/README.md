@@ -48,6 +48,11 @@ connectors:
   of the declared kinds. Check derive diagnostics for dangling or wrong-kind references.
 - Groups have `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
   `externalIds`. The same person in two deployments is one user, a member of each team.
+- `githubIds` names the one connector entry whose `github.com/user-id` annotations become `github-node-id:`
+  entries of a user's `externalIds`, which [sign-in with GitHub](../../docs/design/browser-sign-in.md)
+  matches. It is empty by default, because whoever can edit a User there decides who signs in as them.
+  Its people must come from GitHub.com, as GitHub Enterprise Server's ids can equal a stranger's.
+  Name the entry you declare first: where two describe one person, the first one's list is kept.
 - An API shows its definition as documentation, as the catalog serves it. TechDocs stay in the
   repositories: add a `git-files` connector entry with `splitKinds` and `documents` set to `true`
   and `document` among its `records`, then set `techdocs` to the deployment that catalogs them.

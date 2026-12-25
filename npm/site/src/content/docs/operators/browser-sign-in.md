@@ -1,11 +1,11 @@
 ---
 title: Sign people in from the browser
-description: Connect a shared portal to your OpenID Connect provider so people sign in without an access proxy.
+description: Connect a shared portal to your OpenID Connect provider or to GitHub so people sign in without an access proxy.
 availability:
   requires: [browser-sign-in]
 ---
 
-People can sign in to a shared portal with the identity provider your organization already uses. The portal supports any provider that implements OpenID Connect (OIDC), such as Okta, Keycloak, or Google.
+People can sign in to a shared portal with the identity provider your organization already uses. The portal supports any provider that implements OpenID Connect (OIDC), such as Okta, Keycloak, or Google. It also supports [GitHub.com accounts](#sign-people-in-with-github). A portal uses one provider.
 
 If you already run Google Identity-Aware Proxy or Cloudflare Access in front of the portal, keep it. [Choose an authentication mode](/operators/access/#choose-an-authentication-mode) covers those modes.
 
@@ -14,10 +14,8 @@ If you already run Google Identity-Aware Proxy or Cloudflare Access in front of 
 You need:
 
 - a portal served over HTTPS, with Postgres and an [authorization model](/operators/access/#configure-permissions)
-- one catalog `User` for each person, with the email address the provider sends
+- one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID
 - permission to register an application with the provider
-
-GitHub.com accounts cannot sign in directly, because GitHub sends no OIDC ID token for a person. Use the identity provider behind your GitHub organization, or a broker such as [Dex](https://dexidp.io/docs/connectors/github/).
 
 ## Register the portal with the provider
 
@@ -54,6 +52,39 @@ These settings are optional:
 
 Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal as a public client.
 
+## Sign people in with GitHub
+
+Use this setup if people should sign in with their GitHub.com accounts. It replaces the two sections above. GitHub Enterprise Server is not supported. Connect the identity provider behind it instead.
+
+A GitHub account proves who owns the account. It does not prove that the person still works for you, and your organization's single sign-on does not apply. The catalog decides who gets in, so remove people from the catalog when they leave.
+
+1. In your GitHub organization's settings, open **Developer settings**, then **OAuth Apps**, and create an app. Set the authorization callback URL to `https://portal.example.com/auth/callback`. Copy the client ID and generate a client secret.
+2. Add each person's numeric account ID to their catalog `User`. The `externalIds` list must contain `github-id:` followed by the ID. To look up an ID, run:
+
+   ```bash
+   gh api users/octocat --jq .id
+   ```
+
+   If a connector supplies your users and its records contain the ID, set the field in the `User` mapping:
+
+   ```yaml
+   set: "{'name': record.name, 'externalIds': ['github-id:' + string(record.githubId)]}"
+   ```
+
+   If your users come from Backstage, set `with.githubIds` on the [Backstage package](/packages/backstage/) to the name of its connector entry. The package then copies the `github.com/user-id` annotation, which Backstage's own GitHub sign-in uses, into a `github-node-id:` entry. Do this only if that Backstage reads its users from GitHub.com.
+3. Set these variables on every replica:
+
+   ```bash
+   SEIKIKA_AUTH_MODE=github
+   SEIKIKA_PUBLIC_URL=https://portal.example.com
+   SEIKIKA_GITHUB_CLIENT_ID=<client id>
+   SEIKIKA_GITHUB_CLIENT_SECRET=<client secret>
+   ```
+
+The portal matches the ID because it stays with the account. After someone renames their account, another person can claim the old username, so an entry such as `github:octocat` signs nobody in. Whoever can edit a user's `externalIds` decides which account signs in as that user. Limit who can change that source.
+
+The portal requests no scopes and reads only the account's profile. Register an app that nothing else uses, so its tokens carry no other access. Tools and agents use [personal access tokens](/operators/access/#issue-a-personal-access-token) in this mode. `SEIKIKA_SESSION_TTL` works as described above.
+
 ## Check the result
 
 1. Open the portal in a private window and select **Sign in**. After the provider's page, you return to the page you started from, and the header shows your user.
@@ -66,7 +97,8 @@ Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal a
 | The server exits at startup and prints a variable name | That variable is missing or invalid. The public URL must use `https`, except on a loopback address |
 | "Unavailable" when you select **Sign in** | The portal cannot reach the issuer, or the discovery document contains a different issuer |
 | An error page from the provider about the redirect URI | The registered URI must match `SEIKIKA_PUBLIC_URL` followed by `/auth/callback` |
-| The provider accepts you and the portal refuses | Exactly one catalog `User` must have that email, and the provider must not mark the email unverified |
+| The provider accepts you and the portal refuses | Exactly one catalog `User` must have that email, and the provider must not mark the email unverified. With GitHub, exactly one must have your `github-id:` or `github-node-id:` entry |
+| "Could not be verified" with GitHub | Read the server's log, which contains GitHub's error. `incorrect_client_credentials` means the client ID or secret is wrong |
 
 ## End sessions
 
@@ -74,7 +106,7 @@ Signing out ends the session on every replica. It does not sign the person out o
 
 Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. The provider cannot end a session itself.
 
-To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent.
+To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`.
 
 ```sql
 DELETE FROM seikika.sessions WHERE subject = 'alice@example.com';
