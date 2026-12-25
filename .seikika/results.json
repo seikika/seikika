@@ -6634,6 +6634,9 @@
       "site-page:npm/site/src/content/docs/operators/observations.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/permission-checks.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/portal.md": {
         "level": "gold"
       },
