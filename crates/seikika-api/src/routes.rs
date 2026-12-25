@@ -75,6 +75,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/e/{id}", get(entity_page))
         .merge(crate::surfaces::routes())
+        .merge(crate::signin::routes())
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())
         .layer(axum::middleware::from_fn_with_state(
@@ -730,6 +731,11 @@ async fn entity_page(
     }
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
+        // The page asks the reader to sign in. A link from another site lands here signed out even
+        // with a live session, whose cookie is `SameSite=Strict`; the page's own requests carry it.
+        Err(r) if r.status() == StatusCode::UNAUTHORIZED && s.authn.sign_in().is_some() => {
+            return crate::ui::shell();
+        }
         Err(r) => return r,
     };
     let Some(p) = s.snapshot() else {
@@ -869,7 +875,12 @@ async fn put_native(
     let Ok(mut guard) = s.guard_permissions(&p).await else {
         return crate::routes::synchronizing();
     };
-    let Some(e) = p.derived.entities.get(&id) else {
+    let visible = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0].view || caller.admin,
+        Err(r) => return r,
+    };
+    // An entity the caller may not see is answered as one that does not exist.
+    let Some(e) = p.derived.entities.get(&id).filter(|_| visible) else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",

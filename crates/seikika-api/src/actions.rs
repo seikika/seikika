@@ -16,6 +16,7 @@ use seikika_exec::run::{self as lifecycle, Observer, Run};
 use seikika_model::manifest::Expect;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -275,8 +276,26 @@ pub async fn list(
     let Ok(_guard) = s.guard_permissions(&p).await else {
         return synchronizing();
     };
+    let all = federation::offered(&s.manifest, &p.derived);
+    let on = federation::on_entity(&all, &p.derived, q.entity.as_deref());
+    // The entities the answer may name: the one asked about, or every target of every action, and
+    // the child portals that could not be read.
+    let unreadable = federation::unreadable(&s.manifest, &p.derived);
+    let mut named: BTreeSet<String> = match &q.entity {
+        Some(id) => [id.clone()].into(),
+        None => targets(&p, &on),
+    };
+    named.extend(
+        unreadable
+            .iter()
+            .filter_map(|u| u["entity"].as_str().map(str::to_owned)),
+    );
+    let seen = match seen(&s, &p, &caller, &named).await {
+        Ok(seen) => seen,
+        Err(r) => return r,
+    };
     if let Some(id) = &q.entity
-        && !p.derived.entities.contains_key(id)
+        && !seen.contains(id)
     {
         return problem(
             StatusCode::NOT_FOUND,
@@ -284,9 +303,12 @@ pub async fn list(
             format!("no entity {id}"),
         );
     }
-    let all = federation::offered(&s.manifest, &p.derived);
     let mut out = Vec::new();
-    for o in federation::on_entity(&all, &p.derived, q.entity.as_deref()) {
+    for o in on {
+        // A child portal the caller may not see offers them nothing.
+        if o.entity.as_ref().is_some_and(|e| !seen.contains(e)) {
+            continue;
+        }
         let a = &o.action;
         let target = q.entity.clone().or_else(|| o.entity.clone());
         let allowed = match &target {
@@ -297,6 +319,9 @@ pub async fn list(
             None => None,
         };
         let mut v = federation::describe(o, &p.derived);
+        if let Some(entities) = v["entities"].as_array_mut() {
+            entities.retain(|e| e.as_str().is_some_and(|e| seen.contains(e)));
+        }
         v["scope"] = json!(a.scope);
         v["permission"] = json!(a.permission);
         v["allowed"] = json!(allowed);
@@ -305,9 +330,92 @@ pub async fn list(
     }
     Json(
         json!({"snapshot": p.snapshot_id, "actions": out, "approval_key": approval_key(&s),
-        "unreadable": federation::unreadable(&s.manifest, &p.derived)}),
+        "unreadable": unreadable
+            .into_iter()
+            .filter(|u| u["entity"].as_str().is_some_and(|e| seen.contains(e)))
+            .collect::<Vec<_>>()}),
     )
     .into_response()
+}
+
+/// Every entity the offers apply to.
+fn targets(p: &Published, offers: &[&federation::Offered]) -> BTreeSet<String> {
+    let mut ids: BTreeSet<String> = offers.iter().filter_map(|o| o.entity.clone()).collect();
+    let kinds: BTreeSet<&str> = offers
+        .iter()
+        .filter(|o| o.entity.is_none())
+        .map(|o| o.action.kind.as_str())
+        .collect();
+    let of_kind = p.derived.entities.iter();
+    ids.extend(
+        of_kind
+            .filter(|(_, e)| kinds.contains(e.kind.as_str()))
+            .map(|(id, _)| id.clone()),
+    );
+    ids
+}
+
+/// Those of `ids` that exist and the caller may see.
+async fn seen(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    ids: &BTreeSet<String>,
+) -> Result<BTreeSet<String>, Response> {
+    let known: BTreeSet<String> = ids
+        .iter()
+        .filter(|id| p.derived.entities.contains_key(*id))
+        .cloned()
+        .collect();
+    let visibility = crate::reads::visibilities(s, caller, &known).await?;
+    Ok(visibility
+        .into_iter()
+        .filter(|(_, v)| v.view)
+        .map(|(id, _)| id)
+        .collect())
+}
+
+/// The offer a request names, among the entities the caller may see: a hidden one is answered as
+/// one that does not exist.
+async fn resolve<'a>(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    all: &'a [federation::Offered],
+    name: &str,
+    entity: Option<&str>,
+) -> Result<(&'a federation::Offered, String), Response> {
+    // The usual request names an entity the action applies to: one check, not one per target.
+    if let Some(id) = entity
+        && seen(s, p, caller, &[id.to_owned()].into())
+            .await?
+            .contains(id)
+        && let Ok(found) = federation::resolve(all, &p.derived, name, entity, &|_| true)
+    {
+        return Ok(found);
+    }
+    let named: Vec<&federation::Offered> = all.iter().filter(|o| o.action.name == name).collect();
+    let mut ids = targets(p, &named);
+    ids.extend(all.iter().filter_map(|o| o.entity.clone()));
+    let broken = federation::unreadable(&s.manifest, &p.derived);
+    ids.extend(
+        broken
+            .iter()
+            .filter_map(|u| u["entity"].as_str().map(str::to_owned)),
+    );
+    let seen = seen(s, p, caller, &ids).await?;
+    // An action only a hidden child portal offers is one that does not exist.
+    let named = named
+        .iter()
+        .any(|o| o.entity.as_ref().is_none_or(|e| seen.contains(e)));
+    federation::resolve(all, &p.derived, name, entity, &|id| seen.contains(id)).map_err(|e| {
+        let code = if !named {
+            StatusCode::NOT_FOUND
+        } else {
+            StatusCode::UNPROCESSABLE_ENTITY
+        };
+        problem(code, "not-offered", e)
+    })
 }
 
 /// Body of a preview or a run.
@@ -383,15 +491,7 @@ async fn prepared(
     body: &RunBody,
 ) -> Result<Prepared, Response> {
     let all = federation::offered(&s.manifest, &p.derived);
-    let (off, entity) = federation::resolve(&all, &p.derived, name, body.entity.as_deref())
-        .map_err(|e| {
-            let code = if all.iter().any(|o| o.action.name == name) {
-                StatusCode::UNPROCESSABLE_ENTITY
-            } else {
-                StatusCode::NOT_FOUND
-            };
-            problem(code, "not-offered", e)
-        })?;
+    let (off, entity) = resolve(s, p, caller, &all, name, body.entity.as_deref()).await?;
     // A server previews and runs child code only where the child said it may and this portal's
     // runners admit it: a preview runs the child's own commands.
     if let Some(c) = &off.child
@@ -522,10 +622,54 @@ pub async fn preview(
             let mut doc = p.doc(&s.manifest.portal.name);
             doc["snapshot"] = json!(snapshot.snapshot_id);
             doc["requested_by"] = json!(caller.user);
+            if let Err(r) = shape_related(&s, &snapshot, &caller, &mut doc["related"]).await {
+                return r;
+            }
+            // A child's lookups are its own: this portal cannot tell who may see them.
+            if let Some(child) = doc["child"].as_object_mut() {
+                child.remove("related");
+            }
             Json(doc).into_response()
         }
         Err(r) => r,
     }
+}
+
+/// Keep of a preview's lookups what the caller may read. The executor gets them whole; the person
+/// asking gets the entities they may see, with hidden facets replaced by markers.
+async fn shape_related(
+    s: &AppState,
+    p: &Published,
+    caller: &crate::access::Caller,
+    related: &mut Value,
+) -> Result<(), Response> {
+    let lookups = || related.as_object().into_iter().flat_map(Map::values);
+    let ids: BTreeSet<String> = lookups()
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter_map(|e| e["id"].as_str().map(str::to_owned))
+        .collect();
+    let visibility = crate::reads::visibilities(s, caller, &ids).await?;
+    for lookup in related
+        .as_object_mut()
+        .into_iter()
+        .flat_map(Map::values_mut)
+    {
+        let Some(found) = lookup.as_array_mut() else {
+            continue;
+        };
+        *found = found
+            .iter()
+            .filter_map(|e| {
+                let id = e["id"].as_str()?;
+                let vis = visibility.get(id).copied().filter(|v| v.view)?;
+                let mut fields = s.visible_fields(p, caller, id, vis, None)?;
+                fields.insert("id".into(), id.into());
+                Some(Value::Object(fields))
+            })
+            .collect();
+    }
+    Ok(())
 }
 
 /// Reads facts for verification from the published snapshots, asking connectors to re-read them
@@ -965,7 +1109,7 @@ fn claim_only(s: &AppState, caller: &crate::access::Caller) -> Option<Response> 
 /// A person signed in through a proxy or OIDC, or on a dev server; never a token or MCP (D57).
 fn interactive(s: &AppState, caller: &crate::access::Caller) -> bool {
     match caller.method {
-        "iap" | "oidc" => true,
+        "iap" | "oidc" | "session" => true,
         "dev" => s.config.auth_mode == "dev",
         _ => false,
     }
@@ -1034,12 +1178,13 @@ async fn start_approved(
     };
     let p = match result {
         Ok(p) => p,
-        Err(r) => {
+        // The refusal is worded for the requester and may name what the approver may not see.
+        Err(_) => {
             run.fail("could not prepare the approved run again");
             if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
                 return unavailable(e);
             }
-            return r;
+            return run_response(s, caller, &run).await;
         }
     };
     if !p.blockers.is_empty() {

@@ -4,6 +4,7 @@ import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
+import SignInLink from "./SignInLink.vue";
 
 const props = defineProps<{ id: string; snapshot?: string | number | null }>();
 const emit = defineEmits<{ refreshed: [] }>();
@@ -97,13 +98,13 @@ onUnmounted(() => refreshController?.abort());
     </div>
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
-      <a v-if="ownershipProblem.action === 'sign-in'" href="/report">Sign in to view ownership</a>
+      <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>
       <button v-else-if="ownershipProblem.action === 'retry'" type="button" @click="reloadExplanation">Retry ownership explanation</button>
       <button v-else-if="ownershipProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for ownership</button>
     </div>
     <div v-if="detailProblem" class="sub">
       <p role="status">{{ detailProblem.text }}</p>
-      <a v-if="detailProblem.action === 'sign-in'" href="/report">Sign in to view details</a>
+      <SignInLink v-if="detailProblem.action === 'sign-in'" :result="detail">Sign in to view details</SignInLink>
       <button v-else-if="detailProblem.action === 'retry'" type="button" @click="reload">Retry connector details</button>
       <button v-else-if="detailProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for details</button>
     </div>

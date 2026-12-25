@@ -65,9 +65,15 @@ fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
 use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
+use seikika_authz::signin::{
+    DEFAULT_SESSION_TTL, MemorySessions, SessionStore, SignIn, SignInConfig,
+};
 use seikika_store::{SharedMem, Store};
 use std::process::ExitCode;
 use std::sync::Arc;
+
+const MIN_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+const MAX_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 3600);
 
 struct PgPats(seikika_store::PgStore);
 
@@ -88,6 +94,90 @@ impl PatLookup for PgPats {
         };
         Ok(Some((subject, Limits { scope, expires_at })))
     }
+}
+
+struct PgSessions(seikika_store::PgStore);
+
+#[async_trait::async_trait]
+impl SessionStore for PgSessions {
+    async fn create(&self, hash: &str, subject: &str, expires_at: u64) -> Result<(), String> {
+        let created = self.0.create_session(hash, subject, expires_at).await;
+        created.map_err(|e| e.to_string())
+    }
+
+    async fn subject(&self, hash: &str) -> Result<Option<String>, String> {
+        let subject = self.0.session_subject(hash).await;
+        subject.map_err(|e| e.to_string())
+    }
+
+    async fn delete(&self, hash: &str) -> Result<(), String> {
+        self.0.delete_session(hash).await.map_err(|e| e.to_string())
+    }
+}
+
+/// What browser sign-in is configured with, or `None` when `SEIKIKA_OIDC_CLIENT_ID` is unset. A
+/// setting that would have no effect is an error, so nobody believes sign-in is on when it is not.
+fn sign_in_config(
+    auth: &AuthConfig,
+    env: impl Fn(&str) -> Option<String>,
+) -> Result<Option<SignInConfig>, String> {
+    let get = |key: &str| env(key).filter(|v| !v.trim().is_empty());
+    let Some(client_id) = get("SEIKIKA_OIDC_CLIENT_ID") else {
+        let unused = [
+            "SEIKIKA_OIDC_CLIENT_SECRET",
+            "SEIKIKA_OIDC_SCOPES",
+            "SEIKIKA_SESSION_TTL",
+        ];
+        return match unused.into_iter().find(|key| get(key).is_some()) {
+            Some(key) => Err(format!("{key} needs SEIKIKA_OIDC_CLIENT_ID")),
+            None => Ok(None),
+        };
+    };
+    if auth.mode != Mode::Oidc {
+        return Err("SEIKIKA_OIDC_CLIENT_ID requires SEIKIKA_AUTH_MODE=oidc".into());
+    }
+    let session_ttl = match get("SEIKIKA_SESSION_TTL") {
+        None => DEFAULT_SESSION_TTL,
+        Some(ttl) => seikika_model::manifest::parse_duration(&ttl)
+            .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
+            .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?,
+    };
+    Ok(Some(SignInConfig {
+        issuer: auth.issuer.clone().unwrap_or_default(),
+        client_id,
+        client_secret: get("SEIKIKA_OIDC_CLIENT_SECRET"),
+        public_url: get("SEIKIKA_PUBLIC_URL").unwrap_or_default(),
+        scopes: get("SEIKIKA_OIDC_SCOPES")
+            .unwrap_or_else(|| "email profile".into())
+            .split_whitespace()
+            .filter(|scope| *scope != "openid")
+            .map(str::to_owned)
+            .collect(),
+        subject_claim: auth.subject_claim.clone(),
+        session_ttl,
+    }))
+}
+
+/// The authenticator `serve` uses: the configured mode, tokens and sessions in Postgres when there
+/// is one, and browser sign-in when it is configured.
+fn authenticator(pg: Option<&seikika_store::PgStore>, mode: Mode) -> Result<Authenticator, String> {
+    let auth = AuthConfig::from_env(mode);
+    let browser = sign_in_config(&auth, |key| env::var(key).ok())?;
+    auth.validate_beside(browser.is_some())?;
+    let sign_in = browser
+        .map(|config| {
+            let sessions: Box<dyn SessionStore> = match pg {
+                Some(pg) => Box::new(PgSessions(pg.clone())),
+                None => {
+                    tracing::warn!("browser sessions are kept in memory: a restart signs everyone out, and replicas do not share them; set DATABASE_URL to keep them");
+                    Box::new(MemorySessions::default())
+                }
+            };
+            SignIn::new(config, sessions)
+        })
+        .transpose()?;
+    let pats = pg.map(|pg| Box::new(PgPats(pg.clone())) as Box<dyn PatLookup>);
+    Ok(Authenticator::new(auth, pats).with_sign_in(sign_in))
 }
 
 /// Set the same transport policy for SQLx and OpenFGA. A query can override the authority host.
@@ -445,17 +535,15 @@ pub fn serve(
                 return ExitCode::from(2);
             }
         };
-        let auth_config = AuthConfig::from_env(auth_mode.clone());
-        if let Err(e) = auth_config.validate().and_then(|()| validate_model_policy(
+        let authn = match validate_model_policy(
             &auth_mode, manifest.authz.is_some(), config.allow_unrestricted,
-        )) {
-            eprintln!("error: authorization configuration: {e}");
-            return ExitCode::from(2);
-        }
-        let authn = Authenticator::new(
-            auth_config,
-            pg.clone().map(|p| Box::new(PgPats(p)) as Box<dyn PatLookup>),
-        );
+        ).and_then(|()| authenticator(pg.as_ref(), auth_mode.clone())) {
+            Ok(authn) => authn,
+            Err(e) => {
+                eprintln!("error: authorization configuration: {e}");
+                return ExitCode::from(2);
+            }
+        };
         let openfga_available = std::process::Command::new(seikika_authz::openfga::binary()).arg("version").output().is_ok();
         let authz = if manifest.authz.is_none() {
             None
@@ -738,6 +826,35 @@ pub fn create_token(
 #[cfg(test)]
 mod tests {
     use super::{auth_mode, default_auth_mode, listen_addr, url_on_command_line};
+
+    #[test]
+    fn browser_sign_in_is_configured_whole_or_not_at_all() {
+        use super::{AuthConfig, Mode, sign_in_config};
+        let configured = |mode, vars: &[(&str, &str)]| {
+            let mut auth = AuthConfig::from_env(mode);
+            auth.issuer = Some("https://id.example".into());
+            sign_in_config(&auth, |key| {
+                let var = vars.iter().find(|(k, _)| *k == key);
+                var.map(|(_, v)| (*v).to_owned())
+            })
+        };
+        assert!(configured(Mode::Oidc, &[]).unwrap().is_none());
+        let client = ("SEIKIKA_OIDC_CLIENT_ID", "portal");
+        let config = configured(Mode::Oidc, &[client]).unwrap().unwrap();
+        assert_eq!(config.scopes, ["email", "profile"]);
+        assert_eq!(config.session_ttl.as_secs(), 12 * 3600);
+        for (mode, vars) in [
+            (Mode::Token, vec![client]),
+            (Mode::Dev, vec![client]),
+            (Mode::Oidc, vec![("SEIKIKA_OIDC_CLIENT_SECRET", "s")]),
+            (Mode::Oidc, vec![("SEIKIKA_SESSION_TTL", "1h")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "soon")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "1m")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "31d")]),
+        ] {
+            assert!(configured(mode, &vars).is_err(), "{vars:?}");
+        }
+    }
 
     #[test]
     fn database_clients_verify_remote_certificates_by_default() {

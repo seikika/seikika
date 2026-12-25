@@ -424,7 +424,7 @@ boundary.**
 | Mode | How | Notes |
 |---|---|---|
 | **Identity-aware proxy** (recommended for the UI and API) | Google **IAP** (`x-goog-iap-jwt-assertion`), Cloudflare **Access** (`Cf-Access-Jwt-Assertion`, per-application AUD), or generic JWKS-verified headers for Pomerium, oauth2-proxy and similar | Seikika **always verifies the signed JWT** (signature, `aud`, issuer, expiry). Google notes signed headers protect against requests that bypass the proxy. Identity maps to a `User` entity by external id or email |
-| **OIDC** (built-in) | Standard authorization-code flow | For deployments without a proxy |
+| **OIDC** (built-in) | Standard authorization-code flow with PKCE and a server-side session | For deployments without a proxy (D01MAP487Y245V9DAXKZNEXCKNY, [browser-sign-in.md](./design/browser-sign-in.md)) |
 | **Agents / MCP** | MCP OAuth 2.1, PATs, or the proxy's programmatic access (IAP service-account tokens, Access service tokens) | Browser-only proxy flows don't suit agents, so the MCP endpoint may use a separate hostname or path with OAuth |
 | **CI** | GitHub OIDC tokens | Repo-scoped principals |
 

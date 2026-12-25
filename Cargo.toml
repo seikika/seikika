@@ -56,6 +56,9 @@ hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "server-
 tower = { version = "0.5", features = ["util"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
+# The OAuth 2.0 authorization-code flow with PKCE for browser sign-in (seikika-authz::signin). Its own
+# HTTP client is off: Seikika passes the one with its transport policy.
+oauth2 = { version = "5.0", default-features = false }
 seikika-authz = { path = "crates/seikika-authz", version = "=0.17.0" }
 sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.
