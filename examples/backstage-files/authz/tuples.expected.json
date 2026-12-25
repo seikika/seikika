@@ -1,0 +1,82 @@
+[
+  {
+    "object": "api:default/payments",
+    "relation": "owner",
+    "user": "group:default/payments"
+  },
+  {
+    "object": "api:default/payments",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/payments",
+    "relation": "owner",
+    "user": "group:default/payments"
+  },
+  {
+    "object": "component:default/payments",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/web",
+    "relation": "owner",
+    "user": "group:default/platform"
+  },
+  {
+    "object": "component:default/web",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "domain:default/commerce",
+    "relation": "owner",
+    "user": "group:default/platform"
+  },
+  {
+    "object": "domain:default/commerce",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "group:default/payments",
+    "relation": "member",
+    "user": "user:ada@acme.example"
+  },
+  {
+    "object": "group:default/platform",
+    "relation": "member",
+    "user": "user:grace@acme.example"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "admin",
+    "user": "group:default/platform#member"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "viewer",
+    "user": "user:*"
+  },
+  {
+    "object": "resource:default/ledger-db",
+    "relation": "owner",
+    "user": "group:default/payments"
+  },
+  {
+    "object": "resource:default/ledger-db",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "system:default/checkout",
+    "relation": "owner",
+    "user": "group:default/payments"
+  },
+  {
+    "object": "system:default/checkout",
+    "relation": "portal",
+    "user": "portal:acme"
+  }
+]

@@ -10,10 +10,16 @@
 //! The external id of a split document is `git:<org>/<repo>/<path>#<kind>:<name>`.
 //! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
 //! as `document` records ([`documents`]).
+//!
+//! `backstage: {deployment: acme}` instead emits the `backstage-<kind>` records that
+//! `seikika-connector-backstage` reads from a running Backstage, groups and users included
+//! ([`backstage`]).
 
+mod backstage;
 mod documents;
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_connector_backstage::model::PREFIX;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -24,6 +30,11 @@ struct GitFiles {
     files: Vec<String>,
     split: bool,
     documents: bool,
+    /// The `backstage` setting, in place of `splitKinds`.
+    backstage: Option<backstage::Config>,
+    state: backstage::State,
+    /// Whether the log already names the kinds `splitKinds` leaves out.
+    told_skipped: bool,
     root: Option<PathBuf>,
     api: String,
     token: Option<String>,
@@ -71,6 +82,10 @@ impl GitFiles {
             &std::env::var("SEIKIKA_CONNECTOR_CONFIG").unwrap_or_else(|_| "{}".into()),
         )
         .map_err(|e| format!("SEIKIKA_CONNECTOR_CONFIG: {e}"))?;
+        Self::from_config(&cfg)
+    }
+
+    fn from_config(cfg: &Value) -> Result<Self, String> {
         let s = |k: &str| cfg.get(k).and_then(Value::as_str).map(str::to_owned);
         let list = |k: &str| -> Option<Vec<String>> {
             cfg[k].as_array().map(|a| {
@@ -80,15 +95,29 @@ impl GitFiles {
             })
         };
         let flag = |k: &str| cfg.get(k).and_then(Value::as_bool).unwrap_or(false);
-        if flag("documents") && !flag("splitKinds") {
-            return Err("`documents: true` needs `splitKinds: true`".into());
+        let backstage = match cfg.get("backstage") {
+            None | Some(Value::Null) => None,
+            Some(value) => Some(backstage::Config::parse(value)?),
+        };
+        let paths = list("paths").unwrap_or_else(|| vec!["catalog-info.yaml".into()]);
+        if backstage.is_some() {
+            if flag("splitKinds") {
+                return Err("use `backstage` or `splitKinds`, not both".into());
+            }
+            backstage::check_paths(&paths)?;
+        }
+        if flag("documents") && !flag("splitKinds") && backstage.is_none() {
+            return Err("`documents: true` needs `splitKinds: true` or `backstage`".into());
         }
         Ok(GitFiles {
             org: s("org").ok_or("config needs `org`")?,
-            paths: list("paths").unwrap_or_else(|| vec!["catalog-info.yaml".into()]),
+            paths,
             files: list("files").unwrap_or_default(),
             split: flag("splitKinds"),
             documents: flag("documents"),
+            backstage,
+            state: backstage::State::default(),
+            told_skipped: false,
             root: s("root").map(PathBuf::from),
             api: s("apiUrl")
                 .or_else(|| std::env::var("GITHUB_API_URL").ok())
@@ -99,16 +128,15 @@ impl GitFiles {
     }
 
     fn kinds(&self) -> Vec<String> {
-        if !self.split {
+        let mut kinds: Vec<String> = if self.backstage.is_some() {
+            backstage::kinds()
+        } else if self.split {
+            ["component", "api", "system", "domain", "resource"]
+                .map(Into::into)
+                .to_vec()
+        } else {
             return vec!["catalog-info".into()];
-        }
-        let mut kinds = vec![
-            "component".into(),
-            "api".into(),
-            "system".into(),
-            "domain".into(),
-            "resource".into(),
-        ];
+        };
         if !self.files.is_empty() {
             kinds.push("file".into());
         }
@@ -138,7 +166,14 @@ impl GitFiles {
     async fn repos(&self) -> Result<Vec<String>, String> {
         if let Some(root) = &self.root {
             let mut v: Vec<String> = std::fs::read_dir(root)
-                .map_err(|e| format!("{}: {e}", root.display()))?
+                .map_err(|e| {
+                    // A relative `root` starts where the portal was started, not at its manifest.
+                    let from = match std::env::current_dir() {
+                        Ok(dir) if root.is_relative() => format!(", from {}", dir.display()),
+                        _ => String::new(),
+                    };
+                    format!("`root` {}{from}: {e}", root.display())
+                })?
                 .flatten()
                 .filter(|e| e.path().is_dir())
                 .map(|e| e.file_name().to_string_lossy().into_owned())
@@ -174,10 +209,19 @@ impl GitFiles {
         if let Some(root) = &self.root {
             return Ok(std::fs::read_to_string(root.join(repo).join(path)).ok());
         }
-        Ok(self
+        let mut file = self
             .get(&format!("/repos/{}/{repo}/contents/{path}", self.org))
-            .await?
-            .and_then(|f| f["content"].as_str().map(decode_base64)))
+            .await?;
+        // The contents API leaves out the content of a file over 1 MB. Read as empty, every entity
+        // in it would look deleted.
+        if let Some(f) = &file
+            && f["encoding"] == "none"
+            && let Some(sha) = f["sha"].as_str()
+        {
+            let blob = format!("/repos/{}/{repo}/git/blobs/{sha}", self.org);
+            file = self.get(&blob).await?;
+        }
+        Ok(file.and_then(|f| f["content"].as_str().map(decode_base64)))
     }
 
     async fn emit(&self, repo: &str, path: &str, out: &mut Out) -> Result<bool, String> {
@@ -200,6 +244,7 @@ impl GitFiles {
         repo: &str,
         path: &str,
         kinds: &[String],
+        skipped: &mut BTreeSet<String>,
         out: &mut Out,
     ) -> Result<(), String> {
         let Some(text) = self.read(repo, path).await? else {
@@ -207,6 +252,9 @@ impl GitFiles {
         };
         for doc in yaml_documents(&text) {
             let Some(kind) = catalog_kind(&doc) else {
+                if let Some(kind) = doc["kind"].as_str() {
+                    skipped.insert(kind.to_owned());
+                }
                 continue;
             };
             if !kinds.iter().any(|k| k == &kind) {
@@ -250,6 +298,44 @@ impl GitFiles {
         on_github.then(|| url.into())
     }
 
+    /// The descriptor files of one repository, with their text.
+    async fn catalog_files(
+        &self,
+        repo: &str,
+        out: &mut Out,
+    ) -> Result<Vec<(String, String)>, String> {
+        if self.backstage.is_some() {
+            let found = backstage::Descriptors::read(self, repo).await?;
+            for problem in &found.problems {
+                out.log("warn", problem);
+            }
+            return Ok(found.files.into_iter().collect());
+        }
+        let mut files = Vec::new();
+        for path in &self.paths {
+            if let Some(text) = self.read(repo, path).await? {
+                files.push((path.clone(), text));
+            }
+        }
+        Ok(files)
+    }
+
+    /// Which repository holds each entity, when the connector decides that.
+    fn known(&self) -> Option<&backstage::Known> {
+        self.backstage.is_some().then_some(&self.state.known)
+    }
+
+    /// Answer a command about documents, once it is known which repository holds each entity.
+    async fn learn(&mut self, out: &mut Out) -> Result<(), String> {
+        let mut state = std::mem::take(&mut self.state);
+        let result = match &self.backstage {
+            Some(config) => backstage::learn(self, config, &mut state, out).await,
+            None => Ok(()),
+        };
+        self.state = state;
+        result
+    }
+
     /// Refresh `document` ids: each repository they name is searched once, and only documents
     /// its own catalog files point to can match, so an id cannot name any other file.
     async fn refresh_documents(&self, ids: &[&str], out: &mut Out) -> Result<(), String> {
@@ -269,7 +355,7 @@ impl GitFiles {
             }
         }
         for (repo, wanted) in by_repo {
-            let sent = documents::emit(self, repo, Some(&wanted), out).await?;
+            let sent = documents::emit(self, repo, Some(&wanted), self.known(), out).await?;
             for id in wanted.into_iter().filter(|id| !sent.contains(*id)) {
                 out.not_found(documents::KIND, id);
             }
@@ -282,6 +368,7 @@ impl GitFiles {
         &self,
         repo: &str,
         kinds: &[String],
+        skipped: &mut BTreeSet<String>,
         out: &mut Out,
     ) -> Result<(), String> {
         let catalog: Vec<String> = kinds
@@ -289,9 +376,9 @@ impl GitFiles {
             .filter(|k| !["file", documents::KIND].contains(&k.as_str()))
             .cloned()
             .collect();
-        if !catalog.is_empty() {
+        if !catalog.is_empty() && self.backstage.is_none() {
             for path in &self.paths {
-                self.emit_docs(repo, path, &catalog, out).await?;
+                self.emit_docs(repo, path, &catalog, skipped, out).await?;
             }
         }
         if kinds.iter().any(|k| k == "file") {
@@ -300,7 +387,7 @@ impl GitFiles {
             }
         }
         if self.documents && kinds.iter().any(|k| k == documents::KIND) {
-            documents::emit(self, repo, None, out).await?;
+            documents::emit(self, repo, None, self.known(), out).await?;
         }
         Ok(())
     }
@@ -335,7 +422,7 @@ impl GitFiles {
         }
         // A scoped refresh re-reads exactly the ids it names (connector-control §4), so only the
         // requested record is emitted, never its siblings in the same file.
-        if self.split && kind == "file" {
+        if kind == "file" && (self.split || self.backstage.is_some()) {
             return Ok(id == ext(&self.org, repo, path) && self.emit_file(repo, path, out).await?);
         }
         if self.split {
@@ -362,6 +449,83 @@ impl GitFiles {
         }
         Ok(false)
     }
+}
+
+impl GitFiles {
+    async fn resync(
+        &mut self,
+        kinds: Vec<String>,
+        priority: &str,
+        out: &mut Out,
+    ) -> Result<(), String> {
+        let (catalog, kinds): (Vec<String>, Vec<String>) = kinds
+            .into_iter()
+            .partition(|k| self.backstage.is_some() && k.starts_with(PREFIX));
+        if let Some(config) = &self.backstage
+            && !catalog.is_empty()
+        {
+            let mut state = std::mem::take(&mut self.state);
+            let done = backstage::resync(self, config, &catalog, priority, &mut state, out).await;
+            self.state = state;
+            done?;
+        }
+        if kinds.is_empty() {
+            return Ok(());
+        }
+        if kinds.iter().any(|k| k == documents::KIND) {
+            self.learn(out).await?;
+        }
+        let mut skipped = BTreeSet::new();
+        for repo in &self.repos().await? {
+            if self.split || self.backstage.is_some() {
+                self.resync_split(repo, &kinds, &mut skipped, out).await?;
+                continue;
+            }
+            for path in &self.paths {
+                self.emit(repo, path, out).await?;
+            }
+        }
+        if !skipped.is_empty() && !self.told_skipped {
+            self.told_skipped = true;
+            out.log("warn", &told(&skipped));
+        }
+        if self.split || self.backstage.is_some() {
+            for kind in &kinds {
+                out.snapshot_complete(kind);
+            }
+        } else {
+            out.snapshot_complete("catalog-info");
+        }
+        Ok(())
+    }
+
+    async fn refresh(&mut self, kind: &str, ids: &[String], out: &mut Out) -> Result<(), String> {
+        if self.documents && kind == documents::KIND {
+            self.learn(out).await?;
+            let ids: Vec<&str> = ids.iter().map(String::as_str).collect();
+            return self.refresh_documents(&ids, out).await;
+        }
+        for id in ids {
+            if !self.refresh_one(kind, id, out).await? {
+                out.not_found(kind, id);
+            }
+        }
+        Ok(())
+    }
+}
+
+/// What `splitKinds` leaves out, and what reads it.
+fn told(skipped: &BTreeSet<String>) -> String {
+    let kinds: Vec<&str> = skipped.iter().map(String::as_str).collect();
+    let hint = if skipped.contains("Group") || skipped.contains("User") {
+        "; to read groups and users, use `backstage` in place of `splitKinds`"
+    } else {
+        ""
+    };
+    format!(
+        "`splitKinds` does not read these kinds: {}{hint}",
+        kinds.join(", ")
+    )
 }
 
 /// Whether GitHub allows `repo` as a repository name, which `.` and `..` are not.
@@ -399,67 +563,38 @@ impl Source for GitFiles {
     }
 
     fn capabilities(&self) -> Value {
-        if !self.split {
+        if !self.split && self.backstage.is_none() {
             return json!({"refresh": {"catalog-info": ["external_ids"]}, "resync": ["catalog-info"], "max_concurrency": 1});
         }
         let kinds = self.kinds();
         let mut refresh = serde_json::Map::new();
         for kind in &kinds {
+            // An entity's relations come from every file, so one cannot be read again alone.
+            if kind.starts_with(PREFIX) {
+                continue;
+            }
             refresh.insert(kind.clone(), json!(["external_ids"]));
         }
         json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+        let names = |key: &str| -> Vec<String> {
+            let given = cmd[key].as_array().into_iter().flatten();
+            given.filter_map(Value::as_str).map(Into::into).collect()
+        };
         match cmd["command"].as_str() {
             Some("resync") => {
-                let requested: Vec<String> = cmd["kinds"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect();
-                let kinds = if requested.is_empty() {
-                    self.kinds()
-                } else {
-                    requested
-                };
-                let repos = self.repos().await?;
-                if self.split {
-                    for repo in &repos {
-                        self.resync_split(repo, &kinds, out).await?;
-                    }
-                    for kind in &kinds {
-                        out.snapshot_complete(kind);
-                    }
-                } else {
-                    for repo in &repos {
-                        for path in self.paths.clone() {
-                            self.emit(repo, &path, out).await?;
-                        }
-                    }
-                    out.snapshot_complete("catalog-info");
+                let priority = cmd["priority"].as_str().unwrap_or("background");
+                let mut kinds = names("kinds");
+                if kinds.is_empty() {
+                    kinds = self.kinds();
                 }
-                Ok(())
+                self.resync(kinds, priority, out).await
             }
             Some("refresh") => {
                 let kind = cmd["kind"].as_str().unwrap_or("catalog-info");
-                let ids: Vec<&str> = cmd["external_ids"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .collect();
-                if self.documents && kind == documents::KIND {
-                    return self.refresh_documents(&ids, out).await;
-                }
-                for id in ids {
-                    if !self.refresh_one(kind, id, out).await? {
-                        out.not_found(kind, id);
-                    }
-                }
-                Ok(())
+                self.refresh(kind, &names("external_ids"), out).await
             }
             other => Err(format!("unsupported command {other:?}")),
         }
@@ -538,6 +673,9 @@ metadata:
             files: vec!["README.md".into()],
             split: true,
             documents: true,
+            backstage: None,
+            state: backstage::State::default(),
+            told_skipped: false,
             root: Some(root),
             api: String::new(),
             token: None,
@@ -560,6 +698,28 @@ metadata:
                 m
             })
             .collect()
+    }
+
+    #[tokio::test]
+    async fn split_kinds_says_once_what_it_leaves_out() {
+        let mut src = split_checkout("skipped");
+        let file = src.root.as_ref().unwrap().join("web/catalog-info.yaml");
+        std::fs::write(file, "kind: Group\nmetadata:\n  name: a\n").unwrap();
+        for expected in [1, 0] {
+            let welcome = json!({"features": ["open"]});
+            let kinds = ["component"];
+            let mut opened = seikika_connect::sdk::Opened::resync(&welcome, &kinds).unwrap();
+            let cmd = json!({"command": "resync", "kinds": kinds});
+            let result = src.handle(&cmd, opened.out()).await;
+            let lines = opened.finish(result);
+            let logs: Vec<_> = lines.iter().filter(|m| m["type"] == "log").collect();
+            assert_eq!(logs.len(), expected, "{logs:?}");
+            if let Some(log) = logs.first() {
+                let said = log["message"].as_str().unwrap();
+                assert!(said.contains("Group") && said.contains("`backstage`"));
+            }
+        }
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
     }
 
     #[tokio::test]

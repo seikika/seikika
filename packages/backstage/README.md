@@ -31,6 +31,9 @@ connectors:
     # … the same, for Globex's Backstage
 ```
 
+No Backstage running? The `git-files` connector's `backstage` setting sends the same records from
+`catalog-info.yaml` files ([example](../../examples/backstage-files/README.md)).
+
 | Seikika kind | From | Id |
 | --- | --- | --- |
 | `Domain`, `System`, `Component`, `API`, `Resource` | `backstage-domain`, … | `<kind>:<deployment>/<name>`, with the namespace when it is not `default` |

@@ -422,6 +422,7 @@ jobs:
           mise run test:portal examples/repo-portal-starter
           mise run test:portal examples/mixed-software-inventory
           mise run test:portal examples/backstage-migration
+          mise run test:portal examples/backstage-files
           for t in examples/github-org-federation examples/github-org-federation/children/*; do
             mise run test:portal "$t"
           done
