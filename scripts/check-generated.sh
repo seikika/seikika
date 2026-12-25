@@ -52,6 +52,8 @@ else
 fi
 seikika="$bin_dir/seikika"
 export SEIKIKA_CONNECTORS_DIR="$bin_dir"
+# The portal's language checks run `seikika` from PATH: give them the binary this script checks.
+export PATH="$bin_dir:$PATH"
 skip=(--skip "runner,github-actions")
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
