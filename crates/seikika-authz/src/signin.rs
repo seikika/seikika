@@ -796,7 +796,8 @@ mod tests {
         let mut header = jsonwebtoken::Header::new(Algorithm::RS256);
         header.kid = Some("test-rsa".into());
         let exp = jsonwebtoken::get_current_timestamp() + 60;
-        let claims = serde_json::json!({"iss": issuer, "aud": "portal", "exp": exp, "nonce": nonce});
+        let claims =
+            serde_json::json!({"iss": issuer, "aud": "portal", "exp": exp, "nonce": nonce});
         let key = jsonwebtoken::EncodingKey::from_rsa_pem(pem).unwrap();
         jsonwebtoken::encode(&header, &claims, &key).unwrap()
     }
@@ -817,7 +818,11 @@ mod tests {
         let fresh = s.provider().await.unwrap();
         // Tokens with made-up key ids cannot make the portal hammer the provider.
         for _ in 0..3 {
-            assert!(s.id_token_claims(fresh.clone(), &jwt, &nonce).await.is_err());
+            assert!(
+                s.id_token_claims(fresh.clone(), &jwt, &nonce)
+                    .await
+                    .is_err()
+            );
         }
         assert_eq!(keys.lock().unwrap().1, 1);
 
