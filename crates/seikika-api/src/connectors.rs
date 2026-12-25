@@ -664,7 +664,12 @@ async fn read_messages(
         }
         let pushed = batcher.push(message, size).map_err(io::Error::other)?;
         if let Some(log) = pushed.log {
-            tracing::info!(connector = %name, msg = log["message"].as_str().unwrap_or(""));
+            let msg = log["message"].as_str().unwrap_or("");
+            match log["level"].as_str() {
+                Some("error") => tracing::error!(connector = %name, msg),
+                Some("warn") => tracing::warn!(connector = %name, msg),
+                _ => tracing::info!(connector = %name, msg),
+            }
         }
         for batch in pushed.batches {
             ingest_batch(s, name, batch).await?;

@@ -1,0 +1,13 @@
+# Guards for catalog files that decide who may do what. See reserved-kinds.yaml for the format.
+records:
+  - id: catalog-files-grant-from-named-repositories
+    name: catalog_files_grant_from_named_repositories
+    decision: D01MAP68YNBTJ933PX2Z8JJNF41
+    decisionDoc: docs/decisions/D01MAP68YNBTJ933PX2Z8JJNF41.md
+    statement: >-
+      Groups and users in Backstage catalog files count only from the
+      repositories `backstage.orgFrom` names, and a second repository cannot
+      change an entity another one declared.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/backstage/tests.rs
+    scope: [crates/seikika-connector-git-files/src/backstage.rs]

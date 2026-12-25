@@ -9,10 +9,12 @@
 //! Files are read as they are written; MkDocs and its plugins never run. A path that leaves the
 //! repository, through `..` or a link, is skipped, and no address in a catalog file is fetched.
 
+use crate::backstage::Known;
 use crate::{GitFiles, catalog_kind, yaml_documents};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use seikika_connect::sdk::Out;
+use seikika_connector_backstage::model::EntityRef;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -44,13 +46,13 @@ struct Found {
 }
 
 #[derive(Debug, Clone)]
-enum Content {
+pub(crate) enum Content {
     Inline(String),
     File { path: String, limit: u64 },
 }
 
 /// Why a file could not be read.
-enum ReadError {
+pub(crate) enum ReadError {
     /// This file will never do: too large or not readable. The read goes on without it.
     File(String),
     /// The source did not answer. The read fails, or its documents would look deleted.
@@ -58,16 +60,43 @@ enum ReadError {
 }
 
 /// One repository's files: paths under a directory, and their bytes.
-struct Files<'a> {
+pub(crate) struct Files<'a> {
     source: &'a GitFiles,
-    repo: &'a str,
+    repo: String,
+    /// Whether GitHub listed only part of the files.
+    partial: bool,
     /// From GitHub: every file's blob id and size. Empty for a local checkout, read from disk.
     blobs: BTreeMap<String, (String, u64)>,
 }
 
 impl<'a> Files<'a> {
-    async fn open(source: &'a GitFiles, repo: &'a str, out: &mut Out) -> Result<Self, String> {
+    /// The repository's files, with a warning when GitHub lists only part of them.
+    async fn open(source: &'a GitFiles, repo: &str, out: &mut Out) -> Result<Self, String> {
+        let files = Self::read_tree(source, repo).await?;
+        if files.partial {
+            out.log(
+                "warn",
+                &format!("{repo}: GitHub lists only part of its files; some documents are missing"),
+            );
+        }
+        Ok(files)
+    }
+
+    /// The repository's files, all of them: a missing entity would look deleted.
+    pub(crate) async fn list(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
+        let files = Self::read_tree(source, repo).await?;
+        if files.partial {
+            return Err(format!(
+                "{repo}: GitHub lists only part of its files, so patterns and Location targets \
+                 there cannot be read; name its descriptor files in `paths`"
+            ));
+        }
+        Ok(files)
+    }
+
+    async fn read_tree(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let mut blobs = BTreeMap::new();
+        let mut partial = false;
         if source.root.is_none()
             && let Some(tree) = source
                 .get(&format!(
@@ -76,14 +105,7 @@ impl<'a> Files<'a> {
                 ))
                 .await?
         {
-            if tree["truncated"] == true {
-                out.log(
-                    "warn",
-                    &format!(
-                        "{repo}: GitHub lists only part of its files; some documents are missing"
-                    ),
-                );
-            }
+            partial = tree["truncated"] == true;
             for entry in tree["tree"].as_array().into_iter().flatten() {
                 // A symbolic link is also a blob; its content is a path, not a document.
                 if entry["type"] == "blob"
@@ -97,16 +119,17 @@ impl<'a> Files<'a> {
         }
         Ok(Files {
             source,
-            repo,
+            repo: repo.to_owned(),
+            partial,
             blobs,
         })
     }
 
     /// Files under `dir`, in path order, without hidden ones.
-    fn under(&self, dir: &str) -> Vec<String> {
+    pub(crate) fn under(&self, dir: &str) -> Vec<String> {
         let mut paths = Vec::new();
         if let Some(root) = &self.source.root {
-            let base = root.join(self.repo);
+            let base = root.join(&self.repo);
             if inside(&base, &base.join(dir)) {
                 walk(&base, dir, &mut paths);
             }
@@ -129,7 +152,7 @@ impl<'a> Files<'a> {
         let too_large =
             |size: u64| ReadError::File(format!("{path} has {size} bytes, more than {limit}"));
         if let Some(root) = &self.source.root {
-            let base = root.join(self.repo);
+            let base = root.join(&self.repo);
             let file = base.join(path);
             let Ok(meta) = std::fs::metadata(&file) else {
                 return Ok(None);
@@ -168,7 +191,7 @@ impl<'a> Files<'a> {
             .map_err(|e| ReadError::Source(format!("{path}: {e}")))
     }
 
-    async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
+    pub(crate) async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
         let bytes = self.read(path, limit).await?;
         Ok(bytes.map(|b| String::from_utf8_lossy(&b).into_owned()))
     }
@@ -217,7 +240,7 @@ fn join(dir: &str, name: &str) -> String {
 }
 
 /// `to`, relative to `dir`, as a path within the repository; `None` when it leaves it.
-fn within(dir: &str, to: &str) -> Option<String> {
+pub(crate) fn within(dir: &str, to: &str) -> Option<String> {
     if to.starts_with('/') || to.contains(['\\', '\0']) {
         return None;
     }
@@ -234,7 +257,7 @@ fn within(dir: &str, to: &str) -> Option<String> {
     Some(parts.join("/"))
 }
 
-fn parent(path: &str) -> &str {
+pub(crate) fn parent(path: &str) -> &str {
     path.rsplit_once('/').map_or("", |(dir, _)| dir)
 }
 
@@ -244,23 +267,29 @@ fn extension(path: &str) -> String {
 }
 
 /// Emit the documents of `repo`: all of them, or only the ids in `wanted`. Returns the ids sent.
+/// With `known`, only for the entities this repository holds, so a second repository that
+/// declares an entity cannot add pages to it.
 pub async fn emit(
     source: &GitFiles,
     repo: &str,
     wanted: Option<&BTreeSet<&str>>,
+    known: Option<&Known>,
     out: &mut Out,
 ) -> Result<BTreeSet<String>, String> {
     let mut sent = BTreeSet::new();
     let mut files = None;
-    for path in &source.paths {
-        let Some(text) = source.read(repo, path).await? else {
-            continue;
-        };
-        for doc in yaml_documents(&text) {
+    for (path, text) in &source.catalog_files(repo, out).await? {
+        for doc in yaml_documents(text) {
             let Some(kind) = catalog_kind(&doc) else {
                 continue;
             };
             if !has_documents(&doc) {
+                continue;
+            }
+            if let Some(known) = known
+                && EntityRef::of(&doc).and_then(|r| known.get(&r.canonical()).map(String::as_str))
+                    != Some(repo)
+            {
                 continue;
             }
             // List the repository's files once, and only when an entity has documents.
@@ -307,7 +336,7 @@ async fn find(
     let base = json!({"repo": files.repo, "entityKind": kind, "namespace": namespace,
         "name": name});
     let mut found = Vec::new();
-    if let Some(content) = definition(files.repo, catalog, doc, out) {
+    if let Some(content) = definition(&files.repo, catalog, doc, out) {
         let mut data = base.clone();
         data["path"] = DEFINITION.into();
         let openapi = doc["spec"]["type"] == "openapi";
@@ -337,7 +366,7 @@ async fn find(
 }
 
 /// An API's definition: inline, or a file named by a `$text`, `$yaml`, `$json` or similar key.
-fn definition(repo: &str, catalog: &str, doc: &Value, out: &mut Out) -> Option<Content> {
+pub(crate) fn definition(repo: &str, catalog: &str, doc: &Value, out: &mut Out) -> Option<Content> {
     let given = &doc["spec"]["definition"];
     if let Some(text) = given.as_str() {
         return Some(Content::Inline(text.to_owned()));
@@ -461,7 +490,7 @@ async fn techdocs(
         data["path"] = path.into();
         data["format"] = format.into();
         set_place(&mut data, &nav, path);
-        if let Some(web) = files.source.web_url(files.repo, &file) {
+        if let Some(web) = files.source.web_url(&files.repo, &file) {
             data["source"] = web.into();
         }
         found.push(Found {
@@ -580,7 +609,7 @@ async fn with_content(
         Content::File { path, limit } => (path, *limit),
     };
     if data["path"] == DEFINITION
-        && let Some(web) = files.source.web_url(files.repo, path)
+        && let Some(web) = files.source.web_url(&files.repo, path)
     {
         data["source"] = web.into();
     }
@@ -640,6 +669,9 @@ mod tests {
             files: Vec::new(),
             split: true,
             documents: true,
+            backstage: None,
+            state: Default::default(),
+            told_skipped: false,
             root,
             api,
             token: None,
@@ -655,7 +687,7 @@ mod tests {
         let welcome = json!({"features": ["open"]});
         let mut opened = seikika_connect::sdk::Opened::refresh(&welcome, KIND, &[]).unwrap();
         let wanted = wanted.map(|ids| ids.iter().copied().collect());
-        emit(source, "web", wanted.as_ref(), opened.out()).await?;
+        emit(source, "web", wanted.as_ref(), None, opened.out()).await?;
         let lines = opened.finish(Ok(()));
         let logs = lines.iter().filter(|m| m["type"] == "log");
         let logs = logs.map(|m| m["message"].as_str().unwrap().to_owned());
@@ -905,6 +937,25 @@ mod tests {
             source(None, "https://ghe.example/api".into()).web_url("web", "x"),
             None
         );
+    }
+
+    #[tokio::test]
+    async fn from_github_a_large_file_is_read_whole() {
+        let answers = vec![
+            (
+                "/repos/acme/web/contents/catalog-info.yaml",
+                200,
+                json!({"encoding": "none", "content": "", "sha": "f00"}),
+            ),
+            (
+                "/repos/acme/web/git/blobs/f00",
+                200,
+                json!({"encoding": "base64", "content": BASE64.encode("kind: Group")}),
+            ),
+        ];
+        let source = source(None, github(answers));
+        let text = source.read("web", "catalog-info.yaml").await.unwrap();
+        assert_eq!(text.as_deref(), Some("kind: Group"));
     }
 
     #[tokio::test]

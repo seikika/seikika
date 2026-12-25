@@ -39,7 +39,7 @@ shows a file measurement. Older manifests keep their original source names.
 
 | Parser | Input and output |
 | --- | --- |
-| `ndjson` | Pass through connector records with the tool’s own kinds and external IDs. |
+| `ndjson` | Pass through connector records with the tool’s own kinds and external IDs. Start each ID with a lowercase word and a colon, such as `check:sample`. |
 | `exit` | Single check with exit code and bounded failure evidence. |
 | `sarif` | SARIF 2.1.0 results by file, with rule IDs, lines, severity and suppressions. |
 | `zizmor`, `actionlint`, `semgrep` | Each tool’s native JSON format, per file. |

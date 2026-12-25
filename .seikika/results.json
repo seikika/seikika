@@ -4991,6 +4991,9 @@
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-files/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-migration/README.md": {
         "level": "silver"
       },
@@ -5306,6 +5309,9 @@
         "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/backstage-files/README.md": {
         "level": "gold"
       },
       "example:examples/backstage-migration/README.md": {
@@ -6676,6 +6682,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/browser-sign-in.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/catalog-files.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/ci.mdx": {

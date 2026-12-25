@@ -24,6 +24,7 @@ flate2 = "1.1"
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
 seikika-connect = { path = "crates/seikika-connect", version = "=0.17.0" }
+seikika-connector-backstage = { path = "crates/seikika-connector-backstage", version = "=0.17.0" }
 seikika-surface = { path = "crates/seikika-surface", version = "=0.17.0" }
 seikika-connect-core = { path = "crates/seikika-connect-core", version = "=0.17.0" }
 seikika-model = { path = "crates/seikika-model", version = "=0.17.0" }
@@ -42,6 +43,7 @@ jsonschema = { version = "0.66", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The browser engines (seikika-org-wasm, seikika-connect-wasm) implement its custom backend.
 getrandom = "0.4"
+globset = "0.4"
 rayon = "1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }

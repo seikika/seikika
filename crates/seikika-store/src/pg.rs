@@ -62,6 +62,18 @@ fn err(e: impl std::fmt::Display) -> StoreError {
     StoreError::Io(e.to_string())
 }
 
+/// What to do when the server answers but has no such database (SQLSTATE 3D000).
+fn no_database(e: &sqlx::Error) -> Option<String> {
+    let e = e.as_database_error()?;
+    (e.code()? == "3D000").then(|| {
+        format!(
+            "{}; Seikika creates its tables but not the database, so run `CREATE DATABASE …` on \
+             this server first, or name a database that exists",
+            e.message()
+        )
+    })
+}
+
 impl PgStore {
     /// Reserve bounded capacity for lease sessions independently from ordinary queries.
     pub fn from_pool(pool: PgPool) -> Self {
@@ -110,7 +122,7 @@ impl PgStore {
                 {
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 }
-                Err(e) => return Err(err(e)),
+                Err(e) => return Err(err(no_database(&e).unwrap_or_else(|| e.to_string()))),
             }
         };
         let mut tx = pool.begin().await.map_err(err)?;

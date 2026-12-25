@@ -7,8 +7,25 @@ pub(crate) fn validate(frame: &Value) -> Result<(), String> {
     if seikika_model::schema::connector_messages().is_valid(frame) {
         Ok(())
     } else {
-        Err("invalid connector message schema".into())
+        Err(rejected(frame))
     }
+}
+
+/// Which message the connector contract refuses, and why, as the served portal's log says it.
+fn rejected(frame: &Value) -> String {
+    let what = match (frame["type"].as_str(), frame["externalId"].as_str()) {
+        (Some(ty), Some(id)) => format!("{ty} {id:?}"),
+        (Some(ty), None) => format!("{ty} message"),
+        (None, _) => "message".into(),
+    };
+    let problems: Vec<String> = seikika_connect::core::check::problems(frame, None)
+        .iter()
+        .map(ToString::to_string)
+        .collect();
+    format!(
+        "the connector sent an invalid {what}: {}",
+        problems.join("; ")
+    )
 }
 
 pub(crate) struct Snapshot<'a> {
@@ -53,9 +70,44 @@ impl<'a> Snapshot<'a> {
                 ));
             }
             Some("complete") => return Ok(true),
+            Some("log") if matches!(frame["level"].as_str(), Some("warn" | "error")) => {
+                let message = frame["message"].as_str().unwrap_or_default();
+                eprintln!(
+                    "connector {}: {message}",
+                    frame["level"].as_str().unwrap_or("warn")
+                );
+            }
             Some("register" | "command") => return Err("unexpected frame during resync".into()),
             _ => {}
         }
         Ok(false)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::validate;
+    use serde_json::json;
+
+    #[test]
+    fn a_refused_record_is_named_with_the_fix() {
+        let record = json!({"type": "record", "kind": "user", "externalId": "org/org.yaml#ada",
+            "data": {"secret": "s3cret"}});
+        let said = validate(&record).unwrap_err();
+        for part in [
+            "record \"org/org.yaml#ada\"",
+            "/externalId",
+            "`user:org/org.yaml#ada`",
+        ] {
+            assert!(said.contains(part), "{part}: {said}");
+        }
+        assert!(!said.contains("s3cret"));
+        assert!(
+            validate(&json!({"kind": "user"}))
+                .unwrap_err()
+                .contains("type")
+        );
+        let good = json!({"type": "record", "kind": "user", "externalId": "user:ada", "data": {}});
+        assert_eq!(validate(&good), Ok(()));
     }
 }

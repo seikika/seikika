@@ -1,0 +1,58 @@
+# A portal over Backstage catalog files, with no Backstage running. The guide,
+# https://seikika.com/next/operators/catalog-files/, shows this file and explains each part.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme
+  title: Acme developer portal
+  owner: group:default/platform
+  seikika: "0.17"
+
+include: [{package: ../../packages/backstage}]
+
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ./repos
+      paths: [catalog-info.yaml]
+      backstage: {deployment: default, orgFrom: [org]}
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+    freshness:
+      backstage-api: 2m
+      backstage-component: 2m
+      backstage-domain: 2m
+      backstage-group: 2m
+      backstage-resource: 2m
+      backstage-system: 2m
+      backstage-user: 2m
+
+authz:
+  model: authz/model.fga
+  tests: [authz/policy.fga.yaml]
+  tuples: # the core adds group membership, from the files in `org`
+    - static:
+      - {user: user:*, relation: viewer, object: portal:acme}
+      - user: group:default/platform#member
+        relation: admin
+        object: portal:acme
+    - kind: Component
+      emit: &owned >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        (has(entity.owner) && entity.owner != null ? [{'user': entity.owner,
+        'relation': 'owner', 'object': entity.id}] : [])
+    - {kind: API, emit: *owned}
+    - {kind: Domain, emit: *owned}
+    - {kind: Resource, emit: *owned}
+    - {kind: System, emit: *owned}
+
+tests: [tests/catalog.test.yaml]

@@ -58,8 +58,9 @@ until a restart, then 200 on the first page). No third reader has followed the f
 - Readers were agents, not people, and their context held this repository's `AGENTS.md`. They were told not to
   use it.
 - No sign-in proxy was run. We checked `oidc` mode with a locally signed token.
-- Turning Backstage off (step 8) was a decision on paper. We did not run a portal that reads the
-  descriptor files directly.
+- Turning Backstage off (step 8) was a decision on paper for both readers. Reading the files directly
+  came later and was [compared by its author](../../docs/research-log/2026-12-25-reading-backstage-catalog-files-directly.md),
+  with [`compare-records.py`](compare-records.py).
 - Catalogs larger than a few hundred entities were not tried.
 
 ## Run it again

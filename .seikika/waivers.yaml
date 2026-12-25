@@ -16,7 +16,7 @@ waivers:
     expires: 2027-06-01
     until:
     - file: ../crates/seikika-connector-tokei/Cargo.toml
-      sha256: e962ed408dde0aa73e4cfb25e59aca620464eca33bb0a31528738f3992a3f4da
+      sha256: f95c33f3cc28f01ef8b199f64981e4fbbe553574aa136aeb5dd3542ad26127e5
   # oauth2 5 needs sha2 0.10 whatever features we pick. Lapses when the crate's dependencies change.
   - entity: dependency:cargo:sha2
     scorecard: maintainer-dependency

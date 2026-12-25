@@ -11,11 +11,14 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
+globset.workspace = true
 reqwest.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 tokio.workspace = true
 seikika-connect.workspace = true
+seikika-connector-backstage.workspace = true
 
 [lints]
 workspace = true

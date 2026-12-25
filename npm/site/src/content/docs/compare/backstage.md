@@ -42,7 +42,7 @@ Choose Backstage when your teams rely on templates with several steps, condition
 
 ## Move the catalog to Seikika
 
-[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
+[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. In the Next edition, a portal can then [read the catalog files itself](https://seikika.com/next/operators/catalog-files/). Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
 
 Software Templates, plugins, sign-in providers and permission policies do not carry over. You rebuild templates as [self-service actions](/operators/actions/), policies as an [authorization model](/operators/access/), and sign-in with a proxy. The latest release has no replacement for TechDocs. The Next edition [reads TechDocs folders as they are](https://seikika.com/next/operators/documentation/), without MkDocs plugins. If you turn Backstage off completely, you also write the mapping from your descriptor files, because the packaged importer reads a running Backstage backend.
 

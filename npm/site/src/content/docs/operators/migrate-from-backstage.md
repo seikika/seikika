@@ -445,7 +445,9 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
 **Keep a catalog-only backend.** Remove the frontend, templates and other plugins, and leave the catalog plugin with its providers running as a private service. Your descriptor files, GitHub or LDAP providers and custom processors keep working. This is the lower-risk choice today.
 
-**Read the sources directly.** Seikika has no packaged replacement for this step. You write the kinds and mappings yourself and stop including the Backstage package:
+**Read the files directly, in the Next edition.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
+
+**Read the sources directly, in the current release.** Seikika 0.17.0 has no packaged replacement for this step. You write the kinds and mappings yourself and stop including the Backstage package:
 
 - The [Git files connector](/connectors/git-files/reference/#read-github-files-or-split-descriptors) reads `catalog-info.yaml` files, with each path listed exactly. It skips `Group`, `User`, `Location` and custom kinds, and it does not expand wildcards or resolve short references such as `owner: platform`. The [Acme example](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml) maps its records.
 - The [SCIM connector](/connectors/scim/reference/) receives users and groups from an identity provider. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.

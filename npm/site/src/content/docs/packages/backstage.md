@@ -43,6 +43,8 @@ connectors:
 
 [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
 
+In the Next edition, the Git files connector can send the same records from `catalog-info.yaml` files, without a running Backstage. [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
+
 ## What each entity holds
 
 | Seikika kind | From | ID |
