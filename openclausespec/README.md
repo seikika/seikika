@@ -154,3 +154,13 @@ covers the decision fold. The generated examples test its connection to YAML
 and JSON consumers. Run `mise run independent` after installing the reader.
 Seikika's root `test:portable` also replays the internal inventory with all
 three readers. This reuses saved inputs without calling a measurement producer.
+
+### Compare baselines
+
+`Ratchet.lean` proves the known-count and finding-identity rules separately.
+The count proof assumes exact integer comparisons. The CLI compares numeric
+evidence as doubles. An unknown between two counts breaks the monotonicity
+argument. A compact baseline also blocks new unknowns. From the checkout root
+run `lean --run openclausespec/Ratchet.lean | diff -u crates/seikika-cli/tests/ratchet.json -`
+and `cargo test -p seikika-cli --bin seikika lean_ratchet` to check both sides
+of the count table. The model excludes local holds and policy changes.
