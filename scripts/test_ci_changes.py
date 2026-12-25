@@ -418,12 +418,23 @@ class ThisRepository(unittest.TestCase):
         # The sole downstream job is a main-only response to an already failed gate.
         dispatch = yaml.safe_load(self.ci)["jobs"]["inspect-capacity"]
         self.assertIn("merge-readiness", dispatch["needs"])
-        self.assertIn("github.event_name == 'push'", dispatch["if"])
-        self.assertIn("github.ref == 'refs/heads/main'", dispatch["if"])
-        self.assertIn("needs.merge-readiness.result == 'failure'", dispatch["if"])
+        self.assertEqual(
+            " ".join(dispatch["if"].split()),
+            "always() && github.repository == 'seikika/seikika' && "
+            "github.event_name == 'push' && github.ref == 'refs/heads/main' && "
+            "needs.merge-readiness.result == 'failure' && "
+            "needs.embedded-ui-portability.result != 'success'",
+        )
         self.assertEqual(dispatch["permissions"], {"actions": "write"})
         self.assertEqual(len(dispatch["steps"]), 1)
-        self.assertIn("gh workflow run release-recovery.yml", dispatch["steps"][0]["run"])
+        step = dispatch["steps"][0]
+        self.assertEqual(set(step), {"name", "env", "run"})
+        self.assertEqual(step["env"], {"GH_TOKEN": "${{ github.token }}"})
+        self.assertEqual(
+            step["run"].strip(),
+            'gh workflow run release-recovery.yml --repo "$GITHUB_REPOSITORY" '
+            '--ref main -f run_id="$GITHUB_RUN_ID"',
+        )
         block = self.blocks["merge-readiness"]
         needs = set(re.findall(r"^      - ([\w-]+)$", block, re.M))
         self.assertEqual(
