@@ -190,11 +190,6 @@
           "9a88adff"
         ]
       },
-      "benchmark:setup-ab-3": {
-        "closes-the-loop": [
-          "6ed8042d"
-        ]
-      },
       "benchmark:spec-ab": {
         "method-registered": [
           "9a88adff"
@@ -3145,10 +3140,7 @@
         "level": "gold"
       },
       "benchmark:setup-ab-3": {
-        "failing": {
-          "closes-the-loop": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "benchmark:spec-ab": {
         "failing": {
