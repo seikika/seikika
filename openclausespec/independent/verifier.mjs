@@ -122,24 +122,30 @@ function readFacts(input) {
   return facts
 }
 
-export function verify({ clause, facts, subject_matches = true, evidence }, version = profile) {
+export function verify(input, version = profile) {
+  return assess(input, version).status
+}
+
+export function assess({ clause, facts, subject_matches = true, evidence }, version = profile) {
   if (version !== profile) throw new RangeError('Unsupported profile ' + version)
   let rule
   try {
     rule = readClause(clause)
   } catch {
-    return 'invalid-clause'
+    return { status: 'invalid-clause', basis: 'invalid_clause' }
   }
-  if (subject_matches !== true || (evidence !== undefined && evidence !== rule.evidence)
-      || facts == null) return 'unknown'
-
+  const unknown = basis => ({ status: 'unknown', basis })
+  if (facts == null) return unknown('unavailable')
   let observation
   try {
     observation = readFacts(facts)
   } catch {
-    return 'unknown'
+    return unknown('invalid_statement')
   }
+  if (subject_matches !== true) return unknown('subject_mismatch')
+  if (evidence !== undefined && evidence !== rule.evidence) return unknown('contract_mismatch')
 
+  const failed = { status: 'fail', basis: 'evaluated' }
   let decision = 'pass'
   for (const [name, test] of rule.tests) {
     const actual = observation.get(name)
@@ -147,10 +153,10 @@ export function verify({ clause, facts, subject_matches = true, evidence }, vers
     if (typeof actual !== type) {
       decision = 'unknown'
     } else if (test instanceof Map) {
-      if (test.has('min') ? actual < test.get('min') : actual > test.get('max')) return 'fail'
+      if (test.has('min') ? actual < test.get('min') : actual > test.get('max')) return failed
     } else if (test !== actual) {
-      return 'fail'
+      return failed
     }
   }
-  return decision
+  return decision === 'unknown' ? unknown('missing_facts') : { status: decision, basis: 'evaluated' }
 }

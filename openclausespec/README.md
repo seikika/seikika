@@ -138,9 +138,25 @@ array in [conformance.json](conformance.json) format without `expected`. Keep ra
 clause and fact strings intact. Reject unsupported versions and return a JSON
 array of status strings in order on stdout, with diagnostics on stderr.
 
+The built-in comparison also requires the decision basis. To use this mode
+with an external reader, run `python3 -B compare.py --structured --engine node independent/cli.mjs --structured`.
+Each answer must then be an object containing only `status` and `basis`.
+The reader exits zero for a successful batch, even when individual clauses fail.
+Use `python3 -B compare.py --export` to inspect all public inputs and expectations.
+
 Use `--corpus FILE` before `--engine` to replay a saved array with expectations.
 Exit zero requires every case to agree with both Python and the expected decision.
 The report includes a digest of the parsed corpus. It may include raw evidence,
 so use sanitized cases. For valid facts, minimization tries deleting each key
 once while preserving both decisions. Batch-dependent errors may require
 replaying the original corpus. This protocol covers clause decisions only.
+
+### Replay Lean decisions
+
+Run `mise run proof` here to check the committed table. After reviewing a
+model change, regenerate it with `python3 -B proof.py --write`. The table
+crosses eight values (including omission) for each of two facts. The proof
+covers the decision fold. The generated examples test its connection to YAML
+and JSON consumers. Run `mise run independent` after installing the reader.
+Seikika's root `test:portable` also replays the internal inventory with all
+three readers. This reuses saved inputs without calling a measurement producer.
