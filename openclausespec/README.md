@@ -112,3 +112,13 @@ This experimental revision replaces the earlier package and engine design. No ru
 A separate implementer received only FORMAT.md and a YAML library. Before seeing the shared corpus, the [JavaScript implementation](independent/README.md) produced all 109 expected outcomes on its first blind run. It has its own parser, exact integer handling and tests. The comparison driver withholds expected outcomes from the implementation.
 
 With Node.js 20 or newer, run `npm ci --prefix independent --ignore-scripts` and `mise run independent` to compare the two implementations on the raw corpus, the five example clauses and 54 generated boundary cases. These finite tests do not certify arbitrary YAML parsers, the truth of observations or a production trust policy.
+
+### Decision proofs
+
+[Decisions.lean](Decisions.lean) models a distinct fact key as a layer of
+choices. Each choice supplies two decisions and a presence bit. The integer
+cut lemma shows why region starts suffice. Boolean values and omission are
+enumerated directly. For any such layers, pruning preserves reachable pairs
+and returns the minimum number of present facts for each. Equal-cost ties
+denote the same state. The proof compares mathematical paths, without proving
+the parser, the Python implementation or the choice of a particular tied example.

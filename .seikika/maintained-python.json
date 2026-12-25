@@ -109,6 +109,7 @@
     "maintainer-python:npm/site/scripts/test_seo.py",
     "maintainer-python:openclausespec/compare.py",
     "maintainer-python:openclausespec/impact.py",
+    "maintainer-python:openclausespec/proof.py",
     "maintainer-python:openclausespec/reference.py",
     "maintainer-python:openclausespec/test_impact.py",
     "maintainer-python:openclausespec/test_reference.py",
