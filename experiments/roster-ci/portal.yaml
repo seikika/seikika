@@ -1,0 +1,23 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: release, owner: group:maintainers, seikika: "0.17"}
+include: [roster.yaml]
+connectors:
+  - name: roster
+    package: builtin:runner
+    runtime: in-image
+    records: [family]
+    config:
+      root: .
+      jobs:
+        - name: families
+          command:
+          - python3
+          - -IB
+          - roster.py
+          - bundle
+          - policy.json
+          - --retirements
+          - retirements.json
+          - --records
+          parse: ndjson
+          kinds: [family]

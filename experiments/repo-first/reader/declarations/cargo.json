@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "cargo",
+  "kind": "runner",
+  "format": "alias",
+  "files": [
+    ".cargo/config.toml",
+    ".cargo/config"
+  ],
+  "programs": [
+    "cargo"
+  ],
+  "short": [
+    "cargo"
+  ],
+  "toolchain": true,
+  "limits": "Only checkout aliases. Review inherited configuration and feature selection."
+}

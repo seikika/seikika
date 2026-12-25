@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:repo-first
+rubric: benchmark-claim-fit
+subjectHash: 0e5ab85910c4
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent post-relocation reviewer
+  model: GPT-6
+at: 2026-12-25T11:26:17Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both archived readers reproduced the two prediction sets in field.json
+      on all six digest-checked exports. Each matched four of five active
+      pairs and four empty pairs. Both missed the same Axios module routes.
+      Each arm passed all three paired handoffs. Neither test reached its
+      two-unit improvement threshold. The shared job menu permits selecting
+      the right gates without fully tracing upstream CI.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      All eleven controls and the recorded score replay matched the saved
+      files byte for byte. The complete gate policy passed. The partial policy
+      missed nullable and test. The grader rejected a malformed policy, a gate
+      list lacking the rest of the response, and invented or missing routes.
+      The original review showed that modulo 101 could pass all four examples.
+      The recorded exits support only those examples and the fixed probes.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I regenerated all nine author and nine handoff packets with synthetic
+      prior answers. Outside the assigned instructions and C materials, inputs
+      matched within each phase. The relocated reader preserves the original
+      workflow context and uses the shared task helper. I compared the execa
+      and thiserror inventories with the reader from fc1ebc08. Both matched
+      byte for byte after removal of an unused report join. The ten-call and
+      six-minute limits are unchanged. The original judge recognized every C
+      pair, and reported calls cannot establish full access compliance.
+summary: >-
+  The relocation preserves the observed ties. The study supports no
+  benefit or equivalence claim about live enforcement or the current
+  production reader. This review used the original observations. I ran no
+  new participant sessions or submitted code.

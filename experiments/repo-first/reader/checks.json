@@ -1,0 +1,5 @@
+{
+  "types": {"commands": [["tsc"], ["vue-tsc"], ["deno", "check"]], "exclude": ["--showConfig", "--noCheck", "--init", "--listFilesOnly"]},
+  "lint": {"commands": [["eslint"], ["biome", "check"], ["biome", "lint"], ["biome", "ci"]], "exclude": ["--print-config", "--init", "--inspect-config"]},
+  "clippy": {"commands": [["cargo", "clippy"]], "exclude": []}
+}
