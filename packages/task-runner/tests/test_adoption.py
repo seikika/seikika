@@ -1,6 +1,7 @@
 """Check the actual portal against a tiny trusted project, without touching its baseline."""
 import json
 import os
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -52,9 +53,9 @@ class Adoption(unittest.TestCase):
         lib.write_text("pub fn empty(s: &str) -> bool { s.is_empty() }")
         subprocess.run(["cargo", "generate-lockfile", "--offline"], cwd=root, check=True)
 
-        def report(expected, update=False):
+        def report(expected, update=False, baseline="results.json"):
             cmd = [BIN / "seikika", "report", ".seikika/adoption",
-                   "--baseline", ".seikika/adoption/results.json"]
+                   "--baseline", ".seikika/adoption/" + baseline]
             cmd += ["--update"] if update else ["--ci", "--fail-on-unknown"]
             result = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
                                     env={**os.environ, "SEIKIKA_CONNECTORS_DIR": str(BIN)})
@@ -74,6 +75,26 @@ class Adoption(unittest.TestCase):
         workflow.write_text("jobs: {ci: {steps: [{run: npm run check}]}}")
         lib.write_text("pub fn empty(s: &str) -> bool { s.len() == 0 }")
         report(1)
+        # Use the real report writer for all three failures. Hand-built
+        # results alone can miss the separate per-rule evidence keys.
+        (root / "first.js").write_text("const unused = 1; export const number = missing;")
+        report(0, update=True, baseline="diagnostics.json")
+        review = runpy.run_path(str(PACKAGE / "review.py"))
+        data = json.loads((portal / "diagnostics.json").read_text())
+        split = review["projection"](data)
+        self.assertIsNotNone(split)
+        for name, card, entity, rule in [
+            ("lint", "gradual-javascript", "source:first.js", "lint-clean"),
+            ("types", "gradual-javascript", "source:first.js", "types-clean"),
+            ("clippy", "gradual-rust", "crate:Cargo.toml", "clean"),
+        ]:
+            keys = data["evidence"][card][entity][rule]
+            self.assertTrue(keys)
+            data["evidence"][card][entity][rule] = [keys[0] + "-changed", *keys[1:]]
+            updated = review["projection"](data)
+            self.assertEqual({k for k in split if split[k] != updated[k]}, {name})
+            split = updated
+
         project.write_text("{")
         report(2)
 

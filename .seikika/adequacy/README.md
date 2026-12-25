@@ -72,3 +72,33 @@ a verdict, review it there. Group remaining stale reviews at release preflight.
 Run the queue in this portal separately from the root portal. Refresh the
 practice records before the system record. Check the current branch rules
 each time you judge enforcement. They can change without a commit.
+
+## Check for unnecessary reviews
+
+Run `mise run test:task-runner` after changing the reader or the portal.
+The [regression tests](../../packages/task-runner/tests/test_review.py)
+use the command in this portal. Compare the whole queue in both directions.
+A missed change can leave a false pass in place.
+
+| Change in isolation | Reviews to reopen |
+|---|---|
+| Enroll a script in strict checking and update its baseline | Types and system |
+| Add an ESLint failure in the baseline | Lint and system |
+| Lose a crate or its clean result | Clippy and system |
+| Add or remove a script module | Lint, types and system |
+| Edit the shared suppression policy | Lint, types and system |
+| Edit an assessment reason or quote | System |
+| Refresh only the date, version pins or contributors | None |
+| Reformat the baseline or add a declaration file | None |
+
+These expectations apply to the current [adoption rules](../../packages/task-runner/adoption.yaml).
+Keep a shared watch on policy changes. When adding a rule, check the
+[reader](../../packages/task-runner/review.py) against a gain and a loss
+before narrowing the watch. Treat a change to any practice fingerprint as
+evidence for the system review. Group stale reviews as described above.
+
+Changing the reader itself reopens all four reviews once. Leave the existing
+verdicts in place until release preflight unless a change invalidates one.
+To reproduce the [earlier review counts](../../docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md),
+use the reader and watches from `6fd00fa2`. The new command requires a
+baseline that the earliest checkouts lack.
