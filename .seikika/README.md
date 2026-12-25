@@ -181,3 +181,34 @@ this repo with hand-made runner results, and `tests/standards.test.yaml` pins wh
 ## Internal obligations
 
 Use the [inventory and comparison procedure](obligations/README.md) to separate measured failures, missing evidence and outstanding decisions.
+
+## Review repository onboarding
+
+The standards track includes [repo-adoption](../packages/repo-adoption/README.md).
+Read `portal:seikika` for the implementation decision. The starter and reference
+portals are separate examples that this checkout describes. Their operators
+must review them with their own inventories.
+
+From the checkout root, use the same tools as the self report. Collect current
+evidence before changing a verdict.
+
+```sh
+seikika resolve --records > /tmp/seikika-inventory.ndjson
+seikika assess brief portal:seikika --portal .seikika --rubric repo-adoption-review --skip runner,github-actions
+seikika assess check .seikika --rubric repo-adoption-review
+seikika report .seikika --skip runner,github-actions -o json | jq '.scores["repo-adoption"]["portal:seikika"]'
+```
+
+Reconcile the programming files in each unit with checks on the same source.
+Include experiments when they are in the language inventory. The maintained
+Python roster and the npm lint job each cover a smaller population. Use
+`scripts/language-checks.py --records` for the five specialist checks and
+`SEIKIKA_LANGUAGE_RESULTS` with `scripts/lint-language-files.mjs` for frontend
+results. Review remaining paths with their language tools. A finding counts
+as an evaluation. A missing job, skipped path or unmatched unit stays open.
+
+The assessment records which revision and checks the reviewer saw. Review
+again after a change to workspace membership, exclusions, tool inputs or
+the delivery path even if the portal hash still matches. Reproduce the
+CODEOWNERS regression from the CI pilot and confirm the repair against
+the original baseline. Keep unresolved defects in their own scorecards.

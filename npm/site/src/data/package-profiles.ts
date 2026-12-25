@@ -259,6 +259,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'Fixture coverage and a current review establish different things. Claims about adoption still need evidence from consumers.',
     links: [['Seikika assessments', '/operators/assessments/']],
   },
+  'repo-adoption': {
+    group: 'Developer tooling', icon: 'list-format',
+    uses: [
+      ['Find the next onboarding step', 'A repository owner traces a missing standards assignment to a file and checks the repair in the next report.'],
+      ['Check a monorepo rollout', 'A platform team compares the root policy with completed work in each service and records any missing connector or duplicated check.'],
+    ],
+    inputs: 'Local portal name, languages inventory, portal description and a quoted implementation review',
+    output: 'An advisory onboarding checklist for each local portal',
+    boundary: 'File assignments show declared coverage. Operators verify execution, connector fit and maintenance in a review.',
+    links: [['Meta scoring', '/packages/meta-scoring/'], ['Capability coverage', '/packages/capability-coverage/']],
+  },
   'package-contract': {
     group: 'Developer tooling', icon: 'puzzle',
     uses: [

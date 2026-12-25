@@ -2505,94 +2505,6 @@
           "0302542a"
         ]
       },
-      "scorecard:seikika/maintainer-agent-doc": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-ci-reliability": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-ci-security": {
-        "fixtures-reach-every-level": [
-          "b2c06f55"
-        ]
-      },
-      "scorecard:seikika/maintainer-connector": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-crate": {
-        "fixtures-reach-every-level": [
-          "91f7a9f7",
-          "b2c06f55"
-        ]
-      },
-      "scorecard:seikika/maintainer-example": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-observability": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-plugin": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-repo": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-schema": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-skill": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-supply-chain": {
-        "fixtures-reach-every-level": [
-          "91f7a9f7",
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/maintainer-task-runner": {
-        "fixtures-reach-every-level": [
-          "b2c06f55",
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/operator-cli": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/review-crate": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
-      "scorecard:seikika/sdlc-layer": {
-        "fixtures-reach-every-level": [
-          "91f7a9f7"
-        ]
-      },
-      "scorecard:seikika/sdlc-stage": {
-        "fixtures-reach-every-level": [
-          "d2da8e5e"
-        ]
-      },
       "scorecard:seikika/vs-backstage-capabilities": {
         "short-levels": [
           "5d91585c"
@@ -5852,6 +5764,9 @@
       "package:packages/release-retrospective": {
         "level": "gold"
       },
+      "package:packages/repo-adoption": {
+        "level": "gold"
+      },
       "package:packages/repository-catalog": {
         "level": "gold"
       },
@@ -6807,6 +6722,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/release-retrospective/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/repo-adoption.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/repo-adoption/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/repo-adoption/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/repository-catalog.md": {
@@ -8119,6 +8043,9 @@
       "assessment:portal-quality/portal:seikika": {
         "level": "gold"
       },
+      "assessment:repo-adoption-review/portal:seikika": {
+        "level": "gold"
+      },
       "assessment:rubric-quality/rubric:seikika/crate-design": {
         "level": "gold"
       },
@@ -8129,6 +8056,9 @@
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/portal-quality": {
+        "level": "gold"
+      },
+      "assessment:rubric-quality/rubric:seikika/repo-adoption-review": {
         "level": "gold"
       },
       "assessment:rubric-quality/rubric:seikika/rubric-quality": {
@@ -8297,6 +8227,9 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/operator-cli": {
+        "level": "gold"
+      },
+      "assessment:scorecard-quality/scorecard:seikika/repo-adoption": {
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/review-crate": {
@@ -8879,6 +8812,15 @@
           "described": 1
         },
         "level": "bronze"
+      },
+      "field:seikika/Assessment.adoption.accepted": {
+        "level": "gold"
+      },
+      "field:seikika/Assessment.adoption.documented": {
+        "level": "gold"
+      },
+      "field:seikika/Assessment.adoption.variedEvidence": {
+        "level": "gold"
       },
       "field:seikika/Assessment.finding.open": {
         "level": "gold"
@@ -9704,6 +9646,9 @@
         },
         "level": "bronze"
       },
+      "field:seikika/Language.adoption.missingAssignment": {
+        "level": "gold"
+      },
       "field:seikika/Language.maintainerChecks.checkedFiles": {
         "level": "gold"
       },
@@ -10205,6 +10150,36 @@
         "level": "gold"
       },
       "field:seikika/Plugin.secretHits": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.accepted": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.inScope": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.inputCount": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.inputGaps": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.languageCount": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.languageGaps": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.metaKinds": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.review": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.suggestions": {
+        "level": "gold"
+      },
+      "field:seikika/Portal.adoption.testedCards": {
         "level": "gold"
       },
       "field:seikika/Portal.meta.atNone": {
@@ -11638,6 +11613,9 @@
       "rubric:seikika/portal-quality": {
         "level": "gold"
       },
+      "rubric:seikika/repo-adoption-review": {
+        "level": "gold"
+      },
       "rubric:seikika/rubric-quality": {
         "level": "gold"
       },
@@ -12624,6 +12602,39 @@
       "rule:seikika/release-security/release-review": {
         "level": "gold"
       },
+      "rule:seikika/repo-adoption/assigned-files": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/component-coverage": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/connector-gaps": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/connector-reuse": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/current-assessment": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/inventory": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/regression-feedback": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/replayable-inputs": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/shared-policy": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/standards-for-standards": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/tested-standard": {
+        "level": "gold"
+      },
       "rule:seikika/review-crate/assessed": {
         "level": "gold"
       },
@@ -12942,40 +12953,25 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-agent-doc": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-benchmark": {
         "level": "gold"
       },
       "scorecard:seikika/maintainer-ci-reliability": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-ci-security": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-ci-speed": {
         "level": "gold"
       },
       "scorecard:seikika/maintainer-connector": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-crate": {
-        "failing": {
-          "fixtures-reach-every-level": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-decision-coverage": {
         "level": "gold"
@@ -12993,10 +12989,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-example": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-js-coverage": {
         "level": "gold"
@@ -13008,10 +13001,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-observability": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-openssf": {
         "level": "gold"
@@ -13029,10 +13019,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-plugin": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-product-security": {
         "level": "gold"
@@ -13044,10 +13031,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-repo": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-review-languages": {
         "level": "gold"
@@ -13059,10 +13043,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-schema": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-sdk-docs": {
         "level": "gold"
@@ -13074,10 +13055,7 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-skill": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-standard-package": {
         "level": "gold"
@@ -13086,16 +13064,10 @@
         "level": "gold"
       },
       "scorecard:seikika/maintainer-supply-chain": {
-        "failing": {
-          "fixtures-reach-every-level": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-task-runner": {
-        "failing": {
-          "fixtures-reach-every-level": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/maintainer-task-runner-tasks": {
         "level": "gold"
@@ -13149,19 +13121,16 @@
         "level": "gold"
       },
       "scorecard:seikika/operator-cli": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/release-security": {
         "level": "gold"
       },
+      "scorecard:seikika/repo-adoption": {
+        "level": "gold"
+      },
       "scorecard:seikika/review-crate": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/review-portal": {
         "level": "gold"
@@ -13182,16 +13151,10 @@
         "level": "gold"
       },
       "scorecard:seikika/sdlc-layer": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/sdlc-stage": {
-        "failing": {
-          "fixtures-reach-every-level": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/user-cli": {
         "level": "gold"

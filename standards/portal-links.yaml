@@ -114,6 +114,11 @@ meta-scorecard: [clause-review, evidence-boundaries]
 meta-track: [governance-review, ownership]
 meta-voice: [feedback, feedback-response]
 meta-waiver: [exceptions, policy-replay]
+repo-adoption:
+  - language-inventory
+  - adapter-review
+  - assessment-integrity
+  - workflow-adoption
 review-portal: [broad-review, governance-review]
 review-rubric: [review-design]
 review-scorecard: [clause-review, evidence-review]

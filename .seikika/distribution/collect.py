@@ -1,7 +1,8 @@
-"""Emit discovery evidence from the checkout and the built Stable website."""
+"""Emit discovery evidence from the checkout and the built documentation channels."""
 
 import json
 import re
+import subprocess
 import tomllib
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -197,10 +198,19 @@ def readme_links(markdown):
             )
 
 
-def measure(item, entry, dist, version):
+def measure(item, entry, dist, release, revision):
     route = entry["guide"]
     if not re.fullmatch(r"/(?:[a-z0-9-]+/)+", route):
         raise ValueError(f"{item.name}: invalid guide path {route}")
+    # Select from the release inventory. A missing Stable page must never trigger a fallback.
+    target = item.url
+    if item.channel == "package":
+        if item.path.parent.name in release["packages"]:
+            ref = "v" + release["version"]
+        else:
+            route = "/next" + route
+            ref = revision
+        target = target.replace("/tree/main/", f"/tree/{ref}/")
     url = SITE + route
     metadata = metadata_gaps(item, url)
     if item.url != entry["url"]:
@@ -218,14 +228,11 @@ def measure(item, entry, dist, version):
     page = dist / route[1:] / "index.html"
     guide = Guide(page.read_text()) if page.is_file() else Guide("")
     if guide.canonical != [url]:
-        outbound.append(f"missing Stable guide or wrong canonical at {route}")
+        outbound.append(f"missing guide or wrong canonical at {route}")
     adoption = []
     task = entry["task"]
     if len(task.split()) < 3 or (task, url) not in links:
         adoption.append(f"give readers this first step: {task}")
-    target = item.url
-    if item.channel == "package":
-        target = target.replace("/tree/main/", f"/tree/v{version}/")
     if target not in guide.links:
         adoption.append(f"add a return link from {route} to {target}")
     return {
@@ -254,6 +261,7 @@ def subjects():
 if __name__ == "__main__":
     items, entries = subjects()
     release = json.loads((DIST / "docs-release.json").read_text())
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     for item in items:
         print(
             json.dumps(
@@ -261,7 +269,7 @@ if __name__ == "__main__":
                     "type": "record",
                     "kind": "artifact",
                     "externalId": "artifact:" + item.name,
-                    "data": measure(item, entries[item.name], DIST, release["version"]),
+                    "data": measure(item, entries[item.name], DIST, release, revision),
                 }
             )
         )

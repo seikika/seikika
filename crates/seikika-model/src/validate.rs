@@ -39,6 +39,23 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     let (count, fixture_errors) = messages::validate_fixtures(&src.root, manifest.as_ref());
     report.messages = count;
     errors.extend(fixture_errors);
+    if let Some(m) = &manifest {
+        match messages::fixture_sets(&src.root, &m.tests) {
+            Err(e) => errors.push(e),
+            Ok(sets) => {
+                for name in sets.keys().filter(|s| !s.is_empty()) {
+                    let prefix = format!("fixture-sets/{name}");
+                    let (count, diagnostics) =
+                        messages::validate_fixtures(&src.root.join(&prefix), Some(m));
+                    report.messages += count;
+                    errors.extend(diagnostics.into_iter().map(|mut d| {
+                        d.file = format!("{prefix}/{}", d.file);
+                        d
+                    }));
+                }
+            }
+        }
+    }
     report.errors = errors;
     Ok(report)
 }

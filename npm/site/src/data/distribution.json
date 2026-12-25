@@ -259,6 +259,11 @@
     "task": "Review evidence from a release",
     "url": "https://github.com/seikika/seikika/tree/main/packages/release-retrospective"
   },
+  "packages/repo-adoption": {
+    "guide": "/packages/repo-adoption/",
+    "task": "Check repository onboarding",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/repo-adoption"
+  },
   "packages/repository-catalog": {
     "guide": "/packages/repository-catalog/",
     "task": "Build a catalog of repositories",

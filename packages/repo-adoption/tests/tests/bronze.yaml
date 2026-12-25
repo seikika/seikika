@@ -1,0 +1,8 @@
+name: Checkout without a review
+fixtureSet: bronze
+assert:
+  - name: No assessment carries over from the reviewed checkout
+    expect: >-
+      score('repo-adoption', 'portal:healthy').level == 'bronze' &&
+      score('repo-adoption', 'portal:healthy').evidence['current-assessment']
+      == ['repo-adoption-review is missing']

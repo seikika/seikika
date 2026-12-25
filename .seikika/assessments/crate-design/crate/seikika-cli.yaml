@@ -68,7 +68,7 @@ verdicts:
       line: 48
       text: .insert(format!("{who} (via {via})"));
     - path: crates/seikika-cli/src/main.rs
-      line: 47
+      line: 48
       text: >-
         after_help = "Use seikika <command> --help for options and subcommands.
         For machine-readable command and MCP tool descriptions, run seikika
