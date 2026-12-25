@@ -170,6 +170,7 @@
     "maintainer-python:scripts/check-yaml.py",
     "maintainer-python:scripts/ci-changes.py",
     "maintainer-python:scripts/clean-target.py",
+    "maintainer-python:scripts/connector-ha-acceptance.py",
     "maintainer-python:scripts/data_compat.py",
     "maintainer-python:scripts/data_compat_test.py",
     "maintainer-python:scripts/data_release.py",

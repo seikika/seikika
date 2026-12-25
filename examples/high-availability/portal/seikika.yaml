@@ -2,7 +2,7 @@ apiVersion: seikika.com/v1alpha1
 portal: {name: high-availability, owner: group:platform, seikika: "0.1"}
 
 connectors:
-  # Reads the catalog files in the image, so the example needs no account. Remove `root` and
+  # Reads the catalog files beside this one, so the example needs no account. Remove `root` and
   # set `token` to read a GitHub organization.
   - name: git-files
     package: builtin:git-files

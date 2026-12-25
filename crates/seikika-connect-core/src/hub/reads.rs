@@ -273,4 +273,28 @@ mod tests {
                 .is_none()
         );
     }
+
+    #[test]
+    fn a_failed_read_since_a_cursor_counts_and_a_scoped_refresh_does_not() {
+        let mut hub = HubCore::new();
+        let register = json!({"type": "register", "connector": "github", "version": "1",
+            "instance": "i", "capabilities": {"resync": ["repository"],
+                "refresh": {"repository": ["since", "external_ids"]}}});
+        hub.on_messages("github", &[register], 1, T);
+        hub.keep_cursor("github", Some("repository".into()), "c1".into());
+        let mut one = Request::new("github", "refresh", "interactive", 60_000);
+        one.kind = Some("repository".into());
+        one.external_ids = vec!["web".into()];
+        read(&mut hub, one, "failed", T);
+        assert_eq!(hub.failed_read("github", "repository"), None);
+        let r = hub.freshness_request("github", "repository", 60, "1m", T);
+        let r = r.unwrap();
+        assert_eq!((r.command, r.since.as_deref()), ("refresh", Some("c1")));
+        read(&mut hub, r, "failed", T);
+        assert!(hub.failed_read("github", "repository").is_some());
+        assert!(
+            hub.freshness_request("github", "team", 60, "1m", T)
+                .is_none()
+        );
+    }
 }
