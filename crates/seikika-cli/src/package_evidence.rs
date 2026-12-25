@@ -173,13 +173,12 @@ pub(crate) fn gather(local: &Local) -> Evidence {
 fn load(dir: &Path) -> Result<Evidence, String> {
     let test = crate::portal::load(dir)?;
     let m = &test.manifest;
-    let coverage = seikika_derive::testing::verified_coverage(
-        &test.root,
-        &m.tests,
-        std::sync::Arc::new(test.derived.clone()),
-    )?;
+    let crate::meta::FixtureEvidence {
+        coverage,
+        rules: fixture,
+        levels,
+    } = crate::meta::fixture_evidence(&test)?;
     let (pinned, cards) = crate::meta::test_mentions(coverage.scores);
-    let (fixture, levels) = crate::meta::fixture_outcomes(&test.derived);
     let pop = crate::model::population(&test);
     let mut out = Evidence::default();
     for c in m.connectors.iter().filter(|c| !c.reserved) {

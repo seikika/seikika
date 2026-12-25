@@ -1,0 +1,2 @@
+{"data":{"crate":"seikika-expr","durationMs":900,"failed":0,"ignored":1,"passed":6,"status":"pass","suites":2},"externalId":"test:seikika-expr","kind":"test","type":"record"}
+{"data":{"crate":"seikika-expr","durationMs":800,"errors":0,"messages":[],"status":"pass","warnings":0},"externalId":"clippy:seikika-expr","kind":"clippy","type":"record"}

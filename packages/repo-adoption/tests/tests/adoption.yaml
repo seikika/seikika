@@ -1,0 +1,84 @@
+name: Repository adoption
+assert:
+  - name: Verified checkout reaches gold
+    expect: score('repo-adoption','portal:healthy').level == 'gold'
+  - name: Incomplete checkout remains open
+    expect: score('repo-adoption','portal:starter').level == 'none'
+  - name: All measured boundaries and review decisions have positive evidence
+    expect: >-
+      score('repo-adoption','portal:healthy').rules['tested-standard'] ==
+      'pass' && score('repo-adoption','portal:healthy').rules['inventory'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['standards-for-standards']
+      == 'pass' &&
+      score('repo-adoption','portal:healthy').rules['assigned-files'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['replayable-inputs'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['current-assessment'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['component-coverage'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['connector-reuse'] ==
+      'pass' &&
+      score('repo-adoption','portal:healthy').rules['connector-gaps'] ==
+      'pass' && score('repo-adoption','portal:healthy').rules['shared-policy']
+      == 'pass' &&
+      score('repo-adoption','portal:healthy').rules['regression-feedback'] ==
+      'pass'
+  - name: >-
+      Tests and language inventory cannot leak from the local portal into a
+      sibling
+    expect: >-
+      score('repo-adoption','portal:starter').rules['tested-standard'] ==
+      'fail' && score('repo-adoption','portal:starter').rules['inventory'] ==
+      'fail' &&
+      score('repo-adoption','portal:starter').rules['assigned-files'] ==
+      'fail'
+  - name: >-
+      Declaring meta cards and retaining only one of two record kinds is
+      insufficient
+    expect: >-
+      score('repo-adoption','portal:starter').rules['standards-for-standards']
+      == 'fail' &&
+      score('repo-adoption','portal:starter').rules['replayable-inputs'] ==
+      'fail' &&
+      score('repo-adoption','portal:starter').evidence['replayable-inputs'] ==
+      ['workspace']
+  - name: Missing review gives no credit even with an empty list of findings
+    expect: >-
+      score('repo-adoption','portal:unreviewed').rules['current-assessment']
+      == 'fail' &&
+      score('repo-adoption','portal:unreviewed').rules['shared-policy'] ==
+      'fail'
+  - name: Old subjects and broken citations invalidate previous passes
+    expect: >-
+      score('repo-adoption','portal:stale').rules['current-assessment'] ==
+      'fail' &&
+      score('repo-adoption','portal:bad-quote').rules['current-assessment'] ==
+      'fail'
+  - name: >-
+      A current review earns credit for recording findings without approving
+      them
+    expect: >-
+      score('repo-adoption','portal:partial').rules['current-assessment'] ==
+      'pass' &&
+      score('repo-adoption','portal:partial').rules['component-coverage'] ==
+      'fail' &&
+      score('repo-adoption','portal:partial').rules['connector-reuse'] ==
+      'fail' &&
+      score('repo-adoption','portal:partial').rules['connector-gaps'] ==
+      'fail' &&
+      score('repo-adoption','portal:partial').rules['regression-feedback'] ==
+      'fail' && score('repo-adoption','portal:partial').rules['shared-policy']
+      == 'pass'
+  - name: Uncertain maintenance remains open
+    expect: >-
+      score('repo-adoption','portal:uncertain').rules['shared-policy'] ==
+      'fail' &&
+      score('repo-adoption','portal:uncertain').rules['component-coverage'] ==
+      'pass'
+  - name: Each open step names only its own repair
+    expect: >-
+      score('repo-adoption', 'portal:partial').evidence['component-coverage']
+      == ['scope needs evidence', 'scope: Run the web check.']

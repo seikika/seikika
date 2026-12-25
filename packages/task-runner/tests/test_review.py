@@ -404,6 +404,23 @@ class Reopen(unittest.TestCase):
             path.write_text(yaml.safe_dump({"on": event, "jobs": {"ci": {"steps": [{"run": command}]}}}))
             previous = self.changed(previous, self.practices | {"adoption"})
 
+    def test_discovery_changes_reopen_only_the_system(self):
+        previous = self.before
+        for name in ("packages/task-runner/declarations/cargo.json", "packages/task-runner/routes.py",
+                     "packages/task-runner/inventory.py", "packages/task-runner/tests/test_inventory.py",
+                     "experiments/repo-first/RESULTS.md"):
+            with self.subTest(name=name):
+                path = self.root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+                previous = self.changed(previous, {"adoption"})
+                path.write_text("revised evidence")
+                previous = self.changed(previous, {"adoption"})
+        log = self.root / "docs/research-log/2026-12-25-repo-first.md"
+        log.parent.mkdir(parents=True)
+        log.touch()
+        self.changed(previous, self.practices | {"adoption"})
+
     def test_population_and_scope(self):
         scripts = self.root / "scripts"
         scripts.mkdir()

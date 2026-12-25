@@ -1,0 +1,301 @@
+# Language records have no portal key. Bind them only to the local graph.
+kindExtensions:
+  - kind: Language
+    namespace: adoption
+    owner: ${param:owner}
+    description: Associate the checkout inventory with its operator.
+    fields:
+      missingAssignment:
+        type: boolean
+        description: Some programming files lack a standard or a known count.
+    relations: {adoptionLanguages: {to: Portal, many: false}}
+    map:
+    - from: seikika-languages/language
+      id: "'language:' + record.slug"
+      set: >-
+        {'missingAssignment': record.type == 'programming' &&
+        (!has(record.standardScopeFiles) || record.standardScopeFiles == null ||
+        (record.standardScopeFiles > 0 && (!has(record.filesWithoutStandards) ||
+        record.filesWithoutStandards == null || record.filesWithoutStandards >
+        0)))}
+      relations: {adoptionLanguages: "['portal:${param:portalName}']"}
+  - kind: Scorecard
+    namespace: adoption
+    owner: ${param:owner}
+    description: Identify each portal's own standards.
+    relations: {adoptionCards: {to: Portal, many: true, unresolved: ignore}}
+    map:
+    - from: seikika/scorecard
+      id: "'scorecard:' + record.portal + '/' + record.name"
+      set: '{}'
+      relations: {adoptionCards: "['portal:' + record.portal]"}
+  - kind: PortalConnector
+    namespace: adoption
+    owner: ${param:owner}
+    description: Keep each connector with the portal that declares it.
+    relations: {adoptionInputs: {to: Portal, many: false, unresolved: ignore}}
+    map:
+    - from: seikika/connector
+      id: "'connector:' + record.portal + '/' + record.name"
+      set: '{}'
+      relations: {adoptionInputs: "['portal:' + record.portal]"}
+  - kind: Assessment
+    namespace: adoption
+    owner: ${param:owner}
+    description: Only the operator's implementation review answers this checklist.
+    fields:
+      documented:
+        type: boolean
+        description: The assessor is named and provides verifiable evidence and repairs.
+      variedEvidence:
+        type: boolean
+        description: The review gives different reasons and excerpts across its decisions.
+      accepted:
+        type: list
+        items: string
+        description: Criteria explicitly passed in the submitted evidence.
+    relations: {adoptionReviews: {to: Portal, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: >-
+        {'documented': has(record.assessor) && has(record.assessor.name) &&
+        record.assessor.name != null &&
+        record.assessor.name.matches('[[:alnum:]]') && (!has(record.uncited) ||
+        record.uncited.size() == 0) && (!has(record.unquoted) ||
+        record.unquoted.size() == 0) && (!has(record.unverifiedQuotes) ||
+        record.unverifiedQuotes.size() == 0) && (!has(record.unsuggested) ||
+        record.unsuggested.size() == 0), 'variedEvidence': record.rubric ==
+        'repo-adoption-review' && has(record.verdicts) && record.verdicts.size()
+        > 1 && record.verdicts.all(v, has(v.quotes) && v.quotes.size() > 0) &&
+        record.verdicts.exists(v, v.reason != record.verdicts[0].reason) &&
+        record.verdicts.exists(v, v.quotes.exists(q, q.text !=
+        record.verdicts[0].quotes[0].text)), 'accepted': has(record.verdicts) ?
+        record.verdicts.filter(v, v.verdict == 'pass').map(v, v.criterion) : []}
+      relations:
+        adoptionReviews: >-
+          record.rubric == 'repo-adoption-review' &&
+          record.entity.startsWith('portal:') ? [record.entity] : []
+  - kind: Portal
+    namespace: adoption
+    owner: ${param:owner}
+    description: Repository onboarding evidence from the current portal and checkout.
+    fields:
+      inScope:
+        type: boolean
+        description: The operator owns the implementation review for this portal.
+        computed: ${param:reviewScope}
+      testedCards:
+        type: list
+        items: string
+        description: Standards outside the portal model with an asserted fixture outcome.
+        computed: >-
+          inbound.adoptionCards.filter(c, !c.ratesModel && c.tested &&
+          c.fixtureLevels.size() > 0).map(c, c.name)
+      metaKinds:
+        type: list
+        items: string
+        description: Kinds with a declared scorecard.
+        computed: inbound.adoptionCards.map(c, c.kind)
+      languageCount:
+        type: integer
+        description: Detected languages including prose and data.
+        computed: inbound.adoptionLanguages.size()
+      languageGaps:
+        type: list
+        items: string
+        description: Programming languages with missing or unknown standards assignments.
+        computed: >-
+          inbound.adoptionLanguages.filter(l, l.adoption.missingAssignment)
+          .map(l, l.name + (l.standardGapExamples != null &&
+          l.standardGapExamples.size() > 0 ? ' at ' + l.standardGapExamples[0] : '
+          (check inventory)'))
+      inputCount:
+        type: integer
+        description: Connector declarations outside the injected core.
+        computed: inbound.adoptionInputs.size()
+      inputGaps:
+        type: list
+        items: string
+        description: Connectors with missing mappings or fixtures.
+        computed: >-
+          inbound.adoptionInputs.filter(c, c.fixtureRecords == 0 ||
+          c.unmapped.size() > 0 || c.withoutFixtures.size() > 0).map(c, c.name)
+      review:
+        type: string
+        description: >-
+          Whether an attributable review matches the graph and has current
+          citations.
+        computed: >-
+          inbound.adoptionReviews.size() == 0 ? 'missing' :
+          inbound.adoptionReviews.exists(a, a.rubricHash != null && a.verdict in
+          ['pass', 'fail', 'unsure'] && a.subjectHash == entity.hash &&
+          a.rubricValid && a.rubricCurrent && a.adoption.documented) ?
+          (inbound.adoptionReviews[0].adoption.variedEvidence ? 'current' :
+          'missing or repeated evidence') : 'stale or incomplete'
+      suggestions:
+        type: list
+        items: string
+        description: Repairs offered for individual implementation decisions.
+        computed: >-
+          inbound.adoptionReviews.size() == 0 ? [] :
+          inbound.adoptionReviews[0].suggestions
+      accepted:
+        type: list
+        items: string
+        description: Explicit passes in the implementation review.
+        computed: >-
+          inbound.adoptionReviews.size() == 0 ? [] :
+          inbound.adoptionReviews[0].adoption.accepted
+
+scorecards:
+  - name: repo-adoption
+    title: Repository onboarding
+    kind: Portal
+    owner: ${param:owner}
+    track: ${param:track}
+    appliesTo: entity.adoption.inScope
+    description: >-
+      Start with a tested standard, cover the checkout and verify the result
+      in use.
+    rationale: >-
+      A green report can hide an empty population, an unexamined service or
+      checks that never run. Keep each gap visible until an operator verifies
+      it.
+    links:
+    - title: Repository onboarding guide
+      url: https://seikika.com/packages/repo-adoption/
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    rules:
+    - name: tested-standard
+      level: bronze
+      check: entity.adoption.testedCards.size() > 0
+      evidence: "['No tested standard for repository work']"
+      rationale: A portal can grade its configuration while ignoring the work it governs.
+      fix: >-
+        Add a repository scorecard in `seikika.yaml` and assert a rule outcome
+        in `tests/`.
+    - name: inventory
+      level: bronze
+      check: entity.adoption.languageCount > 0
+      evidence: "['No languages reported for ' + entity.name]"
+      rationale: Empty inventory can make every coverage test look green.
+      fix: >-
+        Enable languages, check portalName against portal.name and run the
+        report from the tracked checkout.
+    - name: standards-for-standards
+      level: silver
+      check: >-
+        ['Rule', 'Scorecard'].all(k, k in entity.adoption.metaKinds) && !('rule'
+        in entity.unscoredFamilies) && !('scorecard' in entity.unscoredFamilies)
+      evidence: >-
+        ['Check Rule and Scorecard fixture boundaries'] +
+        entity.unscoredFamilies.filter(f, f in ['rule', 'scorecard'])
+      rationale: >-
+        A nominal meta-standard can pass every definition without catching a
+        defect.
+      fix: >-
+        Include meta-scoring or demonstrate a single rule passing and failing on
+        fixtures for each of Rule and Scorecard.
+    - name: assigned-files
+      level: silver
+      check: >-
+        entity.adoption.languageCount > 0 && entity.adoption.languageGaps.size()
+        == 0
+      evidence: >-
+        entity.adoption.languageCount == 0 ? ['Collect inventory first'] :
+        entity.adoption.languageGaps
+      rationale: >-
+        A partially profiled language leaves individual files outside the
+        declared standards.
+      fix: >-
+        Resolve a gap path with seikika resolve and assign an applicable
+        standard in languages.profiles or its dialect.
+    - name: replayable-inputs
+      level: silver
+      check: entity.adoption.inputCount > 0 && entity.adoption.inputGaps.size() == 0
+      evidence: >-
+        entity.adoption.inputCount == 0 ? ['No declared connector'] :
+        entity.adoption.inputGaps
+      rationale: >-
+        An unexercised record type can silently lose the evidence a standard
+        needs.
+      fix: >-
+        Map each declared record and retain a representative fixture per kind.
+        Remove unused records.
+    - name: current-assessment
+      level: silver
+      check: entity.adoption.review == 'current'
+      evidence: "['repo-adoption-review is ' + entity.adoption.review]"
+      rationale: A review of an old graph cannot establish coverage today.
+      fix: >-
+        Run seikika assess brief for this portal with --rubric
+        repo-adoption-review. Explain each decision with relevant quotations
+        instead of repeating one excerpt. Run seikika assess check.
+    - name: component-coverage
+      level: gold
+      check: >-
+        entity.adoption.review == 'current' && 'scope' in
+        entity.adoption.accepted
+      evidence: >-
+        entity.adoption.review == 'current' ? ['scope needs evidence'] +
+        entity.adoption.suggestions.filter(s, s.startsWith('scope:')) : ['scope
+        review is ' + entity.adoption.review]
+      rationale: A root assignment can coexist with an untested child project.
+      fix: >-
+        For `scope`, compare workspace members to completed jobs at the same
+        revision and run the missing checks.
+    - name: connector-reuse
+      level: gold
+      check: >-
+        entity.adoption.review == 'current' && 'reuse' in
+        entity.adoption.accepted
+      evidence: >-
+        entity.adoption.review == 'current' ? ['reuse needs evidence'] +
+        entity.adoption.suggestions.filter(s, s.startsWith('reuse:')) : ['reuse
+        review is ' + entity.adoption.review]
+      rationale: Duplicate collection can disagree with the checks developers see.
+      fix: >-
+        For `reuse`, use a compatible connector or native artifact and document
+        any remaining difference.
+    - name: connector-gaps
+      level: gold
+      check: >-
+        entity.adoption.review == 'current' && 'missing-facts' in
+        entity.adoption.accepted
+      evidence: >-
+        entity.adoption.review == 'current' ? ['missing-facts needs evidence'] +
+        entity.adoption.suggestions.filter(s, s.startsWith('missing-facts:')) :
+        ['missing-facts review is ' + entity.adoption.review]
+      rationale: A report can stay green when an approval source disappears.
+      fix: >-
+        For `missing-facts`, extend or add a tested connector for unavailable
+        evidence and replay missing input.
+    - name: shared-policy
+      level: gold
+      check: >-
+        entity.adoption.review == 'current' && 'maintenance' in
+        entity.adoption.accepted
+      evidence: >-
+        entity.adoption.review == 'current' ? ['maintenance needs evidence'] +
+        entity.adoption.suggestions.filter(s, s.startsWith('maintenance:')) :
+        ['maintenance review is ' + entity.adoption.review]
+      rationale: Repeated implementations drift when only one child receives a repair.
+      fix: >-
+        For `maintenance`, move duplicated decisions into a shared package and
+        keep only justified overrides in children.
+    - name: regression-feedback
+      level: gold
+      check: >-
+        entity.adoption.review == 'current' && 'regression' in
+        entity.adoption.accepted
+      evidence: >-
+        entity.adoption.review == 'current' ? ['regression needs evidence'] +
+        entity.adoption.suggestions.filter(s, s.startsWith('regression:')) :
+        ['regression review is ' + entity.adoption.review]
+      rationale: A failing local fixture alone says little about the normal review path.
+      fix: >-
+        For `regression`, replay a break and its repair in the normal workflow
+        and show the owner what happens on missing input.
+    facets: {summary: public, details: public}

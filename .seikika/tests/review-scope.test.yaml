@@ -139,3 +139,9 @@ assert:
       == 'none' && score('review-scorecard',
       'scorecard:seikika/maintainer-docs').evidence['no-open-findings'] ==
       ['covers-the-concern (from a stale review: re-assess to close it)']
+  - name: Repository onboarding requires local evidence and skips demo portals
+    expect: >-
+      score('repo-adoption', 'portal:seikika').level == 'bronze' &&
+      score('repo-adoption', 'portal:seikika').rules['current-assessment'] ==
+      'fail' && score('repo-adoption', 'portal:demo-costly').level ==
+      'skipped'

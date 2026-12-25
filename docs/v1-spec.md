@@ -643,6 +643,35 @@ plus every milestone exit in §3.
 - `authz/*.fga.yaml`: OpenFGA's test format, with tuples taken from the derived output.
 - Executor cassettes: recorded HTTP interactions per executor test.
 
+#### Independent fixture sets
+
+List each suite in the manifest's existing `tests` array. A CEL suite can select
+a named inventory at the top level of its test file.
+
+```yaml
+name: Checkout with an open decision
+fixtureSet: silver
+assert:
+  - name: Review completed with a finding
+    expect: score('repo-adoption', 'portal:healthy').level == 'silver'
+```
+
+The example reads only `fixture-sets/silver/fixtures/` under the portal root.
+Use the usual connector NDJSON files and optional `native.json`. Each set starts
+with an empty store and uses the portal's manifest. Suites that select the same
+set share its immutable snapshot. The default `fixtures/` remains the source
+for suites without a selector and for `report --fixtures`. Action runs and
+authorization tests keep their existing inputs.
+
+Select a directory with ASCII letters, digits, hyphens and underscores.
+`validate` checks each selected set once. Missing directories, symlinks,
+malformed connector messages and mixing a selector with `runs` fail validation.
+`test` labels results by set. In `describe scorecards`, a passing named set adds
+the actual level and rule outcomes for each entity and card identified by a
+verified score assertion, once per pair. A failed set adds no score evidence.
+Entity and connector populations still describe the default inventory. Package
+consumers receive the same evidence subject to the existing definition checks.
+
 ### 11.3 Properties (named, each with a test)
 
 | # | Property |

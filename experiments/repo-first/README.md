@@ -124,3 +124,11 @@ upstream invocations independently before interpreting guide quality.
 Replay requires all nine route pairs and binds each set of exits to the
 reviewed answer. A digest alone cannot prove execution. Inspect the native
 calls and rerun trusted deliveries when auditing the result.
+
+## After the trial
+
+The [results](RESULTS.md) and [independent audit](audit.md) apply the
+[benchmark design guidance](../../docs/design/benchmark-authoring.md)
+to the [task runner standard](../../docs/design/task-runner-standards.md).
+Commit `fc1ebc08381c3ce52d1db15d70228b619aa995f7` preserves the original
+protocol. We added only this section after scoring.

@@ -1,0 +1,9 @@
+name: Checkout with an open decision
+fixtureSet: silver
+assert:
+  - name: The reviewer documented uncertainty about shared policy
+    expect: >-
+      score('repo-adoption', 'portal:healthy').level == 'silver' &&
+      score('repo-adoption', 'portal:healthy').rules['current-assessment'] ==
+      'pass' && score('repo-adoption',
+      'portal:healthy').rules['shared-policy'] == 'fail'

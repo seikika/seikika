@@ -1,27 +1,21 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 9b350a5c72a9
+subjectHash: 222817d549ab
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
-assessor:
-  kind: agent
-  name: Codex 0.16 operator release assessor
-  model: GPT-6
-at: 2026-12-19T14:55:54Z
+assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
+at: 2026-12-25T00:37:00Z
 verdicts:
   - criterion: serves-the-goals
     revision: 2
     verdict: pass
     reason: >-
-      The 81 cards cover the eight track goals. The operator track still tests
-      CLI and MCP discovery, plugin packaging and the quality of the remaining
-      skill. Its decision retired the one-skill-per-command count. A local
-      frozen install restored the single skill. Selecting the earlier validate
-      skill by name failed. The comparison covers the Backstage study,
-      evidence covers stages and benchmarks, and standards reviews the portal
-      itself. Maintainer, delivery, product security and documentation each
-      have direct checks. An installed skill alone cannot establish that an
-      operator completed a task.
+      The 82 cards cover eight track goals. The standards track now checks
+      whether the local implementation reaches the code it describes. The
+      evidence track checks the delivery stages, the operator track checks the
+      CLI, MCP and skills, and the comparison track checks the Backstage
+      study. Maintainer, delivery, product security and documentation each
+      have direct checks.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 60
@@ -29,25 +23,18 @@ verdicts:
     - path: .seikika/campaigns.yaml
       line: 71
       text: 'Whether Seikika delivers on its claims: every SDLC layer and stage'
-    - path: .seikika/standards/writing.yaml
-      line: 101
-      text: 'check: entity.total == 0'
-    - path: .seikika/campaigns.yaml
-      line: 49
-      text: "What portal authors and their agents touch: CLI commands, MCP tools, and"
-    - path: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
-      line: 12
-      text: the command-mention scorecard and its ended campaign. Check command
+    - path: .seikika/seikika.yaml
+      line: 1062
+      text: '- package: ../packages/repo-adoption'
   - criterion: judges-what-needs-it
     since: 2026-12-05
     revision: 1
     verdict: fail
     reason: >-
-      The hearing policy now separates confidential feedback from the portal.
-      A different gap remains in the docs track. No rubric judges whether a
-      reader can follow an Example or its parent. A command line and valid
-      links can earn credit even if the procedure omits a prerequisite. The
-      SitePage writing rubric does not cover Example.
+      The new adoption review exercises a regression in one consumer. It
+      cannot tell us whether a reader can follow each Example. A command and
+      valid links can earn credit even when a prerequisite is missing. The
+      writing rubric covers SitePage only.
     quotes:
     - path: docs/design/standard-rebellion.md
       line: 107
@@ -67,10 +54,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      No rubric sits beneath another judged kind. The stage rubric is the only
-      one with a to-one parent. Siblings agreed on 5% of layer and criterion
-      pairs, below the 80% threshold. A layer verdict would hide the
-      particular stage needing repair.
+      None of the 13 rubrics sits beneath another judged kind. Only stage
+      quality has a to-one parent. The current roll-up has no layer with two
+      assessed children to compare. There is no evidence to justify moving
+      stage findings to their parent.
     quotes:
     - path: .seikika/standards/sdlc.yaml
       line: 152
@@ -79,20 +66,20 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      From December 5 through December 19, 2026, scorecard and stage reviews
-      accounted for 324 and 135 of the current 683 local judgments. Both have
-      evidence of follow-up. Two campaigns target review-scorecard. The
-      release stage records the measured delivery interval in response to the
-      feedback concern. The 0.15 retrospective then identified a missed
-      navigation check. The release procedure now requires a candidate Stable
-      preview before publication.
+      Before adding the three adoption records, scorecard and stage reviews
+      accounted for 324 and 135 of 679 judgments. Both have evidence of
+      follow-up. Two campaigns target review-scorecard. The release stage
+      records the measured delivery interval in response to the feedback
+      concern. The 0.15 retrospective then identified a missed navigation
+      check. The release procedure now requires a candidate Stable preview
+      before publication.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 139
-      text: "includes: [{scorecard: review-scorecard, atLeast: bronze}]"
+      text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
     - path: .seikika/campaigns.yaml
       line: 151
-      text: "includes: [{scorecard: review-scorecard, atLeast: gold}]"
+      text: 'includes: [{scorecard: review-scorecard, atLeast: gold}]'
     - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
       line: 59
       text: records 69 minutes from merge to delivery.
@@ -115,19 +102,19 @@ verdicts:
       remaining shortfall. Earlier success in the skills campaign does not
       imply that the current skill inventory meets its former target.
     quotes:
-    - {path: .seikika/waivers.yaml, line: 16, text: "expires: 2027-06-01"}
+    - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
     - path: .seikika/waivers.yaml
       line: 18
-      text: "- file: ../crates/seikika-connector-tokei/Cargo.toml"
+      text: '- file: ../crates/seikika-connector-tokei/Cargo.toml'
     - path: .seikika/obligations/README.md
       line: 522
-      text: "| cli-skill-coverage | 63 / 63 | cli-skill |"
-    - {path: .seikika/seikika.yaml, line: 892, text: "campaignStatus: ended"}
-    - {path: .seikika/campaigns.yaml, line: 148, text: "end: 2027-03-27"}
-    - {path: .seikika/campaigns.yaml, line: 224, text: "end: 2027-03-31"}
+      text: '| cli-skill-coverage | 63 / 63 | cli-skill |'
+    - {path: .seikika/seikika.yaml, line: 892, text: 'campaignStatus: ended'}
+    - {path: .seikika/campaigns.yaml, line: 148, text: 'end: 2027-03-27'}
+    - {path: .seikika/campaigns.yaml, line: 224, text: 'end: 2027-03-31'}
 summary: >-
-  Campaign endings and the scope of the hearing standard are explicit.
-  Example procedures still need evidence that a reader can follow them.
+  The standards track now checks the implementation itself. Example
+  procedures still need evidence that a reader can follow them.
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
@@ -140,3 +127,4 @@ contributors:
   - Codex internal governance review
   - Codex v0.14.0 release assessor
   - Codex 0.16 operator release assessor
+  - Codex repository adoption review

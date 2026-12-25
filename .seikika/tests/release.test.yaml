@@ -1,0 +1,37 @@
+name: release boundaries
+fixtureSet: release
+assert:
+  - name: Workflow ownership leaves the floating scanner reference open
+    expect: >-
+      score('maintainer-supply-chain', 'repo:acme/focused').level == 'silver'
+      && score('maintainer-supply-chain',
+      'repo:acme/focused').rules['code-scanning-pinned'] == 'fail'
+  - name: A locked task runner reaches gold
+    expect: >-
+      score('maintainer-task-runner', 'task-runner:npm:package.json').level ==
+      'gold' && score('maintainer-task-runner',
+      'task-runner:npm:package.json').rules['locked'] == 'pass'
+  - name: Documenting all 16 public items completes the crate
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').level == 'gold' &&
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['fully-documented'] == 'pass'
+  - name: An automated stage with an implementation gap stops at silver
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').level == 'silver' &&
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['built'] ==
+      'fail'
+  - name: A pinned workflow with two clean lint reports reaches gold
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/steady.yml').level == 'gold' &&
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/demo/steady.yml').rules['zizmor-clean'] ==
+      'pass'
+  - name: Two first-attempt failures in twenty runs meet the silver limit
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/steady.yml').level == 'silver' &&
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/steady.yml').rules['fail-rate-under-5']
+      == 'fail'

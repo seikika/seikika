@@ -1,0 +1,67 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:repo-first
+rubric: benchmark-claim-fit
+subjectHash: 87e42faea1fd
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: independent claim reviewer, model: GPT-6}
+at: 2026-12-25T04:54:02Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both readers matched four of five active pairs and all four empty pairs.
+      Both missed the same two axios routes. Excluding the disputed wrappers
+      still gives a tie. All 18 gate lists used lint, strict and targets, with
+      all nine handoffs passing the recorded checks. The shared menu makes it
+      possible to choose those jobs without studying upstream CI. The result
+      measures these choices on seven probes and four count examples, with no
+      test of live enforcement or automatic enrollment of future files.
+    quotes:
+    - path: experiments/repo-first/RESULTS.md
+      line: 14
+      text: Each matched four of five active pairs and all four empty pairs.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced all 11 controls and the recorded scores byte for byte. The
+      complete policy passed, the partial policy missed nullable and test, and
+      malformed input failed. My pre-run challenge exposed a gate-only
+      shortcut. The corrected grader rejected it, a blank body, a stale
+      receipt and an incomplete roster. My synthetic count implementation
+      using modulo 101 still passed all four examples despite returning zero
+      for 101. This limits the engineering inference to the tested examples. I
+      inspected the submitted bodies and recorded exits without running
+      participant or upstream code.
+    quotes:
+    - path: experiments/repo-first/README.md
+      line: 125
+      text: A digest alone cannot prove execution.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The frozen design at fc1ebc08 specifies shared sources, default model,
+      job menu, ten calls and six minutes per phase. The two readers produced
+      identical predictions. Each arm passed three of three pairs under the
+      same scoring rule. I verified the recorded replay with all handoff
+      digests. The auditor recognized all three Seikika pairs, so masking
+      failed. The decision is reproducible for the complete instruction
+      bundles. The receipts cannot independently establish actual execution,
+      model parity or adherence to access instructions. Treat self-reported
+      effort as descriptive only.
+    quotes:
+    - path: experiments/repo-first/audit.md
+      line: 24
+      text: >-
+        I recognized all three C pairs before unmasking from named standards and
+        inventories.
+summary: >-
+  Post-run assessment of the frozen comparison. The pre-run challenges
+  used synthetic controls and an earlier proposal hash. Neither comparison
+  achieved its required two-unit gain. The observed ties support
+  withholding a benefit claim. They do not establish general equivalence.
+  I compared the README with fc1ebc08. The only addition was a labeled
+  after-trial note linking the results, audit and design guidance. The
+  scoring rules and all three verdicts remain unchanged.

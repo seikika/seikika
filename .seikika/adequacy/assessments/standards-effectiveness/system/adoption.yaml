@@ -1,106 +1,128 @@
 apiVersion: seikika.com/assessment/v1
 entity: system:adoption
 rubric: standards-effectiveness
-subjectHash: 2af7d4aa74f4
+subjectHash: f0015098fbfd
 rubricHash: 8829b2a6e16464b42bff3eebba398a5df9bd4d81969b58828e962ba93ed6c86c
 assessor: {kind: agent, name: Codex maintainer pilot, model: GPT-6}
-at: 2026-12-25T02:16:33Z
+at: 2026-12-25T04:49:52Z
 verdicts:
   - criterion: discovery
     since: 2026-12-25
     revision: 1
     verdict: fail
     reason: >-
-      The static reader recovered just 9 of 86 routes with no extras. Preserve
-      the lead list as hints. Trace working directories and delegated
-      commands, then repeat the labeled comparison.
+      Both readers found six of eight confirmed routes with no extras on the
+      new sample. Both missed the axios compiler calls behind two test suites.
+      Keep discovery advisory. Try reviewed declarations for test runners and
+      validate them on another sample.
     quotes:
-    - path: experiments/task-field/RESULTS.md
-      line: 69
-      text: '| Static | 3 | 9 | 9 | 0 | 77 | 100% | 10.5% | 2 / 0 |'
+    - path: experiments/repo-first/RESULTS.md
+      line: 14
+      text: Each matched four of five active pairs and all four empty pairs.
+    - path: experiments/repo-first/RESULTS.md
+      line: 15
+      text: Each found six of eight labeled routes with no extras. The improvement
+    - path: experiments/repo-first/RESULTS.md
+      line: 23
+      text: >-
+        | axios | run-ci.yml lines 203 and 242 call npm:test:module:cjs and
+        npm:test:module:esm. Both suites invoke tsc. | Missed both CI routes |
   - criterion: distinctions
     revision: 1
     verdict: pass
     reason: >-
-      For the tested workflows the brief distinguishes no caller, uncertainty,
-      manual and disabled routes. A declared PR route still needs external
-      proof of enforcement. Lexical leads cannot decide the result.
+      An inventory route can exist while a PR trigger excludes the job. The
+      consumer distinguishes uncertainty from an absent caller. Keep the three
+      enforcement questions open until the run and merge rule cover this
+      revision.
     quotes:
     - path: packages/task-runner/tests/test_review.py
-      line: 86
+      line: 87
       text: 'def test_distinguish_declarations(self):'
     - path: packages/task-runner/tests/test_review.py
-      line: 104
+      line: 105
       text: 'def test_unresolved_is_not_absent(self):'
+    - path: docs/research-log/2026-12-25-repo-first.md
+      line: 40
+      text: success and rejected failure, cancellation and an unexpected skip.
   - criterion: coverage
     revision: 1
     verdict: pass
     reason: >-
-      The pilot exposed ignored modules, missed outcomes and strictness
-      downgrades. Inline directives initially hid a real diagnostic. The new
-      lint rule catches that pair even when the compiler still passes. Review
-      intentional exceptions by hand.
+      The coverage check rejected a missing or skipped ESLint result. A new
+      file outside the strict project remains visible. The suppression checks
+      caught the hidden warning. Review intentional exceptions and nested
+      tools separately.
     quotes:
     - path: packages/task-runner/tests/test_review.py
-      line: 22
+      line: 23
       text: 'def test_future_module(self):'
     - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
       line: 32
       text: '`seikika tools coverage runs --fail-on-gap` reject each copy at 13/14.'
     - path: packages/task-runner/tests/test_review.py
-      line: 230
+      line: 245
       text: 'def test_maintainer_exceptions(self):'
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 96
-      text: The adapter recorded the lint failure. A valid export and an intentional
   - criterion: recurrence
     revision: 1
     verdict: pass
     reason: >-
-      A new workflow trigger, guide or criterion revision made prior answers
-      stale. An unrelated note did not. Two fresh passes closed separate
-      findings in the scripted exercise.
+      The consumer exercise reopened a changed criterion and workflow, kept
+      unrelated edits fresh and required fresh evidence to close findings.
+      This preflight reopened all four subjects on shared changes. Rechecking
+      the three practices left the system pending and the three enforcement
+      findings open.
     quotes:
     - path: packages/task-runner/tests/test_review.py
-      line: 166
+      line: 167
       text: 'def test_assessment_cycle(self):'
     - path: packages/task-runner/tests/test_review.py
-      line: 212
-      text: self.assertIn("#enforced", str(findings))
+      line: 396
+      text: 'def test_shared_workflow(self):'
+    - path: packages/task-runner/tests/test_review.py
+      line: 407
+      text: 'def test_discovery_changes_reopen_only_the_system(self):'
   - criterion: outcomes
     since: 2026-12-25
     revision: 1
     verdict: unsure
     reason: >-
-      The earlier delivery comparison supplied the same checks. Compare
-      independently chosen obligations against ordinary CI review on fresh
-      projects and measure false mandates and escapes.
+      Every team selected the same obligations. The Seikika teams prevented
+      zero additional escapes. The menu specified the available scopes and all
+      nine handoffs passed. Leave the broader question open until teams choose
+      scope and write their own commands on different projects.
     quotes:
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 59
+    - path: experiments/repo-first/RESULTS.md
+      line: 38
       text: >-
-        The comparison held policy selection fixed. It cannot establish that
-        assessments
+        All nine authors picked lint, strict and targets. All nine fresh
+        maintainers
+    - path: experiments/repo-first/RESULTS.md
+      line: 42
+      text: >-
+        submissions, escaped defects, false blocks or policy changes in this
+        sample.
+    - path: experiments/repo-first/RESULTS.md
+      line: 71
+      text: choose scope from real changes with competing obligations and write the
   - criterion: upkeep
     since: 2026-12-25
     revision: 1
     verdict: unsure
     reason: >-
-      Grouping 100 changes at release boundaries cut the modeled practice
-      queue from 100 to 12 before exceptions. The shared baseline reopened
-      lint and Clippy on a type-only gain. Compare scoped evidence with the
-      current watches on independent handoffs. Measure time and deferral
-      delays at equal accuracy.
+      The three practice briefs took 144 seconds from preparation through the
+      last revised review file, including dispatch and quote selection. One
+      reviewer used nine shell calls. A single preflight and one handoff per
+      team cannot establish savings. Track correction time and deferred
+      findings across releases at equal accuracy.
     quotes:
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 75
-      text: Reviewing every change would request 100 practice reviews and 40 system
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 78
-      text: That gives 12 practice and four system reviews before urgent exceptions.
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 116
-      text: >-
-        the shared baseline also reopened lint and Clippy. These extra reviews
-        are
+    - path: experiments/repo-first/RESULTS.md
+      line: 47
+      text: '| Direct CI plus docs | 3/3 | 8, 9, 8 | 2410, 2416, 2465 | 57, 57, 78 |'
+    - path: experiments/repo-first/RESULTS.md
+      line: 48
+      text: '| Seikika support | 3/3 | 10, 10, 10 | 2674, 2778, 2720 | 74, 69, 64 |'
+    - path: packages/task-runner/tests/test_review.py
+      line: 316
+      text: 'def test_baseline(self):'
 summary: ''

@@ -150,3 +150,88 @@ fn a_parameter_that_changes_what_a_card_rates_loses_the_credit() {
     assert_eq!(record(&records, "scorecard")["tested"], false);
     assert_eq!(record(&records, "kind")["tested"], true);
 }
+
+fn alternate(dir: &Path) -> std::path::PathBuf {
+    portal(dir, "");
+    let root = dir.join("sizes/tests");
+    write(
+        &root.join("seikika.yaml"),
+        &TEST_PORTAL.replace("sizes.yaml]", "sizes.yaml, tests/other.yaml]"),
+    );
+    write(
+        &root.join("tests/other.yaml"),
+        r#"name: changed size
+fixtureSet: other
+assert:
+  - name: same key now fails
+    expect: score('small', 'thing:pebble').rules['small-enough'] == 'fail'
+  - name: the alternate inventory reaches none
+    expect: score('small', 'thing:pebble').level == 'none'
+"#,
+    );
+    write(
+        &root.join("fixture-sets/other/fixtures/things.ndjson"),
+        &FIXTURES
+            .lines()
+            .find(|l| l.contains("boulder"))
+            .unwrap()
+            .replace("boulder", "pebble"),
+    );
+    root
+}
+
+#[test]
+fn independent_suites_reuse_ids_and_count_each_subject_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = alternate(dir.path());
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("test")
+        .arg(&root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{} {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let results: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(results["results"][2]["suite"], "[other] changed size");
+    for path in [&root, &dir.path().join("portal")] {
+        let records = describe(path);
+        assert_eq!(record(&records, "rule")["fixture"]["fail"], 2);
+        assert_eq!(record(&records, "scorecard")["fixtureLevels"]["none"], 2);
+        assert_eq!(record(&records, "kind")["fixtureEntities"], 2);
+    }
+    // Removing the named input must not recover the default pebble.
+    write(&root.join("fixture-sets/other/fixtures/things.ndjson"), "");
+    write(
+        &root.join("tests/other.yaml"),
+        &format!("fixtureSet: other\n{TESTS}"),
+    );
+    let failed = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("test")
+        .arg(&root)
+        .output()
+        .unwrap();
+    assert_eq!(failed.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&failed.stdout).contains("no entity thing:pebble"));
+    assert_eq!(record(&describe(&root), "rule")["fixture"]["fail"], 1);
+}
+
+#[test]
+fn a_broken_named_suite_cannot_supply_package_credit() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = alternate(dir.path());
+    let file = root.join("tests/other.yaml");
+    let suite = std::fs::read_to_string(&file).unwrap();
+    write(
+        &file,
+        &format!("{suite}\n  - {{name: broken, expect: 'false'}}\n"),
+    );
+    assert_eq!(
+        record(&describe(&dir.path().join("portal")), "rule")["fixture"]["fail"],
+        1
+    );
+}

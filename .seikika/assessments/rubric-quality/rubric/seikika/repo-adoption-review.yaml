@@ -1,0 +1,116 @@
+apiVersion: seikika.com/assessment/v1
+entity: rubric:seikika/repo-adoption-review
+rubric: rubric-quality
+subjectHash: ea84c929db95
+rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
+assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
+at: 2026-12-25T00:35:21Z
+verdicts:
+  - criterion: needs-judgement
+    revision: 2
+    verdict: pass
+    reason: >-
+      A mapped record does not tell the reviewer whether an existing artifact
+      is fit for a decision. A file assignment cannot tell whether a suite
+      covers the applicable behavior. Local policy differences and the
+      response to a regression require context outside the model.
+    quotes:
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 41
+      text: Map each required fact to its producer. Compare local extraction with
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 98
+      text: Follow the normal CI or local review path to a named owner and a usable
+  - criterion: answerable
+    revision: 2
+    verdict: pass
+    reason: >-
+      The reviewer starts with a workspace roster, a decision-to-producer
+      mapping, shared configuration and a normal review run. Each criterion
+      identifies a failed outcome or pass boundary. Missing evidence receives
+      an unsure verdict with a repair.
+    quotes:
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 23
+      text: Fail when a child is missing or an applicable check was skipped. For a
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 80
+      text: Pass when each decision has one maintained source, each local difference
+  - criterion: covers-the-risks
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guidance covers the partial-language rollout, redundant collectors,
+      silent absence of a required feed, drift and a discarded report. These
+      are the operational risks outside the measured inventory and replay
+      rules.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 84
+      text: >-
+        Compare tracked files, workspace members, independent portals and
+        exclusions
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 71
+      text: The approval feed is missing and the policy treats an empty list as
+  - criterion: fails-when-it-should
+    revision: 2
+    verdict: pass
+    reason: >-
+      Keep the root assignment but skip the web job and scope fails. Collect
+      an existing artifact twice without a difference and reuse fails. Remove
+      the approval ID and the required fact is absent. Fork the threshold and
+      maintenance fails. Discard the regression report and the owner cannot
+      respond. I reproduced the first boundary with the nested consumer.
+    quotes:
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 34
+      text: 'reason: The Python worker has no execution evidence.'
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 108
+      text: 'case: A fixture fails locally but the normal job discards every report.'
+    - path: scripts/repo-adoption-trial.py
+      line: 147
+      text: partial = report(root, "assigned but not run", "acme")
+  - criterion: right-grain
+    revision: 1
+    verdict: pass
+    reason: >-
+      A single portal decision can name a missing child and compare sibling
+      policies. Reviewing each file independently would lose the cross-project
+      question and multiply the cost.
+    quotes:
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 78
+      text: Trace one shared threshold and one tool invocation across projects. Look
+    - path: packages/repo-adoption/README.md
+      line: 84
+      text: >-
+        Compare tracked files, workspace members, independent portals and
+        exclusions
+  - criterion: stable-subject
+    revision: 2
+    verdict: pass
+    reason: >-
+      The subject is the Portal graph. Adding this card changed the graph key.
+      A source-only change can escape that key, so the instructions identify
+      the checkout, the material changes that reopen review and the
+      requirement to quote evidence. The new-language case also exercises
+      automatic invalidation of file credit.
+    quotes:
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 10
+      text: missing. Give a repair for every fail or unsure. Reopen after changes to
+    - path: crates/seikika-cli/src/standards_graph.rs
+      line: 7
+      text: >-
+        //! family, not over every node. Its hash covers only the graph's shape:
+        which nodes exist and how
+    - path: scripts/repo-adoption-trial.py
+      line: 161
+      text: >-
+        # A new language must block completion even while the graph hash is
+        unchanged.
+summary: >-
+  Five local decisions complement the measured checks. Review again when
+  execution evidence, deployment of checks or workspace boundaries change.

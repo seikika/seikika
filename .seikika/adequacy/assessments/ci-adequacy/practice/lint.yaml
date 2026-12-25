@@ -1,114 +1,141 @@
 apiVersion: seikika.com/assessment/v1
 entity: practice:lint
 rubric: ci-adequacy
-subjectHash: bf1d39666665
+subjectHash: fdd19ae94cfd
 rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
 assessor:
   kind: agent
   name: Codex blind reader
   model: GPT-6
   config: brief-only
-at: 2026-12-25T01:49:54Z
+at: 2026-12-25T04:46:23Z
 verdicts:
   - criterion: purpose
     revision: 1
     verdict: pass
     reason: >-
-      Maintainers target unused variables in the 14 immediate script modules.
-      The original disable comment hid one such defect. Excluding declarations
-      and nested tools keeps the scan within the stated scope.
+      Maintainers need to catch unused variables and accidental lint omissions
+      across all 14 top-level script modules. The local lint run took about
+      four seconds. Declarations and nested tools are outside the stated
+      scope.
     quotes:
+    - path: .seikika/adequacy/README.md
+      line: 3
+      text: >-
+        Maintainers own three checks on this checkout. Run `mise run
+        check:adoption`
     - path: .seikika/adequacy/README.md
       line: 12
       text: >-
         | lint | Immediate ES modules in scripts, excluding declarations | Add a
         module that ESLint ignores |
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 91
+    - path: .seikika/adequacy/README.md
+      line: 16
       text: >-
-        With a file-wide ESLint disable and a TypeScript ignore, both tools
-        exited
+        Use lint to catch mistakes such as unused variables. Expand strict
+        checking
   - criterion: actionable
     revision: 1
     verdict: pass
     reason: >-
-      The pre-push adoption instructions link to the repair. Fix unused
-      bindings directly and remove inline configuration. ESLint ignores those
-      directives and the zero-warning limit makes the warning fatal.
+      The contributor guide gives prerequisites and the pre-push check for
+      both module extensions. The linked procedure directs authors to fix the
+      code, explains why inline disables fail and provides a Git inventory
+      comparison for omissions.
     quotes:
     - path: AGENTS.md
       line: 110
       text: >-
         Before pushing changes to top-level `scripts/*.mjs` or `scripts/*.mts`,
         run `mise run check:adoption`.
+    - path: AGENTS.md
+      line: 113
+      text: >-
+        build the CLI and runner and cache Cargo dependencies first. Fix
+        diagnostics and rerun.
     - path: .seikika/adequacy/README.md
-      line: 65
-      text: configuration has no effect and raises a warning that fails the task.
+      line: 64
+      text: In the top-level scripts, fix the lint problem directly. Inline ESLint
   - criterion: reproducible
     revision: 1
     verdict: pass
     reason: >-
-      The local task used the same ESLint glob and zero-warning setting as CI.
-      With inline configuration disabled, the suppressed fixture produced a
-      warning, a prohibited TypeScript directive and an unused binding. The
-      valid control passed.
+      The supplied local run used the same ESLint config, module glob,
+      declaration exclusion and zero-warning limit as the CI dependency. The
+      unused binding failed both ESLint and the adapter, even with an
+      attempted inline disable.
     quotes:
-    - path: scripts/eslint.checks.mjs
-      line: 8
-      text: "linterOptions: {noInlineConfig: true},"
     - path: mise.toml
-      line: 199
+      line: 214
       text: >-
         run = 'pnpm exec eslint --max-warnings=0 --config
         scripts/eslint.checks.mjs "scripts/*.{mjs,mts}" --ignore-pattern
         "scripts/*.d.mts"'
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 94
+      text: I repeated the experiment with the new lint config. ESLint failed on the
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 96
+      text: The adapter recorded the lint failure. A valid export and an intentional
   - criterion: eligible
     revision: 1
     verdict: pass
     reason: >-
-      Opening, updating or reopening a PR selects rust-self-portal without a
-      path filter. After setup, its adoption command requires lint:scripts.
+      Opening, updating or reopening a PR schedules rust-self-portal without a
+      path filter. After setup and tests, the job runs check:adoption, which
+      depends on lint:scripts. Script-only edits follow this route.
     quotes:
     - path: .github/workflows/ci.yml
       line: 8
-      text: "pull_request: {types: [opened, synchronize, reopened]}"
+      text: '  pull_request: {types: [opened, synchronize, reopened]}'
     - path: .github/workflows/ci.yml
       line: 420
-      text: mise run check:adoption
+      text: '          mise run check:adoption'
+    - path: mise.toml
+      line: 219
+      text: depends = ["check:scripts-types", "lint:scripts"]
   - criterion: enforced
     revision: 1
     verdict: unsure
-    since: 2026-12-25
     reason: >-
-      Main now requires merge-readiness. The replay rejected a failed
-      self-portal job. Verify a hosted run on this revision showing the lint
-      step and the required status, including failure propagation for a
-      prohibited directive.
+      Main requires merge-readiness. A local replay rejected a failed,
+      canceled or unexpectedly skipped rust-self-portal job. The hosted
+      execution shown covers an earlier PR. Whether the proposed revision ran
+      this check and fed its result into the required status remains
+      unverified. Record a hosted run for the proposed commit. Verify the
+      script ESLint command with zero warnings allowed in rust-self-portal,
+      trace that job to merge-readiness on the same commit and recheck the
+      active main rule.
     quotes:
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 83
-      text: >-
-        required the merge-readiness status. This changes the evidence needed
-        for
-    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
-      line: 84
-      text: >-
-        the three open enforcement questions. A hosted run on this revision
-        remains
+    - path: docs/research-log/2026-12-25-repo-first.md
+      line: 25
+      text: On December 25 the GitHub rules API for main required merge-readiness.
+    - path: docs/research-log/2026-12-25-repo-first.md
+      line: 40
+      text: success and rejected failure, cancellation and an unexpected skip.
+    - path: docs/research-log/2026-12-25-repo-first.md
+      line: 42
+      text: the proposed revision before closing the three enforcement findings.
+    since: 2026-12-25
   - criterion: progression
     revision: 1
     verdict: pass
     reason: >-
-      The Git comparison covered all 14 scripts. All 28 trials that removed or
-      skipped one outcome identified the missing path. The new fixture
-      confirms an inline disable cannot hide an unused variable. Repeat the
-      Git comparison on the next addition.
+      The 14 paths in the module inventory match the count of native ESLint
+      outcomes. Each of 28 omission or skip trials failed and identified a
+      missing path. A new module outside the fixture rules appeared as
+      unlinted. Keep comparing additions against Git before accepting any
+      baseline change.
     quotes:
+    - path: docs/research-log/2026-12-25-repo-first.md
+      line: 18
+      text: Strict checks now cover 10 of 14 modules. ESLint covers all 14.
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 120
+      text: I repeated the receipt test on the second iteration. For each of the 14
     - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
       line: 122
       text: >-
         All 28 copies failed and named the missing path. Reversing the complete
         list
-    - path: packages/task-runner/tests/test_review.py
-      line: 257
-      text: self.assertIn("no-unused-vars", rules["disabled.mjs"])
+summary: ''
