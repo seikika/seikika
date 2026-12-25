@@ -44,6 +44,12 @@ parameters:
     description: >-
       Globs of the files measured, e.g. ["src/**/*.rs"]. `**` spans
       directories.
+  expectedInventory:
+    type: string
+    default: null
+    description: >-
+      Optional JSON roster relative to the portal. Each required subject is
+      the scorecard name, a colon and the checkout-relative path.
   exclude:
     type: array
     default: []

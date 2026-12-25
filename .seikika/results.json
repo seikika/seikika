@@ -4950,6 +4950,9 @@
       "doc:examples/federated-storage/README.md": {
         "level": "silver"
       },
+      "doc:examples/fixture-sensitivity/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -5256,6 +5259,9 @@
         "level": "gold"
       },
       "example:examples/federated-storage/README.md": {
+        "level": "gold"
+      },
+      "example:examples/fixture-sensitivity/README.md": {
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
