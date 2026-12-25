@@ -61,6 +61,9 @@ impl Portal {
         let remote = json!({"name": "remote", "kind": "Thing", "description": "Ask things.",
             "inputs": {"type": "object"}, "unverified": true, "approval": "['user:bob']",
             "executor": {"type": "connector", "connector": "things", "identity": "service"}});
+        let mut direct = remote.clone();
+        direct["name"] = json!("direct");
+        direct.as_object_mut().unwrap().remove("approval");
         if !approval.is_null() {
             action["approval"] = approval;
         }
@@ -74,7 +77,7 @@ impl Portal {
                 "sources": {"default": ["connector:things"]},
                 "map": [{"from": "things/thing", "id": "'thing:' + record.name",
                     "set": "{'team': record.team}"}]}],
-            "actions": [action, remote],
+            "actions": [action, remote, direct],
         });
         let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
         assert!(errors.is_empty(), "{errors:?}");
@@ -169,7 +172,8 @@ impl Portal {
         self.things_say(
             json!([{"type": "register", "protocol": "v1", "connector": "things",
             "version": "1", "instance": "t-1",
-            "capabilities": {"actions": {"remote": {"preview": true}}}}]),
+            "capabilities": {"actions": {"remote": {"preview": true},
+                "direct": {"preview": true}}}}]),
         )
         .await;
         loop {
@@ -276,4 +280,42 @@ async fn an_approval_after_a_restart_waits_for_the_connector_to_register() {
     let ((code, approved), ()) = tokio::join!(approve, next.play_things(1));
     assert_eq!(code, 200, "{approved}");
     assert_ne!(approved["state"], "failed", "{approved}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_waits_for_its_connector_and_for_a_preview_that_asked_it() {
+    let p = Portal::start(Value::Null).await;
+    let entity = json!({"entity": "thing:x"});
+    let (previews, runs) = ("/v1/actions/direct/previews", "/v1/actions/direct/runs");
+    // As after a takeover: the connector is not back yet, so the preview lists no effects.
+    let (code, blind) = p.post("ann", previews, entity.clone()).await;
+    assert_eq!((code, &blind["effects"]), (200, &json!([])), "{blind}");
+    let body = json!({"entity": "thing:x", "confirm_token": blind["confirm_token"]});
+    let (code, early) = p.post("ann", runs, body.clone()).await;
+    assert_eq!(
+        (code, &early["code"]),
+        (503, &json!("connector-unavailable"))
+    );
+
+    let request = async {
+        until("the registration", || {
+            p.state.hub.registration("things").is_some()
+        })
+        .await;
+        // What was confirmed without its effects is not confirmed.
+        let (code, stale) = p.post("ann", runs, body).await;
+        assert_eq!((code, &stale["code"]), (409, &json!("preview-stale")));
+        let (_, preview) = p.post("ann", previews, entity.clone()).await;
+        let body = json!({"entity": "thing:x", "confirm_token": preview["confirm_token"]});
+        p.post("ann", runs, body).await
+    };
+    let (code, run) = tokio::select! {
+        answer = request => answer,
+        () = p.play_things(usize::MAX) => unreachable!(),
+    };
+    assert_eq!(code, 202, "{run}");
+    let listed = p.client.get(format!("{}/v1/runs", p.url));
+    let listed = listed.header("x-seikika-user", "ann").send().await.unwrap();
+    let listed: Value = listed.json().await.unwrap();
+    assert_eq!(listed["runs"].as_array().unwrap().len(), 1, "{listed}");
 }

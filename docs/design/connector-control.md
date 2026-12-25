@@ -340,8 +340,9 @@ their error.
 
 **Requests during a change.** A request on an action is prepared on one snapshot and admitted only if
 that snapshot is still the published one. If not, it is prepared again on the new one, up to eight
-times, before anything is saved. An approval whose connector has not registered with the new leader
-answers 503 `connector-unavailable` and is not recorded.
+times, before anything is saved. A run that needs no approval, or an approval, whose connector has not
+registered with the new leader answers 503 `connector-unavailable` and is not recorded. A preview made in that moment lists no
+effects, so once the connector is back its token answers 409 `preview-stale`.
 
 **Checks.** `hub/shared.rs` and `hub/reads.rs` have unit tests for takeover, scans and retries.
 `crates/seikika-store/tests/control_pg.rs` tests the lease, the fence and calls on Postgres.

@@ -239,8 +239,19 @@ class Portal:
 
     def run(self, one, action="mark"):
         body = {"entity": "repo:r1", "inputs": {}}
-        token = ok(one.url, f"/v1/actions/{action}/previews", body)["confirm_token"]
-        return ok(one.url, f"/v1/actions/{action}/runs", {**body, "confirm_token": token})["id"]
+        path = f"/v1/actions/{action}"
+
+        def attempt():
+            token = ok(one.url, path + "/previews", body)["confirm_token"]
+            status, doc = call(one.url, path + "/runs", {**body, "confirm_token": token})
+            # After a takeover the connector takes a moment to register. A preview from before
+            # that lists no effects, so confirming it is refused: a person previews again.
+            # Nothing is recorded with a 503 either.
+            if status == 503 or doc.get("code") == "preview-stale":
+                return None
+            assert status == 202, (path, status, doc)
+            return doc["id"]
+        return wait(attempt, f"{action} was not admitted")
 
     def ended(self, run, seconds=40):
         def look():

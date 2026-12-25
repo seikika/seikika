@@ -1008,6 +1008,10 @@ async fn run_on(
         &snapshot.snapshot_id,
     );
     let work = run.admit(&lifecycle::timestamp(), p.reviewed);
+    // Started now, it could only fail. A run that waits for approval is checked when it is approved.
+    if work == lifecycle::Work::Dispatch && p.preview.unreached {
+        return Ok(unreached());
+    }
     match lease
         .admit(&token, &run, snapshot.permission_generation, &guard)
         .await
