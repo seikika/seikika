@@ -855,16 +855,24 @@ pub async fn refresh_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let snapshot = s.snapshot();
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = snapshot else {
-        return crate::routes::synchronizing();
-    };
-    let Ok(_guard) = s.guard_permissions(&p).await else {
-        return crate::routes::synchronizing();
+    // The catalog can be published again while the request arrives. Nothing is queued yet, so it
+    // starts over on the new snapshot.
+    let mut moves = crate::actions::Moves::default();
+    let (caller, p, _guard) = loop {
+        let snapshot = s.snapshot();
+        let caller = match s.caller(&headers).await {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        let Some(p) = snapshot else {
+            return crate::routes::synchronizing();
+        };
+        if let Ok(guard) = s.guard_permissions(&p).await {
+            break (caller, p, guard);
+        }
+        if !moves.again(&s, &p).await {
+            return crate::routes::synchronizing();
+        }
     };
     let visible = match s.visibility(&caller, &[id.as_str()]).await {
         Ok(v) => v[0].view,
@@ -1019,6 +1027,36 @@ mod tests {
         assert!(!is_github_org(&connector("builtin:workspace", org)));
         let children = serde_json::json!({"portals": ["*/.seikika/seikika.yaml"]});
         assert!(!is_github_org(&connector("builtin:federation", children)));
+    }
+
+    #[tokio::test]
+    async fn a_refresh_that_meets_a_publication_waits_for_it() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        tokio::spawn(state.clone().run_snapshot_loop());
+        let wait = Duration::from_secs(20);
+        assert!(state.wait_for(0, wait).await.is_some());
+
+        let publishing = state.publication.clone().write_owned().await;
+        let mut headers = HeaderMap::new();
+        headers.insert("x-seikika-user", "alice".parse().unwrap());
+        let path = Path("repository:none".to_owned());
+        let mut request = Box::pin(refresh_entity(State(state.clone()), headers, path));
+        let early = tokio::time::timeout(Duration::from_millis(200), &mut request).await;
+        assert!(early.is_err(), "answered {early:?} while publishing");
+        drop(publishing);
+        let answer = tokio::time::timeout(wait, request).await.unwrap();
+        assert_eq!(answer.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]

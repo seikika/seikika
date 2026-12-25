@@ -492,13 +492,13 @@ const MOVE_WAIT: Duration = Duration::from_secs(2);
 
 /// Counts the snapshots one request was prepared on.
 #[derive(Default)]
-struct Moves(u32);
+pub(crate) struct Moves(u32);
 
 impl Moves {
     /// Whether to prepare the request again, once a snapshot other than `old` is published. The
     /// wait is bounded because the refusal may also come from another instance publishing, which
     /// can leave this one's snapshot as it was.
-    async fn again(&mut self, s: &AppState, old: &Arc<Published>) -> bool {
+    pub(crate) async fn again(&mut self, s: &AppState, old: &Arc<Published>) -> bool {
         self.0 += 1;
         if self.0 >= MOVES {
             return false;
