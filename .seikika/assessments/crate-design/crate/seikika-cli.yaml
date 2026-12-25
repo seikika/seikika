@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: d5653a266201
+subjectHash: 3516a305b26f
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -23,18 +23,26 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.16 operator release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.18 release assessor
+at: 2026-12-25T04:50:42Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The CLI coordinates setup and reporting. The init fixture now checks
-      that generated jobs name the same checkout tool as the installation
-      instructions. Preflight resolves each job relative to its own directory
-      and confines selectors to that job. The two-directory regression test
-      passed, so one job cannot claim another job's files in that case.
+      The CLI coordinates the user's test run. It asks the model to partition
+      the files, loads one store per named set and delegates scoring to the
+      existing evaluator. Only the unnamed inventory reuses the portal state.
+      This preserves the command boundary while allowing repeated fixture IDs.
     revision: 1
     quotes:
+    - path: crates/seikika-cli/src/fixture_sets.rs
+      line: 11
+      text: >-
+        let sets = seikika_model::messages::fixture_sets(&local.root,
+        &local.manifest.tests)
+    - path: crates/seikika-cli/src/fixture_sets.rs
+      line: 20
+      text: FullRecompute.recompute(&local.manifest, &store.snapshot())
     - path: crates/seikika-cli/src/authoring/preflight/collection.rs
       line: 82
       text: >-
@@ -117,13 +125,24 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Observation and bundle tests cover digest, clock and duplicate-key
-      failures. The installer tests verify local review precedence. The
-      integration tests reject invalid routes before collection, constrain
-      redirects, enforce publisher revocation even on a warm cache and bound
-      worker pipes even when a descendant keeps a handle open.
+      A leaked entity could make an otherwise broken suite pass. The
+      integration test reuses IDs and then expects the missing pebble to fail.
+      A second case rejects package credit for a broken set. The existing
+      route, revocation and partial-output tests cover different trust
+      boundaries.
     revision: 1
     quotes:
+    - path: crates/seikika-cli/tests/package_evidence.rs
+      line: 184
+      text: fn independent_suites_reuse_ids_and_count_each_subject_once() {
+    - path: crates/seikika-cli/tests/package_evidence.rs
+      line: 219
+      text: >-
+        assert!(String::from_utf8_lossy(&failed.stdout).contains("no entity
+        thing:pebble"));
+    - path: crates/seikika-cli/tests/package_evidence.rs
+      line: 224
+      text: fn a_broken_named_suite_cannot_supply_package_credit() {
     - path: crates/seikika-cli/src/server.rs
       line: 821
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {

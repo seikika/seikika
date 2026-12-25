@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 6fd3cf450d93
+subjectHash: 814f75994884
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -20,19 +20,29 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.18 release assessor
+at: 2026-12-25T04:50:43Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
   verdict: pass
   reason: >-
-    The host fixtures reject a moved tag, a changed manifest and a
-    conflicting digest. The Windows regression test decodes GitHub metadata
-    containing Japanese text under a simulated CP1252 default. The partition
-    check includes both the old Workspace binary and the new checkout tool
-    in their respective inventories. These tests passed locally. A live
-    Windows install still requires release verification.
+    The host tests reject a moved tag, changed manifest or conflicting
+    digest. Pages now prepares inputs before checking installers. The
+    workflow test requires the linked check before inventory and rendering.
+    The installer tests simulate a failed tagged source, recovery on main
+    and an unrelated revision.
   quotes:
+  - path: scripts/test-publication-integrity.py
+    line: 290
+    text: >-
+      def
+      test_early_docs_preparation_waits_for_the_exact_stable_edition(self):
+  - path: scripts/retrospectives/pilot.test.mts
+    line: 524
+    text: >-
+      await assert.rejects(waitForInstallers("102", sha, read(resume,
+      restored, { head_sha: "e".repeat(40) }), pause));
   - path: scripts/test-publication-integrity.py
     line: 38
     text: return response.decode(encoding or "cp1252")
@@ -45,7 +55,7 @@ verdicts:
       assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
       differs from manifest/);
   - path: scripts/test-publication-integrity.py
-    line: 281
+    line: 345
     text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
 - criterion: meaningful-oracles
   revision: 2
@@ -82,13 +92,15 @@ verdicts:
   revision: 2
   verdict: pass
   reason: >-
-    The temporary registry and simulated host distinguish a delayed draft, a
-    conflicting digest and an interrupted upload. The workflow tests check
-    that a recovered installer directs Stable to the correct revision. The
-    dispatch fixture counts calls after a simulated timeout and an explicit
-    throttle. These isolated tests leave live delivery to the separate Pages
-    verifier.
+    The workflow and retrospective suites passed on the projected tree. A
+    fake clock exercises inventory delay and timeout, and the fixtures
+    reject missing jobs. Replaying seven offsets against run 51531817297
+    kept inventory behind all three successful checks. Only the linked Pages
+    run can establish a deployed result.
   quotes:
+  - path: scripts/retrospectives/pilot.test.mts
+    line: 529
+    text: assert.equal(waits, 31);
   - path: scripts/release/dist-host.test.ts
     line: 261
     text: assert.equal(interrupted.uploads.length, 1);
@@ -98,8 +110,8 @@ verdicts:
       writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
       }));
   - path: .github/workflows/ci.yml
-    line: 238
+    line: 255
     text: mise run test:release:planning
   - path: .github/workflows/ci.yml
-    line: 239
+    line: 256
     text: mise run test:release:workflows
