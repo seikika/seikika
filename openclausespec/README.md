@@ -122,3 +122,9 @@ enumerated directly. For any such layers, pruning preserves reachable pairs
 and returns the minimum number of present facts for each. Equal-cost ties
 denote the same state. The proof compares mathematical paths, without proving
 the parser, the Python implementation or the choice of a particular tied example.
+
+[Rollup.lean](Rollup.lean) models the Seikika consumer's roster policy.
+A valid exemption removes a row from consideration only for its exact edition.
+Combine unfinalized summaries before turning a wholly exempt roster into
+unknown. The CLI separately rejects an empty roster and checks exemption
+metadata. These are consumer rules outside the single-clause format.
