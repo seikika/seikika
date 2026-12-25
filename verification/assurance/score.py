@@ -20,7 +20,11 @@ def record(name, expected, matched, problems):
 def proofs():
     raw = subprocess.check_output([sys.executable, "-B", "proof.py"], cwd=SPEC)
     result = json.loads(raw)
-    record("lean", result["required"], len(set(result["checked"])), 0)
+    checked = set(result["checked"])
+    for operation, contract in inventory().items():
+        if not contract["claims"] or set(contract["claims"]) - checked:
+            raise ValueError(f"{operation} lacks a checked model claim")
+    record("lean", result["required"], len(checked), 0)
 
 
 def replays():

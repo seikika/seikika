@@ -175,3 +175,21 @@ in the abstract domain. A real producer may emit fewer values. Signature
 validation, receipt decoding and missing facts require separate checks.
 Run `mise run verification:replay` from the repository root to exercise
 signed examples and verify rejected receipts keep their facts private.
+
+### Review histories
+
+`History.lean` models a single submitted rollback attempt. Both named
+reviewers must grant it and the selected release must still match at
+dispatch. Success requires both observed facts to match a condition that
+did not already hold. A restart cannot turn an unknown effect into success.
+Retries leave the modeled state unchanged. The model assumes durable grants
+and makes no claim about storage, actual deployment or concurrent execution.
+
+For peers, the proofs concern a single reader's roster. Mutual paths reverse
+within that view. Dropped entries reject old heartbeats even across repeated
+replays. Different readers can still disagree during a partition.
+
+From the root run `node examples/action-playground/check-rollback-model.mjs`
+and `cargo test --locked -p seikika-org --lib peers::`. The verification
+portal checks the theorem names cited for every operation in the contract
+inventory. Review the statements when changing the implementations.

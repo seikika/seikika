@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 
 
-MODULES = ("Intervals", "Decisions", "Rollup", "Ratchet", "Policy")
+MODULES = ("Intervals", "Decisions", "Rollup", "Ratchet", "Policy", "History")
 # Explicit public obligations survive deletion or renaming of a theorem.
 CLAIMS = """
 Clause.disjoint Clause.containment Clause.collective
@@ -19,6 +19,8 @@ Rollup.exemption_bound Rollup.stale Rollup.assoc Rollup.comm Rollup.append
 Rollup.order Rollup.fails Rollup.passes Rollup.allExempt
 Ratchet.detected Ratchet.chain Ratchet.floor_exact Ratchet.no_replacement Ratchet.retained
 Policy.applicable Policy.rejected Policy.cannot_rebind Policy.reusable
+History.duplicate History.approval History.verified History.recovery History.authorized
+History.success_changed History.newer History.tombstone History.compose History.reversePath History.isolated
 """.split()
 
 

@@ -97,6 +97,7 @@ jobs:
       - name: Score proof obligations and replay the public and internal corpora
         run: |
           if git diff --quiet HEAD^1 HEAD -- openclausespec verification \
+            examples/action-playground npm/site/public/action-playground crates/seikika-org/src/peers{,.rs} \
             crates/seikika-cli/src/report crates/seikika-cli/tests/ratchet.json .github/workflows/ci.yml; then
             exit 0
           fi
@@ -105,6 +106,7 @@ jobs:
           echo "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  $archive" | sha256sum --check
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
           export PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PWD/target/debug:$PATH"
+          node examples/action-playground/check-rollback-model.mjs
           python3 -B verification/assurance/score.py gate
           lean --run openclausespec/Ratchet.lean | diff -u crates/seikika-cli/tests/ratchet.json -
       - name: Compare adopted clauses with the pull request base
