@@ -1188,15 +1188,19 @@ pub async fn approve(
         };
         // The lease stays held between tries: nobody else decides on the run meanwhile.
         let (run, lease) = match held.take() {
-            Some(pair) => pair,
+            // What the caller may see can have changed with the snapshot.
+            Some(lease) => match visible_run(&s, &caller, &id).await {
+                Ok(run) => (run, lease),
+                Err(r) => return r,
+            },
             None => match locked_visible_run(&s, &caller, &id).await {
                 Ok(pair) => pair,
                 Err(r) => return r,
             },
         };
-        match decide_on(&s, &snapshot, &caller, run.clone(), lease, &body).await {
+        match decide_on(&s, &snapshot, &caller, run, lease, &body).await {
             Ok(r) | Err((Unanswered::Refused(r), _)) => return r,
-            Err((Unanswered::Moved, lease)) => held = Some((run, lease)),
+            Err((Unanswered::Moved, lease)) => held = Some(lease),
         }
         if !moves.again(&s, &snapshot).await {
             return synchronizing();
@@ -1416,7 +1420,11 @@ pub async fn cancel(
             Err(r) => return r,
         };
         let (run, lease) = match held.take() {
-            Some(pair) => pair,
+            // What the caller may see can have changed with the snapshot.
+            Some(lease) => match visible_run(&s, &caller, &id).await {
+                Ok(run) => (run, lease),
+                Err(r) => return r,
+            },
             None => match locked_visible_run(&s, &caller, &id).await {
                 Ok(pair) => pair,
                 Err(r) => return r,
@@ -1439,7 +1447,7 @@ pub async fn cancel(
         if let Ok(guard) = s.guard_permissions(&snapshot).await {
             break (caller, snapshot, guard, run, lease);
         }
-        held = Some((run, lease));
+        held = Some(lease);
         if !moves.again(&s, &snapshot).await {
             return synchronizing();
         }

@@ -141,6 +141,16 @@ impl Control {
         json!({"role": role, "instance": self.holder, "leader": *self.leader.lock().unwrap()})
     }
 
+    /// Refuse while the hub holds a change that was not stored. Ask with `stored` held: until this
+    /// instance has stopped leading, a later change would store the lost one along with its own,
+    /// after whoever asked for it was told that it failed.
+    fn trusted(&self) -> Result<(), String> {
+        if self.diverged.load(Ordering::SeqCst) {
+            return Err("this instance is giving up connector control".into());
+        }
+        Ok(())
+    }
+
     fn see_leader(&self, leader: Option<String>) {
         *self.leader.lock().unwrap() = leader;
     }
@@ -280,6 +290,7 @@ async fn flush(
         return Ok(());
     };
     let mut stored = s.control.stored.lock().await;
+    s.control.trusted()?;
     let (mut changes, documents) = unsaved(s, &stored, touched)?;
     let mut taken = Taken {
         s,
@@ -351,6 +362,7 @@ async fn change<T>(
 ) -> Result<T, String> {
     let term = lead.term.ok_or("this instance does not share its hub")?;
     let mut stored = s.control.stored.lock().await;
+    s.control.trusted()?;
     let mut tx = begin(s, term).await.map_err(|e| e.to_string())?;
     if let Some(call) = call
         && !tx.waits(call).await.map_err(|e| e.to_string())?
@@ -1013,5 +1025,88 @@ pub async fn drain(s: &AppState, grace: Duration) {
             }
         };
         let _ = tokio::time::timeout(Duration::from_secs(1), handed_over).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    async fn sql(pg: &PgStore, statement: &'static str) {
+        sqlx::raw_sql(statement).execute(&pg.pool).await.unwrap();
+    }
+
+    fn refresh(id: &str) -> Request {
+        Request {
+            kind: Some("thing".into()),
+            external_ids: vec![id.into()],
+            ..Request::new("things", "refresh", "interactive", 60_000)
+        }
+    }
+
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn a_change_that_was_not_stored_is_not_stored_by_a_later_one() {
+        let url =
+            std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its PostgreSQL URL");
+        let pg = PgStore::connect(&url).await.unwrap();
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "unstored", "title": "Unstored", "owner": "group:maintainers",
+                "seikika": "0.1"},
+            "connectors": [{"name": "things", "package": "builtin:git-files", "runtime": "remote",
+                "records": ["thing"]}],
+            "kinds": [{"name": "Thing", "identityFrom": ["connector:things"],
+                "fields": {},
+                "sources": {"default": ["connector:things"]},
+                "map": [{"from": "things/thing", "id": "'thing:' + record.name",
+                    "set": "{}"}]}],
+        });
+        let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let s = crate::app_state(
+            manifest.unwrap(),
+            &document,
+            Arc::new(pg.clone()),
+            Some(pg.clone()),
+            crate::Config::default(),
+        );
+        for statement in [
+            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, summary)
+             VALUES ('1.' || $1, 1, $1, '{}') ON CONFLICT DO NOTHING",
+            "INSERT INTO seikika.publication_head (singleton, snapshot_id)
+             VALUES (true, '1.' || $1)
+             ON CONFLICT (singleton) DO UPDATE SET snapshot_id = EXCLUDED.snapshot_id",
+        ] {
+            let insert = sqlx::query(statement).bind(s.manifest_hash.as_str());
+            insert.execute(&pg.pool).await.unwrap();
+        }
+        let term = pg.claim_control(candidate(&s)).await.unwrap().unwrap();
+        take_over(&s, &pg, term).await.unwrap();
+        let kept = enqueue(&s, refresh("kept")).await.unwrap();
+
+        sql(
+            &pg,
+            "CREATE FUNCTION seikika.refuse() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN RAISE EXCEPTION 'no space left'; END $$;
+             CREATE TRIGGER refuse BEFORE INSERT ON seikika.connector_commands
+             FOR EACH ROW EXECUTE FUNCTION seikika.refuse()",
+        )
+        .await;
+        enqueue(&s, refresh("lost")).await.unwrap_err();
+        sql(&pg, "DROP FUNCTION seikika.refuse() CASCADE").await;
+
+        // The database works again before this instance has stopped leading.
+        assert!(take(&s, "things", Duration::ZERO).await.is_empty());
+        enqueue(&s, refresh("later")).await.unwrap_err();
+        let lead = s.control.lead().await.unwrap();
+        flush_connector(&s, &lead, "things").await.unwrap_err();
+        drop(lead);
+
+        // The next leader has what was stored, and only that.
+        take_over(&s, &pg, term).await.unwrap();
+        let delivered = take(&s, "things", Duration::ZERO).await;
+        let ids: Vec<&Value> = delivered.iter().map(|m| &m["command_id"]).collect();
+        assert_eq!(ids, [&json!(kept)]);
     }
 }
