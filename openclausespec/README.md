@@ -138,6 +138,12 @@ array in [conformance.json](conformance.json) format without `expected`. Keep ra
 clause and fact strings intact. Reject unsupported versions and return a JSON
 array of status strings in order on stdout, with diagnostics on stderr.
 
+The built-in comparison also requires the decision basis. To use this mode
+with an external reader, run `python3 -B compare.py --structured --engine node independent/cli.mjs --structured`.
+Each answer must then be an object containing only `status` and `basis`.
+The reader exits zero for a successful batch, even when individual clauses fail.
+Use `python3 -B compare.py --export` to inspect all public inputs and expectations.
+
 Use `--corpus FILE` before `--engine` to replay a saved array with expectations.
 Exit zero requires every case to agree with both Python and the expected decision.
 The report includes a digest of the parsed corpus. It may include raw evidence,
