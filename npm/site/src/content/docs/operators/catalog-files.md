@@ -16,28 +16,27 @@ If Backstage still runs, start with [Move from Backstage to Seikika](/operators/
 You need:
 
 - a directory with one checkout per repository, or a GitHub organization and a token that can read its files
-- the names of the repositories that define your groups and users
-- on your `PATH`, from one release: `seikika`, `seikika-connector-git-files`, `seikika-connector-runner` and `seikika-connector-assessments` ([installation](/start/install/#install-a-connector))
-- the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.22.1), which answers permission checks
-- a PostgreSQL server where you can create a database
+- the `seikika` command on your `PATH` ([installation](/start/install/)). It fetches the other programs in step 2
+- a PostgreSQL server with an empty database, or where you can create one
 
 ## 1. Create the portal
 
-Name three things that only you can decide: the directory of checkouts, the repositories that may define groups and users, and an administrator.
+Name the directory of checkouts and the repository that defines your groups and users.
 
 ```sh
-seikika init portal --name acme --from-catalog /srv/catalog \
-  --org-from org --admin grace@acme.example
+seikika init portal --name acme --from-catalog /srv/catalog --org-from org
 ```
 
 | Option | What to give it |
 |---|---|
 | `--from-catalog` | The directory with one checkout per repository |
-| `--org-from` | A repository whose files may define groups and users. Repeat it for more |
-| `--admin` | The email in a person's User file, or a group such as `group:default/platform` |
+| `--org-from` | The repository whose files may define groups and users. Repeat it for more |
 | `--name` | A short name for the portal, in lowercase |
+| `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
-Without `--org-from` or `--admin`, the command writes nothing and lists the repositories, people and groups it found. If you name a group as administrator, every member is one. **Name in `--org-from` only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
+Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
+
+A portal works without an administrator. Then nobody sees the restricted fields, which are people's `email` and the computed `apiSuppliers`.
 
 The command writes two files. `portal/seikika.yaml` holds the connector:
 
@@ -73,58 +72,49 @@ A `Location` entity adds more files from its own repository, by path or pattern.
 
 **To read GitHub instead of checkouts,** remove `root` and set `org` to your GitHub organization and `token: ${env:GITHUB_TOKEN}`. Then add `freshness` beside `records`, with a value such as `backstage-component: 5m` for every kind. It says how old each kind may get before the portal reads it again.
 
-## 2. Check who can read it
-
-`portal/authz/model.fga` holds the permission policy. Every signed-in person can read the catalog. Only an owner, the owning group and administrators see an entity's details. [Read the policy](https://github.com/seikika/seikika/blob/main/examples/backstage-files/authz/model.fga)
-
-The administrator is in `seikika.yaml`, under `authz`:
-
-```yaml
-- {user: "user:grace@acme.example", relation: admin, object: portal:acme}
-```
-
-To change it, use a person's email or a group with `#member`, such as `group:default/platform#member`. `validate` does not check that they exist.
-
-A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
-
-## 3. Check what it reads
+## 2. Install and check what it reads
 
 ```sh
 seikika install portal
-seikika validate portal
 seikika connector records --portal portal --name catalog > records.ndjson
 wc -l < records.ndjson
 ```
 
-`validate` prints `0 error(s)`. `records.ndjson` holds one line per entity, so compare the count with what you expect. Problems appear as `connector warn:` lines, such as a file that is not valid YAML or an entity without an owner.
+`install` fetches what this machine lacks: the [Backstage package](https://github.com/seikika/seikika/tree/main/packages/backstage), three connectors from the release of your `seikika`, and the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.22.1), which answers permission checks. It checks each download against a SHA-256 and records the package and connectors in `portal/seikika.lock`. Keep that file with the portal. It uses connectors and an `openfga` that are already on your `PATH`.
 
-## 4. Start the shared portal
+`records.ndjson` holds one line per entity, so compare the count with what you expect. Problems appear as `connector warn:` lines, such as a file that is not valid YAML or an entity without an owner.
+
+## 3. Start the shared portal
+
+Everyone with a token or a sign-in can read the whole catalog. To narrow that, [change the policy](#5-review-who-can-read-it) before the first start.
 
 Create a database, then start the portal with it. If you have no PostgreSQL client, skip `createdb` and name a database that already exists. Seikika creates its own tables.
 
 ```sh
 createdb -h 127.0.0.1 -U postgres seikika
 export DATABASE_URL=postgres://postgres:PASSWORD@127.0.0.1:5432/seikika
-export SEIKIKA_OPENFGA_BIN=/usr/local/bin/openfga
-SEIKIKA_AUTH_MODE=token seikika serve portal --listen 127.0.0.1:8080 --detach
+export SEIKIKA_AUTH_MODE=token
+seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-Create a token for an administrator. The email is the one in that person's User file. The `read` scope lets the token read the catalog and ask for refreshes, but write nothing.
+Create a token for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog and ask for refreshes, but write nothing.
 
 ```sh
-seikika token create --user grace@acme.example --scope read --label "Catalog reader"
+seikika token create --user catalog-reader --scope read
 export SEIKIKA_TOKEN=paste-the-printed-token-here
 curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
   "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[] | .id, .fields.owner'
 ```
 
-You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email.
+You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401.
 
-A token sees what its person may see. To check that person, request `/v1/me`: an administrator gets `"admin":true`. Everyone else still gets every entity, but some fields come back as `{"redacted":true}`. With this policy those are people's emails and the computed `apiSuppliers`. A script that needs every field needs an administrator's token.
+This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
 
-`--detach` returns once the portal answers and has read your files, and prints where its log is. `seikika serve portal --stop` stops it. To run it as a service, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
+`--detach` returns once the portal answers and has read your files, and prints where its log is. `seikika serve portal --stop` stops it, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
-## 5. Check that edits arrive
+To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
+
+## 4. Check that edits arrive
 
 Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value:
 
@@ -135,6 +125,20 @@ seikika get component:default/YOUR-COMPONENT
 To read one entity from the API, write the slash in its ID as `%2F`: `/v1/entities/component:default%2FYOUR-COMPONENT`.
 
 The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
+
+## 5. Review who can read it
+
+`portal/authz/model.fga` holds the permission policy. Every signed-in person can read the catalog. Only an owner, the owning group and administrators see an entity's details. [Read the policy](https://github.com/seikika/seikika/blob/main/examples/backstage-files/authz/model.fga)
+
+An administrator is a line in `seikika.yaml`, under `authz`:
+
+```yaml
+- {user: "user:grace@acme.example", relation: admin, object: portal:acme}
+```
+
+To add or change one, use a person's email or a group with `#member`, such as `group:default/platform#member`. `validate` does not check that they exist.
+
+A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
 
 ## When something does not arrive
 
@@ -147,8 +151,9 @@ The portal sees what is on disk, so something must update the checkouts. A porta
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
-| `database "seikika" does not exist` | Create the database as in step 4 |
+| `database "seikika" does not exist` | Create the database as in step 3 |
+| `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
-After a change to `authz`, a portal with a database asks for the digest of the policy it replaces. [Roll out a changed policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+After a change to `authz`, a portal that already served from its database asks for the digest of the policy it replaces. [Roll out a changed policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
 
 The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-files) has these files, three small repositories and tests for the policy.

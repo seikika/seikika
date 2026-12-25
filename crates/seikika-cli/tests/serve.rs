@@ -146,6 +146,15 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     assert!(out.contains(&format!("http://{addr}")), "{out}");
     assert!(out.contains("run records: "), "{out}");
     assert!(ready(&addr), "it returns only once the server answers");
+    let log = out
+        .split("log ")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next());
+    let log = std::fs::read_to_string(log.unwrap()).unwrap();
+    assert!(
+        !log.is_empty() && !log.contains('\u{1b}'),
+        "no colour codes: {log}"
+    );
     let again = seikika(&["--listen", &addr, "--detach"]);
     assert_eq!(
         again.status.code(),

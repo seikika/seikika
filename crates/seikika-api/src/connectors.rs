@@ -463,33 +463,21 @@ pub fn program_for(package: &str, prefix: &str) -> String {
     let Some(name) = package.strip_prefix("builtin:") else {
         return package.to_owned();
     };
-    let file = format!("{prefix}{name}{}", std::env::consts::EXE_SUFFIX);
+    let program = format!("{prefix}{name}");
+    let file = format!("{program}{}", std::env::consts::EXE_SUFFIX);
     // SEIKIKA_CONNECTORS_DIR, then next to seikika, then PATH: release installers put each
     // connector app in the same bin directory, but a separately installed one may live elsewhere.
-    let path = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
-        .unwrap_or_default();
-    let dirs = std::env::var("SEIKIKA_CONNECTORS_DIR")
-        .ok()
-        .map(std::path::PathBuf::from)
-        .into_iter()
-        .chain(
-            std::env::current_exe()
-                .ok()
-                .and_then(|p| p.parent().map(|d| d.to_path_buf())),
-        )
-        .chain(path);
-    for d in dirs {
-        let candidate = d.join(&file);
-        if candidate.is_file() {
-            // The selected connector may start in a component's working directory.
-            return std::path::absolute(&candidate)
-                .unwrap_or(candidate)
-                .display()
-                .to_string();
-        }
-    }
-    file
+    // Last, the copy `seikika install` fetched because the machine had none.
+    let configured = std::env::var_os("SEIKIKA_CONNECTORS_DIR")
+        .map(|dir| std::path::PathBuf::from(dir).join(&file))
+        .filter(|candidate| candidate.is_file());
+    let fetched = || Some(crate::artifacts::first_party(&program).installed());
+    configured
+        .or_else(|| crate::artifacts::on_this_machine(&file))
+        .or_else(|| fetched().filter(|candidate| candidate.is_file()))
+        // The selected connector may start in a component's working directory.
+        .map(|candidate| std::path::absolute(&candidate).unwrap_or(candidate))
+        .map_or(file, |found| found.display().to_string())
 }
 
 pub(crate) fn disabled() -> bool {
