@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -76,5 +77,11 @@ def compare(*args):
 
 
 if __name__ == "__main__":
-    print(json.dumps(replay()))
+    result = replay()
+    directory = os.environ.get("OPENCLAUSE_REPLAY_DIR")
+    if directory:
+        require_report("public", json.loads((Path(directory) / "public.json").read_bytes()))
+        with (Path(directory) / "internal.json").open("x") as output:
+            json.dump(result, output)
+    print(json.dumps(result))
     print("Reviewed contract paths for", ", ".join(inventory()))

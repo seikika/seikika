@@ -3,6 +3,7 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -131,5 +132,9 @@ if __name__ == "__main__":
         print(json.dumps(cases))
         sys.exit(0)
     report = compare(cases, args.engine, args.minimize, args.structured)
+    directory = os.environ.get("OPENCLAUSE_REPLAY_DIR")
+    if directory and args.corpus is None and args.engine is None and not report["differences"]:
+        with (Path(directory) / "public.json").open("x") as output:
+            json.dump(report, output)
     print(json.dumps(report, indent=2))
     raise SystemExit(int(bool(report["differences"])))

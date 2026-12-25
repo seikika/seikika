@@ -1,9 +1,14 @@
 """A matching verdict alone cannot certify an engine or a replay."""
 import json
+import os
+from pathlib import Path
 import subprocess
+import tempfile
 import unittest
+from unittest.mock import patch
 
 from conformance import validate
+import score
 from check import PROFILE, PINS, internal_cases, require_cases, require_report
 
 
@@ -23,6 +28,26 @@ class Conformance(unittest.TestCase):
                              dict(profile="old"), dict(structured=False)):
                 with self.assertRaises(ValueError):
                     require_report(name, {**report, **mutation})
+
+    def test_gate_rejects_truncated_replay_without_rerunning_it(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, OPENCLAUSE_REPLAY_DIR=tmp):
+            for name, (n, digest) in PINS.items():
+                result = dict(profile=PROFILE, structured=True, count=n, corpus_sha256=digest, differences=[])
+                (Path(tmp) / f"{name}.json").write_text(json.dumps(result))
+            with (patch.object(score, "record") as record,
+                  patch.object(score, "compare") as reader,
+                  patch.object(score, "replay") as replay):
+                score.replays()
+                self.assertEqual(record.call_count, 2)
+                reader.assert_not_called()
+                replay.assert_not_called()
+                internal = Path(tmp) / "internal.json"
+                internal.write_text(json.dumps(dict(json.loads(internal.read_bytes()), count=1)))
+                with self.assertRaisesRegex(ValueError, "unreviewed internal"):
+                    score.replays()
+                internal.unlink()
+                with self.assertRaises(FileNotFoundError):
+                    score.replays()
 
     def test_exit_three_with_success_report(self):
         case = dict(name="invalid", expected="invalid-clause")

@@ -16,3 +16,43 @@ agreement on all mandatory cases, record approved differences against the
 previous policy, rehearse restoration from a snapshot and keep the original
 reader available until rollback succeeds. Recheck cost and latency on the same
 workload. A model theorem alone cannot qualify a replacement.
+
+## Check the current checkout
+
+After `mise run test:portable`, put Lean 4.19.0 on PATH and run
+`mise run test:assurance` from the root. The verification portal consumes both Git packages under
+`packages/` here. Pin the reviewed commit when copying a package into
+another portal. Each README describes its command and record format.
+
+The gate runs ten fixture controls before scoring live commands. It requires
+all three expected results. A missing connector or an unknown score blocks
+the check. The formal verification command rebuilds the models, checks the
+committed decisions and queries Lean for each named theorem's dependencies.
+Only propositional extensionality, classical choice and quotient soundness
+are allowed. Review the statement and the assumptions on its inputs separately.
+
+The rewrite readiness command compares Python and JavaScript against both
+corpora. Each reader owes one answer per input. The portable suite checks Rust
+separately. The fixtures cover empty and truncated results, exceptions and
+missing counts. Review changes to the theorem list and case inventory as
+policy changes. This gate cannot establish the truth of a producer's claims,
+the quality of an oracle, production throughput or readiness for cutover.
+
+## Review changes to the gates
+
+The consumer pins each ordered inventory by count and SHA-256 in `check.py`.
+The digest covers clause text, raw observations and expected outcomes, including
+exceptional reasons. Review both the added and removed cases before changing a
+pin. A count alone would miss substitutions. The Rust test caches only contract
+metadata for identical clauses. It checks every outcome and process exit.
+
+CI passes a fresh empty directory in `OPENCLAUSE_REPLAY_DIR`. The portable
+suite writes each successful comparison once. The portal requires both reports
+and checks their profile, digest, count and disagreements before scoring. Leave
+the variable unset for a fresh local run. Never reuse a previous run's directory.
+
+Lean checks each theorem against the proposition in `openclausespec/Statements.lean`.
+The same check must reject a proof of `True` for every obligation. The portal pins
+the reviewed file and sorted theorem names in `score.py`. Inspect any statement
+change and the definitions it refers to before approving a new digest. The pin
+does not cover changes to the bodies of those definitions.
