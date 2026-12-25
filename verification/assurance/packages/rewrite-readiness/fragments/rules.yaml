@@ -1,0 +1,48 @@
+connectors:
+  - name: rewrite-readiness
+    package: builtin:runner
+    runtime: in-image
+    records: [result]
+    config:
+      root: .
+      jobs:
+        - name: inspect
+          command: ${param:command}
+          parse: ndjson
+          kinds: [result]
+kinds:
+  - name: ReplayRun
+    identityFrom: [connector:rewrite-readiness]
+    sources: {default: [connector:rewrite-readiness]}
+    fields:
+      expected: {type: integer}
+      matched: {type: integer}
+      problems: {type: integer}
+    map:
+    - from: rewrite-readiness/result
+      id: "'rewrite-readiness:' + record.id"
+      set: record.counts
+scorecards:
+  - name: rewrite-readiness
+    kind: ReplayRun
+    title: Replay the replacement engine
+    owner: ${param:owner}
+    description: >-
+      Require a nonempty inventory of decisions matching the oracle and
+      reference.
+    rationale: Agreement on a partial corpus can hide an incompatible change.
+    levels: [checked]
+    rules:
+    - name: complete
+      title: All items checked without exceptions
+      level: checked
+      check: >-
+        entity.expected > 0 && entity.matched == entity.expected &&
+        entity.problems == 0
+      evidence: >-
+        [string(entity.matched) + ' of ' + string(entity.expected) + ', problems
+        ' + string(entity.problems)]
+      rationale: Agreement on a partial corpus can hide an incompatible change.
+      fix: >-
+        Restore the missing cases or reduce the disagreement and repair the
+        engine before repeating replay.

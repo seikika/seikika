@@ -1,0 +1,110 @@
+{
+  "profile": "seikika-contracts/v1",
+  "operations": {
+    "evaluate": {
+      "behavior": "Typed requirements and facts yield a decision. A violation dominates a gap.",
+      "implementation": "verification/core/src/standard.rs",
+      "evidence": "verification/tests/conformance.py",
+      "limit": "Parsing and trust checks precede comparison.",
+      "claims": [
+        "Decisions.precedence"
+      ]
+    },
+    "compare": {
+      "behavior": "Two editions yield minimal decision changes only under one evidence contract.",
+      "implementation": "openclausespec/impact.py",
+      "evidence": "openclausespec/test_impact.py",
+      "limit": "Producer constraints can make synthetic cases unreachable.",
+      "claims": [
+        "Decisions.sound",
+        "Decisions.complete",
+        "Decisions.minimal",
+        "Policy.reusable"
+      ]
+    },
+    "analyze": {
+      "behavior": "One co-applicable group yields contradictions and implications.",
+      "implementation": "openclausespec/impact.py",
+      "evidence": "openclausespec/Intervals.lean",
+      "limit": "Scope selection remains with the caller.",
+      "claims": [
+        "Clause.disjoint",
+        "Clause.containment"
+      ]
+    },
+    "explain": {
+      "behavior": "Rejected observations identify their basis without disclosing unrelated facts.",
+      "implementation": "verification/core/src/verification.rs",
+      "evidence": "verification/tests/live.py",
+      "limit": "Human-readable wording can vary.",
+      "claims": [
+        "Policy.rejected",
+        "Policy.cannot_rebind"
+      ]
+    },
+    "aggregate": {
+      "behavior": "A roster passes only with a pass and no failures or unknowns.",
+      "implementation": "verification/core/src/verification.rs",
+      "evidence": "verification/tests/cli.rs",
+      "limit": "Finalized subgroup results lose exemption information.",
+      "claims": [
+        "Rollup.passes",
+        "Rollup.fails",
+        "Rollup.order"
+      ]
+    },
+    "exempt": {
+      "behavior": "A waiver applies only to its reviewed edition.",
+      "implementation": "verification/core/src/verification.rs",
+      "evidence": "verification/trial/replay.py",
+      "limit": "Reviewer authority is external.",
+      "claims": [
+        "Rollup.stale",
+        "Rollup.exemption_bound"
+      ]
+    },
+    "ratchet": {
+      "behavior": "Known evidence growth under a fixed rule triggers regression.",
+      "implementation": "crates/seikika-cli/src/report/compare.rs",
+      "evidence": "docs/design/ratchets.md",
+      "limit": "Policy changes need separate review.",
+      "claims": [
+        "Ratchet.detected",
+        "Ratchet.no_replacement",
+        "Ratchet.floor_exact"
+      ]
+    },
+    "approve": {
+      "behavior": "Only distinct eligible reviewers count toward approval.",
+      "implementation": "examples/action-playground/rollback-model.mjs",
+      "evidence": "examples/action-playground/check-rollback-model.mjs",
+      "limit": "The fixture bounds the environment.",
+      "claims": [
+        "History.authorized",
+        "History.duplicate"
+      ]
+    },
+    "rollback": {
+      "behavior": "Success needs deployment and health observations for the reviewed release.",
+      "implementation": "examples/action-playground/rollback-model.mjs",
+      "evidence": "examples/action-playground/check-rollback-model.mjs",
+      "limit": "External effects can remain unknown.",
+      "claims": [
+        "History.verified",
+        "History.success_changed",
+        "History.recovery"
+      ]
+    },
+    "federate": {
+      "behavior": "Peer composition requires a path of mutually agreed links.",
+      "implementation": "crates/seikika-org/src/peers.rs",
+      "evidence": "crates/seikika-org/src/peers/tests.rs",
+      "limit": "A graph model cannot establish real network availability.",
+      "claims": [
+        "History.tombstone",
+        "History.reversePath",
+        "History.isolated"
+      ]
+    }
+  }
+}

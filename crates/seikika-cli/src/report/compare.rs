@@ -421,6 +421,30 @@ mod tests {
     }
 
     #[test]
+    fn lean_ratchet_cases_match_the_report() {
+        let cases: Vec<(String, [bool; 5], bool)> =
+            serde_json::from_str(include_str!("../../tests/ratchet.json")).unwrap();
+        let states = [
+            r(json!({"a":{"level":"gold"}})),
+            r(json!({"a":{"level":"none","failing":{"docs":1}}})),
+            r(json!({"a":{"level":"none","failing":{"docs":2}}})),
+            r(json!({"a":{"level":"none","unknown":["docs"]}})),
+            r(json!({"a":{"level":"skipped"}})),
+        ];
+        let policy = NewPolicy::new();
+        let compact = BTreeSet::from(["card".to_owned()]);
+        assert_eq!(cases.len(), states.len());
+        for ((name, expected, floor), before) in cases.iter().zip(&states) {
+            for (after, regresses) in states.iter().zip(expected) {
+                let c = compare(before, after, &policy);
+                assert_eq!(!c.regressions.is_empty(), *regresses, "{name} → {after}");
+            }
+            let c = compare_with(&r(json!({})), before, &policy, &compact);
+            assert_eq!(!c.regressions.is_empty(), *floor, "compact → {name}");
+        }
+    }
+
+    #[test]
     fn ratchet_flags_new_failures_and_growing_evidence() {
         let before =
             r(json!({"a": {"level": "bronze", "failing": {"docs": 3}}, "b": {"level": "gold"}}));

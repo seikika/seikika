@@ -92,16 +92,29 @@ jobs:
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
           mise run check:yaml
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
-      - name: Check the interval proofs when OpenClauseSpec changes
+      - name: Portable verification and portal projection
+        id: portable
         run: |
-          if git diff --quiet HEAD^1 HEAD -- openclausespec; then exit 0; fi
+          replays=$(mktemp -d)
+          OPENCLAUSE_REPLAY_DIR="$replays" mise run test:portable
+          echo "replays=$replays" >> "$GITHUB_OUTPUT"
+      - name: WebAssembly target for the action and connector checks
+        run: rustup target add wasm32-unknown-unknown
+      - name: Score proof obligations and replay the public and internal corpora
+        env:
+          OPENCLAUSE_REPLAY_DIR: ${{ steps.portable.outputs.replays }}
+        run: |
+          if git diff --quiet HEAD^1 HEAD -- openclausespec verification \
+            examples/action-playground npm/site/public/action-playground npm/site/scripts/action-playground.mjs \
+            crates/seikika-org/src/peers{,.rs} crates/seikika-action-playground mise.toml \
+            crates/seikika-cli/src/report crates/seikika-cli/tests/ratchet.json .github/workflows/ci.yml; then
+            exit 0
+          fi
           archive="$RUNNER_TEMP/lean.tar.zst"
           curl --fail --location --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
           echo "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  $archive" | sha256sum --check
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
-          PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH" mise run openclausespec:proof
-      - name: Portable verification and portal projection
-        run: mise run test:portable
+          PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH" mise run test:assurance
       - name: Compare adopted clauses with the pull request base
         id: amendments
         # A failed portable check is when reviewers most need the amendment report.
@@ -213,9 +226,7 @@ jobs:
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
       - name: Connector sandbox cards agree natively and in the browser engine
-        run: |
-          rustup target add wasm32-unknown-unknown
-          mise run check:connector-sandbox
+        run: mise run check:connector-sandbox
   rust-rehearsals:
     outputs:
       deployment: ${{ steps.smoke.outputs.deployment }}
@@ -828,6 +839,14 @@ jobs:
           M4 acceptance (real connectors only, A1–A5, A11 in a browser, SCIM
           revocation, conformance kit)
         run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
+      - name: >-
+          Create a service (a repository from a template: preview, approval, the
+          repository and its catalog entry, against Emulate and in a browser)
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(node -p 'require("playwright").chromium.executablePath()')
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          mise run acceptance:create-service
       - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)

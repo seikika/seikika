@@ -73,21 +73,18 @@ fn openfga_env() -> impl Iterator<Item = (String, String)> {
 /// at start-up. The datastore URI and the preshared key go there rather than into argv, which
 /// every local user can read in `/proc/<pid>/cmdline`, or the environment. Removed on drop, once
 /// OpenFGA has read it.
-struct ConfigDir(std::path::PathBuf);
+struct ConfigDir(tempfile::TempDir);
 
 impl ConfigDir {
     fn new(datastore: &Datastore, key: &str) -> Result<ConfigDir, String> {
-        let dir = std::env::temp_dir().join(format!(
-            "seikika-openfga-{}-{}",
-            std::process::id(),
-            free_port()
-        ));
-        let mut builder = std::fs::DirBuilder::new();
+        // `tempfile` retries a random name until it creates one, so instances cannot collide.
+        let mut builder = tempfile::Builder::new();
+        builder.prefix("seikika-openfga-");
         #[cfg(unix)]
-        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
-        builder
-            .create(&dir)
-            .map_err(|e| format!("{}: {e}", dir.display()))?;
+        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+        let dir = builder
+            .tempdir()
+            .map_err(|e| format!("cannot create OpenFGA's configuration directory: {e}"))?;
         let quote = |s: &str| serde_json::to_string(s).expect("a string serialises");
         let mut config = match datastore {
             Datastore::Postgres(uri) => {
@@ -103,27 +100,20 @@ impl ConfigDir {
         options.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let dir = ConfigDir(dir);
         std::io::Write::write_all(
             &mut options
-                .open(dir.0.join("config.yaml"))
-                .map_err(|e| format!("{}: {e}", dir.0.display()))?,
+                .open(dir.path().join("config.yaml"))
+                .map_err(|e| format!("{}: {e}", dir.path().display()))?,
             config.as_bytes(),
         )
-        .map_err(|e| format!("{}: {e}", dir.0.display()))?;
-        Ok(dir)
+        .map_err(|e| format!("{}: {e}", dir.path().display()))?;
+        Ok(ConfigDir(dir))
     }
 
     fn command(&self, bin: &str) -> Command {
         let mut c = Command::new(bin);
-        c.current_dir(&self.0).env_clear().envs(openfga_env());
+        c.current_dir(self.0.path()).env_clear().envs(openfga_env());
         c
-    }
-}
-
-impl Drop for ConfigDir {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
     }
 }
 
@@ -624,7 +614,7 @@ mod tests {
     fn the_datastore_uri_and_key_are_in_a_private_file_until_dropped() {
         let uri = r#"postgres://u:p"w@db/x?sslmode=disable"#;
         let dir = ConfigDir::new(&Datastore::Postgres(uri.into()), "k").unwrap();
-        let file = dir.0.join("config.yaml");
+        let file = dir.0.path().join("config.yaml");
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(
             text.contains(r#"uri: "postgres://u:p\"w@db/x?sslmode=disable""#),
@@ -635,12 +625,21 @@ mod tests {
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode();
-            assert_eq!(mode(&dir.0) & 0o777, 0o700);
+            assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
             assert_eq!(mode(&file) & 0o777, 0o600);
         }
-        let path = dir.0.clone();
+        let path = dir.0.path().to_owned();
         drop(dir);
         assert!(!path.exists());
+    }
+
+    #[test]
+    fn many_live_instances_each_get_their_own_directory() {
+        // Names built from a released port repeat well before this many (#640).
+        let dirs: Vec<ConfigDir> = (0..1000)
+            .map(|_| ConfigDir::new(&Datastore::Memory, "k").unwrap())
+            .collect();
+        drop(dirs);
     }
 
     #[cfg(target_os = "linux")]

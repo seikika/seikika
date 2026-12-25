@@ -44,10 +44,12 @@ for (const path of styles) {
 }
 console.log(`Stylelint checked ${styles.length} standalone CSS files.`);
 
-// The two experiment families contain frozen third-party scaffolds.
+// The two experiment families contain frozen third-party scaffolds. The template's manifest holds
+// placeholders until an action renders it; examples/create-service/acceptance.mjs tests the result.
 const manifests = await files([
   "package.json", "*/package.json",
   ":(exclude)experiments/connector-ab/**", ":(exclude)experiments/connector-repair-ab/**",
+  ":(exclude)examples/create-service/template/**",
 ]);
 if (manifests.length) {
   const result = new NpmPackageJsonLint({

@@ -52,6 +52,12 @@ The repository formatter has reissued the five examples since the standalone dra
 
 [conformance.json](conformance.json) is a JSON array. Each case has a unique string `name`, a `clause` string containing the exact YAML text, `facts` containing raw JSON **text** or null for no observation, and `expected` equal to `invalid-clause`, `unknown`, `fail` or `pass`. Encode the two raw texts as UTF-8 without further changes. The optional boolean `subject_matches` defaults to true. The optional string `evidence` defaults to the valid clause's evidence identifier. Assume trust and availability otherwise. These controls simulate caller checks and add no clause fields.
 
+The optional fixture field `expected_basis` identifies the reason for a decision.
+For pass and fail the default is `evaluated`. For unknown it is `missing_facts`
+and for an invalid clause it is `invalid_clause`. Other unknown outcomes use
+`unavailable` for no observation, `invalid_statement` for malformed facts,
+`subject_mismatch` or `contract_mismatch`. Neither expectation goes to the reader.
+
 [vectors.json](vectors.json) retains the compact form `[example basename, facts object, expected decision]` for well-formed cases. Use the unchanged bytes of `examples/<basename>.yaml` with matching subject and evidence. These are also the governed example sets for the behavior contract below. The separate validation corpus is outside those sets.
 
 ## Example contracts

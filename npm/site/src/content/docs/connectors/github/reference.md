@@ -24,6 +24,13 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
 | `actions.branch` | `main` | Select the branch whose runs count. |
 | `actions.runs` | `50` | Window per workflow. Unsigned integer clamped to 1–100. |
+| `templates` | Omitted | Object that maps an action name to the template it creates a repository from. Include `repository-template` and `generated-repository` in the manifest's record list. |
+| `templates.NAME.repository` | Required | Template repository, as `owner/name`. |
+| `templates.NAME.ref` | Required | Branch, tag or commit to create from. A tag gives requesters a named version. |
+| `templates.NAME.path` | Repository root | Directory of the template repository to copy. |
+| `templates.NAME.visibility` | `private` | `private`, `internal` or `public`. |
+| `templates.NAME.team.input` | Omitted | Action input that holds the slug of the team to give access. |
+| `templates.NAME.team.permission` | `maintain` | `pull`, `triage`, `push`, `maintain` or `admin`. |
 
 ## Connect an organization
 
@@ -66,12 +73,16 @@ Look for a `repository` record with a known repository name. For a repository wi
 | `installation` | Installation ID, app slug, repository selection, and visible repositories |
 | `app` | App slug, owner, and permissions |
 | `workflow-runs` | Failure rate, reruns, consecutive failures, and run times per workflow and branch |
+| `repository-template` | Action name, template repository, ref, and the commit the ref points to |
+| `generated-repository` | Repository created from a template, with the template commit and the values it was created with |
 
 On builds that advertise `repository-inventory`, you can select it explicitly in `inventory` and `records`. It returns the repository ID, current owner/name path, and web URL from the organization repository list. This inventory uses full resyncs and needs repository Metadata read access. [List organization repositories](https://docs.github.com/en/rest/repos/repos#list-organization-repositories)
 
 Add `installation` and `app` to `records` when you want app data. Supply a GitHub App user access token for an organization owner. Listing organization installations requires read access to the organization's Administration permission. The connector also reads which repositories are accessible to the authenticated user for each installation. Check both endpoints with the token you plan to use. [Organization installations](https://docs.github.com/en/rest/orgs/orgs#list-app-installations-for-an-organization) · [Repositories accessible to a user access token](https://docs.github.com/en/rest/apps/installations#list-repositories-accessible-to-the-user-access-token)
 
 To add run statistics, add `workflow-runs` to `records` and set `config.actions.repos` to a list of repository names within the organization. Set `branch` and `runs` inside `actions` to change the defaults of `main` and 50 recent runs per workflow. The connector accepts a window of 1 to 100 runs. Give the credential read access to Actions. [GitHub workflow run permissions](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
+
+To let people create repositories, set `templates` and follow [Create a service from a template](/operators/create-service/). A full read of `generated-repository` makes one extra request for each repository in the organization.
 
 ## Troubleshoot a read
 

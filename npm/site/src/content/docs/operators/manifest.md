@@ -16,7 +16,7 @@ apiVersion: seikika.com/v1alpha1
 portal:
   name: practice
   owner: group:platform
-  seikika: "0.16"
+  seikika: "0.17"
 kinds:
   - name: Service
     identityFrom: [native]

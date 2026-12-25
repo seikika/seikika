@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
-subjectHash: 0f9db378728e
+subjectHash: cb13243ef949
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+at: 2026-12-25
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -54,10 +54,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Each rule has a specific harm at the as-installed boundary, such as
-      unauthenticated catalog access or exposure of another component's
-      credentials. The single baseline consistently requires all security
-      properties that it lists. (.seikika/standards/backstage-comparison.yaml)
+      Client access tests exposure to callers. Bronze adds the separate risk
+      of an extension reading credentials or sharing the server process. The
+      shared credential case in .seikika/tests/handoff.test.yaml stops at
+      client-access even with process isolation. All eight checks still apply
+      at bronze (.seikika/standards/backstage-comparison.yaml).
   - criterion: covers-the-concern
     revision: 1
     verdict: fail
