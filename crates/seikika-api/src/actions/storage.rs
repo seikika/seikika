@@ -48,8 +48,10 @@ async fn blocking<T: Send + 'static>(
     tokio::task::spawn_blocking(f).await.map_err(error)?
 }
 
-/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries.
-const LOCK_ATTEMPTS: u32 = 20;
+/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries. About a
+/// second in all: whoever holds it may be writing the run and its notifications to a slow disk, as
+/// a server does for the waiting runs when it starts.
+const LOCK_ATTEMPTS: u32 = 200;
 const LOCK_RETRY: std::time::Duration = std::time::Duration::from_millis(5);
 
 #[derive(Clone)]
