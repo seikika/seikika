@@ -1,0 +1,11 @@
+{
+  "crossSet": false,
+  "flip": true,
+  "survivor": false,
+  "error": false,
+  "unwitnessed": false,
+  "new": true,
+  "stale": false,
+  "wrong": false,
+  "benchmarkSha256": "ca66eaa4b08d11455169d56ddd1054e435f0a7bbb9ff9b65622ff05e869dfa1a"
+}
