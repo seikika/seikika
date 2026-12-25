@@ -4,16 +4,45 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
 
+MODULES = ("Intervals", "Decisions", "Rollup", "Ratchet", "Policy")
+# Explicit public obligations survive deletion or renaming of a theorem.
+CLAIMS = """
+Clause.disjoint Clause.containment Clause.collective
+Decisions.precedence Decisions.associative Decisions.representative
+Decisions.retained Decisions.cheapest Decisions.sound Decisions.complete Decisions.minimal
+Rollup.exemption_bound Rollup.stale Rollup.assoc Rollup.comm Rollup.append
+Rollup.order Rollup.fails Rollup.passes Rollup.allExempt
+Ratchet.detected Ratchet.chain Ratchet.floor_exact Ratchet.no_replacement Ratchet.retained
+Policy.applicable Policy.rejected Policy.cannot_rebind Policy.reusable
+""".split()
+
+
+def audit(output, env):
+    query = output / "Audit.lean"
+    query.write_text("".join(f"import {module}\n" for module in MODULES) +
+                     "".join(f"#print axioms {name}\n" for name in CLAIMS))
+    lines = subprocess.check_output(["lean", "-DwarningAsError=true", query],
+                                    text=True, env=env).splitlines()
+    for name, line in zip(CLAIMS, lines, strict=True):
+        if line == f"'{name}' does not depend on any axioms":
+            continue
+        match = re.fullmatch(f"'{re.escape(name)}' depends on axioms: " + r"\[([^]]+)\]", line)
+        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+            raise ValueError(f"unapproved assumptions for {name}: {line}")
+
+
 def check(output, write):
     env = dict(os.environ, LEAN_PATH=str(output))
-    for module in ("Intervals", "Decisions", "Rollup", "Ratchet", "Policy"):
+    for module in MODULES:
         subprocess.run(["lean", "-DwarningAsError=true", "-o", output / (module + ".olean"),
                         module + ".lean"], env=env, check=True)
 
+    audit(output, env)
     # Check the checked-in vectors even when only the proof target runs.
     rows = subprocess.check_output(["lean", "-DwarningAsError=true", "--run", "Generate.lean"], env=env)
     corpus = Path("generated.json")
@@ -35,3 +64,4 @@ if __name__ == "__main__":
     parser.add_argument("--write", action="store_true")
     with tempfile.TemporaryDirectory() as folder:
         check(Path(folder), parser.parse_args().write)
+    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS)))

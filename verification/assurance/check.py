@@ -35,10 +35,14 @@ def replay():
     with tempfile.TemporaryDirectory() as folder:
         corpus = Path(folder) / "internal.json"
         corpus.write_text(json.dumps(cases))
-        subprocess.run([sys.executable, "-B", ROOT / "openclausespec/compare.py", "--corpus", corpus],
-                       check=True)
+        return compare("--corpus", corpus)
+
+
+def compare(*args):
+    raw = subprocess.check_output([sys.executable, "-B", ROOT / "openclausespec/compare.py", *args])
+    return json.loads(raw)
 
 
 if __name__ == "__main__":
-    replay()
+    print(json.dumps(replay()))
     print("Reviewed contract paths for", ", ".join(inventory()))

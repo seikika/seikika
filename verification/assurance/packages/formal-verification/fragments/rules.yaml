@@ -1,0 +1,46 @@
+connectors:
+  - name: formal-verification
+    package: builtin:runner
+    runtime: in-image
+    records: [result]
+    config:
+      root: .
+      jobs:
+        - name: inspect
+          command: ${param:command}
+          parse: ndjson
+          kinds: [result]
+kinds:
+  - name: ProofRun
+    identityFrom: [connector:formal-verification]
+    sources: {default: [connector:formal-verification]}
+    fields:
+      expected: {type: integer}
+      matched: {type: integer}
+      problems: {type: integer}
+    map:
+    - from: formal-verification/result
+      id: "'formal-verification:' + record.id"
+      set: record.counts
+scorecards:
+  - name: formal-verification
+    kind: ProofRun
+    title: Check the required theorems
+    owner: ${param:owner}
+    description: Require a nonempty inventory of theorems with approved dependencies.
+    rationale: A successful build can omit a theorem or rely on an extra axiom.
+    levels: [checked]
+    rules:
+    - name: complete
+      title: All items checked without exceptions
+      level: checked
+      check: >-
+        entity.expected > 0 && entity.matched == entity.expected &&
+        entity.problems == 0
+      evidence: >-
+        [string(entity.matched) + ' of ' + string(entity.expected) + ', problems
+        ' + string(entity.problems)]
+      rationale: A successful build can omit a theorem or rely on an extra axiom.
+      fix: >-
+        Restore the missing proof or remove the unapproved dependency and rerun
+        the proof checker.
