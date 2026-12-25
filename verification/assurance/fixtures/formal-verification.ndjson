@@ -1,0 +1,5 @@
+{"type": "record", "kind": "result", "externalId": "result:healthy", "data": {"id": "healthy", "counts": {"expected": 2, "matched": 2, "problems": 0}}}
+{"type": "record", "kind": "result", "externalId": "result:empty", "data": {"id": "empty", "counts": {"expected": 0, "matched": 0, "problems": 0}}}
+{"type": "record", "kind": "result", "externalId": "result:partial", "data": {"id": "partial", "counts": {"expected": 2, "matched": 1, "problems": 0}}}
+{"type": "record", "kind": "result", "externalId": "result:exception", "data": {"id": "exception", "counts": {"expected": 2, "matched": 2, "problems": 1}}}
+{"type": "record", "kind": "result", "externalId": "result:missing", "data": {"id": "missing", "counts": {"expected": 2, "matched": 2}}}
