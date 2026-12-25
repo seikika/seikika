@@ -9,11 +9,12 @@ The authorization maintainers amend how a served portal uses OpenFGA
 ([D38](D01M7V8P2VN0000000000000000.md)). OpenFGA still defines what a model means, still runs
 beside the server and still answers every check this decision does not name.
 
-**Decision.** Each published snapshot carries an index of the tuples derived for it. A read fenced to
-that snapshot takes its answer from the index when the model builds the relation from direct types,
-usersets, wildcards, `or`, computed relations and `from`. OpenFGA answers everything else: a relation
-that uses `and` or `but not`, a name that is not a plain `type:id`, more than 20 nested relations,
-and any read that is not fenced. The evaluator answers as OpenFGA would or declines. It never guesses.
+**Decision.** Each published snapshot carries an index of the tuples derived for it. A read fenced
+to that snapshot, or any request on a portal without Postgres, takes its answer from the index when
+the model builds the relation from direct types, usersets, wildcards, `or`, computed relations and
+`from`. OpenFGA answers everything else: a relation that uses `and` or `but not`, a name that is not
+a plain `type:id`, more than 20 nested relations, and, on a portal with Postgres, any request that
+is not fenced. The evaluator answers as OpenFGA would or declines. It never guesses.
 
 **Why the index is safe to answer from.** Tuples are derived, so they change only when a snapshot is
 published. The server serves a read only if that snapshot is still the installed one after the read

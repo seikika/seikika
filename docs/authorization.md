@@ -219,7 +219,8 @@ publishes as deltas. OpenFGA never receives writes, so tuples exist once, as der
 carries an index of its own tuples ([`graph.rs`](../crates/seikika-authz/src/graph.rs)). A read
 fenced to the snapshot takes its answer from the index when the relation is built from direct types,
 usersets, wildcards, `or`, computed relations and `from`. A relation that uses `and` or `but not` is
-left to OpenFGA, as are unusual names, more than 20 nested relations and reads that are not fenced.
+left to OpenFGA, as are unusual names, more than 20 nested relations and, on
+Postgres, requests that are not fenced.
 [Random models](../crates/seikika-authz/tests/graph.rs) check that the two agree.
 `SEIKIKA_AUTHZ_CHECKS=openfga` turns the index off and `verify` compares the two in service.
 

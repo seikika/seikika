@@ -228,6 +228,33 @@ pub(crate) enum Revision {
     Unreachable,
 }
 
+/// The named parts of every derived tuple, in the order asked for.
+fn tuple_parts(derived: &Derived, parts: [&str; 3]) -> BTreeSet<(String, String, String)> {
+    let part = |tuple: &Value, name: &str| tuple[name].as_str().unwrap_or_default().to_owned();
+    let [a, b, c] = parts;
+    let tuples = derived.tuples.iter();
+    tuples
+        .map(|t| (part(t, a), part(t, b), part(t, c)))
+        .collect()
+}
+
+/// Whether the tuples another instance installed for `head` are `tuples`. That instance may run
+/// another release, which derives others. If they differ, OpenFGA has to answer every check.
+async fn installed_the_same(
+    pg: &PgStore,
+    head: &PublicationHead,
+    tuples: &BTreeSet<(String, String, String)>,
+) -> bool {
+    let same = pg.installed_tuples(head.generation).await.ok().as_ref() == Some(tuples);
+    if !same {
+        tracing::warn!(
+            snapshot = %head.snapshot_id,
+            "the installed permissions are not this instance's; OpenFGA answers every check"
+        );
+    }
+    same
+}
+
 impl AppState {
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
@@ -359,19 +386,7 @@ impl AppState {
         let mut tuples_written = false;
         let mut permission_generation = 0;
         if let Some(pg) = &self.pg {
-            let tuples: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("object"), s("relation"), s("user"))
-                })
-                .collect();
+            let tuples = tuple_parts(&derived, ["object", "relation", "user"]);
             let (added, removed, full) = match previous_tuples {
                 Some(prev) => (
                     tuples.difference(prev).cloned().collect(),
@@ -402,18 +417,8 @@ impl AppState {
             };
             match pg.publish_installing(&publication).await {
                 Ok(Some((head, installed))) => {
-                    // Another instance published this snapshot first. It may run another release,
-                    // so check that the tuples it installed are these before answering from these.
-                    let ours = installed
-                        || pg.installed_tuples(head.generation).await.ok().as_ref()
-                            == Some(&tuples);
-                    if !ours {
-                        tracing::warn!(
-                            snapshot = %snapshot_id,
-                            "the installed permissions are not this instance's; OpenFGA answers every check"
-                        );
-                        graph = None;
-                    }
+                    let ours = installed || installed_the_same(pg, &head, &tuples).await;
+                    graph = graph.filter(|_| ours);
                     permission_generation = head.generation;
                     *previous_snapshot = Some(head);
                     // A delta from tuples that are not installed would leave the difference behind.
@@ -435,19 +440,7 @@ impl AppState {
         if let Some(authz) = &self.authz
             && self.pg.is_none()
         {
-            let now: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("user"), s("relation"), s("object"))
-                })
-                .collect();
+            let now = tuple_parts(&derived, ["user", "relation", "object"]);
             let added: Vec<_> = now.difference(synced).cloned().collect();
             let removed: Vec<_> = synced.difference(&now).cloned().collect();
             if !removed.is_empty() || !added.is_empty() {
