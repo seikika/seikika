@@ -839,6 +839,13 @@ jobs:
           M4 acceptance (real connectors only, A1–A5, A11 in a browser, SCIM
           revocation, conformance kit)
         run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
+      - name: Install the OpenID provider that sign-in is tested against
+        working-directory: experiments/browser-sign-in
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: >-
+          Sign-in and permissions (a moved Backstage permission policy, and
+          browser sign-in against a certified provider with two replicas)
+        run: mise run acceptance:sign-in
       - name: >-
           Create a service (a repository from a template: preview, approval, the
           repository and its catalog entry, against Emulate and in a browser)

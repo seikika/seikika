@@ -465,7 +465,7 @@ fn act(
     all: &[Offered],
     name: &str,
 ) -> ExitCode {
-    let schema = federation::resolve(all, d, name, o.entity.as_deref())
+    let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_| true)
         .map(|(x, _)| x.action.inputs.clone())
         .unwrap_or(Value::Null);
     let inputs = match parse_inputs(o, &schema) {
@@ -756,7 +756,7 @@ fn refused(
         e @ Refused::Executor(_) => return error(o, 1, e.to_string()),
         e => return error(o, 2, e.to_string()),
     };
-    let line = federation::resolve(all, d, name, o.entity.as_deref())
+    let line = federation::resolve(all, d, name, o.entity.as_deref(), &|_| true)
         .map(|(x, _)| federation::inputs_line(&x.action))
         .unwrap_or_default();
     let doc = json!({"action": name, "errors": errors, "inputs": schema});

@@ -90,6 +90,7 @@ impl Default for Control {
 pub struct Executing(Arc<AppState>);
 
 impl Executing {
+    /// Count an action until the returned guard is dropped.
     pub fn start(s: &Arc<AppState>) -> Self {
         s.control.executing.fetch_add(1, Ordering::SeqCst);
         Self(s.clone())

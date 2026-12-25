@@ -688,4 +688,57 @@ mod tests {
         assert_eq!(hub.forget_finished(T + 1), vec![done]);
         assert!(hub.command(&open).is_some());
     }
+
+    #[test]
+    fn a_queued_run_is_named_until_it_is_delivered() {
+        let mut hub = registered("github");
+        assert!(!hub.deliverable("github", T));
+        let read = hub.enqueue(resync("github"), T);
+        let id = hub.enqueue(run("github", false), T);
+        assert_eq!(hub.queued_runs("github"), [(id.clone(), "run_1".into())]);
+        assert!(hub.deliverable("github", T));
+        hub.dispatch("github", T);
+        assert!(hub.queued_runs("github").is_empty());
+        assert!(!hub.deliverable("github", T));
+        hub.cancel(&read, "not needed", T);
+        assert!(hub.deliverable("github", T), "the cancel waits to be sent");
+        assert_eq!(hub.command_document(&id).unwrap().id(), id);
+        assert!(hub.command_document("cmd_none").is_none());
+    }
+
+    #[test]
+    fn a_spent_rate_limit_and_a_staged_cursor_move_with_the_state() {
+        let mut hub = registered("github");
+        let id = hub.enqueue(resync("github"), T);
+        hub.dispatch("github", T);
+        let staged = json!({"type": "state", "command_id": id, "kind": "repository",
+            "cursor": "c1"});
+        hub.on_messages("github", &[staged], 1, T);
+        let mut next = successor(&mut hub, "github");
+        let marker = json!({"type": "snapshot_complete", "command_id": id, "kind": "repository"});
+        let done = json!({"type": "complete", "command_id": id, "status": "succeeded",
+            "rate_limit": {"remaining": 0, "resets_at": crate::time::rfc3339(T / 1_000 + 60)}});
+        next.on_messages("github", &[marker, done], 2, T);
+        assert_eq!(next.cursor("github", "repository"), Some("c1"));
+        let mut last = successor(&mut next, "github");
+        last.enqueue(resync("github"), T);
+        assert!(!last.deliverable("github", T));
+        assert!(last.deliverable("github", T + 61_000));
+    }
+
+    #[test]
+    fn what_operators_see_is_the_same_on_a_standby() {
+        let mut hub = registered("github");
+        let read = hub.enqueue(resync("github"), T);
+        let act = hub.enqueue(run("github", false), T);
+        hub.dispatch("github", T);
+        let done = json!({"type": "complete", "command_id": act, "status": "failed"});
+        hub.on_messages("github", &[done], 3, T);
+        let mut standby = successor(&mut hub, "github");
+        let ids = |commands: Vec<Command>| commands.into_iter().map(|c| c.id).collect::<Vec<_>>();
+        assert_eq!(ids(standby.pending(T)), [read]);
+        assert_eq!(standby.commands().count(), 2);
+        assert_eq!(standby.registrations(), hub.registrations());
+        assert_eq!(standby.first_sync("github", "repository"), None);
+    }
 }

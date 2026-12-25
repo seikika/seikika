@@ -152,6 +152,7 @@ JOBS = {
     + [
         "examples/**",
         "extensions/**",
+        "experiments/browser-sign-in/**",
         "experiments/evidence-contract/operation.py",
         "packages/file-size/**",  # examples/package-registries publishes it
         "scripts/*acceptance*",

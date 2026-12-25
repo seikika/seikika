@@ -861,7 +861,12 @@ pub async fn refresh_entity(
     let Ok(_guard) = s.guard_permissions(&p).await else {
         return crate::routes::synchronizing();
     };
-    let Some(e) = p.derived.entities.get(&id) else {
+    let visible = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0].view,
+        Err(r) => return r,
+    };
+    // An entity the caller may not see is answered as one that does not exist.
+    let Some(e) = p.derived.entities.get(&id).filter(|_| visible) else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
@@ -870,17 +875,12 @@ pub async fn refresh_entity(
     };
     let allowed = match s.allowed(&caller, "can_refresh", &id).await {
         Ok(true) => true,
+        // Kinds without a can_refresh relation: anyone who can see the entity may refresh it.
         Ok(false) => {
-            // Kinds without a can_refresh relation: anyone who can see the entity may refresh it.
             let ty = id.split(':').next().unwrap_or_default();
-            let defined = s.authz.as_ref().is_some_and(|a| {
-                seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh")
-            });
-            !defined
-                && s.visibility(&caller, &[id.as_str()])
-                    .await
-                    .map(|v| v[0].view)
-                    .unwrap_or(false)
+            !s.authz
+                .as_ref()
+                .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh"))
         }
         Err(r) => return r,
     };
@@ -928,6 +928,17 @@ pub async fn refresh_entity(
         .into_response()
 }
 
+/// What anyone signed in may read of a command. Its id can be guessed and other requests can join
+/// it, so what it was asked to read, by whom, and what went wrong are for administrators.
+const PUBLIC_COMMAND: [&str; 6] = [
+    "id",
+    "connector",
+    "command",
+    "status",
+    "completed_version",
+    "counts",
+];
+
 /// `GET /v1/commands/{id}?wait=` — status, and once complete the snapshot that holds the results.
 pub async fn command_status(
     State(s): State<Arc<AppState>>,
@@ -935,9 +946,10 @@ pub async fn command_status(
     Path(id): Path<String>,
     Query(q): Query<WaitQuery>,
 ) -> Response {
-    if let Err(r) = s.caller(&headers).await {
-        return r;
-    }
+    let caller = match s.caller(&headers).await {
+        Ok(c) => c,
+        Err(r) => return r,
+    };
     let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
     let Some(c) = s.hub.wait(&id, wait).await else {
         return problem(
@@ -957,6 +969,11 @@ pub async fn command_status(
         None => None,
     };
     let mut body = serde_json::to_value(&c).unwrap();
+    if !caller.admin
+        && let Some(fields) = body.as_object_mut()
+    {
+        fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
+    }
     body["snapshot"] = json!(snapshot);
     Json(body).into_response()
 }

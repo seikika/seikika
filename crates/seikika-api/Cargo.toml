@@ -37,6 +37,7 @@ tracing.workspace = true
 
 
 [dev-dependencies]
+oauth2.workspace = true
 seikika-org.workspace = true
 async-trait.workspace = true
 serde_norway.workspace = true

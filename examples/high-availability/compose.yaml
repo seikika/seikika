@@ -15,9 +15,9 @@ services:
       retries: 30
 
   portal:
-    build:
-      context: .
-      args: {SEIKIKA_IMAGE: "${SEIKIKA_IMAGE:?create .env as README.md says}"}
+    image: ${SEIKIKA_IMAGE:?create .env as README.md says}
+    # In production, copy the portal into your image, so each instance and rollback has its own.
+    volumes: [./portal:/portal:ro]
     deploy: {replicas: 3}
     environment:
       DATABASE_URL: postgres://seikika:practice-only@postgres:5432/seikika?sslmode=disable

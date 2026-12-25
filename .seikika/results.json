@@ -900,6 +900,12 @@
           "0e146907"
         ]
       },
+      "task:mise:acceptance:sign-in": {
+        "portable": [
+          "7218d097",
+          "e6071932"
+        ]
+      },
       "task:mise:acceptance:singer": {
         "portable": [
           "432ac56e"
@@ -4077,6 +4083,9 @@
       "dependency:cargo:mimalloc": {
         "level": "gold"
       },
+      "dependency:cargo:oauth2": {
+        "level": "gold"
+      },
       "dependency:cargo:oci-client": {
         "level": "gold"
       },
@@ -4126,7 +4135,10 @@
         "level": "gold"
       },
       "dependency:cargo:sha2": {
-        "level": "gold"
+        "level": "gold",
+        "waived": [
+          "one-version"
+        ]
       },
       "dependency:cargo:sqlx": {
         "level": "gold"
@@ -4491,6 +4503,9 @@
         "level": "silver"
       },
       "doc:docs/design/benchmark-authoring.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/browser-sign-in.md": {
         "level": "silver"
       },
       "doc:docs/design/campaigns.md": {
@@ -4922,6 +4937,9 @@
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-permissions/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -5028,6 +5046,9 @@
         "level": "silver"
       },
       "doc:experiments/box-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/browser-sign-in/README.md": {
         "level": "silver"
       },
       "doc:experiments/build-cost/README.md": {
@@ -5216,6 +5237,9 @@
         "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/backstage-permissions/README.md": {
         "level": "gold"
       },
       "example:examples/catalog-ui-extensions/README.md": {
@@ -5439,6 +5463,9 @@
         "level": "silver"
       },
       "example:experiments/box-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/browser-sign-in/README.md": {
         "level": "gold"
       },
       "example:experiments/build-cost/README.md": {
@@ -5683,6 +5710,9 @@
         "level": "gold"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "gold"
+      },
+      "package-json:experiments/browser-sign-in/package.json": {
         "level": "gold"
       },
       "package-json:experiments/federation-load/browser-tools/package.json": {
@@ -6542,7 +6572,13 @@
       "site-page:npm/site/src/content/docs/operators/assessments.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/branding.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/browser-sign-in.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/ci.mdx": {
@@ -7069,6 +7105,12 @@
       "task:mise:acceptance:service-catalog": {
         "failing": {
           "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:sign-in": {
+        "failing": {
+          "portable": 2
         },
         "level": "bronze"
       },
@@ -13236,6 +13278,9 @@
       }
     },
     "meta-waiver": {
+      "waiver:seikika/maintainer-dependency/one-version/dependency:cargo:sha2": {
+        "level": "gold"
+      },
       "waiver:seikika/maintainer-dependency/one-version/dependency:cargo:thiserror": {
         "level": "gold"
       }

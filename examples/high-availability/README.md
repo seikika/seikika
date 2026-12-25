@@ -2,7 +2,7 @@
 
 Three instances of one portal share a Postgres database. All of them serve the catalog. One of them runs the connectors, and another takes over when it stops. [How instances share connector work](../../docs/design/connector-control.md#9-several-instances)
 
-Use the example to rehearse a crash and an upgrade before you deploy your own portal. It reads two catalog files from the image, so it needs no account.
+Use the example to rehearse a crash and an upgrade before you deploy your own portal. It reads two catalog files from this directory, so it needs no account.
 
 You need Docker with Compose 2.24 or later, `curl`, `jq` and `openssl`. You also need a Seikika release later than 0.18, because earlier releases run connectors on one instance only.
 
@@ -14,7 +14,7 @@ From this directory, set `SEIKIKA_IMAGE` to the release's image and write a `.en
 SEIKIKA_IMAGE=ghcr.io/seikika/seikika:<version>
 echo "SEIKIKA_IMAGE=$SEIKIKA_IMAGE" > .env
 echo "PORTAL_TOKEN=tbx_$(openssl rand -hex 24)" >> .env
-docker compose up --detach --build
+docker compose up --detach
 ```
 
 Ask which instance runs the connectors.
@@ -56,7 +56,13 @@ Remove everything, including the database, with `docker compose down --volumes`.
 
 [`kubernetes.yaml`](kubernetes.yaml) has a Deployment with three replicas, a Service and a PodDisruptionBudget. It needs a Postgres database that the cluster can reach. Use a managed database or an operator with failover, because these files do not replicate the database.
 
-1. Build the image from this directory and push it to your registry. Set `image` in `kubernetes.yaml` to its name.
+1. Build an image that holds your portal, and push it to your registry. Copy the digest of the release from its [image page](https://github.com/seikika/seikika/pkgs/container/seikika). Set `image` in `kubernetes.yaml` to the name of your image.
+
+   ```dockerfile
+   FROM ghcr.io/seikika/seikika:<version>@sha256:<digest>
+   COPY portal/ /portal/
+   ```
+
 2. Create the secret, with your database URL and the token from `.env`.
 
    ```sh

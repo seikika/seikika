@@ -6,6 +6,7 @@ export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
   'portal-notifications': ['cli:0.19.0'],
+  'browser-sign-in': ['cli:0.19.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.19.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],

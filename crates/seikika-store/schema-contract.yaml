@@ -37,14 +37,19 @@ migrations:
     minWriter: 1
     minReader: 1
   - id: 7
-    file: migrations/0007_connector_control.sql
+    file: migrations/0007_sessions.sql
+    description: browser sessions, stored as hashes
+    minWriter: 1
+    minReader: 1
+  - id: 8
+    file: migrations/0008_connector_control.sql
     description: >-
       the connector control lease, its shared state and the calls instances
       pass to it
     minWriter: 1
     minReader: 1
-  - id: 8
-    file: migrations/0008_notifications.sql
+  - id: 9
+    file: migrations/0009_notifications.sql
     description: the notification inbox and what each person has read
     minWriter: 1
     minReader: 1
