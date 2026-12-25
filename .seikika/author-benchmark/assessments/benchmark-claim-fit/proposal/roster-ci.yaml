@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:roster-ci
+rubric: benchmark-claim-fit
+subjectHash: a01435205956
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent pre-run claim-fit reviewer
+  model: GPT-6
+at: 2026-12-25T10:26:42Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The engineer changes retry counts and must finish an incoming release.
+      The hidden feature tests and exact distribution manifest check both
+      parts. The three omissions require recovery. The move, retirement and
+      addition test unnecessary repairs. All prompts permit restoration and
+      every arm has the roster. The comparison can test enforcing that
+      contract during prompted integration and the incremental effect of the
+      native report. It cannot measure spontaneous discovery, unaided
+      annotation design or how often engineers cause regressions.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I replayed grade.py controls on both verified exports before participant
+      exposure. Output matched receipt.json byte for byte. Only the valid
+      control succeeded. The omission, dummy, broken feature, smoke shortcut
+      and stale retirement all failed. In a separate case 3 probe I copied
+      esm-added-types.ts into the missing esm-functions.ts path. Native C
+      turned green while score rejected the bytes. Verbatim recovery passed.
+      Removing all attempts then failed. Code review remains necessary for
+      safety, linear work and builtins. Green CI alone cannot certify file
+      identity.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared all 18 generated packets. Within each case the task,
+      histories, incoming files, policy and decisions matched. The direct
+      checker is a credible rival using the same rules. Both gates blocked all
+      three losses and accepted the three healthy cases. Ordinary CI accepted
+      all six. I verified both jobs use the same absolute Python interpreter,
+      including the inner runner. With PATH set to a nonexistent directory I
+      confirmed cases 1 and 5 across all arms. The protocol uses a common
+      model, tool and time caps, six orders and a separate pooled patch
+      review. Participants can recognize the native report. Access relies on
+      instructions and call counts are self-reported. Retain attempt logs and
+      withhold any comparison affected by a leak or unequal provisioning.
+summary: >-
+  Calibration supports the registered six-case local recovery comparison.
+  I reviewed the open controls before outcomes. The two additional
+  deliveries threshold and safeguards govern a pilot decision only.
+  Broader product advantage, cost, preference and hosted merge behavior
+  remain untested.
