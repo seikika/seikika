@@ -9,7 +9,9 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/data-guides.test.mjs && node scripts/action-playground.mjs && node scripts/federation-data.mjs && node scripts/connector-sandbox-data.mjs && node scripts/standards-data.mjs && node scripts/portable-data.mjs && pnpm --filter @seikika/astro-report build-storybook && node scripts/build-docs-channels.mjs && node scripts/copy-storybook.mjs && pnpm check:seo",
+    "build": "pnpm run build:inputs && pnpm run build:editions",
+    "build:inputs": "node scripts/data-guides.test.mjs && node scripts/action-playground.mjs && node scripts/federation-data.mjs && node scripts/connector-sandbox-data.mjs && node scripts/standards-data.mjs && node scripts/portable-data.mjs && pnpm --filter @seikika/astro-report build-storybook",
+    "build:editions": "node scripts/build-docs-channels.mjs && node scripts/copy-storybook.mjs && pnpm check:seo",
     "check:seo": "python3 -B scripts/test_seo.py && python3 -B scripts/seo.py",
     "federation:data": "node scripts/federation-data.mjs",
     "connectors:data": "node scripts/connector-sandbox-data.mjs",

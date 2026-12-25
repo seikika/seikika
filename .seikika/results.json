@@ -7092,6 +7092,12 @@
       "task:mise:build:docs": {
         "level": "gold"
       },
+      "task:mise:build:docs:editions": {
+        "level": "gold"
+      },
+      "task:mise:build:docs:inputs": {
+        "level": "gold"
+      },
       "task:mise:build:rust": {
         "level": "gold"
       },
@@ -7132,6 +7138,9 @@
         "level": "gold"
       },
       "task:mise:check:distribution": {
+        "level": "gold"
+      },
+      "task:mise:check:docs:installers": {
         "level": "gold"
       },
       "task:mise:check:embedded-assets": {
