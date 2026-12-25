@@ -57,6 +57,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0009_notifications",
         include_str!("../migrations/0009_notifications.sql"),
     ),
+    (
+        "0010_notification_delivery",
+        include_str!("../migrations/0010_notification_delivery.sql"),
+    ),
 ];
 
 #[derive(Clone)]

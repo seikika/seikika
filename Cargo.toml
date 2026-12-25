@@ -57,6 +57,8 @@ hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "server-graceful", "service"] }
 tower = { version = "0.5", features = ["util"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
+# Notification email over SMTP (seikika-api::notifications::email). TLS and trust as in reqwest.
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
 # The OAuth 2.0 authorization-code flow with PKCE for browser sign-in (seikika-authz::signin). Its own
 # HTTP client is off: Seikika passes the one with its transport policy.

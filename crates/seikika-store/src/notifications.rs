@@ -13,6 +13,11 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[cfg(feature = "postgres")]
+pub mod delivery;
+mod settings;
+pub use settings::{Settings, SettingsChange};
+
 /// Addressed to everyone who may view the entity.
 pub const EVERYONE: &str = "everyone";
 /// Addressed to whoever owns the entity when the notification is read.
@@ -76,6 +81,10 @@ pub struct Query {
     /// The entities the reader owns, among those [`Addressed::owned`] names.
     pub owned: Vec<String>,
     pub unread_only: bool,
+    /// Sources to leave out.
+    pub muted: Vec<String>,
+    /// Only the notification with this id.
+    pub only: Option<String>,
     /// Only revisions below this one.
     pub before: Option<i64>,
     pub limit: i64,
@@ -206,7 +215,31 @@ mod postgres {
     impl PgStore {
         /// Write notifications in one transaction, and drop a connector's oldest past its limit.
         pub async fn notify(&self, portal: &str, changes: &[Change]) -> Result<(), StoreError> {
-            let mut tx = self.pool.begin().await.map_err(err)?;
+            let tx = self.pool.begin().await.map_err(err)?;
+            Self::notify_in(tx, portal, changes).await
+        }
+
+        /// [`Self::notify`] on behalf of the instance that leads connector control for `term`, so
+        /// one that was overtaken cannot put an older message over a newer one.
+        ///
+        /// # Errors
+        ///
+        /// [`StoreError::Conflict`] once another instance leads: nothing was stored.
+        pub async fn notify_as_leader(
+            &self,
+            portal: &str,
+            term: i64,
+            changes: &[Change],
+        ) -> Result<(), StoreError> {
+            let tx = self.begin_as_leader(portal, term).await?;
+            Self::notify_in(tx, portal, changes).await
+        }
+
+        async fn notify_in(
+            mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
+            portal: &str,
+            changes: &[Change],
+        ) -> Result<(), StoreError> {
             write(&mut tx, portal, changes).await?;
             let mut sources: Vec<&str> = changes
                 .iter()
@@ -272,6 +305,8 @@ mod postgres {
                    AND NOT ($2 = ANY(n.excluded))
                    AND ($6::bigint IS NULL OR n.revision < $6)
                    AND NOT ($7 AND coalesce(r.revision >= n.revision, false))
+                   AND n.source <> ALL($9)
+                   AND ($10::text IS NULL OR n.id = $10)
                  ORDER BY n.revision DESC LIMIT $8",
             )
             .bind(portal)
@@ -282,6 +317,8 @@ mod postgres {
             .bind(q.before)
             .bind(q.unread_only)
             .bind(q.limit)
+            .bind(&q.muted)
+            .bind(&q.only)
             .fetch_all(&self.pool)
             .await
             .map_err(err)?;
@@ -364,6 +401,9 @@ pub struct FileInbox {
 struct Document {
     revision: i64,
     notifications: BTreeMap<String, Row>,
+    /// Reader → what they set.
+    #[serde(default)]
+    settings: BTreeMap<String, Settings>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -487,10 +527,12 @@ impl FileInbox {
             .load()?
             .notifications
             .into_iter()
-            .filter(|(_, n)| {
-                n.recipients
-                    .iter()
-                    .any(|a| reaches.contains(a) || (a == OWNER && q.owned.contains(&n.entity)))
+            .filter(|(id, n)| {
+                q.only.as_ref().is_none_or(|only| only == id)
+                    && !q.muted.contains(&n.source)
+                    && n.recipients
+                        .iter()
+                        .any(|a| reaches.contains(a) || (a == OWNER && q.owned.contains(&n.entity)))
                     && !n.excluded.contains(&reader)
                     && q.before.is_none_or(|b| n.revision < b)
             })

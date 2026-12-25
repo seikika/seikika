@@ -105,6 +105,16 @@
         "$ref": "#/$defs/surface"
       }
     },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Where notifications go besides the portal's inbox. Needs a server with Postgres.",
+      "properties": {
+        "email": {"$ref": "#/$defs/notificationEmail"},
+        "webhooks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/notificationWebhook"}}
+      }
+    },
     "traits": {
       "type": "array",
       "description": "Named field contracts that concrete kinds can implement. A trait has no entity identity.",
@@ -2475,6 +2485,39 @@
         }
       }
     },
+    "notificationEmail": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Email each person's notifications to the `email` of their catalog User.",
+      "required": ["from", "server"],
+      "dependentRequired": {"username": ["password"], "password": ["username"]},
+      "properties": {
+        "from": {"type": "string", "pattern": "^[^\\r\\n]*[^@\\s<]+@[^@\\s>]+>?$", "maxLength": 300, "description": "The sender, as `portal@example.com` or `Portal <portal@example.com>`."},
+        "server": {"type": "string", "pattern": "^smtps?://[^/@\\s?#]+$", "maxLength": 300, "description": "`smtps://host[:port]` (port 465), or `smtp://host[:port]` (port 587), which must offer STARTTLS."},
+        "username": {"type": "string", "minLength": 1, "maxLength": 300},
+        "password": {"$ref": "#/$defs/secretReference"},
+        "severity": {"$ref": "#/$defs/notificationSeverity", "description": "The least severity that is emailed (default `high`)."}
+      }
+    },
+    "notificationWebhook": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Sends the notifications in one catalog user's inbox to another system.",
+      "required": ["name", "url", "inbox"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "url": {"$ref": "#/$defs/secretReference", "description": "An https address. Chat systems put their credential in it, so it is a secret."},
+        "inbox": {"type": "string", "pattern": "^user:[^:\\s]+$", "maxLength": 300, "description": "The catalog user whose inbox it receives. Their permissions decide what is sent."},
+        "format": {"enum": ["json", "slack"], "description": "`json` (default) is a signed event. `slack` is the text a Slack incoming webhook takes."},
+        "secret": {"$ref": "#/$defs/secretReference", "description": "The signing key: `whsec_` and 24 to 64 random bytes in base64."},
+        "severity": {"$ref": "#/$defs/notificationSeverity", "description": "The least severity that is sent (default `normal`)."}
+      },
+      "if": {"required": ["format"], "properties": {"format": {"const": "slack"}}},
+      "then": {"properties": {"secret": false}},
+      "else": {"required": ["secret"]}
+    },
+    "notificationSeverity": {"enum": ["low", "normal", "high", "critical"]},
+    "secretReference": {"type": "string", "pattern": "^\\$\\{secret:[a-zA-Z0-9_.-]+\\}$"},
     "uiBundle": {
       "type": "object",
       "additionalProperties": false,

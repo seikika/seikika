@@ -1236,6 +1236,14 @@ impl Checker {
             "/surfaces",
             m.surfaces.iter().map(|s| s.name.as_str()),
         );
+        self.duplicates(
+            "webhook",
+            "/notifications/webhooks",
+            m.notifications
+                .iter()
+                .flat_map(|n| &n.webhooks)
+                .map(|w| w.name.as_str()),
+        );
 
         for (ci, c) in m.connectors.iter().enumerate() {
             for rec in c.refresh.keys().chain(c.freshness.keys()) {

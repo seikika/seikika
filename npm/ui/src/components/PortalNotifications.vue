@@ -10,6 +10,7 @@ import { computed, ref, watch } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import type { ApiResult } from "../api";
 import { usePortalApi, usePortalRequest } from "../requests";
+import PortalNotificationSettings from "./PortalNotificationSettings.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 interface Notification {
@@ -18,6 +19,7 @@ interface Notification {
   entity: string;
   at: string;
   read: boolean;
+  muted?: boolean;
   source: { type: "portal" | "connector"; name?: string };
   title: string;
   body?: string;
@@ -26,13 +28,13 @@ interface Notification {
   run?: string;
 }
 
-const props = defineProps<{ all?: boolean; tick: number }>();
+const props = defineProps<{ all?: boolean; settings?: boolean; tick: number }>();
 const emit = defineEmits<{ changed: [] }>();
 const api = usePortalApi();
 const path = (before?: number) => "/v1/notifications?" + new URLSearchParams({
   unread: String(!props.all), ...(before ? { before: String(before) } : {}),
 });
-const { result, reload } = usePortalRequest(() => path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
+const { result, reload } = usePortalRequest(() => props.settings ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
 const items = ref<Notification[]>([]);
 const next = ref<number | null>(null);
 const problem = ref("");
@@ -51,7 +53,7 @@ watch(result, (response) => {
   if (first) next.value = response.body.next;
 });
 
-const unread = computed(() => items.value.filter((n) => !n.read));
+const unread = computed(() => items.value.filter((n) => !n.read && !n.muted));
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const entityHref = (id: string) => "#entity/" + encodeURIComponent(id);
 const runHref = (n: Notification) => "#actions?" + new URLSearchParams({ run: n.run ?? "", entity: n.entity });
@@ -62,13 +64,13 @@ const host = (link?: string) => {
 // The portal's own notifications say in words why they matter; a connector's needs its label.
 const urgent = (n: Notification) => n.source.type === "portal" ? "" : n.severity === "critical" ? "Critical" : n.severity === "high" ? "High" : "";
 
-async function send(body: unknown, done: () => void) {
+async function send(body: unknown, done: () => void, route = "/v1/notifications/read") {
   busy.value = true;
   problem.value = "";
-  const response = await api("/v1/notifications/read", { method: "POST", body: JSON.stringify(body) })
+  const response = await api(route, { method: "POST", body: JSON.stringify(body) })
     .catch((): ApiResult => ({ status: 0, body: null, snapshot: null }));
   busy.value = false;
-  if (response.status === 204) {
+  if (response.status === 204 || response.status === 200) {
     done();
     emit("changed");
   } else problem.value = response.body?.detail ?? "Your change was not saved. Try again.";
@@ -80,6 +82,11 @@ function mark(n: Notification, read: boolean) {
 function markAll() {
   const through = items.value[0]?.revision;
   void send({ through }, () => { for (const n of items.value) n.read = true; });
+}
+function mute(name: string, muted: boolean) {
+  void send(muted ? { mute: [name] } : { unmute: [name] }, () => {
+    for (const n of items.value) if (n.source.name === name) n.muted = muted;
+  }, "/v1/notifications/settings");
 }
 async function older() {
   if (next.value == null) return;
@@ -104,16 +111,18 @@ async function older() {
     <h2 id="notifications-heading">Notifications</h2>
     <div class="portal-inbox-tools">
       <nav aria-label="Filter notifications">
-        <a href="#notifications" :aria-current="all ? undefined : 'page'">Unread</a>
+        <a href="#notifications" :aria-current="all || settings ? undefined : 'page'">Unread</a>
         <a href="#notifications?view=all" :aria-current="all ? 'page' : undefined">All</a>
+        <a href="#notifications?view=settings" :aria-current="settings ? 'page' : undefined">Settings</a>
       </nav>
-      <button v-if="unread.length" type="button" :disabled="busy" @click="markAll">Mark all as read</button>
+      <button v-if="unread.length && !settings" type="button" :disabled="busy" @click="markAll">Mark all as read</button>
     </div>
     <p v-if="problem" class="portal-failure" role="alert">{{ problem }}</p>
-    <PortalStatus v-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
+    <PortalNotificationSettings v-if="settings" @changed="emit('changed')" />
+    <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
     <template v-else>
       <ul v-if="items.length" class="portal-inbox-list">
-        <li v-for="n in items" :key="n.id" :class="{ unread: !n.read }">
+        <li v-for="n in items" :key="n.id" :class="{ unread: !n.read && !n.muted }">
           <div>
             <h3>
               <span v-if="urgent(n)" class="portal-inbox-severity">{{ urgent(n) }}</span>
@@ -123,13 +132,16 @@ async function older() {
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
             <p v-if="host(n.link)"><a :href="host(n.link)?.href" target="_blank" rel="noopener noreferrer" @click="mark(n, true)">Open on {{ host(n.link)?.name }}</a></p>
             <p class="sub">
-              {{ n.source.type === "connector" ? "Sent by " + n.source.name : "This portal" }} ·
+              {{ n.source.type === "connector" ? "Sent by " + n.source.name + (n.muted ? " (muted)" : "") : "This portal" }} ·
               <a :href="entityHref(n.entity)">{{ n.entity }}</a> ·
               <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time>
             </p>
           </div>
-          <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + n.title"
-            @click="mark(n, !n.read)">{{ n.read ? "Mark as unread" : "Mark as read" }}</button>
+          <div class="portal-inbox-actions">
+            <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + n.title"
+              @click="mark(n, !n.read)">{{ n.read ? "Mark as unread" : "Mark as read" }}</button>
+            <button v-if="n.source.name" type="button" :disabled="busy" @click="mute(n.source.name, !n.muted)">{{ n.muted ? "Unmute" : "Mute" }} {{ n.source.name }}</button>
+          </div>
         </li>
       </ul>
       <p v-else-if="all">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
@@ -152,7 +164,8 @@ async function older() {
   max-width: none; padding: 12px; border-block-end: 1px solid var(--line); border-inline-start: 3px solid transparent;
 }
 .portal-inbox-list li.unread { border-inline-start-color: var(--accent); background: var(--card); }
-.portal-inbox-list li > div { flex: 1 1 18rem; min-width: 0; }
+.portal-inbox-list li > div:first-child { flex: 1 1 18rem; min-width: 0; }
+.portal-inbox-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .portal-inbox-list h3 {
   margin: 0 0 4px; font-size: 1rem; font-weight: 400; color: inherit; letter-spacing: normal; text-transform: none;
 }

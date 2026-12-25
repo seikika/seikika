@@ -187,6 +187,7 @@ addresses. Nothing is copied per person.
 | Property | How it holds |
 |---|---|
 | Nothing is sent twice | The row's id is a digest of portal, sender and key. A retry, a resent batch or a second instance writes the same row. An unchanged message changes nothing |
+| An overtaken instance changes nothing | A connector's notifications are stored only while the instance that took them still leads connector control, as its records are. One that wakes after a takeover cannot put an older message over a newer one |
 | A changed message is new | The row gets the next revision, and a reader's mark covers only the revision they saw. A change of recipients alone notifies nobody again |
 | A run and its notifications agree | With Postgres they commit in one transaction, under the run's lease. Without a database the inbox file follows the run's file, and startup repairs a gap |
 | People see only what they may view | Each read checks `can_view` on the entity against the current snapshot, and leaves out an entity that is not in the catalog. Losing access removes the notification, also when it names the person. A requester always sees how their own run ended, as `GET /v1/runs/{id}` allows |
@@ -227,10 +228,100 @@ the approval request in place. Its link opens the run, which shows the decision.
 | Hidden from people who may not view the entity | Documentation read does not describe it | Yes, on each read |
 | Approval requests and run results without setup | Through a template step or a plugin | Yes |
 | Push to the open page | Yes, with the signals plugin | No, it polls |
-| Per-person settings and saved notifications | Yes | No |
-| Email and Slack | Yes, as processors | No. §3 and §5 hold the design for GitHub, email and webhooks |
+| Per-person settings | Yes | Mute a sender, turn email off (§9) |
+| Saved notifications | Yes | No |
+| Email and Slack | Yes, as processors | Email, a Slack incoming webhook and a signed webhook (§9). No Slack app |
+
+## 9. Outside the portal
+
+This section is about the box: the server carries a notification to a person's mailbox or to another
+system ([D01MAP8Q8W4SFN23K5W7HQYB1HZ](../decisions/D01MAP8Q8W4SFN23K5W7HQYB1HZ.md)). It needs
+Postgres.
+
+```yaml
+notifications:
+  email:
+    from: Portal <portal@acme.example>
+    server: smtps://mail.acme.example
+    username: portal
+    password: ${secret:mail-password}
+    severity: high # the least that is emailed; high is the default
+  webhooks:
+    - {name: events, url: "${secret:events-url}", secret: "${secret:events-key}", inbox: user:events-bot}
+    - {name: chat, url: "${secret:chat-url}", format: slack, inbox: user:chat-bot, severity: high}
+```
+
+### 9.1 Who is sent what
+
+- **Email** goes to each person a notification reaches, at the `email` of their catalog User. An
+  address that two users share is not used, as in sign-in. A notification to `everyone` is not emailed.
+- **A webhook receives one catalog user's inbox.** An operator gives that user the groups and
+  permissions the channel should have. A chat room then sees what its user may see, and no separate
+  routing or permission model exists.
+- Only the title, severity, entity, sender and a link to the portal leave it. The body and a
+  connector's own link stay, because a message that left cannot be hidden from someone who loses
+  access later.
+- The portal checks again just before sending: the same revision must be in the person's inbox now,
+  unread, and its sender not muted. The answers count only if that snapshot is still the published
+  one.
+- A person can mute a connector and turn email off. What a muted sender sends stays under All. The
+  portal's own notifications cannot be muted.
+
+### 9.2 Once, across instances
+
+Each channel keeps a cursor over revisions. A notification rests for 15 seconds before it is queued.
+By then the catalog it arrived with is published, and one that its sender withdraws at once is not
+sent. An instance queues what is new and moves the cursor in one
+transaction, and that transaction fails if another instance moved it first. Each message to one
+person on one channel is one row, claimed for three minutes by one instance.
+
+| What happens | What the portal does |
+|---|---|
+| The receiver certainly did not take it (no connection, 408, 429, 503, an SMTP 4xx) | Tries again after 1 minute, 5 minutes, 30 minutes, 2 hours and 5 hours, or later if the receiver asks |
+| The receiver refuses it (another 4xx, a redirect, an SMTP 5xx) | Records it as failed |
+| Nobody knows (the instance died, the connection broke, another 5xx) | Repeats a signed webhook with the same `webhook-id`, so the receiver can drop a repeat. Does not repeat email or Slack, which cannot tell. Records the result as unknown |
+| An instance is asked to stop | It claims nothing more and finishes what it is sending, within the shutdown grace |
+
+The inbox still holds a notification that failed to leave. A person is sent about 20 emails an hour at most
+and a webhook about 120 requests. A new channel starts with what is sent from then on, and nothing older
+than a day is sent.
+
+### 9.3 Where a request may go
+
+A webhook must not become a way into the network the portal runs in.
+
+- The address must use https. Every address its name resolves to must be public. The request goes to
+  exactly the addresses that were checked, so a second lookup cannot change them.
+- Redirects are not followed, no proxy is used, and the receiver's answer is not read.
+- `SEIKIKA_NOTIFY_INTERNAL=hooks.internal:8443` allows single internal receivers, also over http. It
+  is a deployment setting, so a manifest change alone cannot open the network. Link-local addresses,
+  where cloud providers hand out credentials, are never allowed.
+- The operator names the mail server, which is often internal. It is not restricted. A connection to
+  another machine must use TLS.
+
+A portal that reaches the internet only through a proxy cannot send webhooks.
+
+### 9.4 Signature and text
+
+A `json` request follows [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md):
+`webhook-id`, `webhook-timestamp` and `webhook-signature`, an HMAC-SHA256 of the three parts, so a
+receiver can use an existing library. The `slack` format escapes `&`, `<` and `>`, so a title cannot
+mention a channel or disguise a link. An email is plain text and says that it was generated.
+
+Operators see each channel's last day under **Operations**: counts and the newest problem, without
+people, addresses or secrets.
+
+### 9.5 Limits
+
+Who a group or an owner is gets decided when the notification is queued. A portal that takes longer
+than 15 seconds to publish a new entity can miss its owners outside the portal, not in the inbox.
+Adding a recipient to an unchanged message shows it in their inbox and sends nothing. Email finds
+group members through the published `group` relations, so a model that computes membership in another
+way emails only people named directly.
 
 ## Sources
+
+- [Standard Webhooks specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md)
 
 - [Backstage notifications](https://github.com/backstage/backstage/blob/master/docs/notifications/index.md),
   [usage](https://github.com/backstage/backstage/blob/master/docs/notifications/usage.md) and

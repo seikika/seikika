@@ -90,6 +90,17 @@ async function journey(url, browser, screenshots) {
   await shot(bob, "inbox-phone");
   await bob.setViewportSize({ width: 1100, height: 760 });
 
+  await inbox(bob).getByRole("button", { name: "Mute pager" }).click();
+  await bob.getByRole("link", { name: "Notifications, 1 unread" }).waitFor();
+  await inbox(bob).getByRole("link", { name: "Settings" }).click();
+  await inbox(bob).getByRole("button", { name: "Unmute pager" }).waitFor();
+  assert.equal(await inbox(bob).getByRole("checkbox").count(), 0, "this portal sends no email");
+  await shot(bob, "settings");
+  await inbox(bob).getByRole("button", { name: "Unmute pager" }).click();
+  await inbox(bob).getByText("You have not muted anyone.").waitFor();
+  await inbox(bob).getByRole("link", { name: "Unread" }).click();
+  await bob.getByRole("link", { name: "Notifications, 2 unread" }).waitFor();
+
   await inbox(bob).getByRole("button", { name: "Mark as read: " + markup }).click();
   await bob.getByRole("link", { name: "Notifications, 1 unread" }).waitFor();
   await inbox(bob).getByRole("link", { name: "restart on repo:sample needs your approval" }).click();
@@ -106,7 +117,8 @@ async function journey(url, browser, screenshots) {
   await inbox(requester).getByText(/^restart on repo:sample finished/).waitFor();
   await inbox(requester).getByRole("button", { name: "Mark all as read" }).click();
   await requester.getByRole("link", { name: "Notifications", exact: true }).waitFor();
-  await requester.reload();
+  // The address that a message outside the portal links to.
+  await requester.goto(url + "/#notifications");
   await inbox(requester).getByText("You have read everything.").waitFor();
   assert.equal(await requester.getByRole("link", { name: /unread/ }).count(), 0);
 }
@@ -127,7 +139,7 @@ async function run() {
     await ready("http://" + address, server);
     browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
     await journey("http://" + address, browser, process.argv[3]);
-    console.log("Passed inbox delivery, approval, read state and plain-text rendering.");
+    console.log("Passed inbox delivery, approval, muting, read state and plain-text rendering.");
   } finally {
     await browser?.close();
     if (server?.pid && server.exitCode === null && !server.signalCode) {

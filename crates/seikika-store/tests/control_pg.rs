@@ -1,5 +1,6 @@
 //! The lease and fences of connector control. M2 runs these with its own disposable database.
 use seikika_store::control::{Candidate, ControlChanges};
+use seikika_store::notifications::{Change, Notification, Query};
 use seikika_store::{PgStore, Store, StoreError};
 use serde_json::json;
 use std::time::Duration;
@@ -126,6 +127,30 @@ async fn a_former_leader_stores_nothing() {
     let refused = db.ingest_as_leader("fence", old, "fence", &after).await;
     assert!(is_conflict(&refused));
     assert!(is_conflict(&db.begin_control("fence", old).await));
+    // Nor may it put an older notification over the one the new leader stored.
+    let titled = |title: &str| {
+        [Change::Put(Notification {
+            source: "connector:fence".into(),
+            key: "incident".into(),
+            recipients: vec!["user:ann".into()],
+            excluded: vec![],
+            entity: "service:web".into(),
+            message: json!({"title": title}),
+            kept: false,
+        })]
+    };
+    let newer = db.notify_as_leader("fence", new, &titled("newer")).await;
+    newer.unwrap();
+    let older = db.notify_as_leader("fence", old, &titled("older")).await;
+    assert!(is_conflict(&older));
+    let ann = Query {
+        reader: "user:ann".into(),
+        limit: 9,
+        ..Default::default()
+    };
+    let inbox = db.notifications("fence", &ann).await.unwrap();
+    assert_eq!(inbox.len(), 1);
+    assert_eq!(inbox[0].message["title"], "newer");
     assert_eq!(db.snapshot().await.unwrap().version, base);
     db.ingest_as_leader("fence", new, "fence", &[record("next")])
         .await

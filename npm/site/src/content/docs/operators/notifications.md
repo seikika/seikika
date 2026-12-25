@@ -1,6 +1,6 @@
 ---
 title: Notify people in the portal
-description: Show approvals and run results in each person's inbox, and let a connector or another system send its own messages.
+description: Show approvals and run results in each person's inbox, let connectors send messages, and pass them on by email or webhook.
 availability:
   requires: [portal-notifications]
 ---
@@ -66,6 +66,66 @@ The portal shows the title and body as plain text and displays the connector's n
 
 See the [notification message reference](https://github.com/seikika/seikika/blob/main/extensions/connectors/v1.md#notifications) for every field.
 
+## Send notifications by email
+
+The portal can email people at the `email` of their catalog User. It needs [Postgres](/operators/instances/) and a mail server.
+
+1. Store the mail account's password in your [secret store](/operators/secrets/) as `mail-password`.
+2. Set `SEIKIKA_PUBLIC_URL` on the server to your portal's address, so that messages can link to it.
+3. Add the mail server to your manifest:
+
+```yaml
+notifications:
+  email:
+    from: Portal <portal@example.com>
+    server: smtps://mail.example.com
+    username: portal
+    password: ${secret:mail-password}
+```
+
+Run `seikika validate .` and deploy. For a server that uses STARTTLS, write `smtp://` instead of `smtps://`.
+
+People receive messages of `high` and `critical` severity. Set `severity: normal` to send more. An email leaves about 15 to 20 seconds after the message arrives. The portal does not email a message addressed to `everyone`, and it sends one person about 20 emails an hour at most.
+
+## Send notifications to Slack or another system
+
+A webhook receives the inbox of one catalog user. Create a user for the channel and give it only the groups and permissions its readers have. Whatever that user may view reaches the channel.
+
+```yaml
+notifications:
+  webhooks:
+    - name: chat
+      url: ${secret:chat-webhook-url}
+      format: slack
+      inbox: user:chat-bot
+      severity: high
+    - name: events
+      url: ${secret:events-url}
+      secret: ${secret:events-signing-key}
+      inbox: user:events-bot
+```
+
+- `format: slack` posts text to a Slack incoming webhook. The webhook's address works like a password, so keep it in your secret store.
+- Without `format`, the portal posts a signed JSON event. Check its signature with a [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) library. An event can arrive again after a failure, with the same `webhook-id`.
+
+Create a signing key and store it for both sides:
+
+```bash
+echo "whsec_$(openssl rand -base64 32)"
+```
+
+The portal posts only to `https` addresses on the public internet and does not follow redirects. To allow a receiver inside your network, set `SEIKIKA_NOTIFY_INTERNAL=hooks.internal:8443` on the server. Separate several receivers with commas.
+
+## Know what leaves the portal
+
+An email or webhook holds the title, severity, entity and sender, and a link to the portal. The message body stays in the portal, because you cannot take back an email when someone loses access. The portal checks access again just before it sends.
+
+Open **Operations** to see what each channel sent in the last day and its latest problem. A message that could not be sent is still in the inbox.
+
+## Mute a sender
+
+People choose **Mute** beside a connector's message. Its messages then stay under **All**, are not counted as unread, and are not emailed. The **Settings** link in the inbox lists muted senders and turns email off. People cannot mute approvals and run results.
+
 ## Read the inbox elsewhere
 
 Run `seikika notifications` for your unread messages, or add `--all` for everything. Agents can call the `list_notifications` tool. Programs can read `GET /v1/notifications`.
@@ -73,5 +133,3 @@ Run `seikika notifications` for your unread messages, or add `--all` for everyth
 ## Limits
 
 The portal keeps a message for 90 days and the newest 2,000 messages from each connector. An approval request stays until the run moves on. An open page checks for new messages every 30 seconds.
-
-Messages stay in the portal. Seikika does not send them by email or chat, and people cannot mute a sender.

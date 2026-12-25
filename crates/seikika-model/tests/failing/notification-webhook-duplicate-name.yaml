@@ -1,0 +1,12 @@
+why: >-
+  The name keeps each webhook's place in the inbox, so two webhooks may
+  not share one.
+patch:
+  /notifications:
+    webhooks:
+      - {name: chat, url: "${secret:chat-url}", format: slack, inbox: user:chat}
+      - name: chat
+        url: ${secret:chat2-url}
+        format: slack
+        inbox: user:chat
+expect: [xref.duplicate /notifications/webhooks/1]

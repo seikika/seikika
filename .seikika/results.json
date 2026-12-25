@@ -4122,6 +4122,9 @@
       "dependency:cargo:landlock": {
         "level": "gold"
       },
+      "dependency:cargo:lettre": {
+        "level": "gold"
+      },
       "dependency:cargo:libm": {
         "level": "gold"
       },

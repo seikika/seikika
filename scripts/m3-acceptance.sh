@@ -242,4 +242,7 @@ if kill -0 "$SERVER_PID" 2>/dev/null || kill -0 "$FGA_PID" 2>/dev/null; then
 fi
 echo "  server and OpenFGA $FGA_PID exited"
 SERVER_PID=""
+echo "13. notifications by email and webhook from two instances, to stand-ins on this machine"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres delivery_contract
+python3 scripts/notification-delivery-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/delivery_contract"
 echo "M3 acceptance: PASS"

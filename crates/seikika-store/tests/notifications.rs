@@ -1,8 +1,12 @@
 //! The inbox contract, held by both backends: the file kept without a database and, in
 //! `scripts/m2-acceptance.sh`, a disposable PostgreSQL. One script must read the same from each.
-use seikika_store::notifications::{Change, Entry, FileInbox, Notification, Query, RETENTION_DAYS};
+use seikika_store::notifications::delivery::{Channel, Delivery, Outcome};
+use seikika_store::notifications::{
+    Change, Entry, FileInbox, Notification, Query, RETENTION_DAYS, Settings, SettingsChange,
+};
 use seikika_store::{PgStore, StoreError};
 use serde_json::{Value, json};
+use std::time::Duration;
 
 enum Inbox {
     File(FileInbox),
@@ -61,6 +65,55 @@ fn titles(entries: &[Entry]) -> Vec<&str> {
         .iter()
         .map(|e| e.message["title"].as_str().unwrap())
         .collect()
+}
+
+async fn muting(inbox: &Inbox) {
+    let change = |mute: &[&str], unmute: &[&str], email| {
+        let list = |l: &[&str]| l.iter().map(|s| (*s).to_owned()).collect();
+        SettingsChange {
+            mute: list(mute),
+            unmute: list(unmute),
+            email,
+        }
+    };
+    let set = async |c: &SettingsChange| {
+        match inbox {
+            Inbox::File(f) => f.change_settings("user:Ann", c),
+            Inbox::Postgres(p) => p.change_notification_settings("org", "user:Ann", c).await,
+        }
+        .unwrap()
+    };
+    let get = async |reader: &str| {
+        match inbox {
+            Inbox::File(f) => f.settings(reader),
+            Inbox::Postgres(p) => p.notification_settings("org", reader).await,
+        }
+        .unwrap()
+    };
+    assert_eq!(get("user:ann").await, Settings::default());
+    assert!(Settings::default().email);
+    set(&change(&["connector:pager", "connector:a"], &[], None)).await;
+    let after = set(&change(&["connector:pager"], &["connector:a"], Some(false))).await;
+    assert_eq!(after.muted, ["connector:pager"]);
+    assert!(!after.email);
+    // What a change leaves out stays, whatever the case of the reader's id.
+    assert_eq!(set(&SettingsChange::default()).await, after);
+    assert_eq!(get("user:ANN").await, after);
+    assert_eq!(get("user:bob").await, Settings::default());
+
+    let noisy = ["m1", "m2"].map(|key| Change::Put(put(key, &["user:ann"], key)));
+    inbox.send(&noisy).await;
+    let all = inbox.read(&reader("user:ann")).await;
+    let one = Query {
+        only: Some(all[0].id.clone()),
+        ..reader("user:ann")
+    };
+    assert_eq!(inbox.read(&one).await, all[..1]);
+    let quiet = Query {
+        muted: after.muted,
+        ..one
+    };
+    assert_eq!(inbox.read(&quiet).await, []);
 }
 
 async fn addressing(inbox: &Inbox) {
@@ -165,6 +218,7 @@ async fn the_file_inbox_keeps_the_contract() {
     let inbox = Inbox::File(FileInbox::new(dir.path()));
     addressing(&inbox).await;
     reading(&inbox).await;
+    muting(&inbox).await;
 }
 
 #[test]
@@ -231,10 +285,13 @@ fn a_damaged_file_is_an_error_not_an_empty_inbox() {
 async fn database() -> PgStore {
     let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("a disposable PostgreSQL URL");
     let db = PgStore::connect(&url).await.unwrap();
-    sqlx::query("DELETE FROM seikika.notifications")
-        .execute(&db.pool)
-        .await
-        .unwrap();
+    sqlx::raw_sql(
+        "DELETE FROM seikika.notifications; DELETE FROM seikika.notification_channels;
+         DELETE FROM seikika.notification_settings",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
     db
 }
 
@@ -248,6 +305,7 @@ async fn the_postgres_inbox_keeps_the_contract() {
     let inbox = Inbox::Postgres(Box::new(db));
     addressing(&inbox).await;
     reading(&inbox).await;
+    muting(&inbox).await;
     let Inbox::Postgres(db) = inbox else {
         unreachable!()
     };
@@ -313,4 +371,144 @@ async fn instances_sending_together_send_once_and_in_order() {
         sender.await.unwrap();
     }
     assert_eq!(db.notifications("org", &all).await.unwrap().len(), 101);
+}
+
+fn channel(name: &str, repeatable: bool) -> Channel {
+    Channel {
+        name: name.into(),
+        repeatable,
+    }
+}
+
+const LEASE: Duration = Duration::from_secs(60);
+
+/// Queue everything new for one reader, as a channel's worker would.
+async fn queue(db: &PgStore, name: &str) -> bool {
+    let unsent = db
+        .unsent_notifications("org", name, Duration::ZERO)
+        .await
+        .unwrap();
+    let to: Vec<_> = unsent
+        .notifications
+        .iter()
+        .map(|n| (n.id.clone(), n.revision, "user:ann".to_owned()))
+        .collect();
+    db.queue_deliveries("org", name, &unsent, &to)
+        .await
+        .unwrap()
+}
+
+/// The claims of an instance that died come to an end.
+async fn end_claims(db: &PgStore) {
+    sqlx::query("UPDATE seikika.notification_deliveries SET due = now() WHERE state = 'sending'")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn instances_share_each_delivery_once() {
+    let db = database().await;
+    let before = [Change::Put(put("before", &["user:ann"], "before"))];
+    db.notify("org", &before).await.unwrap();
+    let start = db
+        .unsent_notifications("org", "webhook:w", Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!(start.notifications, [], "a new channel sends no history");
+
+    let sent: Vec<_> = (0..40)
+        .map(|n| Change::Put(put(&format!("n{n}"), &["user:ann"], "t")))
+        .collect();
+    db.notify("org", &sent).await.unwrap();
+    let hour = Duration::from_secs(3600);
+    let resting = db.unsent_notifications("org", "webhook:w", hour).await;
+    assert_eq!(resting.unwrap().notifications, [], "too new to send");
+    let workers: Vec<_> = (0..4)
+        .map(|_| {
+            let db = PgStore::from_pool(db.pool.clone());
+            tokio::spawn(async move {
+                let mut claimed = Vec::new();
+                let webhook = [channel("webhook:w", true)];
+                queue(&db, "webhook:w").await;
+                while let [first, rest @ ..] = &db
+                    .claim_deliveries("org", &webhook, 3, LEASE)
+                    .await
+                    .unwrap()[..]
+                {
+                    for d in std::iter::once(first).chain(rest) {
+                        db.finish_delivery(d, &Outcome::Sent).await.unwrap();
+                        claimed.push(d.id.clone());
+                    }
+                }
+                claimed
+            })
+        })
+        .collect();
+    let mut claimed = Vec::new();
+    for worker in workers {
+        claimed.extend(worker.await.unwrap());
+    }
+    let distinct: std::collections::BTreeSet<_> = claimed.iter().collect();
+    assert_eq!((claimed.len(), distinct.len()), (40, 40));
+    let hour = db.sent_last_hour("org", "webhook:w", "user:ann").await;
+    assert_eq!(hour.unwrap(), 40);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_interrupted_delivery_repeats_only_where_the_receiver_can_tell() {
+    let db = database().await;
+    let both = [channel("webhook:w", true), channel("email", false)];
+    for c in &both {
+        db.unsent_notifications("org", &c.name, Duration::ZERO)
+            .await
+            .unwrap();
+    }
+    db.notify("org", &[Change::Put(put("a", &["user:ann"], "a"))])
+        .await
+        .unwrap();
+    for c in &both {
+        assert!(queue(&db, &c.name).await);
+    }
+    let claim = async || {
+        let mut found: Vec<Delivery> = db.claim_deliveries("org", &both, 9, LEASE).await.unwrap();
+        found.sort_by(|a, b| a.channel.cmp(&b.channel));
+        found
+    };
+    let first = claim().await;
+    assert_eq!(first.len(), 2);
+    assert_eq!(claim().await, [], "claimed");
+    end_claims(&db).await;
+    let again = claim().await;
+    assert_eq!(again.len(), 1);
+    assert_eq!(
+        (again[0].channel.as_str(), again[0].attempt),
+        ("webhook:w", 2)
+    );
+
+    // The first instance's late result does not end the second one's claim.
+    db.finish_delivery(&first[1], &Outcome::Sent).await.unwrap();
+    let retry = Outcome::Retry("no connection".into(), Duration::ZERO);
+    db.finish_delivery(&again[0], &retry).await.unwrap();
+    let status = db.delivery_status("org").await.unwrap();
+    assert_eq!(
+        (status[0].channel.as_str(), status[0].unknown),
+        ("email", 1)
+    );
+    assert_eq!((status[1].waiting, status[1].sent), (1, 0));
+    assert_eq!(status[1].problem.as_deref(), Some("no connection"));
+
+    // Withdrawn before it was sent, so there is nothing left to send.
+    db.notify(
+        "org",
+        &[Change::Withdraw {
+            source: "connector:pager".into(),
+            key: "a".into(),
+        }],
+    )
+    .await
+    .unwrap();
+    assert_eq!(claim().await, []);
 }
