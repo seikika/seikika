@@ -43,7 +43,7 @@ def meta(cli):
     python("tests/test_conformance.py")
     python("tests/conformance.py", spec, cli)
     python("tests/meta.py", spec, cli)
-    python("tests/amendment.py", spec, engine)
+    python("tests/amendment.py", spec, "--shadow")
 
 
 def handbook(cli):

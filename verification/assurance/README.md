@@ -65,22 +65,24 @@ new definition has the same meaning.
 ## Shadow policy amendments
 
 Python owns the amendment report and prior-policy decision. On pull requests,
-CI also runs `mise run verification:shadow -- /absolute/path/amendments.json`
-from the root on that report, including rejected proposals. The task consumes
-only data from the report. It builds the local Rust example and sends the same
+the root `check:amendments` task runs the trial on that report, including
+rejected proposals. The trial consumes only data from the report. It builds the local Rust example and sends the same
 UTF-8 batch to separate Python and Rust processes. Both must agree on the
 relation, conflicts, reachable changes and minimum fact counts. Every
 witness must reproduce its decisions. A mismatch fails the check. Neither
 process can approve a proposal.
 
-Look in the `amendments` artifact for `shadow.json`. It counts comparable
+Read `shadow` in the archived `amendments.json`. It counts comparable
 editions separately from the suite threshold and exact endpoint controls. Additions and
 removals appear under `unpaired`. Zero amendments means the trial exercised
 only the controls. Each process reports elapsed nanoseconds, output bytes
 and child CPU microseconds where available. These single debug-build runs
 include startup and I/O. They cannot predict production throughput.
 
-To rehearse rollback, append `--python-only` to the same command. It skips
+To replay a report, run
+`mise run verification:shadow -- /absolute/path/amendments.json` from the root.
+To rehearse rollback, append `--python-only` to that command. It skips
 the Rust build and process, checks the original report, and records zero
 matches with a null Rust measurement. Compare the input digest across both
-runs. Removing the shadow step leaves the original Python gate in place.
+runs. Removing `--shadow` from the root task leaves the original Python gate
+in place. The standalone amendment command defaults to Python.

@@ -100,17 +100,24 @@ def run(report, engine):
     return result
 
 
+def trial(report):
+    target = Path(os.environ.get("BUILD_DIR", ROOT.parent / "target/verification"))
+    if not target.is_absolute():
+        target = ROOT / target
+    subprocess.run(["cargo", "build", "--locked", "--example", "impact", "--target-dir", target],
+                   check=True, cwd=ROOT)
+    engine = target / "debug/examples" / ("impact.exe" if os.name == "nt" else "impact")
+    return run(report, engine)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("amendments", type=Path)
     parser.add_argument("--python-only", action="store_true", help="replay without building or running Rust")
     args = parser.parse_args()
-    engine = None
-    if not args.python_only:
-        subprocess.run(["cargo", "build", "--locked", "--example", "impact"], check=True, cwd=ROOT)
-        examples = Path(os.environ["VERIFY_CLI"]).parent / "examples"
-        engine = examples / ("impact.exe" if os.name == "nt" else "impact")
-    print(json.dumps(run(read_json(args.amendments.read_bytes()), engine), indent=2))
+    report = read_json(args.amendments.read_bytes())
+    result = run(report, None) if args.python_only else trial(report)
+    print(json.dumps(result, indent=2))
 
 
 if __name__ == "__main__":
