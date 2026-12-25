@@ -1,0 +1,52 @@
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define member: [user, group#member]
+
+type portal
+  relations
+    define admin: [user, group#member]
+    define viewer: [user:*]
+
+# Backstage's allow-all policy: every signed-in person reads these kinds.
+type component
+  relations
+    define portal: [portal]
+    define owner: [user, group]
+    define can_view: viewer from portal
+    define can_view_details: owner or member from owner or admin from portal
+    define can_refresh: owner or member from owner or admin from portal
+
+type api
+  relations
+    define portal: [portal]
+    define owner: [user, group]
+    define can_view: viewer from portal
+    define can_view_details: owner or member from owner or admin from portal
+
+type system
+  relations
+    define portal: [portal]
+    define owner: [user, group]
+    define can_view: viewer from portal
+    define can_view_details: owner or member from owner or admin from portal
+
+type domain
+  relations
+    define portal: [portal]
+    define owner: [user, group]
+    define can_view: viewer from portal
+    define can_view_details: owner or member from owner or admin from portal
+
+# A conditional decision with Backstage's isEntityOwner rule: only an owner, a member of the owning
+# group or a portal admin reads these.
+type resource
+  relations
+    define portal: [portal]
+    define owner: [user, group]
+    define can_view: owner or member from owner or admin from portal
+    define can_view_details: owner or member from owner or admin from portal

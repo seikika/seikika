@@ -1,131 +1,26 @@
 //! Checks without OpenFGA, for a portal's checkout (`seikika run --approve` with no server).
 //!
-//! Exact for relations built from direct types (with usersets and wildcards), `or`, computed
-//! relations and `from`: membership then follows from the tuples alone. A relation that uses
-//! `and` or `but not` is refused rather than guessed, so a checkout never grants more than the
-//! server's OpenFGA would.
+//! Membership follows from the tuples alone, through [`crate::graph`]. A check that module leaves
+//! to OpenFGA is refused rather than guessed, so a checkout never grants more than the server
+//! would.
 
+use crate::graph::TupleGraph;
 use serde_json::Value;
-use std::collections::{BTreeMap, BTreeSet};
 
-/// OpenFGA's default resolution depth.
-const MAX_DEPTH: usize = 25;
+/// A model and its tuples, checked with no server.
+pub struct Local(TupleGraph);
 
-/// Tuples indexed by (object, relation) → users.
-pub struct Local<'a> {
-    model: &'a Value,
-    users: BTreeMap<(&'a str, &'a str), Vec<&'a str>>,
-}
-
-impl<'a> Local<'a> {
+impl Local {
     /// `tuples` are `{user, relation, object}` objects, as the derived state holds them.
-    pub fn new(model: &'a Value, tuples: &'a [Value]) -> Self {
-        let mut users: BTreeMap<(&str, &str), Vec<&str>> = BTreeMap::new();
-        for t in tuples {
-            if let (Some(u), Some(r), Some(o)) = (
-                t["user"].as_str(),
-                t["relation"].as_str(),
-                t["object"].as_str(),
-            ) {
-                users.entry((o, r)).or_default().push(u);
-            }
-        }
-        Self { model, users }
+    pub fn new(model: &Value, tuples: &[Value]) -> Self {
+        Self(TupleGraph::new(model, tuples))
     }
 
     /// Whether `user` has `relation` on `object`.
     pub fn check(&self, user: &str, relation: &str, object: &str) -> Result<bool, String> {
-        self.relation(user, relation, object, &mut BTreeSet::new(), 0)
-    }
-
-    fn relation(
-        &self,
-        user: &str,
-        relation: &str,
-        object: &str,
-        seen: &mut BTreeSet<(String, String)>,
-        depth: usize,
-    ) -> Result<bool, String> {
-        if depth > MAX_DEPTH {
-            return Err(format!(
-                "resolving {relation} on {object} went deeper than {MAX_DEPTH}"
-            ));
-        }
-        if !seen.insert((relation.to_owned(), object.to_owned())) {
-            return Ok(false);
-        }
-        let ty = object.split(':').next().unwrap_or_default();
-        let rewrite = self.model["type_definitions"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .find(|t| t["type"] == ty)
-            .and_then(|t| t["relations"].get(relation))
-            .ok_or_else(|| format!("the model defines no relation {relation} on type {ty}"))?;
-        let found = self.rewrite(user, rewrite, relation, object, seen, depth)?;
-        seen.remove(&(relation.to_owned(), object.to_owned()));
-        Ok(found)
-    }
-
-    fn rewrite(
-        &self,
-        user: &str,
-        rw: &Value,
-        relation: &str,
-        object: &str,
-        seen: &mut BTreeSet<(String, String)>,
-        depth: usize,
-    ) -> Result<bool, String> {
-        if rw.get("this").is_some() {
-            return self.direct(user, relation, object, seen, depth);
-        }
-        if let Some(r) = rw["computedUserset"]["relation"].as_str() {
-            return self.relation(user, r, object, seen, depth + 1);
-        }
-        if let Some(ts) = rw["tupleToUserset"]["tupleset"]["relation"].as_str() {
-            let r = rw["tupleToUserset"]["computedUserset"]["relation"]
-                .as_str()
-                .unwrap_or_default();
-            for parent in self.users.get(&(object, ts)).into_iter().flatten() {
-                if !parent.contains('#') && self.relation(user, r, parent, seen, depth + 1)? {
-                    return Ok(true);
-                }
-            }
-            return Ok(false);
-        }
-        if let Some(children) = rw["union"]["child"].as_array() {
-            for c in children {
-                if self.rewrite(user, c, relation, object, seen, depth)? {
-                    return Ok(true);
-                }
-            }
-            return Ok(false);
-        }
-        Err(format!(
-            "{relation} on {object} uses `and` or `but not`, which only the server's OpenFGA checks: serve the portal"
-        ))
-    }
-
-    fn direct(
-        &self,
-        user: &str,
-        relation: &str,
-        object: &str,
-        seen: &mut BTreeSet<(String, String)>,
-        depth: usize,
-    ) -> Result<bool, String> {
-        let user_type = user.split(':').next().unwrap_or_default();
-        for u in self.users.get(&(object, relation)).into_iter().flatten() {
-            if *u == user || u.strip_suffix(":*") == Some(user_type) {
-                return Ok(true);
-            }
-            if let Some((set, r)) = u.split_once('#')
-                && self.relation(user, r, set, seen, depth + 1)?
-            {
-                return Ok(true);
-            }
-        }
-        Ok(false)
+        self.0
+            .check(user, relation, object)
+            .map_err(|e| format!("cannot check {relation} on {object}: {e}"))
     }
 }
 
@@ -165,7 +60,7 @@ mod tests {
         let tuples = vec![t("user:*", "member", "group:everyone")];
         let l = Local::new(&m, &tuples);
         assert!(l.check("user:anyone", "member", "group:everyone").unwrap());
-        assert!(!l.check("bot:x", "member", "group:everyone").unwrap());
+        assert!(l.check("bot:x", "member", "group:everyone").is_err());
     }
 
     #[test]
@@ -182,6 +77,24 @@ mod tests {
         assert!(l.check("user:ann", "member", "team:web").unwrap());
         assert!(l.check("user:ann", "writer", "repo:site").unwrap());
         assert!(!l.check("user:bob", "writer", "repo:site").unwrap());
+    }
+
+    #[test]
+    fn a_tuple_the_model_does_not_admit_grants_nothing() {
+        let m = to_json(
+            "model\n  schema 1.1\ntype user\ntype bot\ntype group\n  relations\n    define member: [user, group#member]\n    define lead: [user]\n",
+        )
+        .unwrap();
+        let tuples = vec![
+            t("bot:ci", "member", "group:security"),
+            t("user:*", "member", "group:security"),
+            t("group:web#lead", "member", "group:security"),
+            t("user:ann", "lead", "group:web"),
+        ];
+        let l = Local::new(&m, &tuples);
+        for who in ["bot:ci", "user:erin", "user:ann"] {
+            assert!(!l.check(who, "member", "group:security").unwrap(), "{who}");
+        }
     }
 
     #[test]

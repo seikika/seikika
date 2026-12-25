@@ -33,9 +33,11 @@ Planning it exposed four API needs that v1-spec lacked:
 | Route | Page | For | Data (one request) | Interactions |
 |---|---|---|---|---|
 | `/` | **Home** | Everyone | `GET /v1/views/home`: my teams, their entities with failing rules, my runs, approvals waiting for me | Search box; jump to items |
-| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) | Filter by kind; keyboard navigation |
+| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) and `GET /v1/search` for pages and API operations | Filter by kind; keyboard navigation |
+| `#docs`, `#docs?entity=&page=&focus=` | **Documentation** | Everyone signed in | `GET /v1/docs`, `GET /v1/entities/{id}/docs` and one page ([documents.md](./documents.md)) | Page list; next and previous; one API operation at a time |
 | `/c/:kind` | **Catalog list** | Everyone | `GET /v1/entities?kind=&filter=&fields=` | Column choice from the kind's fields; CEL filter box with examples; URL holds state |
 | `/e/:id` | **Entity page** | Everyone | `GET /v1/views/entity/{id}`: fields with provenance, ownership evidence, relations (both directions, capped), scorecard summaries and details (facet-shaped), available actions, snapshot and per-connector freshness | **Refresh** (command → progress → new snapshot); edit **native** fields inline (revision, reason); open an action |
+| `/e/:id` (section) | **Workloads** | Whoever may view the entity | `GET /v1/entities/{id}/workloads` ([kubernetes-workloads.md](./kubernetes-workloads.md)) | Open a workload's pods, services and addresses; **Refresh** reads them again |
 | `/e/:id/scorecards/:name` | **Rule details** | Owners (details facet) | Included in the entity view | Fix text, observed values, `explain` link |
 | `/s/:name` | **Scorecard** | Everyone (summaries) | `GET /v1/views/scorecard/{name}`: level distribution, entities by level, worst rules | Filter by team |
 | `/cgn/:name` | **Campaign** | Everyone | `GET /v1/views/campaign/{name}`: progress vs target, entities not meeting includes | Open included scorecards |
@@ -47,7 +49,7 @@ Planning it exposed four API needs that v1-spec lacked:
 
 The catalog includes a [schema map and direct entity connections](catalog-maps/opportunities.md) (D01M9G59GF9TW9PFK0HERD6EFZ1). Both read the current snapshot.
 
-**Deferred in the minimal UI (v1):** general graph querying, docs reader, dashboards (users build them over MCP,
+**Deferred in the minimal UI (v1):** general graph querying, dashboards (users build them over MCP,
 D19), editing git- or connector-sourced fields (an explanation and a link to the source instead), and
 admin configuration of any kind (D2).
 

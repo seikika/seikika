@@ -1,0 +1,7 @@
+expect: [cel.field /kinds/0/workloads/select]
+why: >-
+  A selection reading entity.pth.
+patch:
+  /kinds/0/workloads:
+    from: '*/kubernetes-workload'
+    select: "{'selector': 'app=' + entity.pth}"

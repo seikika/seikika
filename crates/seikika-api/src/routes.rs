@@ -53,6 +53,8 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::reads::options),
         )
         .merge(view_routes())
+        .merge(crate::documents::routes::routes())
+        .merge(crate::workloads::routes())
         .route("/v1/scorecards", get(crate::reads::scorecards))
         .route(
             "/v1/scorecards/{name}",
@@ -174,24 +176,22 @@ async fn coherent_read(
         let Some(snap) = snap else {
             return unavailable();
         };
-        let mut revision = s.permission_revision(&snap).await;
-        if revision == Revision::Current {
-            let req = axum::extract::Request::from_parts(
-                parts.clone(),
-                body.take().unwrap_or_else(axum::body::Body::empty),
-            );
-            let fence = (snap.snapshot_id.clone(), snap.permission_generation);
-            let response = crate::access::FENCE
-                .scope(fence, next.clone().run(req))
-                .await;
-            revision = s.permission_revision(&snap).await;
-            if revision == Revision::Current {
-                return response;
-            }
-        }
-        // Postgres is out of reach: say so now (503 with Retry-After) rather than retry into it.
-        if revision == Revision::Unreachable {
-            return unavailable();
+        let req = axum::extract::Request::from_parts(
+            parts.clone(),
+            body.take().unwrap_or_else(axum::body::Body::empty),
+        );
+        let fence = (snap.snapshot_id.clone(), snap.permission_generation);
+        let response = crate::access::FENCE
+            .scope(fence, next.clone().run(req))
+            .await;
+        // Asked once, after the read. A snapshot is installed before an instance serves it and
+        // no publication is installed twice, so one that is still current now was current for
+        // the whole read. Asking beforehand as well would only refuse some stale reads sooner.
+        match s.permission_revision(&snap).await {
+            Revision::Current => return response,
+            // Postgres is out of reach: say so now (503 with Retry-After), not after more tries.
+            Revision::Unreachable => return unavailable(),
+            Revision::Moved => {}
         }
         published.mark_unchanged();
         let _ = tokio::time::timeout(wait, published.changed()).await;
@@ -227,7 +227,7 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
     r
 }
 
-fn with_snapshot(p: &Published, body: Value) -> Response {
+pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
     let mut r = Json(body).into_response();
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
@@ -236,7 +236,10 @@ fn with_snapshot(p: &Published, body: Value) -> Response {
 }
 
 /// The snapshot to answer from, honouring `min_snapshot` (read-your-writes, P8).
-async fn snapshot_for(state: &AppState, min: Option<&str>) -> Result<Arc<Published>, Response> {
+pub(crate) async fn snapshot_for(
+    state: &AppState,
+    min: Option<&str>,
+) -> Result<Arc<Published>, Response> {
     let wanted = match min {
         Some(s) => Some(parse_min_snapshot(s).ok_or_else(|| {
             problem(
@@ -628,7 +631,10 @@ async fn with_relations(
         .filter_map(|item| item["id"].as_str())
         .filter(|id| p.derived.entities.contains_key(*id))
         .collect();
-    let mut outbound = crate::reads::outgoing_many(s, p, &ids);
+    let mut outbound: BTreeMap<String, Vec<(String, String)>> = ids
+        .iter()
+        .map(|id| ((*id).to_owned(), crate::reads::outgoing(s, p, id)))
+        .collect();
     let mut inbound: BTreeMap<String, BTreeMap<String, Vec<String>>> = ids
         .iter()
         .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
@@ -1337,6 +1343,8 @@ mod coherent_read_tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
+            documents: Default::default(),
+            workloads: Default::default(),
         })
     }
 

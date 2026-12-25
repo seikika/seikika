@@ -1,6 +1,8 @@
 ---
 title: Create a service from a template
 description: Let developers create a repository from a versioned template, with a preview, an approval, and a catalog entry.
+availability:
+  requires: [repository-templates]
 sidebar:
   order: 9
 ---

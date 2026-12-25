@@ -1,0 +1,5 @@
+{
+  "scope": "outcome",
+  "report": "154f9cab4cdf35ee56fe3f1115eae9225f8497767d4e0e08c3755d975db7f1ac",
+  "reason": "Ten agent runs on one catalog and one model. Time is inconclusive. Seikika used more tokens and tool calls. No preference claim, and none about people."
+}

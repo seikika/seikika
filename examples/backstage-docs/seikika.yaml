@@ -1,0 +1,124 @@
+# Backstage documentation in a Seikika portal, from files Backstage already uses: a TechDocs
+# folder (mkdocs.yml and docs/) and an OpenAPI definition that catalog-info.yaml points to.
+# The checkouts in repos/ stand in for a GitHub organization, so this runs offline. For your own,
+# remove `root` and set `org` and a token. Guide: README.md.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme
+  title: Acme developer portal
+  owner: group:platform
+  seikika: "0.17"
+
+connectors:
+  - name: git-files
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ${env:ACME_REPOS}
+      splitKinds: true
+      documents: true
+    records: [component, api, system, domain, resource, document]
+    refresh:
+      component: [external_ids]
+      api: [external_ids]
+      document: [external_ids]
+    freshness: {component: 15m, api: 15m, document: 15m}
+  - {name: idp, package: builtin:scim, runtime: remote, records: [group, user]}
+
+kinds:
+  - name: Group
+    identityFrom: [connector:idp]
+    sources: {default: [connector:idp]}
+    map:
+    - from: idp/group
+      id: "'group:' + record.slug"
+      set: "{'title': record.displayName, 'members': record.members}"
+
+  - name: User
+    identityFrom: [connector:idp]
+    sources: {default: [connector:idp]}
+    map:
+    - from: idp/user
+      id: "'user:' + record.login"
+      set: "{'name': record.name}"
+
+  - name: Component
+    identityFrom: [connector:git-files]
+    fields:
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string}
+      restricted: {type: boolean}
+    relations: {providesApi: {to: API, many: true}}
+    sources: {default: [connector:git-files]}
+    map:
+    - from: git-files/component
+      id: "'component:' + record.content.metadata.name"
+      set: >-
+        {'title': has(record.content.metadata.title) ?
+        record.content.metadata.title : record.content.metadata.name,
+        'description': has(record.content.metadata.description) ?
+        record.content.metadata.description : null, 'owner':
+        record.content.spec.owner, 'restricted':
+        has(record.content.metadata.tags) && 'restricted' in
+        record.content.metadata.tags}
+      relations:
+        providesApi: >-
+          has(record.content.spec.providesApis) ?
+          record.content.spec.providesApis.map(a, 'api:' + a) : []
+    # The connector's records already have the shape a document needs. Without `facet`, whoever
+    # can view the component can read its pages.
+    documents:
+    - from: git-files/document
+      id: record.entityKind + ':' + record.name
+      document: >-
+        record.entityKind != 'component' ? null : {'path': record.path,
+        'format': record.format, 'content': record.content, 'title':
+        has(record.title) ? record.title : null, 'section': has(record.section)
+        ? record.section : [], 'position': has(record.position) ?
+        record.position : null, 'source': has(record.source) ? record.source :
+        null}
+
+  - name: API
+    identityFrom: [connector:git-files]
+    fields:
+      title: {type: string}
+      description: {type: string}
+      owner: {type: string}
+      restricted: {type: boolean}
+    sources: {default: [connector:git-files]}
+    map:
+    - from: git-files/api
+      id: "'api:' + record.content.metadata.name"
+      set: >-
+        {'title': has(record.content.metadata.title) ?
+        record.content.metadata.title : record.content.metadata.name,
+        'description': has(record.content.metadata.description) ?
+        record.content.metadata.description : null, 'owner':
+        record.content.spec.owner, 'restricted':
+        has(record.content.metadata.tags) && 'restricted' in
+        record.content.metadata.tags}
+    documents:
+    - from: git-files/document
+      id: record.entityKind + ':' + record.name
+      document: >-
+        record.entityKind != 'api' ? null : {'path': record.path, 'format':
+        record.format, 'content': record.content, 'source': has(record.source) ?
+        record.source : null}
+
+authz:
+  model: authz/model.fga
+  tuples: # the core adds Group membership
+    - static:
+      - {user: user:*, relation: viewer, object: portal:acme}
+      - {user: group:platform#member, relation: admin, object: portal:acme}
+    - kind: Component
+      emit: &emit >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id},
+        {'user': entity.owner, 'relation': 'owner', 'object': entity.id}] +
+        (entity.restricted ? [] : [{'user': 'user:*', 'relation': 'reader',
+        'object': entity.id}])
+    - {kind: API, emit: *emit}
+tests: [tests/catalog.test.yaml]

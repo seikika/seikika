@@ -118,6 +118,10 @@ fn check(name: &str, report: &str) {
             assert_eq!(metric("zero")["status"], "ok");
             assert_eq!(metric("zero")["value"], 0);
         }
+        "kubernetes" => assert_eq!(
+            scores["runtime"]["workload:production/payments/Deployment/payments-worker"]["rules"]["runs"],
+            "fail"
+        ),
         "port" => assert_eq!(
             scores["port-entity-implementation"]["portentity:acme/service/team~2Fledger"]["rules"]
                 ["assigned-team"],

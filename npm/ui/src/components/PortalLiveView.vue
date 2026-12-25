@@ -23,6 +23,7 @@ import type { ReportData } from "@seikika/astro-report/types";
 import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-role";
 import type { Json, PortalApi } from "../api";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
+import PortalDocSearch from "./PortalDocSearch.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean }>();
@@ -203,5 +204,6 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         </ul>
       </SectionCard>
     </template>
+    <PortalDocSearch v-if="search && projected && !guest" :query="query" :within="visible" />
   </div>
 </template>

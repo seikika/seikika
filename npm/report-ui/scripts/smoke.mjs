@@ -104,6 +104,21 @@ try {
   await page.getByRole("heading", { name: /Repositor/ }).last().waitFor();
   await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
   assert.match(new URL(page.url()).hash, /^#catalog\/Repository\?filter=/);
+  // A catalog change between the report and the filter read reloads the report and applies the filter.
+  const reportRead = url => url.pathname === "/v1/views/report";
+  let reports = 0;
+  await page.route(reportRead, async route => {
+    if (reports++) return route.continue();
+    const response = await route.fetch();
+    const headers = { ...response.headers() };
+    delete headers.etag;
+    await route.fulfill({ response, headers, json: { ...await response.json(), snapshot: "0.earlier" } });
+  });
+  await page.reload();
+  await page.getByRole("heading", { name: /Repositor/ }).last().waitFor();
+  await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
+  assert(reports > 1, "The report was read again");
+  await page.unroute(reportRead);
   await page.getByRole("button", { name: "Clear CEL filter" }).click();
   await page.waitForURL(url => url.hash === "#catalog/Repository");
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();

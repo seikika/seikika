@@ -17,6 +17,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `paths` | `[catalog-info.yaml]` | Exact descriptor paths relative to each repository root. |
 | `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
 | `files` | `[]` | In split mode, emit `file` for each listed path found. Declare that kind as well. |
+| `documents` | `false` | In the Next edition with split mode, emit `document` for the TechDocs pages and API definitions that descriptors point to. Declare that kind as well. [Show documentation](https://seikika.com/next/operators/documentation/) |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | GitHub REST API root when reading remote files. |
 | `token` | `GITHUB_TOKEN`, if set | Secret reference for repository listing and file reads in remote mode. |
 
@@ -64,7 +65,7 @@ seikika connector records --portal . --name git-files
 
 To read from GitHub, remove `root`, set `org` to your organization, and set `token: ${env:GITHUB_TOKEN}` under `config`. Use a token that can list the repositories and read their contents. Set `apiUrl` to the instance's REST API root for GitHub Enterprise Server. [GitHub contents permissions](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
-Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
+Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. The connector skips every other kind without a message, including `Group`, `User`, `Location` and `Template`. Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
 
 The connector can read a full snapshot and refresh records by external ID. In split mode, each descriptor ID ends in `#<kind>:<name>`, such as `#component:sample-service`.
 

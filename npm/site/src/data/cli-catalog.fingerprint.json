@@ -2823,6 +2823,23 @@
         "required": [],
         "type": "object"
       }
+    },
+    {
+      "name": "workloads",
+      "description": "What an entity runs in Kubernetes: each workload's status, replicas and pods, what is wrong with it, and when each cluster was last read. Workloads that need attention come first.",
+      "cliCommands": [],
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "description": "Entity id, e.g. repository:payments-api",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      }
     }
   ]
 }

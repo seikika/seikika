@@ -1,0 +1,17 @@
+# Guards for documentation, API definitions and their search. See reserved-kinds.yaml for the
+# format.
+records:
+  - id: documents-share-entity-permissions
+    name: documents_share_entity_permissions
+    decision: D01MANV7038F095X46PTNC0SZRP
+    decisionDoc: docs/decisions/D01MANV7038F095X46PTNC0SZRP.md
+    statement: >-
+      A document is readable only by those who may view its entity and hold
+      its facet, and pages, lists, links and search give others no sign of it.
+      Pages reach the browser as typed nodes, never as HTML.
+    basis: measured
+    check: crates/seikika-api/tests/documents.rs
+    scope:
+    - crates/seikika-api/src/documents/mod.rs
+    - crates/seikika-api/src/documents/routes.rs
+    - crates/seikika-api/src/documents/search.rs

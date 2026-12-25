@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+  title: Ledger
+  annotations:
+    backstage.io/kubernetes-label-selector: app=ledger
+    backstage.io/kubernetes-namespace: platform
+spec: {type: service, lifecycle: production, owner: payments}

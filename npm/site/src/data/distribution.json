@@ -373,5 +373,10 @@
     "guide": "/start/openclausespec/",
     "task": "Check a requirement against Python and Rust test results",
     "url": "https://crates.io/crates/seikika-verify"
+  },
+  "seikika-connector-kubernetes": {
+    "guide": "/connectors/kubernetes/",
+    "task": "Find why a component's workload keeps restarting",
+    "url": "https://crates.io/crates/seikika-connector-kubernetes"
   }
 }

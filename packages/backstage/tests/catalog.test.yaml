@@ -42,3 +42,21 @@ assert:
       entity('component:initech/tps-reports').apiSuppliers ==
       ['component:acme/identity-service'] &&
       entity('component:acme/identity-service').apiSuppliers == []
+  - name: >-
+      A Kubernetes id selects by Backstage's label, in every namespace and
+      cluster
+    expect: >-
+      entity('component:acme/runs-by-id').kubernetes.selector ==
+      'backstage.io/kubernetes-id=runs-by-id' &&
+      entity('component:acme/runs-by-id').kubernetes.namespace == null &&
+      entity('component:acme/runs-by-id').kubernetes.cluster == null
+  - name: >-
+      A label selector wins over an id, and the namespace and cluster narrow
+      it
+    expect: >-
+      entity('component:acme/runs-by-selector').kubernetes == {'selector':
+      'app=web,tier in (api,job)', 'namespace': 'shop', 'cluster': 'prod'}
+  - name: A component with neither an id nor a selector runs nowhere
+    expect: >-
+      !has(entity('component:acme/runs-nowhere').kubernetes) &&
+      !has(entity('component:acme/design-system').kubernetes)

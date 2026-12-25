@@ -1,0 +1,12 @@
+why: >-
+  A documents rule reads a connector the portal does not declare, and its
+  document does not parse as CEL. Name a declared connector and close the
+  map.
+patch:
+  /kinds/0/documents:
+    - from: wiki/page
+      id: "'service:' + record.path"
+      document: "{'path': record.path"
+expect:
+  - xref.document-from /kinds/0/documents/0/from
+  - cel.syntax /kinds/0/documents/0/document

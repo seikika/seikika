@@ -24,7 +24,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
 | `actions.branch` | `main` | Select the branch whose runs count. |
 | `actions.runs` | `50` | Window per workflow. Unsigned integer clamped to 1–100. |
-| `templates` | Omitted | Object that maps an action name to the template it creates a repository from. Include `repository-template` and `generated-repository` in the manifest's record list. |
+| `templates` | Omitted | In the Next edition, an object that maps an action name to the template it creates a repository from. Include `repository-template` and `generated-repository` in the manifest's record list. |
 | `templates.NAME.repository` | Required | Template repository, as `owner/name`. |
 | `templates.NAME.ref` | Required | Branch, tag or commit to create from. A tag gives requesters a named version. |
 | `templates.NAME.path` | Repository root | Directory of the template repository to copy. |
@@ -82,7 +82,7 @@ Add `installation` and `app` to `records` when you want app data. Supply a GitHu
 
 To add run statistics, add `workflow-runs` to `records` and set `config.actions.repos` to a list of repository names within the organization. Set `branch` and `runs` inside `actions` to change the defaults of `main` and 50 recent runs per workflow. The connector accepts a window of 1 to 100 runs. Give the credential read access to Actions. [GitHub workflow run permissions](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
 
-To let people create repositories, set `templates` and follow [Create a service from a template](/operators/create-service/). A full read of `generated-repository` makes one extra request for each repository in the organization.
+In the Next edition, set `templates` to let people create repositories. Follow [Create a service from a template](https://seikika.com/next/operators/create-service/). A full read of `generated-repository` makes one extra request for each repository in the organization.
 
 ## Troubleshoot a read
 

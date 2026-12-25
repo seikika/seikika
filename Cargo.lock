@@ -3372,6 +3372,7 @@ dependencies = [
  "oauth2",
  "opentelemetry",
  "opentelemetry_sdk",
+ "pulldown-cmark",
  "reqwest",
  "rustix",
  "seikika-authz",
@@ -3389,6 +3390,7 @@ dependencies = [
  "serde_json",
  "serde_norway",
  "sha2 0.11.3",
+ "sqlx",
  "tempfile",
  "tokio",
  "tower",
@@ -3562,6 +3564,7 @@ dependencies = [
 name = "seikika-connector-git-files"
 version = "0.17.0"
 dependencies = [
+ "base64 0.23.1",
  "reqwest",
  "seikika-connect",
  "serde_json",
@@ -3594,6 +3597,19 @@ dependencies = [
 name = "seikika-connector-grafana"
 version = "0.17.0"
 dependencies = [
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "seikika-connector-kubernetes"
+version = "0.17.0"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
  "reqwest",
  "seikika-connect",
  "serde",

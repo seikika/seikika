@@ -18,6 +18,17 @@ are [.seikika/comparisons/](../../.seikika/comparisons). Those scored records st
 last adjudicated round: round 4 is a rehearsal, so it does not move the ratchet. Its numbers are in
 [results/](./results) and the tables below, and the records update when 0.18 is the scored run.*
 
+## Added after the rounds
+
+Later on 2026-12-25, docs, API docs, docs search, software templates and Kubernetes workloads became
+true for Seikika in [facts.yaml](./facts.yaml), each with its evidence. The 0.17.0 image that round 4
+ran has none of them. The [product records](../../.seikika/comparisons) describe the version they
+name, so they keep round 3's values until the scored run measures a release that ships these
+features. On these facts alone, capabilities would remain **behind**: notifications and community are
+still missing. Backstage's Kubernetes plugin also does more: it shows logs, pod metrics and custom
+resources. No measured number includes the cost of holding documents. The tables below are the rounds
+as they ran, so they still count the five as losses.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight

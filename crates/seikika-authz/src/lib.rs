@@ -4,6 +4,7 @@
 //!   co-process inside the container.
 //! - [`fga_dsl`]: OpenFGA modelling language → model JSON.
 //! - [`fgatest`]: `.fga.yaml` tests through the Authorizer.
+//! - [`graph`]: checks answered from one published set of tuples, with OpenFGA for the rest.
 //! - [`local`]: checks from tuples alone, for a checkout with no server.
 //! - [`authn`]: identity from an identity-aware proxy, OIDC bearer tokens, PATs or dev headers.
 //! - [`signin`]: browser sign-in through an OpenID Connect provider, and its sessions.
@@ -11,6 +12,7 @@
 pub mod authn;
 pub mod fga_dsl;
 pub mod fgatest;
+pub mod graph;
 pub mod local;
 pub mod openfga;
 pub mod signin;
@@ -30,6 +32,11 @@ pub trait Authorizer: Send + Sync {
     ) -> Result<Vec<String>, String>;
     /// The model's JSON form (to know which types and relations exist).
     fn model(&self) -> &serde_json::Value;
+    /// `tuples` (`{user, relation, object}` objects) indexed for checks this authorizer would
+    /// answer the same way, for one that follows OpenFGA's semantics. `None` asks it every check.
+    fn graph(&self, _tuples: &[serde_json::Value]) -> Option<graph::TupleGraph> {
+        None
+    }
     /// Apply a tuple delta, for implementations that hold tuples themselves (in-memory mode).
     /// The Postgres view implementation reads `seikika.derived_tuples` and ignores this.
     async fn sync_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String>;
@@ -61,6 +68,9 @@ impl Authorizer for OpenFga {
     }
     fn model(&self) -> &serde_json::Value {
         &self.model
+    }
+    fn graph(&self, tuples: &[serde_json::Value]) -> Option<graph::TupleGraph> {
+        Some(graph::TupleGraph::new(&self.model, tuples))
     }
     async fn sync_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
         match self.datastore {

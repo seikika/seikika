@@ -36,6 +36,17 @@ async fn build_state_with_model(
     configure: impl FnOnce(&mut seikika_authz::OpenFga),
     model: impl FnOnce(String) -> String,
 ) -> Option<Arc<seikika_api::AppState>> {
+    build_state_answered_by(Default::default(), root, edit, configure, model).await
+}
+
+/// [`build_state_with_model`] with `checks` choosing who answers permission checks.
+async fn build_state_answered_by(
+    checks: seikika_api::decisions::Checks,
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+    model: impl FnOnce(String) -> String,
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -68,6 +79,7 @@ async fn build_state_with_model(
     let config = seikika_api::Config {
         debounce: Duration::from_millis(50),
         report_root: root,
+        authz_checks: checks,
         ..Default::default()
     };
     let authn = seikika_authz::authn::Authenticator::new(
@@ -122,9 +134,12 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
 }
 
-/// Start only the publisher. The fixture and the test write supply every input revision.
+/// Start only the publisher, with OpenFGA answering every check: that call is where
+/// [`request_across_publication`] parks a request. The fixture and the test write supply every
+/// input revision.
 async fn start_publication_test() -> Option<Arc<seikika_api::AppState>> {
-    let state = build_state(None, |_| {}, |_| {}).await?;
+    let checks = seikika_api::decisions::Checks::OpenFga;
+    let state = build_state_answered_by(checks, None, |_| {}, |_| {}, |dsl| dsl).await?;
     let version = state.store.input_version().await.unwrap();
     tokio::spawn(state.clone().run_snapshot_loop());
     state
@@ -175,9 +190,8 @@ async fn request_across_publication(
 }
 
 /// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
-/// that may publish while a test runs, and a preview a publication overtakes answers 503
-/// `snapshot-not-ready` by design (`stale_preview_preparation_error_is_discarded`), which a
-/// client retries. Any other answer is returned as it came.
+/// that may publish while a test runs. A preview that publications keep overtaking answers 503
+/// `snapshot-not-ready`, which a client retries. Any other answer is returned as it came.
 async fn preview(
     url: &str,
     action: &str,
@@ -255,7 +269,7 @@ async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot
 }
 
 #[tokio::test]
-async fn stale_preview_preparation_error_is_discarded() {
+async fn preview_straddling_publication_is_prepared_again() {
     let Some(state) = start_publication_test().await else {
         return;
     };
@@ -269,12 +283,15 @@ async fn stale_preview_preparation_error_is_discarded() {
             .unwrap()
     };
     // action_context captures the snapshot before the uncached caller check
-    // yields. On resume, prepared returns Err because the action is absent.
+    // yields. On resume, prepared returns Err because the action is absent. That refusal belongs
+    // to the superseded snapshot, so the answer comes from preparing it again on the new one.
+    // (`scripts/action-durability-acceptance.py` checks this with an executor whose first
+    // preview fails and whose second does not.)
     let (stale, before, after) = request_across_publication(&state, request()).await;
     let status = stale.status();
     let problem = response_json(stale).await;
-    assert_eq!(status, 503, "preview across {before} → {after}: {problem}");
-    assert_eq!(problem["code"], "snapshot-not-ready");
+    assert_eq!(status, 404, "preview across {before} → {after}: {problem}");
+    assert_eq!(problem["code"], "not-offered");
     let fresh = seikika_api::routes::router(state)
         .oneshot(request())
         .await
@@ -1445,4 +1462,121 @@ async fn operator_paths_hide_other_repositories_sharing_an_installation() {
             .unwrap()
             .contains(&json!("repository:checkout-web"))
     );
+}
+
+/// Adds what the workload tests need: a cluster's records and a rule on Repository.
+fn with_workloads(doc: &mut Value, facet: Option<&str>) {
+    doc["connectors"].as_array_mut().unwrap().push(json!({
+        "name": "prod", "package": "seikika-connector-kubernetes-not-installed",
+        "runtime": "remote", "config": {"cluster": "prod"}, "records": ["kubernetes-workload"],
+    }));
+    let kinds = doc["kinds"].as_array_mut().unwrap();
+    let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+    let mut rule =
+        json!({"from": "*/kubernetes-workload", "select": "{'selector': 'team in (a,b)'}"});
+    if let Some(facet) = facet {
+        rule["facet"] = json!(facet);
+    }
+    repo.unwrap()["workloads"] = rule;
+}
+
+async fn put_workload(state: &seikika_api::AppState) {
+    let record = json!({"type": "record", "kind": "kubernetes-workload",
+        "externalId": "kubernetes:prod/shop/deployment/quiet-otter",
+        "data": {"cluster": "prod", "namespace": "shop", "kind": "Deployment",
+                 "name": "quiet-otter", "status": "healthy", "labels": {"team": "a"}}});
+    let version = state.store.ingest("prod", &[record]).await.unwrap();
+    for _ in 0..200 {
+        if state.snapshot().is_some_and(|p| p.input_version >= version) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the workload was not published");
+}
+
+#[tokio::test]
+async fn workloads_are_shown_to_whoever_may_view_the_entity_and_no_one_else() {
+    let owners_only = |dsl: String| {
+        let open = "define can_view: viewer from portal";
+        assert!(dsl.contains(open));
+        dsl.replace(
+            open,
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| with_workloads(doc, None);
+    let Some(state) = build_state_with_model(None, edit, |_| {}, owners_only).await else {
+        return;
+    };
+    let url = listen(state.clone()).await;
+    put_workload(&state).await;
+    let of = |id: &str| format!("{url}/v1/entities/repository:{id}/workloads");
+
+    // alice's team owns payments-api.
+    let (status, seen) = get(&of("payments-api"), "alice").await;
+    assert_eq!(status, 200, "{seen}");
+    assert_eq!(seen["items"][0]["name"], "quiet-otter", "{seen}");
+    // erin has no team: the answer is the one for an entity that does not exist.
+    let (status, hidden) = get(&of("payments-api"), "erin").await;
+    let (missing_status, missing) = get(&of("no-such-thing"), "erin").await;
+    assert_eq!((status, missing_status), (404, 404));
+    assert_eq!(hidden["code"], missing["code"]);
+    assert!(!hidden.to_string().contains("quiet-otter"), "{hidden}");
+    // No session, no answer.
+    assert_eq!(
+        reqwest::get(of("payments-api")).await.unwrap().status(),
+        401
+    );
+    // The records are not entities, so nothing else lists them.
+    for path in ["search?q=quiet-otter", "entities?kind=Repository&limit=200"] {
+        let (_, listed) = get(&format!("{url}/v1/{path}"), "dave").await;
+        assert!(
+            !listed.to_string().contains("quiet-otter\""),
+            "{path}: {listed}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
+    let on_rule = |doc: &mut Value| with_workloads(doc, Some("owner"));
+    let reading = |doc: &mut Value, select: &str| {
+        with_workloads(doc, None);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        let repo = repo.unwrap();
+        repo["fields"]["ownership"]["facet"] = json!("owner");
+        repo["workloads"]["select"] = json!(select);
+    };
+    let on_field = |doc: &mut Value| {
+        reading(
+            doc,
+            "has(entity.ownership) ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    // The field is read without being named as `entity.<field>`.
+    let on_index = |doc: &mut Value| {
+        reading(
+            doc,
+            "'ownership' in entity ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_index];
+    for edit in edits {
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        put_workload(&state).await;
+        let of = format!("{url}/v1/entities/repository:payments-api/workloads");
+        let (status, seen) = get(&of, "alice").await;
+        assert_eq!((status, &seen["total"]), (200, &json!(1)), "{seen}");
+        let (status, withheld) = get(&of, "erin").await;
+        assert_eq!(status, 200, "{withheld}");
+        assert_eq!(withheld["items"]["redacted"], true, "{withheld}");
+        assert_eq!(withheld["items"]["requires"], "can_view_details");
+        // Neither the count nor the selector tells what was withheld.
+        assert_eq!(withheld["total"], 0);
+        assert!(withheld["selection"].is_null(), "{withheld}");
+    }
 }

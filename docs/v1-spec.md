@@ -49,7 +49,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | MCP (curated tools), REST + OpenAPI, CLI, minimal UI + UI extension contract | GraphQL (D43); `@seikika/ui` persona Storybook beyond the default kit (D40) |
 | In-image, HTTP, GitHub Actions and webhook executors | Argo, k8s Job, template + PR executors |
 | Differential + property tests; the reference model | Deterministic simulation, Antithesis (D44) |
-| Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4) |
+| Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4). Documentation and API search is in process ([documents.md](./design/documents.md) §5) |
 | Postgres-backed history of snapshots (summary counts) | History archive, analysis tools, dashboards |
 | Run results through API, MCP and UI only | Notifications: GitHub App dashboard issues, PR checks, email (Phase 2) |
 
@@ -186,6 +186,10 @@ prose and the model disagree, fix one of them in the same commit.
 | 8b. Campaigns | Scorecard results | Per campaign: status, `inScope` / `meeting` / `percent`, per-entity gaps | (from scores) |
 | 9. Tuples | Entities | Sorted, de-duplicated OpenFGA tuples | `entity`, `policy` |
 | 10. Options | Entities | Sorted `enumFrom` options per action input and entity | `entity`, `policy` |
+
+Beside these stages, `kinds[].documents[]` places records' pages and API definitions on entities, with stage 1's variables (D01MANV7038F095X46PTNC0SZRP, [documents.md](./design/documents.md)). No stage reads them.
+
+Beside these stages, `kinds[].workloads` finds the records of an entity's running workloads when they are read, with `entity` and `policy` (D01MAP48TAJWBHMQ4JQ8W2V42N0, [kubernetes-workloads.md](./design/kubernetes-workloads.md)). No stage reads them.
 
 Before stage 1, a rule `from: '*/<record kind>'` becomes one rule per connector entry whose `records` list that kind, in declaration order, and `connector:*` in `identityFrom` and `sources` becomes those entries' labels in the same order, so the order entries are declared is their precedence (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
 
@@ -341,7 +345,10 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
+| `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
+| `GET /v1/search?q=&type=&kind=&entity=&limit=` | Entities, documentation pages and API operations the caller may read, best first |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
+| `GET /v1/entities/{id}/workloads` | What the entity runs in Kubernetes, with when each cluster was read ([kubernetes-workloads.md](./design/kubernetes-workloads.md)) |
 | `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
@@ -382,6 +389,7 @@ notification and gets 202 with no body.
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
+| `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?`, `entity?` | List the scorecards, read results for one scorecard, or explain one visible entity's eligibility. Supply `entity` with a scorecard name in place of the rule and level filters. |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
@@ -532,7 +540,9 @@ option.
 ### 8.2 OpenFGA tables
 
 OpenFGA uses its own schema with its Postgres datastore; its `tuple` table is replaced by a view over
-`seikika.derived_tuples` (the critique's §7.2 experiment). OpenFGA's write API is never used.
+`seikika.derived_tuples` (the critique's §7.2 experiment). OpenFGA's write API is never used. A read
+takes a check's answer from its snapshot's own tuples when they settle it, and from OpenFGA otherwise
+(D01MAP3HSZ6WC7N5ZJVVH3G7HJ1).
 
 **Multiple instances:** every instance recomputes in memory from the same snapshot (deterministic, P1).
 One instance, holding a Postgres advisory lock, publishes `snapshots` rows and the tuple delta. Any
@@ -593,6 +603,7 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
+| `SEIKIKA_AUTHZ_CHECKS` | `snapshot` (the default, including unset or empty) answers a permission check from the snapshot's own tuples when they settle it, and asks OpenFGA otherwise. `verify` serves OpenFGA's answers and logs an error where the tuples would have differed. `openfga` asks OpenFGA every check. Any other value makes `serve` exit 2 (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1) |
 | `SEIKIKA_OIDC_CLIENT_ID` · `SEIKIKA_OIDC_CLIENT_SECRET` | With `SEIKIKA_AUTH_MODE=oidc`, `SEIKIKA_ISSUER` and `SEIKIKA_PUBLIC_URL`, turn on browser sign-in. Leave the secret unset for a public client |
 | `SEIKIKA_OIDC_SCOPES` · `SEIKIKA_SESSION_TTL` | Scopes asked for besides `openid` (default `email profile`) and how long a session lasts (default `12h`, from `5m` to `30d`) |
 | `SEIKIKA_SECRET_<NAME>` | Env backend for `${secret:…}` (uppercase, `-` → `_`) |

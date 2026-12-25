@@ -5,6 +5,7 @@ use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
 use serde_json::Value;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::{ConnectOptions, Postgres, Row, Transaction};
+use std::collections::BTreeSet;
 use std::num::NonZeroU32;
 
 /// States for which a served worker can recover an abandoned run or observe its outcome.
@@ -468,12 +469,36 @@ impl PgStore {
         }))
     }
 
+    /// The `(object, relation, subject)` tuples installed by the publication at `generation`,
+    /// read in one statement with the head. None are returned once another has replaced it.
+    pub async fn installed_tuples(&self, generation: i64) -> Result<BTreeSet<Tuple>, StoreError> {
+        let rows: Vec<Tuple> = sqlx::query_as(
+            "SELECT t.object, t.relation, t.subject
+             FROM seikika.derived_tuples t, seikika.publication_head h
+             WHERE h.singleton AND h.generation = $1",
+        )
+        .bind(generation)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(rows.into_iter().collect())
+    }
+
     /// Serialize the watermark and tuple update on the same transaction and connection.
     /// Returns the installed generation, or None if another publication superseded the candidate.
     pub async fn publish(
         &self,
         p: &Publication<'_>,
     ) -> Result<Option<PublicationHead>, StoreError> {
+        Ok(self.publish_installing(p).await?.map(|(head, _)| head))
+    }
+
+    /// [`Self::publish`], and whether this call installed the candidate's tuples. It did not when
+    /// the same snapshot was already published, possibly by a release that derives other tuples.
+    pub async fn publish_installing(
+        &self,
+        p: &Publication<'_>,
+    ) -> Result<Option<(PublicationHead, bool)>, StoreError> {
         let mut tx = self.pool.begin().await.map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100001)")
             .execute(&mut *tx)
@@ -491,7 +516,7 @@ impl PgStore {
                 generation: installed,
             };
             if head.snapshot_id == p.snapshot_id {
-                return Ok(Some(head));
+                return Ok(Some((head, false)));
             }
             same_base = Some(&head) == p.previous_snapshot;
             let current_policy = head.policy_hash();
@@ -539,10 +564,11 @@ impl PgStore {
         .await
         .map_err(err)?;
         tx.commit().await.map_err(err)?;
-        Ok(Some(PublicationHead {
+        let head = PublicationHead {
             snapshot_id: p.snapshot_id.to_owned(),
             generation,
-        }))
+        };
+        Ok(Some((head, true)))
     }
 
     async fn install_tuples(

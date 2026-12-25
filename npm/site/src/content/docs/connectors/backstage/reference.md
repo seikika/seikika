@@ -77,6 +77,15 @@ connectors:
 
 Every offered kind supports a refresh by `external_ids`. Declare the ones your portal refreshes.
 
+A running portal reads Backstage once, when the connector starts, unless you set `freshness`. Add an interval for each record kind to read it again on a schedule:
+
+```yaml
+    freshness:
+      backstage-component: 15m
+      backstage-group: 15m
+      backstage-user: 15m
+```
+
 ## Record kinds
 
 Each Backstage kind is a record kind, `backstage-<kind>` in lowercase, and the entry’s `records` choose which are read. A record is one entity.

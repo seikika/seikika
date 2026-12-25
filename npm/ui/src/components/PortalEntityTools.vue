@@ -2,8 +2,10 @@
 import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
+import { documentHref } from "../document-nodes";
 import SignInLink from "./SignInLink.vue";
 
 const props = defineProps<{ id: string; snapshot?: string | number | null }>();
@@ -12,6 +14,9 @@ const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
+const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
+const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
+const SHOWN = 6;
 const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
 const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
   .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
@@ -30,10 +35,11 @@ function availability(result: ApiResult | null, label: string) {
 const detailProblem = computed(() => availability(detail.value, "Connector freshness and action access"));
 const ownershipProblem = computed(() => availability(explanation.value, "Ownership explanation"));
 
-watch(() => props.snapshot, () => { reload(); reloadExplanation(); });
+watch(() => props.snapshot, () => { reload(); reloadExplanation(); reloadDocuments(); });
 
 const running = ref(false);
 const failed = ref(false);
+const refreshes = ref(0);
 const message = ref("");
 let refreshController: AbortController | undefined;
 async function refresh() {
@@ -84,6 +90,7 @@ async function refresh() {
     }
   } finally {
     running.value = false;
+    refreshes.value++;
   }
 }
 onUnmounted(() => refreshController?.abort());
@@ -96,6 +103,14 @@ onUnmounted(() => refreshController?.abort());
       <button type="button" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
+    <SectionCard v-if="pages.length" title="Documentation" heading="h3">
+      <ul>
+        <li v-for="page in pages.slice(0, SHOWN)" :key="page.path">
+          <a :href="documentHref(id, page.path)">{{ page.title }}</a>{{ " " }}<span v-if="page.format === 'openapi'" class="sub">API reference</span>
+        </li>
+      </ul>
+      <p v-if="pages.length > SHOWN"><a :href="documentHref(id)">All {{ pages.length }} documents</a></p>
+    </SectionCard>
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
       <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>
@@ -133,5 +148,6 @@ onUnmounted(() => refreshController?.abort());
         </ul>
       </SectionCard>
     </details>
+    <PortalWorkloads :id="id" :snapshot="snapshot" :refreshes="refreshes" />
   </div>
 </template>

@@ -12,6 +12,7 @@ pub mod confine;
 pub mod connectors;
 pub mod control;
 pub mod decisions;
+pub mod documents;
 pub mod http_trace;
 pub mod identity;
 pub mod mcp;
@@ -19,6 +20,7 @@ mod public_catalog;
 pub mod reads;
 mod rebellion;
 pub mod report;
+mod rounds;
 pub mod routes;
 pub mod scope;
 pub mod signin;
@@ -26,6 +28,7 @@ pub mod state;
 pub mod surfaces;
 pub mod ui;
 pub mod view;
+pub mod workloads;
 
 pub use state::{AppState, Config, Published};
 
@@ -83,6 +86,7 @@ pub fn app_state_with(
         pg,
         current,
         publication: Default::default(),
+        heads: Default::default(),
         changed: tokio::sync::Notify::new(),
         config,
         report_publications,

@@ -1,0 +1,8 @@
+expect: [xref.workloads-from /kinds/0/workloads/from]
+why: >-
+  A connector entry that is declared, and does not declare the record
+  kind.
+patch:
+  /kinds/0/workloads:
+    from: inv/kubernetes-workload
+    select: "{'selector': 'app=' + entity.path}"

@@ -171,6 +171,7 @@ async fn what_the_policy_hides_is_named_nowhere() {
             "/v1/entities/{}/scorecards",
             "/v1/entities/{}/graph",
             "/v1/entities/{}/explain?field=owner",
+            "/v1/entities/{}/docs",
             "/v1/views/entity/{}",
             "/v1/actions?entity={}",
             "/e/{}",
@@ -250,6 +251,8 @@ async fn what_the_policy_hides_is_named_nowhere() {
         format!("/v1/views/entity/{}", enc(SYSTEM)),
         "/v1/views/home".to_owned(),
         "/v1/views/report".to_owned(),
+        "/v1/docs".to_owned(),
+        "/v1/search?q=ledger".to_owned(),
         "/v1/snapshot".to_owned(),
     ] {
         let (status, body) = get(&s, SAM, &uri).await;

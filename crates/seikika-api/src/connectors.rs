@@ -872,7 +872,12 @@ pub async fn refresh_entity(
         );
     }
     let mut groups: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
-    for (connector, kind, ext) in &e.records {
+    // What the entity runs is re-read with it, for a caller who may see it.
+    let running = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => crate::workloads::records(&s, &p, &caller, &id, v[0]),
+        Err(r) => return r,
+    };
+    for (connector, kind, ext) in e.records.iter().chain(&running) {
         if s.hub.can_refresh(connector, kind, "external_ids") {
             groups
                 .entry((connector.clone(), kind.clone()))

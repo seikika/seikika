@@ -48,6 +48,14 @@ connectors:
   of the declared kinds. Check derive diagnostics for dangling or wrong-kind references.
 - Groups have `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
   `externalIds`. The same person in two deployments is one user, a member of each team.
+- An API shows its definition as documentation, as the catalog serves it. TechDocs stay in the
+  repositories: add a `git-files` connector entry with `splitKinds` and `documents` set to `true`
+  and `document` among its `records`, then set `techdocs` to the deployment that catalogs them.
+  [Design](../../docs/design/documents.md)
+- A Component's `kubernetes` holds the workload selection from its `backstage.io/kubernetes-*`
+  annotations. With an entry of the `kubernetes` connector, its page shows those workloads to
+  whoever may view it. Set `workloadsFacet` to `owner` or `operator` to show them to fewer people.
+  [Design](../../docs/design/kubernetes-workloads.md)
 - `aliases` is your reviewed table of what two deployments catalogued under different ids. The ids
   and references of domains, systems, components, APIs, resources and groups pass through it, so
   references to a merged entity follow it. People are merged by email instead.
@@ -60,7 +68,8 @@ The rules all repeat one CEL idiom for a reference:
 table. Keep them alike when you change one.
 
 The [test portal](tests/seikika.yaml) reads what the connector read from three catalogs a real
-`@backstage/plugin-catalog-backend` 4.0.6 served, plus one hand-written user with an empty email;
+`@backstage/plugin-catalog-backend` 4.0.6 served, plus one hand-written user with an empty email
+and three hand-written components with Kubernetes annotations;
 run `seikika test packages/backstage/tests`.
 The [three-company example](../../examples/backstage-federation/README.md) and
 `scripts/backstage-acceptance.sh` read them live through the connector.

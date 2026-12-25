@@ -79,6 +79,11 @@ export const connectors: Record<string, ConnectorProfile> = {
         evidence: 'examples/acme-live/seikika.yaml',
       },
       {
+        title: 'Read a service’s documentation',
+        decision: 'An engineer opens the TechDocs pages and OpenAPI operations a repository already has, from its catalog entry or a search. Someone who cannot view the entry cannot find its pages.',
+        evidence: 'examples/backstage-docs/seikika.yaml',
+      },
+      {
         title: 'Discover APIs by system',
         decision: 'An engineer uses the API descriptor’s system relation and lifecycle to find the interface to evaluate before building a new integration.',
         evidence: 'examples/acme-live/seikika.yaml',
@@ -500,6 +505,41 @@ export const connectors: Record<string, ConnectorProfile> = {
     story: 'Sync an application that drifted',
     caption: 'The guestbook application fails In sync and Last sync succeeded: its last sync was terminated and git has moved on. It stays Healthy.',
     fixture: 'examples/argocd',
+  },
+  kubernetes: {
+    name: 'Kubernetes',
+    family: 'Service operations',
+    runtime: 'in-image',
+    headline: 'What each component runs, and why it is failing',
+    purpose: 'Read each cluster’s workloads and pods with list access only, and show them on the page of the component they belong to. The annotations of Backstage’s Kubernetes plugin select them, so an existing catalog needs no change.',
+    useCases: [
+      {
+        title: 'Find why a service is failing',
+        decision: 'A service owner opens the component and sees which of its workloads needs attention and why, such as a crash loop’s exit code or a missing Secret’s name, and decides whether to read the log, roll back or fix the configuration.',
+        evidence: 'examples/kubernetes/fixtures/production.ndjson',
+      },
+      {
+        title: 'Find images that can change on a restart',
+        decision: 'A platform engineer scores every workload in a cluster on whether its images are pinned to a digest, and decides which teams to ask for a change first.',
+        evidence: 'examples/kubernetes/seikika.yaml',
+      },
+    ],
+    technology: [
+      ['Kubernetes', 'https://kubernetes.io/'],
+      ['Kubernetes API', 'https://kubernetes.io/docs/reference/using-api/api-concepts/'],
+    ],
+    flow: ['Deployments, jobs and pods', 'kubernetes-workload', 'Component page + Runtime scorecard'],
+    capabilities: [
+      ['Component page', 'Lists the workloads a label selector finds to whoever may view the component, with the time each cluster was read.'],
+      ['Backstage annotations', 'The Backstage package turns the Kubernetes ID, label selector, namespace and cluster annotations into the selection.'],
+      ['Scorecards', 'Map the same records to a kind to score status, images or replicas.'],
+    ],
+    kinds: ['kubernetes-workload'],
+    upstream: 'Kubernetes API with a service-account token; tested against k3s 1.34.1',
+    sync: 'Full read of the namespaces it may list, or refresh workloads by ID.',
+    story: 'Find a workload that keeps restarting',
+    caption: 'The payments-worker workload fails Runs: its container keeps exiting, and last exited with code 3.',
+    fixture: 'examples/kubernetes',
   },
   grafana: {
     name: 'Grafana',

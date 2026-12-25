@@ -9,7 +9,9 @@
 # email, so one person in two deployments is one user. The ids and references of every kind but
 # User pass through policy.backstageAliases, the operator's reviewed table of what else is the
 # same thing; group members are logins, merged by email instead.
-policies: {backstageAliases: '${param:aliases}'}
+policies:
+  backstageAliases: ${param:aliases}
+  backstageTechdocs: ${param:techdocs}
 
 kinds:
   - name: Domain
@@ -132,6 +134,19 @@ kinds:
         type: list
         items: string
         description: Ids of the components and resources it depends on.
+      kubernetes:
+        type: object
+        description: >-
+          Where the component runs, from its backstage.io/kubernetes-*
+          annotations: a label selector, and optionally one namespace and one
+          cluster. Empty for a component with neither backstage.io/kubernetes-id
+          nor backstage.io/kubernetes-label-selector.
+    # What runs is read by entries of the kubernetes connector, if the portal has any
+    # (docs/design/kubernetes-workloads.md). As in Backstage, a selector wins over an id.
+    workloads:
+      from: '*/kubernetes-workload'
+      select: 'has(entity.kubernetes) ? entity.kubernetes : null'
+      facet: ${param:workloadsFacet}
     relations:
       dependsOn: {to: [Component, Resource], many: true}
       providesApi: {to: API, many: true}
@@ -165,7 +180,17 @@ kinds:
         size(l) > 0 ? l[0] : null)[0], 'dependsOn': record.relations.filter(r,
         r.type == 'dependsOn').map(r, (r.target.kind == 'user' ? 'user:' +
         r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)}
+        policy.backstageAliases ? policy.backstageAliases[k] : k), 'kubernetes':
+        [has(record.metadata.annotations) ? record.metadata.annotations :
+        {}].map(a, [[ 'backstage.io/kubernetes-label-selector' in a ?
+        a['backstage.io/kubernetes-label-selector'] : '',
+        'backstage.io/kubernetes-id' in a && a['backstage.io/kubernetes-id'] !=
+        '' ? 'backstage.io/kubernetes-id=' + a['backstage.io/kubernetes-id'] :
+        ''].filter(s, s != '')].map(s, size(s) == 0 ? null : {'selector': s[0],
+        'namespace': 'backstage.io/kubernetes-namespace' in a ?
+        a['backstage.io/kubernetes-namespace'] : null, 'cluster':
+        'backstage.io/kubernetes-cluster' in a ?
+        a['backstage.io/kubernetes-cluster'] : null})[0])[0]}
       relations:
         dependsOn: >-
           record.relations.filter(r, r.type == 'dependsOn').map(r, (r.target.kind
@@ -182,6 +207,21 @@ kinds:
           (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
           ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
           policy.backstageAliases[k] : k)
+    # TechDocs stay in the repositories: the git-files connector reads them, and the catalog's
+    # deployment, which a repository does not know, comes from the `techdocs` parameter.
+    documents:
+    - from: '*/document'
+      id: >-
+        ['component:' + policy.backstageTechdocs + '/' + (record.namespace ==
+        'default' ? '' : record.namespace + '/') + record.name].map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)[0]
+      document: >-
+        policy.backstageTechdocs == '' || record.entityKind != 'component' ?
+        null : {'path': record.path, 'format': record.format, 'content':
+        record.content, 'title': has(record.title) ? record.title : null,
+        'section': has(record.section) ? record.section : [], 'position':
+        has(record.position) ? record.position : null, 'source':
+        has(record.source) ? record.source : null}
   - name: API
     description: "A Backstage API: an interface components provide and consume."
     identityFrom: [connector:*]
@@ -238,6 +278,19 @@ kinds:
         r.target.kind + ':' + r.target.slug)).map(k, k in
         policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
         size(l) > 0 ? l[0] : null)[0]}
+    # The connector resolves `$text` before it sends a definition. Two deployments' entries for one
+    # API each keep theirs.
+    documents:
+    - from: '*/backstage-api'
+      id: >-
+        ['api:' + record.slug].map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)[0]
+      document: >-
+        !has(record.spec.definition) || record.spec.definition == '' ? null :
+        {'path': record.deployment + '/definition', 'format': record.spec.type
+        == 'openapi' ? 'openapi' : 'text', 'content': record.spec.definition,
+        'title': has(record.metadata.title) ? record.metadata.title :
+        record.metadata.name}
   - name: Resource
     description: >-
       A Backstage Resource: infrastructure a component needs at run time, such
