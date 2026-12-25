@@ -25,7 +25,13 @@ records:
       round 3 adjudication read OpenFGA's key from its memory). Round 1 lost
       on filtered lists at 10k; rounds 1 and 2 measured Backstage's lists on
       empty responses, a harness defect round 3 fixed with an equivalence
-      gate, and the round 1 loss stands at 2.4x rather than 6x (RESULTS.md)
+      gate, and the round 1 loss stands at 2.4x rather than 6x (RESULTS.md). A
+      round 4 rehearsal on 2026-12-25 against the shipped 0.17.0 image holds
+      the factor verdict, adds cold-read, two-instance and on-image sandbox
+      measures (Seikika loses the cold-read path and passes credential
+      isolation on a Landlock host), and is release-agnostic so the scored
+      round reruns against 0.18 once it publishes (PR 815 open, PR 818
+      unmerged)
     changed:
     - D01M857ZB3FZJZWX8G3BF5W1RNR
     - D01M857ZB468ZM2YS6GNSEG6YB9
@@ -70,4 +76,5 @@ records:
       as a fail, after the run (ADJUDICATION.md R3.3)
     spread: >-
       minimum, median and maximum per arm per size for every timed fact in
-      RESULTS.md; raw runs in results/r1 to r3
+      RESULTS.md; raw runs in results/r1 to r3, and the round 4 rehearsal in
+      results/

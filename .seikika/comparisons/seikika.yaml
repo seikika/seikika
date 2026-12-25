@@ -1,40 +1,46 @@
-# Seikika, as measured by experiments/backstage-compare at 5bd608d.
+# Seikika, as measured by experiments/backstage-compare at c5e2ca9b.
 # Written by snapshot.py; rerun the harness rather than editing it.
 records:
   - id: seikika
     title: Seikika
-    version: 581be50 (release build); install facts from v0.1.1
-    harness: 5bd608d
+    version: v0.17.0 (6e8a201e); image seikika-local:0.17.0, OpenFGA v1.22.1
+    harness: c5e2ca9b
     corpus: 10000
-    runs: 5
-    readyS: 0.9
-    catalogReadableS: 2.15
-    rssIdleMb: 89.4
-    rssLoadedMb: 166.4
-    recoveredS: 1.13
-    getP95Ms: 0.49
-    getRps: 56546.9
-    listP95Ms: 6.59
-    listRps: 3789.8
+    runs: 3
+    readyS: 1.11
+    catalogReadableS: 2.58
+    rssIdleMb: 98.3
+    rssLoadedMb: 182.9
+    recoveredS: 0.89
+    getP95Ms: 2.46
+    getRps: 12251.0
+    listP95Ms: 12.86
+    listRps: 2547.5
+    getUncachedP95Ms: 19.44
+    getUncachedRps: 1322.9
+    listUncachedP95Ms: 1452.32
+    listUncachedRps: 13.1
     anonymousReadRefused: true
     forgedIdentityRefused: true
     anonymousMcpRefused: true
     clientCannotDelete: true
-    mcpToolsListBytes: 6473
+    mcpToolsListBytes: 11602
     mcpGetEntityBytes: 253
-    installMb: 121.1
+    installMb: 225.0
     adopterFiles: 2
-    adopterLines: 230
-    thirdPartyPackages: 605
-    knownVulns: 5
-    highVulns: 0
+    adopterLines: 306
+    thirdPartyPackages: 1301
+    knownVulns: 17
+    highVulns: 1
     provenancePercent: 100
     upgradeLinesPerRelease: 0
     rollbackManualStepsPerRelease: 0
+    multiInstanceServes: true
+    secondReadableLagS: 0.07
+    extensionCredentialIsolated: true
     loopbackByDefault: false
     ownerOnlyFields: true
     extensionProcessIsolated: true
-    extensionCredentialIsolated: false
     offlineValidate: true
     changePreview: true
     repoScopedWithoutServer: true

@@ -1,36 +1,42 @@
-# Backstage, as measured by experiments/backstage-compare at 5bd608d.
+# Backstage, as measured by experiments/backstage-compare at c5e2ca9b.
 # Written by snapshot.py; rerun the harness rather than editing it.
 records:
   - id: backstage
     title: Backstage
-    version: create-app 0.9.4 (Backstage 1.57.0), Node 24.22.3
-    harness: 5bd608d
+    version: create-app 0.9.5 (Backstage v1.58.0), Node 24.24.0
+    harness: c5e2ca9b
     corpus: 10000
-    runs: 5
-    readyS: 3.33
-    catalogReadableS: 26.61
-    rssIdleMb: 451.5
-    rssLoadedMb: 805.7
-    recoveredS: 2.28
-    getP95Ms: 5.82
-    getRps: 4150.7
-    listP95Ms: 59.06
-    listRps: 473.6
+    runs: 3
+    readyS: 4.54
+    catalogReadableS: 44.78
+    rssIdleMb: 433.0
+    rssLoadedMb: 790.0
+    recoveredS: 3.62
+    getP95Ms: 10.52
+    getRps: 2328.7
+    listP95Ms: 122.95
+    listRps: 195.9
+    getUncachedP95Ms: 9.25
+    getUncachedRps: 2609.4
+    listUncachedP95Ms: 63.02
+    listUncachedRps: 498.2
     anonymousReadRefused: true
     forgedIdentityRefused: true
     anonymousMcpRefused: true
     clientCannotDelete: true
-    mcpToolsListBytes: 20500
-    mcpGetEntityBytes: 580
-    installMb: 709.9
+    mcpToolsListBytes: 23772
+    mcpGetEntityBytes: 598
+    installMb: 668.2
     adopterFiles: 44
-    adopterLines: 1357
-    thirdPartyPackages: 2791
-    knownVulns: 34
-    highVulns: 16
+    adopterLines: 1361
+    thirdPartyPackages: 2848
+    knownVulns: 80
+    highVulns: 58
     provenancePercent: 0
-    upgradeLinesPerRelease: 47.3
-    rollbackManualStepsPerRelease: 1.5
+    upgradeLinesPerRelease: 48.2
+    rollbackManualStepsPerRelease: 1.2
+    multiInstanceServes: true
+    secondReadableLagS: 0.06
     loopbackByDefault: false
     ownerOnlyFields: false
     extensionProcessIsolated: false
