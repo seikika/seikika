@@ -345,8 +345,8 @@ const contracts = {
   },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");
-    await alert.getByText("Authentication required").waitFor();
-    assert.equal(await alert.getByRole("link", { name: "Sign in to continue" }).getAttribute("href"), "/report");
+    await alert.getByText("Sign in to continue", { exact: true }).waitFor();
+    assert.equal(await alert.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href"), "/report");
     assert.equal(await alert.getByRole("button", { name: "Retry" }).count(), 0);
     assert.doesNotMatch(await alert.innerText(), /\?as=/);
   },

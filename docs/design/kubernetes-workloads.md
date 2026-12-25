@@ -1,6 +1,7 @@
 # Kubernetes workloads
 
-*Status: built, 2026-12-25 ([D01MAP48TAJWBHMQ4JQ8W2V42N0](../decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md)). About a tool, the `kubernetes` connector,
+*Status: built, 2026-12-25 ([D01MAP48TAJWBHMQ4JQ8W2V42N0](../decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md); cloud sign-in,
+[D01MAP93VM49DAFWRTGPMQ6WZZJ](../decisions/D01MAP93VM49DAFWRTGPMQ6WZZJ.md)). About a tool, the `kubernetes` connector,
 and the box, the `kinds[].workloads` rule and its page. Top-down work, on the central portal.*
 
 ## 1. Conclusion
@@ -35,6 +36,24 @@ and autoscalers. A record is one workload that no other built-in controller owns
 `status` is one of `healthy`, `progressing`, `degraded`, `failed`, `stopped` and `completed`. A
 rollout that waits is `progressing` until something is known to be wrong. A cron job is as good as
 its last finished run.
+
+### Signing in
+
+A connector shows a bearer token: `token`, `tokenFile`, or one that `signIn` gets for each command.
+
+| `signIn` | Exchange | Token's life |
+|---|---|---|
+| `eks` | The pod's web identity token for role credentials at STS, or container credentials (Pod Identity, ECS). Then a signed `GetCallerIdentity` address, as `aws eks get-token` makes | 15 minutes |
+| `gke` | The metadata server's access token for the service account the portal runs as | An hour at most |
+| `aks` | The pod's federated token for an Entra token whose audience is the AKS server application | About an hour |
+
+- **Nothing is ambient.** The portal clears a connector's environment, so each variable is named in the
+  connector's config. Another connector is not told where the credentials are.
+- **Nothing is kept.** One exchange per command costs a request a minute and leaves no cache to protect.
+- **A credential goes to https only,** or to this machine and the clouds' own link-local addresses, which
+  bypass a proxy. Redirects are not followed. A refusal that repeats the credential loses its text.
+- **No cloud SDK.** The exchanges are one or two requests each. The EKS signature is checked against
+  vectors from botocore, AWS's own signer.
 
 ## 3. What stays in the cluster
 
@@ -93,15 +112,17 @@ and an entity's refresh use the same check.
 
 **Whoever writes the annotation chooses what the page shows.** Someone who can edit a component's
 catalog file can select any workload the connector reads, as in Backstage. The connector's
-`namespaces` setting is the limit an operator controls.
+`namespaces` setting is one limit an operator controls. The other is a `select` that takes the namespace
+from `policies`, which the `backstage` package offers as `workloadsNamespaces`.
 
 ## 6. Limits
 
 - No logs, exec, pod metrics, events or custom resources. The replica set of a custom controller, such
   as an Argo Rollout, shows under that controller's name.
 - Services that select no workload are not shown.
-- The connector signs in with a bearer token or a token file. It has no built-in sign-in for a cloud
-  provider.
+- Cloud sign-in was tested against stand-ins only, not on EKS, GKE or AKS. It takes the identity of the
+  place the portal runs: no stored keys, EC2 instance profiles, Azure managed identity endpoints, roles
+  chained across accounts, or Google federation from outside Google Cloud.
 - State is as fresh as the last read. The page gives that time, and says when a read is overdue.
 - An answer holds 200 workloads, and a workload 100 pods, those that need attention first. Both give
   the total.
@@ -116,10 +137,19 @@ catalog file can select any workload the connector reads, as in Backstage. The c
 | Permission, facets, hidden entities | `crates/seikika-api/tests/authz.rs`, against OpenFGA |
 | Selection, order, problems, MCP | `crates/seikika-api/tests/workloads.rs` |
 | Backstage annotations | `packages/backstage/tests`, and the acceptance script through the `backstage` connector |
+| Cloud sign-in: requests, refusals, no credential told | `tests/connector.rs` against `tests/common/identity.rs`, and `src/signin.rs` for the EKS signature |
+| A namespace fixed in the portal | The acceptance script, through the `backstage` package |
 | The token's rights | The acceptance script against a real cluster |
 
 ## Sources
 
+- AWS: [EKS identity and access](https://docs.aws.amazon.com/eks/latest/best-practices/identity-and-access-management.html),
+  [Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-id-how-it-works.html),
+  [container credentials](https://docs.aws.amazon.com/sdkref/latest/guide/feature-container-credentials.html), and
+  the source of `aws eks get-token` and aws-iam-authenticator
+- Google: [authenticate to the API server](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication)
+- Microsoft: [client credentials with a federated credential](https://learn.microsoft.com/en-us/entra/identity-platform/v2-oauth2-client-creds-grant-flow),
+  [kubelogin's AKS application](https://azure.github.io/kubelogin/concepts/aks.html)
 - Backstage v1.57.0: `plugins/kubernetes-common`, `plugins/kubernetes-backend` and
   [Configuring Kubernetes integration](https://backstage.io/docs/features/kubernetes/configuration)
 - Kubernetes: [labels and selectors](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/),

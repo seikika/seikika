@@ -59,7 +59,9 @@ The IDs and references of domains, systems, components, APIs, resources and grou
 
 In the Next edition, an API's definition shows as its documentation. To add TechDocs, declare a Git files connector with `documents: true` and set `with.techdocs` to the deployment that catalogs those repositories. [Show documentation in a portal](https://seikika.com/next/operators/documentation/)
 
-In the Next edition, a component also has `kubernetes`, the workload selection from its `backstage.io/kubernetes-*` annotations. Declare a Kubernetes connector to show those workloads on the component's page, and set `with.workloadsFacet` to `owner` to limit them to its owners. [Show Kubernetes workloads](https://seikika.com/next/operators/kubernetes/)
+In the Next edition, a component also has `kubernetes`, the workload selection from its `backstage.io/kubernetes-*` annotations. Declare a Kubernetes connector to show those workloads on the component's page, and set `with.workloadsFacet` to `owner` to limit them to its owners. Set `with.workloadsNamespaces` to fix the one namespace each component may show. [Show Kubernetes workloads](https://seikika.com/next/operators/kubernetes/)
+
+In the Next edition, a user's `externalIds` can hold their GitHub account ID from the `github.com/user-id` annotation, so they can [sign in with GitHub](https://seikika.com/next/operators/browser-sign-in/#sign-people-in-with-github). Set `with.githubIds` to the one connector entry you trust to say whose account is whose. Whoever can edit a user there decides who signs in as them. If several deployments describe the same person, declare the trusted one first.
 
 ## Verify the mapping
 

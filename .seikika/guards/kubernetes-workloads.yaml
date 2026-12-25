@@ -25,3 +25,14 @@ records:
     - crates/seikika-connector-kubernetes/src/client.rs
     - crates/seikika-connector-kubernetes/src/model.rs
     - crates/seikika-connector-kubernetes/src/problems.rs
+  - id: cloud-credentials-stay-in-the-connector
+    name: a credential used to sign in to a managed cluster is never told or kept
+    decision: D01MAP93VM49DAFWRTGPMQ6WZZJ
+    decisionDoc: docs/decisions/D01MAP93VM49DAFWRTGPMQ6WZZJ.md
+    statement: >-
+      The connector sends a cloud credential only to https or to the machine's
+      own identity addresses, keeps no token between reads, and puts none in a
+      record, message or error.
+    basis: measured
+    check: crates/seikika-connector-kubernetes/tests/connector.rs
+    scope: [crates/seikika-connector-kubernetes/src/signin.rs]

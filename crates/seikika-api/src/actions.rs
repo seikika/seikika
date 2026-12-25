@@ -4,6 +4,7 @@
 //! run lifecycle are `seikika_exec`'s, the same ones `seikika run` uses in a checkout; this module
 //! adds what a repo portal lacks: authorization, approvals by other people, and a run store.
 
+use crate::control;
 use crate::routes::{problem, synchronizing};
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -23,6 +24,7 @@ use std::time::Duration;
 mod line;
 mod storage;
 pub use line::HubLine;
+pub(crate) use storage::private_directory;
 
 fn unavailable(detail: String) -> Response {
     tracing::error!(error = %detail, "action storage unavailable");
@@ -38,6 +40,16 @@ fn token_used() -> Response {
         StatusCode::CONFLICT,
         "token-used",
         "this confirm token already started a run",
+    )
+}
+
+/// The connector that lists an action's effects is not registered, so they cannot be compared with
+/// the ones a person confirmed or approved. Nothing was saved.
+fn unreached() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "connector-unavailable",
+        "the action's connector is not registered right now, so its effects cannot be checked: send the request again shortly",
     )
 }
 
@@ -111,6 +123,35 @@ async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
     Ok(())
 }
 
+/// Save again each run whose notification may be missing: one that waits for approval since before
+/// this server had an inbox and, without a database, one that ended just as the server stopped,
+/// between the run's file and the inbox's. A run whose notification is there changes nothing.
+pub(crate) async fn renotify(s: Arc<AppState>) {
+    let since = seikika_connect::hub::rfc3339(lifecycle::now_secs().saturating_sub(86_400));
+    let missing = |r: &Run| {
+        r.state == "awaiting_approval"
+            || (s.pg.is_none() && r.is_terminal() && r.events.last().is_some_and(|e| e.at >= since))
+    };
+    let result = async {
+        for r in storage::records(&s, false)
+            .await?
+            .iter()
+            .filter(|r| missing(r))
+        {
+            // Whoever holds the lease is about to save the run, with its notifications.
+            if let Some(mut lease) = storage::lease(&s, &r.id).await?
+                && let Some(current) = storage::get(&s, &r.id).await?
+            {
+                lease.save(&current).await?;
+            }
+        }
+        Ok::<(), String>(())
+    };
+    if let Err(e) = result.await {
+        tracing::error!(error = %e, "could not restore run notifications");
+    }
+}
+
 /// Set on requests the MCP endpoint makes on a caller's behalf, so a run records `via: mcp`. A
 /// request extension, not a header or body field, so no network caller can claim it.
 #[derive(Clone, Copy, Debug)]
@@ -177,7 +218,7 @@ pub fn approval_key_for(m: &seikika_model::Manifest) -> Option<String> {
 
 /// A portal with git children (`federation.children`) re-reads their branches before it says
 /// what they offer or prepares a run on one, so a definition pushed a moment ago counts.
-async fn fresh_children(s: &AppState, user: &str) {
+async fn fresh_children(s: &Arc<AppState>, user: &str) {
     let connector = seikika_model::federation::CONNECTOR;
     let has_children = s
         .manifest
@@ -219,23 +260,19 @@ async fn fresh_children(s: &AppState, user: &str) {
     if ids.is_empty() {
         return;
     }
-    let id = s.hub.enqueue(seikika_connect::Request {
-        connector: connector.into(),
-        command: "refresh",
+    let request = seikika_connect::Request {
         kind: Some("portal".into()),
-        kinds: vec![],
         external_ids: ids,
         reason: "read the children's branches".into(),
-        priority: "interactive",
-        timeout_ms: 30_000,
-        selector: None,
-        since: None,
         requested_by: user.to_owned(),
-        body: None,
-        idempotent: false,
-        keep_records: false,
-    });
-    let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
+        ..seikika_connect::Request::new(connector, "refresh", "interactive", 30_000)
+    };
+    match control::enqueue(s, request).await {
+        Ok(id) => {
+            let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
+        }
+        Err(e) => tracing::warn!(error = %e, "could not read the children's branches"),
+    }
     let version = s.store.input_version().await.unwrap_or(0);
     s.changed.notify_one();
     let _ = s.wait_for(version, Duration::from_secs(10)).await;
@@ -269,12 +306,9 @@ pub async fn list(
     headers: HeaderMap,
     Query(q): Query<ListQuery>,
 ) -> Response {
-    let (caller, p) = match action_context(&s, &headers, ActionRequest::Read).await {
+    let (caller, p, _guard) = match guarded(&s, &headers, ActionRequest::Read).await {
         Ok(context) => context,
         Err(r) => return r,
-    };
-    let Ok(_guard) = s.guard_permissions(&p).await else {
-        return synchronizing();
     };
     let all = federation::offered(&s.manifest, &p.derived);
     let on = federation::on_entity(&all, &p.derived, q.entity.as_deref());
@@ -427,6 +461,7 @@ pub struct RunBody {
     confirm_token: Option<String>,
 }
 
+#[derive(Clone, Copy)]
 enum ActionRequest {
     Read,
     Run,
@@ -435,11 +470,81 @@ enum ActionRequest {
     Verify,
 }
 
+/// Why a request was not answered from the snapshot it started on.
+enum Unanswered {
+    /// The catalog or its permissions were published again meanwhile. Nothing was saved or
+    /// started, so the request can be prepared again on the new snapshot.
+    Moved,
+    /// The answer, whatever the snapshot.
+    Refused(Response),
+}
+
+impl From<Response> for Unanswered {
+    fn from(r: Response) -> Self {
+        Self::Refused(r)
+    }
+}
+
+/// How often one request is prepared on a newer snapshot before the caller has to send it again.
+const MOVES: u32 = 8;
+/// How long a request waits for the snapshot that replaced its own.
+const MOVE_WAIT: Duration = Duration::from_secs(2);
+
+/// Counts the snapshots one request was prepared on.
+#[derive(Default)]
+struct Moves(u32);
+
+impl Moves {
+    /// Whether to prepare the request again, once a snapshot other than `old` is published. The
+    /// wait is bounded because the refusal may also come from another instance publishing, which
+    /// can leave this one's snapshot as it was.
+    async fn again(&mut self, s: &AppState, old: &Arc<Published>) -> bool {
+        self.0 += 1;
+        if self.0 >= MOVES {
+            return false;
+        }
+        s.changed.notify_one();
+        let deadline = tokio::time::Instant::now() + MOVE_WAIT;
+        while tokio::time::Instant::now() < deadline
+            && s.snapshot().is_none_or(|p| Arc::ptr_eq(&p, old))
+        {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        true
+    }
+}
+
+/// The caller and the snapshot, held so that neither changes while the answer is written.
+async fn guarded(
+    s: &Arc<AppState>,
+    headers: &HeaderMap,
+    request: ActionRequest,
+) -> Result<
+    (
+        crate::access::Caller,
+        Arc<Published>,
+        crate::state::PermissionGuard,
+    ),
+    Response,
+> {
+    let mut moves = Moves::default();
+    loop {
+        let (caller, p) = action_context(s, headers, request, &moves).await?;
+        if let Ok(guard) = s.guard_permissions(&p).await {
+            return Ok((caller, p, guard));
+        }
+        if !moves.again(s, &p).await {
+            return Err(synchronizing());
+        }
+    }
+}
+
 /// Resolve the caller against the same publication used by subsequent action decisions.
 async fn action_context(
     s: &Arc<AppState>,
     headers: &HeaderMap,
     request: ActionRequest,
+    moves: &Moves,
 ) -> Result<(crate::access::Caller, Arc<Published>), Response> {
     let authenticate = async || {
         let caller = s.caller(headers).await?;
@@ -462,17 +567,32 @@ async fn action_context(
         }
         Ok(caller)
     };
+    if matches!(request, ActionRequest::Run | ActionRequest::Approval) && s.control.draining() {
+        // The confirm token stays unspent, so the same request works on another instance.
+        return Err(problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "stopping",
+            "this instance is shutting down: send the request again",
+        ));
+    }
     // Authenticate even during startup so invalid credentials receive their usual refusal.
     let mut snapshot = s.snapshot();
     let mut caller = authenticate().await?;
-    if matches!(
-        request,
-        ActionRequest::Read | ActionRequest::Run | ActionRequest::Approval
-    ) && s
-        .manifest
-        .federation
-        .as_ref()
-        .is_some_and(|f| !f.children.is_empty())
+    // An instance that another one overtook while publishing has no snapshot for a moment.
+    if snapshot.is_none() {
+        snapshot = s.wait_for(0, MOVE_WAIT).await;
+        caller = authenticate().await?;
+    }
+    // Reading the children publishes too, so a request prepared again keeps what it read first.
+    if moves.0 == 0
+        && matches!(
+            request,
+            ActionRequest::Read | ActionRequest::Run | ActionRequest::Approval
+        )
+        && s.manifest
+            .federation
+            .as_ref()
+            .is_some_and(|f| !f.children.is_empty())
     {
         fresh_children(s, &caller.user).await;
         snapshot = s.snapshot();
@@ -489,7 +609,7 @@ async fn prepared(
     caller: &crate::access::Caller,
     name: &str,
     body: &RunBody,
-) -> Result<Prepared, Response> {
+) -> Result<Prepared, Unanswered> {
     let all = federation::offered(&s.manifest, &p.derived);
     let (off, entity) = resolve(s, p, caller, &all, name, body.entity.as_deref()).await?;
     // A server previews and runs child code only where the child said it may and this portal's
@@ -497,7 +617,7 @@ async fn prepared(
     if let Some(c) = &off.child
         && let Err((code, e)) = c.served()
     {
-        return Err(problem(StatusCode::CONFLICT, code, e));
+        return Err(problem(StatusCode::CONFLICT, code, e).into());
     }
     authorize(s, caller, user, &off.action.permission, &entity).await?;
     let manifest = s.manifest.clone();
@@ -510,7 +630,10 @@ async fn prepared(
     );
     // A preview may invoke a child executor. Admit that invocation under the
     // same identity and permission revision, then release the fence while it runs.
-    let guard = s.guard_permissions(p).await.map_err(|_| synchronizing())?;
+    let guard = s
+        .guard_permissions(p)
+        .await
+        .map_err(|_| Unanswered::Moved)?;
     let st = s.clone();
     let task = tokio::task::spawn_blocking(move || {
         let program = program();
@@ -609,30 +732,42 @@ pub async fn preview(
     Path(name): Path<String>,
     Json(body): Json<RunBody>,
 ) -> Response {
-    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Read).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let result = prepared(&s, &snapshot, &caller.user, &caller, &name, &body).await;
-    let Ok(_guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
-    };
-    match result {
-        Ok(p) => {
-            let mut doc = p.doc(&s.manifest.portal.name);
-            doc["snapshot"] = json!(snapshot.snapshot_id);
-            doc["requested_by"] = json!(caller.user);
-            if let Err(r) = shape_related(&s, &snapshot, &caller, &mut doc["related"]).await {
-                return r;
-            }
-            // A child's lookups are its own: this portal cannot tell who may see them.
-            if let Some(child) = doc["child"].as_object_mut() {
-                child.remove("related");
-            }
-            Json(doc).into_response()
+    let mut moves = Moves::default();
+    loop {
+        let context = action_context(&s, &headers, ActionRequest::Read, &moves).await;
+        let (caller, snapshot) = match context {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        match preview_on(&s, &snapshot, &caller, &name, &body).await {
+            Ok(r) | Err(Unanswered::Refused(r)) => return r,
+            Err(Unanswered::Moved) if moves.again(&s, &snapshot).await => {}
+            Err(Unanswered::Moved) => return synchronizing(),
         }
-        Err(r) => r,
     }
+}
+
+async fn preview_on(
+    s: &Arc<AppState>,
+    snapshot: &Arc<Published>,
+    caller: &crate::access::Caller,
+    name: &str,
+    body: &RunBody,
+) -> Result<Response, Unanswered> {
+    let result = prepared(s, snapshot, &caller.user, caller, name, body).await;
+    let Ok(_guard) = s.guard_permissions(snapshot).await else {
+        return Err(Unanswered::Moved);
+    };
+    let p = result?;
+    let mut doc = p.doc(&s.manifest.portal.name);
+    doc["snapshot"] = json!(snapshot.snapshot_id);
+    doc["requested_by"] = json!(caller.user);
+    shape_related(s, snapshot, caller, &mut doc["related"]).await?;
+    // A child's lookups are its own: this portal cannot tell who may see them.
+    if let Some(child) = doc["child"].as_object_mut() {
+        child.remove("related");
+    }
+    Ok(Json(doc).into_response())
 }
 
 /// Keep of a preview's lookups what the caller may read. The executor gets them whole; the person
@@ -716,7 +851,11 @@ impl Served {
             lifecycle::Scope::Ids(ids) => r.external_ids = ids,
             lifecycle::Scope::Selector(m) => r.selector = Some(Value::Object(m)),
         }
-        self.s.hub.enqueue(r);
+        // Runs off the async workers, inside the runtime that drives them.
+        let queued = tokio::runtime::Handle::current().block_on(control::enqueue(&self.s, r));
+        if let Err(e) = queued {
+            tracing::warn!(run = run.id, connector, error = %e, "verification could not ask for a refresh");
+        }
     }
 }
 
@@ -759,7 +898,9 @@ fn start(
     mut lease: storage::RunLease,
 ) {
     let s = s.clone();
+    let executing = control::Executing::start(&s);
     tokio::spawn(async move {
+        let _executing = executing;
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
             let line_state = s.clone();
@@ -797,63 +938,92 @@ pub async fn create_run(
     Path(name): Path<String>,
     Json(body): Json<RunBody>,
 ) -> Response {
-    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Run).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
+    let via = via.map_or("api", |v| v.0.0);
+    let mut moves = Moves::default();
+    loop {
+        let context = action_context(&s, &headers, ActionRequest::Run, &moves).await;
+        let (caller, snapshot) = match context {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        match run_on(&s, &snapshot, &caller, via, &name, &body).await {
+            Ok(r) | Err(Unanswered::Refused(r)) => return r,
+            Err(Unanswered::Moved) if moves.again(&s, &snapshot).await => {}
+            Err(Unanswered::Moved) => return synchronizing(),
+        }
+    }
+}
+
+/// Admit and start a run prepared on `snapshot`. The confirm token is checked against the facts of
+/// that snapshot, and [`Unanswered::Moved`] is only returned before the token is spent.
+async fn run_on(
+    s: &Arc<AppState>,
+    snapshot: &Arc<Published>,
+    caller: &crate::access::Caller,
+    via: &str,
+    name: &str,
+    body: &RunBody,
+) -> Result<Response, Unanswered> {
     let Some(token) = body.confirm_token.clone() else {
-        return problem(
+        return Ok(problem(
             StatusCode::UNPROCESSABLE_ENTITY,
             "confirm-token-required",
             "preview the action first and pass its confirm_token",
-        );
+        ));
     };
-    let result = prepared(&s, &snapshot, &caller.user, &caller, &name, &body).await;
-    let Ok(guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
+    let result = prepared(s, snapshot, &caller.user, caller, name, body).await;
+    let Ok(guard) = s.guard_permissions(snapshot).await else {
+        return Err(Unanswered::Moved);
     };
-    let p = match result {
-        Ok(x) => x,
-        Err(r) => return r,
-    };
+    let p = result?;
     if let Err(e) = p.confirm(&token) {
+        if e == lifecycle::TokenError::Stale && p.preview.unreached {
+            return Ok(unreached());
+        }
         let code = match e {
             lifecycle::TokenError::Stale => "preview-stale",
             lifecycle::TokenError::Expired => "token-expired",
             lifecycle::TokenError::Malformed => "token-malformed",
         };
-        return problem(StatusCode::CONFLICT, code, e.to_string());
+        return Ok(problem(StatusCode::CONFLICT, code, e.to_string()));
     }
     if !p.blockers.is_empty() {
-        return problem(StatusCode::CONFLICT, "blocked", p.blockers.join("; "));
+        return Ok(problem(
+            StatusCode::CONFLICT,
+            "blocked",
+            p.blockers.join("; "),
+        ));
     }
     let run_id = seikika_exec::run::confirmation_run_id(&token);
-    let mut lease = match storage::lease(&s, &run_id).await {
+    let mut lease = match storage::lease(s, &run_id).await {
         Ok(Some(lease)) => lease,
-        Ok(None) => return token_used(),
-        Err(e) => return unavailable(e),
+        Ok(None) => return Ok(token_used()),
+        Err(e) => return Ok(unavailable(e)),
     };
-    let via = via.map_or("api", |v| v.0.0).to_owned();
     let mut run = p.new_run(
         run_id,
         &caller.user,
-        via,
+        via.to_owned(),
         &s.manifest.portal.name,
         &snapshot.snapshot_id,
     );
     let work = run.admit(&lifecycle::timestamp(), p.reviewed);
+    // Started now, it could only fail. A run that waits for approval is checked when it is approved.
+    if work == lifecycle::Work::Dispatch && p.preview.unreached {
+        return Ok(unreached());
+    }
     match lease
         .admit(&token, &run, snapshot.permission_generation, &guard)
         .await
     {
         Ok(true) => {}
-        Ok(false) => return token_used(),
-        Err(e) => return unavailable(e),
+        Ok(false) => return Ok(token_used()),
+        Err(e) => return Ok(unavailable(e)),
     }
     if work == lifecycle::Work::Dispatch {
-        start(&s, p, run.clone(), None, lease);
+        start(s, p, run.clone(), None, lease);
     }
-    (StatusCode::ACCEPTED, Json(run_doc(&run))).into_response()
+    Ok((StatusCode::ACCEPTED, Json(run_doc(&run))).into_response())
 }
 
 /// Query of `GET /v1/runs`.
@@ -1042,38 +1212,70 @@ pub async fn approve(
     Path(id): Path<String>,
     Json(body): Json<ApprovalBody>,
 ) -> Response {
-    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Approval).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let (mut run, mut lease) = match locked_visible_run(&s, &caller, &id).await {
-        Ok(pair) => pair,
-        Err(r) => return r,
-    };
-    let member = match memberships(&s, &caller, &run).await {
+    let mut moves = Moves::default();
+    let mut held = None;
+    loop {
+        let context = action_context(&s, &headers, ActionRequest::Approval, &moves).await;
+        let (caller, snapshot) = match context {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        // The lease stays held between tries: nobody else decides on the run meanwhile.
+        let (run, lease) = match held.take() {
+            // What the caller may see can have changed with the snapshot.
+            Some(lease) => match visible_run(&s, &caller, &id).await {
+                Ok(run) => (run, lease),
+                Err(r) => return r,
+            },
+            None => match locked_visible_run(&s, &caller, &id).await {
+                Ok(pair) => pair,
+                Err(r) => return r,
+            },
+        };
+        match decide_on(&s, &snapshot, &caller, run, lease, &body).await {
+            Ok(r) | Err((Unanswered::Refused(r), _)) => return r,
+            Err((Unanswered::Moved, lease)) => held = Some(lease),
+        }
+        if !moves.again(&s, &snapshot).await {
+            return synchronizing();
+        }
+    }
+}
+
+/// Record a decision taken on `snapshot`, and start the run if it was the last one needed. Hands
+/// the lease back when nothing was saved because the snapshot moved.
+async fn decide_on(
+    s: &Arc<AppState>,
+    snapshot: &Arc<Published>,
+    caller: &crate::access::Caller,
+    mut run: Run,
+    mut lease: storage::RunLease,
+    body: &ApprovalBody,
+) -> Result<Response, (Unanswered, storage::RunLease)> {
+    let member = match memberships(s, caller, &run).await {
         Ok(m) => m,
-        Err(r) => return r,
+        Err(r) => return Ok(r),
     };
     let reject = matches!(body.decision, ApprovalDecision::Reject);
     let note = body.note.as_ref();
     let decided = decide(&mut run, reject, &caller.user, &member, note);
     if matches!(decided, Ok(true)) {
-        return start_approved(&s, &snapshot, &caller, run, lease).await;
+        return start_approved(s, snapshot, caller, run, lease).await;
     }
-    let Ok(guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
+    let Ok(guard) = s.guard_permissions(snapshot).await else {
+        return Err((Unanswered::Moved, lease));
     };
-    if let Err(e) = lease.save_authorized(&run, &snapshot, &guard).await {
-        return unavailable(e);
+    if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+        return Ok(unavailable(e));
     }
-    match decided {
+    Ok(match decided {
         Err(_) => problem(
             StatusCode::FORBIDDEN,
             "not-an-approver",
             "this caller cannot approve this run",
         ),
-        Ok(_) => run_response(&s, &caller, &run).await,
-    }
+        Ok(_) => run_response(s, caller, &run).await,
+    })
 }
 
 async fn locked_visible_run(
@@ -1160,7 +1362,7 @@ async fn start_approved(
     caller: &crate::access::Caller,
     mut run: Run,
     mut lease: storage::RunLease,
-) -> Response {
+) -> Result<Response, (Unanswered, storage::RunLease)> {
     // Re-prepare against today's facts: an approval does not freeze a stale preview.
     let rb = RunBody {
         entity: Some(run.entity.clone()),
@@ -1174,58 +1376,66 @@ async fn start_approved(
     };
     let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;
     let Ok(guard) = s.guard_permissions(snapshot).await else {
-        return synchronizing();
+        return Err((Unanswered::Moved, lease));
     };
-    let p = match result {
-        Ok(p) => p,
-        // The refusal is worded for the requester and may name what the approver may not see.
-        Err(_) => {
-            run.fail("could not prepare the approved run again");
-            if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
-                return unavailable(e);
-            }
-            return run_response(s, caller, &run).await;
+    let released = match result {
+        // After a crash the next leader's connector takes a moment to register. Until it does,
+        // its effects cannot be compared with the approved ones: they have not changed.
+        Ok(p)
+            if p.blockers.is_empty() && p.preview.unreached && p.preview.effects != run.effects =>
+        {
+            return Ok(unreached());
         }
+        Ok(p) => release(&s.manifest, &p, &mut run).map(|grant| (p, grant)),
+        // What could not be asked refuses nothing: the approval is not recorded, and the
+        // approver sends it again.
+        Err(Unanswered::Refused(r)) if r.status() == StatusCode::SERVICE_UNAVAILABLE => {
+            return Ok(synchronizing());
+        }
+        // The refusal is worded for the requester and may name what the approver may not see.
+        Err(Unanswered::Refused(_)) => {
+            run.fail("could not prepare the approved run again");
+            None
+        }
+        Err(Unanswered::Moved) => return Err((Unanswered::Moved, lease)),
     };
+    if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
+        return Ok(unavailable(e));
+    }
+    if let Some((p, grant)) = released {
+        start(s, p, run.clone(), grant, lease);
+    }
+    Ok(run_response(s, caller, &run).await)
+}
+
+/// Release an approved run for dispatch, with the signed grant its child portal needs, if any.
+/// `None` when it must not start: the run then says why.
+fn release(m: &seikika_model::Manifest, p: &Prepared, run: &mut Run) -> Option<Option<String>> {
     if !p.blockers.is_empty() {
         run.fail(format!("blocked after approval: {}", p.blockers.join("; ")));
-        if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
-            return unavailable(e);
-        }
-        return run_response(s, caller, &run).await;
+        return None;
     }
     // The approvers approved a definition and its effects; if either changed since, their
     // approval is not for this run.
-    if run.release_approved(
+    let work = run.release_approved(
         &lifecycle::timestamp(),
         &p.version,
         &p.preview.effects,
         &p.approvers,
-    ) != lifecycle::Work::Dispatch
-    {
-        if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
-            return unavailable(e);
-        }
-        return run_response(s, caller, &run).await;
+    );
+    if work != lifecycle::Work::Dispatch {
+        return None;
     }
-    let grant = match signing_seed(&s.manifest).map(|seed| p.grant(&run, &seed)) {
-        Some(Ok(g)) => g,
+    match signing_seed(m).map(|seed| p.grant(run, &seed)) {
+        Some(Ok(grant)) => Some(grant),
         Some(Err(e)) => {
             run.fail(format!(
                 "could not sign the approvals for the child portal: {e}"
             ));
-            if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
-                return unavailable(e);
-            }
-            return run_response(s, caller, &run).await;
+            None
         }
-        None => None,
-    };
-    if let Err(e) = lease.save_authorized(&run, snapshot, &guard).await {
-        return unavailable(e);
+        None => Some(None),
     }
-    start(s, p, run.clone(), grant, lease);
-    run_response(s, caller, &run).await
 }
 
 /// `POST /v1/runs/{id}/cancel` — cancel a run that has not started executing, or that waits on a
@@ -1235,30 +1445,46 @@ pub async fn cancel(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Cancel).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let (mut run, mut lease) = match locked_visible_run(&s, &caller, &id).await {
-        Ok(pair) => pair,
-        Err(r) => return r,
-    };
-    if !can_cancel(&caller, &run) {
-        return problem(
-            StatusCode::FORBIDDEN,
-            "forbidden",
-            "only the requester can cancel a run",
-        );
-    }
-    if !run.cancellable() {
-        return problem(
-            StatusCode::CONFLICT,
-            "not-cancellable",
-            format!("run {id} is {}", run.state),
-        );
-    }
-    let Ok(guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
+    let mut moves = Moves::default();
+    let mut held = None;
+    let (caller, snapshot, guard, mut run, mut lease) = loop {
+        let context = action_context(&s, &headers, ActionRequest::Cancel, &moves).await;
+        let (caller, snapshot) = match context {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        let (run, lease) = match held.take() {
+            // What the caller may see can have changed with the snapshot.
+            Some(lease) => match visible_run(&s, &caller, &id).await {
+                Ok(run) => (run, lease),
+                Err(r) => return r,
+            },
+            None => match locked_visible_run(&s, &caller, &id).await {
+                Ok(pair) => pair,
+                Err(r) => return r,
+            },
+        };
+        if !can_cancel(&caller, &run) {
+            return problem(
+                StatusCode::FORBIDDEN,
+                "forbidden",
+                "only the requester can cancel a run",
+            );
+        }
+        if !run.cancellable() {
+            return problem(
+                StatusCode::CONFLICT,
+                "not-cancellable",
+                format!("run {id} is {}", run.state),
+            );
+        }
+        if let Ok(guard) = s.guard_permissions(&snapshot).await {
+            break (caller, snapshot, guard, run, lease);
+        }
+        held = Some(lease);
+        if !moves.again(&s, &snapshot).await {
+            return synchronizing();
+        }
     };
     let dispatched = (run.state == "dispatched").then(|| run.clone());
     run.cancel(&lifecycle::timestamp(), &caller.user);
@@ -1283,9 +1509,7 @@ pub async fn cancel(
                 return unavailable(e);
             }
         }
-        let Ok(_guard) = s.guard_permissions(&snapshot).await else {
-            return synchronizing();
-        };
+        // The run is cancelled, whatever was published meanwhile: say so.
         return Json(run_doc(&run)).into_response();
     }
     Json(run_doc(&run)).into_response()
@@ -1342,7 +1566,7 @@ pub async fn verify(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let (caller, snapshot) = match action_context(&s, &headers, ActionRequest::Verify).await {
+    let (caller, _, guard) = match guarded(&s, &headers, ActionRequest::Verify).await {
         Ok(c) => c,
         Err(r) => return r,
     };
@@ -1350,21 +1574,22 @@ pub async fn verify(
         Ok(run) => run,
         Err(r) => return r,
     };
-    let Ok(guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
-    };
     // Observation can itself publish new facts. Release the caller's fence
     // once the same reconciliation used by the background worker is scheduled.
     let state = s.clone();
     let task = tokio::spawn(async move { recheck(&state, run).await });
     drop(guard);
-    let result = task.await.unwrap_or_else(|e| Err(e.to_string()));
-    let Ok(_guard) = s.guard_permissions(&snapshot).await else {
-        return synchronizing();
+    if let Err(e) = task.await.unwrap_or_else(|e| Err(e.to_string())) {
+        return unavailable(e);
+    }
+    // Answer from what is published now, for what the caller may see now.
+    let (caller, _, _guard) = match guarded(&s, &headers, ActionRequest::Verify).await {
+        Ok(c) => c,
+        Err(r) => return r,
     };
-    match result {
+    match visible_run(&s, &caller, &id).await {
         Ok(run) => run_response(&s, &caller, &run).await,
-        Err(e) => unavailable(e),
+        Err(r) => r,
     }
 }
 
@@ -1372,6 +1597,7 @@ async fn recheck(s: &Arc<AppState>, run: Run) -> Result<Run, String> {
     if !WAITING.contains(&run.state.as_str()) {
         return Ok(run);
     }
+    let _executing = control::Executing::start(s);
     let Some(mut lease) = storage::lease(s, &run.id).await? else {
         return Ok(run);
     };

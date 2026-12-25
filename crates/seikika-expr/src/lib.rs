@@ -64,9 +64,11 @@ impl Site {
     pub fn variables(self) -> Option<&'static [&'static str]> {
         match self {
             // `observedAt` is the record envelope's `observed_at`, or null.
+            // `connector` is the entry the record came in through, which the record cannot forge
+            // (D01MAP987FEWP484WMBDM9Q7YC3).
             // `policy` lets a package keep tables an operator edits, such as aliases between
             // deployments, out of its rules (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
-            Site::Map => Some(&["record", "observedAt", "policy"]),
+            Site::Map => Some(&["record", "observedAt", "connector", "policy"]),
             Site::Traversal => Some(&["entity", "inbound", "paths", "policy"]),
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second

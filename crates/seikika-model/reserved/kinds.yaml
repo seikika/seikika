@@ -1165,6 +1165,9 @@ kinds:
       externalIds:
         type: list
         items: string
-        description: Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.
+        description: >-
+          Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.
+          A portal that signs people in with GitHub matches `github-id:` and the
+          account's number, or `github-node-id:` and its node id.
     sources: {default: [native]}
     reserved: true

@@ -8,7 +8,7 @@ use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
 use seikika_derive::Derived;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// An authenticated caller, mapped to a catalog user.
 #[derive(Debug, Clone)]
@@ -146,6 +146,19 @@ impl AppState {
         if id.method == "surface" {
             return subject.starts_with("user:").then(|| subject.to_owned());
         }
+        let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
+        if id.method == "session" && github {
+            return self.only_user(|fields| {
+                let ids = fields.get("externalIds").and_then(Value::as_array);
+                ids.into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .any(|held| {
+                        // The subject is the account's ids, never empty ones.
+                        subject.split(' ').any(|id| id == held)
+                    })
+            });
+        }
         let external = matches!(id.method, "iap" | "oidc" | "session");
         let email = if external {
             self.authn.config.subject_claim == "email"
@@ -153,13 +166,8 @@ impl AppState {
             subject.contains('@')
         };
         if email {
-            let snapshot = self.snapshot()?;
-            let mut matches = snapshot.derived.entities.iter().filter(|(_, entity)| {
-                entity.kind == "User"
-                    && entity.fields.get("email").and_then(Value::as_str) == Some(subject)
-            });
-            let (user, _) = matches.next()?;
-            return matches.next().is_none().then(|| user.clone());
+            return self
+                .only_user(|fields| fields.get("email").and_then(Value::as_str) == Some(subject));
         }
         let login = if external {
             subject
@@ -174,6 +182,19 @@ impl AppState {
             return None;
         }
         Some(user)
+    }
+
+    /// The one catalog `User` whose fields match. Two that do are nobody: guessing between them
+    /// could sign a person in as someone else.
+    fn only_user(&self, matches: impl Fn(&Map<String, Value>) -> bool) -> Option<String> {
+        let snapshot = self.snapshot()?;
+        let mut users = snapshot
+            .derived
+            .entities
+            .iter()
+            .filter(|(_, entity)| entity.kind == "User" && matches(&entity.fields));
+        let (user, _) = users.next()?;
+        users.next().is_none().then(|| user.clone())
     }
 
     /// The OpenFGA object for this portal, `portal:<name>`.

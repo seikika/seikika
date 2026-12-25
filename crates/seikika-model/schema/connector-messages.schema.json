@@ -16,6 +16,7 @@
     {"$ref": "#/$defs/snapshotComplete"},
     {"$ref": "#/$defs/complete"},
     {"$ref": "#/$defs/progress"},
+    {"$ref": "#/$defs/notification"},
     {"$ref": "#/$defs/log"}
   ],
   "$defs": {
@@ -144,7 +145,7 @@
         "type": {"const": "welcome"},
         "protocol": {"enum": ["v1"]},
         "seikika": {"type": "string", "description": "The portal's version."},
-        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions` and, over HTTP, `batch_sequence`. Later portals add names."},
+        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions`, `notifications` when the manifest lets this connector send them and, over HTTP, `batch_sequence`. Later portals add names."},
         "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
       }
     },
@@ -255,6 +256,25 @@
           "properties": {"kind": {"$ref": "#/$defs/kind"}, "externalId": {"$ref": "#/$defs/externalId"}}
         }
       }
+    },
+    "notification": {
+      "type": "object", "additionalProperties": false, "required": ["type", "id"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "A message to people in the portal's inbox. The same `id` again is the same notification: an identical one changes nothing, a changed one replaces it and is unread again, and `withdrawn` takes it back. Only people who may view `entity` see it. Send it only after `welcome` lists `notifications`.",
+      "properties": {
+        "type": {"const": "notification"},
+        "id": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The sender's own id for what this is about, such as `incident-4413`."},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "One line of plain text."},
+        "body": {"type": "string", "maxLength": 2000, "description": "Plain text. It is shown as written, never as markup."},
+        "entity": {"type": "string", "pattern": "^[a-z][a-z0-9]*:.+$", "maxLength": 500, "description": "The catalog entity it is about, such as `service:checkout`."},
+        "to": {"type": "array", "minItems": 1, "maxItems": 50, "uniqueItems": true, "items": {"type": "string", "pattern": "^(owner|everyone|(user|group):\\S+)$", "maxLength": 300}, "description": "Who it is for: `user:<id>`, `group:<id>`, `owner` (whoever owns the entity, the default) or `everyone`."},
+        "severity": {"enum": ["critical", "high", "normal", "low"], "description": "How much it matters to the reader (default `normal`)."},
+        "topic": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 60, "description": "What kind of notification it is, such as `deploys`."},
+        "link": {"type": "string", "maxLength": 2000, "pattern": "^https?://", "description": "Where the reader can act on it."},
+        "withdrawn": {"const": true, "description": "Take back the notification with this `id`, such as when the incident is over."}
+      },
+      "if": {"not": {"required": ["withdrawn"]}},
+      "then": {"required": ["title", "entity"]}
     },
     "progress": {
       "type": "object", "additionalProperties": false, "required": ["type", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},

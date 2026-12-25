@@ -15,13 +15,30 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. Decla
 | `cluster` | Required | A name for the cluster. It appears on each workload and in its ID. `backstage.io/kubernetes-cluster` matches this name. |
 | `url` | Required | HTTPS address of the API server, without credentials. HTTP is accepted for this machine only, as `kubectl proxy` serves it. |
 | `token` | Omitted | Secret-backed service-account token. |
-| `tokenFile` | Omitted | Path of a file that holds the token. The connector reads the file again for each command, so a replaced token takes effect. Set `token` or `tokenFile`, not both. |
+| `tokenFile` | Omitted | Path of a file that holds the token. The connector reads the file again for each command, so a replaced token takes effect. |
+| `signIn` | Omitted | Sign in to a managed cluster with the portal’s own cloud identity: `eks`, `gke` or `aks`. [Settings for each](#sign-in-to-a-managed-cluster) |
 | `ca` | The system's authorities | The cluster's certificate authority, as PEM or as the base64 text in a kubeconfig. When it is set, the connector trusts no other authority. |
 | `caFile` | Omitted | Path of a file that holds the authority. Set `ca` or `caFile`, not both. |
 | `namespaces` | All namespaces | List of namespaces to read. The connector then asks for namespaced lists only, so a role in each namespace is enough. |
 | `workloadUrl` | Omitted | Address of a workload’s page in another tool. `{namespace}`, `{kind}` and `{name}` are replaced, and the workload’s name links to it. |
 
-Certificate checks cannot be turned off.
+Set only one of `token`, `tokenFile` and `signIn`. Certificate checks cannot be turned off.
+
+## Sign in to a managed cluster
+
+`signIn` holds one of these objects. The connector gets a new token for each read and keeps none. [Prepare the identity](/operators/kubernetes/#sign-in-to-a-managed-cluster)
+
+| Object | Setting | How to use it |
+| --- | --- | --- |
+| `eks` | `clusterName`, `region` | Required. Name and region of the cluster to read. |
+| `eks` | `roleArn`, `tokenFile` | The IAM role, and the file with the pod’s web identity token. Set both, for IAM roles for service accounts. |
+| `eks` | `credentialsUrl`, `credentialsTokenFile` | Where the container gets AWS credentials, and the file with the token it shows there. For Pod Identity, or for a portal on ECS, where the path in `AWS_CONTAINER_CREDENTIALS_RELATIVE_URI` works too and needs no token file. |
+| `eks` | `stsUrl` | Address of AWS STS for the role exchange, if you use a private endpoint. The default is the region’s. |
+| `gke` | `metadataUrl` | Address of the metadata server. The default is Google’s, so `gke: {}` is enough. |
+| `aks` | `tenantId`, `clientId`, `tokenFile` | Required. The Entra tenant, the managed identity or application, and the file with the pod’s federated token. |
+| `aks` | `authorityUrl` | Address of Microsoft Entra ID, such as `${env:AZURE_AUTHORITY_HOST}` in a sovereign cloud. The default is `https://login.microsoftonline.com`. |
+
+The portal does not pass its environment to connectors, so name each variable with `${env:…}`. A variable that is not set counts as a missing setting.
 
 ## Declare the connector
 
@@ -77,6 +94,8 @@ A failed read keeps the last known workloads. The connector’s error is on the 
 | --- | --- |
 | `could not connect` | Check that the portal can reach `url`. If the cluster signs its own certificate, set `ca` or `caFile`. |
 | `HTTP 401` | The token is wrong or has expired. `kubectl create token` makes a token that lasts one hour by default. |
+| `sign-in:` | The cloud refused the portal’s identity, or could not be reached. The message names the service and gives its reason. For EKS, check the role’s trust policy. For AKS, check the federated credential’s subject. |
+| `HTTP 401` with `signIn` | The cloud gave a token that the cluster does not accept. For EKS, check `clusterName`, `region` and the access entry. For AKS, check that the cluster uses Entra ID. |
 | `HTTP 403` with `cannot list resource` | The role leaves out the named resource, or its binding covers one namespace. Add the resource, or set `namespaces`. |
 | `check that url is the API server` | A login page or proxy answered. Use the API server’s own address. |
 

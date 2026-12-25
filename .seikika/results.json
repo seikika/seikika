@@ -2573,6 +2573,11 @@
           "1d76dd6b"
         ]
       },
+      "command:notifications": {
+        "exercised": [
+          "1bc8d348"
+        ]
+      },
       "command:plan": {
         "exercised": [
           "16d572a7"
@@ -5039,6 +5044,9 @@
       "doc:examples/gitlab-fleet-ci/README.md": {
         "level": "silver"
       },
+      "doc:examples/high-availability/README.md": {
+        "level": "silver"
+      },
       "doc:examples/infrastructure/README.md": {
         "level": "silver"
       },
@@ -5381,6 +5389,9 @@
         "level": "gold"
       },
       "example:examples/gitlab-fleet-ci/README.md": {
+        "level": "gold"
+      },
+      "example:examples/high-availability/README.md": {
         "level": "gold"
       },
       "example:examples/infrastructure/README.md": {
@@ -6029,6 +6040,9 @@
         },
         "level": "illustrated"
       },
+      "page:notifications": {
+        "level": "mapped"
+      },
       "page:operations": {
         "level": "mapped"
       },
@@ -6257,7 +6271,7 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 241
+          "lines-covered": 227
         },
         "level": "bronze"
       },
@@ -6711,6 +6725,9 @@
       "site-page:npm/site/src/content/docs/operators/index.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/instances.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/kubernetes.md": {
         "level": "gold"
       },
@@ -6721,6 +6738,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/migrate-from-backstage.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/notifications.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/observability.md": {
@@ -13500,6 +13520,12 @@
       "command:lifecycle-plan": {
         "level": "silver"
       },
+      "command:notifications": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
       "command:plan": {
         "failing": {
           "exercised": 1
@@ -13953,6 +13979,12 @@
         ]
       },
       "mcp-tool:list_actions": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:list_notifications": {
         "level": "silver",
         "unknown": [
           "contract-tested"

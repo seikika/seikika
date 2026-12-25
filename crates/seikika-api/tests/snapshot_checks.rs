@@ -13,7 +13,7 @@ use std::time::Duration;
 use tower::ServiceExt;
 
 /// A component is visible to its owner group's members, through nested groups, and to admins. A
-/// note's readers exclude the blocked, which only OpenFGA decides.
+/// note's readers exclude the blocked.
 const MODEL: &str = "model
   schema 1.1
 type user
@@ -306,20 +306,28 @@ async fn openfga_is_asked_only_what_the_tuples_do_not_settle() {
     if !openfga_available() {
         return;
     }
-    for (checks, components, notes) in [
-        (Checks::Snapshot, false, true),
-        (Checks::Verify, true, true),
-        (Checks::OpenFga, true, true),
+    // Groups that contain each other put a loop under the `but not` a note's readers are defined
+    // with, for anyone in neither. OpenFGA answers those.
+    let looped = vec![group("g0", "user:ann group:g1#member")];
+    for (checks, always) in [
+        (Checks::Snapshot, false),
+        (Checks::Verify, true),
+        (Checks::OpenFga, true),
     ] {
         let portal = Portal::in_memory(checks).await;
-        let version = portal.write(&catalog()).await;
-        for (kind, asks, visible) in [("Component", components, 8), ("Note", notes, 1)] {
+        for (records, kind, user, asks, visible) in [
+            (catalog(), "Component", "ann", always, 8),
+            (vec![], "Note", "ann", always, 1),
+            (looped.clone(), "Component", "stranger", always, 0),
+            (vec![], "Note", "stranger", true, 0),
+        ] {
+            let version = portal.write(&records).await;
             let before = portal.asked.load(Ordering::SeqCst);
             let path = format!("/v1/entities?kind={kind}&min_snapshot={version}");
-            let (_, _, page) = portal.get(&path, "ann").await;
-            assert_eq!(listed(&page).len(), visible, "{checks:?} {kind}");
+            let (_, _, page) = portal.get(&path, user).await;
+            assert_eq!(listed(&page).len(), visible, "{checks:?} {kind} {user}");
             let asked = portal.asked.load(Ordering::SeqCst) > before;
-            assert_eq!(asked, asks, "{checks:?} {kind}");
+            assert_eq!(asked, asks, "{checks:?} {kind} {user}");
         }
     }
 }

@@ -56,6 +56,20 @@ merge() { # merge PROJECT_ID IID [curl args]: once GitLab has worked out that it
   done
   gl PUT "/projects/$1/merge_requests/$2/merge" "${@:3}" >/dev/null
 }
+refuse_pushes() { # refuse_pushes PROJECT_ID: nobody can push to main, once GitLab applies the rule
+  # GitLab caches whether a branch is protected. Something that reads the branch between these two
+  # calls can store "not protected" after the new rule clears the cache, and GitLab then accepts
+  # pushes that the rule forbids. Saving the rule again clears the cache.
+  gl DELETE "/projects/$1/protected_branches/main" >/dev/null
+  gl POST "/projects/$1/protected_branches" --data name=main --data push_access_level=0 --data merge_access_level=40 >/dev/null
+  for _ in $(seq 1 10); do
+    sleep 1
+    [ "$(gl GET "/projects/$1/repository/branches/main" | field "['protected']")" = True ] && return 0
+    echo "   GitLab reports main as unprotected although the rule exists; saving the rule again" >&2
+    gl PATCH "/projects/$1/protected_branches/main" --data allow_force_push=false >/dev/null
+  done
+  fail "GitLab still reports main of project $1 as unprotected"
+}
 publish() { # publish DIR PROJECT: push DIR's files as PROJECT's main (a new project's repository can lag)
   git -C "$1" init -q && git -C "$1" add -A && git -C "$1" commit -qm init
   local out
@@ -194,8 +208,7 @@ CODE=$?
 set -e
 [ $CODE = 1 ] && echo "$OUT" | grep -q "does not list" || fail "a project outside forges[].projects should be refused ($CODE): $OUT"
 sed -i "s#projects: \[$ORG/\*\]#projects: [$ORG/*, $ORG/*/*]#" "$WORK/org/seikika.yaml"
-gl DELETE "/projects/$GAMMA/protected_branches/main" >/dev/null
-gl POST "/projects/$GAMMA/protected_branches" --data name=main --data push_access_level=0 --data merge_access_level=40 >/dev/null
+refuse_pushes "$GAMMA"
 set +e
 OUT=$(run "$WORK/org" "${COC[@]}" --yes)
 CODE=$?

@@ -80,6 +80,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::signin::routes())
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())
+        .merge(crate::notifications::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
@@ -278,6 +279,13 @@ pub(crate) async fn snapshot_for(
 /// Ready once a snapshot is published and, for a portal with federation children, once that
 /// snapshot holds the first read of them, so a preview right after start finds their actions.
 async fn readyz(State(s): S) -> Response {
+    if s.control.draining() {
+        return problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "stopping",
+            "this instance is shutting down",
+        );
+    }
     let children = crate::connectors::reads_children(&s);
     let read = s
         .hub
@@ -1022,7 +1030,7 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     // Once accepted for processing, finish even if the connector loses the response.
-    match tokio::spawn(apply_ingest(s, connector, headers, messages)).await {
+    match tokio::spawn(route_ingest(s, connector, headers, messages)).await {
         Ok(response) => response,
         Err(error) => {
             tracing::error!(%error, "connector ingest task failed");
@@ -1035,32 +1043,93 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
     }
 }
 
-async fn apply_ingest(
+/// Apply a remote connector's batch here, or pass it to the instance that leads.
+async fn route_ingest(
     s: Arc<AppState>,
     connector: String,
     headers: HeaderMap,
     messages: Vec<Value>,
 ) -> Response {
+    let numbered = (
+        header(&headers, "seikika-instance"),
+        header(&headers, "seikika-batch"),
+    );
+    if let Some(lead) = s.control.lead().await {
+        return apply_ingest(&s, &lead, &connector, numbered, messages).await;
+    }
+    match crate::control::relay_ingest(&s, &connector, numbered, &messages).await {
+        Ok(reply) => response_from(&reply),
+        Err(e) => {
+            tracing::warn!(connector, error = %e, "could not pass a connector batch on");
+            crate::connectors::not_leading()
+        }
+    }
+}
+
+/// The headers of an ingest response a connector reads.
+const INGEST_HEADERS: [&str; 3] = ["content-type", "retry-after", "seikika-batch-expected"];
+
+/// `r` as the document one instance hands another.
+pub(crate) async fn response_document(r: Response) -> Result<Value, String> {
+    let (parts, body) = r.into_parts();
+    let body = axum::body::to_bytes(body, usize::MAX)
+        .await
+        .map_err(|e| e.to_string())?;
+    let headers: serde_json::Map<String, Value> = INGEST_HEADERS
+        .iter()
+        .filter_map(|k| Some(((*k).to_owned(), json!(header(&parts.headers, k)?))))
+        .collect();
+    Ok(json!({"status": parts.status.as_u16(), "headers": headers,
+              "body": String::from_utf8_lossy(&body)}))
+}
+
+/// The response [`response_document`] described.
+fn response_from(doc: &Value) -> Response {
+    let status = doc["status"]
+        .as_u64()
+        .and_then(|n| StatusCode::from_u16(u16::try_from(n).ok()?).ok());
+    let Some(status) = status else {
+        return crate::connectors::not_leading();
+    };
+    let mut r = (status, doc["body"].as_str().unwrap_or_default().to_owned()).into_response();
+    for k in INGEST_HEADERS {
+        if let Some(v) = doc["headers"][k].as_str().and_then(|v| v.parse().ok()) {
+            r.headers_mut().insert(k, v);
+        }
+    }
+    r
+}
+
+/// Apply a remote connector's batch as the leader, and store what it changed before answering.
+/// `numbered` holds the connector's instance and batch number headers.
+pub(crate) async fn apply_ingest(
+    s: &Arc<AppState>,
+    lead: &crate::control::Lead<'_>,
+    connector: &str,
+    numbered: (Option<&str>, Option<&str>),
+    messages: Vec<Value>,
+) -> Response {
     let n = messages.len();
     let registered = messages.iter().any(|m| m["type"] == "register");
     // A resent registration still gets its `welcome`: the first answer may be the one lost.
-    let welcome = |s: &AppState| {
-        registered.then(|| {
-            s.hub
-                .welcome(&connector, crate::connectors::SEIKIKA_VERSION)
-        })
-    };
-    let mut reserved = match batch_number(&s, &connector, &headers, welcome(&s)) {
+    let welcome = |s: &AppState| registered.then(|| crate::connectors::welcome(s, connector));
+    let mut reserved = match batch_number(s, connector, numbered, welcome(s)) {
         Ok(n) => n.map(|(instance, seq)| Reserved {
             s: s.clone(),
-            connector: connector.clone(),
+            connector: connector.to_owned(),
             instance,
             seq,
             settled: false,
         }),
-        Err(r) => return *r,
+        Err(r) => {
+            // The first answer to a duplicate may have failed before its effects were stored.
+            return match crate::connectors::stored(s, lead, connector).await {
+                Ok(()) => *r,
+                Err(unstored) => unstored,
+            };
+        }
     };
-    let result = crate::connectors::ingest_numbered(&s, &connector, messages, None).await;
+    let result = crate::connectors::ingest_numbered(s, lead, connector, messages, None).await;
     // An invalid batch is consumed like an applied one; a storage failure is not, so a resend
     // with the same number applies (the guard releases it).
     let consumed = result
@@ -1070,10 +1139,13 @@ async fn apply_ingest(
         s.hub.commit_batch(&r.connector, &r.instance, r.seq);
         r.settled = true;
     }
+    if let Err(unstored) = crate::connectors::stored(s, lead, connector).await {
+        return unstored;
+    }
     match result {
         Ok(version) => {
             let mut body = json!({"input_version": version, "accepted": n});
-            if let Some(w) = welcome(&s) {
+            if let Some(w) = welcome(s) {
                 body["welcome"] = w;
             }
             (StatusCode::ACCEPTED, Json(body)).into_response()
@@ -1088,13 +1160,10 @@ async fn apply_ingest(
 fn batch_number(
     s: &AppState,
     connector: &str,
-    headers: &HeaderMap,
+    (instance, batch): (Option<&str>, Option<&str>),
     welcome: Option<Value>,
 ) -> Result<Option<(String, u64)>, Box<Response>> {
-    let (instance, seq) = match (
-        header(headers, "seikika-instance"),
-        header(headers, "seikika-batch").map(str::parse::<u64>),
-    ) {
+    let (instance, seq) = match (instance, batch.map(str::parse::<u64>)) {
         (Some(instance), Some(Ok(seq))) if seq > 0 => (instance.to_owned(), seq),
         (_, None) => return Ok(None),
         _ => {

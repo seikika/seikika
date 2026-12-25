@@ -53,6 +53,7 @@ pub const MESSAGE_TYPES: &[(&str, &str)] = &[
     ("snapshot_complete", "snapshotComplete"),
     ("complete", "complete"),
     ("progress", "progress"),
+    ("notification", "notification"),
     ("log", "log"),
 ];
 
@@ -133,6 +134,14 @@ const FIELDS: &[&str] = &[
     "tracks",
     "resource",
     "operation",
+    "id",
+    "title",
+    "body",
+    "to",
+    "severity",
+    "topic",
+    "link",
+    "withdrawn",
 ];
 
 fn branches() -> &'static HashMap<&'static str, Validator> {

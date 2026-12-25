@@ -156,6 +156,7 @@ impl Executor for Connector {
                     warnings: vec![format!(
                         "{e}: this preview checks inputs, preconditions and approvals only"
                     )],
+                    unreached: true,
                     ..Preview::default()
                 });
             }
@@ -194,6 +195,7 @@ impl Executor for Connector {
             executed: true,
             child: None,
             plan: r.get("plan").cloned(),
+            unreached: false,
         })
     }
 

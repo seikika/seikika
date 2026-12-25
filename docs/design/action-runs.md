@@ -197,7 +197,8 @@ D01M93WWPNRQ4ZACJ7HX61CPY54; `seikika validate` names the replacement.
 - **CLI:** `seikika run <action> --preview`, then `--confirm <token>`; `seikika runs watch <id>`.
 - **UI:** the live preview panel and run timeline from [frontend.md](./frontend.md), with
   "checking the result" as a visible step and the final page rendered at the verified snapshot.
-- **Notifications** fire on terminal states only ([notifications.md](./notifications.md)).
+- **Notifications:** approvers hear while the run waits for them, and the requester hears when it ends
+  ([notifications.md](./notifications.md#8-the-inbox-as-built)).
 
 ## 7. Testing (G2)
 

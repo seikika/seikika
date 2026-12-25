@@ -233,6 +233,7 @@ async fn tools_list_describes_every_input() {
             "run_action",
             "get_run",
             "list_runs",
+            "list_notifications",
             "standard_decisions",
             "standard_decision_history",
             "record_standard_decision"
@@ -648,6 +649,29 @@ async fn read_tools_over_tools_call() {
     assert!(is_error);
     assert_eq!(v["status"], 404);
     assert!(text.starts_with("**not-found** (404)"), "{text}");
+}
+
+#[tokio::test]
+async fn workloads_over_tools_call() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/kubernetes");
+    let url = start_portal_task(&example, |_| {}, None, None).await;
+    let (v, text) = ok(
+        &url,
+        json!({"name": "workloads", "arguments": {"id": "component:payments"}}),
+    )
+    .await;
+    let names: Vec<&str> = v["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|w| w["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["payments-worker", "payments-api", "settle"]);
+    assert_eq!(v["items"][0]["status"], "degraded");
+    assert!(
+        text.contains("Deployment `payments/payments-worker` in production: **degraded**"),
+        "{text}"
+    );
 }
 
 #[tokio::test]

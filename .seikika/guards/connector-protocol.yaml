@@ -22,6 +22,18 @@ records:
     basis: measured
     check: crates/seikika-connect-core/src/hub.rs
     scope: [crates/seikika-connect-core/src/hub.rs]
+  - id: connector-control-is-fenced
+    name: a_former_leader_stores_nothing
+    decision: D01MAP5TP17954JK72MGCES2FCJ
+    decisionDoc: docs/decisions/D01MAP5TP17954JK72MGCES2FCJ.md
+    statement: >-
+      Several instances share connector control and one leads. An instance
+      that lost the lease can store no records and no connector state.
+    basis: measured
+    check: crates/seikika-store/tests/control_pg.rs
+    scope:
+    - crates/seikika-store/src/control.rs
+    - crates/seikika-api/src/control.rs
   - id: interrupted-runs-fail-effect-unknown
     name: abandoned run was not recovered
     decision: D01M938EYJJEDCA61SXAB3YS1F7

@@ -4,8 +4,9 @@
 //! [`Undecided`] check goes to OpenFGA (or, in a checkout with no server, is refused), so an
 //! input this module does not cover costs time rather than changing who sees what.
 //!
-//! It decides relations built from direct types, usersets, wildcards, `or`, computed relations and
-//! `from`. As OpenFGA does, it ignores a tuple whose user the relation's direct types don't admit,
+//! It decides relations built from direct types, usersets, wildcards, `or`, `and`, `but not`,
+//! computed relations and `from`, except an `and` or `but not` with a cycle in the tuples below
+//! it, which OpenFGA may refuse whatever the rest of the rule says. As OpenFGA does, it ignores a tuple whose user the relation's direct types don't admit,
 //! and a parent whose type lacks the relation asked of it. `tests/graph.rs` compares the two over
 //! random models and tuples.
 
@@ -27,12 +28,14 @@ const UNSEEN: u32 = u32::MAX;
 pub enum Undecided {
     /// The model has no such type or relation.
     Undefined { ty: String, relation: String },
-    /// The relation uses `and`, `but not` or a condition.
+    /// The relation uses a condition, or something else this module doesn't read.
     Unsupported { ty: String, relation: String },
     /// The user or object of the check, or of a tuple it depends on, is not a plain `type:id`.
     Name,
     /// The check goes deeper than this module follows.
     Depth,
+    /// Something an `and` or `but not` asks about depends on itself.
+    Cycle,
 }
 
 impl std::fmt::Display for Undecided {
@@ -43,9 +46,12 @@ impl std::fmt::Display for Undecided {
             }
             Undecided::Unsupported { ty, relation } => write!(
                 f,
-                "{relation} on {ty} uses `and`, `but not` or a condition, which only the server's OpenFGA checks: serve the portal"
+                "{relation} on {ty} uses a condition, which only the server's OpenFGA checks: serve the portal"
             ),
             Undecided::Name => f.write_str("a user or object is not a plain `type:id`"),
+            Undecided::Cycle => f.write_str(
+                "an `and` or `but not` asks about a relation that depends on itself, which only the server's OpenFGA resolves: serve the portal",
+            ),
             Undecided::Depth => write!(f, "resolving it went deeper than {MAX_DEPTH} relations"),
         }
     }
@@ -62,6 +68,8 @@ enum Rewrite {
         relation: HashMap<u32, usize>,
     },
     AnyOf(Vec<Rewrite>),
+    AllOf(Vec<Rewrite>),
+    ButNot(Box<[Rewrite; 2]>),
     Unsupported,
 }
 
@@ -216,10 +224,15 @@ impl TupleGraph {
                         .collect(),
                 });
             }
-            let children = rewrite["union"]["child"].as_array()?;
-            Some(Rewrite::AnyOf(
-                children.iter().map(|c| self.rewrite(ty, c)).collect(),
-            ))
+            let each = |children: &[Value]| children.iter().map(|c| self.rewrite(ty, c)).collect();
+            if let Some(all) = rewrite["intersection"]["child"].as_array() {
+                return Some(Rewrite::AllOf(each(all)));
+            }
+            if let Some(difference) = rewrite.get("difference") {
+                let side = |side| self.rewrite(ty, &difference[side]);
+                return Some(Rewrite::ButNot(Box::new([side("base"), side("subtract")])));
+            }
+            Some(Rewrite::AnyOf(each(rewrite["union"]["child"].as_array()?)))
         };
         read().unwrap_or(Rewrite::Unsupported)
     }
@@ -301,49 +314,124 @@ impl TupleGraph {
                 .types
                 .get(user_type)
                 .ok_or_else(|| undefined(user_type))?,
-            seen: HashSet::new(),
+            path: HashSet::new(),
+            seen: HashMap::new(),
+            settled: HashMap::new(),
         };
         let relation = self.relation(ty, relation).ok_or_else(|| undefined(ty))?;
         let object = self.nodes.get(object).copied().unwrap_or(UNSEEN);
-        walk.relation(relation, object, 0)
+        match walk.relation(relation, object, 0) {
+            Ok(answer) => Ok(answer),
+            Err(Open::Loop) => Ok(false),
+            Err(Open::Left(why)) => Err(why),
+        }
     }
 }
+
+/// Why part of a check gave no answer.
+#[derive(Debug, Clone)]
+enum Open {
+    /// It came back to a relation being resolved. Among rules that only add users that adds
+    /// nothing, so it is a denial unless an `and` or `but not` asked.
+    Loop,
+    /// OpenFGA has to answer.
+    Left(Undecided),
+}
+
+impl From<Undecided> for Open {
+    fn from(why: Undecided) -> Self {
+        Open::Left(why)
+    }
+}
+
+/// An answer and the depth it was worked out at.
+type Settled = (usize, Result<bool, Open>);
 
 /// One check in progress.
 struct Walk<'a> {
     graph: &'a TupleGraph,
     user: u32,
     user_type: u32,
-    /// Relations already followed. Every rewrite decided here only ever adds users, so meeting one
-    /// again, in a cycle or by another path, can add nothing: its answer is already in the result.
-    seen: HashSet<(u32, usize)>,
+    /// Relations being resolved, from the one asked for down to here.
+    path: HashSet<(u32, usize)>,
+    /// Relations already followed since the nearest `and` or `but not` above. All that lies
+    /// between only ever adds users, so meeting one again by another path can add nothing: its
+    /// answer is already in the result. Kept with the depth it was followed at: from deeper down,
+    /// it may reach too deep for OpenFGA, so it is followed again to find out.
+    seen: HashMap<(u32, usize), usize>,
+    /// The answer of each `and` and `but not` already resolved, by object, with its depth as above.
+    settled: HashMap<(u32, *const Rewrite), Settled>,
 }
 
-/// True if any answer is true; otherwise undecided if any is, since that one might have been true.
-fn any(answers: impl IntoIterator<Item = Result<bool, Undecided>>) -> Result<bool, Undecided> {
-    let mut undecided = None;
+/// True if any answer is true. Otherwise open if any is, since that one might have been true, and
+/// left to OpenFGA before a loop.
+fn any(answers: impl IntoIterator<Item = Result<bool, Open>>) -> Result<bool, Open> {
+    let mut open = None;
     for answer in answers {
         match answer {
             Ok(true) => return Ok(true),
             Ok(false) => {}
-            Err(e) => {
-                undecided.get_or_insert(e);
+            Err(why) => {
+                if !matches!(open, Some(Open::Left(_))) {
+                    open = Some(why);
+                }
             }
         }
     }
-    undecided.map_or(Ok(false), Err)
+    open.map_or(Ok(false), Err)
 }
 
 impl<'a> Walk<'a> {
-    fn relation(&mut self, relation: usize, object: u32, depth: usize) -> Result<bool, Undecided> {
+    fn relation(&mut self, relation: usize, object: u32, depth: usize) -> Result<bool, Open> {
         if depth > MAX_DEPTH {
-            return Err(Undecided::Depth);
+            return Err(Undecided::Depth.into());
         }
-        if !self.seen.insert((object, relation)) {
+        if self.path.contains(&(object, relation)) {
+            return Err(Open::Loop);
+        }
+        let before = self.seen.insert((object, relation), depth);
+        if let Some(before) = before.filter(|before| *before >= depth) {
+            self.seen.insert((object, relation), before);
             return Ok(false);
         }
+        self.path.insert((object, relation));
         let graph: &'a TupleGraph = self.graph;
-        self.rewrite(&graph.relations[relation].rewrite, relation, object, depth)
+        let answer = self.rewrite(&graph.relations[relation].rewrite, relation, object, depth);
+        self.path.remove(&(object, relation));
+        answer
+    }
+
+    /// The answer of an `and` or `but not`: whether each operand is as `wanted`. Every operand is
+    /// resolved even when one already settles the rule, because OpenFGA resolves them at once and
+    /// denies if it meets a loop first, and that denial can turn around under another `but not`.
+    fn every(
+        &mut self,
+        rule: &'a Rewrite,
+        wanted: impl IntoIterator<Item = (&'a Rewrite, bool)>,
+        relation: usize,
+        object: u32,
+        depth: usize,
+    ) -> Result<bool, Open> {
+        let key = (object, std::ptr::from_ref(rule));
+        if let Some((before, answer)) = self.settled.get(&key)
+            && *before >= depth
+        {
+            return answer.clone();
+        }
+        // What was seen above, or by another operand, says nothing about an operand's own answer.
+        let above = std::mem::take(&mut self.seen);
+        let mut answer = Ok(true);
+        for (operand, wanted) in wanted {
+            self.seen.clear();
+            match self.rewrite(operand, relation, object, depth) {
+                Ok(has) => answer = answer.map(|so_far| so_far && has == wanted),
+                Err(Open::Loop) => answer = Err(Undecided::Cycle.into()),
+                Err(left) => answer = Err(left),
+            }
+        }
+        self.seen = above;
+        self.settled.insert(key, (depth, answer.clone()));
+        answer
     }
 
     fn rewrite(
@@ -352,7 +440,7 @@ impl<'a> Walk<'a> {
         relation: usize,
         object: u32,
         depth: usize,
-    ) -> Result<bool, Undecided> {
+    ) -> Result<bool, Open> {
         match rewrite {
             Rewrite::Direct => self.direct(relation, object, depth),
             Rewrite::Computed(computed) => self.relation(*computed, object, depth + 1),
@@ -369,7 +457,7 @@ impl<'a> Walk<'a> {
                         let asked = asked.get(&graph.node_types[*parent as usize])?;
                         Some(self.relation(*asked, *parent, depth + 1))
                     }
-                    Subject::Unread => Some(Err(Undecided::Name)),
+                    Subject::Unread => Some(Err(Undecided::Name.into())),
                     // OpenFGA's models admit only plain users where `from` looks for a parent.
                     Subject::Wildcard(_) | Subject::Userset(..) => None,
                 }))
@@ -377,17 +465,26 @@ impl<'a> Walk<'a> {
             Rewrite::AnyOf(children) => any(children
                 .iter()
                 .map(|child| self.rewrite(child, relation, object, depth))),
+            Rewrite::AllOf(children) => {
+                let wanted = children.iter().map(|child| (child, true));
+                self.every(rewrite, wanted, relation, object, depth)
+            }
+            Rewrite::ButNot(sides) => {
+                let [base, subtract] = &**sides;
+                let wanted = [(base, true), (subtract, false)];
+                self.every(rewrite, wanted, relation, object, depth)
+            }
             Rewrite::Unsupported => {
                 let Relation { ty, name, .. } = &self.graph.relations[relation];
-                Err(Undecided::Unsupported {
+                Err(Open::Left(Undecided::Unsupported {
                     ty: ty.clone(),
                     relation: name.clone(),
-                })
+                }))
             }
         }
     }
 
-    fn direct(&mut self, relation: usize, object: u32, depth: usize) -> Result<bool, Undecided> {
+    fn direct(&mut self, relation: usize, object: u32, depth: usize) -> Result<bool, Open> {
         let Some(subjects) = self.graph.subjects.get(&(object, relation)) else {
             return Ok(false);
         };
@@ -399,7 +496,7 @@ impl<'a> Walk<'a> {
             Subject::Plain(_) => Ok(false),
             Subject::Wildcard(ty) => Ok(*ty == self.user_type),
             Subject::Userset(set, member) => self.relation(*member, *set, depth + 1),
-            Subject::Unread => Err(Undecided::Name),
+            Subject::Unread => Err(Undecided::Name.into()),
         }))
     }
 }

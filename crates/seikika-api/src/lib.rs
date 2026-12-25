@@ -10,11 +10,13 @@ pub use seikika_model::artifacts;
 pub mod assess;
 pub mod confine;
 pub mod connectors;
+pub mod control;
 pub mod decisions;
 pub mod documents;
 pub mod http_trace;
 pub mod identity;
 pub mod mcp;
+pub mod notifications;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
@@ -76,6 +78,7 @@ pub fn app_state_with(
     let s = Arc::new(AppState {
         connector_ingest,
         hub: seikika_connect::Hub::new(),
+        control: Default::default(),
         authn,
         authz,
         manifest: Arc::new(manifest),
@@ -100,7 +103,6 @@ pub fn app_state_with(
 pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> std::io::Result<()> {
     mcp::trace_declare();
     tokio::spawn(state.clone().run_snapshot_loop());
-    tokio::spawn(connectors::freshness_loop(state.clone()));
     tokio::spawn(report::sources_loop(state.clone()));
     match actions::restore(&state).await {
         Ok(0) => {}
@@ -108,6 +110,8 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     tokio::spawn(actions::runs_loop(state.clone()));
+    tokio::spawn(actions::renotify(state.clone()));
+    tokio::spawn(notifications::expiry_loop(state.clone()));
     if let Some(k) = actions::approval_key(&state) {
         tracing::info!(
             approval_key = %k,
@@ -115,7 +119,7 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
             state.manifest.portal.name
         );
     }
-    connectors::spawn_in_image(&state);
+    control::start(&state).await;
     surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
     axum::serve(listener, routes::router(state)).await
 }

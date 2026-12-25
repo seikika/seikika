@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: backstage
-version: 0.17.0
+version: 0.18.0
 description: >-
   Backstage's catalog kinds (Component, API, System, Domain, Resource) and
   its groups and users, merged from every Backstage deployment the portal
@@ -21,6 +21,14 @@ parameters:
       The deployment whose components' TechDocs a git-files connector entry
       with `documents: true` reads, such as acme. Pages show on
       component:acme/<name>. Empty leaves TechDocs out.
+  githubIds:
+    type: string
+    default: ''
+    description: >-
+      The connector entry whose `github.com/user-id` annotations say which
+      GitHub account is whose, such as acme, for a portal that signs people in
+      with GitHub. Whoever can edit a User there decides who signs in as that
+      person. Empty reads none.
   workloadsFacet:
     type: string
     default: public
@@ -28,4 +36,14 @@ parameters:
       Who sees what a Component runs in Kubernetes: public for anyone who may
       view the component, owner for its owners and portal admins, operator for
       portal admins only.
+  workloadsNamespaces:
+    type: object
+    default: {}
+    description: >-
+      The one Kubernetes namespace each Component may show workloads from, by
+      entity id, such as {"component:acme/payments": "payments"}. Once it
+      names any component, a component it leaves out shows no workloads, and
+      the backstage.io/kubernetes-namespace annotation is not used. Empty
+      leaves the choice to the annotations, which whoever edits a catalog file
+      controls.
 fragments: [fragments/*.yaml]

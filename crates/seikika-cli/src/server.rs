@@ -61,12 +61,27 @@ pub fn auth_mode(
     Ok(mode.into())
 }
 
+/// How many seconds a stopping server waits for the actions it is carrying out.
+pub const SHUTDOWN_GRACE: &str = "SEIKIKA_SHUTDOWN_GRACE_SECONDS";
+
+/// The value of [`SHUTDOWN_GRACE`], 8 seconds by default: container runtimes kill a process 10 to
+/// 30 seconds after they ask it to stop, and connector control must have moved by then.
+pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String> {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(std::time::Duration::from_secs(8));
+    };
+    value
+        .parse()
+        .map(std::time::Duration::from_secs)
+        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+}
+
 fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
 use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
 use seikika_authz::signin::{
-    DEFAULT_SESSION_TTL, MemorySessions, SessionStore, SignIn, SignInConfig,
+    DEFAULT_SESSION_TTL, MemorySessions, Protocol, SessionStore, SignIn, SignInConfig,
 };
 use seikika_store::{SharedMem, Store};
 use std::process::ExitCode;
@@ -115,20 +130,56 @@ impl SessionStore for PgSessions {
     }
 }
 
-/// What browser sign-in is configured with, or `None` when `SEIKIKA_OIDC_CLIENT_ID` is unset. A
-/// setting that would have no effect is an error, so nobody believes sign-in is on when it is not.
+/// How long a session lasts, from `SEIKIKA_SESSION_TTL`.
+fn session_ttl(value: Option<String>) -> Result<std::time::Duration, String> {
+    let Some(ttl) = value else {
+        return Ok(DEFAULT_SESSION_TTL);
+    };
+    Ok(seikika_model::manifest::parse_duration(&ttl)
+        .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
+        .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?)
+}
+
+/// What browser sign-in is configured with, or `None` when neither `github` mode nor
+/// `SEIKIKA_OIDC_CLIENT_ID` asks for it. A setting that would have no effect is an error, so
+/// nobody believes sign-in is on, or matches people another way, when it does not.
 fn sign_in_config(
     auth: &AuthConfig,
     env: impl Fn(&str) -> Option<String>,
 ) -> Result<Option<SignInConfig>, String> {
     let get = |key: &str| env(key).filter(|v| !v.trim().is_empty());
+    let first_set = |keys: &[&'static str]| keys.iter().copied().find(|key| get(key).is_some());
+    let github = ["SEIKIKA_GITHUB_CLIENT_ID", "SEIKIKA_GITHUB_CLIENT_SECRET"];
+    if auth.mode == Mode::GitHub {
+        let other = [
+            "SEIKIKA_OIDC_CLIENT_ID",
+            "SEIKIKA_OIDC_CLIENT_SECRET",
+            "SEIKIKA_OIDC_SCOPES",
+            "SEIKIKA_SUBJECT_CLAIM",
+            "SEIKIKA_ISSUER",
+            "SEIKIKA_AUDIENCE",
+            "SEIKIKA_JWKS_URL",
+        ];
+        if let Some(key) = first_set(&other) {
+            return Err(format!("{key} has no effect with SEIKIKA_AUTH_MODE=github"));
+        }
+        return Ok(Some(SignInConfig::github(
+            get(github[0]).unwrap_or_default(),
+            get(github[1]),
+            get("SEIKIKA_PUBLIC_URL").unwrap_or_default(),
+            session_ttl(get("SEIKIKA_SESSION_TTL"))?,
+        )));
+    }
+    if let Some(key) = first_set(&github) {
+        return Err(format!("{key} requires SEIKIKA_AUTH_MODE=github"));
+    }
     let Some(client_id) = get("SEIKIKA_OIDC_CLIENT_ID") else {
         let unused = [
             "SEIKIKA_OIDC_CLIENT_SECRET",
             "SEIKIKA_OIDC_SCOPES",
             "SEIKIKA_SESSION_TTL",
         ];
-        return match unused.into_iter().find(|key| get(key).is_some()) {
+        return match first_set(&unused) {
             Some(key) => Err(format!("{key} needs SEIKIKA_OIDC_CLIENT_ID")),
             None => Ok(None),
         };
@@ -136,13 +187,8 @@ fn sign_in_config(
     if auth.mode != Mode::Oidc {
         return Err("SEIKIKA_OIDC_CLIENT_ID requires SEIKIKA_AUTH_MODE=oidc".into());
     }
-    let session_ttl = match get("SEIKIKA_SESSION_TTL") {
-        None => DEFAULT_SESSION_TTL,
-        Some(ttl) => seikika_model::manifest::parse_duration(&ttl)
-            .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
-            .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?,
-    };
     Ok(Some(SignInConfig {
+        protocol: Protocol::OpenIdConnect,
         issuer: auth.issuer.clone().unwrap_or_default(),
         client_id,
         client_secret: get("SEIKIKA_OIDC_CLIENT_SECRET"),
@@ -154,7 +200,7 @@ fn sign_in_config(
             .map(str::to_owned)
             .collect(),
         subject_claim: auth.subject_claim.clone(),
-        session_ttl,
+        session_ttl: session_ttl(get("SEIKIKA_SESSION_TTL"))?,
     }))
 }
 
@@ -521,6 +567,13 @@ pub fn serve(
             },
         };
         let mode = store.kind();
+        let grace = match shutdown_grace(std::env::var(SHUTDOWN_GRACE).ok().as_deref()) {
+            Ok(grace) => grace,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        };
         let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {
@@ -591,17 +644,39 @@ pub fn serve(
             authorization = authz_label,
             manifest = state.manifest_hash.as_str(),
         );
-        tokio::select! {
-            r = seikika_api::serve(state, listener) => {
-                if let Err(e) = r { eprintln!("error: {e}"); return ExitCode::from(1); }
-            }
-            _ = shutdown_signal() => tracing::info!("shutting down"),
-        }
-        ExitCode::SUCCESS
+        serve_until_stopped(state, listener, grace).await
     })
 }
 
-/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting this way drops
+/// Serve requests until the server is told to stop and the work in progress has ended or `grace`
+/// has passed. A second signal stops it at once.
+async fn serve_until_stopped(
+    state: Arc<seikika_api::AppState>,
+    listener: tokio::net::TcpListener,
+    grace: std::time::Duration,
+) -> ExitCode {
+    // Requests are still served while the work in progress ends.
+    let stopping = async {
+        shutdown_signal().await;
+        tracing::info!("shutting down");
+        tokio::select! {
+            () = seikika_api::control::drain(&state, grace) => {}
+            () = shutdown_signal() => {}
+        }
+    };
+    tokio::select! {
+        r = seikika_api::serve(state.clone(), listener) => {
+            if let Err(e) = r {
+                eprintln!("error: {e}");
+                return ExitCode::from(1);
+            }
+        }
+        () = stopping => {}
+    }
+    ExitCode::SUCCESS
+}
+
+/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting afterwards drops
 /// the supervised children, so the OpenFGA co-process is killed rather than left running.
 async fn shutdown_signal() {
     #[cfg(unix)]
@@ -832,7 +907,15 @@ pub fn create_token(
 
 #[cfg(test)]
 mod tests {
-    use super::{auth_mode, default_auth_mode, listen_addr, url_on_command_line};
+    use super::{auth_mode, default_auth_mode, listen_addr, shutdown_grace, url_on_command_line};
+
+    #[test]
+    fn the_shutdown_grace_is_whole_seconds() {
+        let seconds = |v| shutdown_grace(v).map(|d| d.as_secs());
+        assert_eq!(seconds(None), Ok(8));
+        assert_eq!(seconds(Some("45")), Ok(45));
+        assert!(seconds(Some("45s")).is_err());
+    }
 
     #[test]
     fn browser_sign_in_is_configured_whole_or_not_at_all() {
@@ -858,8 +941,28 @@ mod tests {
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "soon")]),
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "1m")]),
             (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "31d")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_GITHUB_CLIENT_ID", "g")]),
+            (Mode::Token, vec![("SEIKIKA_GITHUB_CLIENT_SECRET", "s")]),
+            (Mode::GitHub, vec![client]),
+            (Mode::GitHub, vec![("SEIKIKA_SUBJECT_CLAIM", "login")]),
+            (Mode::GitHub, vec![("SEIKIKA_AUDIENCE", "api")]),
+            (Mode::GitHub, vec![("SEIKIKA_SESSION_TTL", "1m")]),
         ] {
             assert!(configured(mode, &vars).is_err(), "{vars:?}");
+        }
+        let app = ("SEIKIKA_GITHUB_CLIENT_ID", "g");
+        let secret = ("SEIKIKA_GITHUB_CLIENT_SECRET", "s");
+        let url = ("SEIKIKA_PUBLIC_URL", "https://portal.example");
+        // GitHub mode is sign-in, so a part left out stops the server.
+        for (vars, whole) in [
+            (vec![app, secret, url], true),
+            (vec![app, secret], false),
+            (vec![app, url], false),
+            (vec![secret, url], false),
+        ] {
+            let config = configured(Mode::GitHub, &vars).unwrap().unwrap();
+            let made = super::SignIn::new(config, Box::<super::MemorySessions>::default());
+            assert_eq!(made.is_ok(), whole, "{vars:?}");
         }
     }
 

@@ -3,7 +3,8 @@
 //! `SEIKIKA_CONNECTOR_CONFIG` carries `cluster` (this cluster's name in ids and records, required),
 //! `url` (its API server, required, https except on this machine), optional `token` or `tokenFile`
 //! (a service account's bearer token; the file is read again for each command, as Kubernetes
-//! replaces it), optional `ca` or `caFile` (the cluster's certificate authority, as PEM or base64,
+//! replaces it) or `signIn` (`eks`, `gke` or `aks`: a new token for each command, from the identity
+//! the portal runs as), optional `ca` or `caFile` (the cluster's certificate authority, as PEM or base64,
 //! then the only one trusted), optional `namespaces` (read only these, with namespaced lists), and
 //! optional `workloadUrl` (a workload's page in another tool, with `{namespace}`, `{kind}` and
 //! `{name}`). Declare one connector entry per cluster, so that a cluster that is down goes stale
@@ -22,6 +23,7 @@
 mod client;
 mod model;
 mod problems;
+mod signin;
 
 use client::{Cluster, Config};
 use model::WORKLOAD;
@@ -36,7 +38,7 @@ struct Kubernetes {
 }
 
 impl Kubernetes {
-    fn new(config: Config) -> Result<Self, String> {
+    fn new(mut config: Config) -> Result<Self, String> {
         let name = config.cluster.trim();
         if name.is_empty() || name.len() > 200 || name.chars().any(char::is_control) {
             return Err("cluster must be a name of 1 to 200 characters".into());
@@ -48,8 +50,8 @@ impl Kubernetes {
         }
         Ok(Kubernetes {
             name: name.to_owned(),
-            cluster: Cluster::new(&config)?,
-            workload_url: config.workload_url,
+            workload_url: config.workload_url.take(),
+            cluster: Cluster::new(config)?,
         })
     }
 

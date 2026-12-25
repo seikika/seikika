@@ -1,6 +1,7 @@
 //! Reads lists from one cluster's API server. It sends `GET` and nothing else.
 
 use crate::model::{self, Objects};
+use crate::signin::{Identity, SignIn};
 use base64::Engine;
 use reqwest::{Certificate, Client, StatusCode, Url};
 use serde::Deserialize;
@@ -22,6 +23,7 @@ pub struct Config {
     url: String,
     token: Option<String>,
     token_file: Option<PathBuf>,
+    sign_in: Option<SignIn>,
     ca: Option<String>,
     ca_file: Option<PathBuf>,
     #[serde(default)]
@@ -88,12 +90,21 @@ impl From<String> for Failure {
     }
 }
 
+/// How the connector shows who it is.
+enum Credential {
+    None,
+    Token(String),
+    /// Read for each command, because Kubernetes replaces a pod's token file while it runs.
+    File(PathBuf),
+    /// A new token for each command.
+    SignIn(Box<Identity>),
+}
+
 /// One cluster's API server, and what the operator lets the connector read of it.
 pub struct Cluster {
     http: Client,
     base: Url,
-    token: Option<String>,
-    token_file: Option<PathBuf>,
+    credential: Credential,
     /// Empty reads every namespace, with lists at the cluster's scope.
     namespaces: BTreeSet<String>,
 }
@@ -135,12 +146,22 @@ fn authority(config: &Config) -> Result<Option<Vec<Certificate>>, String> {
     }
 }
 
+fn credential(config: &mut Config) -> Result<Credential, String> {
+    let token = config.token.take();
+    let token = token.as_deref().map(str::trim).filter(|t| !t.is_empty());
+    match (token, config.token_file.take(), config.sign_in.take()) {
+        (None, None, None) => Ok(Credential::None),
+        (Some(token), None, None) => Ok(Credential::Token(token.to_owned())),
+        (None, Some(path), None) => Ok(Credential::File(path)),
+        (None, None, Some(sign_in)) => Ok(Credential::SignIn(Box::new(Identity::new(sign_in)?))),
+        _ => Err("set only one of token, tokenFile and signIn".into()),
+    }
+}
+
 impl Cluster {
-    pub fn new(config: &Config) -> Result<Self, String> {
+    pub fn new(mut config: Config) -> Result<Self, String> {
         let base = base_url(&config.url)?;
-        if config.token.is_some() && config.token_file.is_some() {
-            return Err("set token or tokenFile, not both".into());
-        }
+        let credential = credential(&mut config)?;
         if let Some(bad) = config.namespaces.iter().find(|n| !model::dns_name(n)) {
             return Err(format!("{bad:?} is not a namespace name"));
         }
@@ -148,7 +169,7 @@ impl Cluster {
             .timeout(Duration::from_secs(30))
             .redirect(reqwest::redirect::Policy::none());
         // With an authority of its own, a cluster is trusted by that one alone.
-        if let Some(certs) = authority(config)? {
+        if let Some(certs) = authority(&config)? {
             http = http.tls_certs_only(certs);
         }
         Ok(Cluster {
@@ -156,14 +177,8 @@ impl Cluster {
                 .build()
                 .map_err(|_| "could not initialize the HTTP client")?,
             base,
-            token: config
-                .token
-                .as_deref()
-                .map(str::trim)
-                .filter(|t| !t.is_empty())
-                .map(str::to_owned),
-            token_file: config.token_file.clone(),
-            namespaces: config.namespaces.clone(),
+            credential,
+            namespaces: config.namespaces,
         })
     }
 
@@ -214,10 +229,12 @@ impl Cluster {
         Ok(objects)
     }
 
-    /// Read for each command, because Kubernetes replaces a pod's token file while it runs.
     async fn token(&self) -> Result<Option<String>, String> {
-        let Some(path) = &self.token_file else {
-            return Ok(self.token.clone());
+        let path = match &self.credential {
+            Credential::None => return Ok(None),
+            Credential::Token(token) => return Ok(Some(token.clone())),
+            Credential::SignIn(identity) => return identity.token().await.map(Some),
+            Credential::File(path) => path,
         };
         let token = tokio::fs::read_to_string(path)
             .await

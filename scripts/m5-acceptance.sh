@@ -29,7 +29,11 @@ fail() {
   echo "FAIL: $*" >&2
   exit 1
 }
-field() { python3 -c "import json,sys; d=json.load(sys.stdin); print(eval('d'+sys.argv[1]))" "$1"; }
+field() { # print one field of a JSON reply, or the whole reply when it has no such field
+  python3 -c "import json,sys; t=sys.stdin.read()
+try: print(eval('json.loads(t)'+sys.argv[1]))
+except Exception as e: sys.exit(f'no {sys.argv[1]} ({e!r}) in the reply: {t}')" "$1"
+}
 run() { (cd "$1" && shift && "$BIN/seikika" run "$@" -o json); }
 merge() { # merge a proposed branch into main, as a reviewer would
   git -C "$WORK/review/$1" fetch -q origin
@@ -79,7 +83,7 @@ set +e
 OUT=$(run "$WORK/alpha" write-readme -i text='A second README for alpha.' --confirm "$TOKEN" 2>&1)
 CODE=$?
 set -e
-[ $CODE = 1 ] && echo "$OUT" | grep -q preview_stale || fail "stale token accepted ($CODE): $OUT"
+[ $CODE = 1 ] && grep -q preview_stale <<<"$OUT" || fail "stale token accepted ($CODE): $OUT"
 set +e
 run "$WORK/alpha" write-readme -i text=short >/dev/null 2>&1
 CODE=$?
@@ -152,8 +156,9 @@ for _ in $(seq 100); do
   sleep 0.2
 done
 kill -0 "${PIDS[-1]}" 2>/dev/null || fail "the server did not start: $(cat "$WORK/server.log")"
-# The org portal publishes a new snapshot whenever a child changes, and an action request that
-# spans a publication answers snapshot-not-ready (503, Retry-After) having done nothing: ask again.
+# The org portal publishes a new snapshot whenever a child changes. An action request that spans a
+# publication is prepared again on the new snapshot. If publications keep coming, it answers
+# snapshot-not-ready (503, Retry-After) having done nothing: ask again.
 rest() {
   local who=$1 method=$2 path=$3 out
   shift 3
@@ -167,7 +172,7 @@ OUT=$(rest ann POST /v1/actions/write-readme/previews -d '{"entity":"portal:delt
 [ "$(echo "$OUT" | field "['code']")" = no-runner ] || fail "delta should be refused: $OUT"
 BODY='{"entity":"portal:gamma","inputs":{"team":"@acme/gamma"}}'
 OUT=$(rest ann POST /v1/actions/set-owners/previews -d "$BODY")
-echo "$OUT" | grep -q child-refuses-approvals || fail "gamma pins another key, so the preview should say approvals here can't start it: $OUT"
+grep -q child-refuses-approvals <<<"$OUT" || fail "gamma pins another key, so the preview should say approvals here can't start it: $OUT"
 KEY=$(rest ann GET /v1/actions | field "['approval_key']")
 grep -q "$KEY" "$WORK/server.log" || fail "serve should log its approval key"
 sed -i "s/ed25519:0\{64\}/$KEY/" "$WORK/gamma/.seikika/seikika.yaml"
@@ -189,7 +194,7 @@ set +e
 OUT=$(cd "$WORK/gamma" && "$BIN/seikika" run set-owners -i team=@acme/gamma --yes --parent-run org/run_forged --grant 00.00 -o json)
 CODE=$?
 set -e
-[ $CODE = 3 ] && echo "$OUT" | grep -q "approvals were refused" || fail "a forged grant was accepted ($CODE): $OUT"
+[ $CODE = 3 ] && grep -q "approvals were refused" <<<"$OUT" || fail "a forged grant was accepted ($CODE): $OUT"
 [ "$GAMMA_BEFORE_REFUSALS" = "$(git -C "$WORK/gamma" rev-parse HEAD)" ] || fail "a refused approval or forged grant changed the child branch"
 [ "$GAMMA_ORIGIN_BEFORE_REFUSALS" = "$(git --git-dir "$WORK/origin-gamma.git" rev-parse refs/heads/main)" ] || fail "a refused approval or forged grant changed the origin branch"
 [ "$GAMMA_STATUS_BEFORE_REFUSALS" = "$(git -C "$WORK/gamma" status --porcelain=v1 --untracked-files=all)" ] || fail "a refused approval or forged grant changed the child checkout"
@@ -287,7 +292,7 @@ cp -r "$EX/minimal-repo/.seikika" "$WORK/review/mini/"
 git -C "$WORK/review/mini" add -A && git -C "$WORK/review/mini" "${G[@]}" commit -qm init && git -C "$WORK/review/mini" push -q -u origin main
 BEFORE=$(git --git-dir "$WORK/hosts/mini.git" rev-parse main)
 OUT=$(cd "$WORK/review/mini" && "$BIN/seikika" test .seikika) || fail "the minimal repo's action cases: $OUT"
-echo "$OUT" | grep -q "5 passed, 0 failed" || fail "the minimal repo should run 5 action cases: $OUT"
+grep -q "5 passed, 0 failed" <<<"$OUT" || fail "the minimal repo should run 5 action cases: $OUT"
 [ "$(git --git-dir "$WORK/hosts/mini.git" rev-parse main)" = "$BEFORE" ] || fail "seikika test changed the real origin"
 # Branch review can satisfy the gate even with no prior grant or a partially satisfied one.
 git clone -q "$WORK/hosts/mini.git" "$WORK/review/branch-review"
@@ -309,7 +314,7 @@ YAML
 git -C "$WORK/review/branch-review" add .seikika
 git -C "$WORK/review/branch-review" -c user.name=Tester -c user.email=tester@example.com commit -qm 'Exercise branch review'
 OUT=$(cd "$WORK/review/branch-review" && "$BIN/seikika" test .seikika) || fail "branch review action tests: $OUT"
-echo "$OUT" | grep -q "2 passed, 0 failed" || fail "branch review did not dispatch: $OUT"
+grep -q "2 passed, 0 failed" <<<"$OUT" || fail "branch review did not dispatch: $OUT"
 mkdir -p "$WORK/gitorg"
 sed 's#- git: https://github.com/acme/\([a-z]*\)\.git#- {git: ../origin-\1.git, key: \1}#' "$EX/git-org/seikika.yaml" >"$WORK/gitorg/seikika.yaml"
 echo "    - git: ../hosts/mini.git" >>"$WORK/gitorg/seikika.yaml"
@@ -342,18 +347,20 @@ RID=$(echo "$OUT" | field "['id']")
 OUT=$("${detached_run[@]}" --approve "$RID" --as bob --note "alpha is ours" --wait) || fail "approve: $OUT"
 [ "$(echo "$OUT" | field "['state']")" = succeeded ] || fail "approved add-security-policy on alpha: $OUT"
 git --git-dir "$WORK/origin-alpha.git" show main:SECURITY.md | grep -q security@acme.dev || fail "SECURITY.md is not on alpha's main"
-echo "$OUT" | grep -q "alpha is ours" || fail "the approval note was not kept: $OUT"
+grep -q "alpha is ours" <<<"$OUT" || fail "the approval note was not kept: $OUT"
 COC=(add-code-of-conduct --entity portal:mini -i contact=conduct@acme.dev)
 set +e
 OUT=$("${detached_run[@]}" "${COC[@]}" --as ann --yes 2>&1)
 CODE=$?
 set -e
-[ $CODE = 2 ] && echo "$OUT" | grep -q "acceptApprovalsFrom" && echo "$OUT" | grep -q "$KEY" ||
+[ $CODE = 2 ] && grep -q "acceptApprovalsFrom" <<<"$OUT" && grep -q "$KEY" <<<"$OUT" ||
   fail "before the pin, a request should be refused with the line to pin ($CODE): $OUT"
 git -C "$WORK/review/mini" pull -q origin main
 sed -i "s/ed25519:0\{64\}/$KEY/" "$WORK/review/mini/.seikika/actions/add-code-of-conduct.yaml"
 git -C "$WORK/review/mini" "${G[@]}" commit -qam "accept the org portal's approvals" && git -C "$WORK/review/mini" push -q origin main
-"$BIN/seikika" run --url "http://$API2" "${COC[@]}" --as ann | grep -q "CODE_OF_CONDUCT.md" || fail "the preview should show the file"
+# grep -q stops reading at its first match, which would fail a program still writing to it.
+OUT=$("$BIN/seikika" run --url "http://$API2" "${COC[@]}" --as ann)
+grep -q "CODE_OF_CONDUCT.md" <<<"$OUT" || fail "the preview should show the file"
 set +e
 OUT=$("${detached_run[@]}" "${COC[@]}" --as ann --yes)
 CODE=$?
@@ -375,8 +382,9 @@ git --git-dir "$WORK/hosts/mini.git" log -1 --format=%B main | grep -q "Approved
 [ "$(git --git-dir "$WORK/hosts/mini.git" log -1 --format=%an main)" = Seikika ] || fail "the org portal's clone should commit as Seikika"
 echo "$OUT" | field "['verification']['child']['files'][0]['matches']" | grep -q True || fail "verification should compare the landed file: $OUT"
 OUT=$("${detached_run[@]}" --verify "$RID" --as ann) || fail "verify: $OUT"
-echo "$OUT" | grep -q "user:bob" || fail "the record should name the approver: $OUT"
-"${detached_run[@]}" --runs --as ann | grep -q "$RID" || fail "the run is not listed"
+grep -q "user:bob" <<<"$OUT" || fail "the record should name the approver: $OUT"
+OUT=$("${detached_run[@]}" --runs --as ann)
+grep -q "$RID" <<<"$OUT" || fail "the run is not listed: $OUT"
 MAIN_BEFORE_REJECTED_PUSH=$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)
 printf '#!/bin/sh\necho "main is protected"\nexit 1\n' >"$WORK/hosts/mini.git/hooks/pre-receive" && chmod +x "$WORK/hosts/mini.git/hooks/pre-receive"
 set +e
@@ -387,7 +395,7 @@ set +e
 OUT=$("${detached_run[@]}" --approve "$RID" --as bob --wait 2>&1)
 CODE=$?
 set -e
-[ $CODE = 1 ] && echo "$OUT" | grep -q "main is protected" || fail "a rejected push should fail the run with the origin's message ($CODE): $OUT"
+[ $CODE = 1 ] && grep -q "main is protected" <<<"$OUT" || fail "a rejected push should fail the run with the origin's message ($CODE): $OUT"
 MAIN_AFTER_REJECTED_PUSH=$(git --git-dir "$WORK/hosts/mini.git" rev-parse refs/heads/main)
 [ "$MAIN_BEFORE_REJECTED_PUSH" = "$MAIN_AFTER_REJECTED_PUSH" ] || fail "a rejected push changed main"
 echo "   minimal-repo: seikika test ran its 5 action cases in a scratch copy, leaving its origin as it was"

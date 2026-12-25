@@ -93,6 +93,38 @@ class DistributionTest(unittest.TestCase):
             build("", "v1.0.0")
             self.assertFalse(score()["guideGaps"] or score()["adoptionGaps"])
 
+    def test_a_new_connector_needs_the_stable_guide_from_its_first_release(self):
+        with TemporaryDirectory(dir=ROOT / "target") as folder:
+            root = Path(folder)
+            target = "https://crates.io/crates/seikika-connector-sample"
+            artifact = Artifact("seikika-connector-sample", "cargo", root / "Cargo.toml", target, {})
+            entry = {"guide": "/connectors/sample/", "task": "Run a check", "url": target}
+            release = {"version": "1.0.0", "binaries": []}
+            readme = root / "README.md"
+            readme.write_text(f"[Run a check]({SITE}/connectors/sample/)")
+
+            def gaps():
+                measured = measure(artifact, entry, root, release, "abc")
+                return measured["guideGaps"] or measured["adoptionGaps"]
+
+            def build(route):
+                page = root / route[1:] / "index.html"
+                page.parent.mkdir(parents=True)
+                page.write_text(
+                    f'<link rel="canonical" href="{SITE}{route}"><main><a href="{target}">Crate</a></main>'
+                )
+
+            self.assertTrue(gaps())
+            build("/next/connectors/sample/")
+            self.assertFalse(gaps())
+            readme.write_text(f"[Run a check]({SITE}/next/connectors/sample/)")
+            self.assertTrue(gaps())
+            readme.write_text(f"[Run a check]({SITE}/connectors/sample/)")
+            release["binaries"].append(artifact.name)
+            self.assertTrue(gaps())
+            build("/connectors/sample/")
+            self.assertFalse(gaps())
+
     def test_gate_rejects_missing_subjects_skips_fixtures_and_unknowns(self):
         report = {
             "fixtures": False,
