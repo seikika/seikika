@@ -153,6 +153,8 @@ SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contr
   cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1
 echo "6. durable action admission and recovery across two replicas"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract
 PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"

@@ -14,6 +14,7 @@ pub mod decisions;
 pub mod http_trace;
 pub mod identity;
 pub mod mcp;
+pub mod notifications;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
@@ -103,6 +104,8 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     tokio::spawn(actions::runs_loop(state.clone()));
+    tokio::spawn(actions::renotify(state.clone()));
+    tokio::spawn(notifications::expiry_loop(state.clone()));
     if let Some(k) = actions::approval_key(&state) {
         tracing::info!(
             approval_key = %k,

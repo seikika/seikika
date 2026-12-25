@@ -177,6 +177,10 @@ async fn publication_head_and_permissions_advance_atomically() {
         .unwrap()
         .unwrap();
     let mut action = db.try_run_lease("run_synthetic").await.unwrap().unwrap();
+    let inbox = seikika_store::pg::Inbox {
+        portal: "fixture",
+        changes: &[],
+    };
     let pending = r#"{"portal":"fixture","state":"awaiting_approval"}"#;
     let approved = r#"{"portal":"fixture","state":"approved"}"#;
     assert!(
@@ -186,8 +190,8 @@ async fn publication_head_and_permissions_advance_atomically() {
                 0,
                 "run_synthetic",
                 pending,
-                &main.snapshot_id,
-                main.generation
+                (&main.snapshot_id, main.generation),
+                inbox
             )
             .await
             .unwrap()
@@ -287,8 +291,8 @@ async fn publication_head_and_permissions_advance_atomically() {
             .save_authorized(
                 "run_synthetic",
                 approved,
-                &main.snapshot_id,
-                main.generation
+                (&main.snapshot_id, main.generation),
+                inbox
             )
             .await
             .is_err()
@@ -307,8 +311,8 @@ async fn publication_head_and_permissions_advance_atomically() {
         .save_authorized(
             "run_synthetic",
             approved,
-            &restored.snapshot_id,
-            restored.generation,
+            (&restored.snapshot_id, restored.generation),
+            inbox,
         )
         .await
         .unwrap();

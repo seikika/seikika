@@ -328,6 +328,35 @@ impl Out {
         }
     }
 
+    /// Sends people a notification in the portal, if its `welcome` lists `notifications` (the
+    /// manifest sets `notify: true` on this connector); returns whether it was sent.
+    ///
+    /// `id` is the connector's own id for what this is about: the same one again updates that
+    /// notification instead of sending another. Only people who may view `entity` see it. Put
+    /// the optional fields, such as `body`, `to`, `severity`, `topic` and `link`, in `more`.
+    pub fn notify(&mut self, id: &str, entity: &str, title: &str, more: Value) -> bool {
+        if !self.has("notifications") {
+            return false;
+        }
+        let mut m = json!({"type": "notification", "id": id, "entity": entity, "title": title});
+        for (key, value) in more.as_object().into_iter().flatten() {
+            m[key] = value.clone();
+        }
+        self.lines.push(m);
+        true
+    }
+
+    /// Takes back the notification this connector sent with `id`, such as when an incident is
+    /// over; returns whether the portal accepts notifications.
+    pub fn withdraw_notification(&mut self, id: &str) -> bool {
+        if !self.has("notifications") {
+            return false;
+        }
+        self.lines
+            .push(json!({"type": "notification", "id": id, "withdrawn": true}));
+        true
+    }
+
     /// Adds a diagnostic log message to the command's output.
     ///
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.

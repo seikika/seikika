@@ -77,6 +77,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::surfaces::routes())
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())
+        .merge(crate::notifications::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
@@ -1027,12 +1028,7 @@ async fn apply_ingest(
     let n = messages.len();
     let registered = messages.iter().any(|m| m["type"] == "register");
     // A resent registration still gets its `welcome`: the first answer may be the one lost.
-    let welcome = |s: &AppState| {
-        registered.then(|| {
-            s.hub
-                .welcome(&connector, crate::connectors::SEIKIKA_VERSION)
-        })
-    };
+    let welcome = |s: &AppState| registered.then(|| crate::connectors::welcome(s, &connector));
     let mut reserved = match batch_number(&s, &connector, &headers, welcome(&s)) {
         Ok(n) => n.map(|(instance, seq)| Reserved {
             s: s.clone(),

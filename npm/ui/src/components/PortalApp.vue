@@ -10,6 +10,7 @@ import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
+import PortalNotifications from "./PortalNotifications.vue";
 import PortalTeams from "./PortalTeams.vue";
 import PortalGitHubActions from "./PortalGitHubActions.vue";
 
@@ -19,7 +20,7 @@ if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href))
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "operations", "standard-decisions", "github-actions"];
+const extraViews = ["search", "operations", "standard-decisions", "github-actions", "notifications"];
 function publicReport(data: ReportData | undefined) {
   return data?.publicCatalog === true || data?.viewerMethod === "guest";
 }
@@ -43,6 +44,22 @@ function hasGitHubActions(data: ReportData) {
   const fields = data.kinds?.Workflow?.fields;
   return Boolean(fields?.repository && fields?.audited && fields?.findings);
 }
+const unread = ref({ count: 0, more: false });
+const inboxTick = ref(0);
+/** Ask for the unread count; an answer that is not one leaves the last count in place. */
+async function countUnread() {
+  if (!report.value || guest.value || document.hidden) return;
+  const response = await api("/v1/notifications/unread").catch(() => null);
+  if (response?.status !== 200) return;
+  unread.value = { count: response.body.unread, more: response.body.more };
+}
+async function pollInbox() {
+  const before = JSON.stringify(unread.value);
+  await countUnread();
+  if (before !== JSON.stringify(unread.value)) inboxTick.value++;
+}
+const unreadLabel = computed(() => unread.value.count + (unread.value.more ? "+" : ""));
+watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn) void countUnread(); });
 const federation = computed(() => report.value?.federationStatus);
 const query = ref("");
 const newer = ref(false);
@@ -77,10 +94,13 @@ function syncSearchRoute() {
   if (route === "search") query.value = new URLSearchParams(params).get("q") ?? "";
 }
 let poll: ReturnType<typeof setInterval>;
+let inboxPoll: ReturnType<typeof setInterval>;
 let lastReportPoll = Date.now();
 onMounted(() => {
   syncSearchRoute();
   window.addEventListener("hashchange", syncSearchRoute);
+  document.addEventListener("visibilitychange", pollInbox);
+  inboxPoll = setInterval(pollInbox, 30_000);
   poll = setInterval(async () => {
     const displayed = report.value;
     if (!displayed || loading.value || document.hidden) return;
@@ -100,6 +120,8 @@ onMounted(() => {
 });
 onUnmounted(() => {
   clearInterval(poll);
+  clearInterval(inboxPoll);
+  document.removeEventListener("visibilitychange", pollInbox);
   window.removeEventListener("hashchange", syncSearchRoute);
 });
 </script>
@@ -113,6 +135,8 @@ onUnmounted(() => {
           <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
           <button type="submit" :disabled="!query.trim()">Search</button>
         </form>
+        <a v-if="report && !guest" href="#notifications" :aria-current="route.mode === 'notifications' ? 'page' : undefined"
+          :aria-label="unread.count ? 'Notifications, ' + unreadLabel + ' unread' : undefined">Notifications<span v-if="unread.count" class="portal-unread">{{ unreadLabel }}</span></a>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
@@ -136,7 +160,9 @@ onUnmounted(() => {
     </template>
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
-      <PortalStatus v-else-if="route.mode === 'github-actions' && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
+      <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
+        :all="route.query?.view === 'all'" :tick="inboxTick" @changed="countUnread" />
+      <PortalStatus v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
     </template>

@@ -3,6 +3,7 @@
 *Status: design. Addresses red-team gap A3 (nobody hears about scorecards). Scope: **GitHub-native
 channels, email and webhooks. Slack and Teams are out of scope for now.** The webhook channel lets
 customers bridge to anything themselves.
+**Built: the portal's inbox ([§8](#8-the-inbox-as-built)).** The rest of this document is design.
 Related: [sdlc.md](./sdlc.md) (Actions for the portal repo), [dashboards.md](./dashboards.md) (reports),
 [meta-catalog.md](./meta-catalog.md) (routing data problems to connector owners).*
 
@@ -148,8 +149,8 @@ a later adapter rather than a redesign.
 
 ## 6. Agents
 
-- Every principal, human or agent, has an **inbox**, exposed as the MCP resource `seikika://inbox` and
-  the tool `inbox_list`. An agent working on a repo sees the same actionable items the team sees.
+- Every principal, human or agent, has an **inbox**, exposed as the MCP tool `list_notifications`
+  ([§8](#8-the-inbox-as-built)). An agent working on a repo sees the same actionable items the team sees.
 - Agent-requested runs report completion to the agent's inbox, and to the human it acts for if that
   human opted in.
 
@@ -157,13 +158,83 @@ a later adapter rather than a redesign.
 
 | Phase | Scope |
 |---|---|
-| 1 | Event model, routing by ownership, inbox, email channel, `shadow` mode, `validate-catalog` + `push` Actions with OIDC |
+| 1 | Inbox and routing by ownership (built, §8); event model, email channel, `shadow` mode, `validate-catalog` + `push` Actions with OIDC |
 | 2 | GitHub App: living dashboard issue, PR check runs, `scorecard-check`, notification-volume estimate + gate in `plan` |
 | 3 | Fix PRs, initiative tracking issues with sub-issues, approvals via GitHub Environments, `run-action` |
 | 4 | `context` Action, digests rendered from report templates, webhook (CloudEvents) channel GA |
 
+## 8. The inbox as built
+
+This section is about the box: the server stores, routes and shows notifications. Tools decide what
+to say ([D01MAP58HX5Q514SG6C4QXXJR30](../decisions/D01MAP58HX5Q514SG6C4QXXJR30.md)).
+
+### 8.1 What sends
+
+| Sender | Notification | Reaches |
+|---|---|---|
+| An action run that waits for approval | "`restart` on `service:web` needs your approval" | Whoever can still approve: the pending approvers, without the requester and those who approved. It goes when the run moves on |
+| An action run that ended | Succeeded, failed, timed out, rejected, cancelled, or finished without verification | The requester, unless they cancelled it themselves |
+| A connector with `notify: true` in the manifest | Its own title, text, severity, topic and link, in a [`notification` message](../../extensions/connectors/v1.md#notifications) | `user:<id>`, `group:<id>`, `owner` (the default) or `everyone` |
+
+An external system sends as a remote connector: it posts the message to `/v1/ingest` with its
+connector token.
+
+### 8.2 Stored once, addressed, resolved when read
+
+A notification is one row, identified by portal, sender and the sender's own key. It holds
+addresses. Nothing is copied per person.
+
+| Property | How it holds |
+|---|---|
+| Nothing is sent twice | The row's id is a digest of portal, sender and key. A retry, a resent batch or a second instance writes the same row. An unchanged message changes nothing |
+| A changed message is new | The row gets the next revision, and a reader's mark covers only the revision they saw. A change of recipients alone notifies nobody again |
+| A run and its notifications agree | With Postgres they commit in one transaction, under the run's lease. Without a database the inbox file follows the run's file, and startup repairs a gap |
+| People see only what they may view | Each read checks `can_view` on the entity against the current snapshot, and leaves out an entity that is not in the catalog. Losing access removes the notification, also when it names the person. A requester always sees how their own run ended, as `GET /v1/runs/{id}` allows |
+| Groups and owners are current | Membership and ownership are resolved on each read, nested groups included |
+| "Mark all as read" covers no surprise | Writers hold one lock until they commit, so revisions become visible in order. Marking applies through the newest revision the reader was shown |
+
+Without an authorization model nobody is known to be in a group, so an approval that waits on a
+group is shown to nobody. The run page treats it the same way.
+
+### 8.3 Untrusted text
+
+A connector's text can come from anyone who can write in the system it reads.
+
+- The server removes control characters and characters that reorder text. The schema limits lengths.
+- The UI renders plain text, shows the sender's name, and labels a link with its host. A link must be
+  `http` or `https` and carry no user name or password.
+- Only the portal sets `event` and `run`, so a connector cannot imitate an approval request.
+- The MCP tool quotes titles and bodies, and its description tells an agent to read them as
+  information.
+- One refused message rejects its batch with 422 before anything is stored.
+
+### 8.4 Limits
+
+The inbox keeps a notification for 90 days, and an approval request for as long as it waits. It keeps
+the newest 2,000 per connector. The unread count stops at 100. The page asks for the count every 30
+seconds while it is visible.
+
+During a rolling upgrade from a version without the inbox, an old instance that settles a run leaves
+the approval request in place. Its link opens the run, which shows the decision.
+
+### 8.5 Compared with Backstage
+
+| Capability | Backstage notifications | Seikika's inbox |
+|---|---|---|
+| Address users, groups, an entity's owner, everyone | Yes | Yes |
+| Read and unread, severity, topic, link, update in place | Yes | Yes |
+| External systems can send | Yes, with a service token | Yes, with a connector token |
+| Hidden from people who may not view the entity | Documentation read does not describe it | Yes, on each read |
+| Approval requests and run results without setup | Through a template step or a plugin | Yes |
+| Push to the open page | Yes, with the signals plugin | No, it polls |
+| Per-person settings and saved notifications | Yes | No |
+| Email and Slack | Yes, as processors | No. §3 and §5 hold the design for GitHub, email and webhooks |
+
 ## Sources
 
+- [Backstage notifications](https://github.com/backstage/backstage/blob/master/docs/notifications/index.md),
+  [usage](https://github.com/backstage/backstage/blob/master/docs/notifications/usage.md) and
+  [processors](https://github.com/backstage/backstage/blob/master/docs/notifications/processors.md)
 - [Renovate Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard)
 - [Datadog: service ownership best practices](https://datadoghq.com/blog/service-ownership-best-practices-datadog)
 - [OpsLevel check ownership](https://docs.opslevel.com/docs/checks-and-filters)

@@ -51,7 +51,7 @@ def write_portal(work):
         "apiVersion": "seikika.com/v1alpha1",
         "portal": {"name": "durability", "owner": "group:maintainers", "seikika": "0.1"},
         "connectors": [{"name": "records", "package": "fixture", "runtime": "remote",
-                        "records": ["repo"]}],
+                        "records": ["repo"], "notify": True}],
         "kinds": [{"name": "Repo", "identityFrom": ["connector:records"], "fields": {"reviewer": {"type": "string"}},
                    "sources": {"default": ["connector:records"]},
                    "map": [{"from": "records/repo", "id": "'repo:' + record.name", "set": "{'reviewer': record.reviewer}"}]}],
@@ -165,6 +165,38 @@ def check_revision_fences(url, work, peers=()):
     check_failed_preparation(url, work, inputs, peers)
 
 
+def inbox(url, user, query=""):
+    status, page = request(url, "/v1/notifications" + query, user=user)
+    assert status == 200, page
+    return page["notifications"]
+
+
+def check_connector_notice(urls):
+    """Two instances receive the same message at once: people get it once, and read it once."""
+    batch = [{"type": "notification", "id": "incident-1", "entity": "repo:sample",
+              "title": "Checkout is slow", "to": ["user:cat"], "severity": "high"}]
+    with ThreadPoolExecutor(4) as executor:
+        sent = list(executor.map(lambda url: request(url, "/v1/ingest", batch), list(urls) * 4))
+    assert all(status == 202 for status, _ in sent), sent
+    for url in urls:
+        notices = inbox(url, "cat")
+        assert [n["title"] for n in notices] == ["Checkout is slow"], notices
+        assert notices[0]["source"] == {"type": "connector", "name": "records"}
+        assert expect_count(url, "cat") == 1
+    seen = [{"id": notices[0]["id"], "revision": notices[0]["revision"]}]
+    req = Request(urls[0] + "/v1/notifications/read", data=json.dumps({"notifications": seen}).encode(),
+                  headers={"Content-Type": "application/json", "x-seikika-user": "cat"})
+    with urlopen(req, timeout=10) as response:
+        assert response.status == 204
+    assert expect_count(urls[-1], "cat") == 0 and inbox(urls[-1], "cat")[0]["read"]
+    expect(urls[-1], "/v1/ingest", 202, batch)
+    assert expect_count(urls[0], "cat") == 0, "a resent message is not new"
+
+
+def expect_count(url, user):
+    return request(url, "/v1/notifications/unread", user=user)[1]["unread"]
+
+
 def check_failed_preparation(url, work, inputs, peers):
     base = "/v1/actions/gated-mark"
     # Acquire a confirm token before changing the executor's response.
@@ -264,11 +296,19 @@ def exercise(binary, database, work):
         expect(recovered, base + "/runs", 409, rejected)
         assert effects.read_text().splitlines() == [run_id]
         assert sql("SELECT id FROM seikika.runs") == run_id
+        # The recovered run tells its requester once, whichever instance they ask.
+        for replica in (reader, recovered):
+            assert [(n["run"], n["state"]) for n in inbox(replica, "ann")] == [(run_id, "failed")]
+        check_connector_notice((reader, recovered))
         reviewed = "/v1/actions/reviewed-mark"
         token = expect(reader, reviewed + "/previews", 200, inputs)["confirm_token"]
         pending = expect(reader, reviewed + "/runs", 202, {**inputs, "confirm_token": token})
         assert pending["state"] == "awaiting_approval", pending
         approval_path = "/v1/runs/" + pending["id"] + "/approvals"
+        for replica in (reader, recovered):
+            waiting = inbox(replica, "bob", "?unread=true")
+            assert [(n["event"], n["run"]) for n in waiting] == [("approval", pending["id"])], waiting
+            assert inbox(replica, "cat", "?unread=true") == []
 
         def approve(url):
             barrier.wait(timeout=10)
@@ -280,6 +320,9 @@ def exercise(binary, database, work):
         assert any(status in (403, 409) for status, _ in decisions), decisions
         wait(lambda: expect(reader, "/v1/runs/" + pending["id"], 200)["state"] == "unverified",
              "approved action did not complete")
+        for replica in (reader, recovered):
+            assert inbox(replica, "bob") == [], "the approval was given"
+            assert [n["run"] for n in inbox(replica, "ann")] == [pending["id"], run_id]
         expected_effects = [run_id, pending["id"]]
         assert effects.read_text().splitlines() == expected_effects
 
@@ -306,6 +349,7 @@ if __name__ == "__main__":
         write_portal(work)
         with server(binary, None, work, "file-mode") as url:
             publish_reviewer(url, "user:bob")
+            check_connector_notice((url,))
             check_revision_fences(url, work)
         print("PASS file-backed action admission and approval revision fences")
     with tempfile.TemporaryDirectory(prefix="seikika-actions-pg-") as directory:

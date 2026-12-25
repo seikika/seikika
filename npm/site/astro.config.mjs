@@ -11,6 +11,7 @@ import { docsChannel, readInventory, releaseProvides, stableRelease } from './sr
 process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
 const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
+const showNotifications = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-notifications']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
@@ -82,6 +83,7 @@ export default defineConfig({
               ...(showObservations ? ['operators/observations'] : []),
               'operators/deploy', 'operators/observability', 'operators/access',
               'operators/secrets', 'operators/actions', 'operators/create-service', 'operators/federate-actions',
+              ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces',

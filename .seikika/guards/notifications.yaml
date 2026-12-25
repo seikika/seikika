@@ -1,0 +1,24 @@
+# Guards for the portal's inbox. See reserved-kinds.yaml for the format.
+records:
+  - id: notifications-are-sent-once
+    name: instances_sending_together_send_once_and_in_order
+    decision: D01MAP58HX5Q514SG6C4QXXJR30
+    decisionDoc: docs/decisions/D01MAP58HX5Q514SG6C4QXXJR30.md
+    statement: >-
+      Instances that report the same thing at once leave one notification, and
+      revisions become visible in order.
+    basis: measured
+    check: crates/seikika-store/tests/notifications.rs
+    scope: [crates/seikika-store/src/notifications.rs]
+  - id: notifications-follow-access
+    name: notifications_reach_only_people_who_may_view_the_entity
+    decision: D01MAP58HX5Q514SG6C4QXXJR30
+    decisionDoc: docs/decisions/D01MAP58HX5Q514SG6C4QXXJR30.md
+    statement: >-
+      An address never widens what a person may see, and losing access removes
+      the notification.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope:
+    - crates/seikika-api/src/notifications.rs
+    - crates/seikika-api/src/notifications
