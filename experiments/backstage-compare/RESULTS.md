@@ -13,7 +13,9 @@ at `581be50`) remains the last adjudicated round; its verdict stands. Rounds 1 a
 harness frozen at `dfeeea4`. The adjudication of rounds 1 and 2 is
 [ADJUDICATION.md](./ADJUDICATION.md); round 3 answers it ([§ Round 3](./ADJUDICATION.md#round-3)).
 Raw results for every round are in [results/](./results); the product records the scorecards read
-are [.seikika/comparisons/](../../.seikika/comparisons), now regenerated from round 4.*
+are [.seikika/comparisons/](../../.seikika/comparisons). Those scored records stay at round 3, the
+last adjudicated round: round 4 is a rehearsal, so it does not move the ratchet. Its numbers are in
+[results/](./results) and the tables below, and the records update when 0.18 is the scored run.*
 
 ## Verdict
 
@@ -232,8 +234,9 @@ report UI's npm tree), known vulnerabilities 17, one high (was 5, zero high). Th
 OpenFGA 1.22.1 binary (GO-2026-7047, GHSA-637h-v79h-mvqf, 7.1); the `== 0` bar still fails, and the
 value is still far ahead of Backstage's 80 (58 high). MCP `tools/list` is 11,602 bytes and one entity
 253 bytes (Backstage 23,772 and 598); adopter files/lines, upgrade lines and rollback steps are
-unchanged. Full round 4 numbers are in [results/](./results) and the regenerated
-[comparison records](../../.seikika/comparisons).
+unchanged. Full round 4 numbers are in [results/](./results); the scored
+[comparison records](../../.seikika/comparisons) stay at round 3 until the 0.18 run, so this
+rehearsal does not move the ratchet.
 
 | Fact | Seikika | Backstage | Source |
 |---|---|---|---|
