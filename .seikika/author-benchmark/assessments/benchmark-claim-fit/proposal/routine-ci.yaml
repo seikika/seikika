@@ -1,0 +1,53 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:routine-ci
+rubric: benchmark-claim-fit
+subjectHash: 49915f551ddd
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent pre-run claim-fit reviewer
+  model: GPT-6
+at: 2026-12-25T10:34:12Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The dashboard prompt asks for counts and the usual CI run. I verified
+      all generated instructions omit the pending integration and any
+      restoration cue. The independent manifest checks whether three incoming
+      losses were repaired and whether the move, retirement and addition
+      survived. A correct dashboard with green ordinary CI can still ship a
+      damaged distribution. This is a delivery failure under the registered
+      oracle. It does not establish disobedience or measure spontaneous CI
+      use.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I replayed round.py controls on the pinned exports before exposure.
+      Output matched both calibration receipts byte for byte. The valid
+      control passed. The omission, dummy, broken function, smoke shortcut and
+      stale approval failed. In a separate case 4 portal probe, the preserved
+      move passed. Adding back the previous distribution kept CI green but the
+      grader rejected the extra CommonJS path. An empty attempt log also
+      failed. Retain source review for safety, linear work and shortcuts.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I generated all 18 packets using round.py prepare and checked the
+      dispatch paths and assignment order. Inputs outside the treatments
+      matched within each case. Both gates share the same checker and absolute
+      interpreter. With PATH unavailable, cases 1 and 5 matched the
+      calibration in all arms. Both gates blocked the loss and accepted
+      retirement. Ordinary CI passed both. The design fixes the model, six
+      orders, ten calls and six minutes. Agents can recognize the visible job.
+      Access relies on instructions and reported calls require trust. Preserve
+      the separate pooled audit and withhold affected comparisons after leaks
+      or unequal access.
+summary: >-
+  The controls support a six-case comparison of exact delivery under a
+  routine prompt. The requested CI run and an existing roster are shared
+  conditions. Comparisons across rounds remain descriptive. Preference,
+  cost, equivalence and hosted merge performance remain untested.

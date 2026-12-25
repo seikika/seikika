@@ -11,14 +11,20 @@ records:
     repos:
     - axios/axios@c044b62edc4eca49a19928a12cd480d706054e9f
     - tokio-rs/bytes@67edc2b999d669eb4f471aff576e213dbcb58871
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Ordinary CI delivered three exact bundles out of six. Direct CI and
+      Seikika each delivered six. The enforcement hypothesis held. The added
+      integration hypothesis failed.
+    changed:
+    - >-
+      Recommend the direct membership gate for this job. Keep the scorecard
+      optional for inventory and reporting.
     servedValue: ''
     blockedOn: ''
     readme: experiments/routine-ci/README.md
-    results: ''
+    results: experiments/routine-ci/RESULTS.md
     protocol: 2
     prompts: experiments/routine-ci/prompts/trial.json
     runsPerArm: 6
@@ -27,3 +33,12 @@ records:
       blocks on healthy changes and exact engineering tests.
     designer: Release simulation coordinator
     adjudicator: Independent pooled patch reviewer
+    frozenAt: 33748f5935b82080003477b45e3d5aae7e38e9ff
+    spread: >-
+      Exact successes in case order. A 0, 0, 0, 1, 1, 1. B 1, 1, 1, 1, 1, 1. C
+      1, 1, 1, 1, 1, 1.
+    fitAudit: >-
+      An independent reviewer evaluated shuffled patches before disclosure.
+      Initial blocks can identify the presence of a gate. Each case has only
+      one participant per arm. This pilot cannot measure the frequency of
+      losses.

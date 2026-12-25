@@ -3100,6 +3100,12 @@
       "benchmark:repo-first": {
         "level": "gold"
       },
+      "benchmark:roster-ci": {
+        "level": "gold"
+      },
+      "benchmark:routine-ci": {
+        "level": "gold"
+      },
       "benchmark:s4s-fresh-agent": {
         "failing": {
           "has-a-rival": 1,
@@ -5137,6 +5143,12 @@
       "doc:experiments/repo-first/README.md": {
         "level": "silver"
       },
+      "doc:experiments/roster-ci/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/routine-ci/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/security-ab/README.md": {
         "level": "silver"
       },
@@ -5585,6 +5597,12 @@
         "level": "gold"
       },
       "example:experiments/repo-first/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/roster-ci/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/routine-ci/README.md": {
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
