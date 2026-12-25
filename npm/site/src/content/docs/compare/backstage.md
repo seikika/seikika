@@ -48,7 +48,7 @@ Software Templates, plugins, sign-in providers and permission policies do not ca
 
 ## Compare the effort to set up a portal
 
-**Seikika lost on tool calls in all four rounds, and on tokens in three. It won on time in the fourth.** Of twelve tests Seikika lost seven, won one, and four were inconclusive. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All forty portals passed the same six checks of their catalog API.
+**Seikika lost on tool calls in all four rounds, and on tokens in three. It won on time in the fourth, for a new installation with an unreleased build.** Of twelve tests Seikika lost seven, won one, and four were inconclusive. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All forty portals passed the same six checks of their catalog API.
 
 | Median per agent | Round 1 | Round 2 | Round 3 | Round 4 |
 |---|---|---|---|---|
@@ -66,9 +66,9 @@ Backstage was version 1.58.0 in every round. Seikika was 0.17.0 in round 1 and a
 - **Round 1:** no Seikika connector read groups and users from `catalog-info.yaml` files, so each agent wrote a reader.
 - **Round 2:** Seikika had that connector, and both products' documentation held a guide for the task. All Backstage agents took a longer optional route in theirs.
 - **Round 3:** `seikika init` wrote the portal from the catalog files, and Seikika noticed edited files on local disk within seconds. A portal that reads GitHub still waits for its interval. Backstage's guide had a shorter refresh interval and no optional route.
-- **Round 4:** `seikika install` fetched the connectors and the permission server. The connectors came from a stand-in on the same machine, because the build had no release. We replaced one Backstage run after our test machine ran out of disk space. With that run counted, Seikika still wins on time, and tokens and tool calls are inconclusive.
+- **Round 4:** `seikika install` fetched the connectors and the permission server. The connectors came from a stand-in on the same machine, because the build had no release. We replaced one Backstage run after our test machine ran out of disk space. The rules we had set did not cover that fault. With the replaced run counted instead, Seikika still wins on time, but its two losses in this round become inconclusive.
 
-The time result covers a new installation. Backstage creates and builds an app, and Seikika's programs come ready to run. If you already run Backstage, it says nothing about your portal.
+The time result covers a new installation, and includes the checks that each agent chose to do. Backstage creates and builds an app, and Seikika's programs come ready to run. If you already run Backstage, it says nothing about your portal.
 
 We wrote both guides, and we changed Seikika after each of the first three rounds because of what they showed. The rounds had different conditions, so do not read a change between them as an improvement.
 

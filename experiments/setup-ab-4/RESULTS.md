@@ -1,7 +1,7 @@
 # Setup A/B, round 4: results (2026-12-25)
 
-**Seikika lost on tokens and tool calls, and won on time**, the primary measure. All ten scored agents, five per product, set up a
-portal that passed every check.
+**Seikika lost on tokens and tool calls. It won on time**, the primary measure, with an unreleased build whose connectors came from a stand-in on the
+same machine. All ten scored agents, five per product, set up a portal that passed every check.
 
 | Hypothesis | Seikika at 6f99a703, min / median / max | Backstage 1.58.0, min / median / max | Holm p | Wider range | Label |
 |---|---|---|---|---|---|
@@ -37,13 +37,13 @@ The figures for each run are in [results/runs.tsv](results/runs.tsv), with both 
 
 From the agents' reports ([notes](results/friction.md)) and the adjudicator's reading of the logs.
 
-Seikika's agents had a running portal and a token 24 to 32 seconds after their first command. Backstage's app first listened after 68 to 74
-seconds in the three runs whose log shows it. The rest was the agents' own checks. Removing an entity took Backstage 32 to 38 seconds.
+Seikika's agents had a running portal and a token at most 24 to 32 seconds after their first command. Backstage's app first listened after 68 to 74
+seconds in the three runs whose log shows it. In both arms most of the rest was the agents' own checks and waiting, with 45 seconds of sleep in each of s4 and b4r. Removing an entity took Backstage 32 to 38 seconds.
 
 | What cost Seikika's agents calls or tokens | Runs |
 |---|---|
-| `AGENTS.md`, which the prompt names. It is 29 KB and written for people who change Seikika. Backstage's is 9 KB | 5 of 5 |
-| Files from `init` that everyone on the machine could change, because the machine's umask is 0000. The agents looked and ran `chmod` | 3 of 5 |
+| Reading first: 6,000 to 15,000 bytes of `AGENTS.md`, which the prompt names and which is for people who change Seikika, and a guide of 10.6 KB. Backstage's two files are 8.8 and 6.4 KB | 5 of 5 |
+| Files from `init` that everyone on the machine could change, because our Docker host gave the agents' commands a umask of 0000, where 0022 is usual. The agents looked and ran `chmod`. T3 would still fail without these calls | 3 of 5 |
 | A database of its own, made with an npm client because the machine has no `createdb`. The guide allows the existing one | 2 of 5 |
 | A check rewritten because PyYAML is missing. Backstage's agents met this too | 2 of 5 |
 | The whole of a catalog file with large API definitions printed | 2 of 5 |
@@ -65,6 +65,8 @@ portal's owner is a group the catalog lacks. No agent has measured their effect.
 - The designer wrote both guides and the change. Every agent had this repository's `AGENTS.md` in its context.
 - Nobody but the designer could check the token figures, or the model and effort as launched.
 - No web interface or browser sign-in was graded.
+- **The grader does not notice a Seikika portal in development mode**, which accepts any claimed identity. The logs show token mode in all five scored runs. The
+  independent claim-fit review found this after the run, and marks the grader's validity as failed for it. No label changes.
 
 ## Corrections to the frozen files
 
@@ -79,4 +81,4 @@ The README and harness stay as they were frozen. These statements in them are wr
 ## No fifth round
 
 As README §3 says, we plan no fifth round on this task and catalog. A later benchmark uses another catalog, checks free disk space before each run, says
-beforehand what a host fault does, and records the text of every host command.
+beforehand what a host fault does, records the text of every host command, and has a grader that also refuses a request with only a claimed identity.

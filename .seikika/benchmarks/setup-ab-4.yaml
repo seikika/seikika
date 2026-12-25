@@ -20,9 +20,10 @@ records:
     ran: 2026-12-25
     outcome: >-
       Seikika lost on tokens (medians 69,985 and 63,500) and on tool calls (9
-      and 6), and won on time (81 and 187 seconds), Holm p 0.024 each. All ten
-      portals passed. One Backstage run was replaced because the host's disk
-      was full. With it, tokens and calls are inconclusive
+      and 6), and won on time (81 and 187 seconds) with an unreleased build,
+      Holm p 0.024 each. All ten scored portals passed. One Backstage run was
+      replaced because the host's disk was full. With it, time still holds,
+      and tokens and calls are inconclusive
     changed:
     - >-
       `seikika init` writes files that only the operator and their group can
