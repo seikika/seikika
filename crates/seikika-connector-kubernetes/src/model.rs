@@ -56,12 +56,12 @@ fn labels(v: &Value, pointer: &str) -> Map<String, Value> {
         .unwrap_or_default()
 }
 
-fn or_null(s: &str) -> Value {
+pub(crate) fn or_null(s: &str) -> Value {
     if s.is_empty() { Value::Null } else { json!(s) }
 }
 
 /// The object's controller, as `(kind, name)`.
-fn controller(o: &Value) -> Option<(&str, &str)> {
+pub(crate) fn controller(o: &Value) -> Option<(&str, &str)> {
     list(o, "/metadata/ownerReferences")
         .iter()
         .find(|r| r["controller"] == true)
@@ -85,14 +85,22 @@ pub fn external_id(cluster: &str, namespace: &str, kind: &str, name: &str) -> St
 
 /// The namespace an id of this cluster names, or `None` when it is not one of its workloads.
 pub fn namespace_of<'a>(cluster: &str, id: &'a str) -> Option<&'a str> {
+    named(cluster, id).map(|(namespace, _, _)| namespace)
+}
+
+/// The workload an id of this cluster names, or `None` when it is not one.
+pub fn named<'a>(cluster: &str, id: &'a str) -> Option<(&'a str, &'static str, &'a str)> {
     let rest = id
         .strip_prefix("kubernetes:")?
         .strip_prefix(cluster)?
         .strip_prefix('/')?;
     let mut parts = rest.split('/');
     let (namespace, kind, name) = (parts.next()?, parts.next()?, parts.next()?);
-    let known = WORKLOAD_KINDS.iter().any(|k| k.eq_ignore_ascii_case(kind));
-    (parts.next().is_none() && known && dns_name(namespace) && dns_name(name)).then_some(namespace)
+    let kind = WORKLOAD_KINDS
+        .into_iter()
+        .find(|k| k.eq_ignore_ascii_case(kind))?;
+    (parts.next().is_none() && dns_name(namespace) && dns_name(name))
+        .then_some((namespace, kind, name))
 }
 
 /// Kubernetes' own rule for the names used here, so an id cannot change the path of a request.
@@ -206,6 +214,46 @@ pub fn workloads(objects: &Objects, cluster: &str, url: Option<&str>) -> BTreeMa
     out
 }
 
+/// One workload in a read, with what a live answer is about.
+pub(crate) struct Found<'a> {
+    pub pods: Vec<&'a Value>,
+    /// The workload, what it controls and its autoscaler, as `(kind, name)`: whose events are its.
+    pub objects: BTreeSet<(&'a str, &'a str)>,
+}
+
+/// The workload `kind`/`name` of a read of its namespace, or `None` when it is gone.
+pub(crate) fn find<'a>(
+    objects: &'a Objects,
+    namespace: &str,
+    kind: &'static str,
+    name: &str,
+) -> Option<Found<'a>> {
+    let index = Index::new(objects);
+    let o = index.all(kind).iter().find(|o| {
+        text(o, "/metadata/namespace") == namespace
+            && text(o, "/metadata/name") == name
+            && index.is_top(kind, o)
+    })?;
+    let mut of: BTreeSet<(&str, &str)> = BTreeSet::from([(kind, text(o, "/metadata/name"))]);
+    let mut next = vec![(kind, text(o, "/metadata/name"))];
+    let namespace = text(o, "/metadata/namespace");
+    while let Some((kind, name)) = next.pop() {
+        for (kind, o) in index.controlled(namespace, kind, name) {
+            let child = (*kind, text(o, "/metadata/name"));
+            if of.insert(child) {
+                next.push(child);
+            }
+        }
+    }
+    if let Some(hpa) = autoscaler(&index, namespace, kind, name) {
+        of.insert(("HorizontalPodAutoscaler", text(hpa, "/metadata/name")));
+    }
+    Some(Found {
+        pods: current_pods(&index, kind, o),
+        objects: of,
+    })
+}
+
 /// Where the pod template sits in each kind; a pod is its own template.
 fn template(kind: &str) -> &'static str {
     match kind {
@@ -215,22 +263,28 @@ fn template(kind: &str) -> &'static str {
     }
 }
 
-fn workload<'a>(index: &Index<'a>, kind: &'static str, o: &'a Value) -> Value {
-    let namespace = text(o, "/metadata/namespace");
-    let name = text(o, "/metadata/name");
-    let template = template(kind);
-    let pod_labels = labels(o, &format!("{template}/metadata/labels"));
+/// A workload's pods. A finished or evicted pod is history, unless it is all the workload has.
+fn current_pods<'a>(index: &Index<'a>, kind: &'static str, o: &'a Value) -> Vec<&'a Value> {
+    let (namespace, name) = (text(o, "/metadata/namespace"), text(o, "/metadata/name"));
     let mut pods: Vec<&Value> = match kind {
         "Pod" => vec![o],
         _ => index.pods(namespace, kind, name),
     };
-    // A finished or evicted pod is history, unless it is all the workload has.
     if matches!(
         kind,
         "Deployment" | "ReplicaSet" | "StatefulSet" | "DaemonSet"
     ) {
         pods.retain(|p| !matches!(text(p, "/status/phase"), "Succeeded" | "Failed"));
     }
+    pods
+}
+
+fn workload<'a>(index: &Index<'a>, kind: &'static str, o: &'a Value) -> Value {
+    let namespace = text(o, "/metadata/namespace");
+    let name = text(o, "/metadata/name");
+    let template = template(kind);
+    let pod_labels = labels(o, &format!("{template}/metadata/labels"));
+    let pods = current_pods(index, kind, o);
     let services = services(index, namespace, &pod_labels);
     let ingresses = ingresses(index, namespace, &services);
     let autoscaler = autoscaler(index, namespace, kind, name);

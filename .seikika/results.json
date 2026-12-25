@@ -2992,6 +2992,9 @@
         },
         "level": "silver"
       },
+      "benchmark:adoption-replay": {
+        "level": "gold"
+      },
       "benchmark:assessment-improvement-ab": {
         "failing": {
           "method-registered": 5,
@@ -3059,6 +3062,9 @@
           "sound-method": 1
         },
         "level": "silver"
+      },
+      "benchmark:fixture-sensitivity": {
+        "level": "gold"
       },
       "benchmark:gate-repair-ab": {
         "level": "gold"
@@ -5100,6 +5106,9 @@
       "doc:experiments/actions-gitlab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/adoption-validity/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/assessment-improvement-ab/README.md": {
         "level": "silver"
       },
@@ -5524,6 +5533,9 @@
         "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/adoption-validity/README.md": {
         "level": "gold"
       },
       "example:experiments/assessment-improvement-ab/README.md": {
@@ -14066,6 +14078,18 @@
         ]
       },
       "mcp-tool:standard_decisions": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:workload_activity": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:workload_logs": {
         "level": "silver",
         "unknown": [
           "contract-tested"

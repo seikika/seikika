@@ -5,7 +5,8 @@
 //! It answers as the real server does where the connector depends on it: pages with a `continue`
 //! token, HTTP 410 for a token that has expired, 401 for a wrong token, a `Status` object that
 //! names the missing permission for 403, and an empty list for a namespace that does not exist.
-//! It refuses anything but `GET`.
+//! It refuses anything but `GET`. It also serves one object by name, the metrics API as
+//! `podmetrics`, and the recorded logs, with 400 for a container that has none.
 
 #![allow(dead_code)]
 
@@ -76,9 +77,18 @@ async fn answer(State(state): State<Shared>, request: Request) -> Response {
     if !token.is_some_and(c.accepts) {
         return refusal(StatusCode::UNAUTHORIZED, "Unauthorized", "Unauthorized");
     }
-    let mut parts = uri.path().rsplit('/');
-    let resource = parts.next().unwrap_or_default().to_owned();
-    let namespace = parts.next().filter(|_| parts.next() == Some("namespaces"));
+    let path: Vec<&str> = uri.path().trim_matches('/').split('/').collect();
+    // `<resource>`, or `namespaces/<namespace>/<resource>` and then a name and a subresource.
+    let (namespace, rest) = match path.iter().position(|p| *p == "namespaces") {
+        Some(at) => (path.get(at + 1).copied(), &path[at + 2..]),
+        None => (None, &path[path.len() - 1..]),
+    };
+    let resource = match (rest, path.contains(&"metrics.k8s.io")) {
+        (_, true) => "podmetrics",
+        ([_, _, "log"], _) => "logs",
+        _ => rest[0],
+    }
+    .to_owned();
     if c.forbidden.contains(resource.as_str()) {
         let message = format!(
             "{resource} is forbidden: User \"system:serviceaccount:seikika:seikika-reader\" cannot list resource \"{resource}\" in API group \"\" at the cluster scope"
@@ -92,14 +102,40 @@ async fn answer(State(state): State<Shared>, request: Request) -> Response {
             "the server could not find the requested resource",
         );
     };
+    let query = uri.query().unwrap_or_default();
+    if let ([_, pod, "log"], Some(namespace)) = (rest, namespace) {
+        let given = |name: &str| {
+            let mut pairs = query.split('&').filter_map(|p| p.split_once('='));
+            pairs.find(|(k, _)| *k == name).map_or("", |(_, v)| v)
+        };
+        let key = format!(
+            "{namespace}/{pod}/{}/{}",
+            given("container"),
+            given("previous")
+        );
+        return match all[0][&key].as_str() {
+            Some(log) => log.to_owned().into_response(),
+            None => {
+                let message = format!("container in pod \"{pod}\" is waiting to start");
+                refusal(StatusCode::BAD_REQUEST, "BadRequest", &message)
+            }
+        };
+    }
+    if let ([_, name], Some(namespace)) = (rest, namespace) {
+        let o = all
+            .iter()
+            .find(|o| o["metadata"]["namespace"] == namespace && o["metadata"]["name"] == *name);
+        return match o {
+            Some(o) => axum::Json(o.clone()).into_response(),
+            None => refusal(StatusCode::NOT_FOUND, "NotFound", "not found"),
+        };
+    }
     let found: Vec<Value> = all
         .iter()
         .filter(|o| namespace.is_none_or(|n| o["metadata"]["namespace"] == n))
         .cloned()
         .collect();
-    let from = uri
-        .query()
-        .unwrap_or_default()
+    let from = query
         .split('&')
         .find_map(|p| p.strip_prefix("continue=from-"))
         .and_then(|n| n.parse::<usize>().ok());

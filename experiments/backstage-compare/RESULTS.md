@@ -29,6 +29,48 @@ still missing. Backstage's Kubernetes plugin also does more: it shows logs, pod 
 resources. No measured number includes the cost of holding documents. The tables below are the rounds
 as they ran, so they still count the five as losses.
 
+## Effort-branch build (unreleased, 2026-12-25)
+
+A pre-release check of whether the known losses close before 0.18 ships, run on a release build of the
+effort branch `claude/project-thread-yg2tk3` @ **15f5f8d0** (`seikika 0.18.0`, OpenFGA v1.22.1) against
+the same round-4 Backstage install (v1.58.0, create-app 0.9.5). Binary-based factors only — perf, cold
+reads, two instances, the security and MCP probes — medians of 3 per arm at 1k and 10k. It does **not**
+move the scored records (methodology reserves that for the first run against a published 0.18). Raw
+JSON and the full write-up: [research log](../../docs/research-log/2026-12-25-backstage-comparison-effort-branch-build.md).
+
+**Both round-4 losses close on this build. One unscored measure favours Backstage: how reads scale
+with a second instance.**
+
+- **Cold (uncached) reads — was behind, now ahead.** At 10k, getUncached 22,632 rps / 0.78 ms and
+  listUncached 933 rps / 21.8 ms (round 4 on 0.17.0: ~2,009 / 13.2 and ~17 / 1123, both behind
+  Backstage). Backstage cold is 3,253 / 7.75 and 609 / 60.0. **Cause of the old loss:** the
+  per-snapshot decision cache (`decisions.rs`) paid full OpenFGA cost on the first touch of each tuple
+  after a catalog change. **Fix:** PR #841's in-process snapshot-tuple evaluator
+  (`crates/seikika-authz/src/graph.rs`), on the effort branch and **not on main** — so the first
+  published 0.18.x will still show the loss unless #841 lands first. `SEIKIKA_AUTHZ_CHECKS=snapshot`
+  (default on) / `verify` / `openfga`.
+- **Notifications — was the one capability gap, now shipped.** `/v1/notifications` (+ `/read`,
+  `/unread`, `/settings`), the `PortalNotifications` UI, the `list_notifications` MCP tool (24 tools
+  now, 21 read-only), and a delivery acceptance script. `capNotifications` flips to true in
+  [facts.yaml](./facts.yaml), leaving `community` (4 vs 2,826 contributors) as the only capability
+  Backstage still leads. The 0.17.0 image has none of this, so the scored records keep round 3's
+  values until a release ships it.
+
+Warm perf, footprint (rss 210 MB vs 793 MB at 10k), security (all four refusals pass; smaller MCP
+payloads) and multi-instance (both serve; survivor change 0.68 s vs 11.88 s at 10k) are all ahead, as
+in round 3.
+
+**A second instance adds no read speed for Seikika in this test.** At 10k, warm gets go from 39,361
+rps on one instance to 33,651 on two. Backstage goes from 2,285 to 4,658. Both instances, PostgreSQL
+and the load generator share one VM with 4 vCPUs, so the machine may be the limit for Seikika. A test
+on separate hosts is needed to tell.
+
+**Still needs a published release/image, not measurable on the branch here:** supply chain
+(`knownVulns`/`highVulns`/`provenancePercent` — osv.dev is blocked this session, and the new
+`lettre`/`oci-client` deps are unverified; the round-4 high vuln was in the bundled OpenFGA binary),
+`installMb`, the connector sandbox on the image, and upgrade/rollback line counts (release-to-release).
+The scored run against the first published 0.18.x then only confirms these.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight

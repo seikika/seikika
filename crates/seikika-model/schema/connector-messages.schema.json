@@ -30,6 +30,7 @@
     },
     "kind": {"type": "string", "pattern": "^[a-z0-9-]+$"},
     "actionName": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "An action's name as the portal manifest declares it."},
+    "readName": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "What a connector answers on demand, such as `logs`."},
     "effect": {
       "type": "object",
       "additionalProperties": false,
@@ -79,6 +80,12 @@
               "description": "How long each command usually takes, in seconds. Seikika sets this deadline on the work it schedules itself (initial sync, freshness, a command the connector opens without a deadline); a requester's own deadline is unchanged.",
               "properties": {"resync": {"type": "integer", "minimum": 1, "maximum": 86400}, "refresh": {"type": "integer", "minimum": 1, "maximum": 86400}}
             },
+            "reads": {
+              "type": "object",
+              "description": "What the connector can answer about one record on demand, by record kind, such as `{\"kubernetes-workload\": [\"activity\", \"logs\"]}`. Seikika sends `read` only for what is listed here, only to a process it starts for that one read, and stores nothing of the answer.",
+              "propertyNames": {"$ref": "#/$defs/kind"},
+              "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/readName"}}
+            },
             "actions": {
               "type": "object",
               "description": "The portal's actions this connector carries out, by name. Seikika sends `preview` and `run` only for an action listed here, and only after its `welcome` lists `actions`.",
@@ -104,7 +111,7 @@
       "properties": {
         "type": {"const": "command"},
         "command_id": {"$ref": "#/$defs/commandId"},
-        "command": {"enum": ["refresh", "resync", "cancel", "preview", "run"]},
+        "command": {"enum": ["refresh", "resync", "cancel", "preview", "run", "read"]},
         "kind": {"$ref": "#/$defs/kind"},
         "kinds": {"type": "array", "items": {"$ref": "#/$defs/kind"}},
         "external_ids": {"type": "array", "items": {"type": "string"}},
@@ -118,7 +125,8 @@
         "action": {"$ref": "#/$defs/actionName", "description": "For preview and run: the action, one the connector lists in `capabilities.actions`."},
         "action_version": {"type": "string", "description": "For preview and run: the manifest hash of the action's definition."},
         "entity": {"type": "object", "required": ["id"], "description": "For preview and run: the target entity as Seikika saw it at the preview."},
-        "inputs": {"type": "object", "description": "For preview and run: the inputs, validated against the action's schema."},
+        "inputs": {"type": "object", "description": "For preview and run: the inputs, validated against the action's schema. For read: its options, such as the container whose log to read."},
+        "read": {"$ref": "#/$defs/readName", "description": "For read: what to answer about the one record in `external_ids`, as `capabilities.reads` lists it. The answer is the `outputs` of `complete`. A connector reports no records for it."},
         "identity": {"$ref": "#/$defs/identity"},
         "related": {"type": "object", "description": "For preview and run: the results of the action's `context` lookups at the same snapshot as `entity` (name to list of entities)."},
         "run_id": {"type": "string", "minLength": 1, "description": "For run: the run. A run with the same `run_id` is the same run, so a connector that sees it again reports what it did instead of doing it twice."},
@@ -130,6 +138,8 @@
          "then": {"required": ["kind", "priority", "deadline"],
                   "oneOf": [{"required": ["external_ids"]}, {"required": ["selector"]}, {"required": ["since"]}]}},
         {"if": {"properties": {"command": {"const": "resync"}}}, "then": {"required": ["kinds"]}},
+        {"if": {"properties": {"command": {"const": "read"}}},
+         "then": {"required": ["kind", "external_ids", "read", "inputs", "deadline"], "properties": {"external_ids": {"minItems": 1, "maxItems": 1}}}},
         {"if": {"properties": {"command": {"const": "cancel"}}}, "then": {"required": ["target"]}},
         {"if": {"properties": {"command": {"const": "preview"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline"]}},
         {"if": {"properties": {"command": {"const": "run"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline", "run_id", "confirmed_effects"]}}
@@ -247,7 +257,7 @@
         "warnings": {"type": "array", "items": {"type": "string"}, "description": "For preview: what the requester should know before confirming."},
         "blockers": {"type": "array", "items": {"type": "string"}, "description": "For preview: why the action cannot run now. Seikika refuses to run it."},
         "plan": {"description": "For preview: anything the connector wants back with the run, such as ids it resolved. Seikika binds it to the confirmation and returns it unchanged in `run`. At most 64 KiB as JSON."},
-        "outputs": {"type": "object", "description": "For run: values the run produced, which the action's postcondition can read as `outputs`."},
+        "outputs": {"type": "object", "description": "For run: values the run produced, which the action's postcondition can read as `outputs`. For read: the answer."},
         "tracks": {
           "type": "object",
           "additionalProperties": false,

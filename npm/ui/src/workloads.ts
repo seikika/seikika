@@ -46,6 +46,57 @@ export interface Workload {
     recent: { name: string; status: string; startedAt: string | null; finishedAt: string | null }[];
   } | null;
   unread: string[];
+  /** What the cluster can be asked about it now. */
+  reads: ("activity" | "logs")[];
+}
+
+/** An amount in use beside what the container asked for, in one unit. */
+export interface Amounts { used: number | null; request: number | null; limit: number | null }
+
+export interface Container {
+  name: string;
+  init: boolean;
+  state: "running" | "waiting" | "terminated" | null;
+  reason: string | null;
+  restarts: number;
+  previous: boolean;
+  cpuMillicores: Amounts;
+  memoryBytes: Amounts;
+}
+
+export interface WorkloadEvent {
+  type: string;
+  reason: string;
+  object: string;
+  message: string | null;
+  /** The message may quote a container, and the reader may not read logs. */
+  withheld: boolean;
+  count: number;
+  lastAt: string | null;
+}
+
+/** The body of GET /v1/entities/{id}/workloads/activity. */
+export interface Activity {
+  read_at: string;
+  pods: { name: string; phase: string; ready: boolean; containers: Container[] }[];
+  podCount: number;
+  events: WorkloadEvent[];
+  eventCount: number;
+  /** Why a part is missing, or null when it was read. */
+  missing: { events: string | null; usage: string | null };
+}
+
+/** The body of GET /v1/entities/{id}/workloads/logs. */
+export interface Log {
+  read_at: string;
+  pod: string;
+  container: string;
+  previous: boolean;
+  lines: number;
+  text: string;
+  /** Older lines of those asked for were left out. */
+  cut: boolean;
+  problem: string | null;
 }
 
 export interface Workloads {
@@ -54,6 +105,8 @@ export interface Workloads {
   /** A `redacted` marker instead, for a caller who may see the entity and not what it runs. */
   items: Workload[] | { redacted: true };
   total: number;
+  /** Whether the reader may read logs: null where the portal shows none, a marker for who may. */
+  logs: true | null | { redacted: true };
   problem?: string;
 }
 
@@ -77,3 +130,18 @@ export function distinct(problems: Problem[]) {
 
 /** Only a web address becomes a link: an ingress may answer any host, so its address can start with a star. */
 export const isWeb = (address: string) => /^https?:\/\//.test(address);
+
+export const cpu = (millicores: number) => millicores < 1000 ? millicores + "m" : +(millicores / 1000).toFixed(2) + " cores";
+
+export const memory = (bytes: number) => {
+  const mebibytes = bytes / 2 ** 20;
+  return mebibytes < 1024 ? Math.ceil(mebibytes) + " MiB" : +(mebibytes / 1024).toFixed(1) + " GiB";
+};
+
+/** What is in use, against the limit that stops the container or else what it asked for. */
+export function use(amounts: Amounts, shown: (n: number) => string) {
+  if (amounts.used == null) return "–";
+  const used = shown(amounts.used);
+  if (amounts.limit) return `${used} of ${shown(amounts.limit)}`;
+  return amounts.request ? `${used}, asked for ${shown(amounts.request)}` : used;
+}

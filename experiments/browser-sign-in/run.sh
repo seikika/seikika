@@ -72,7 +72,8 @@ for name in idp github git-files; do
 done
 sleep 3 # both replicas publish the ingested people
 node "$here/browser.mjs" "$portal" "$issuer" "$shots"
-if grep -hE 'experiment-only|code=' "$work"/replica-*.log; then
+# `status_code=` is an ordinary log field.
+if grep -hE 'experiment-only|(^|[^_])code=' "$work"/replica-*.log; then
   echo "MISS a secret or a code reached the log" >&2
   exit 1
 fi

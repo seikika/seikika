@@ -1,4 +1,4 @@
-//! Reads lists from one cluster's API server. It sends `GET` and nothing else.
+//! Reads from one cluster's API server. It sends `GET` and nothing else.
 
 use crate::model::{self, Objects};
 use crate::signin::{Identity, SignIn};
@@ -52,6 +52,14 @@ const RESOURCES: [Resource; 10] = [
     ),
 ];
 
+/// What a live read adds to those. It is never part of a record.
+const EVENTS: Resource = Resource::new("api/v1", "events", "Event", false);
+const USAGE: Resource = Resource::new("apis/metrics.k8s.io/v1beta1", "pods", "PodMetrics", false);
+
+/// The most bytes of one log asked for, and the most of its end kept.
+const LOG_ASKED: usize = 32 * 1024 * 1024;
+const LOG_KEPT: usize = 256 * 1024;
+
 struct Resource {
     api: &'static str,
     plural: &'static str,
@@ -75,10 +83,26 @@ impl Resource {
     }
 }
 
-/// A failed list.
-struct Failure {
-    status: Option<StatusCode>,
-    message: String,
+/// A failed request.
+pub struct Failure {
+    pub status: Option<StatusCode>,
+    pub message: String,
+}
+
+/// The end of one container's log.
+pub struct Log {
+    pub text: Vec<u8>,
+    /// Whether the start of what was asked for is left out.
+    pub cut: bool,
+}
+
+/// Which log to read.
+pub struct LogQuery<'a> {
+    pub pod: &'a str,
+    pub container: &'a str,
+    /// The run before the last restart.
+    pub previous: bool,
+    pub lines: u64,
 }
 
 impl From<String> for Failure {
@@ -229,6 +253,80 @@ impl Cluster {
         Ok(objects)
     }
 
+    /// The events of one namespace.
+    pub async fn events(&self, namespace: &str) -> Result<Vec<Value>, Failure> {
+        let token = self.token().await?;
+        self.list(&EVENTS, Some(namespace), token.as_deref()).await
+    }
+
+    /// What the pods of one namespace use, from the cluster's metrics API.
+    pub async fn usage(&self, namespace: &str) -> Result<Vec<Value>, Failure> {
+        let token = self.token().await?;
+        self.list(&USAGE, Some(namespace), token.as_deref()).await
+    }
+
+    /// One object of a kind the connector lists, or `None` when there is none.
+    pub async fn object(
+        &self,
+        namespace: &str,
+        kind: &str,
+        name: &str,
+    ) -> Result<Option<Value>, Failure> {
+        let Some(resource) = RESOURCES.iter().find(|r| r.kind == kind) else {
+            return Ok(None);
+        };
+        let token = self.token().await?;
+        let url = self.address(resource, Some(namespace), &format!("/{name}"));
+        let request = self.request(url, token.as_deref());
+        match send(request, resource.plural).await {
+            Ok(object) => Ok(Some(object)),
+            Err(f) if f.status == Some(StatusCode::NOT_FOUND) => Ok(None),
+            Err(f) => Err(f),
+        }
+    }
+
+    /// The end of a container's log. Kubernetes' `limitBytes` drops the newest lines, not the
+    /// oldest, so the end is kept here.
+    pub async fn log(&self, namespace: &str, query: &LogQuery<'_>) -> Result<Log, Failure> {
+        let token = self.token().await?;
+        let pods = &RESOURCES[0];
+        let url = self.address(pods, Some(namespace), &format!("/{}/log", query.pod));
+        let lines = query.lines.to_string();
+        let asked = LOG_ASKED.to_string();
+        let request = self.request(url, token.as_deref()).query(&[
+            ("container", query.container),
+            ("tailLines", &lines),
+            ("previous", if query.previous { "true" } else { "false" }),
+            ("timestamps", "true"),
+            ("limitBytes", &asked),
+        ]);
+        let mut response = request.send().await.map_err(|e| unanswered(&e, "log"))?;
+        if !response.status().is_success() {
+            return Err(refused(response, "log").await);
+        }
+        let (mut text, mut read) = (Vec::new(), 0);
+        while let Some(chunk) = response.chunk().await.map_err(|e| unanswered(&e, "log"))? {
+            read += chunk.len();
+            text.extend_from_slice(&chunk);
+            if text.len() > 2 * LOG_KEPT {
+                text.drain(..text.len() - LOG_KEPT);
+            }
+        }
+        if read >= LOG_ASKED {
+            let message = "the log's lines are too long; ask for fewer".to_owned();
+            return Err(message.into());
+        }
+        if text.len() > LOG_KEPT {
+            text.drain(..text.len() - LOG_KEPT);
+        }
+        let cut = read > text.len();
+        // What is left may start in the middle of a line.
+        if cut && let Some(end) = text.iter().position(|b| *b == b'\n') {
+            text.drain(..=end);
+        }
+        Ok(Log { text, cut })
+    }
+
     async fn token(&self) -> Result<Option<String>, String> {
         let path = match &self.credential {
             Credential::None => return Ok(None),
@@ -262,25 +360,33 @@ impl Cluster {
         }
     }
 
+    /// The address of a resource, with `rest` after it.
+    fn address(&self, resource: &Resource, namespace: Option<&str>, rest: &str) -> Url {
+        let base = self.base.path().trim_end_matches('/');
+        let scope = namespace.map_or(String::new(), |n| format!("/namespaces/{n}"));
+        let mut url = self.base.clone();
+        url.set_path(&format!(
+            "{base}/{}{scope}/{}{rest}",
+            resource.api, resource.plural
+        ));
+        url
+    }
+
+    fn request(&self, url: Url, token: Option<&str>) -> reqwest::RequestBuilder {
+        let request = self.http.get(url);
+        match token {
+            Some(t) => request.bearer_auth(t),
+            None => request,
+        }
+    }
+
     async fn pages(
         &self,
         resource: &Resource,
         namespace: Option<&str>,
         token: Option<&str>,
     ) -> Result<Vec<Value>, Failure> {
-        let mut path = format!(
-            "{}/{}",
-            self.base.path().trim_end_matches('/'),
-            resource.api
-        );
-        if let Some(n) = namespace {
-            path.push_str("/namespaces/");
-            path.push_str(n);
-        }
-        path.push('/');
-        path.push_str(resource.plural);
-        let mut url = self.base.clone();
-        url.set_path(&path);
+        let url = self.address(resource, namespace, "");
         let mut items = Vec::new();
         let mut next = String::new();
         loop {
@@ -288,10 +394,7 @@ impl Cluster {
             if !next.is_empty() {
                 query.push(("continue", next.as_str()));
             }
-            let mut request = self.http.get(url.clone()).query(&query);
-            if let Some(t) = token {
-                request = request.bearer_auth(t);
-            }
+            let request = self.request(url.clone(), token).query(&query);
             let mut body = send(request, resource.plural).await?;
             match body.get_mut("items").map(Value::take) {
                 Some(Value::Array(page)) => items.extend(page),
@@ -316,30 +419,40 @@ impl Cluster {
     }
 }
 
-async fn send(request: reqwest::RequestBuilder, what: &str) -> Result<Value, Failure> {
-    let failed = |e: reqwest::Error| {
-        let why = if e.is_timeout() {
-            "timed out"
-        } else {
-            "could not connect. Check url, and ca if the cluster signs its own certificate"
-        };
-        Failure::from(format!("Kubernetes {what} list: {why}"))
+/// Why a request got no answer.
+fn unanswered(e: &reqwest::Error, what: &str) -> Failure {
+    let why = if e.is_timeout() {
+        "timed out"
+    } else {
+        "could not connect. Check url, and ca if the cluster signs its own certificate"
     };
-    let response = request.send().await.map_err(failed)?;
+    Failure::from(format!("Kubernetes {what} request: {why}"))
+}
+
+/// A refusal. Kubernetes says which permission is missing:
+/// `pods is forbidden: User "…" cannot list …`.
+async fn refused(response: reqwest::Response, what: &str) -> Failure {
     let status = response.status();
-    let bytes = response.bytes().await.map_err(failed)?;
-    let body: Value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
-    if status.is_success() {
-        return Ok(body);
-    }
-    // Kubernetes says which permission is missing: `pods is forbidden: User "…" cannot list …`.
+    let body = response.json::<Value>().await.unwrap_or(Value::Null);
     let said: String = model::text(&body, "/message").chars().take(300).collect();
-    let mut message = format!("Kubernetes {what} list returned HTTP {}", status.as_u16());
+    let mut message = format!(
+        "Kubernetes {what} request returned HTTP {}",
+        status.as_u16()
+    );
     if !said.is_empty() {
         message = format!("{message}: {said}");
     }
-    Err(Failure {
+    Failure {
         status: Some(status),
         message,
-    })
+    }
+}
+
+async fn send(request: reqwest::RequestBuilder, what: &str) -> Result<Value, Failure> {
+    let response = request.send().await.map_err(|e| unanswered(&e, what))?;
+    if !response.status().is_success() {
+        return Err(refused(response, what).await);
+    }
+    let bytes = response.bytes().await.map_err(|e| unanswered(&e, what))?;
+    Ok(serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }

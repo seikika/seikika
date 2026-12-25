@@ -17,8 +17,9 @@ records:
     decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
     decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
     statement: >-
-      The connector only lists, asks for no Secrets, ConfigMaps or logs, and
-      reports no environment value, command, annotation or container output.
+      The connector asks for no Secrets or ConfigMaps, and for a log only in a
+      `logs` read. No record or message holds an environment value, command,
+      annotation or container output.
     basis: measured
     check: crates/seikika-connector-kubernetes/tests/connector.rs
     scope:
@@ -36,3 +37,19 @@ records:
     basis: measured
     check: crates/seikika-connector-kubernetes/tests/connector.rs
     scope: [crates/seikika-connector-kubernetes/src/signin.rs]
+  - id: logs-are-opt-in-and-never-stored
+    name: >-
+      container logs are shown only where an operator allows them, and are
+      never stored
+    decision: D01MAQJ18FJ068B95VXAW1ER76V
+    decisionDoc: docs/decisions/D01MAQJ18FJ068B95VXAW1ER76V.md
+    statement: >-
+      A log, or an event's text that can quote a container, is readable only
+      by those who may see the workload and hold the facet in the rule's
+      `logs`, which is nobody by default. A live read's answer goes to its
+      reader and to no store.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope:
+    - crates/seikika-api/src/live.rs
+    - crates/seikika-api/src/workloads/live.rs

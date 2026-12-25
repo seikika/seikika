@@ -838,7 +838,7 @@ mod tests {
         assert!(why.ends_with("--skip seikika"), "{why}");
         let elsewhere = std::env::temp_dir();
         let why = super::missing_connector(&elsewhere, &c, "seikika-connector-no-such").unwrap();
-        assert!(why.contains("install a Seikika release"), "{why}");
+        assert!(why.contains("run seikika install"), "{why}");
         let present = std::env::current_exe().unwrap();
         assert_eq!(
             super::missing_connector(checkout, &c, present.to_str().unwrap()),

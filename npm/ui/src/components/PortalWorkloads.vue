@@ -5,6 +5,7 @@ import Callout from "@seikika/ui/components/Callout.vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { usePortalRequest } from "../requests";
+import PortalWorkloadLive from "./PortalWorkloadLive.vue";
 import { distinct, isWeb, needsAttention, tones, type Workload, type Workloads } from "../workloads";
 
 const props = defineProps<{ id: string; snapshot?: string | number | null; refreshes: number }>();
@@ -85,6 +86,7 @@ const ready = (w: Workload) => w.replicas ? w.replicas.ready + " of " + w.replic
             <template v-if="w.autoscaler"><dt>Autoscaler</dt><dd>{{ w.autoscaler.current }} replicas now, between {{ w.autoscaler.min }} and {{ w.autoscaler.max }}</dd></template>
           </dl>
         </details>
+        <PortalWorkloadLive v-if="w.reads.includes('activity')" :id="id" :workload="w" :logs="w.reads.includes('logs') ? body.logs : null" />
       </article>
       <p v-if="body.total > items.length" class="sub">Showing the first {{ items.length }} of {{ body.total }}, those that need attention first.</p>
       <p v-if="unread.length" class="sub">The connector may not read {{ unread.join(", ") }}, so they are left out.</p>

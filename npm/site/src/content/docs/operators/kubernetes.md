@@ -5,7 +5,7 @@ availability:
   requires: [connector:kubernetes]
 ---
 
-A component’s page can list what the component runs in your clusters: each workload with its state, replicas and pods, and what is wrong with it. If your catalog files have the annotations of Backstage’s Kubernetes plugin, you do not need to change them.
+A component’s page can list what the component runs in your clusters: each workload with its state, replicas and pods, and what is wrong with it. Someone who opens a workload also gets its events, its CPU and memory use and, if you allow it, its logs. If your catalog files have the annotations of Backstage’s Kubernetes plugin, you do not need to change them.
 
 ![The Workloads section of a component page: one of three workloads needs attention, a deployment whose container keeps exiting with code 3](/operators/kubernetes-workloads.png)
 
@@ -13,7 +13,7 @@ You need a portal, and permission to create a service account and a cluster role
 
 ## Give the portal read access to a cluster
 
-1. Download the [read-only role](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/read-only.yaml) and review it. It creates the `seikika` namespace, the `seikika-reader` service account, and a role that can only read ten kinds of resource. Secrets, ConfigMaps and logs are not among them.
+1. Download the [read-only role](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/read-only.yaml) and review it. It creates the `seikika` namespace, the `seikika-reader` service account, and a role that can only read ten kinds of resource, events, and pod metrics. Secrets, ConfigMaps and logs are not among them.
 2. Apply it with `kubectl apply -f read-only.yaml`.
 3. Check what the account can do. The first command should print `yes` and the second `no`.
 
@@ -190,25 +190,68 @@ with:
 
 This works only if a component ID belongs to one team. A catalog file that can claim the same ID gets that namespace.
 
+## Show events, CPU and memory
+
+You do not need to set anything. When someone opens **Events, CPU and memory** under a workload, the portal reads them from the cluster at that moment and stores nothing. Whoever can see the workload can see them.
+
+- CPU and memory need a [metrics server](https://github.com/kubernetes-sigs/metrics-server) in the cluster. Without one, the page says so and shows the rest.
+- A Kubernetes event can quote the output of a health check or the command that failed to start. The page leaves such text out for people who cannot read the workload’s logs.
+- The connector must have `runtime: in-image`.
+
+If you applied an earlier version of `read-only.yaml`, apply it again. The older role does not include events and metrics.
+
+## Let people read logs
+
+Logs are off until you allow them in two places, because a log can hold anything that a program prints, including passwords and customer data. The portal does not remove secrets from a log.
+
+1. Let the connector read them. Review the [log role](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/logs.yaml) and run `kubectl apply -f logs.yaml`. For some namespaces only, bind the role in each with a `RoleBinding` instead. With `signIn`, bind it to the same user or group as the read-only role.
+2. Say who can read them, with `logs` in the kind’s `workloads` rule:
+
+```yaml
+workloads:
+  from: '*/kubernetes-workload'
+  select: "{'selector': 'app=' + entity.title}"
+  logs: owner
+```
+
+With the Backstage package, set `workloadsLogs: owner` under `with` instead.
+
+| Value | Who can read the logs |
+|---|---|
+| `none`, or no setting | Nobody |
+| `operator` | Portal admins |
+| `owner` | The component’s owners and portal admins |
+| `public` | Everyone who can see the workload |
+
+A person must also be able to see the workload. Whoever edits a catalog file chooses what its annotations select, so with `owner` they can read the logs of any workload the connector reads. [Fix the namespace in the portal](#decide-who-can-see-them) before you allow logs in a cluster that teams share.
+
+The page shows the newest 200 lines of one container, or up to 2,000 lines and 256 KiB. A container that has restarted can also show the log from before the restart. The portal stores no log text. Its own log records who read which pod’s log.
+
 ## Verify the result
 
 1. Run `seikika validate`, start the portal, and open a component that has an annotation.
 2. Find **Workloads**. It gives the number of workloads, the labels that selected them, and when each cluster was read. A workload that needs attention comes first.
 3. Open a workload’s pods and compare them with `kubectl get pods`.
-4. Sign in as someone who cannot view the component, and open its address. The portal should answer that it does not exist.
+4. Open **Events, CPU and memory** and compare the numbers with `kubectl top pods --containers`.
+5. If you allowed logs, sign in as someone who should not read them. The page should have no **Show** button and say who can read them.
+6. Sign in as someone who cannot view the component, and open its address. The portal should answer that it does not exist.
 
-Agents read the same answer from the `workloads` tool of the portal’s [MCP server](/users/api/), with the same permissions.
+Agents get the same answers from the `workloads`, `workload_activity` and `workload_logs` tools of the portal’s [MCP server](/users/api/), with the same permissions.
 
 | What you see | What to do |
 |---|---|
 | No Workloads section | The component has neither annotation, or its kind has no `workloads` rule. |
 | “Nothing in these clusters carries the labels” | Compare the selector on the page with `kubectl get deployments --show-labels`. |
 | “Not read by its connector yet”, or “older than it should be” | Open **Operations** and read the connector’s error. [Fix a failed read](/connectors/kubernetes/reference/#fix-a-failed-read) |
+| No **Events, CPU and memory** under a workload | The connector is not running, is an older version, or is not `runtime: in-image`. Open **Operations**. |
+| “The connector’s token may not read them” | Apply `read-only.yaml` again. |
+| “The connector’s token may not read pod logs in this namespace” | Apply `logs.yaml`, or bind its role in that namespace. |
 | “This portal reads no cluster named …” | Make the annotation match the connector’s `cluster` setting. |
 
 ## Know the limits
 
-- The portal shows no logs, events, metrics or shell. Set `workloadUrl` to link each workload to a tool that does.
+- The portal shows the use at this moment, not a history. It does not follow a log as it grows, and offers no shell. Set `workloadUrl` to link each workload to a tool that does.
+- Kubernetes keeps events for one hour by default, and logs only for the current and the previous run of a container.
 - Data is as recent as the last read. The connector reads on its freshness interval and when someone selects **Refresh**.
 - Custom resources are not read. The pods of an Argo Rollout show under its name.
 - `seikika report` pages do not contain the section, because they are files without a portal’s permissions.
