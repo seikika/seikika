@@ -1,11 +1,13 @@
 """Produce and require fresh assurance scores from the checkout under review."""
 
+from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 
-from check import ROOT, compare, inventory, replay
+from check import PINS, ROOT, compare, inventory, replay, require_report
 
 HERE = Path(__file__).resolve().parent
 SPEC = ROOT / "openclausespec"
@@ -17,9 +19,20 @@ def record(name, expected, matched, problems):
                           data=dict(id=name, counts=counts))))
 
 
+# Consumer approval binds the propositions to the complete set of checked names.
+APPROVED = "c8eb478e6e8b503503b740695e18619ca6775035536712fe6a28bf9e73eb69d5"
+
+
+def require_proofs(statements, names):
+    digest = sha256(statements + json.dumps(sorted(names)).encode()).hexdigest()
+    if digest != APPROVED:
+        raise ValueError(f"review the theorem obligations and checked names: {digest}")
+
+
 def proofs():
     raw = subprocess.check_output([sys.executable, "-B", "proof.py"], cwd=SPEC)
     result = json.loads(raw)
+    require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(), result["checked"])
     checked = set(result["checked"])
     for operation, contract in inventory().items():
         if not contract["claims"] or set(contract["claims"]) - checked:
@@ -29,12 +42,11 @@ def proofs():
 
 def replays():
     inventory()
-    for name, result in (("public", compare()), ("internal", replay())):
-        if result["profile"] != (SPEC / "VERSION").read_text().strip():
-            raise ValueError("different replay profile")
-        n = result["count"]
-        failures = len(result["differences"])
-        record(name, n, n - failures, failures)
+    directory = os.environ.get("OPENCLAUSE_REPLAY_DIR")
+    for name, reader in (("public", compare), ("internal", replay)):
+        result = json.loads((Path(directory) / f"{name}.json").read_bytes()) if directory else reader()
+        require_report(name, result)
+        record(name, PINS[name][0], result["count"], len(result["differences"]))
 
 
 def gate():

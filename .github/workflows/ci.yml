@@ -93,10 +93,16 @@ jobs:
           mise run check:yaml
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
       - name: Portable verification and portal projection
-        run: mise run test:portable
+        id: portable
+        run: |
+          replays=$(mktemp -d)
+          OPENCLAUSE_REPLAY_DIR="$replays" mise run test:portable
+          echo "replays=$replays" >> "$GITHUB_OUTPUT"
       - name: WebAssembly target for the action and connector checks
         run: rustup target add wasm32-unknown-unknown
       - name: Score proof obligations and replay the public and internal corpora
+        env:
+          OPENCLAUSE_REPLAY_DIR: ${{ steps.portable.outputs.replays }}
         run: |
           if git diff --quiet HEAD^1 HEAD -- openclausespec verification \
             examples/action-playground npm/site/public/action-playground npm/site/scripts/action-playground.mjs \

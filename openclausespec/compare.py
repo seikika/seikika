@@ -3,20 +3,22 @@
 import argparse
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
-from reference import evaluate, read_json, valid_facts
+from reference import assess, expectation, read_json, valid_facts
 
 ROOT = Path(__file__).resolve().parent
 PROFILE = (ROOT / "VERSION").read_text().strip()
-DEFAULT = ["node", str(ROOT / "independent/cli.mjs")]
+DEFAULT = ["node", str(ROOT / "independent/cli.mjs"), "--structured"]
 STATUSES = ("pass", "fail", "unknown", "invalid-clause")
 
 
 def reference(case):
-    return evaluate(
+    return assess(
         case["clause"].encode(),
         None if case["facts"] is None else case["facts"].encode(),
         subject_matches=case.get("subject_matches", True),
@@ -24,22 +26,29 @@ def reference(case):
     )
 
 
-def run(engine, cases):
+def run(engine, cases, structured=False):
     if not cases:
         raise ValueError("empty corpus")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "cases.json"
-        path.write_text(json.dumps([{k: v for k, v in c.items() if k != "expected"} for c in cases]))
+        path.write_text(json.dumps([{k: v for k, v in c.items() if k not in ("expected", "expected_basis")} for c in cases]))
         raw = subprocess.check_output([*engine, path, PROFILE], timeout=120)
     actual = json.loads(raw)
-    if not isinstance(actual, list) or len(actual) != len(cases) or any(v not in STATUSES for v in actual):
+    if not isinstance(actual, list) or len(actual) != len(cases):
         raise ValueError("expected one valid decision per case in input order")
+    for value in actual:
+        if structured:
+            if (not isinstance(value, dict) or set(value) != {"status", "basis"}
+                    or value["status"] not in STATUSES or not isinstance(value["basis"], str)):
+                raise ValueError("expected a structured decision per case")
+        elif value not in STATUSES:
+            raise ValueError("expected a status per case")
     return actual
 
 
-def shrink(engine, case, py, observed):
+def shrink(engine, case, py, observed, structured):
     """Try deleting one fact at a time. Keep raw malformed observations intact."""
-    if case["facts"] is None or case["expected"] != py:
+    if case["facts"] is None or expectation(case) != py:
         return case
     try:
         facts = read_json(case["facts"].encode())
@@ -50,22 +59,26 @@ def shrink(engine, case, py, observed):
     for key in sorted(facts):
         smaller = {k: v for k, v in facts.items() if k != key}
         trial = dict(case, facts=json.dumps(smaller))
-        if reference(trial) == py and run(engine, [trial]) == [observed]:
+        if reference(trial) == py and run(engine, [trial], structured) == [observed]:
             facts, case = smaller, trial
     return case
 
 
-def compare(cases, engine=DEFAULT, minimize=False):
+def compare(cases, engine=None, minimize=False, structured=False):
+    if engine is None:
+        engine, structured = DEFAULT, True
     differences = []
-    for index, (case, observed) in enumerate(zip(cases, run(engine, cases), strict=True)):
+    for index, (case, observed) in enumerate(zip(cases, run(engine, cases, structured), strict=True)):
         py = reference(case)
-        if py != observed or py != case["expected"]:
-            row = dict(index=index, case=case, reference=py, observed=observed)
+        comparable = py if structured else py["status"]
+        if comparable != observed or py != expectation(case):
+            row = dict(index=index, case=case, reference=comparable, observed=observed)
             if minimize:
-                row["reduced"] = shrink(engine, case, py, observed)
+                row["reduced"] = shrink(engine, case, py, observed, structured)
             differences.append(row)
     digest = sha256(json.dumps(cases, sort_keys=True).encode()).hexdigest()
-    return dict(profile=PROFILE, corpus_sha256=digest, count=len(cases), differences=differences)
+    return dict(profile=PROFILE, corpus_sha256=digest, count=len(cases),
+                structured=structured, differences=differences)
 
 
 def boundaries():
@@ -85,6 +98,7 @@ def boundaries():
                     + "\n"
                 )
                 yield dict(
+                    **({"expected_basis": "invalid_statement"} if expected == "unknown" else {}),
                     name=f"{op}-{limit}-{n}",
                     clause=clause,
                     facts=json.dumps({"value": n}),
@@ -106,12 +120,21 @@ def defaults():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--corpus", type=Path)
+    parser.add_argument("--export", action="store_true", help="emit the public cases for another reader")
     parser.add_argument("--minimize", action="store_true")
-    parser.add_argument("--engine", nargs=argparse.REMAINDER, default=DEFAULT)
+    parser.add_argument("--structured", action="store_true", help="require status and basis from an external engine")
+    parser.add_argument("--engine", nargs=argparse.REMAINDER)
     args = parser.parse_args()
-    if not args.engine:
+    if args.engine == []:
         parser.error("provide an engine executable")
     cases = read_json(args.corpus.read_bytes()) if args.corpus else list(defaults())
-    report = compare(cases, args.engine, args.minimize)
+    if args.export:
+        print(json.dumps(cases))
+        sys.exit(0)
+    report = compare(cases, args.engine, args.minimize, args.structured)
+    directory = os.environ.get("OPENCLAUSE_REPLAY_DIR")
+    if directory and args.corpus is None and args.engine is None and not report["differences"]:
+        with (Path(directory) / "public.json").open("x") as output:
+            json.dump(report, output)
     print(json.dumps(report, indent=2))
     raise SystemExit(int(bool(report["differences"])))

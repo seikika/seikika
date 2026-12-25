@@ -23,6 +23,20 @@ print(json.dumps(["fail"] * len(cases)))
         self.assertEqual(diff["observed"], "fail")
         self.assertEqual(diff["case"], case)
 
+    def test_same_unknown_wrong_reason(self):
+        case = next(c for c in compare.defaults() if c["name"] == "subject-mismatch")
+        engine = [sys.executable, "-c", """
+import json, sys
+case, = json.load(open(sys.argv[1]))
+assert "expected" not in case and "expected_basis" not in case
+print(json.dumps([dict(status="unknown", basis="missing_facts")]))
+"""]
+        diff, = compare.compare([case], engine, structured=True)["differences"]
+        self.assertEqual(diff["reference"]["basis"], "subject_mismatch")
+        self.assertEqual(diff["observed"]["basis"], "missing_facts")
+        with self.assertRaises(ValueError):
+            compare.run([sys.executable, "-c", "import json; print(json.dumps(['unknown']))"], [case], structured=True)
+
     def test_incomplete(self):
         for output in ("[]", '["pass","pass"]', '["maybe"]', '{}'):
             with self.assertRaises(ValueError):

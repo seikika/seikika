@@ -161,19 +161,35 @@ def valid_facts(facts):
 
 def evaluate(clause, facts, *, subject_matches=True, evidence=None):
     """Conformance interface. Pass YAML and JSON bytes, or None for absent facts."""
+    return assess(clause, facts, subject_matches=subject_matches, evidence=evidence)["status"]
+
+
+def assess(clause, facts, *, subject_matches=True, evidence=None):
+    """Return a decision and the machine-readable basis, in verifier check order."""
     try:
         document = load_clause(clause)
     except ValueError:
-        return "invalid-clause"
-    if subject_matches is not True or facts is None or evidence not in (None, document["evidence"]):
-        return "unknown"
+        return dict(status="invalid-clause", basis="invalid_clause")
+    if facts is None:
+        return dict(status="unknown", basis="unavailable")
     try:
         values = read_json(facts)
     except (ValueError, RecursionError):
-        return "unknown"
+        values = None
     if not valid_facts(values):
-        return "unknown"
-    return decide(document["require"], values)
+        return dict(status="unknown", basis="invalid_statement")
+    if subject_matches is not True:
+        return dict(status="unknown", basis="subject_mismatch")
+    if evidence not in (None, document["evidence"]):
+        return dict(status="unknown", basis="contract_mismatch")
+    status = decide(document["require"], values)
+    return dict(status=status, basis="missing_facts" if status == "unknown" else "evaluated")
+
+
+def expectation(case):
+    status = case["expected"]
+    default = {"invalid-clause": "invalid_clause", "unknown": "missing_facts"}.get(status, "evaluated")
+    return dict(status=status, basis=case.get("expected_basis", default))
 
 
 def decide(require, facts):
@@ -229,7 +245,7 @@ def check_conformance():
     failures = []
     required = {"name", "clause", "facts", "expected"}
     for case in cases:
-        if not required <= case.keys() <= required | {"subject_matches", "evidence"}:
+        if not required <= case.keys() <= required | {"subject_matches", "evidence", "expected_basis"}:
             raise ValueError(f"unexpected case fields {case.keys()}")
         name = case["name"]
         if not nonblank(name) or name in names:
@@ -241,11 +257,11 @@ def check_conformance():
                 or not isinstance(case.get("subject_matches", True), bool)
                 or not isinstance(case.get("evidence", ""), str)):
             raise ValueError(f"invalid inputs for case {name}")
-        actual = evaluate(case["clause"].encode(), None if facts is None else facts.encode(),
+        actual = assess(case["clause"].encode(), None if facts is None else facts.encode(),
                           subject_matches=case.get("subject_matches", True),
                           evidence=case.get("evidence"))
-        if actual != case["expected"]:
-            failures.append(f"{name} expected {case['expected']}, observed {actual}")
+        if actual != expectation(case):
+            failures.append(f"{name} expected {expectation(case)}, observed {actual}")
     if failures or not cases:
         raise SystemExit("Conformance failed\n" + "\n".join(failures))
     print(f"Passed {len(cases)} conformance cases")
