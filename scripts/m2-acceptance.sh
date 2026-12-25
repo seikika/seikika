@@ -3,7 +3,8 @@
 #  1. fixtures sent through POST /v1/ingest give the same outputs as M1 (byte-identical files);
 #  2. min_snapshot gives read-your-writes;
 #  3. a restart loses nothing (same snapshot id, same outputs);
-#  4. the publisher wrote the derived tuples to Postgres.
+#  4. the publisher wrote the derived tuples to Postgres;
+#  5. to 7. several instances share the database: publication, actions and connector control.
 # Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16 binaries and a built target/debug/seikika)
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
@@ -155,7 +156,13 @@ SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contr
   cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres control_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/control_contract" \
+  cargo test --locked -p seikika-store --test control_pg -- --ignored --test-threads=1
 echo "6. durable action admission and recovery across two replicas"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract
 PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"
+echo "7. connector control shared by three instances that are killed, frozen and rolled"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres connector_control
+python3 scripts/connector-ha-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/connector_control"
 echo "M2 acceptance: PASS"

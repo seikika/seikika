@@ -3,6 +3,7 @@
 //! endpoint for remote connectors, refresh requests, command status, initial and freshness-driven
 //! resyncs, and resync reconciliation with the deletion safety valve.
 
+use crate::control::Lead;
 use crate::routes::problem;
 use crate::state::AppState;
 use axum::Json;
@@ -42,7 +43,35 @@ pub async fn ingest_messages(
     connector: &str,
     messages: Vec<Value>,
 ) -> Result<u64, Response> {
-    ingest(s, connector, messages, false).await
+    let Some(lead) = s.control.lead().await else {
+        return Err(not_leading());
+    };
+    // Records are found again by their input version. Anything else must be stored before the
+    // connector goes on, because another instance may have to.
+    let control = messages
+        .iter()
+        .any(|m| !matches!(m["type"].as_str(), Some("record" | "delete" | "progress")));
+    let version = ingest(s, &lead, connector, messages, false).await?;
+    if control {
+        stored(s, &lead, connector).await?;
+    }
+    Ok(version)
+}
+
+/// The answer of an instance that may not change connector state.
+pub(crate) fn not_leading() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "connector-control",
+        "no instance leads connector control right now: try again shortly",
+    )
+}
+
+/// Store what `connector`'s messages changed, or say that they must be sent again.
+pub(crate) async fn stored(s: &AppState, lead: &Lead<'_>, connector: &str) -> Result<(), Response> {
+    crate::control::flush_connector(s, lead, connector)
+        .await
+        .map_err(|e| problem(StatusCode::SERVICE_UNAVAILABLE, "connector-control", e))
 }
 
 /// Applies a remote batch after checking its tagged data results against dispatched work.
@@ -55,11 +84,12 @@ pub async fn ingest_messages(
 /// Rejects an invalid batch or a raw-store failure as an HTTP problem response.
 pub async fn ingest_numbered(
     s: &Arc<AppState>,
+    lead: &Lead<'_>,
     connector: &str,
     messages: Vec<Value>,
     numbered: Option<(&str, u64)>,
 ) -> Result<u64, Response> {
-    let result = ingest(s, connector, messages, true).await?;
+    let result = ingest(s, lead, connector, messages, true).await?;
     if let Some((instance, seq)) = numbered {
         s.hub.commit_batch(connector, instance, seq);
     }
@@ -68,6 +98,7 @@ pub async fn ingest_numbered(
 
 async fn ingest(
     s: &Arc<AppState>,
+    lead: &Lead<'_>,
     connector: &str,
     messages: Vec<Value>,
     remote: bool,
@@ -98,8 +129,7 @@ async fn ingest(
     // Control-only batches (register, ack, complete, …) don't change inputs, so they don't create
     // an input version: the snapshot id changes only when data does.
     let version = if changes_inputs {
-        s.store
-            .ingest(connector, &messages)
+        crate::control::store_batch(s, lead, connector, &messages)
             .await
             .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
     } else {
@@ -120,7 +150,7 @@ async fn ingest(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
-    let version = apply_control(s, connector, &messages, version).await;
+    let version = apply_control(s, lead, connector, &messages, version).await;
     if registered {
         initial_resync(s, connector);
     }
@@ -200,7 +230,13 @@ fn check_opens(s: &Arc<AppState>, connector: &str, messages: &[Value]) -> Result
 }
 
 /// Reconcile each marker before exposing a later completion, even when they share a batch.
-async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut version: u64) -> u64 {
+async fn apply_control(
+    s: &AppState,
+    lead: &Lead<'_>,
+    connector: &str,
+    messages: &[Value],
+    mut version: u64,
+) -> u64 {
     if !messages.iter().any(|m| m["type"] == "snapshot_complete") {
         s.hub.on_messages(connector, messages, version);
         return version;
@@ -223,7 +259,7 @@ async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut ve
                     .get(&(snapshot.kind.as_str(), id))
                     .is_some_and(|index| *index >= end)
             };
-            match reconcile(s, connector, &snapshot, reported_later).await {
+            match reconcile(s, lead, connector, &snapshot, reported_later).await {
                 Ok(Some(committed)) => version = committed,
                 Ok(None) => {}
                 Err(error) => {
@@ -244,6 +280,7 @@ async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut ve
 /// message hid an id.
 async fn reconcile(
     s: &AppState,
+    lead: &Lead<'_>,
     connector: &str,
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
@@ -271,13 +308,16 @@ async fn reconcile(
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            return s.store.ingest(connector, &deletes).await.map(Some);
+            return crate::control::store_batch(s, lead, connector, &deletes)
+                .await
+                .map(Some);
         }
     }
     Ok(None)
 }
 
-/// A connector that registers and has never been read gets a resync of its declared kinds.
+/// A connector that registers gets a resync of its declared kinds that were never read, or are
+/// due again ([`seikika_connect::core::hub::HubCore::define`]).
 fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let Some(c) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return;
@@ -285,7 +325,7 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let kinds: Vec<String> = c
         .records
         .iter()
-        .filter(|k| s.hub.can_resync(connector, k) && s.hub.last_read(connector, k).is_none())
+        .filter(|k| s.hub.can_resync(connector, k) && s.hub.read(|h| h.needs_read(connector, k)))
         .cloned()
         .collect();
     let grouped = if is_github_org(c) {
@@ -331,7 +371,8 @@ fn parse_duration(s: &str) -> Option<Duration> {
 }
 
 /// Freshness policies (manifest `connectors[].freshness`): resync a kind when its last full read
-/// is older than its policy. Runs every 5 s.
+/// is older than its policy. A kind without one is read again only until its first read succeeds.
+/// Runs every 5 s.
 pub async fn freshness_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
@@ -339,20 +380,40 @@ pub async fn freshness_loop(s: Arc<AppState>) {
             seikika_telemetry::catalog::set_snapshot_lag(lag);
         }
         for c in &s.manifest.connectors {
-            for (kind, policy) in &c.freshness {
-                let Some(max) = parse_duration(policy) else {
-                    continue;
+            for kind in &c.records {
+                let policy = c.freshness.get(kind);
+                let policy = policy.and_then(|p| Some((p, parse_duration(p)?)));
+                let request = match policy {
+                    Some((p, max)) => s.hub.freshness_request(&c.name, kind, max.as_secs(), p),
+                    None => s.hub.retry_request(&c.name, kind),
                 };
-                // `refresh … since` the connector's cursor when it offers one, else a resync.
-                if let Some(r) = s
-                    .hub
-                    .freshness_request(&c.name, kind, max.as_secs(), policy)
-                {
-                    s.hub.enqueue(r);
+                let Some(r) = request else { continue };
+                if let Some(f) = s.hub.read(|h| h.failed_read(&c.name, kind).cloned()) {
+                    let error = f.error.as_ref().and_then(|e| e["message"].as_str());
+                    tracing::warn!(connector = %c.name, kind, status = f.status.as_str(),
+                        failures = f.failures, error, "the last read did not succeed; reading again");
+                }
+                if let Err(e) = crate::control::enqueue(&s, r).await {
+                    tracing::warn!(connector = %c.name, kind, error = %e, "could not schedule a read");
                 }
             }
         }
     }
+}
+
+/// The kinds of `c` whose latest reads did not succeed, for `/v1/connectors`.
+fn failed_reads(s: &AppState, c: &seikika_model::manifest::Connector) -> Value {
+    let time = |ms: u64| seikika_connect::hub::rfc3339(ms / 1000);
+    let failed = c.records.iter().filter_map(|kind| {
+        let f = s.hub.read(|h| h.failed_read(&c.name, kind).cloned())?;
+        let retry = (f.failures > 0).then(|| time(f.retry_at_ms()));
+        Some((
+            kind.clone(),
+            json!({"failures": f.failures, "status": f.status, "at": time(f.at_ms),
+                "retry_after": retry, "error": f.error}),
+        ))
+    });
+    Value::Object(failed.collect())
 }
 
 /// Resolve `${env:X}` and `${secret:Y}` in connector config. Unresolvable keys are dropped (with a
@@ -453,7 +514,7 @@ pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> b
 }
 
 /// Start a supervisor for every in-image connector (unless `SEIKIKA_CONNECTORS=off`).
-pub fn spawn_in_image(s: &Arc<AppState>) {
+pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
     if disabled() {
         tracing::info!("in-image connectors disabled (SEIKIKA_CONNECTORS=off)");
         return;
@@ -487,7 +548,7 @@ pub fn spawn_in_image(s: &Arc<AppState>) {
         {
             org.insert("token".into(), token.into());
         }
-        tokio::spawn(async move { supervise(state, name, program, config).await });
+        tasks.spawn(async move { supervise(state, name, program, config).await });
     }
 }
 
@@ -640,7 +701,7 @@ async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
 
 async fn write_commands(s: &Arc<AppState>, name: &str, mut stdin: ChildStdin) -> io::Result<()> {
     loop {
-        for cmd in s.hub.take(name, Duration::from_secs(30)).await {
+        for cmd in crate::control::take(s, name, Duration::from_secs(30)).await {
             stdin.write_all(format!("{cmd}\n").as_bytes()).await?;
         }
     }
@@ -724,10 +785,8 @@ pub async fn poll_commands(
             );
         }
     }
-    let cmds = s
-        .hub
-        .take(&name, Duration::from_secs(q.wait.unwrap_or(25).min(60)))
-        .await;
+    let wait = Duration::from_secs(q.wait.unwrap_or(25).min(60));
+    let cmds = crate::control::take(&s, &name, wait).await;
     Json(json!({"commands": cmds})).into_response()
 }
 
@@ -754,11 +813,12 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
+                "failed_reads": failed_reads(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
     Json(json!({"connectors": connectors, "pending": s.hub.pending(),
-        "confinement": confinement_summary(&s)}))
+        "control": s.control.describe().await, "confinement": confinement_summary(&s)}))
     .into_response()
 }
 
@@ -847,27 +907,20 @@ pub async fn refresh_entity(
             format!("no registered connector can refresh {id}"),
         );
     }
-    let commands: Vec<String> = groups
-        .into_iter()
-        .map(|((connector, kind), ids)| {
-            s.hub.enqueue(Request {
-                connector,
-                command: "refresh",
-                kind: Some(kind),
-                kinds: vec![],
-                external_ids: ids,
-                reason: format!("refresh {id}"),
-                priority: "interactive",
-                timeout_ms: 60_000,
-                selector: None,
-                since: None,
-                requested_by: caller.user.clone(),
-                body: None,
-                idempotent: false,
-                keep_records: false,
-            })
-        })
-        .collect();
+    let mut commands: Vec<String> = Vec::new();
+    for ((connector, kind), ids) in groups {
+        let request = Request {
+            kind: Some(kind),
+            external_ids: ids,
+            reason: format!("refresh {id}"),
+            requested_by: caller.user.clone(),
+            ..Request::new(&connector, "refresh", "interactive", 60_000)
+        };
+        match crate::control::enqueue(&s, request).await {
+            Ok(command) => commands.push(command),
+            Err(e) => return problem(StatusCode::SERVICE_UNAVAILABLE, "connector-control", e),
+        }
+    }
     (
         StatusCode::ACCEPTED,
         Json(json!({"entity": id, "commands": commands})),
@@ -1016,9 +1069,15 @@ mod tests {
         let miss = json!({"type":"not_found", "command_id":command, "kind":"repository", "externalId":"repo:0"});
         let done = json!({"type":"complete", "command_id":command, "status":"succeeded"});
         assert!(
-            ingest_numbered(&state, "github", vec![good, bad, miss, done], None)
-                .await
-                .is_ok()
+            ingest_numbered(
+                &state,
+                &state.control.lead().await.unwrap(),
+                "github",
+                vec![good, bad, miss, done],
+                None
+            )
+            .await
+            .is_ok()
         );
         let c = state.hub.get(&command).unwrap();
         assert_eq!(c.status, seikika_connect::Status::Partial);

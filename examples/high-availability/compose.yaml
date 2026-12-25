@@ -1,0 +1,36 @@
+# Three portal instances behind HAProxy, sharing one database (README.md).
+name: seikika-ha
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: seikika
+      POSTGRES_PASSWORD: practice-only
+      POSTGRES_DB: seikika
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U seikika -d seikika]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  portal:
+    build:
+      context: .
+      args: {SEIKIKA_IMAGE: "${SEIKIKA_IMAGE:?create .env as README.md says}"}
+    deploy: {replicas: 3}
+    environment:
+      DATABASE_URL: postgres://seikika:practice-only@postgres:5432/seikika?sslmode=disable
+      SEIKIKA_AUTH_MODE: token
+      # Every instance must get the same credentials.
+      SEIKIKA_PATS: operator=${PORTAL_TOKEN:?create .env as README.md says}
+    # Longer than SEIKIKA_SHUTDOWN_GRACE_SECONDS (8 by default), so Docker does not cut a drain short.
+    stop_grace_period: 20s
+    restart: unless-stopped
+    depends_on: {postgres: {condition: service_healthy}}
+
+  proxy:
+    image: haproxy:3.2-alpine
+    volumes: [./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro]
+    ports: [127.0.0.1:8080:8080]
+    depends_on: [portal]

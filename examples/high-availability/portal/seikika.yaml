@@ -1,0 +1,38 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: high-availability, owner: group:platform, seikika: "0.1"}
+
+connectors:
+  # Reads the catalog files in the image, so the example needs no account. Remove `root` and
+  # set `token` to read a GitHub organization.
+  - name: git-files
+    package: builtin:git-files
+    runtime: in-image
+    config: {org: acme, root: /portal/catalog, splitKinds: true}
+    records: [component]
+    freshness: {component: 1m}
+
+kinds:
+  - name: Component
+    identityFrom: [connector:git-files]
+    fields: {name: {type: string}, lifecycle: {type: string}}
+    sources: {default: [connector:git-files]}
+    map:
+    - from: git-files/component
+      id: "'component:' + record.content.metadata.name"
+      set: >-
+        {'name': record.content.metadata.name, 'lifecycle':
+        record.content.spec.lifecycle}
+
+# Everyone who signs in can read the catalog, and `operator` can refresh it.
+authz:
+  model: authz/model.fga
+  tuples:
+    - static:
+      - {user: user:*, relation: viewer, object: portal:high-availability}
+      - user: user:operator
+        relation: admin
+        object: portal:high-availability
+    - kind: Component
+      emit: >-
+        [{'user': 'portal:high-availability', 'relation': 'portal', 'object':
+        entity.id}]

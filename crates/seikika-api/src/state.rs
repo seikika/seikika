@@ -103,6 +103,8 @@ pub use crate::decisions::Decisions;
 /// What every request handler shares: the manifest, the store, authorization and the published snapshot.
 pub struct AppState {
     pub hub: seikika_connect::Hub,
+    /// Whether this instance may change the hub, or passes changes to the one that may.
+    pub control: crate::control::Control,
     /// Serializes raw writes, reconciliation and completion per declared connector.
     pub(crate) connector_ingest: HashMap<String, tokio::sync::Mutex<()>>,
     pub authn: seikika_authz::authn::Authenticator,
