@@ -215,12 +215,12 @@ publishes as deltas. OpenFGA never receives writes, so tuples exist once, as der
 | The view's contract | Each column holds what OpenFGA's own write would store, because some reads filter on a column and others don't. `user_type` follows `tuple.GetUserTypeFromUser`: usersets and wildcards (`*`, `type:*`) are `userset`. Labelling `user:*` as `user` made `can_view` checks deny intermittently, more often as the run went on (fixed 2026-11-21; [research log](./research-log/2026-11-21-openfga-wrong-denials.md)). M3 acceptance step 9 checks every row |
 | Not yet tested over the view | Conditions, wildcards other than `user:*`, `ListUsers` at scale (Phase 0 spike) |
 
-**Checks answered without a call (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1).** Each snapshot
+**Checks answered without a call (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1, D01MAP66R46NGTG323CG1DYY687).** Each snapshot
 carries an index of its own tuples ([`graph.rs`](../crates/seikika-authz/src/graph.rs)). A read
 fenced to the snapshot takes its answer from the index when the relation is built from direct types,
-usersets, wildcards, `or`, computed relations and `from`. A relation that uses `and` or `but not` is
-left to OpenFGA, as are unusual names, more than 20 nested relations and, on
-Postgres, requests that are not fenced.
+usersets, wildcards, `or`, `and`, `but not`, computed relations and `from`. An `and` or `but not` with
+a loop below it, such as groups that contain each other, is left to OpenFGA, as are unusual names,
+more than 20 nested relations and, on Postgres, requests that are not fenced.
 [Random models](../crates/seikika-authz/tests/graph.rs) check that the two agree.
 `SEIKIKA_AUTHZ_CHECKS=openfga` turns the index off and `verify` compares the two in service.
 
