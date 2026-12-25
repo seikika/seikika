@@ -5,7 +5,7 @@
 use seikika_authz::graph::{TupleGraph, Undecided};
 use seikika_authz::{Datastore, OpenFga, Tuple, fga_dsl};
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 async fn openfga(name: &str, model: &Value) -> Option<OpenFga> {
     let available = std::process::Command::new(seikika_authz::openfga::binary())
@@ -164,12 +164,54 @@ fn every_check(model: &Value) -> Vec<Tuple> {
     checks
 }
 
+/// The rule types `relation` on `ty` is defined with.
+fn rules(model: &Value, ty: &str, relation: &str) -> BTreeSet<&'static str> {
+    fn of(rewrite: &Value, out: &mut BTreeSet<&'static str>) {
+        for (key, rule) in [
+            ("computedUserset", "computed"),
+            ("tupleToUserset", "from"),
+            ("union", "or"),
+            ("intersection", "and"),
+            ("difference", "but not"),
+        ] {
+            if rewrite.get(key).is_some() {
+                out.insert(rule);
+            }
+        }
+        for key in ["union", "intersection"] {
+            for child in rewrite[key]["child"].as_array().into_iter().flatten() {
+                of(child, out);
+            }
+        }
+        for (_, side) in rewrite["difference"].as_object().into_iter().flatten() {
+            of(side, out);
+        }
+    }
+    let mut out = BTreeSet::new();
+    let types = model["type_definitions"].as_array().unwrap();
+    let definition = types.iter().find(|t| t["type"] == ty).unwrap();
+    of(&definition["relations"][relation], &mut out);
+    let direct = &definition["metadata"]["relations"][relation]["directly_related_user_types"];
+    for admitted in direct.as_array().into_iter().flatten() {
+        out.insert(if admitted.get("wildcard").is_some() {
+            "wildcard"
+        } else if admitted["relation"].as_str().is_some_and(|r| !r.is_empty()) {
+            "userset"
+        } else {
+            "direct"
+        });
+    }
+    out
+}
+
 /// How many checks were allowed, denied and left to OpenFGA.
 #[derive(Debug, Default)]
 struct Tally {
     allowed: usize,
     denied: usize,
     left: usize,
+    /// How many were allowed and denied on a relation defined with each rule type.
+    by_rule: BTreeMap<&'static str, (usize, usize)>,
 }
 
 impl Tally {
@@ -187,6 +229,12 @@ impl Tally {
                     );
                     self.allowed += usize::from(answer);
                     self.denied += usize::from(!answer);
+                    let ty = object.split(':').next().unwrap();
+                    for rule in rules(model, ty, relation) {
+                        let (allowed, denied) = self.by_rule.entry(rule).or_default();
+                        *allowed += usize::from(answer);
+                        *denied += usize::from(!answer);
+                    }
                 }
                 Err(Undecided::Unsupported { .. } | Undecided::Name) => self.left += 1,
                 Err(e) => panic!("{context}: {user} {relation} {object}: {e}"),
@@ -194,10 +242,20 @@ impl Tally {
         }
     }
 
-    /// The comparison means nothing if one outcome dominates or nearly everything is left out.
+    /// The comparison means nothing if one outcome dominates, nearly everything is left out, or a
+    /// rule type the graph answers was hardly tried.
     fn is_telling(&self) -> bool {
-        eprintln!("{self:?}");
-        self.allowed > 1_000 && self.denied > 5_000 && self.left > 100
+        eprintln!("{self:#?}");
+        let tried = |rule| {
+            let (allowed, denied) = self.by_rule.get(rule).copied().unwrap_or_default();
+            allowed > 100 && denied > 100
+        };
+        self.allowed > 1_000
+            && self.denied > 5_000
+            && self.left > 100
+            && ["direct", "userset", "wildcard", "or", "computed", "from"]
+                .into_iter()
+                .all(tried)
     }
 }
 

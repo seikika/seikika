@@ -50,6 +50,8 @@ measured binary predates the merge of the effort branch, which changed no read p
 - About 47,000 decided checks over random models and tuples matched OpenFGA 1.22.1. Another 6,800
   were left to OpenFGA. Some tuples went straight into the Postgres table to cover ones its write API
   refuses.
+  Each rule type it answers (direct, userset, wildcard, `or`, computed and `from`) was both allowed and
+  denied at least 180 times in each run. The test fails if one drops to 100.
 - Two instances on one Postgres served 4,000 to 5,500 reads while a membership was added and removed
   40 times. No read that began after a removal was published showed the entity.
 - With the check after the read deleted, that test failed, so it does detect a leak.
