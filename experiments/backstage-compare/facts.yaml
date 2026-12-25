@@ -95,11 +95,19 @@ seikika:
       a component's page lists its workloads from Backstage's annotations; no
       logs, metrics or custom resources (scripts/kubernetes-acceptance.sh;
       added after round 3)
-  capNotifications: {value: false, evidence: no notifications}
+  capNotifications:
+    value: true
+    evidence: >-
+      /v1/notifications (+ /read, /unread, /settings), the PortalNotifications
+      and PortalNotificationSettings UI, the list_notifications MCP tool
+      (surface.py) and scripts/notification-delivery-acceptance.py; on the
+      effort branch, not yet on a release (added after round 4)
   capPermissionRule:
     value: true
     evidence: an OpenFGA model in the manifest (docs/authorization.md)
-  capMcpRead: {value: true, evidence: "14 MCP tools, 13 read-only (surface.py)"}
+  capMcpRead:
+    value: true
+    evidence: 24 MCP tools, 21 read-only (surface.py, effort branch)
   contributors:
     value: 4
     evidence: >-
