@@ -385,6 +385,12 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
         authz_checks: seikika_api::decisions::Checks::from_env()?,
+        public_url: env::var("SEIKIKA_PUBLIC_URL")
+            .ok()
+            .filter(|url| !url.is_empty()),
+        notify_internal: seikika_api::notifications::parse_internal(
+            &env::var("SEIKIKA_NOTIFY_INTERNAL").unwrap_or_default(),
+        )?,
         ..Default::default()
     };
     seikika_api::connectors::init_secrets()?;

@@ -21,7 +21,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod compose;
+mod email;
+mod message;
+mod outside;
+mod settings;
+mod webhook;
 pub(crate) use compose::{from_messages, run_changes};
+pub(crate) use outside::{Outside, delivery_loop, status as delivery_status};
+use settings::settings_of;
+pub use webhook::{Internal, parse_internal};
 
 /// Most notifications one read returns, and the default.
 const PAGE_LIMIT: usize = 200;
@@ -40,6 +48,10 @@ pub fn routes() -> axum::Router<Arc<AppState>> {
         .route("/v1/notifications", get(list))
         .route("/v1/notifications/unread", get(unread))
         .route("/v1/notifications/read", post(mark))
+        .route(
+            "/v1/notifications/settings",
+            get(settings::show).post(settings::change),
+        )
 }
 
 fn files(s: &AppState) -> FileInbox {
@@ -281,7 +293,7 @@ pub struct ListQuery {
     limit: Option<usize>,
 }
 
-fn document(e: Entry) -> Value {
+fn document(e: Entry, muted: &[String]) -> Value {
     let mut doc = e.message;
     doc["id"] = json!(e.id);
     doc["revision"] = json!(e.revision);
@@ -290,11 +302,17 @@ fn document(e: Entry) -> Value {
         u64::try_from(e.at).unwrap_or_default()
     ));
     doc["read"] = json!(e.read);
+    doc["muted"] = json!(muted.contains(&e.source));
     doc["source"] = match e.source.strip_prefix("connector:") {
         Some(name) => json!({"type": "connector", "name": name}),
         None => json!({"type": "portal"}),
     };
     doc
+}
+
+async fn muted(s: &AppState, caller: &Caller) -> Result<Vec<String>, Response> {
+    let settings = settings_of(s, &caller.user).await.map_err(unavailable)?;
+    Ok(settings.muted)
 }
 
 fn private(body: Value) -> Response {
@@ -306,7 +324,7 @@ fn private(body: Value) -> Response {
 }
 
 /// `GET /v1/notifications?unread=&before=&limit=` — the caller's inbox, newest first. `next` is
-/// the `before` of the following page.
+/// the `before` of the following page. What a muted sender sent is there, but not among `unread`.
 pub async fn list(
     State(s): State<Arc<AppState>>,
     headers: HeaderMap,
@@ -314,17 +332,21 @@ pub async fn list(
 ) -> Response {
     let read = async {
         let (caller, p) = context(&s, &headers).await?;
+        let muted = muted(&s, &caller).await?;
         let select = Select {
             unread_only: q.unread,
+            muted: if q.unread { muted.clone() } else { vec![] },
             before: q.before,
             ..addressed_to(&s, &caller, &p).await?
         };
         let limit = q.limit.unwrap_or(PAGE_DEFAULT).clamp(1, PAGE_LIMIT);
-        page(&s, &caller, &p, select, limit).await
+        let page = page(&s, &caller, &p, select, limit).await?;
+        Ok((page, muted))
     };
     match read.await {
-        Ok(page) => {
-            let items: Vec<Value> = page.entries.into_iter().map(document).collect();
+        Ok((page, muted)) => {
+            let items = page.entries.into_iter().map(|e| document(e, &muted));
+            let items: Vec<Value> = items.collect();
             private(json!({"notifications": items, "next": page.next}))
         }
         Err(r) => r,
@@ -338,6 +360,7 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
         let (caller, p) = context(&s, &headers).await?;
         let select = Select {
             unread_only: true,
+            muted: muted(&s, &caller).await?,
             ..addressed_to(&s, &caller, &p).await?
         };
         page(&s, &caller, &p, select, COUNT_LIMIT).await

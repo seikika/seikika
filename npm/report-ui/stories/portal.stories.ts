@@ -43,6 +43,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
     let dispatchAttempts = 0;
     let detailAttempts = 0;
     let inbox = (options.inbox ?? []) as { id: string; read: boolean }[];
+    let muted = ["deploys"];
+    let email = true;
     return async (path, init) => {
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
@@ -70,6 +72,11 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/views/ops") return json({
         snapshot, input_version: 3, recompute_ms: 12,
         connectors: [{ name: "git", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { service: "2026-11-25T12:00:00Z" } }],
+        notifications: [
+          { channel: "email", waiting: 1, sent: 42, skipped: 7, failed: 0, unknown: 0, problem: null },
+          { channel: "webhook:chat", waiting: 0, sent: 12, skipped: 0, failed: 2, unknown: 1, problem: "the receiver answered 404" },
+          { channel: "webhook:pager", off: true, problem: "its url could not be resolved" },
+        ],
         pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
       });
       if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
@@ -111,6 +118,12 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/notifications") return json({
         notifications: inbox.filter((n) => url.searchParams.get("unread") !== "true" || !n.read), next: null,
       });
+      if (url.pathname === "/v1/notifications/settings") {
+        const body = JSON.parse(String(init?.body ?? "{}"));
+        muted = [...new Set([...muted, ...body.mute ?? []])].filter((name) => !body.unmute?.includes(name));
+        email = body.email ?? email;
+        return json({ muted, email });
+      }
       if (url.pathname === "/v1/snapshot") return json({ snapshot });
       return json(null, 404);
     };
@@ -194,6 +207,7 @@ const inbox = [
 ];
 export const Notifications = story("notifications", report, 200, { inbox });
 export const NotificationsAll = story("notifications?view=all", report, 200, { inbox });
+export const NotificationsSettings = story("notifications?view=settings", report, 200, { inbox });
 export const NotificationsEmpty = story("notifications");
 export const NotificationsUnavailable = story("notifications", report, 200, { inboxUnavailable: true });
 // The fixture is local: preview and dispatch demonstrate the UI without starting a real run.

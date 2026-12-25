@@ -22,3 +22,25 @@ records:
     scope:
     - crates/seikika-api/src/notifications.rs
     - crates/seikika-api/src/notifications
+  - id: notifications-leave-checked-and-once
+    name: notification-delivery-acceptance
+    decision: D01MAP8Q8W4SFN23K5W7HQYB1HZ
+    decisionDoc: docs/decisions/D01MAP8Q8W4SFN23K5W7HQYB1HZ.md
+    statement: >-
+      Only people who may view the entity are sent a title and a link, once
+      across instances, also when one stops while sending.
+    basis: measured
+    check: scripts/notification-delivery-acceptance.py
+    scope:
+    - crates/seikika-api/src/notifications/outside.rs
+    - crates/seikika-store/src/notifications/delivery.rs
+  - id: notification-webhooks-stay-outside
+    name: only_public_addresses_are_reached
+    decision: D01MAP8Q8W4SFN23K5W7HQYB1HZ
+    decisionDoc: docs/decisions/D01MAP8Q8W4SFN23K5W7HQYB1HZ.md
+    statement: >-
+      A webhook reaches public addresses only, unless the deployment allows
+      its host and port, and never a link-local address.
+    basis: measured
+    check: crates/seikika-api/src/notifications/webhook.rs
+    scope: [crates/seikika-api/src/notifications/webhook.rs]

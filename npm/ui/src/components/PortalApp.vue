@@ -175,7 +175,7 @@ onUnmounted(() => {
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
-        :all="route.query?.view === 'all'" :tick="inboxTick" @changed="countUnread" />
+        :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :tick="inboxTick" @changed="countUnread" />
       <PortalStatus v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
