@@ -164,15 +164,15 @@ jobs:
           result="$RUNNER_TEMP/package-control.json"
           if mise run seikika:package:verify capability-coverage > "$result"; then exit 1; fi
           jq -e '.stages[-1] | .status == "failed" and (.detail | contains("Could not decode package screenshot /packages/screens/capability-coverage.png"))' "$result"
-      - name: Smoke test the published UI paths
-        run: mise run test:published-ui
+      # Both suites read the same completed site and use separate temporary servers.
+      # Keep the missing-screenshot control above them. It moves a shared input.
+      - name: Check the docs simulators and published UI in parallel
+        run: "mise run test:docs-simulators ::: test:published-ui"
         env:
           SEIKIKA_OPENFGA_BIN: ${{ runner.temp }}/tools/openfga
           SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
           SEIKIKA_REPORT_DATA: ${{ github.workspace }}/npm/site/.generated/report.json
       - {name: Verify blog articles with Seikika, run: mise run test:blog}
-      - name: Test the docs simulators in a browser
-        run: mise run test:docs-simulators
       - name: Check the data guides in each available edition
         id: guides
         run: |

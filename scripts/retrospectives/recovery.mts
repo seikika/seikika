@@ -13,27 +13,51 @@ type Job = {
   runner_name: string | null; steps: unknown[];
 };
 
-export function candidate(run: Run, jobs: Job[]) {
+function unassigned(job: Job) {
+  return job.conclusion === "cancelled" && Number.isSafeInteger(job.id) &&
+    (job.runner_name === null || job.runner_name === "") &&
+    Array.isArray(job.steps) && job.steps.length === 0;
+}
+
+export function candidate(run: Run, jobs: Job[], history: Job[]) {
+  const ci = run.path === ".github/workflows/ci.yml";
   if (run.event !== "push" || run.head_branch !== "main" ||
       run.head_repository?.full_name !== "seikika/seikika" ||
-      run.path !== ".github/workflows/publish-crates.yml" ||
+      (!ci && run.path !== ".github/workflows/publish-crates.yml") ||
       run.status !== "completed" || run.conclusion !== "failure" ||
-      ![1, 2].includes(run.run_attempt)) return;
+      !Number.isSafeInteger(run.run_attempt) || run.run_attempt < 1) return;
   const single = (name: string) => {
     const found = jobs.filter(job => job.name === name);
     return found.length === 1 ? found[0] : undefined;
   };
-  if (!["gate", "package", "publish", "registry-smoke / version"]
+  const checks = ci
+    ? ["macos-15", "macos-15-intel", "windows-2025"].map(os => "embedded UI (" + os + ")")
+    : requiredInstalls(jobs);
+  if (ci) {
+    // Readiness is downstream of the cancelled check. It must run again too.
+    if (single("changes")?.conclusion !== "success" ||
+        single("merge-readiness")?.conclusion !== "failure") return;
+  } else if (!["gate", "package", "publish", "registry-smoke / version"]
       .every(name => single(name)?.conclusion === "success") ||
       single("release-tag")?.conclusion !== "skipped") return;
-  const registryChecks = requiredInstalls(jobs);
-  const problem = jobs.filter(j => !["success", "skipped"].includes(j.conclusion));
+  const problem = jobs.filter(j => !["success", "skipped"].includes(j.conclusion) &&
+    !(ci && j.name === "merge-readiness"));
   const job = problem[0];
-  if (problem.length !== 1 || job.conclusion !== "cancelled" ||
-      job.run_attempt !== run.run_attempt || !(job.runner_name === null || job.runner_name === "") ||
-      job.steps?.length !== 0 || !Number.isSafeInteger(job.id) ||
-      !registryChecks.includes(job.name) || !registryChecks.every(name =>
-        name === job.name ? single(name) === job : single(name)?.conclusion === "success")) return;
+  if (problem.length !== 1 || !unassigned(job) || job.run_attempt !== run.run_attempt ||
+      !checks.includes(job.name)) return;
+  // Windows integration depends on the entire install matrix.
+  const join = "registry-smoke / Smoke (windows-2025, locked)";
+  const split = checks.some(name => name.includes("windows-2025-cli"));
+  for (const name of checks) {
+    if (name === job.name && single(name) === job) continue;
+    const expected = split && name === join ? "skipped" : "success";
+    if (single(name)?.conclusion !== expected) return;
+  }
+  // A failed gate can consume a workflow attempt before installs even exist.
+  // Count this check's actual history, including manual retries, instead.
+  const attempts = history.filter(j => j.name === job.name);
+  if (!attempts.some(j => j.id === job.id) || attempts.length > 2 ||
+      !attempts.every(unassigned)) return;
   return job.id;
 }
 
@@ -53,12 +77,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     [run] = pages(path);
   }
   if (run.status !== "completed") throw Error("Original run has not settled");
-  const jobs = pages(path + "/jobs?filter=latest&per_page=100").flatMap(p => p.jobs);
-  const retry = candidate(run, jobs);
-  if (retry && capacity(pages("check-runs/" + retry + "/annotations").flat().map(a => a.message))) {
+  const latestJobs = pages(path + "/jobs?filter=latest&per_page=20");
+  const jobs: Job[] = latestJobs.flatMap(p => p.jobs);
+  if (jobs.length !== latestJobs[0].total_count || new Set(jobs.map(j => j.id)).size !== jobs.length)
+    throw Error("Incomplete job inventory");
+  const all = pages(path + "/jobs?filter=all&per_page=20");
+  const history: Job[] = all.flatMap(p => p.jobs);
+  if (history.length !== all[0].total_count || new Set(history.map(j => j.id)).size !== history.length)
+    throw Error("Incomplete attempt history");
+  const retry = candidate(run, jobs, history);
+  const target = retry && jobs.find((j: Job) => j.id === retry);
+  if (target && history.filter(j => j.name === target.name).every(j =>
+    capacity(pages("check-runs/" + j.id + "/annotations").flat().map(a => a.message)))) {
     const [latest] = pages(path);
     if (latest.run_attempt !== run.run_attempt || latest.status !== "completed") throw Error("Run changed");
-    console.log("Retrying unassigned registry smoke job", retry, "from attempt", run.run_attempt);
+    console.log("Retrying unassigned job", retry, "from attempt", run.run_attempt);
     execFileSync("gh", ["api", "-X", "POST", "repos/seikika/seikika/actions/jobs/" + retry + "/rerun"]);
   } else console.log("No eligible capacity cancellation. Inspect the original run", id);
 }

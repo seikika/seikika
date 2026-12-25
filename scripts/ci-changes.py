@@ -56,7 +56,7 @@ CI = ".github/workflows/ci.yml"
 EVERY_JOB = ["scripts/ci-changes.py"]
 
 # Jobs of ci.yml that decide which others run, or judge them: a change to either runs everything.
-CONTROL_JOBS = {"changes", "merge-readiness"}
+CONTROL_JOBS = {"changes", "merge-readiness", "inspect-capacity"}
 
 # Jobs of ci.yml independent of path selection. npm-candidate applies only to
 # the release PR identity. observation-shadow requires a same-repository PR.

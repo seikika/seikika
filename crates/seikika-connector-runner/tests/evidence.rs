@@ -225,7 +225,8 @@ fn approved_writes(file: &str, job: &str) -> &'static [&'static str] {
         ("publish-crates.yml", "release-tag") => &["contents", "actions"],
         // Re-run checks, dispatch recovery or request a downstream refresh.
         ("fresh-assessments.yml", "rerun-ci")
-        | ("publish-crates.yml", "inspect-capacity")
+        // Main push only. test_ci_changes pins the dispatch as the only step.
+        | ("ci.yml" | "publish-crates.yml", "inspect-capacity")
         | ("release-recovery.yml", "recover")
         | ("release.yml", "refresh-docs")
         | ("version-packages.yml", "request-refresh") => &["actions"],
@@ -263,6 +264,15 @@ fn each_effective_workflow_write_has_a_reviewed_job_and_scope() {
         let gaps = excessive(path.file_name().unwrap().to_str().unwrap(), &doc);
         assert!(gaps.is_empty(), "Review excessive write grants {gaps:?}");
     }
+    let overreach = json!({"jobs":{
+        "inspect-capacity":{"permissions":{"actions":"write","contents":"write"}},
+        "changes":{"permissions":{"actions":"write"}}}});
+    let mut denied = excessive("ci.yml", &overreach);
+    denied.sort();
+    assert_eq!(
+        denied,
+        ["ci.yml/changes actions", "ci.yml/inspect-capacity contents"]
+    );
     let trial = json!({"permissions":{"contents":"write"},"jobs":{
         "deploy":{"permissions":{"pages":"write"}},"build":{},"extra":{"permissions":"write-all"}}});
     assert_eq!(

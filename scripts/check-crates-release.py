@@ -132,10 +132,13 @@ def groups(has_tokei, legacy=False):
     if has_tokei:
         portal.append("seikika-connector-tokei")
     independent = [name for name in BINARIES if name not in portal]
-    return {"portal": portal, "independent": independent, "all": portal + independent}
+    return {"portal": portal, "cli": portal[:1], "tools": portal[1:],
+            "independent": independent, "all": portal + independent}
 
 
-def smoke_registry(version, resolution, full, work, source_root, group):
+def smoke_registry(version, resolution, full, work, source_root, group, stage=None):
+    if (group in ("cli", "tools")) != (stage is not None):
+        raise SystemExit("Only the two Windows build jobs can stage a partial install")
     if full and group != "all":
         raise SystemExit("The full Linux integration suite needs every binary")
     env = cargo_env(source_root)
@@ -158,10 +161,27 @@ def smoke_registry(version, resolution, full, work, source_root, group):
 
     suffix = ".exe" if os.name == "nt" else ""
     bin_dir = install / "bin"
+    if stage is not None:
+        # Each job exports only the executables in its independent temporary install.
+        expected = {("seikika" if name == CLI else name) + suffix for name in binaries}
+        if expected != {path.name for path in bin_dir.iterdir()}:
+            raise SystemExit("Unexpected set of installed executables")
+        shutil.copytree(bin_dir, stage)
+        return
     if group != "portal":
         check_independent(version, bin_dir, suffix, work, env, binaries)
     if group == "independent":
         return
+    exercise_portal(version, bin_dir, work, source_root, full, env)
+
+
+def exercise_portal(version, bin_dir, work, source_root, full, env):
+    suffix = ".exe" if os.name == "nt" else ""
+    has_tokei = ships_tokei(source_root)
+    legacy = (source_root / "crates/seikika-connector-workspace/Cargo.toml").exists()
+    for name in groups(has_tokei, legacy)["portal"]:
+        if not (bin_dir / (("seikika" if name == CLI else name) + suffix)).is_file():
+            raise SystemExit(f"Missing portal binary for {name}")
     cli = bin_dir / f"seikika{suffix}"
     starter = source_root / "examples/repo-portal-starter"
     reference = source_root / "examples/reference-portal"
@@ -242,6 +262,10 @@ def main():
     smoke.add_argument("version")
     smoke.add_argument("--resolution", choices=("locked", "fresh"), default="locked")
     smoke.add_argument("--group", choices=tuple(groups(True)), default="all")
+    smoke.add_argument("--stage", type=Path, help="export a partial Windows install for the portal job")
+    portal = commands.add_parser("portal", help="exercise both Windows installs together")
+    portal.add_argument("version")
+    portal.add_argument("bin_dir", type=Path)
     smoke.add_argument("--full", action="store_true", help="run the Linux integration tests")
     smoke.add_argument("--source-root", type=Path, default=REPO,
                        help="source checkout for this version's toolchain and fixtures")
@@ -257,8 +281,11 @@ def main():
         work = Path(temp)
         if args.command == "sdk":
             check_packaged_sdk(args.archives, work)
+        elif args.command == "portal":
+            exercise_portal(args.version, args.bin_dir.resolve(), work, Path.cwd(), False, cargo_env(Path.cwd()))
         else:
-            smoke_registry(args.version, args.resolution, args.full, work, args.source_root.resolve(), args.group)
+            smoke_registry(args.version, args.resolution, args.full, work, args.source_root.resolve(),
+                           args.group, args.stage)
 
 
 if __name__ == "__main__":

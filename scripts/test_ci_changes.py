@@ -414,11 +414,31 @@ class ThisRepository(unittest.TestCase):
         smoke["result"] = "failure"
         expect("job failed")
 
-    def test_merge_readiness_waits_for_every_other_job(self):
+    def test_merge_readiness_waits_for_every_check(self):
+        # The sole downstream job is a main-only response to an already failed gate.
+        dispatch = yaml.safe_load(self.ci)["jobs"]["inspect-capacity"]
+        self.assertIn("merge-readiness", dispatch["needs"])
+        self.assertEqual(
+            " ".join(dispatch["if"].split()),
+            "always() && github.repository == 'seikika/seikika' && "
+            "github.event_name == 'push' && github.ref == 'refs/heads/main' && "
+            "needs.merge-readiness.result == 'failure' && "
+            "needs.embedded-ui-portability.result != 'success'",
+        )
+        self.assertEqual(dispatch["permissions"], {"actions": "write"})
+        self.assertEqual(len(dispatch["steps"]), 1)
+        step = dispatch["steps"][0]
+        self.assertEqual(set(step), {"name", "env", "run"})
+        self.assertEqual(step["env"], {"GH_TOKEN": "${{ github.token }}"})
+        self.assertEqual(
+            step["run"].strip(),
+            'gh workflow run release-recovery.yml --repo "$GITHUB_REPOSITORY" '
+            '--ref main -f run_id="$GITHUB_RUN_ID"',
+        )
         block = self.blocks["merge-readiness"]
         needs = set(re.findall(r"^      - ([\w-]+)$", block, re.M))
         self.assertEqual(
-            set(self.blocks) - {"merge-readiness"} - needs,
+            set(self.blocks) - {"merge-readiness", "inspect-capacity"} - needs,
             set(),
             "a job merge-readiness does not wait for can fail without blocking a merge",
         )

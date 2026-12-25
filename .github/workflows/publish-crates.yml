@@ -258,10 +258,9 @@ jobs:
     needs: [publish, registry-smoke, release-tag]
     if: >-
       always() && github.repository == 'seikika/seikika' && github.ref ==
-      'refs/heads/main' && github.event_name == 'push' &&
-      fromJSON(github.run_attempt) <= 2 && needs.publish.result == 'success'
-      && needs.registry-smoke.result != 'success' && needs.release-tag.result
-      == 'skipped'
+      'refs/heads/main' && github.event_name == 'push' && needs.publish.result
+      == 'success' && needs.registry-smoke.result != 'success' &&
+      needs.release-tag.result == 'skipped'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions: {actions: write}

@@ -153,11 +153,17 @@ async function waitForCi(sha: string) {
         "--limit",
         "1",
         "--json",
-        "status,conclusion,url",
+        "status,conclusion,url,updatedAt",
       ),
     );
     if (run?.status === "completed") {
       console.log("Main CI:", run.url, run.conclusion);
+      // Let the bounded recovery workflow claim a just-finished main run.
+      // Every poll still requires success on this exact SHA.
+      if (run.conclusion === "failure" && Date.now() - Date.parse(run.updatedAt) < 180000) {
+        await delay(30000);
+        continue;
+      }
       if (run.conclusion !== "success")
         throw Error("main CI must pass before publication");
       return;

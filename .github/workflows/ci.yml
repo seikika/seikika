@@ -536,6 +536,25 @@ jobs:
           fi
       - name: Build a brief with fixtures
         run: mise run check:assess-brief > /dev/null
+      - name: Hold workflow edits while the approved version awaits its tag
+        if: >-
+          github.event_name == 'pull_request' && github.repository ==
+          'seikika/seikika'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          set -eo pipefail
+          if git diff --quiet HEAD^1 HEAD -- .github/workflows; then exit 0; fi
+          # Use live main even on a rerun of an older PR. An unrelated workflow
+          # edit can prevent the release token from tagging the approved merge.
+          repo="repos/$GITHUB_REPOSITORY"
+          tag=$(gh api "$repo/contents/Cargo.toml?ref=main" --jq .content | base64 -d |
+            python3 -c 'import sys,tomllib; print("v" + tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          refs=$(gh api "$repo/git/matching-refs/tags/$tag")
+          if ! jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+            echo "::error::Main awaits $tag. Hold workflow changes until tagging, then rerun this check."
+            exit 1
+          fi
       - name: Stop a new release for overdue retrospectives
         if: >-
           github.event_name == 'pull_request' && github.repository ==
@@ -1303,3 +1322,20 @@ jobs:
           all(to_entries[]; .value.result == "success" or (.value.result ==
           "skipped" and ($selected[.key] == "false" or .key == "npm-candidate" or
           .key == "observation-shadow"))))' <<< "$RESULTS"
+
+  inspect-capacity:
+    needs: [merge-readiness, embedded-ui-portability]
+    if: >-
+      always() && github.repository == 'seikika/seikika' && github.event_name
+      == 'push' && github.ref == 'refs/heads/main' &&
+      needs.merge-readiness.result == 'failure' &&
+      needs.embedded-ui-portability.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions: {actions: write}
+    steps:
+      - name: Ask trusted main to inspect hosted runner acquisition
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: >-
+          gh workflow run release-recovery.yml --repo "$GITHUB_REPOSITORY" --ref
+          main -f run_id="$GITHUB_RUN_ID"

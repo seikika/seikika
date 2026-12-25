@@ -1,0 +1,12 @@
+{
+  "release": "seikika/seikika/722",
+  "revision": "8c9d261e0b58db59968e1fda7b22cc664f551bef",
+  "observation": "0870eb2320802900faa48ff23e13b2a922fa3520eb58616bfb980d93db0f071b",
+  "clause": "497660e987b4d7261a32590eb256562e174d4abeae5be73a053edbc4a0b5b605",
+  "reviewer": "Codex retrospective reviewer",
+  "reviewed": "2026-12-25",
+  "source": "https://github.com/seikika/seikika/pull/722",
+  "intervention": "Late review of the 0.13.0 portable release. Main CI 50177642077 passed at the approved merge. In 50177642088 the gate finished at 23:12:08 UTC on 17 December. The image rehearsal ended at 23:33:45 and the publisher finished 61 seconds later, 40m 37s after merge. All five registry checks passed. Windows took 31m 16s. Tagging completed at 00:06:53 UTC on 18 December. Distribution 50189299880 verified both consumer platforms, the installer and the image. Linked Pages 50195469794 verified Stable at 01:00:38, 126m 25s after merge. Each of those three workflows completed on its first attempt. The run history cannot establish active operator time or exclude manual work elsewhere. This review makes no claim about the separate Cloudflare rollout.",
+  "action": "Release maintainers should record delivery evidence once the selected workflows settle, with a separate owner and explicit unknowns for any unverified deployment. The missing review passed its 22 December deadline and blocked the next release gate. Check the pending ledger after each release and before scheduling the next one.",
+  "prior": "The evidence requested after #699 was available. The exact merge led to five successful registry checks, a tag, verified installer jobs and a linked Stable deployment. The cancellation recovery procedure was not exercised by these runs. The missing account shows that collecting evidence alone did not ensure timely review."
+}
