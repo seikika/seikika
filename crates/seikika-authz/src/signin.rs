@@ -791,12 +791,12 @@ mod tests {
         issuer
     }
 
-    fn token(issuer: &str) -> String {
+    fn token(issuer: &str, nonce: &str) -> String {
         let pem = include_bytes!("../tests/fixtures/test-rsa.pem");
         let mut header = jsonwebtoken::Header::new(Algorithm::RS256);
         header.kid = Some("test-rsa".into());
         let exp = jsonwebtoken::get_current_timestamp() + 60;
-        let claims = serde_json::json!({"iss": issuer, "aud": "portal", "exp": exp, "nonce": "n"});
+        let claims = serde_json::json!({"iss": issuer, "aud": "portal", "exp": exp, "nonce": nonce});
         let key = jsonwebtoken::EncodingKey::from_rsa_pem(pem).unwrap();
         jsonwebtoken::encode(&header, &claims, &key).unwrap()
     }
@@ -812,11 +812,12 @@ mod tests {
         let keys = Arc::new(Mutex::new((serde_json::json!({"keys": []}), 0)));
         let issuer = provider(keys.clone()).await;
         let s = sign_in(config(&issuer)).unwrap();
-        let jwt = token(&issuer);
+        let nonce = random_token();
+        let jwt = token(&issuer, &nonce);
         let fresh = s.provider().await.unwrap();
         // Tokens with made-up key ids cannot make the portal hammer the provider.
         for _ in 0..3 {
-            assert!(s.id_token_claims(fresh.clone(), &jwt, "n").await.is_err());
+            assert!(s.id_token_claims(fresh.clone(), &jwt, &nonce).await.is_err());
         }
         assert_eq!(keys.lock().unwrap().1, 1);
 
@@ -827,7 +828,7 @@ mod tests {
             fetched: Instant::now().checked_sub(KEY_REFRESH_INTERVAL).unwrap(),
         });
         *s.provider.lock().await = Some(Cached::Ready(old.clone()));
-        assert!(s.id_token_claims(old, &jwt, "n").await.is_ok());
+        assert!(s.id_token_claims(old, &jwt, &nonce).await.is_ok());
         assert_eq!(keys.lock().unwrap().1, 2);
     }
 
