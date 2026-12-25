@@ -302,6 +302,7 @@ async fn readyz(State(s): S) -> Response {
             let count = |k: &str| c[k].as_array().map_or(0, Vec::len);
             Json(json!({"ready": true, "snapshot": p.snapshot_id,
                 "connectors": {"confinement": c["setting"],
+                    "reading": crate::connectors::reading(&s, p.input_version),
                     "unconfined": count("unconfined"), "refused": count("refused")}}))
             .into_response()
         }

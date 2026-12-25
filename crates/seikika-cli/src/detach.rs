@@ -8,6 +8,9 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 const READY_WITHIN: Duration = Duration::from_secs(60);
+/// How long to wait for the connectors' first read once the server is ready. A large source can
+/// take longer, so running out is not an error.
+const READ_WITHIN: Duration = Duration::from_secs(15);
 
 fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
     let report = seikika_model::validate_portal(path).map_err(|e| {
@@ -52,19 +55,38 @@ fn reach(listen: &str) -> String {
     }
 }
 
+/// The body of `GET <path>` on `addr`, when it answers 200.
+fn get(addr: &str, path: &str) -> Option<String> {
+    let mut s = std::net::TcpStream::connect(addr).ok()?;
+    let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
+    s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {addr}\r\n\r\n").as_bytes())
+        .ok()?;
+    let mut answer = Vec::new();
+    // What arrived before a timeout still says whether the server answered.
+    let _ = s.read_to_end(&mut answer);
+    let answer = String::from_utf8_lossy(&answer);
+    let (head, body) = answer.split_once("\r\n\r\n")?;
+    (head.split(' ').nth(1) == Some("200")).then(|| body.to_owned())
+}
+
 /// Whether `GET <path>` on `addr` answers 200.
 fn answers(addr: &str, path: &str) -> bool {
-    let Ok(mut s) = std::net::TcpStream::connect(addr) else {
-        return false;
-    };
-    let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
-    if s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {addr}\r\n\r\n").as_bytes())
-        .is_err()
-    {
-        return false;
+    get(addr, path).is_some()
+}
+
+/// Wait for the first read of the connectors that define entities, so that the people and entities
+/// they find are there for the next command. Returns how many still read when the time is up.
+fn first_read(addr: &str) -> u64 {
+    let deadline = Instant::now() + READ_WITHIN;
+    loop {
+        let body = get(addr, "/readyz").unwrap_or_default();
+        let ready: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let reading = ready["connectors"]["reading"].as_u64().unwrap_or(0);
+        if reading == 0 || Instant::now() > deadline {
+            return reading;
+        }
+        std::thread::sleep(Duration::from_millis(100));
     }
-    let mut head = [0u8; 12];
-    s.read_exact(&mut head).is_ok() && head.ends_with(b"200")
 }
 
 /// `line` without the terminal colors that the log keeps.
@@ -173,6 +195,24 @@ fn ready(
     }
 }
 
+/// Print what else to know about the server that just started: the key that children pin, and any
+/// connector that has not read its entities yet.
+fn notes(m: &seikika_model::Manifest, addr: &str, reading: u64) {
+    if let Some(k) = seikika_api::actions::approval_key_for(m) {
+        println!(
+            "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
+            m.portal.name
+        );
+    }
+    if reading > 0 {
+        println!(
+            "{reading} connector(s) have not finished their first read, so entities, and the people \
+             who may sign in, can still be missing. `connectors.reading` in http://{addr}/readyz \
+             says 0 once they have"
+        );
+    }
+}
+
 /// `seikika serve --detach`: start the server in the background, return once it is ready, and
 /// print its URL, pid, log and approval key. Exits 2 when one already serves this portal here.
 pub fn start(
@@ -231,18 +271,15 @@ pub fn start(
         eprintln!("error: {e}");
         return ExitCode::from(1);
     }
+    // Fixtures already filled the catalog.
+    let reading = if fixtures { 0 } else { first_read(&addr) };
     println!(
         "seikika: serving {} on http://{addr} (pid {}, log {})",
         m.portal.name,
         child.id(),
         log_file.display()
     );
-    if let Some(k) = seikika_api::actions::approval_key_for(&m) {
-        println!(
-            "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
-            m.portal.name
-        );
-    }
+    notes(&m, &addr, reading);
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }

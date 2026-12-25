@@ -505,6 +505,41 @@ pub fn reads_children(s: &AppState) -> bool {
             .is_some_and(|f| !f.children.is_empty())
 }
 
+/// Whether records of `record` from `connector` bring entities into being, rather than only
+/// adding fields or check results to them. The kinds every portal has do not count.
+fn brings_entities(s: &AppState, connector: &str, record: &str) -> bool {
+    s.manifest.kinds.iter().filter(|k| !k.reserved).any(|kind| {
+        kind.map.iter().any(|rule| {
+            rule.from_parts() == (connector, record)
+                && kind.identity_from.contains(&rule.source_label())
+        })
+    })
+}
+
+/// How many of the connectors that this portal runs have a first read of entities that is not in
+/// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
+/// down for long.
+pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
+    if disabled() {
+        return 0;
+    }
+    let waiting = |c: &&seikika_model::manifest::Connector| {
+        c.runtime == "in-image"
+            && c.records.iter().any(|kind| {
+                let unread = s.hub.read(|h| {
+                    h.failed_read(&c.name, kind).is_none()
+                        && match h.first_sync(&c.name, kind) {
+                            Some(version) => input_version < version,
+                            // A restarted portal keeps what an earlier server read.
+                            None => h.last_read(&c.name, kind).is_none(),
+                        }
+                });
+                unread && brings_entities(s, &c.name, kind)
+            })
+    };
+    s.manifest.connectors.iter().filter(waiting).count()
+}
+
 pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> bool {
     connector.package == "builtin:federation"
         && connector

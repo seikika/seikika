@@ -122,7 +122,7 @@ You see the ID and owner of each component. Every field is under `fields`. Witho
 
 A token sees what its person may see. To check that person, request `/v1/me`: an administrator gets `"admin":true`. Everyone else still gets every entity, but some fields come back as `{"redacted":true}`. With this policy those are people's emails and the computed `apiSuppliers`. A script that needs every field needs an administrator's token.
 
-`--detach` returns once the portal answers, and prints where its log is. `seikika serve portal --stop` stops it. To run it as a service, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
+`--detach` returns once the portal answers and has read your files, and prints where its log is. `seikika serve portal --stop` stops it. To run it as a service, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
 
 ## 5. Check that edits arrive
 

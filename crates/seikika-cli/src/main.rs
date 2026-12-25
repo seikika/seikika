@@ -130,7 +130,8 @@ enum Command {
     /// --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
-    /// the server answers, printing its URL, pid, log and approval key, and `--stop` stops it.
+    /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
+    /// pid, log and approval key. `--stop` stops it.
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
