@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 2a102690f819
+subjectHash: 726b88fc14c8
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
-at: 2026-12-22T22:23:47Z
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+at: 2026-12-25T04:50:43Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -52,13 +52,16 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      I tested the projected 0.17.0 package with the preparation CLI at
-      37355fb1. The writer changes only the manifest version. All 11 checks
-      passed, including the examples at different levels. The README
-      identifies the public record shape, supported runtimes and replacement
-      policy for parameter renames. The worked example remains reproducible
-      from the matching 0.16.0 tag.
+      The candidate changes the package version alone. All 11 package checks
+      passed. The published example uses the 0.17.0 source. The README
+      describes the supported runtime, protects output fields across minor
+      releases and identifies a replacement for deprecated parameters.
     quotes:
+    - path: npm/site/src/content/docs/packages/package-contract/example.md
+      line: 23
+      text: >-
+        a clone of the [v0.17.0
+        source](https://github.com/seikika/seikika/tree/v0.17.0).
     - path: packages/package-contract/README.md
       line: 65
       text: >-
@@ -112,3 +115,4 @@ contributors:
   - Codex consumer contract review
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
+  - Codex 0.18 release assessor
