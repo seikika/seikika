@@ -19,6 +19,7 @@
     "eslint.checks.mjs",
     "js-coverage.mjs",
     "js-coverage.test.mjs",
+    "lint-language-files.mjs",
     "sdk-docs.test.mjs",
     "test-npm-release-selection.mjs"
   ]
