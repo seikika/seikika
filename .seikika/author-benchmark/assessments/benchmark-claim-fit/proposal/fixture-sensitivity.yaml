@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:fixture-sensitivity
 rubric: benchmark-claim-fit
-subjectHash: b71101822391
+subjectHash: 4296397fb5de
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
-at: 2026-12-25T09:01:21Z
+at: 2026-12-25T09:25:45Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
@@ -30,7 +30,10 @@ verdicts:
       Both readings in experiments/adoption-validity/grade.py use the same
       default result. Only the full reading adds handoff and release. The
       pinned checkout and public controls support deterministic replay.
-      Neither comparison uses hidden production incidents.
+      Neither comparison uses hidden production incidents. I verified that
+      experiments/adoption-validity/README.md keeps the design from c15fd09d
+      byte for byte. Its appended replay command checked all 834 mutation rows
+      after scoring.
 summary: >-
   The protocol supports a comparison of fixture sensitivity to the
   selected edits. Report unwitnessed edits separately and compare shared

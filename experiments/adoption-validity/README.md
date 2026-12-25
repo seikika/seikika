@@ -53,3 +53,18 @@ in the field. The separate maintenance bar of at most 25% extra effort
 over silver requires actual longitudinal handoffs. Leave it unscored.
 These open probes test automatic feedback after initial review. They
 cannot measure reviewer judgment, independent teams or held-out incidents.
+
+## Check the published run
+
+This section was added after scoring. The design above matches the frozen
+commit. Follow the [benchmark procedure](../../docs/design/dx-benchmarks.md)
+and [authoring checks](../../docs/design/benchmark-authoring.md). From the
+checkout root with Python 3.11+ and PyYAML, verify the saved case counts.
+
+```sh
+python3 -B experiments/adoption-validity/summary.py
+```
+
+Expect 834 mutation rows and 108 repository cases. Read the
+[findings and replay commands](RESULTS.md) and the
+[independent audit](ADJUDICATION.md) before drawing conclusions.

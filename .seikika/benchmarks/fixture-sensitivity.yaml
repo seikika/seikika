@@ -9,16 +9,23 @@ records:
       The same resolved rules and default assertions without the two
       additional suites.
     repos: [seikika/seikika@0adfb4b984f02cac8d1535865461d09aea993c13]
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      The full suite rejected 574 of 781 witnessed constants explicitly. All
+      eight gains over the default already raised evaluation errors.
+    changed:
+    - Pin the exact numeric cutoffs in the Backstage comparison fixtures.
     servedValue: ''
     blockedOn: ''
     readme: experiments/adoption-validity/README.md
-    results: ''
+    results: experiments/adoption-validity/RESULTS.md
     protocol: 2
     deterministic: true
     measure: False assertions per witnessed mutation in the same fixture set.
     designer: Codex benchmark author
     adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      The primary comparison reads the same default trials in both arms.
+      Report boundary repairs and package replays separately.
+    frozenAt: c15fd09d2e19607c884a418e8cbec1c871cd2f85

@@ -13,16 +13,25 @@ records:
     - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
     - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
     - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Each grade detected 16 of 24 planted faults and raised no alarms in 12
+      controls. Gold missed the recall and gain targets.
+    changed:
+    - >-
+      Separate adoption status from continuous checks in implementation
+      guidance. Require execution evidence before inferring coverage.
     servedValue: ''
     blockedOn: ''
     readme: experiments/adoption-validity/README.md
-    results: ''
+    results: experiments/adoption-validity/RESULTS.md
     protocol: 2
     deterministic: true
     measure: New targeted failures per intervention and alarms per clean change.
     designer: Codex benchmark author
     adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Each matched arm uses identical file policy. Only the synthetic review
+      differs. Keep the human and maintenance claims open.
+    frozenAt: c15fd09d2e19607c884a418e8cbec1c871cd2f85
