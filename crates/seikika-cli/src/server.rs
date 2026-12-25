@@ -644,23 +644,36 @@ pub fn serve(
             authorization = authz_label,
             manifest = state.manifest_hash.as_str(),
         );
-        // Requests are still served while the work in progress ends.
-        let stopping = async {
-            shutdown_signal().await;
-            tracing::info!("shutting down");
-            tokio::select! {
-                () = seikika_api::control::drain(&state, grace) => {}
-                () = shutdown_signal() => {}
-            }
-        };
-        tokio::select! {
-            r = seikika_api::serve(state.clone(), listener) => {
-                if let Err(e) = r { eprintln!("error: {e}"); return ExitCode::from(1); }
-            }
-            () = stopping => {}
-        }
-        ExitCode::SUCCESS
+        serve_until_stopped(state, listener, grace).await
     })
+}
+
+/// Serve requests until the server is told to stop and the work in progress has ended or `grace`
+/// has passed. A second signal stops it at once.
+async fn serve_until_stopped(
+    state: Arc<seikika_api::AppState>,
+    listener: tokio::net::TcpListener,
+    grace: std::time::Duration,
+) -> ExitCode {
+    // Requests are still served while the work in progress ends.
+    let stopping = async {
+        shutdown_signal().await;
+        tracing::info!("shutting down");
+        tokio::select! {
+            () = seikika_api::control::drain(&state, grace) => {}
+            () = shutdown_signal() => {}
+        }
+    };
+    tokio::select! {
+        r = seikika_api::serve(state.clone(), listener) => {
+            if let Err(e) = r {
+                eprintln!("error: {e}");
+                return ExitCode::from(1);
+            }
+        }
+        () = stopping => {}
+    }
+    ExitCode::SUCCESS
 }
 
 /// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting afterwards drops
