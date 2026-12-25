@@ -14,6 +14,7 @@ const showData = channel === 'next' || releaseProvides(stableRelease(readInvento
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
+const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
 const generated = new URL('./.generated/report.json', import.meta.url);
@@ -84,6 +85,7 @@ export default defineConfig({
               ...(showObservations ? ['operators/observations'] : []),
               'operators/deploy', 'operators/observability', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
+              ...(showChecks ? ['operators/permission-checks'] : []),
               'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',

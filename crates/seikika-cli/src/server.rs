@@ -248,6 +248,7 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
+        authz_checks: seikika_api::decisions::Checks::from_env()?,
         ..Default::default()
     };
     seikika_api::connectors::init_secrets()?;

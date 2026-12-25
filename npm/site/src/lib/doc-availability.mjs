@@ -8,6 +8,7 @@ const capabilities = {
   'entity-documents': ['cli:0.19.0', 'connector:git-files'],
   'repository-templates': ['cli:0.19.0', 'connector:github'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
+  'snapshot-checks': ['cli:0.19.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
   'port-federation': ['connector:port', 'surface:port', 'package:port'],

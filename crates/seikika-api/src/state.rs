@@ -10,7 +10,7 @@ use seikika_store::{PgStore, PublicationHead, Store};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, watch};
 
@@ -82,15 +82,39 @@ pub struct Published {
     pub documents: crate::documents::Documents,
 }
 
-/// Entity ids by the string value of one declared field of one kind, built for a snapshot the
-/// first time a list filters on that field.
+/// Lookups over one snapshot's entities, each built the first time a read needs it.
 #[derive(Debug, Default)]
-pub struct FieldIndex(Mutex<HashMap<(String, String), Arc<IdsByValue>>>);
+pub struct FieldIndex {
+    /// Entity ids by the string value of one declared field of one kind.
+    by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
+    /// See [`FieldIndex::declared_edges`].
+    declared: OnceLock<HashMap<String, Vec<(String, String)>>>,
+}
 
 /// Entity ids, in id order, by a field's string value.
 pub type IdsByValue = HashMap<String, Vec<String>>;
 
 impl FieldIndex {
+    /// The `(relation, target)` of each declared relation `source` has, in target order. The
+    /// derived state holds them on the target, so finding them there reads every entity.
+    pub fn declared_edges(&self, derived: &Derived, source: &str) -> &[(String, String)] {
+        let edges = self.declared.get_or_init(|| {
+            let mut edges: HashMap<String, Vec<(String, String)>> = HashMap::new();
+            for (target, entity) in &derived.entities {
+                for (relation, sources) in &entity.inbound {
+                    for source in sources {
+                        edges
+                            .entry(source.clone())
+                            .or_default()
+                            .push((relation.clone(), target.clone()));
+                    }
+                }
+            }
+            edges
+        });
+        edges.get(source).map_or(&[], Vec::as_slice)
+    }
+
     /// Ids in id order for each value of `field` across entities of `kind`.
     pub fn get(
         &self,
@@ -99,7 +123,7 @@ impl FieldIndex {
         field: &str,
     ) -> Arc<HashMap<String, Vec<String>>> {
         let key = (kind.to_owned(), field.to_owned());
-        if let Some(ix) = self.0.lock().unwrap().get(&key) {
+        if let Some(ix) = self.by_value.lock().unwrap().get(&key) {
             return ix.clone();
         }
         let mut ix = IdsByValue::new();
@@ -109,7 +133,7 @@ impl FieldIndex {
             }
         }
         let ix = Arc::new(ix);
-        self.0.lock().unwrap().insert(key, ix.clone());
+        self.by_value.lock().unwrap().insert(key, ix.clone());
         ix
     }
 }
@@ -131,6 +155,8 @@ pub struct AppState {
     pub current: watch::Sender<Option<Arc<Published>>>,
     pub changed: Notify,
     pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
+    /// Reads asking Postgres for the installed publication, `None` if it could not say.
+    pub(crate) heads: crate::rounds::Rounds<Option<Option<PublicationHead>>>,
     pub config: Config,
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
@@ -165,6 +191,8 @@ pub struct Config {
     pub poll: Duration,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
+    /// Who answers a permission check that the snapshot's tuples settle.
+    pub authz_checks: crate::decisions::Checks,
 }
 
 impl Default for Config {
@@ -180,6 +208,7 @@ impl Default for Config {
             max_lag: Duration::from_secs(5),
             poll: Duration::from_secs(1),
             connector_confinement: Default::default(),
+            authz_checks: Default::default(),
         }
     }
 }
@@ -215,6 +244,33 @@ pub(crate) enum Revision {
     Unreachable,
 }
 
+/// The named parts of every derived tuple, in the order asked for.
+fn tuple_parts(derived: &Derived, parts: [&str; 3]) -> BTreeSet<(String, String, String)> {
+    let part = |tuple: &Value, name: &str| tuple[name].as_str().unwrap_or_default().to_owned();
+    let [a, b, c] = parts;
+    let tuples = derived.tuples.iter();
+    tuples
+        .map(|t| (part(t, a), part(t, b), part(t, c)))
+        .collect()
+}
+
+/// Whether the tuples another instance installed for `head` are `tuples`. That instance may run
+/// another release, which derives others. If they differ, OpenFGA has to answer every check.
+async fn installed_the_same(
+    pg: &PgStore,
+    head: &PublicationHead,
+    tuples: &BTreeSet<(String, String, String)>,
+) -> bool {
+    let same = pg.installed_tuples(head.generation).await.ok().as_ref() == Some(tuples);
+    if !same {
+        tracing::warn!(
+            snapshot = %head.snapshot_id,
+            "the installed permissions are not this instance's; OpenFGA answers every check"
+        );
+    }
+    same
+}
+
 impl AppState {
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
@@ -228,15 +284,19 @@ impl AppState {
         }
         match &self.pg {
             None => Revision::Current,
-            Some(pg) => match pg.published_snapshot().await {
-                Ok(Some(head))
+            Some(pg) => match self
+                .heads
+                .ask(|| async { pg.published_snapshot().await.ok() })
+                .await
+            {
+                Some(Some(head))
                     if head.generation == snapshot.permission_generation
                         && head.snapshot_id == snapshot.snapshot_id =>
                 {
                     Revision::Current
                 }
-                Ok(_) => Revision::Moved,
-                Err(_) => Revision::Unreachable,
+                Some(_) => Revision::Moved,
+                None => Revision::Unreachable,
             },
         }
     }
@@ -337,23 +397,14 @@ impl AppState {
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        let derived = Arc::new(derived);
+        // Indexed before anything is published, so readers don't wait for it.
+        let mut graph = self.tuple_graph(&derived).await;
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
         if let Some(pg) = &self.pg {
-            let tuples: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("object"), s("relation"), s("user"))
-                })
-                .collect();
+            let tuples = tuple_parts(&derived, ["object", "relation", "user"]);
             let (added, removed, full) = match previous_tuples {
                 Some(prev) => (
                     tuples.difference(prev).cloned().collect(),
@@ -382,11 +433,14 @@ impl AppState {
                 all: &all,
                 previous_snapshot: previous_snapshot.as_ref(),
             };
-            match pg.publish(&publication).await {
-                Ok(Some(head)) => {
+            match pg.publish_installing(&publication).await {
+                Ok(Some((head, installed))) => {
+                    let ours = installed || installed_the_same(pg, &head, &tuples).await;
+                    graph = graph.filter(|_| ours);
                     permission_generation = head.generation;
                     *previous_snapshot = Some(head);
-                    *previous_tuples = Some(tuples);
+                    // A delta from tuples that are not installed would leave the difference behind.
+                    *previous_tuples = ours.then_some(tuples);
                     tuples_written = true;
                 }
                 Ok(None) => {
@@ -404,19 +458,7 @@ impl AppState {
         if let Some(authz) = &self.authz
             && self.pg.is_none()
         {
-            let now: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("user"), s("relation"), s("object"))
-                })
-                .collect();
+            let now = tuple_parts(&derived, ["user", "relation", "object"]);
             let added: Vec<_> = now.difference(synced).cloned().collect();
             let removed: Vec<_> = synced.difference(&now).cloned().collect();
             if !removed.is_empty() || !added.is_empty() {
@@ -447,19 +489,34 @@ impl AppState {
             snapshot_id,
             permission_generation,
             input_version,
-            derived: Arc::new(derived),
+            derived,
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
             epoch,
             store: self.store.kind(),
             as_of,
-            decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
+            decisions: (tuples_written || self.pg.is_some())
+                .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
             documents,
         });
         self.current.send_replace(Some(published.clone()));
         // Read new pages for search now, or the first search after a large change waits for them.
         tokio::task::spawn_blocking(move || published.documents.prepare_search());
+    }
+
+    /// The snapshot's tuples indexed for checks, if the authorizer's answers follow from them.
+    async fn tuple_graph(
+        &self,
+        derived: &Arc<Derived>,
+    ) -> Option<seikika_authz::graph::TupleGraph> {
+        if self.config.authz_checks == crate::decisions::Checks::OpenFga {
+            return None;
+        }
+        let (authz, derived) = (self.authz.clone()?, derived.clone());
+        tokio::task::spawn_blocking(move || authz.graph(&derived.tuples))
+            .await
+            .expect("tuple index task")
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {

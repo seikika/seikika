@@ -36,6 +36,17 @@ async fn build_state_with_model(
     configure: impl FnOnce(&mut seikika_authz::OpenFga),
     model: impl FnOnce(String) -> String,
 ) -> Option<Arc<seikika_api::AppState>> {
+    build_state_answered_by(Default::default(), root, edit, configure, model).await
+}
+
+/// [`build_state_with_model`] with `checks` choosing who answers permission checks.
+async fn build_state_answered_by(
+    checks: seikika_api::decisions::Checks,
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+    model: impl FnOnce(String) -> String,
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -68,6 +79,7 @@ async fn build_state_with_model(
     let config = seikika_api::Config {
         debounce: Duration::from_millis(50),
         report_root: root,
+        authz_checks: checks,
         ..Default::default()
     };
     let authn = seikika_authz::authn::Authenticator::new(
@@ -122,9 +134,12 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
 }
 
-/// Start only the publisher. The fixture and the test write supply every input revision.
+/// Start only the publisher, with OpenFGA answering every check: that call is where
+/// [`request_across_publication`] parks a request. The fixture and the test write supply every
+/// input revision.
 async fn start_publication_test() -> Option<Arc<seikika_api::AppState>> {
-    let state = build_state(None, |_| {}, |_| {}).await?;
+    let checks = seikika_api::decisions::Checks::OpenFga;
+    let state = build_state_answered_by(checks, None, |_| {}, |_| {}, |dsl| dsl).await?;
     let version = state.store.input_version().await.unwrap();
     tokio::spawn(state.clone().run_snapshot_loop());
     state

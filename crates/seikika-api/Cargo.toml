@@ -41,6 +41,8 @@ tracing.workspace = true
 [dev-dependencies]
 seikika-org.workspace = true
 async-trait.workspace = true
+serde_norway.workspace = true
+sqlx.workspace = true
 opentelemetry.workspace = true
 opentelemetry_sdk.workspace = true
 reqwest.workspace = true

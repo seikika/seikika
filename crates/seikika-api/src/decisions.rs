@@ -4,16 +4,56 @@
 //! holds for exactly the snapshot it was made in: unlike a TTL cache, a new entity or a revoked
 //! grant is never served stale.
 //!
+//! OpenFGA defines the answers. Where the snapshot's tuples settle a check, [`TupleGraph`] gives
+//! OpenFGA's answer without the call, which is what a first read of a new snapshot would otherwise
+//! wait for. [`Checks`] chooses who answers.
+//!
 //! Concurrent reads of a new snapshot ask the same questions. Each tuple is asked of the
 //! authorizer once: the first read to miss it claims it, and the others wait for that answer
 //! rather than asking again. Before this, eight readers of a 600-entity catalog each ran every
 //! check, and the first answers after a new snapshot took several seconds.
 
-use seikika_authz::Tuple;
+use seikika_authz::graph::TupleGraph;
+use seikika_authz::{Authorizer, Tuple};
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::sync::Mutex;
 use tokio::sync::Notify;
+
+/// Who answers a check that a snapshot's own tuples settle (`SEIKIKA_AUTHZ_CHECKS`). OpenFGA
+/// answers every other check whichever is chosen.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Checks {
+    /// The snapshot's tuples.
+    #[default]
+    Snapshot,
+    /// OpenFGA, with an error logged wherever the snapshot's tuples would have answered otherwise.
+    Verify,
+    /// OpenFGA.
+    OpenFga,
+}
+
+impl Checks {
+    pub const VAR: &str = "SEIKIKA_AUTHZ_CHECKS";
+
+    /// A value of the variable; empty is `snapshot`.
+    pub fn parse(v: &str) -> Result<Self, String> {
+        match v.trim() {
+            "" | "snapshot" => Ok(Self::Snapshot),
+            "verify" => Ok(Self::Verify),
+            "openfga" => Ok(Self::OpenFga),
+            other => Err(format!(
+                "{}={other}: expected `snapshot`, `verify` or `openfga`",
+                Self::VAR
+            )),
+        }
+    }
+
+    /// The setting from the environment, or why its value is not one.
+    pub fn from_env() -> Result<Self, String> {
+        std::env::var(Self::VAR).map_or(Ok(Self::default()), |v| Self::parse(&v))
+    }
+}
 
 #[derive(Debug, Default)]
 struct Known {
@@ -28,6 +68,9 @@ pub struct Decisions {
     known: Mutex<Known>,
     /// Woken whenever claimed tuples are answered or given up.
     settled: Notify,
+    /// The snapshot's tuples, when they are known to be the ones the authorizer reads.
+    graph: Option<TupleGraph>,
+    checks: Checks,
 }
 
 /// Gives up whatever its read still holds when the read ends, answered or not, so that a read
@@ -51,6 +94,69 @@ impl Drop for Claim<'_> {
 impl Decisions {
     /// Bounds memory per snapshot; past it, decisions are still made, just not kept.
     const MAX: usize = 200_000;
+
+    /// No decisions yet. `graph` must hold exactly the tuples the authorizer reads for this
+    /// snapshot, or be `None`.
+    pub fn new(graph: Option<TupleGraph>, checks: Checks) -> Self {
+        Self {
+            graph: graph.filter(|_| checks != Checks::OpenFga),
+            checks,
+            ..Default::default()
+        }
+    }
+
+    /// The answer to each of `checks`, in order, from those kept, the snapshot's tuples or
+    /// `authz`.
+    pub async fn decide(
+        &self,
+        checks: &[Tuple],
+        authz: &dyn Authorizer,
+    ) -> Result<Vec<bool>, String> {
+        self.resolve(checks, |misses| self.answer(misses, authz))
+            .await
+    }
+
+    async fn answer(&self, asked: Vec<Tuple>, authz: &dyn Authorizer) -> Result<Vec<bool>, String> {
+        let Some(graph) = &self.graph else {
+            return authz.batch_check(&asked).await;
+        };
+        let from_tuples: Vec<Option<bool>> = asked
+            .iter()
+            .map(|(user, relation, object)| graph.check(user, relation, object).ok())
+            .collect();
+        if self.checks == Checks::Verify {
+            let answers = authz.batch_check(&asked).await?;
+            for ((check, ours), reference) in asked.iter().zip(from_tuples).zip(&answers) {
+                if ours.is_some_and(|ours| ours != *reference) {
+                    tracing::error!(
+                        ?check,
+                        openfga = reference,
+                        "the snapshot's tuples disagree with OpenFGA"
+                    );
+                }
+            }
+            return Ok(answers);
+        }
+        let left: Vec<Tuple> = asked
+            .iter()
+            .zip(&from_tuples)
+            .filter(|(_, answer)| answer.is_none())
+            .map(|(check, _)| check.clone())
+            .collect();
+        let answers = if left.is_empty() {
+            Vec::new()
+        } else {
+            authz.batch_check(&left).await?
+        };
+        if answers.len() != left.len() {
+            return Err("authorizer returned the wrong number of results".into());
+        }
+        let mut answers = answers.into_iter();
+        Ok(from_tuples
+            .into_iter()
+            .map(|known| known.or_else(|| answers.next()).unwrap_or(false))
+            .collect())
+    }
 
     /// The decision made on `t` in this snapshot, if one was kept.
     pub fn get(&self, t: &Tuple) -> Option<bool> {

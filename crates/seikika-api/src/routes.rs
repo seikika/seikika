@@ -174,24 +174,22 @@ async fn coherent_read(
         let Some(snap) = snap else {
             return unavailable();
         };
-        let mut revision = s.permission_revision(&snap).await;
-        if revision == Revision::Current {
-            let req = axum::extract::Request::from_parts(
-                parts.clone(),
-                body.take().unwrap_or_else(axum::body::Body::empty),
-            );
-            let fence = (snap.snapshot_id.clone(), snap.permission_generation);
-            let response = crate::access::FENCE
-                .scope(fence, next.clone().run(req))
-                .await;
-            revision = s.permission_revision(&snap).await;
-            if revision == Revision::Current {
-                return response;
-            }
-        }
-        // Postgres is out of reach: say so now (503 with Retry-After) rather than retry into it.
-        if revision == Revision::Unreachable {
-            return unavailable();
+        let req = axum::extract::Request::from_parts(
+            parts.clone(),
+            body.take().unwrap_or_else(axum::body::Body::empty),
+        );
+        let fence = (snap.snapshot_id.clone(), snap.permission_generation);
+        let response = crate::access::FENCE
+            .scope(fence, next.clone().run(req))
+            .await;
+        // Asked once, after the read. A snapshot is installed before an instance serves it and
+        // no publication is installed twice, so one that is still current now was current for
+        // the whole read. Asking beforehand as well would only refuse some stale reads sooner.
+        match s.permission_revision(&snap).await {
+            Revision::Current => return response,
+            // Postgres is out of reach: say so now (503 with Retry-After), not after more tries.
+            Revision::Unreachable => return unavailable(),
+            Revision::Moved => {}
         }
         published.mark_unchanged();
         let _ = tokio::time::timeout(wait, published.changed()).await;
@@ -624,7 +622,10 @@ async fn with_relations(
         .filter_map(|item| item["id"].as_str())
         .filter(|id| p.derived.entities.contains_key(*id))
         .collect();
-    let mut outbound = crate::reads::outgoing_many(s, p, &ids);
+    let mut outbound: BTreeMap<String, Vec<(String, String)>> = ids
+        .iter()
+        .map(|id| ((*id).to_owned(), crate::reads::outgoing(s, p, id)))
+        .collect();
     let mut inbound: BTreeMap<String, BTreeMap<String, Vec<String>>> = ids
         .iter()
         .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
