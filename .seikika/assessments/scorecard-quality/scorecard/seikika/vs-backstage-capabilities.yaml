@@ -1,18 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-capabilities
 rubric: scorecard-quality
-subjectHash: b796ae7a0edb
+subjectHash: dc80bfb5a328
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+at: 2026-12-25
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: fail
     reason: >-
-      Catalog browsing, ownership and templates are product behaviors. The
-      community rule measures contributors even if no supported user workflow
-      changes. (.seikika/standards/backstage-comparison.yaml)
+      Discovery and workflows distinguish finding a service from using it. The
+      community rule still makes bronze depend on project participation even
+      when all twelve features work (.seikika/tests/release.test.yaml and
+      .seikika/standards/backstage-comparison.yaml).
     suggestion: >-
       Move contributor health to a separately named project sustainability
       card.
@@ -57,10 +58,12 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      experiments/backstage-compare/RESULTS.md discloses that the
-      ten-contributor minimum was chosen after smoke rounds. The rationale
-      explains the value of participation without establishing why nine and
-      ten imply different risk. (.seikika/standards/backstage-comparison.yaml)
+      Missing templates stop the product at discovery and nine contributors
+      stop it at workflows (.seikika/tests/handoff.test.yaml and
+      .seikika/tests/release.test.yaml). The ten-contributor bar was set after
+      smoke rounds (experiments/backstage-compare/RESULTS.md). The rationale
+      still does not explain why nine and ten imply different risk
+      (.seikika/standards/backstage-comparison.yaml).
     suggestion: >-
       Ground this threshold in an adopter requirement or report the count
       without a pass boundary.

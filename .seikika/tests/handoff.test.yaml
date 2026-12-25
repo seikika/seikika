@@ -74,3 +74,17 @@ assert:
     expect: >-
       score('operator-cli', 'command:validate').level == 'silver' &&
       score('operator-cli', 'command:validate').rules['exercised'] == 'pass'
+  - name: A shared credential blocks bronze even with a separate extension process
+    expect: >-
+      score('vs-backstage-security', 'product:seikika').level ==
+      'client-access' && score('vs-backstage-security',
+      'product:seikika').rules['extension-process-isolated'] == 'pass' &&
+      score('vs-backstage-security',
+      'product:seikika').rules['extension-credential-isolated'] == 'fail'
+  - name: Missing templates block workflows even with API documentation
+    expect: >-
+      score('vs-backstage-capabilities', 'product:seikika').level ==
+      'discovery' && score('vs-backstage-capabilities',
+      'product:seikika').rules['api-docs'] == 'pass' &&
+      score('vs-backstage-capabilities', 'product:seikika').rules['templates']
+      == 'fail'
