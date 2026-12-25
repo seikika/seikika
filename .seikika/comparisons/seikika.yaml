@@ -50,7 +50,7 @@ records:
     capTemplates: false
     capScorecards: true
     capApiDocs: false
-    capKubernetes: false
+    capKubernetes: true
     capNotifications: false
     capPermissionRule: true
     capMcpRead: true

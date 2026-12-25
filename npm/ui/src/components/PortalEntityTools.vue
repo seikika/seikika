@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
 
@@ -33,6 +34,7 @@ watch(() => props.snapshot, () => { reload(); reloadExplanation(); });
 
 const running = ref(false);
 const failed = ref(false);
+const refreshes = ref(0);
 const message = ref("");
 let refreshController: AbortController | undefined;
 async function refresh() {
@@ -83,6 +85,7 @@ async function refresh() {
     }
   } finally {
     running.value = false;
+    refreshes.value++;
   }
 }
 onUnmounted(() => refreshController?.abort());
@@ -132,5 +135,6 @@ onUnmounted(() => refreshController?.abort());
         </ul>
       </SectionCard>
     </details>
+    <PortalWorkloads :id="id" :snapshot="snapshot" :refreshes="refreshes" />
   </div>
 </template>

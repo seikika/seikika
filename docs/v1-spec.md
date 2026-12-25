@@ -187,6 +187,8 @@ prose and the model disagree, fix one of them in the same commit.
 | 9. Tuples | Entities | Sorted, de-duplicated OpenFGA tuples | `entity`, `policy` |
 | 10. Options | Entities | Sorted `enumFrom` options per action input and entity | `entity`, `policy` |
 
+Beside these stages, `kinds[].workloads` finds the records of an entity's running workloads when they are read, with `entity` and `policy` (D01MAP48TAJWBHMQ4JQ8W2V42N0, [kubernetes-workloads.md](./design/kubernetes-workloads.md)). No stage reads them.
+
 Before stage 1, a rule `from: '*/<record kind>'` becomes one rule per connector entry whose `records` list that kind, in declaration order, and `connector:*` in `identityFrom` and `sources` becomes those entries' labels in the same order, so the order entries are declared is their precedence (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
 
 Rules, in order of importance:
@@ -342,6 +344,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
+| `GET /v1/entities/{id}/workloads` | What the entity runs in Kubernetes, with when each cluster was read ([kubernetes-workloads.md](./design/kubernetes-workloads.md)) |
 | `GET /v1/entities/{id}/view` | The entity view (`seikika.com/view/v1`): owner, location, facts and each standing with its next step (facet-shaped; [entity-pages.md](./design/entity-pages.md)) |
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
@@ -381,6 +384,7 @@ notification and gets 202 with no body.
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
+| `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?`, `entity?` | List the scorecards, read results for one scorecard, or explain one visible entity's eligibility. Supply `entity` with a scorecard name in place of the rule and level filters. |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |

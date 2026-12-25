@@ -1163,6 +1163,27 @@
         }
       ]
     },
+    "workloadRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Finds an entity's running workloads by their labels, as Backstage's Kubernetes plugin does. They are shown to readers; rules and scorecards never read them.",
+      "required": ["from", "select"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>, such as `*/kubernetes-workload` for every cluster the portal reads."
+        },
+        "select": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `entity` giving null, or a map: `selector` (a Kubernetes label selector such as `app=web,tier in (api,job)`), and optionally `namespace` and `cluster` (the name in the connector's config)."
+        },
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may see the workloads, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        }
+      }
+    },
     "mapRule": {
       "type": "object",
       "additionalProperties": false,
@@ -1401,6 +1422,10 @@
               }
             }
           }
+        },
+        "workloads": {
+          "$ref": "#/$defs/workloadRule",
+          "description": "Which running workloads to show beside the kind's entities."
         },
         "writeBack": {
           "type": "object",

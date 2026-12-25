@@ -14,4 +14,11 @@ parameters:
       {"component:globex/shared-ui": "component:acme/design-system"}. Every id
       and reference to a Component, API, System, Domain, Resource or Group
       goes through it. People are merged by email without it.
+  workloadsFacet:
+    type: string
+    default: public
+    description: >-
+      Who sees what a Component runs in Kubernetes: public for anyone who may
+      view the component, owner for its owners and portal admins, operator for
+      portal admins only.
 fragments: [fragments/*.yaml]

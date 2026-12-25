@@ -79,7 +79,12 @@ seikika:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)
   capApiDocs: {value: false, evidence: no OpenAPI or AsyncAPI rendering}
-  capKubernetes: {value: false, evidence: no Kubernetes connector or view}
+  capKubernetes:
+    value: true
+    evidence: >-
+      a component's page lists its workloads from Backstage's annotations; no
+      logs, metrics or custom resources (scripts/kubernetes-acceptance.sh;
+      added after round 3)
   capNotifications: {value: false, evidence: no notifications}
   capPermissionRule:
     value: true

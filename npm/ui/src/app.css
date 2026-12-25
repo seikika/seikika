@@ -67,6 +67,17 @@ body { margin: 0; }
 .portal-reset:hover { background: var(--accent-bg); }
 .portal-entity-tools { margin-block: 12px 18px; }
 .portal-entity-tools summary { cursor: pointer; }
+.portal-clusters { list-style: none; padding: 0; margin-block: 4px 12px; }
+.portal-workload { border-top: 1px solid var(--line); padding-block: 10px; overflow-wrap: anywhere; }
+.portal-workload h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 1rem; letter-spacing: normal; text-transform: none; color: var(--fg); }
+.portal-workload h3 .sub { font-weight: 400; }
+.portal-workload td { overflow-wrap: normal; }
+.portal-workload-problems { list-style: none; padding: 0; margin-block: 6px; }
+.portal-workload-problems li { border-inline-start: 3px solid var(--color-warning); padding-inline-start: 10px; margin-block: 6px; }
+.portal-workload-problems li[data-severity="failure"] { border-color: var(--fail); }
+.portal-workload-detail { display: block; }
+.portal-workload dt { font-weight: 650; margin-block-start: 8px; }
+.portal-workload dd { margin-inline-start: 0; }
 .portal-problem {
   border: 1px solid var(--fail);
   border-radius: 6px;

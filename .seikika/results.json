@@ -328,6 +328,16 @@
           "7cd0c9bb"
         ]
       },
+      "crate:seikika-connector-kubernetes": {
+        "fully-documented": [
+          "0d375943",
+          "1f38c044",
+          "c3fa0e4a"
+        ],
+        "simple-functions": [
+          "dbc0615d"
+        ]
+      },
       "crate:seikika-connector-port": {
         "fully-documented": [
           "08b87132",
@@ -868,6 +878,11 @@
       "task:mise:acceptance:gitlab:harness": {
         "portable": [
           "bd1390ba"
+        ]
+      },
+      "task:mise:acceptance:kubernetes": {
+        "portable": [
+          "93d8d6ee"
         ]
       },
       "task:mise:acceptance:m2": {
@@ -2843,9 +2858,6 @@
         "docs-search": [
           "36d64b73"
         ],
-        "kubernetes": [
-          "6e2306a6"
-        ],
         "notifications": [
           "b1be71cc"
         ],
@@ -3645,6 +3657,9 @@
       "connector:crates/seikika-connector-grafana": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-kubernetes": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-port": {
         "level": "gold"
       },
@@ -3796,6 +3811,17 @@
       },
       "crate:seikika-connector-grafana": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-kubernetes": {
+        "failing": {
+          "fully-documented": 3,
+          "simple-functions": 1
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4670,6 +4696,9 @@
       "doc:docs/design/knowledge-graphs.md": {
         "level": "silver"
       },
+      "doc:docs/design/kubernetes-workloads.md": {
+        "level": "silver"
+      },
       "doc:docs/design/language-statistics.md": {
         "level": "silver"
       },
@@ -4965,6 +4994,9 @@
         "level": "silver"
       },
       "doc:examples/input-workers/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/kubernetes/README.md": {
         "level": "silver"
       },
       "doc:examples/mixed-software-inventory/README.md": {
@@ -5285,6 +5317,9 @@
         "level": "gold"
       },
       "example:examples/input-workers/README.md": {
+        "level": "gold"
+      },
+      "example:examples/kubernetes/README.md": {
         "level": "gold"
       },
       "example:examples/mixed-software-inventory/README.md": {
@@ -6392,6 +6427,15 @@
       "site-page:npm/site/src/content/docs/connectors/index.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/port/capabilities.mdx": {
         "level": "gold"
       },
@@ -6564,6 +6608,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/kubernetes.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/languages.md": {
@@ -7028,6 +7075,12 @@
         "level": "gold"
       },
       "task:mise:acceptance:gitlab:harness": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:kubernetes": {
         "failing": {
           "portable": 1
         },
@@ -13854,6 +13907,12 @@
         "unknown": [
           "contract-tested"
         ]
+      },
+      "mcp-tool:workloads": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
       }
     },
     "vs-backstage-agent-surface": {
@@ -13868,7 +13927,6 @@
           "community": 1,
           "docs": 1,
           "docs-search": 1,
-          "kubernetes": 1,
           "notifications": 1,
           "templates": 1
         },

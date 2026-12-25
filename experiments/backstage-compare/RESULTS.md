@@ -18,6 +18,14 @@ are [.seikika/comparisons/](../../.seikika/comparisons). Those scored records st
 last adjudicated round: round 4 is a rehearsal, so it does not move the ratchet. Its numbers are in
 [results/](./results) and the tables below, and the records update when 0.18 is the scored run.*
 
+## Kubernetes, added after the rounds
+
+Later on 2026-12-25, a component's Kubernetes workloads became true for Seikika in
+[facts.yaml](./facts.yaml), with its evidence. It is not in the 0.17.0 image round 4 ran. The product
+record takes this fact and keeps its other values from round 3. Backstage's plugin still does more: it
+also shows logs, pod metrics and custom resources. The tables below are the rounds as they ran, so
+they still count Kubernetes as a loss.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight

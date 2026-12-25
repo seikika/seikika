@@ -643,9 +643,35 @@ pub struct Kind {
     pub write_back: BTreeMap<String, String>,
     #[serde(default)]
     pub map: Vec<MapRule>,
+    /// Which running workloads to show beside this kind's entities.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workloads: Option<WorkloadRule>,
     /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<KindDisplay>,
+}
+
+/// Finds an entity's running workloads by their labels. Workloads are shown to readers, never
+/// fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkloadRule {
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL over `entity`: a map with `selector`, and optionally `namespace` and `cluster`; or
+    /// null for an entity that runs nowhere.
+    pub select: String,
+    /// Who may see them, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+}
+
+impl WorkloadRule {
+    /// Whether the rule reads this connector entry's records of this kind.
+    pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
+        self.from
+            .split_once('/')
+            .is_some_and(|(c, k)| k == record_kind && (c == "*" || c == connector))
+    }
 }
 
 /// A nominal contract over fields shared by multiple concrete entity kinds.

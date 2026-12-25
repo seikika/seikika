@@ -6,7 +6,7 @@ sidebar:
 relationship: replace
 peer: Backstage
 peer_url: https://backstage.io/
-last_verified: 2026-11-26
+last_verified: 2026-12-25
 claim_sources:
   - https://backstage.io/docs/overview/what-is-backstage/
   - https://backstage.io/docs/features/software-catalog/descriptor-format/
@@ -22,6 +22,7 @@ Backstage is an open-source framework for composing a portal application with pl
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
 | Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions |
+| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | The Next edition shows [a component's workloads](https://seikika.com/next/operators/kubernetes/) from the same annotations. It shows no logs or metrics |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 

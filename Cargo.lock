@@ -3543,6 +3543,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-connector-kubernetes"
+version = "0.17.0"
+dependencies = [
+ "axum",
+ "base64 0.23.1",
+ "reqwest",
+ "seikika-connect",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "seikika-connector-port"
 version = "0.17.0"
 dependencies = [

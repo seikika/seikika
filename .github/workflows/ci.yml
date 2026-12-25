@@ -774,6 +774,11 @@ jobs:
           sync through seikika run, against the stand-in Argo CD; no network)
         run: mise run acceptance:argocd
       - name: >-
+          Kubernetes acceptance (the kubernetes connector's conformance, each
+          component's workloads through a served portal, and no value a container
+          was given or printed; against a stand-in API server)
+        run: mise run acceptance:kubernetes
+      - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)
         run: mise run acceptance:singer

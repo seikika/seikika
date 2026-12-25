@@ -37,6 +37,8 @@ pub enum Site {
     Traversal,
     /// `scorecards[].appliesTo`, `scorecards[].rules[].check`
     Scorecard,
+    /// `kinds[].workloads.select`
+    Workloads,
     /// `authz.tuples[].emit`
     Tuples,
     /// `actions[].inputs.**.enumFrom`
@@ -70,7 +72,7 @@ impl Site {
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.
             Site::Scorecard => Some(&["entity", "policy", "cards"]),
-            Site::Tuples | Site::Options => Some(&["entity", "policy"]),
+            Site::Workloads | Site::Tuples | Site::Options => Some(&["entity", "policy"]),
             Site::Action => Some(&["entity", "inputs", "policy"]),
             Site::Postcondition => Some(&["entity", "inputs", "policy", "outputs"]),
             Site::ContextLookup => Some(&["candidate", "entity", "inputs", "policy"]),

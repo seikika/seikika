@@ -1,0 +1,120 @@
+# What each component runs in Kubernetes. Component descriptors are Backstage's, with the
+# annotations of its Kubernetes plugin. Each cluster is one entry of the kubernetes connector.
+# Guide: npm/site/src/content/docs/connectors/kubernetes/.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: kubernetes-example
+  title: Components and what they run
+  owner: group:platform
+  seikika: "0.17"
+
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config: {org: acme, root: ./catalog}
+    records: [catalog-info]
+    freshness: {catalog-info: 5m}
+  - name: production
+    package: builtin:kubernetes
+    runtime: in-image
+    config:
+      cluster: production
+      url: ${env:KUBERNETES_URL}
+      token: ${secret:kubernetes-token}
+      ca: ${env:KUBERNETES_CA}
+    records: [kubernetes-workload]
+    refresh: {kubernetes-workload: [external_ids]}
+    freshness: {kubernetes-workload: 1m}
+
+kinds:
+  - name: Component
+    identityFrom: [connector:catalog]
+    fields:
+      title: {type: string}
+      type: {type: string}
+      kubernetes:
+        type: object
+        description: Where the component runs, from its Backstage annotations.
+    sources: {default: [connector:catalog]}
+    map:
+    - from: catalog/catalog-info
+      id: "'component:' + record.content.metadata.name"
+      set: >-
+        {'title': record.content.metadata.title, 'type': record.content.spec.type,
+         'kubernetes': [has(record.content.metadata.annotations) ?
+           record.content.metadata.annotations : {}].map(a,
+           'backstage.io/kubernetes-label-selector' in a ?
+           {'selector': a['backstage.io/kubernetes-label-selector'],
+            'namespace': 'backstage.io/kubernetes-namespace' in a ?
+              a['backstage.io/kubernetes-namespace'] : null} :
+           'backstage.io/kubernetes-id' in a ?
+           {'selector': 'backstage.io/kubernetes-id=' + a['backstage.io/kubernetes-id']} :
+           null)[0]}
+    # Shows the workloads on the component's page, to whoever may view the component.
+    workloads:
+      from: '*/kubernetes-workload'
+      select: 'has(entity.kubernetes) ? entity.kubernetes : null'
+
+  # Optional: the same records as entities of their own, so that scorecards can read them.
+  # Everyone who may view this kind sees every workload, whichever component it belongs to.
+  - name: Workload
+    identityFrom: [connector:*]
+    fields:
+      title: {type: string}
+      cluster: {type: string}
+      namespace: {type: string}
+      type:
+        type: string
+        description: The Kubernetes kind, such as Deployment.
+      status: {type: string}
+      failures:
+        type: list
+        items: string
+        description: What keeps it from running, one line per problem.
+      images: {type: list, items: string}
+      pods: {type: integer}
+    sources: {default: [connector:*]}
+    map:
+    - from: '*/kubernetes-workload'
+      id: >-
+        'workload:' + record.cluster + '/' + record.namespace + '/' +
+        record.kind + '/' + record.name
+      set: >-
+        {'title': record.name, 'cluster': record.cluster,
+         'namespace': record.namespace, 'type': record.kind,
+         'status': record.status, 'images': record.images,
+         'failures': record.problems.filter(p, p.severity == 'failure').map(p,
+           p.reason + ': ' + p.message),
+         'pods': record.podCount}
+
+scorecards:
+  - name: runtime
+    title: Runtime
+    kind: Workload
+    owner: group:platform
+    rationale: >-
+      A workload that crashes or cannot start is not serving its component,
+      whatever the catalog says. Bronze is what Kubernetes reports now; silver
+      adds that a restart runs the same image.
+    levels: [bronze, silver]
+    rules:
+    - name: runs
+      title: Runs
+      level: bronze
+      check: "!(entity.status in ['failed', 'degraded'])"
+      evidence: entity.failures
+      fix: >-
+        Read the failures below, then the pods' events and logs in the cluster.
+      rationale: >-
+        A degraded workload has a container that cannot start or keeps stopping,
+        or a rollout that has stopped.
+    - name: pinned-images
+      title: Images pinned
+      level: silver
+      check: entity.images.all(i, i.contains('@sha256:'))
+      evidence: entity.images.filter(i, !i.contains('@sha256:'))
+      fix: Pin each image to a digest, as `name:tag@sha256:…`.
+      rationale: >-
+        A tag can move, so a pod that restarts may run code nobody released.

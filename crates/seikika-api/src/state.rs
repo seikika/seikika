@@ -64,6 +64,8 @@ pub struct Published {
     /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
+    /// What this snapshot's entities run, as connectors read it from their clusters.
+    pub workloads: crate::workloads::Workloads,
 }
 
 /// Entity ids by the string value of one declared field of one kind, built for a snapshot the
@@ -310,8 +312,12 @@ impl AppState {
         };
         let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
-        let derived = tokio::task::spawn_blocking(move || {
-            derive_snapshot(&manifest, &inputs, engine.as_deref())
+        let (derived, workloads) = tokio::task::spawn_blocking(move || {
+            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            (
+                derived,
+                crate::workloads::Workloads::take(&manifest, inputs),
+            )
         })
         .await
         .expect("recompute task");
@@ -437,6 +443,7 @@ impl AppState {
             as_of,
             decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
             by_field: FieldIndex::default(),
+            workloads,
         });
         self.current.send_replace(Some(published));
     }

@@ -64,6 +64,8 @@ fn read_tools() -> Vec<Value> {
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "entity_view", "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
+        json!({"name": "workloads", "description": "What an entity runs in Kubernetes: each workload's status, replicas and pods, what is wrong with it, and when each cluster was last read. Workloads that need attention come first.",
+         "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "scorecard_status", "description": "Scorecard levels and, if you may see them, rule outcomes and fixes.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id, "scorecard": {"type": "string", "description": "Only this scorecard (default: every scorecard)"}}), &["id"])}),
         json!({"name": "scorecard_report", "description": "Results of one scorecard across every entity you may see: level counts and, per entity, the failing rules with their evidence. Filter to one rule's failures to get a work list. Without `scorecard`, lists the scorecards.",
@@ -483,6 +485,10 @@ async fn run_tool(
             )
             .await
         }
+        "workloads" => {
+            let uri = format!("/v1/entities/{id}/workloads");
+            call_rest(state, h, Method::GET, uri, None).await
+        }
         "entity_view" => {
             call_rest(
                 state,
@@ -873,6 +879,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 let _ = writeln!(s, "\nFix: {fix}.");
             }
         }
+        "workloads" => return crate::workloads::markdown(v) + &snap,
         "entity_view" => return crate::view::markdown(v) + &snap,
         "scorecard_status" => {
             for (card, c) in v["scorecards"].as_object().into_iter().flatten() {
