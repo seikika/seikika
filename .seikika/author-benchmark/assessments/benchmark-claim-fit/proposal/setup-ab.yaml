@@ -1,81 +1,84 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:setup-ab
 rubric: benchmark-claim-fit
-subjectHash: d3711e418f83
+subjectHash: 9d103e886c2e
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor:
   kind: agent
-  name: Claude Code independent design reviewer (second review)
+  name: Claude Code independent design reviewer (after the run)
   model: claude-opus-5-6
-at: 2026-12-25T06:21:13Z
+at: 2026-12-25T09:04:16Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      Fresh agents set up each product, and the claim covers only the cost of
-      a portal that passes six catalog API checks. The README now says that no
-      user interface is graded and that a Backstage backend without its
-      frontend passes. An arm with fewer than four passing runs makes every
-      label inconclusive, and analyze.py did that on made-up data with three
-      passes.
+      The claim is the cost for a fresh agent to set up a portal that passes
+      six checks. Ten fresh agents did that task, and the grader tested the
+      portals they left running. The README says that no user interface and no
+      browser sign-in is graded. Wall time includes the waiting that agents
+      chose to do, and the results say so.
     quotes:
     - path: experiments/setup-ab/README.md
-      line: 97
+      line: 102
       text: No user interface is graded.
-    - path: experiments/setup-ab/harness/analyze.py
-      line: 58
-      text: min(passes.values()) < NEEDED
+    - path: experiments/setup-ab/RESULTS.md
+      line: 42
+      text: >-
+        Time includes the waiting that agents chose to do while they tested
+        updates.
   - criterion: grader-validity
     revision: 1
     verdict: pass
     reason: >-
       I reran controls.py. Both correct stand-ins passed and all twelve faulty
-      ones failed. The database check now looks for a random name in the
-      server's dumped data, and a missing owner no longer matches. One control
-      is mislabelled. Its component, searcher, is owned by the user guest, so
-      the old faulty comparison rejects it too, and it would not catch that
-      fault coming back. I did not grade a real portal.
-    suggestion: >-
-      Use wayback-search, which team-a owns, in the no-owner control, and
-      store the grader's JSON for every scored run.
+      ones failed. Putting the old owner fault back into a copy of the grader
+      made the no-owner controls pass, so controls.py now catches it. Seven
+      faults of my own failed for each product, such as a missing API or any
+      token accepted. I also restarted copies of two scored portals, b4 and
+      s1. Both passed, s1 with a new token. b4 failed on the PostgreSQL check
+      once its database was in memory. The grader accepts extra entities and
+      an owner of the wrong kind, and the README says both. It does not check
+      the product version. The adjudicator did that by hand.
     quotes:
     - path: experiments/setup-ab/harness/grade.py
       line: 94
       text: return bool(value) and value in {name, email, name_of(email)}
     - path: experiments/setup-ab/harness/controls.py
       line: 56
-      text: '["name"] == "searcher")["spec"].pop("owner")'
+      text: '["name"] == "wayback-search")["spec"].pop("owner")'
+    - path: experiments/setup-ab/README.md
+      line: 125
+      text: The grader does not object to extra entities
   - criterion: fairness-and-replay
     since: 2026-12-25
     revision: 1
     verdict: fail
     reason: >-
-      The starting context, the removed example and the detectable effect are
-      now stated, and my simulation agrees with the 2.7 standard deviations.
-      Two new rules do not work as written. The README counts a run over 60
-      minutes as failed, but analyze.py ignores the time. With three Backstage
-      runs over an hour it printed "holds" where the README requires
-      inconclusive. The check for work outside the container compares counts
-      that need not match. Dry run d2 has 9 tool calls and at least 10 logged
-      commands, so a read on the host could go unseen. The process that writes
-      that log also outlives its run and follows the container name, so it
-      should record later runs in the earlier log.
+      The record says that both arms used the same model, but no file of the
+      study names the model, its effort setting or the agent runtime. A
+      reviewer cannot confirm that condition or repeat the runs. The faults
+      from the last review are repaired. analyze.py now fails a run over an
+      hour, up.sh stops the old log process, and the README calls the log a
+      partial audit. The labels replay exactly from runs.tsv, and I found no
+      unrecorded advantage for Seikika. The time, tokens and calls were copied
+      by hand and the agents' final reports were not kept, so the inputs to
+      the labels cannot be checked at the source. The results say so.
     suggestion: >-
-      Treat a scored run over 3600 seconds as failed in analyze.py, stop the
-      old log process in up.sh, and describe the log as a partial audit with a
-      fixed rule for when a run is dropped.
+      In RESULTS.md, name the model ID, the effort setting, and the runtime
+      and its version for the ten runs, or say which of these was not
+      recorded.
     quotes:
     - path: experiments/setup-ab/README.md
-      line: 56
-      text: A run longer than 60 minutes counts as failed.
-    - path: experiments/setup-ab/harness/analyze.py
-      line: 50
-      text: float(r[m]) if r["pass"] == "true" else float("inf")
-    - path: experiments/setup-ab/harness/up.sh
-      line: 21
-      text: docker events --filter container=bench
+      line: 29
+      text: the same model and tools
+    - path: experiments/setup-ab/RESULTS.md
+      line: 48
+      text: One catalog, one model, one machine.
+    - path: experiments/setup-ab/RESULTS.md
+      line: 16
+      text: The designer copied time, tokens
 summary: >-
-  Close to ready. Both earlier grader faults are repaired. Before the
-  freeze, make the analysis apply the 60-minute limit and repair the
-  command log and its rule.
+  The task fits the claim, the grader rejects the faults I tried, and the
+  published labels follow from the table. The record still has to name the
+  model and runtime that produced the ten runs.
