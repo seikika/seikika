@@ -55,6 +55,8 @@ connectors:
 - A Component's `kubernetes` holds the workload selection from its `backstage.io/kubernetes-*`
   annotations. With an entry of the `kubernetes` connector, its page shows those workloads to
   whoever may view it. Set `workloadsFacet` to `owner` or `operator` to show them to fewer people.
+  Whoever edits a catalog file chooses what the annotations select. `workloadsNamespaces` fixes one
+  namespace for each component id in the portal, and a component it leaves out shows none.
   [Design](../../docs/design/kubernetes-workloads.md)
 - `aliases` is your reviewed table of what two deployments catalogued under different ids. The ids
   and references of domains, systems, components, APIs, resources and groups pass through it, so

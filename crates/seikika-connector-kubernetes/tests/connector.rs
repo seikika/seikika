@@ -4,6 +4,7 @@
 
 mod common;
 
+use common::identity::{self, ACCESS_TOKEN, CANARY, POD_TOKEN};
 use common::mock::{self, Cluster, Shared, TOKEN};
 use serde_json::{Value, json};
 use std::process::Stdio;
@@ -349,6 +350,116 @@ async fn a_replaced_token_file_is_read_again() {
     assert_eq!(ids(&after), ALL);
 }
 
+/// Writes the pod's projected token where the connector is told to read it.
+fn pod_token(name: &str, content: &str) -> std::path::PathBuf {
+    let file = std::env::temp_dir().join(format!("seikika-k8s-{name}-{}", std::process::id()));
+    std::fs::write(&file, format!("{content}\n")).unwrap();
+    file
+}
+
+/// Whether the stand-in cluster takes a token.
+type Accepts = fn(&str) -> bool;
+
+/// Whether a cluster would find this access key in an EKS token.
+fn eks(token: &str, key: &str) -> bool {
+    use base64::Engine;
+    let url = token
+        .strip_prefix("k8s-aws-v1.")
+        .and_then(|t| {
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(t)
+                .ok()
+        })
+        .and_then(|t| String::from_utf8(t).ok());
+    url.is_some_and(|u| {
+        u.starts_with("https://sts.eu-west-1.amazonaws.com/?Action=GetCallerIdentity&")
+            && u.contains(&format!("&X-Amz-Credential={key}%2F"))
+    })
+}
+
+#[tokio::test]
+async fn each_cloud_signs_in_for_every_read_and_no_credential_is_told() {
+    let clouds = identity::serve().await;
+    let file = pod_token("clouds", POD_TOKEN);
+    let google = |token: &str| token == ACCESS_TOKEN;
+    let cases: [(Value, Accepts); 4] = [
+        (
+            json!({"eks": {"clusterName": "prod", "region": "eu-west-1", "stsUrl": clouds,
+                "roleArn": "arn:aws:iam::123456789012:role/seikika", "tokenFile": file}}),
+            |token| eks(token, "ASIASTS"),
+        ),
+        (
+            json!({"eks": {"clusterName": "prod", "region": "eu-west-1",
+                "credentialsUrl": format!("{clouds}/v1/credentials"),
+                "credentialsTokenFile": file}}),
+            |token| eks(token, "ASIAPOD"),
+        ),
+        (json!({"gke": {"metadataUrl": clouds}}), google),
+        (
+            json!({"aks": {"tenantId": "my-tenant", "clientId": "1111-2222",
+                "tokenFile": file, "authorityUrl": clouds}}),
+            google,
+        ),
+    ];
+    for (sign_in, accepts) in cases {
+        let (_, url) = cluster(|c| c.accepts = accepts).await;
+        let config = json!({"cluster": "prod", "url": url, "signIn": sign_in});
+        let (mut c, _) = Conn::start(config).await;
+        let msgs = c.resync().await;
+        assert_eq!(ids(&msgs), ALL, "{sign_in}: {msgs:?}");
+        let msgs = c.refresh(&[ALL[1]]).await;
+        assert_eq!(ids(&msgs), [ALL[1]], "{sign_in}");
+        assert!(!c.seen.join("\n").contains(CANARY), "{sign_in}");
+    }
+    std::fs::remove_file(file).unwrap();
+}
+
+#[tokio::test]
+async fn a_refused_sign_in_removes_nothing_and_says_why_without_the_credential() {
+    let clouds = identity::serve().await;
+    let file = pod_token("refused", "another-canary-token");
+    let gone = "http://127.0.0.1:1";
+    for (sign_in, want) in [
+        (
+            json!({"eks": {"clusterName": "prod", "region": "eu-west-1", "stsUrl": clouds,
+                "roleArn": "arn:aws:iam::123456789012:role/seikika", "tokenFile": file}}),
+            "AWS STS returned HTTP 403: Not authorized to perform sts:AssumeRoleWithWebIdentity",
+        ),
+        (
+            json!({"eks": {"clusterName": "prod", "region": "eu-west-1",
+                "credentialsUrl": format!("{clouds}/v1/credentials"),
+                "credentialsTokenFile": file}}),
+            "AWS container credentials returned HTTP 401",
+        ),
+        (
+            json!({"gke": {"metadataUrl": gone}}),
+            "Google metadata server: could not connect",
+        ),
+        (
+            json!({"aks": {"tenantId": "my-tenant", "clientId": "1111-2222",
+                "tokenFile": file, "authorityUrl": clouds}}),
+            "Microsoft Entra ID returned HTTP 401: AADSTS700213: No matching federated identity record found.",
+        ),
+        (
+            json!({"aks": {"tenantId": "my-tenant", "clientId": "1111-2222",
+                "tokenFile": "/nonexistent"}}),
+            "cannot read aks.tokenFile",
+        ),
+    ] {
+        let (state, url) = cluster(|_| {}).await;
+        let config = json!({"cluster": "prod", "url": url, "signIn": sign_in});
+        let (mut c, _) = Conn::start(config).await;
+        let msgs = c.resync().await;
+        assert!(failure(&msgs).contains(want), "{}", failure(&msgs));
+        assert!(!failure(&msgs).contains("Trace ID"));
+        assert!(!closed(&msgs), "{sign_in}");
+        assert!(!c.seen.join("\n").contains(CANARY), "{sign_in}");
+        let calls = &state.lock().unwrap().calls;
+        assert!(calls.is_empty(), "the cluster is not asked: {calls:?}");
+    }
+    std::fs::remove_file(file).unwrap();
+}
+
 #[tokio::test]
 async fn a_config_error_names_the_setting_and_not_its_value() {
     let secret = "kubernetes-canary-value";
@@ -373,11 +484,32 @@ async fn a_config_error_names_the_setting_and_not_its_value() {
         (
             json!({"cluster": "prod", "url": "https://k8s.example.com", "token": secret,
                    "tokenFile": "/x"}),
-            "not both",
+            "only one of token, tokenFile and signIn",
         ),
         (
             json!({"cluster": "prod", "url": "https://k8s.example.com", "namespaces": ["a/../b"]}),
             "not a namespace name",
+        ),
+        (
+            json!({"cluster": "prod", "url": "https://k8s.example.com", "token": secret,
+                   "signIn": {"gke": {}}}),
+            "only one of token, tokenFile and signIn",
+        ),
+        (
+            json!({"cluster": "prod", "url": "https://k8s.example.com", "signIn":
+                   {"eks": {"clusterName": "prod", "region": "eu-west-1", "roleArn": secret}}}),
+            "eks needs roleArn and tokenFile, or credentialsUrl alone",
+        ),
+        (
+            json!({"cluster": "prod", "url": "https://k8s.example.com", "signIn":
+                   {"eks": {"clusterName": "prod", "region": "evil.example.com/"}}}),
+            "eks.region is not valid",
+        ),
+        (
+            json!({"cluster": "prod", "url": "https://k8s.example.com", "signIn":
+                   {"aks": {"tenantId": "t", "clientId": "c", "tokenFile": "/x",
+                            "authorityUrl": "http://login.example.com"}}}),
+            "aks.authorityUrl must use https",
         ),
     ] {
         let out = Command::new(BIN)

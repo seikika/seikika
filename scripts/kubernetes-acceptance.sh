@@ -5,7 +5,8 @@
 #   - each component shows the workloads its Backstage annotations select, and no others;
 #   - a refresh of the component reads its workloads again;
 #   - a Backstage catalog whose components carry the annotations shows them through the backstage
-#     package, with no other change to the catalog;
+#     package, with no other change to the catalog, and a namespace that the portal fixes for a
+#     component keeps another from copying its annotations;
 #   - without a session nothing is shown;
 #   - no credential, and nothing a container was given or printed, appears in any answer, log or
 #     state: every such value in the cluster starts with `canary-`.
@@ -146,18 +147,19 @@ for path in "entities?kind=Workload&limit=200" "entities?kind=Component&limit=20
 done
 
 echo "== a Backstage catalog shows them through the backstage package"
-annotate='.items |= map(if .metadata.name == "identity-service"
+annotate='.items |= map(if .metadata.name | IN("identity-service", "design-system")
   then .metadata.annotations += {"backstage.io/kubernetes-id": "payments",
     "backstage.io/kubernetes-cluster": "production"} else . end)'
 jq "$annotate" examples/backstage-federation/backstage/acme.json >"$WORK/catalog.json"
 stand_in mock-backstage 0 "$WORK/catalog.json"
 export BACKSTAGE_URL SEIKIKA_SECRET_BACKSTAGE_TOKEN=backstage-canary-token-5d1e7b
 BACKSTAGE_URL=$(cat "$WORK/mock-backstage.url")
-mkdir "$WORK/backstage"
-cat >"$WORK/backstage/seikika.yaml" <<YAML
+backstage_portal() { # directory, the package's `with`
+  mkdir "$WORK/$1"
+  cat >"$WORK/$1/seikika.yaml" <<YAML
 apiVersion: seikika.com/v1alpha1
 portal: {name: backstage-kubernetes, owner: "group:platform", seikika: "0.17"}
-include: [{package: $PWD/packages/backstage}]
+include: [{package: $PWD/packages/backstage, with: $2}]
 connectors:
   - name: acme
     package: builtin:backstage
@@ -167,8 +169,19 @@ connectors:
       backstage-resource, backstage-system, backstage-user]
 $(sed -n '/- name: production/,/freshness:/p' "$WORK/portal/seikika.yaml")
 YAML
+}
+backstage_portal backstage '{}'
 serve backstage "$WORK/backstage"
 expect component:acme%2Fidentity-service through-backstage "$payments"
+expect component:acme%2Fdesign-system copied "$payments"
+
+echo "== a namespace fixed in the portal wins over the annotations"
+backstage_portal pinned '{workloadsNamespaces: {component:acme/identity-service: payments}}'
+serve pinned "$WORK/pinned"
+expect component:acme%2Fidentity-service pinned "$payments"
+get entities/component:acme%2Fdesign-system/workloads >"$WORK/unlisted.json"
+jq -e '.selection == null and .items == []' "$WORK/unlisted.json" >/dev/null ||
+  fail "a component the portal gives no namespace shows $(cat "$WORK/unlisted.json")"
 
 echo "== nothing secret left the cluster"
 rm "$WORK/catalog.json"

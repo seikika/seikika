@@ -57,7 +57,7 @@ The IDs and references of domains, systems, components, APIs, resources and grou
 
 In the Next edition, an API's definition shows as its documentation. To add TechDocs, declare a Git files connector with `documents: true` and set `with.techdocs` to the deployment that catalogs those repositories. [Show documentation in a portal](https://seikika.com/next/operators/documentation/)
 
-In the Next edition, a component also has `kubernetes`, the workload selection from its `backstage.io/kubernetes-*` annotations. Declare a Kubernetes connector to show those workloads on the component's page, and set `with.workloadsFacet` to `owner` to limit them to its owners. [Show Kubernetes workloads](https://seikika.com/next/operators/kubernetes/)
+In the Next edition, a component also has `kubernetes`, the workload selection from its `backstage.io/kubernetes-*` annotations. Declare a Kubernetes connector to show those workloads on the component's page, and set `with.workloadsFacet` to `owner` to limit them to its owners. Set `with.workloadsNamespaces` to fix the one namespace each component may show. [Show Kubernetes workloads](https://seikika.com/next/operators/kubernetes/)
 
 ## Verify the mapping
 

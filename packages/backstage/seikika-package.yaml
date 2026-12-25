@@ -28,4 +28,14 @@ parameters:
       Who sees what a Component runs in Kubernetes: public for anyone who may
       view the component, owner for its owners and portal admins, operator for
       portal admins only.
+  workloadsNamespaces:
+    type: object
+    default: {}
+    description: >-
+      The one Kubernetes namespace each Component may show workloads from, by
+      entity id, such as {"component:acme/payments": "payments"}. Once it
+      names any component, a component it leaves out shows no workloads, and
+      the backstage.io/kubernetes-namespace annotation is not used. Empty
+      leaves the choice to the annotations, which whoever edits a catalog file
+      controls.
 fragments: [fragments/*.yaml]

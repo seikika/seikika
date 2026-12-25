@@ -535,7 +535,7 @@ export const connectors: Record<string, ConnectorProfile> = {
       ['Scorecards', 'Map the same records to a kind to score status, images or replicas.'],
     ],
     kinds: ['kubernetes-workload'],
-    upstream: 'Kubernetes API with a service-account token; tested against k3s 1.34.1',
+    upstream: 'Kubernetes API with a service-account token, tested against k3s 1.34.1; EKS, GKE and AKS sign-in tested against stand-ins',
     sync: 'Full read of the namespaces it may list, or refresh workloads by ID.',
     story: 'Find a workload that keeps restarting',
     caption: 'The payments-worker workload fails Runs: its container keeps exiting, and last exited with code 3.',
