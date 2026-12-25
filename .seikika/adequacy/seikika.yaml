@@ -18,7 +18,7 @@ connectors:
           - packages/task-runner/review.py
           - --system
           - --watch=all=.seikika/adoption/*.yaml
-          - --watch=all=.seikika/adoption/results.json
+          - --adoption-baseline=.seikika/adoption/results.json
           - --watch=all=packages/task-runner/adoption.yaml
           - --watch=all=packages/task-runner/tests/test_adoption.py
           - --watch=all=.seikika/adequacy/README.md
@@ -30,6 +30,7 @@ connectors:
           - --watch=types=scripts/eslint.checks.mjs
           - --watch=types=scripts/tsconfig.checks.json
           - --watch=types=packages/task-runner/javascript.mjs
+          - --exclude-member=scripts/*.d.mts
           - --members=lint=scripts/*.mjs
           - --members=lint=scripts/*.mts
           - --members=types=scripts/*.mjs
@@ -40,6 +41,6 @@ connectors:
           - --watch=system=experiments/task-field/RESULTS.md
           - --watch=system=packages/task-runner/tests/test_review.py
           - --watch=system=packages/task-runner/review.yaml
-          - --watch=system=.seikika/adequacy/assessments/ci-adequacy/practice/*.yaml
+          - --judgments=.seikika/adequacy/assessments/ci-adequacy/practice/*.yaml
           - --watch=system=.seikika/adequacy/calibration/ci-adequacy/*.yaml
           - --watch=system=.seikika/adequacy/calibration/ci-adequacy/runs/*.yaml

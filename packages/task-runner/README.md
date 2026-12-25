@@ -183,6 +183,33 @@ strict flags. The adapter uses the option declarations in TypeScript 5.9.
 Check that interface before upgrading. A compiler without those declarations
 cannot supply this evidence. The flag leaves enrollment under project control.
 
+### Limit repeat reviews
+
+Select these options in the runner command. They leave ordinary file watches
+in place. Remove a whole-file watch when a narrower option replaces it.
+
+* `--adoption-baseline=.seikika/adoption/results.json` reads the
+  [adoption scorecards](adoption.yaml) from a version 1 report for the
+  `adoption` portal. The shared script level combines two checks. The reader
+  separates failures and diagnostic keys by rule. Both reviews track script
+  membership. A new rule, an unexplained level or evidence without a
+  matching failure restores the whole-file watch for all three practices.
+  A missing file, invalid JSON or a duplicate key stops the reader. Watch
+  the policy files separately.
+* `--exclude-member=scripts/*.d.mts` omits declaration files from the name
+  lists. Content watches still apply. Use this with the module scope above.
+* With `--system`, pass `--judgments=assessments/ci-adequacy/practice/*.yaml`
+  relative to the checkout. The system review tracks each file and its
+  judgment. It ignores the four top-level fields that `assess refresh`
+  updates (`subjectHash`, `rubricHash`, `at` and `contributors`). A YAML alias
+  restores the whole-file watch for that assessment. Keep running
+  `assess check` to validate records and citations.
+
+For example, admitting a script that already passes ESLint to the strict
+project changes the type review and the system review. Removing that script
+from the inventory also changes the lint review. A shared workflow edit can
+still affect every practice.
+
 ### Calibrate the reviewer
 
 Copy the [six practice cases](../../.seikika/adequacy/calibration/ci-adequacy)
