@@ -128,3 +128,19 @@ A valid exemption removes a row from consideration only for its exact edition.
 Combine unfinalized summaries before turning a wholly exempt roster into
 unknown. The CLI separately rejects an empty roster and checks exemption
 metadata. These are consumer rules outside the single-clause format.
+
+### Compare another implementation
+
+From this directory run `python3 -B compare.py --minimize --engine node independent/cli.mjs`.
+Replace the command after `--engine` with any trusted executable and its arguments.
+The harness appends a temporary JSON file path and the VERSION string. Read the
+array in [conformance.json](conformance.json) format without `expected`. Keep raw
+clause and fact strings intact. Reject unsupported versions and return a JSON
+array of status strings in order on stdout, with diagnostics on stderr.
+
+Use `--corpus FILE` before `--engine` to replay a saved array with expectations.
+Exit zero requires every case to agree with both Python and the expected decision.
+The report includes a digest of the parsed corpus. It may include raw evidence,
+so use sanitized cases. For valid facts, minimization tries deleting each key
+once while preserving both decisions. Batch-dependent errors may require
+replaying the original corpus. This protocol covers clause decisions only.
