@@ -134,8 +134,9 @@ async fn answer(
     let check = || allowed(s, headers, id, &asked.workload, read);
     let to = coherent(s, None, check).await??;
     if read == "logs" {
+        // The pod is as the caller typed it, so `?` keeps a line break from forging a line here.
         tracing::info!(user = %to.caller.user, entity = id, workload = %asked.workload,
-            pod = %asked.pod, "log read");
+            pod = ?asked.pod, "log read");
     }
     let question = Question {
         connector: to.connector,
