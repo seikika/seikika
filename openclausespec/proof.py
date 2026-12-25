@@ -10,12 +10,13 @@ import subprocess
 import tempfile
 
 
-MODULES = ("Intervals", "Decisions", "Rollup", "Ratchet", "Policy", "History")
+MODULES = ("Intervals", "Decisions", "Oracle", "Rollup", "Ratchet", "Policy", "History")
 # Explicit public obligations survive deletion or renaming of a theorem.
 CLAIMS = """
 Clause.disjoint Clause.containment Clause.collective
 Decisions.precedence Decisions.associative Decisions.representative
 Decisions.retained Decisions.cheapest Decisions.sound Decisions.complete Decisions.minimal
+Oracle.coverage Oracle.correspondence Oracle.exactChanges Oracle.direction Oracle.incompatible
 Rollup.exemption_bound Rollup.stale Rollup.assoc Rollup.comm Rollup.append
 Rollup.order Rollup.fails Rollup.passes Rollup.allExempt
 Ratchet.detected Ratchet.chain Ratchet.floor_exact Ratchet.no_replacement Ratchet.retained
@@ -64,6 +65,19 @@ def audit(output, env):
     return sha256(terms).hexdigest()
 
 
+def oracle(env, pairs):
+    request = "".join(json.dumps(pair) + "\n" for pair in pairs)
+    result = subprocess.run(["lean", "-DwarningAsError=true", "--run", "OracleMain.lean"],
+                            env=env, input=request, text=True, stdout=subprocess.PIPE,
+                            timeout=120)
+    if result.returncode:
+        raise ValueError(f"Lean comparison failed: {result.stdout[-1000:]}")
+    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    if len(rows) != len(pairs):
+        raise ValueError("incomplete Lean comparison")
+    return rows
+
+
 def check(output, write):
     env = dict(os.environ, LEAN_PATH=str(output))
     for module in (*MODULES, "Statements"):
@@ -85,6 +99,21 @@ def check(output, write):
         corpus.write_bytes(data)
     elif data != corpus.read_bytes():
         raise SystemExit("Stale decisions. Review Generate.lean and run python3 proof.py --write")
+    old = dict(evidence="v1", require=dict(x=True))
+    new = dict(evidence="v1", require=dict(x=True, y={"min": 2}))
+    stronger, changed = oracle(env, [dict(previous=old, proposed=new),
+                                     dict(previous=old, proposed=dict(new, evidence="v2"))])
+    expected = [dict(previous="pass", proposed="unknown", size=1),
+                dict(previous="pass", proposed="fail", size=2),
+                dict(previous="unknown", proposed="fail", size=1)]
+
+    def transition(row):
+        return row["previous"], row["proposed"]
+
+    if (stronger["relation"] != "stronger" or stronger["conflicts"] != []
+            or sorted(stronger["counterexamples"], key=transition) != sorted(expected, key=transition)
+            or changed != dict(relation="different_contract", recollect=True)):
+        raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}")
     return model
 
 

@@ -19,6 +19,11 @@
         "Decisions.sound",
         "Decisions.complete",
         "Decisions.minimal",
+        "Oracle.coverage",
+        "Oracle.correspondence",
+        "Oracle.exactChanges",
+        "Oracle.direction",
+        "Oracle.incompatible",
         "Policy.reusable"
       ]
     },

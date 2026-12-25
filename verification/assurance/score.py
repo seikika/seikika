@@ -20,8 +20,8 @@ def record(name, expected, matched, problems):
 
 
 # Consumer approval binds the propositions to the complete set of checked names.
-APPROVED = "c8eb478e6e8b503503b740695e18619ca6775035536712fe6a28bf9e73eb69d5"
-APPROVED_MODEL = "f72c66c5ed427279cca2b92aadb171d5f872b40b1780b9d05a14d9f532967563"
+APPROVED = "89cf7af374dbb560051e4a3d49a0ea8c3fdd6f091dd890ceb8bcc3775207885c"
+APPROVED_MODEL = "7f7a59b990cd2d06e7054779eefaab40194b1070a9b2cd8c808d2f1a683586cb"
 
 
 def require_proofs(statements, names, model):
