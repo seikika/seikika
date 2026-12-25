@@ -105,10 +105,7 @@ jobs:
           curl --fail --location --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
           echo "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  $archive" | sha256sum --check
           tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
-          export PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PWD/target/debug:$PATH"
-          node examples/action-playground/check-rollback-model.mjs
-          python3 -B verification/assurance/score.py gate
-          lean --run openclausespec/Ratchet.lean | diff -u crates/seikika-cli/tests/ratchet.json -
+          PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH" mise run test:assurance
       - name: Compare adopted clauses with the pull request base
         id: amendments
         # A failed portable check is when reviewers most need the amendment report.
