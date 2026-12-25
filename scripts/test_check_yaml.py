@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Tests for check-yaml.py: only the pinned yamark checks the files, and --write converges.
+"""Tests for check-yaml.py: only the pinned yamark checks the files, --write converges
+and a file whose content Yamark changed is restored.
 
 python3 scripts/test_check_yaml.py      (part of mise run check:yaml)
 """
@@ -113,6 +114,137 @@ class WriteUntilStable(unittest.TestCase):
         status = check_yaml.write_until_stable("yamark", ["a.yaml"], yamark, passes=3)
         self.assertEqual(status, 1)
         self.assertEqual(len(yamark.calls), 6)
+
+
+# What Yamark 0.6.1 writes (second) for two valid inputs (first), exiting 0 (#664).
+APOSTROPHE = (
+    """\
+kinds:
+  - name: x
+    fields:
+      glob: {type: string, description: The entry's path glob.}
+      other: {type: string, description: A long enough description that it cannot fit in eighty columns.}
+""",
+    """\
+kinds:
+  - name: x
+    fields:
+      glob: {type: "string, description: The entry's path glob.}"}
+      other:
+        type: string
+        description: A long enough description that it cannot fit in eighty columns.
+""",
+)
+INLINE_DOCUMENT = (
+    """\
+a: 1
+--- {kind: Resource, metadata: {name: payments-db}, spec: {type: database, system: checkout}}
+""",
+    """\
+a: 1
+--- kind: Resource
+metadata: {name: payments-db}
+spec: {type: database, system: checkout}
+""",
+)
+
+
+class ContentChange(unittest.TestCase):
+    def change(self, before, after):
+        return check_yaml.content_change(
+            before.encode(), after.encode(), check_yaml.core_loader()
+        )
+
+    def test_an_apostrophe_that_swallows_the_next_keys_is_a_change(self):
+        change = self.change(*APOSTROPHE)
+        self.assertIn(
+            "line 4, /kinds/0/fields/glob/type: str 'string' became str", change
+        )
+
+    def test_a_result_that_does_not_parse_is_a_change(self):
+        self.assertIn("the result does not parse", self.change(*INLINE_DOCUMENT))
+
+    def test_an_original_that_does_not_parse_cannot_be_compared(self):
+        self.assertIn("the original does not parse", self.change("a: [", "a: []"))
+
+    def test_layout_quotes_and_yaml_1_1_words_are_not_changes(self):
+        for before, after in (
+            (
+                'a: "on"\nb: "1:30"\nc: "2026-12-25"\n',
+                "{a: on, b: 1:30, c: 2026-12-25}\n",
+            ),
+            ("a: >-\n  one\n  two\n", "a: one two\n"),
+            ("a: ~\nb:\n", "{a: null, b: null}\n"),
+            ("a: &x [1]\nb: *x\n", "{a: &x [1], b: *x}\n"),
+            ("a: &x [*x]\n", "a: &x\n  - *x\n"),
+        ):
+            with self.subTest(before=before):
+                self.assertIsNone(self.change(before, after))
+
+    def test_types_keys_counts_and_documents_are_compared(self):
+        for before, after, needed in (
+            ('a: "1"\n', "a: 1\n", "/a: str '1' became int '1'"),
+            ('a: "true"\n', "a: true\n", "became bool"),
+            ("a: 1\n", "b: 1\n", "/a (key): str 'a' became str 'b'"),
+            ("a: [1, 2]\n", "a: [1]\n", "/a: 2 entries became 1"),
+            ("a: [1]\n", "a: {b: 1}\n", "seq 'a sequence' became map 'a mapping'"),
+            ("a: 1\n--- 2\n", "a: 1\n", "2 document(s) became 1"),
+        ):
+            with self.subTest(before=before):
+                self.assertIn(needed, self.change(before, after))
+
+
+class WriteSafely(unittest.TestCase):
+    def write(self, rewrite):
+        """Run write_safely over two files with a yamark that applies `rewrite`."""
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            root = Path(directory)
+            (root / "good.yaml").write_text("a:   1\n")
+            (root / "bad.yaml").write_text("b:   1\n")
+
+            def run(argv):
+                if "--check" not in argv:
+                    for name, text in rewrite.items():
+                        (root / name).write_text(text)
+                return 0
+
+            status = check_yaml.write_safely(
+                "yamark", ["good.yaml", "bad.yaml"], run, check_yaml.core_loader(), root
+            )
+            texts = [(root / name).read_text() for name in ("good.yaml", "bad.yaml")]
+        return status, texts, stderr.getvalue()
+
+    def test_only_the_file_whose_content_changed_is_restored(self):
+        status, texts, stderr = self.write(
+            {"good.yaml": "a: 1\n", "bad.yaml": "b: 2\n"}
+        )
+        self.assertEqual(status, 4)
+        self.assertEqual(texts, ["a: 1\n", "b:   1\n"])
+        self.assertIn("bad.yaml: line 1, /b: int '1' became int '2'", stderr)
+        self.assertNotIn("good.yaml", stderr)
+
+    def test_a_format_that_keeps_the_content_succeeds(self):
+        status, texts, stderr = self.write(
+            {"good.yaml": "a: 1\n", "bad.yaml": "b: 1\n"}
+        )
+        self.assertEqual((status, stderr), (0, ""))
+        self.assertEqual(texts, ["a: 1\n", "b: 1\n"])
+
+    def test_write_formats_nothing_when_the_result_cannot_be_verified(self):
+        with (
+            mock.patch("sys.argv", ["check-yaml.py", "--write"]),
+            mock.patch.object(check_yaml, "version_problem", return_value=None),
+            mock.patch.object(check_yaml, "core_loader", return_value=None),
+            mock.patch.object(check_yaml, "run_yamark") as run,
+            contextlib.redirect_stderr(io.StringIO()) as stderr,
+        ):
+            self.assertEqual(check_yaml.main(), 2)
+        self.assertIn("needs PyYAML", stderr.getvalue())
+        run.assert_not_called()
 
 
 class TrackedPaths(unittest.TestCase):

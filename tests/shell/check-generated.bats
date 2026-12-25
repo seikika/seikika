@@ -15,6 +15,11 @@ if [ "$1" = scripts/check-yaml.py ] && [ -n "${YAML_DIAGNOSTIC:-}" ]; then
   printf '%s\n' "$YAML_DIAGNOSTIC" >&2
   exit 3
 fi
+if [ "$1" = scripts/check-yaml.py ] && [ -n "${YAML_WRITE_DIAGNOSTIC:-}" ]; then
+  [ "${2:-}" = --write ] || exit 1
+  printf '%s\n' "$YAML_WRITE_DIAGNOSTIC" >&2
+  exit 4
+fi
 SH
   cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
 #!/bin/sh
@@ -67,4 +72,13 @@ SH
   [ "$status" -eq 1 ]
   [[ "$output" == *'FAIL    YAML file inventory'*'stage the deletion or rename:'*'old name.yaml'* ]]
   [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
+}
+
+@test "a YAML file the formatter would damage is a failure that names the file" {
+  mkdir "$checkout/.seikika"
+  YAML_WRITE_DIAGNOSTIC='  a.yaml: line 1, /b: str became int' \
+    RATCHET_STATUS=0 run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'a.yaml: line 1'*'FAIL    YAML formatting'* ]]
+  [[ "$output" != *'wrote   YAML formatting'* ]]
 }

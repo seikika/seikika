@@ -150,8 +150,12 @@ elif [ "$status" -eq 3 ]; then
   echo "FAIL    YAML file inventory"
   cat "$tmp/yamark"
 elif $write; then
-  python3 scripts/check-yaml.py --write >/dev/null
-  echo "wrote   YAML formatting"
+  if python3 scripts/check-yaml.py --write >/dev/null; then
+    echo "wrote   YAML formatting"
+  else
+    stale+=("YAML formatting")
+    echo "FAIL    YAML formatting (check-yaml.py --write says why on stderr)"
+  fi
 else
   stale+=("YAML formatting")
   echo "STALE   YAML formatting (regenerate: python3 scripts/check-yaml.py --write)"
