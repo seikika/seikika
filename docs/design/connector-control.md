@@ -338,6 +338,11 @@ This covers a kind that has never been read, with or without a freshness policy
 ([#837](https://github.com/seikika/seikika/issues/837)). `GET /v1/connectors` lists failed reads with
 their error.
 
+**The first read.** `/readyz` answers 200 once the portal has a snapshot, which on a new database is an empty one.
+`connectors.reading` in its body counts the in-image connectors whose first read of entities is not in that snapshot
+yet. A failed read counts as done. `seikika serve --detach` waits up to 15 s for zero, because until then
+a valid token gets `identity-unmapped`. Connectors that only add check results are not waited for.
+
 **Requests during a change.** A request on an action is prepared on one snapshot and admitted only if
 that snapshot is still the published one. If not, it is prepared again on the new one, up to eight
 times, before anything is saved. A run that needs no approval, or an approval, whose connector has not
