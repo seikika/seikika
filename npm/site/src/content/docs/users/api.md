@@ -27,7 +27,7 @@ In the fixture response, `scorecards.ownership.level` is `bronze`. The `snapshot
 
 ## Common reads
 
-All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal.
+All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal. In an entity ID, write each slash as `%2F`: `component:default/web` becomes `component:default%2Fweb`.
 
 | Path | Result |
 |---|---|

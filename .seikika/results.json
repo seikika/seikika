@@ -190,6 +190,11 @@
           "9a88adff"
         ]
       },
+      "benchmark:setup-ab-3": {
+        "closes-the-loop": [
+          "6ed8042d"
+        ]
+      },
       "benchmark:spec-ab": {
         "method-registered": [
           "9a88adff"
@@ -3139,6 +3144,12 @@
       "benchmark:setup-ab-2": {
         "level": "gold"
       },
+      "benchmark:setup-ab-3": {
+        "failing": {
+          "closes-the-loop": 1
+        },
+        "level": "silver"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -5223,6 +5234,9 @@
       "doc:experiments/setup-ab-2/README.md": {
         "level": "silver"
       },
+      "doc:experiments/setup-ab-3/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/setup-ab/README.md": {
         "level": "silver"
       },
@@ -5704,6 +5718,9 @@
         "level": "gold"
       },
       "example:experiments/setup-ab-2/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/setup-ab-3/README.md": {
         "level": "gold"
       },
       "example:experiments/setup-ab/README.md": {

@@ -23,7 +23,13 @@ records:
       and 6), Holm p 0.024 each. Time (129 and 207 seconds) was inconclusive,
       Holm p 0.095, with Seikika's median the lower one. All ten portals
       passed
-    changed: []
+    changed:
+    - >-
+      `seikika init --from-catalog` lists people as well as groups when the
+      administrator is missing
+    - >-
+      An entity address with a plain slash still answers 404, and now says to
+      write it as %2F. The guide says so too, and shows each owner
     servedValue: ''
     blockedOn: ''
     readme: experiments/setup-ab-3/README.md

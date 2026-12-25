@@ -42,7 +42,8 @@ Backstage's app was first ready 85 to 92 seconds after the first command, and mo
 | The guide's example prints only IDs, so a check looked for `owner` outside `fields` | 2 of 5 |
 | `GET /v1/entities/component:default/zz-probe` answers 404, because the slash must be encoded. The API page says so, but the guide for this task does not. The agent polled it for about 140 seconds | 1 of 5 (s4) |
 
-These go to the product next. The last one is a trap for anyone who copies an ID out of the API.
+After the round, `init` lists people, the guide's example prints owners, and the 404 says how to write the ID. No agent has
+measured their effect. The archives and the extra pages stay as they are.
 
 ## Limits
 

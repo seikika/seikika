@@ -683,7 +683,12 @@ fn init_from_catalog_files_never_guesses_who_gets_access() {
     );
     refused(
         &["--org-from", "org"],
-        &["--admin is needed", "group:default/platform"],
+        &[
+            "--admin is needed",
+            "ada@acme.example, grace@acme.example",
+            "every member an administrator",
+            "group:default/platform",
+        ],
     );
     refused(
         &["--org-from", "org", "--admin", "grace"],
@@ -705,8 +710,7 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     let temp = Scratch::new();
     let org = temp.0.join("repos/people");
     fs::create_dir_all(&org).unwrap();
-    let team =
-        "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: Core, namespace: ops}\n";
+    let team = "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: 'Core # 1', namespace: ops}\n";
     fs::write(org.join("org.yaml"), team).unwrap();
     fs::write(org.join("ci.yaml"), "on: push\n").unwrap();
     let args = [
@@ -718,7 +722,7 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
         "people",
     ];
     temp.ok(
-        &[&args[..], &["--admin", "group:default/ops/core"]].concat(),
+        &[&args[..], &["--admin", "group:default/ops/core # 1"]].concat(),
         "",
     );
     let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
@@ -728,5 +732,6 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
         json!(["org.yaml"])
     );
     let tuples = &manifest["authz"]["tuples"][0]["static"];
-    assert_eq!(tuples[1]["user"], "group:default/ops/core#member");
+    assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");
+    assert_eq!(manifest["portal"]["owner"], "group:default/ops/core # 1");
 }

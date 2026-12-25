@@ -17,3 +17,6 @@ Seikika's median lower. [Results](../../experiments/setup-ab-3/RESULTS.md) ·
 
 **Found on the way:** `GET /v1/entities/component:default/NAME` answers 404, because the slash must be encoded. The host log missed four commands of 20 to 70
 seconds, for a reason we have not found.
+
+**Checked by hand after the round**, on a new portal over `examples/backstage-files` with Postgres 16: `init` without `--admin` lists people and groups,
+the guide's request prints each ID and owner, a plain slash gives 404 with the corrected address, and that address gives 200.
