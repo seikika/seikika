@@ -591,3 +591,95 @@ fn nothing_undecided_under_but_not_is_taken_for_an_answer() {
     let answer = asked(&barred, ("user:ann", "member", "group:a"));
     assert_eq!(answer, Err(Undecided::Cycle));
 }
+
+/// Whether `graph` gives OpenFGA's answer or leaves the check to it. An answer where OpenFGA fails
+/// the check counts as different.
+async fn agrees(fga: &OpenFga, graph: &TupleGraph, (user, relation, object): (&str, &str, &str)) {
+    let reference = fga.check(user, relation, object).await;
+    let answer = graph.check(user, relation, object);
+    if let Ok(answer) = answer {
+        assert_eq!(Ok(answer), reference, "{user} {relation} {object}");
+    }
+}
+
+const SHARED: &str = "model
+  schema 1.1
+type user
+type group
+  relations
+    define member: [user, group#member]
+type doc
+  relations
+    define owner: [group]
+    define viewer: member from owner
+";
+
+fn member(user: &str, group: &str) -> Tuple {
+    (user.into(), "member".into(), format!("group:{group}"))
+}
+
+#[tokio::test]
+async fn groups_that_contain_each_other_are_answered_as_openfga_answers_them() {
+    let model = fga_dsl::to_json(SHARED).unwrap();
+    let Some(fga) = openfga("loops", &model).await else {
+        return;
+    };
+    // a, b and c in a ring, with ann in b, ben in a group outside that holds c, and cat nowhere.
+    let mut tuples = vec![
+        member("group:b#member", "a"),
+        member("group:c#member", "b"),
+        member("group:a#member", "c"),
+        member("group:c#member", "out"),
+        member("user:ann", "b"),
+        member("user:ben", "out"),
+    ];
+    for group in ["a", "b", "c", "out"] {
+        let doc = format!("doc:{group}");
+        tuples.push((format!("group:{group}"), "owner".into(), doc));
+    }
+    fga.write_tuples(&tuples, &[]).await.unwrap();
+    let graph = TupleGraph::new(&model, &as_json(&tuples));
+    for user in ["user:ann", "user:ben", "user:cat"] {
+        for group in ["a", "b", "c", "out"] {
+            let (doc, group) = (format!("doc:{group}"), format!("group:{group}"));
+            let seen = user == "user:ann" || (user == "user:ben" && group == "group:out");
+            assert_eq!(graph.check(user, "viewer", &doc), Ok(seen), "{user} {doc}");
+            agrees(&fga, &graph, (user, "viewer", &doc)).await;
+            agrees(&fga, &graph, (user, "member", &group)).await;
+        }
+    }
+}
+
+#[tokio::test]
+async fn a_group_met_again_deeper_down_is_answered_alike_or_left_to_openfga() {
+    let nested = fga_dsl::to_json(SHARED).unwrap();
+    // OpenFGA follows a relation that only nests in itself without counting depth. Nesting through
+    // a second relation makes it count.
+    let through = SHARED.replace("group#member]", "group#all]\n    define all: member");
+    let through = fga_dsl::to_json(&through).unwrap();
+    for (model, set) in [(nested, "member"), (through, "all")] {
+        let Some(mut fga) = openfga("twice", &model).await else {
+            return;
+        };
+        for length in [3, 5, 8, 11, 14, 20] {
+            fga.fresh_store("twice").await.unwrap();
+            // `near` is in the first group directly and again at the end of a chain, and holds a
+            // second chain with ann at its end.
+            let holds = |inner: &str, outer: &str| member(&format!("group:{inner}#{set}"), outer);
+            let mut tuples = vec![holds("near", "0"), holds("near", &length.to_string())];
+            tuples.push(holds("n1", "near"));
+            tuples.push(member("user:ann", &format!("n{length}")));
+            for i in 1..=length {
+                tuples.push(holds(&i.to_string(), &(i - 1).to_string()));
+            }
+            for i in 2..=length {
+                tuples.push(holds(&format!("n{i}"), &format!("n{}", i - 1)));
+            }
+            fga.write_tuples(&tuples, &[]).await.unwrap();
+            let graph = TupleGraph::new(&model, &as_json(&tuples));
+            for user in ["user:ann", "user:cat"] {
+                agrees(&fga, &graph, (user, "member", "group:0")).await;
+            }
+        }
+    }
+}

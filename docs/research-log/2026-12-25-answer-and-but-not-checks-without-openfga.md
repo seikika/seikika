@@ -27,6 +27,13 @@ records the evidence for [D01MAP66R46NGTG323CG1DYY687](../decisions/D01MAP66R46N
   followed again and left to OpenFGA if it goes too deep. A fixed test covers it and fails without the
   change.
 
+## The version before this one
+
+Neither gap could show a hidden entity in the first version of the index. It declined every `and` and
+`but not`, and the rules it did answer only add users, so a loop or a skipped path could at most deny.
+Two tests now compare rings of groups and groups met again deeper down with OpenFGA. Both also pass
+with the first version's `graph.rs`.
+
 ## Measurements
 
 The Backstage harness's `measure.py` ran three times per arm, alternating, on one 4-vCPU VM at 10,000
