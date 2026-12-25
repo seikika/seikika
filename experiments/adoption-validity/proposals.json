@@ -1,0 +1,110 @@
+[
+  {
+    "id": "fixture-sensitivity",
+    "claim": "Observed rejection of witnessed rule mutations by the default suite and the full suite.",
+    "task": "Replay every local rule with both constant checks and simple numeric comparisons with the opposite inclusivity.",
+    "artifact": "Per-case observations under experiments/adoption-validity",
+    "measurement": "Count false CEL assertions after an observed pass/fail flip at the exact rule and subject. Report non-flips separately.",
+    "unit": "killed mutants per witnessed operator",
+    "threshold": "Every witnessed constant mutation must be killed. Boundary edits are exploratory.",
+    "limits": [
+      "Deterministic open replay only. No human, production or causal claims."
+    ],
+    "sharedConditions": [
+      "Same checkout at 0adfb4b984f02cac8d1535865461d09aea993c13, toolchain, inputs and target keys within each pair."
+    ],
+    "heldOut": "No private holdout. The designer knows the changes. Freeze the protocol before scoring.",
+    "controlRoles": {
+      "targetMiss": "survivor",
+      "invalidSuccess": "error",
+      "positive": "flip"
+    },
+    "expected": {
+      "survivor": false,
+      "error": false,
+      "flip": true,
+      "unwitnessed": false,
+      "crossSet": false
+    },
+    "observations": {
+      "survivor": {
+        "pointer": "/survivor",
+        "equals": true
+      },
+      "error": {
+        "pointer": "/error",
+        "equals": true
+      },
+      "flip": {
+        "pointer": "/flip",
+        "equals": true
+      },
+      "unwitnessed": {
+        "pointer": "/unwitnessed",
+        "equals": true
+      },
+      "crossSet": {
+        "pointer": "/crossSet",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/adoption-validity/grade.py",
+    "benchmarkSource": "experiments/adoption-validity/grade.py",
+    "receipt": "experiments/adoption-validity/controls.json",
+    "replayCommand": "python3 -B experiments/adoption-validity/grade.py",
+    "replayFiles": [
+      "experiments/adoption-validity/README.md",
+      "crates/seikika-cli/examples/adoption_mutations.rs"
+    ]
+  },
+  {
+    "id": "adoption-replay",
+    "claim": "Automatic regression signals across synthetic review grades on four pinned text trees.",
+    "task": "Replay six faults and three clean changes separately for each repository and grade.",
+    "artifact": "Per-case observations under experiments/adoption-validity",
+    "measurement": "Compare newly failing rule and subject keys against the predeclared targets. Any new monitored failure on a clean case counts against specificity.",
+    "unit": "detected faults per seeded change and false alarms per clean change",
+    "threshold": "Gold recall >=90%, gain >=20 points over bronze, false alarm rate <5%. No maintenance claim.",
+    "limits": [
+      "Deterministic open replay only. No human, production or causal claims."
+    ],
+    "sharedConditions": [
+      "Same checkout at 0adfb4b984f02cac8d1535865461d09aea993c13, toolchain, inputs and target keys within each pair."
+    ],
+    "heldOut": "No private holdout. The designer knows the changes. Freeze the protocol before scoring.",
+    "controlRoles": {
+      "targetMiss": "stale",
+      "invalidSuccess": "wrong",
+      "positive": "new"
+    },
+    "expected": {
+      "stale": false,
+      "wrong": false,
+      "new": true
+    },
+    "observations": {
+      "stale": {
+        "pointer": "/stale",
+        "equals": true
+      },
+      "wrong": {
+        "pointer": "/wrong",
+        "equals": true
+      },
+      "new": {
+        "pointer": "/new",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/adoption-validity/grade.py",
+    "benchmarkSource": "experiments/adoption-validity/grade.py",
+    "receipt": "experiments/adoption-validity/controls.json",
+    "replayCommand": "python3 -B experiments/adoption-validity/grade.py",
+    "replayFiles": [
+      "experiments/adoption-validity/README.md",
+      "experiments/adoption-validity/run.py",
+      "experiments/gradual-discovery/sample.json",
+      "experiments/gradual-discovery/trees.sha256"
+    ]
+  }
+]

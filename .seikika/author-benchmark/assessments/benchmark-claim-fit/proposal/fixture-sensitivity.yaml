@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:fixture-sensitivity
+rubric: benchmark-claim-fit
+subjectHash: b71101822391
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-25T09:01:21Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In crates/seikika-cli/examples/adoption_mutations.rs, observe compares
+      the same entity and rule before and after one edit. Only observed
+      pass/fail reversals witness an edit. Boundary behavior outside those
+      inputs remains unknown.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The original grade.py credited a handoff flip with a default failure. I
+      replayed experiments/adoption-validity/controls.json and challenged the
+      amended grader with 834 synthetic rows. It rejected that shortcut and
+      evaluation errors and accepted a witnessed false assertion in a single
+      set.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both readings in experiments/adoption-validity/grade.py use the same
+      default result. Only the full reading adds handoff and release. The
+      pinned checkout and public controls support deterministic replay.
+      Neither comparison uses hidden production incidents.
+summary: >-
+  The protocol supports a comparison of fixture sensitivity to the
+  selected edits. Report unwitnessed edits separately and compare shared
+  witnesses when estimating the gain.

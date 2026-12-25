@@ -1,0 +1,24 @@
+records:
+  - id: fixture-sensitivity
+    title: Do fixture suites detect changes to rule decisions?
+    question: Does adding independent inventories catch more witnessed rule mutations?
+    layers: [maintainer, package-author]
+    stages: [maintainer/test]
+    hypotheses: [reject-all-witnessed-constant-edits]
+    rival: >-
+      The same resolved rules and default assertions without the two
+      additional suites.
+    repos: [seikika/seikika@0adfb4b984f02cac8d1535865461d09aea993c13]
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/adoption-validity/README.md
+    results: ''
+    protocol: 2
+    deterministic: true
+    measure: False assertions per witnessed mutation in the same fixture set.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
