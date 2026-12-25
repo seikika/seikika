@@ -1,0 +1,56 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: setup-ab-4
+    title: >-
+      Set up a portal over existing catalog files, round 4, after `install`
+      fetches the programs
+    question: >-
+      How long does a fresh agent need to set up a portal over an existing set
+      of catalog-info.yaml files, when each product's documentation holds a
+      guide for the task?
+    layers: [operator]
+    stages: [operator/deploy, operator/verify]
+    hypotheses: [setup-time, setup-tokens, setup-calls]
+    rival: >-
+      Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
+      already filled, its documentation at the release tag and a guide for
+      this task added
+    repos: [backstage/backstage@ea7e5d28e1f4b3cdfeb7c3837a5538b5071f8351]
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Seikika lost on tokens (medians 69,985 and 63,500) and on tool calls (9
+      and 6), and won on time (81 and 187 seconds), Holm p 0.024 each. All ten
+      portals passed. One Backstage run was replaced because the host's disk
+      was full. With it, tokens and calls are inconclusive
+    changed:
+    - >-
+      `seikika init` writes files that only the operator and their group can
+      change, whatever the umask
+    - >-
+      `seikika init --from-catalog` says so when the portal's owner is a group
+      that the catalog lacks
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/setup-ab-4/README.md
+    results: experiments/setup-ab-4/RESULTS.md
+    protocol: 2
+    prompts: experiments/setup-ab-4/prompts
+    runsPerArm: 5
+    measure: >-
+      wall time, tokens and tool calls reported by the runtime; two practice
+      runs reported all three (experiments/setup-ab-4/results/runs.tsv)
+    frozenAt: 76dbf0eef1bbcbede8cac08327c9c61a9481659f
+    designer: the agent that wrote the design, the harness and the change under test
+    adjudicator: >-
+      an agent that designed nothing in it, 2026-12-25 (ADJUDICATION.md)
+    spread: >-
+      five runs per arm; time 61 to 116 s against 184 to 241 s, tokens 65,546
+      to 80,888 against 60,108 to 65,419, calls 7 to 9 against 6 to 8
+    fitAudit: >-
+      The change under test serves any portal and holds no special case for
+      the harness, but this task chose it. Seikika's connectors came from a
+      stand-in on the machine. Backstage's app is created and built, while
+      Seikika's programs come finished. Tokens and calls depend on the
+      replaced run. No comparison with rounds 1 to 3 is claimed
+      (ADJUDICATION.md)

@@ -14,3 +14,6 @@ the agent worked outside the container. A full disk on the host is a fault of th
 deleted. The run harmed Backstage, so replacing it can only make Seikika's result worse or leave it the same. The results give
 every label both ways, with b4 and with b4r, and the adjudicator decides whether the replacement stands. The remaining runs are
 s4, s5 and b5, in that order. At least 5 GB is free before each of them.
+
+**Added after the adjudication.** Eight earlier runs were on the disk, with the two practice runs, not six. The apps of d2, b1, b2 and b3 held
+the space. And "can only" says too much: b4r could have been slower or costlier than b4, though it was not.

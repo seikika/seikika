@@ -8,6 +8,7 @@
 //! own: the first-party programs of the CLI's release ([`first_party`]) and the OpenFGA server
 //! ([`openfga_installed`]).
 
+use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// A released executable: repository, app (binary) name and version.
@@ -116,10 +117,15 @@ pub fn on_this_machine(file: &str) -> Option<PathBuf> {
     let beside = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(|d| d.to_path_buf()));
-    let path = std::env::var_os("PATH").unwrap_or_default();
+    in_dirs(file, beside, std::env::var_os("PATH").as_deref())
+}
+
+/// The first `file` in `beside` or the directories of `path`. Without a `path` there are none: an
+/// empty one would mean the working directory.
+fn in_dirs(file: &str, beside: Option<PathBuf>, path: Option<&OsStr>) -> Option<PathBuf> {
     beside
         .into_iter()
-        .chain(std::env::split_paths(&path))
+        .chain(path.into_iter().flat_map(std::env::split_paths))
         .map(|dir| dir.join(file))
         .find(|candidate| candidate.is_file())
         .map(|found| std::path::absolute(&found).unwrap_or(found))
@@ -209,6 +215,11 @@ mod tests {
         let name = own.file_name().unwrap().to_str().unwrap();
         assert_eq!(on_this_machine(name), Some(own.clone()));
         assert_eq!(on_this_machine("no-such-program-of-seikika"), None);
+        // Tests run in the package's directory, which holds this file.
+        assert_eq!(in_dirs("Cargo.toml", None, None), None);
+        let here = std::path::absolute("Cargo.toml").unwrap();
+        let path = here.parent().unwrap().as_os_str();
+        assert_eq!(in_dirs("Cargo.toml", None, Some(path)), Some(here.clone()));
     }
 
     #[test]

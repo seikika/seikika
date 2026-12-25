@@ -9,3 +9,4 @@ One downloaded program is enough to serve a portal.
 - `--admin` is optional for `seikika init --from-catalog`. Without it the portal has no administrator. `--org-from` is still required.
 - The printed steps create a token for a program, which needs no person in the catalog.
 - The server's log holds colour codes only when it goes to a terminal, so the file that `serve --detach` writes is plain text.
+- `seikika init` writes files that only the operator and their group can change, also under a umask that lets everyone. With `--from-catalog` it says so when no named repository defines the portal's owner.
