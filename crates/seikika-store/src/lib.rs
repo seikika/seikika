@@ -4,6 +4,8 @@
 //! snapshots and authorization tuples, personal access tokens, action runs, and spent confirmation
 //! tokens.
 
+#[cfg(feature = "postgres")]
+pub mod control;
 #[cfg(feature = "exec")]
 pub mod exec;
 #[cfg(feature = "postgres")]

@@ -71,8 +71,9 @@ def write_portal(work):
         "name": "gated-mark",
         "executor": {"type": "command", "preview": True,
                      "run": 'if [ "$SEIKIKA_PHASE" = preview ]; then '
+                            'fail=; if [ -e fail-preview ]; then fail=1; fi; '
                             'if [ -e gate ]; then touch entered; while [ -e gate ]; do sleep 0.05; done; fi; '
-                            'if [ -e fail-preview ]; then echo retired-preview-detail >&2; exit 7; fi; '
+                            'if [ -n "$fail" ]; then echo retired-preview-detail >&2; exit 7; fi; '
                             'else echo effect >> gated-effects; fi'},
     }
     manifest["actions"].extend([preview_gate, {**preview_gate, "name": "gated-reviewed-mark",
@@ -130,7 +131,9 @@ def publish_reviewer(url, reviewer, peers=()):
         assert entity["fields"]["reviewer"] == reviewer, entity
 
 
-def across_publication(url, work, path, body, user, reviewer, peers):
+def across_publication(url, work, path, body, user, reviewer, peers, meanwhile=lambda: None):
+    """Send a request, and publish `reviewer` while the executor previews it. The server prepares
+    the request again on the new snapshot, so the answer never comes from the superseded one."""
     gate, entered = work / "gate", work / "entered"
     assert not entered.exists()
     gate.touch()
@@ -138,6 +141,7 @@ def across_publication(url, work, path, body, user, reviewer, peers):
         pending_call = executor.submit(request, url, path, body, user)
         try:
             wait(entered.exists, "request never reached the executor preview")
+            meanwhile()
             publish_reviewer(url, reviewer, peers)
         finally:
             gate.unlink()
@@ -158,8 +162,17 @@ def check_revision_fences(url, work, peers=()):
 
         before = expect(url, "/v1/runs", 200)
         status, response = across_publication(url, work, path, body, user, reviewer, peers)
-        assert status == 503, (status, response)
-        assert expect(url, "/v1/runs", 200) == before
+        if user == "ann":
+            # The confirmed facts changed, so nothing is admitted.
+            assert (status, response.get("code")) == (409, "preview-stale"), (status, response)
+            assert expect(url, "/v1/runs", 200) == before
+        else:
+            # The approved effects are the same: the approval counts once, on the new snapshot.
+            assert status == 200 and response["state"] != "awaiting_approval", (status, response)
+            effects = work / "gated-effects"
+            wait(effects.exists, "the approved run had no effect")
+            assert effects.read_text().splitlines() == ["effect"]
+            effects.unlink()
         assert not (work / "gated-effects").exists()
 
     check_failed_preparation(url, work, inputs, peers)
@@ -181,19 +194,23 @@ def check_failed_preparation(url, work, inputs, peers):
         blocked = expect(url, base + "/runs", 409, run)
         assert blocked["code"] == "blocked" and failure_status in blocked["detail"]
         assert "retired-preview-detail" not in str(blocked)
-        before = expect(url, "/v1/runs", 200)
-        # Re-publish identical entity facts to advance the snapshot while keeping
-        # the confirm token valid. A superseded failure must have no public detail.
+        # Re-publish identical entity facts to advance the snapshot while keeping the confirm token
+        # valid, and repair the executor meanwhile. The superseded failure must not be reported.
         reviewer = expect(url, "/v1/entities/repo:sample", 200)["fields"]["reviewer"]
-        for endpoint, body in (("previews", inputs), ("runs", run)):
+        effects = work / "gated-effects"
+        for endpoint, body, answer in (("previews", inputs, 200), ("runs", run, 202)):
+            failure.touch()
+            assert not effects.exists()
             status, response = across_publication(
-                url, work, base + "/" + endpoint, body, "ann", reviewer, peers)
-            assert status == 503 and response["code"] == "snapshot-not-ready", (endpoint, status, response)
+                url, work, base + "/" + endpoint, body, "ann", reviewer, peers, failure.unlink)
+            assert status == answer and not response.get("blockers"), (endpoint, status, response)
             assert failure_status not in str(response) and "retired-preview-detail" not in str(response)
-        assert expect(url, "/v1/runs", 200) == before
-        assert not (work / "gated-effects").exists()
+        wait(effects.exists, "the confirmed run had no effect")
+        assert effects.read_text().splitlines() == ["effect"]
+        expect(url, base + "/runs", 409, run)
+        effects.unlink()
     finally:
-        failure.unlink()
+        failure.unlink(missing_ok=True)
 
 
 def exercise(binary, database, work):

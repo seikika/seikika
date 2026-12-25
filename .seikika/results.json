@@ -5039,6 +5039,9 @@
       "doc:examples/gitlab-fleet-ci/README.md": {
         "level": "silver"
       },
+      "doc:examples/high-availability/README.md": {
+        "level": "silver"
+      },
       "doc:examples/infrastructure/README.md": {
         "level": "silver"
       },
@@ -5381,6 +5384,9 @@
         "level": "gold"
       },
       "example:examples/gitlab-fleet-ci/README.md": {
+        "level": "gold"
+      },
+      "example:examples/high-availability/README.md": {
         "level": "gold"
       },
       "example:examples/infrastructure/README.md": {
@@ -6257,7 +6263,7 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 241
+          "lines-covered": 227
         },
         "level": "bronze"
       },
@@ -6709,6 +6715,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/instances.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/kubernetes.md": {

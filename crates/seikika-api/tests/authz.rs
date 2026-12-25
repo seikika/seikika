@@ -190,9 +190,8 @@ async fn request_across_publication(
 }
 
 /// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
-/// that may publish while a test runs, and a preview a publication overtakes answers 503
-/// `snapshot-not-ready` by design (`stale_preview_preparation_error_is_discarded`), which a
-/// client retries. Any other answer is returned as it came.
+/// that may publish while a test runs. A preview that publications keep overtaking answers 503
+/// `snapshot-not-ready`, which a client retries. Any other answer is returned as it came.
 async fn preview(
     url: &str,
     action: &str,
@@ -270,7 +269,7 @@ async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot
 }
 
 #[tokio::test]
-async fn stale_preview_preparation_error_is_discarded() {
+async fn preview_straddling_publication_is_prepared_again() {
     let Some(state) = start_publication_test().await else {
         return;
     };
@@ -284,12 +283,15 @@ async fn stale_preview_preparation_error_is_discarded() {
             .unwrap()
     };
     // action_context captures the snapshot before the uncached caller check
-    // yields. On resume, prepared returns Err because the action is absent.
+    // yields. On resume, prepared returns Err because the action is absent. That refusal belongs
+    // to the superseded snapshot, so the answer comes from preparing it again on the new one.
+    // (`scripts/action-durability-acceptance.py` checks this with an executor whose first
+    // preview fails and whose second does not.)
     let (stale, before, after) = request_across_publication(&state, request()).await;
     let status = stale.status();
     let problem = response_json(stale).await;
-    assert_eq!(status, 503, "preview across {before} → {after}: {problem}");
-    assert_eq!(problem["code"], "snapshot-not-ready");
+    assert_eq!(status, 404, "preview across {before} → {after}: {problem}");
+    assert_eq!(problem["code"], "not-offered");
     let fresh = seikika_api::routes::router(state)
         .oneshot(request())
         .await

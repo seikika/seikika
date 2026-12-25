@@ -48,11 +48,13 @@ If readiness fails or catalog data is missing, start with [portal troubleshootin
 
 ## Plan instances and restarts
 
-Run a portal that runs connectors as one instance. Seikika keeps connector commands, sync cursors and the connector processes it supervises in the memory of one instance, and instances do not share them. Set your platform's minimum and maximum instance count to 1, and keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
+Through release 0.18, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
+
+Keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
 
 Actions are safe on several instances that share one database. Postgres records each run before it starts and lets one instance at a time change it, so a confirmation token starts one run and two approvals cannot both complete it.
 
-A restart affects work in progress as follows.
+When a portal has one instance, a restart affects work in progress as follows.
 
 | Work | After a restart |
 |---|---|

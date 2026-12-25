@@ -61,6 +61,21 @@ pub fn auth_mode(
     Ok(mode.into())
 }
 
+/// How many seconds a stopping server waits for the actions it is carrying out.
+pub const SHUTDOWN_GRACE: &str = "SEIKIKA_SHUTDOWN_GRACE_SECONDS";
+
+/// The value of [`SHUTDOWN_GRACE`], 8 seconds by default: container runtimes kill a process 10 to
+/// 30 seconds after they ask it to stop, and connector control must have moved by then.
+pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String> {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(std::time::Duration::from_secs(8));
+    };
+    value
+        .parse()
+        .map(std::time::Duration::from_secs)
+        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+}
+
 fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
@@ -552,6 +567,13 @@ pub fn serve(
             },
         };
         let mode = store.kind();
+        let grace = match shutdown_grace(std::env::var(SHUTDOWN_GRACE).ok().as_deref()) {
+            Ok(grace) => grace,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        };
         let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {
@@ -622,17 +644,26 @@ pub fn serve(
             authorization = authz_label,
             manifest = state.manifest_hash.as_str(),
         );
+        // Requests are still served while the work in progress ends.
+        let stopping = async {
+            shutdown_signal().await;
+            tracing::info!("shutting down");
+            tokio::select! {
+                () = seikika_api::control::drain(&state, grace) => {}
+                () = shutdown_signal() => {}
+            }
+        };
         tokio::select! {
-            r = seikika_api::serve(state, listener) => {
+            r = seikika_api::serve(state.clone(), listener) => {
                 if let Err(e) = r { eprintln!("error: {e}"); return ExitCode::from(1); }
             }
-            _ = shutdown_signal() => tracing::info!("shutting down"),
+            () = stopping => {}
         }
         ExitCode::SUCCESS
     })
 }
 
-/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting this way drops
+/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting afterwards drops
 /// the supervised children, so the OpenFGA co-process is killed rather than left running.
 async fn shutdown_signal() {
     #[cfg(unix)]
@@ -863,7 +894,15 @@ pub fn create_token(
 
 #[cfg(test)]
 mod tests {
-    use super::{auth_mode, default_auth_mode, listen_addr, url_on_command_line};
+    use super::{auth_mode, default_auth_mode, listen_addr, shutdown_grace, url_on_command_line};
+
+    #[test]
+    fn the_shutdown_grace_is_whole_seconds() {
+        let seconds = |v| shutdown_grace(v).map(|d| d.as_secs());
+        assert_eq!(seconds(None), Ok(8));
+        assert_eq!(seconds(Some("45")), Ok(45));
+        assert!(seconds(Some("45s")).is_err());
+    }
 
     #[test]
     fn browser_sign_in_is_configured_whole_or_not_at_all() {
