@@ -110,7 +110,8 @@ try {
   await page.route(reportRead, async route => {
     if (reports++) return route.continue();
     const response = await route.fetch();
-    const { etag, ...headers } = response.headers();
+    const headers = { ...response.headers() };
+    delete headers.etag;
     await route.fulfill({ response, headers, json: { ...await response.json(), snapshot: "0.earlier" } });
   });
   await page.reload();

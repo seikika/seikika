@@ -26,8 +26,9 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Relations to an entity that is not in the catalog | No | Seikika drops the relation and prints a warning. An `owner` that names a missing group stays as text, without an `ownedBy` relation. |
 | Domains inside domains (`subdomainOf`) | No | Both domains arrive without the link between them. |
 | Custom entity kinds | If you map them | The connector can read them. You write the kind and its mapping. |
-| Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). |
-| Sign-in providers and resolvers | No | Seikika has no sign-in page. You put a proxy in front of it in [step 6](#6-replace-sign-in). |
+| Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). The Next edition [translates common rules](https://seikika.com/next/operators/backstage-permissions/). |
+| Sign-in providers and resolvers | No | The latest release has no sign-in page, so you put a proxy in front of it in [step 6](#6-replace-sign-in). The Next edition can [sign people in](https://seikika.com/next/operators/browser-sign-in/) with one OpenID Connect provider. |
+| Kubernetes plugin | Only in the Next edition | A component [shows its workloads](https://seikika.com/next/operators/kubernetes/) from the same annotations, without logs or metrics. |
 | Software Templates and their run history | No | Rebuild each template you still need as a [self-service action](/operators/actions/). The Next edition can [create a repository from a template](https://seikika.com/next/operators/create-service/) on GitHub. |
 | TechDocs | Only in the Next edition | It [shows TechDocs folders](https://seikika.com/next/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. With the latest release, publish the sites elsewhere and keep the link. |
 | Frontend and backend plugins | No | Seikika loads no Backstage plugins. Check the [connector directory](/connectors/) for the data each one showed. |
@@ -361,7 +362,7 @@ The last line reports `tests 1/1, checks 3/3`. Add a case for each decision you 
 
 ## 6. Replace sign-in
 
-Backstage signs people in with a provider and matches them to a catalog user with a resolver. Seikika does neither in the browser. It checks a signed token on each request, and something in front of it must obtain that token.
+Backstage signs people in with a provider and matches them to a catalog user with a resolver. In the latest release, Seikika does neither in the browser. It checks a signed token on each request, and something in front of it must obtain that token. In the Next edition, the portal can [sign people in itself](https://seikika.com/next/operators/browser-sign-in/) with an OpenID Connect provider, so you can skip the proxy.
 
 | You use in Backstage | What to put in front of Seikika | Mode |
 |---|---|---|

@@ -328,6 +328,16 @@
           "7cd0c9bb"
         ]
       },
+      "crate:seikika-connector-kubernetes": {
+        "fully-documented": [
+          "0d375943",
+          "1f38c044",
+          "c3fa0e4a"
+        ],
+        "simple-functions": [
+          "dbc0615d"
+        ]
+      },
       "crate:seikika-connector-port": {
         "fully-documented": [
           "08b87132",
@@ -883,6 +893,11 @@
           "bd1390ba"
         ]
       },
+      "task:mise:acceptance:kubernetes": {
+        "portable": [
+          "93d8d6ee"
+        ]
+      },
       "task:mise:acceptance:m2": {
         "portable": [
           "c6a4f02e"
@@ -911,6 +926,12 @@
       "task:mise:acceptance:service-catalog": {
         "portable": [
           "0e146907"
+        ]
+      },
+      "task:mise:acceptance:sign-in": {
+        "portable": [
+          "7218d097",
+          "e6071932"
         ]
       },
       "task:mise:acceptance:singer": {
@@ -3661,6 +3682,9 @@
       "connector:crates/seikika-connector-grafana": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-kubernetes": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-port": {
         "level": "gold"
       },
@@ -3812,6 +3836,17 @@
       },
       "crate:seikika-connector-grafana": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-kubernetes": {
+        "failing": {
+          "fully-documented": 3,
+          "simple-functions": 1
+        },
+        "level": "silver",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4093,6 +4128,9 @@
       "dependency:cargo:mimalloc": {
         "level": "gold"
       },
+      "dependency:cargo:oauth2": {
+        "level": "gold"
+      },
       "dependency:cargo:oci-client": {
         "level": "gold"
       },
@@ -4142,7 +4180,10 @@
         "level": "gold"
       },
       "dependency:cargo:sha2": {
-        "level": "gold"
+        "level": "gold",
+        "waived": [
+          "one-version"
+        ]
       },
       "dependency:cargo:sqlx": {
         "level": "gold"
@@ -4509,6 +4550,9 @@
       "doc:docs/design/benchmark-authoring.md": {
         "level": "silver"
       },
+      "doc:docs/design/browser-sign-in.md": {
+        "level": "silver"
+      },
       "doc:docs/design/campaigns.md": {
         "level": "silver"
       },
@@ -4687,6 +4731,9 @@
         "level": "silver"
       },
       "doc:docs/design/knowledge-graphs.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/kubernetes-workloads.md": {
         "level": "silver"
       },
       "doc:docs/design/language-statistics.md": {
@@ -4947,6 +4994,9 @@
       "doc:examples/backstage-migration/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-permissions/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -4990,6 +5040,9 @@
         "level": "silver"
       },
       "doc:examples/input-workers/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/kubernetes/README.md": {
         "level": "silver"
       },
       "doc:examples/mixed-software-inventory/README.md": {
@@ -5056,6 +5109,9 @@
         "level": "silver"
       },
       "doc:experiments/box-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/browser-sign-in/README.md": {
         "level": "silver"
       },
       "doc:experiments/build-cost/README.md": {
@@ -5255,6 +5311,9 @@
       "example:examples/backstage-migration/README.md": {
         "level": "gold"
       },
+      "example:examples/backstage-permissions/README.md": {
+        "level": "gold"
+      },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -5322,6 +5381,9 @@
         "level": "gold"
       },
       "example:examples/input-workers/README.md": {
+        "level": "gold"
+      },
+      "example:examples/kubernetes/README.md": {
         "level": "gold"
       },
       "example:examples/mixed-software-inventory/README.md": {
@@ -5479,6 +5541,9 @@
         "level": "silver"
       },
       "example:experiments/box-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/browser-sign-in/README.md": {
         "level": "gold"
       },
       "example:experiments/build-cost/README.md": {
@@ -5726,6 +5791,9 @@
         "level": "gold"
       },
       "package-json:examples/cloudflare-containers/package.json": {
+        "level": "gold"
+      },
+      "package-json:experiments/browser-sign-in/package.json": {
         "level": "gold"
       },
       "package-json:experiments/federation-load/browser-tools/package.json": {
@@ -6442,6 +6510,15 @@
       "site-page:npm/site/src/content/docs/connectors/index.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/kubernetes/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/port/capabilities.mdx": {
         "level": "gold"
       },
@@ -6592,7 +6669,13 @@
       "site-page:npm/site/src/content/docs/operators/assessments.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/branding.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/browser-sign-in.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/ci.mdx": {
@@ -6617,6 +6700,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/index.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/kubernetes.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/languages.md": {
@@ -7098,6 +7184,12 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:kubernetes": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:acceptance:m2": {
         "failing": {
           "portable": 1
@@ -7134,6 +7226,12 @@
       "task:mise:acceptance:service-catalog": {
         "failing": {
           "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:sign-in": {
+        "failing": {
+          "portable": 2
         },
         "level": "bronze"
       },
@@ -13301,6 +13399,9 @@
       }
     },
     "meta-waiver": {
+      "waiver:seikika/maintainer-dependency/one-version/dependency:cargo:sha2": {
+        "level": "gold"
+      },
       "waiver:seikika/maintainer-dependency/one-version/dependency:cargo:thiserror": {
         "level": "gold"
       }
@@ -13915,6 +14016,12 @@
         ]
       },
       "mcp-tool:standard_decisions": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:workloads": {
         "level": "silver",
         "unknown": [
           "contract-tested"
