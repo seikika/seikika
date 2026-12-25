@@ -92,7 +92,7 @@ jobs:
           python3 -m pip install --require-hashes -r scripts/requirements-yamark.txt
           mise run check:yaml
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
-      - name: Check the interval proofs when OpenClauseSpec changes
+      - name: Check the Lean models when OpenClauseSpec changes
         run: |
           if git diff --quiet HEAD^1 HEAD -- openclausespec; then exit 0; fi
           archive="$RUNNER_TEMP/lean.tar.zst"
