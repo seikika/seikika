@@ -187,6 +187,7 @@ addresses. Nothing is copied per person.
 | Property | How it holds |
 |---|---|
 | Nothing is sent twice | The row's id is a digest of portal, sender and key. A retry, a resent batch or a second instance writes the same row. An unchanged message changes nothing |
+| An overtaken instance changes nothing | A connector's notifications are stored only while the instance that took them still leads connector control, as its records are. One that wakes after a takeover cannot put an older message over a newer one |
 | A changed message is new | The row gets the next revision, and a reader's mark covers only the revision they saw. A change of recipients alone notifies nobody again |
 | A run and its notifications agree | With Postgres they commit in one transaction, under the run's lease. Without a database the inbox file follows the run's file, and startup repairs a gap |
 | People see only what they may view | Each read checks `can_view` on the entity against the current snapshot, and leaves out an entity that is not in the catalog. Losing access removes the notification, also when it names the person. A requester always sees how their own run ended, as `GET /v1/runs/{id}` allows |

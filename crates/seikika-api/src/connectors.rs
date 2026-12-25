@@ -140,7 +140,7 @@ async fn ingest(
     };
     // After the records they may be about, and before a completion says the batch is done. If this
     // fails the connector sends the batch again, which stores the same records and notifications.
-    crate::notifications::send(s, notifications)
+    crate::control::store_notifications(s, lead, notifications)
         .await
         .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?;
     seikika_telemetry::catalog::record_ingest(records as u64);

@@ -67,14 +67,22 @@ async fn blocking<T: Send + 'static>(
         .map_err(|e| StoreError::Io(e.to_string()))?
 }
 
-/// Write notifications. The same change twice, here or on another instance, is one notification.
-pub(crate) async fn send(s: &AppState, changes: Vec<Change>) -> Result<(), StoreError> {
+/// Write a connector's notifications, as the leader of `term` where instances share a database. The
+/// same change twice, here or on another instance, is one notification.
+pub(crate) async fn send(
+    s: &AppState,
+    term: Option<i64>,
+    changes: Vec<Change>,
+) -> Result<(), StoreError> {
     if changes.is_empty() {
         return Ok(());
     }
     let portal = s.manifest.portal.name.clone();
     if let Some(pg) = &s.pg {
-        return pg.notify(&portal, &changes).await;
+        return match term {
+            Some(term) => pg.notify_as_leader(&portal, term, &changes).await,
+            None => pg.notify(&portal, &changes).await,
+        };
     }
     let inbox = files(s);
     blocking(move || {

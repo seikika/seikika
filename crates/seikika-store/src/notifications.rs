@@ -215,7 +215,31 @@ mod postgres {
     impl PgStore {
         /// Write notifications in one transaction, and drop a connector's oldest past its limit.
         pub async fn notify(&self, portal: &str, changes: &[Change]) -> Result<(), StoreError> {
-            let mut tx = self.pool.begin().await.map_err(err)?;
+            let tx = self.pool.begin().await.map_err(err)?;
+            Self::notify_in(tx, portal, changes).await
+        }
+
+        /// [`Self::notify`] on behalf of the instance that leads connector control for `term`, so
+        /// one that was overtaken cannot put an older message over a newer one.
+        ///
+        /// # Errors
+        ///
+        /// [`StoreError::Conflict`] once another instance leads: nothing was stored.
+        pub async fn notify_as_leader(
+            &self,
+            portal: &str,
+            term: i64,
+            changes: &[Change],
+        ) -> Result<(), StoreError> {
+            let tx = self.begin_as_leader(portal, term).await?;
+            Self::notify_in(tx, portal, changes).await
+        }
+
+        async fn notify_in(
+            mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
+            portal: &str,
+            changes: &[Change],
+        ) -> Result<(), StoreError> {
             write(&mut tx, portal, changes).await?;
             let mut sources: Vec<&str> = changes
                 .iter()
