@@ -1,6 +1,8 @@
 #!/usr/bin/env bats
 # write_when_ready retries the server's `snapshot-not-ready` answer and nothing else (#639).
 
+bats_require_minimum_version 1.5.0
+
 setup() {
   repo=$(cd "$BATS_TEST_DIRNAME/../.." && pwd)
   mkdir "$BATS_TEST_TMPDIR/stubs"
@@ -8,7 +10,7 @@ setup() {
   # Answers call N with the file answer.N, or with the last one there is.
   cat >"$BATS_TEST_TMPDIR/stubs/curl" <<SH
 #!/bin/sh
-echo call >>"$calls"
+printf '%s\\n' "\$*" >>"$calls"
 n=\$(wc -l <"$calls")
 while [ ! -f "$BATS_TEST_TMPDIR/answer.\$((n))" ]; do n=\$((n - 1)); done
 cat "$BATS_TEST_TMPDIR/answer.\$((n))"
@@ -24,6 +26,7 @@ answer() { printf '%s\n%s' "$3" "$2" >"$BATS_TEST_TMPDIR/answer.$1"; }
 not_ready='{"code":"snapshot-not-ready","detail":"catalog and permissions are synchronizing","status":503}'
 
 @test "a write refused while the snapshot is published is sent again" {
+  export WRITE_READY_SECONDS=5
   answer 1 503 "$not_ready"
   answer 2 503 "$not_ready"
   answer 3 202 '{"input_version":7}'
@@ -31,9 +34,11 @@ not_ready='{"code":"snapshot-not-ready","detail":"catalog and permissions are sy
   [ "$status" -eq 0 ]
   [ "$output" = '{"input_version":7}' ]
   [ "$(wc -l <"$calls")" -eq 3 ]
+  [[ "$(tail -n 1 "$calls")" == *'--max-time '*' -X PUT http://portal/x' ]]
 }
 
 @test "another 503 fails at once with its status and body" {
+  export WRITE_READY_SECONDS=5
   answer 1 503 '{"code":"missing-authorization-model","status":503}'
   run write_when_ready http://portal/x
   [ "$status" -eq 1 ]
@@ -46,6 +51,23 @@ not_ready='{"code":"snapshot-not-ready","detail":"catalog and permissions are sy
   run write_when_ready http://portal/x
   [ "$status" -eq 1 ]
   [[ "$output" == *'HTTP status 403'*'dave may not edit'* ]]
+  [ "$(wc -l <"$calls")" -eq 1 ]
+}
+
+@test "another status fails at once even when its body names the code" {
+  export WRITE_READY_SECONDS=5
+  answer 1 500 "$not_ready"
+  run write_when_ready http://portal/x
+  [ "$status" -eq 1 ]
+  [ "$(wc -l <"$calls")" -eq 1 ]
+}
+
+@test "a truncated success fails at once, on stderr" {
+  answer 1 200 '{"input_ver'
+  CURL_EXIT=18 run --separate-stderr write_when_ready http://portal/x
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+  [[ "$stderr" == *'curl exit 18, HTTP status 200'* ]]
   [ "$(wc -l <"$calls")" -eq 1 ]
 }
 
