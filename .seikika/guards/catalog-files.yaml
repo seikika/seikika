@@ -17,8 +17,18 @@ records:
     decisionDoc: docs/decisions/D01MAPQAEXD8QH27C5F1V53771M.md
     statement: >-
       `seikika init --from-catalog` writes nothing until the operator names
-      the repositories that may define groups and users, and an administrator
-      those files define.
+      the repositories that may define groups and users. The portal has no
+      administrator unless the operator names one that those files define.
     basis: measured
     check: crates/seikika-cli/tests/init.rs
     scope: [crates/seikika-cli/src/init/catalog_files.rs]
+  - id: install-verifies-what-the-machine-lacks
+    name: install_verifies_what_the_machine_lacks
+    decision: D01MAQGVGVNZBAKN6TP66T6MYNZ
+    decisionDoc: docs/decisions/D01MAQGVGVNZBAKN6TP66T6MYNZ.md
+    statement: >-
+      `seikika install` keeps a fetched connector or OpenFGA server only when
+      its archive has the SHA-256 in `seikika.lock`, the release or the CLI.
+    basis: measured
+    check: crates/seikika-cli/tests/install.rs
+    scope: [crates/seikika-cli/src/install.rs]

@@ -629,7 +629,11 @@ fn init_writes_a_valid_shared_portal_from_catalog_files() {
     let output = init_catalog(&temp, &[&admin[..], &["--name", "acme"]].concat());
     let said = String::from_utf8_lossy(&output.stdout);
     assert!(output.status.success(), "{output:?}");
-    assert!(said.contains("seikika token create --user grace@acme.example --scope read"));
+    assert!(
+        said.contains("Administrator: user:grace@acme.example."),
+        "{said}"
+    );
+    assert!(said.contains("seikika token create --user catalog-reader --scope read"));
 
     let portal = temp.0.join("portal");
     let written = fs::read_to_string(portal.join("seikika.yaml")).unwrap();
@@ -678,21 +682,16 @@ fn init_from_catalog_files_never_guesses_who_gets_access() {
             "--org-from is needed",
             "org (2 groups, 2 people)",
             "web (1 groups",
-            "--admin is needed",
-        ],
-    );
-    refused(
-        &["--org-from", "org"],
-        &[
-            "--admin is needed",
-            "ada@acme.example, grace@acme.example",
-            "every member an administrator",
-            "group:default/platform",
         ],
     );
     refused(
         &["--org-from", "org", "--admin", "grace"],
-        &["no group or person"],
+        &[
+            "no group or person",
+            "ada@acme.example, grace@acme.example",
+            "every member an administrator",
+            "group:default/platform",
+        ],
     );
     refused(
         &["--org-from", "payments", "--admin", "ada@acme.example"],
@@ -706,6 +705,21 @@ fn init_from_catalog_files_never_guesses_who_gets_access() {
 }
 
 #[test]
+fn init_from_catalog_files_names_no_administrator_by_itself() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(said.contains("Administrator: none"), "{said}");
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    let tuples = tuples.as_array().unwrap();
+    assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
+    assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[test]
 fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     let temp = Scratch::new();
     let org = temp.0.join("repos/people");
@@ -713,18 +727,15 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     let team = "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: 'Core # 1', namespace: ops}\n";
     fs::write(org.join("org.yaml"), team).unwrap();
     fs::write(org.join("ci.yaml"), "on: push\n").unwrap();
-    let args = [
-        "init",
-        "portal",
-        "--from-catalog",
-        "repos",
-        "--org-from",
-        "people",
-    ];
-    temp.ok(
-        &[&args[..], &["--admin", "group:default/ops/core # 1"]].concat(),
-        "",
-    );
+    let admin = ["--admin", "group:default/ops/core # 1"];
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    // One repository with people is still the operator's to name: its writers decide access.
+    let output = temp.command(&[&args[..], &admin[..]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(said.contains("--org-from is needed"), "{said}");
+    assert!(!temp.0.join("portal").exists(), "nothing is written");
+    let org = ["--org-from", "people"];
+    temp.ok(&[&args[..], &org[..], &admin[..]].concat(), "");
     let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
     let manifest: Value = serde_norway::from_str(&text).unwrap();
     assert_eq!(

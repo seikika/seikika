@@ -51,9 +51,17 @@ pub fn store_name(name: &str) -> String {
     s
 }
 
-/// The OpenFGA binary: `SEIKIKA_OPENFGA_BIN`, else `openfga` on PATH.
+/// The OpenFGA binary: `SEIKIKA_OPENFGA_BIN`, else `openfga` beside Seikika or on PATH, else the
+/// one `seikika install` fetched.
 pub fn binary() -> String {
-    std::env::var("SEIKIKA_OPENFGA_BIN").unwrap_or_else(|_| "openfga".into())
+    use seikika_model::artifacts::{on_this_machine, openfga_installed};
+    if let Ok(configured) = std::env::var("SEIKIKA_OPENFGA_BIN") {
+        return configured;
+    }
+    let name = format!("openfga{}", std::env::consts::EXE_SUFFIX);
+    on_this_machine(&name)
+        .or_else(|| Some(openfga_installed()).filter(|p| p.is_file()))
+        .map_or(name, |p| p.display().to_string())
 }
 
 /// The server's environment variables OpenFGA inherits: its own `OPENFGA_*` settings, Postgres TLS

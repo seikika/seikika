@@ -4,7 +4,10 @@
 //! `install` downloads every `github:owner/repo[/app]@version` connector for this platform, checks
 //! the archive's SHA-256 against `seikika.lock` (recording it from the release's published
 //! `.sha256` the first time, unless `--frozen`), and unpacks the binary into the cache. A connector
-//! also carries out the actions it lists, so there is no separate action package. `doctor` reports
+//! also carries out the actions it lists, so there is no separate action package. A `builtin:`
+//! connector or surface that this machine lacks comes the same way from the CLI's own release, and
+//! a portal with permissions gets the OpenFGA server, so one downloaded CLI is enough to serve a
+//! portal. Copies the machine already has are used as they are. `doctor` reports
 //! whether each connector resolves and each declared tool prints its pinned version; `--mise`
 //! prints the `[tools]` section that installs them.
 
@@ -53,77 +56,204 @@ async fn get(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
     Ok(r.bytes().await.map_err(|e| e.to_string())?.to_vec())
 }
 
+/// Why a program could not be installed.
+enum Failure {
+    /// It could not be downloaded or unpacked.
+    Unavailable(String),
+    /// The download is not what was pinned or published.
+    Mismatch(String),
+}
+
+impl std::fmt::Display for Failure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let (Failure::Unavailable(why) | Failure::Mismatch(why)) = self;
+        f.write_str(why)
+    }
+}
+
+impl From<String> for Failure {
+    fn from(why: String) -> Self {
+        Failure::Unavailable(why)
+    }
+}
+
+/// Where releases are downloaded from: GitHub, or a mirror with the same paths.
+fn releases_url() -> String {
+    std::env::var("SEIKIKA_RELEASES_URL").unwrap_or_else(|_| "https://github.com".into())
+}
+
 /// Download, verify and unpack one connector; returns the archive's SHA-256.
 async fn install_one(
     client: &reqwest::Client,
     spec: &Spec,
     pinned: Option<&str>,
-) -> Result<String, String> {
-    let base =
-        std::env::var("SEIKIKA_RELEASES_URL").unwrap_or_else(|_| "https://github.com".into());
-    let url = spec.url(&base, artifacts::target());
+) -> Result<String, Failure> {
+    let url = spec.url(&releases_url(), artifacts::target());
     let archive = get(client, &url).await?;
-    let got = hex(&archive);
-    let want = match pinned {
-        Some(p) => p.to_owned(),
+    let (want, source) = match pinned {
+        Some(p) => (p.to_owned(), "seikika.lock"),
         None => {
             // First install: trust the release's published checksum, and record it in the lock.
             let text =
                 String::from_utf8_lossy(&get(client, &format!("{url}.sha256")).await?).to_string();
-            text.split_whitespace()
-                .next()
-                .unwrap_or_default()
-                .to_owned()
+            let hash = text.split_whitespace().next().unwrap_or_default();
+            (hash.to_owned(), "the release's .sha256")
         }
     };
+    unpack(&url, &archive, &want, source, &spec.installed())?;
+    Ok(want)
+}
+
+/// Check `archive`, downloaded from `url`, against the SHA-256 that `source` gives, and put the
+/// program in it that is named like `dest` there.
+fn unpack(url: &str, archive: &[u8], want: &str, source: &str, dest: &Path) -> Result<(), Failure> {
+    let got = hex(archive);
     if got != want {
-        return Err(format!(
-            "{url}: SHA-256 {got} doesn't match {want} ({})",
-            if pinned.is_some() {
-                "seikika.lock"
-            } else {
-                "the release's .sha256"
-            }
-        ));
+        return Err(Failure::Mismatch(format!(
+            "{url}: SHA-256 {got} doesn't match {want} ({source})"
+        )));
     }
-    let dest = spec.installed();
-    let dir = dest.parent().ok_or("no cache directory")?;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let file = dir.join(spec.asset(artifacts::target()));
-    std::fs::write(&file, &archive).map_err(|e| e.to_string())?;
+    let cache = dest.parent().ok_or("no cache directory".to_owned())?;
+    std::fs::create_dir_all(cache).map_err(|e| format!("{}: {e}", cache.display()))?;
+    let dir = tempfile::tempdir_in(cache).map_err(|e| format!("{}: {e}", cache.display()))?;
+    let file = dir.path().join("archive");
+    std::fs::write(&file, archive).map_err(|e| e.to_string())?;
     let ok = std::process::Command::new("tar")
         .arg("-xf")
         .arg(&file)
         .arg("-C")
-        .arg(dir)
+        .arg(dir.path())
         .status()
         .map_err(|e| format!("tar: {e}"))?
         .success();
-    let _ = std::fs::remove_file(&file);
     if !ok {
-        return Err(format!("{url}: could not unpack"));
+        return Err(format!("{url}: could not unpack").into());
     }
-    let name = dest.file_name().unwrap_or_default().to_owned();
-    let found = walkdir::WalkDir::new(dir)
+    let name = dest.file_name().unwrap_or_default();
+    let found = walkdir::WalkDir::new(dir.path())
         .into_iter()
         .filter_map(Result::ok)
-        .find(|e| e.file_type().is_file() && e.file_name() == name && e.path() != dest)
+        .find(|e| e.file_type().is_file() && e.file_name() == name)
         .ok_or(format!(
             "{url}: no {} in the archive",
             name.to_string_lossy()
         ))?;
-    std::fs::copy(found.path(), &dest).map_err(|e| e.to_string())?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        let _ = std::fs::set_permissions(&dest, std::fs::Permissions::from_mode(0o755));
+        let _ = std::fs::set_permissions(found.path(), std::fs::Permissions::from_mode(0o755));
     }
-    Ok(got)
+    // A rename, so that a server that runs the old copy keeps it and none runs half a file.
+    std::fs::rename(found.path(), dest).map_err(|e| format!("{}: {e}", dest.display()))?;
+    Ok(())
+}
+
+/// Fetch OpenFGA, which answers the portal's permission checks, unless this machine has it.
+async fn install_openfga(client: &reqwest::Client) -> Result<(), Failure> {
+    let configured = std::env::var_os("SEIKIKA_OPENFGA_BIN").is_some();
+    if configured || Path::new(&seikika_authz::openfga::binary()).is_file() {
+        return Ok(());
+    }
+    let (url, sha256) = artifacts::openfga_archive(&releases_url(), artifacts::target())
+        .ok_or("OpenFGA has no release for this platform".to_owned())?;
+    let archive = get(client, &url).await?;
+    let dest = artifacts::openfga_installed();
+    unpack(&url, &archive, sha256, "pinned in this seikika", &dest)?;
+    println!(
+        "openfga {} → {}",
+        artifacts::OPENFGA_VERSION,
+        dest.display()
+    );
+    Ok(())
+}
+
+/// The connector and surface programs the portal names that come from a release: every
+/// `github:` one with its package as the lock's key, and each `builtin:` one that this machine
+/// lacks. `true` marks the second kind. Inside a Seikika checkout that builds the program, a
+/// released copy would hide that the build is missing, so it is left out.
+fn released(root: &Path, m: &seikika_model::Manifest) -> Vec<(String, String, Spec, bool)> {
+    let connectors = m
+        .connectors
+        .iter()
+        .filter(|c| c.runtime == "in-image" || artifacts::parse(&c.package).is_some())
+        .map(|c| (&c.name, &c.package, "seikika-connector-"));
+    let surfaces = m
+        .surfaces
+        .iter()
+        .map(|s| (&s.name, &s.package, "seikika-surface-"));
+    let mut found: Vec<(String, String, Spec, bool)> = Vec::new();
+    for (name, package, prefix) in connectors.chain(surfaces) {
+        let (key, spec, builtin) = if let Some(spec) = artifacts::parse(package) {
+            (package.clone(), spec, false)
+        } else if let Some(builtin) = package.strip_prefix("builtin:") {
+            let spec = artifacts::first_party(&format!("{prefix}{builtin}"));
+            let program = seikika_api::connectors::program_for(package, prefix);
+            if Path::new(&program).is_file() || checkout_of(root, &spec.app).is_some() {
+                continue;
+            }
+            let key = format!("github:seikika/seikika/{}@v{}", spec.app, spec.version);
+            (key, spec, true)
+        } else {
+            continue;
+        };
+        if !found.iter().any(|(_, seen, ..)| *seen == key) {
+            found.push((name.clone(), key, spec, builtin));
+        }
+    }
+    found
+}
+
+/// Install the portal's released programs, and OpenFGA when it has permissions; whether the lock
+/// gained a pin. What a portal could do without before stays a warning: a `builtin:` program or
+/// OpenFGA that cannot be fetched, such as offline or for a build that was never released.
+fn install_programs(
+    root: &Path,
+    m: &seikika_model::Manifest,
+    lock: &mut Value,
+    frozen: bool,
+    rt: &tokio::runtime::Runtime,
+) -> Result<bool, String> {
+    let target = artifacts::target();
+    let client = reqwest::Client::new();
+    let mut changed = false;
+    for (name, key, spec, builtin) in released(root, m) {
+        let pinned = lock["connectors"][&key][target].as_str().map(str::to_owned);
+        let result = if frozen && pinned.is_none() {
+            let why = format!("{key}: not pinned in {LOCK} for {target} (--frozen)");
+            Err(Failure::Unavailable(why))
+        } else {
+            rt.block_on(install_one(&client, &spec, pinned.as_deref()))
+        };
+        match result {
+            Ok(sha) => {
+                println!("{name} {key} → {}", spec.installed().display());
+                if pinned.is_none() {
+                    lock["connectors"][&key][target] = json!(sha);
+                    changed = true;
+                }
+            }
+            Err(Failure::Unavailable(why)) if builtin => {
+                eprintln!("warning: {name} is not installed: {why}");
+            }
+            Err(e) => return Err(format!("{name}: {e}")),
+        }
+    }
+    if m.authz.is_some() {
+        match rt.block_on(install_openfga(&client)) {
+            Ok(()) => {}
+            Err(Failure::Unavailable(why)) => {
+                eprintln!("warning: OpenFGA is not installed: {why}");
+            }
+            Err(e) => return Err(format!("OpenFGA: {e}")),
+        }
+    }
+    Ok(changed)
 }
 
 /// `git clone --branch` for a tag or branch name.
 fn clone_named(url: &str, checkout: &Path, name: &str) -> Result<(), String> {
     let ok = std::process::Command::new("git")
+        .args(["-c", "advice.detachedHead=false"])
         .args(["clone", "-q", "--depth", "1", "--branch", name, url])
         .arg(checkout)
         .status()
@@ -256,8 +386,8 @@ fn install_packages(
     Ok(changed)
 }
 
-/// `seikika install`: fetch git packages and released connectors, verify them against
-/// seikika.lock, and pin new ones.
+/// `seikika install`: fetch git packages, released connectors and the programs this machine lacks,
+/// verify them against seikika.lock, and pin new ones.
 pub fn install(portal: &Path, frozen: bool) -> ExitCode {
     let (root, manifest_file) = match seikika_model::load::resolve(portal) {
         Ok(x) => x,
@@ -273,36 +403,9 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         Ok((_, m)) => m,
         Err(e) => return fail(e),
     };
-    let target = artifacts::target();
-    let client = reqwest::Client::new();
-    let connectors = m.connectors.iter().map(|c| {
-        (
-            "connectors",
-            "connector",
-            c.name.as_str(),
-            c.package.as_str(),
-        )
-    });
-    for (section, what, name, package) in connectors {
-        let Some(spec) = artifacts::parse(package) else {
-            continue;
-        };
-        let pinned = lock[section][package][target].as_str().map(str::to_owned);
-        if frozen && pinned.is_none() {
-            return fail(format!(
-                "{package}: not pinned in {LOCK} for {target} (--frozen)"
-            ));
-        }
-        match rt.block_on(install_one(&client, &spec, pinned.as_deref())) {
-            Ok(sha) => {
-                println!("{name} {package} → {}", spec.installed().display());
-                if pinned.is_none() {
-                    lock[section][package][target] = json!(sha);
-                    changed = true;
-                }
-            }
-            Err(e) => return fail(format!("{what} {name}: {e}")),
-        }
+    match install_programs(&root, &m, &mut lock, frozen, &rt) {
+        Ok(pinned) => changed |= pinned,
+        Err(e) => return fail(e),
     }
     if changed {
         let text = seikika_derive::pyjson::pretty(&lock);
@@ -503,26 +606,42 @@ fn connector_install_hint(root: &Path, c: &seikika_model::manifest::Connector) -
     }
 }
 
+/// The Seikika checkout above the portal that builds `program`, if it is in one.
+fn checkout_of(root: &Path, program: &str) -> Option<PathBuf> {
+    let root = root.canonicalize().ok()?;
+    let builds = |dir: &&Path| {
+        dir.join("crates")
+            .join(program)
+            .join("Cargo.toml")
+            .is_file()
+    };
+    root.ancestors().find(builds).map(Path::to_path_buf)
+}
+
 /// How to get a missing `builtin:` connector binary: the cargo build in a Seikika checkout (found
-/// from the portal upward), otherwise a release that ships it or `SEIKIKA_CONNECTORS_DIR`.
+/// from the portal upward), otherwise `seikika install` or `SEIKIKA_CONNECTORS_DIR`.
 fn build_hint(root: &Path, package: &str) -> String {
-    let crate_name = package
-        .strip_prefix("builtin:")
-        .map(|name| format!("seikika-connector-{name}"));
-    let checkout = crate_name.as_ref().and_then(|name| {
-        root.canonicalize()
-            .ok()?
-            .ancestors()
-            .find(|dir| dir.join("crates").join(name).join("Cargo.toml").is_file())
-            .map(Path::to_path_buf)
+    let built = package.strip_prefix("builtin:").and_then(|name| {
+        let name = format!("seikika-connector-{name}");
+        Some((checkout_of(root, &name)?, name))
     });
-    match (crate_name, checkout) {
-        (Some(name), Some(dir)) => format!(
+    match built {
+        Some((dir, name)) => format!(
             "build it with `cargo build -p {name}` in {}, or point SEIKIKA_CONNECTORS_DIR at a directory that has it",
             dir.display()
         ),
-        _ => "install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it".to_owned(),
+        _ => "run seikika install, or point SEIKIKA_CONNECTORS_DIR at a directory that has it"
+            .to_owned(),
     }
+}
+
+/// Whether this host has the OpenFGA server. Only serving needs it, so it is not a problem here.
+fn openfga_line() -> String {
+    let program = seikika_authz::openfga::binary();
+    if Path::new(&program).is_file() {
+        return format!("ok      OpenFGA for permissions: {program}");
+    }
+    "note    OpenFGA for permissions not found; serve needs it: run seikika install, or set SEIKIKA_OPENFGA_BIN".into()
 }
 
 /// `seikika doctor`: report connectors and tools (exit 1 on problems), or print the mise config.
@@ -574,6 +693,9 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
         );
     }
     problems += doctor_confinement(&m);
+    if m.authz.is_some() {
+        println!("{}", openfga_line());
+    }
     for (_, status) in tool_pins(&m) {
         match status {
             Ok(line) => println!("{line}"),

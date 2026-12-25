@@ -3,6 +3,10 @@
 //! Windows) at tag `v<version>`, the layout `dist` produces.
 //! `seikika install` downloads it, checks it against the portal's `seikika.lock`, and unpacks it
 //! into the cache, where [`Spec::installed`] finds it.
+//!
+//! The same cache holds what a portal needs beside the CLI when the machine has no copy of its
+//! own: the first-party programs of the CLI's release ([`first_party`]) and the OpenFGA server
+//! ([`openfga_installed`]).
 
 use std::path::PathBuf;
 
@@ -43,6 +47,82 @@ pub fn target() -> &'static str {
         ("windows", "x86_64") => "x86_64-pc-windows-msvc",
         _ => "unsupported",
     }
+}
+
+/// A program Seikika ships, such as `seikika-connector-git-files`, from this build's own release.
+pub fn first_party(program: &str) -> Spec {
+    Spec {
+        owner: "seikika".into(),
+        repo: "seikika".into(),
+        app: program.into(),
+        version: env!("CARGO_PKG_VERSION").into(),
+    }
+}
+
+/// The OpenFGA release this build is tested with; the server image carries the same one.
+pub const OPENFGA_VERSION: &str = "1.22.1";
+
+/// OpenFGA's archive names and their SHA-256, by Rust target.
+const OPENFGA_ARCHIVES: [(&str, &str, &str); 5] = [
+    (
+        "x86_64-unknown-linux-gnu",
+        "linux_amd64",
+        "80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a",
+    ),
+    (
+        "aarch64-unknown-linux-gnu",
+        "linux_arm64",
+        "57678dc8697a224cc867081993d3a3676e005ce19d787463c913c73aed75cf5c",
+    ),
+    (
+        "x86_64-apple-darwin",
+        "darwin_amd64",
+        "8586aeaaa7ce259b368bc9037d432ba71c832bcf5653ec83ccc5ed4298bf3ec9",
+    ),
+    (
+        "aarch64-apple-darwin",
+        "darwin_arm64",
+        "4d64ccd3ead676e3b13154bb32372421f3cd4735eda0211f5d0b7d244c689b90",
+    ),
+    (
+        "x86_64-pc-windows-msvc",
+        "windows_amd64",
+        "ff80f3848453e3ff6e42f33ea33225369fbedf5f7e721412626ce138b15a8707",
+    ),
+];
+
+/// The URL of OpenFGA's archive for `target` under `base`, and its SHA-256; `None` where Seikika
+/// has no release either.
+pub fn openfga_archive(base: &str, target: &str) -> Option<(String, &'static str)> {
+    let (_, platform, sha256) = OPENFGA_ARCHIVES.iter().find(|(t, ..)| *t == target)?;
+    let url = format!(
+        "{}/openfga/openfga/releases/download/v{OPENFGA_VERSION}/openfga_{OPENFGA_VERSION}_{platform}.tar.gz",
+        base.trim_end_matches('/'),
+    );
+    Some((url, sha256))
+}
+
+/// Where `seikika install` puts the OpenFGA server.
+pub fn openfga_installed() -> PathBuf {
+    cache_dir()
+        .join("tools/openfga")
+        .join(OPENFGA_VERSION)
+        .join(target())
+        .join(format!("openfga{}", std::env::consts::EXE_SUFFIX))
+}
+
+/// The absolute path of `file` beside the running program or on `PATH`.
+pub fn on_this_machine(file: &str) -> Option<PathBuf> {
+    let beside = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.parent().map(|d| d.to_path_buf()));
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    beside
+        .into_iter()
+        .chain(std::env::split_paths(&path))
+        .map(|dir| dir.join(file))
+        .find(|candidate| candidate.is_file())
+        .map(|found| std::path::absolute(&found).unwrap_or(found))
 }
 
 impl Spec {
@@ -95,6 +175,40 @@ mod tests {
             .join(target())
             .join(format!("producer{}", std::env::consts::EXE_SUFFIX));
         assert!(first.installed().ends_with(expected));
+    }
+
+    #[test]
+    fn first_party_programs_come_from_the_release_of_this_build() {
+        let spec = first_party("seikika-connector-git-files");
+        let version = env!("CARGO_PKG_VERSION");
+        assert_eq!(
+            spec.url("https://github.com", "aarch64-apple-darwin"),
+            format!(
+                "https://github.com/seikika/seikika/releases/download/v{version}/seikika-connector-git-files-aarch64-apple-darwin.tar.xz"
+            )
+        );
+    }
+
+    #[test]
+    fn the_server_image_carries_the_same_openfga() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../../image/Dockerfile");
+        let image = std::fs::read_to_string(file).unwrap();
+        assert!(image.contains(&format!("OPENFGA_VERSION={OPENFGA_VERSION}\n")));
+        for target in ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"] {
+            let (url, sha256) = openfga_archive("https://github.com/", target).unwrap();
+            assert!(url.starts_with("https://github.com/openfga/openfga/releases/download/v"));
+            assert!(image.contains(sha256), "{target}: {sha256}");
+        }
+        assert_eq!(openfga_archive("https://github.com", "unsupported"), None);
+        assert!(openfga_installed().starts_with(cache_dir().join("tools/openfga")));
+    }
+
+    #[test]
+    fn a_program_beside_this_one_is_found_by_its_absolute_path() {
+        let own = std::env::current_exe().unwrap();
+        let name = own.file_name().unwrap().to_str().unwrap();
+        assert_eq!(on_this_machine(name), Some(own.clone()));
+        assert_eq!(on_this_machine("no-such-program-of-seikika"), None);
     }
 
     #[test]

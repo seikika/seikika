@@ -3462,6 +3462,7 @@ dependencies = [
  "jsonwebtoken",
  "oauth2",
  "reqwest",
+ "seikika-model",
  "serde",
  "serde_json",
  "serde_norway",

@@ -371,7 +371,7 @@ Backstage signs people in with a provider and matches them to a catalog user wit
 | Okta, Auth0, Microsoft Entra ID, Google or another OpenID Connect provider | A proxy that signs people in and forwards the ID token as `Authorization: Bearer` | `oidc` |
 | GitHub, GitLab or another provider without a usable ID token | A proxy or identity provider that signs in with it and issues an OpenID Connect token | `oidc` |
 | Guest | No shared equivalent. Development mode on your own machine | `dev` |
-| Static or service tokens | A personal access token for a catalog user | any |
+| Static or service tokens | A personal access token. Give it a name that is nobody's, such as `catalog-reader`, or a catalog user | any |
 
 Seikika finds the caller by the token's `email` claim. Check these before you invite anyone:
 

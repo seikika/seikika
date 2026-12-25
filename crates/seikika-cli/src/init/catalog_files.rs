@@ -1,7 +1,8 @@
 //! Scaffold a shared portal over the `catalog-info.yaml` files of a directory of repositories.
 //!
 //! What decides access is never guessed: the operator names the repositories that may define
-//! groups and users, and the administrator. Everything else comes from the files.
+//! groups and users, and nobody is an administrator until the operator names one. Everything else
+//! comes from the files.
 
 use super::{DEFAULT_OWNER, InputType, check_destination, shell_path, write_new};
 use serde_json::{Value, json};
@@ -29,7 +30,7 @@ pub struct Options {
     #[arg(long, value_name = "REPO", requires = "from_catalog")]
     org_from: Vec<String>,
     /// The administrator: the email of a person in those files, or a group such as
-    /// `group:default/platform`.
+    /// `group:default/platform`. Without it the portal has none.
     #[arg(long, value_name = "EMAIL|GROUP", requires = "from_catalog")]
     admin: Option<String>,
     /// The portal's name, such as your organization's.
@@ -177,70 +178,78 @@ fn few(names: impl Iterator<Item = String>) -> String {
     }
 }
 
-/// The administrator's ID and the group that owns the portal, or everything still to decide.
-fn access(found: &Found, options: &Options) -> Result<(String, String), String> {
-    let mut problems = Vec::new();
-    for repo in &options.org_from {
-        if !found.org.contains_key(repo) {
-            problems.push(format!(
-                "--org-from {repo}: that repository defines no groups or users"
-            ));
-        }
-    }
-    if options.org_from.is_empty() {
-        let repos = found.org.iter().map(|(repo, members)| {
-            let groups = members
-                .iter()
-                .filter(|m| m.id.starts_with("group:"))
-                .count();
-            format!(
-                "{repo} ({groups} groups, {} people)",
-                members.len() - groups
-            )
-        });
-        problems.push(format!(
-            "--org-from is needed: which repositories may decide who is in a team, and so who has \
-             access? These define groups or users: {}",
-            few(repos)
-        ));
-    }
-    let trusted: Vec<&Member> = found
-        .org
-        .iter()
-        .filter(|(repo, _)| options.org_from.is_empty() || options.org_from.contains(repo))
-        .flat_map(|(_, members)| members)
+/// Who decides on access.
+struct Access {
+    /// The administrator, as the subject of a relationship.
+    admin: Option<String>,
+    /// The group that owns the portal.
+    owner: String,
+}
+
+/// The repositories that may define groups and users, as the operator named them.
+fn check_org_from(found: &Found, named: &[String]) -> Result<(), String> {
+    let unknown = named.iter().filter(|repo| !found.org.contains_key(*repo));
+    let unknown: Vec<_> = unknown
+        .map(|repo| format!("--org-from {repo}: that repository defines no groups or users"))
         .collect();
-    let ids: BTreeSet<_> = trusted.iter().map(|m| m.id.clone()).collect();
-    let (groups, people): (Vec<_>, Vec<_>) =
-        ids.into_iter().partition(|id| id.starts_with("group:"));
-    let choices = format!(
-        "a person's email: {}; or a group, which makes every member an administrator: {}",
-        few(people.into_iter()),
-        few(groups.into_iter())
-    );
-    let admin = options.admin.as_deref().map(|text| {
-        let text = text.trim().to_lowercase();
-        let id = text.strip_prefix("user:").unwrap_or(&text).to_owned();
-        (trusted.iter().find(|m| m.id == id).copied(), id)
-    });
-    match admin {
-        None => problems.push(format!("--admin is needed. Name {choices}")),
-        Some((None, id)) => problems.push(format!(
-            "--admin {id}: no group or person with that ID or email in {}. Name {choices}",
-            options.org_from.join(", ")
-        )),
-        Some((Some(member), _)) if problems.is_empty() => {
-            return Ok(if member.id.starts_with("group:") {
-                (format!("{}#member", member.id), member.id.clone())
-            } else {
-                let own = member.groups.first().cloned();
-                let owner = own.unwrap_or_else(|| DEFAULT_OWNER.into());
-                (format!("user:{}", member.id), owner)
-            });
-        }
-        Some(_) => {}
+    if !unknown.is_empty() {
+        return Err(unknown.join("\n"));
     }
-    Err(problems.join("\n"))
+    if !named.is_empty() {
+        return Ok(());
+    }
+    if found.org.is_empty() {
+        return Err("no repository defines a group or user, so nobody could own anything".into());
+    }
+    let repos = found.org.iter().map(|(repo, members)| {
+        let groups = members.iter().filter(|m| m.id.starts_with("group:"));
+        let groups = groups.count();
+        let people = members.len() - groups;
+        format!("{repo} ({groups} groups, {people} people)")
+    });
+    Err(format!(
+        "--org-from is needed: which repositories may decide who is in a team, and so who has \
+         access? These define groups or users: {}",
+        few(repos)
+    ))
+}
+
+/// Who has access, or what is still to decide.
+fn access(found: &Found, options: &Options) -> Result<Access, String> {
+    let org_from = &options.org_from;
+    check_org_from(found, org_from)?;
+    let trusted: Vec<&Member> = org_from.iter().flat_map(|repo| &found.org[repo]).collect();
+    let Some(admin) = &options.admin else {
+        return Ok(Access {
+            admin: None,
+            owner: DEFAULT_OWNER.into(),
+        });
+    };
+    let text = admin.trim().to_lowercase();
+    let id = text.strip_prefix("user:").unwrap_or(&text);
+    let Some(member) = trusted.iter().find(|m| m.id == id) else {
+        let ids: BTreeSet<_> = trusted.iter().map(|m| m.id.clone()).collect();
+        let (groups, people): (Vec<_>, Vec<_>) =
+            ids.into_iter().partition(|id| id.starts_with("group:"));
+        return Err(format!(
+            "--admin {id}: no group or person with that ID or email in {}. Name a person's email: \
+             {}; or a group, which makes every member an administrator: {}",
+            org_from.join(", "),
+            few(people.into_iter()),
+            few(groups.into_iter())
+        ));
+    };
+    let (admin, owner) = if id.starts_with("group:") {
+        (format!("{id}#member"), id.to_owned())
+    } else {
+        let own = member.groups.first().cloned();
+        let owner = own.unwrap_or_else(|| DEFAULT_OWNER.into());
+        (format!("user:{id}"), owner)
+    };
+    Ok(Access {
+        admin: Some(admin),
+        owner,
+    })
 }
 
 /// Create the portal in `path`, if the options ask for one over catalog files.
@@ -255,7 +264,12 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         .canonicalize()
         .map_err(|e| format!("{}: {e}", root.display()))?;
     let found = scan(&root)?;
-    let (admin, owner) = access(&found, options)?;
+    let access = access(&found, options)?;
+    // A flow entry of the manifest's `static` list, or a comment that shows where it goes.
+    let admin = match &access.admin {
+        Some(admin) => format!("- {{user: {}, ", json!(admin)),
+        None => "# - {user: \"user:EMAIL\", ".into(),
+    };
     let version = concat!(
         env!("CARGO_PKG_VERSION_MAJOR"),
         ".",
@@ -263,38 +277,44 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
     );
     let manifest = MANIFEST
         .replace("__NAME__", &options.name)
-        .replace("__OWNER__", &json!(owner).to_string())
+        .replace("__OWNER__", &json!(access.owner).to_string())
         .replace("__SEIKIKA__", &json!(version).to_string())
         .replace("__ROOT__", &json!(root).to_string())
         .replace("__PATHS__", &json!(found.paths).to_string())
         .replace("__ORG_FROM__", &json!(options.org_from).to_string())
-        .replace("__ADMIN__", &json!(admin).to_string());
+        .replace("- {user: __ADMIN__, ", &admin);
     check_destination(path)?;
     let (authz, file) = (path.join("authz"), path.join("seikika.yaml"));
     write_new(&authz, &authz.join("model.fga"), MODEL)
         .map_err(|e| format!("{}: {e}", authz.join("model.fga").display()))?;
     write_new(path, &file, &manifest).map_err(|e| format!("{}: {e}", file.display()))?;
-    let person = admin.strip_prefix("user:").unwrap_or("EMAIL-OF-A-MEMBER");
-    let (paths, org) = (
-        few(found.paths.iter().cloned()),
-        options.org_from.join(", "),
-    );
+    report(path, &found, &options.org_from, &access);
+    Ok(true)
+}
+
+/// Say what was created, who has access and what to run next.
+fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     let arg = shell_path(path);
+    let org = org_from.join(", ");
+    let admin = access.admin.as_deref().unwrap_or(
+        "none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start",
+    );
     println!(
         "Created {} and {}.
-It reads {paths} in {} repositories, and again when a file changes.
-Groups and users come only from {org}. Administrator: {admin}. Owner of the portal: {owner}.
+It reads {} in {} repositories, and again when a file changes.
+Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
+Administrator: {admin}.
 
-Next, with the connector programs on PATH, DATABASE_URL set to a PostgreSQL database and
-SEIKIKA_OPENFGA_BIN to the OpenFGA server:
+Next, with DATABASE_URL set to a PostgreSQL database:
   seikika install{arg}
-  seikika validate{arg}
   SEIKIKA_AUTH_MODE=token seikika serve{arg} --listen 127.0.0.1:8080 --detach
-  seikika token create --user {person} --scope read
+  seikika token create --user catalog-reader --scope read
+`install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
+for a program: any name that is nobody's reads what every signed-in person reads.
 Guide: https://seikika.com/next/operators/catalog-files/",
-        file.display(),
-        authz.join("model.fga").display(),
+        path.join("seikika.yaml").display(),
+        path.join("authz/model.fga").display(),
+        few(found.paths.iter().cloned()),
         found.repos,
     );
-    Ok(true)
 }

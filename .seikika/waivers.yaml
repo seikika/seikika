@@ -29,4 +29,4 @@ waivers:
     expires: 2027-06-01
     until:
     - file: ../crates/seikika-authz/Cargo.toml
-      sha256: 1e7efed5044ed2126cc39da1032e1f48d922b4ca49a9bbbb8125533b61904c16
+      sha256: 2ccb77df984c0af47796364c67b453527960cc5d515b1e871ae02bf2d415f57b

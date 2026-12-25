@@ -370,7 +370,9 @@ enum Command {
     /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
     /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
     /// connectors for this platform, verify them against seikika.lock (pinning them the first
-    /// time), and unpack them into the cache.
+    /// time), and unpack them into the cache. It also fetches the first-party connectors this
+    /// machine lacks from the release of this CLI, and the OpenFGA server when the portal has
+    /// permissions.
     Install {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]

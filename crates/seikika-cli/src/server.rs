@@ -617,11 +617,11 @@ pub fn serve(
             }
         } else if auth_mode == Mode::Dev {
             tracing::warn!(
-                "no `openfga` binary (SEIKIKA_OPENFGA_BIN); running WITHOUT authorization (dev mode only)"
+                "no `openfga` binary (`seikika install` fetches it, or set SEIKIKA_OPENFGA_BIN); running WITHOUT authorization (dev mode only)"
             );
             None
         } else {
-            eprintln!("error: authorization needs the `openfga` binary (SEIKIKA_OPENFGA_BIN); refusing to start in {} mode without it (on {listen}; set SEIKIKA_AUTH_MODE=dev{} to serve without authorization)", config.auth_mode, if is_loopback(listen) { String::new() } else { format!(" and {ALLOW_DEV_OFF_LOOPBACK}=1") });
+            eprintln!("error: authorization needs the `openfga` binary; run `seikika install` on the portal to fetch it, or set SEIKIKA_OPENFGA_BIN; refusing to start in {} mode without it (on {listen}; set SEIKIKA_AUTH_MODE=dev{} to serve without authorization)", config.auth_mode, if is_loopback(listen) { String::new() } else { format!(" and {ALLOW_DEV_OFF_LOOPBACK}=1") });
             return ExitCode::from(2);
         };
         let authz_label = if authz.is_some() { "OpenFGA" } else { "none" };
