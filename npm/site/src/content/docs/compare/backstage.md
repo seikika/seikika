@@ -48,20 +48,28 @@ Software Templates, plugins, sign-in providers and permission policies do not ca
 
 ## Compare the effort to set up a portal
 
-**Seikika lost on tool calls in both rounds, and on tokens in the first.** No other difference passed the test. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All twenty portals passed the same six checks of their catalog API.
+**Seikika lost on tool calls in all three rounds, and on tokens in the first and third.** No other difference passed the test, and Seikika won none. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All thirty portals passed the same six checks of their catalog API.
 
-| Median per agent | Seikika 0.17.0 | Backstage 1.58.0 | Seikika development build | Backstage 1.58.0 |
-|---|---|---|---|---|
-| Round | 1 | 1 | 2 | 2 |
-| Time | 490 s | 543 s | 575 s | 334 s |
-| Tokens | 159,708 | **95,336** | 87,262 | 65,647 |
-| Tool calls | 27 | **12** | 14 | **6** |
+| Median per agent | Round 1 | Round 2 | Round 3 |
+|---|---|---|---|
+| Time, Seikika | 490 s | 575 s | 129 s |
+| Time, Backstage | 543 s | 334 s | 207 s |
+| Tokens, Seikika | 159,708 | 87,262 | 83,362 |
+| Tokens, Backstage | **95,336** | 65,647 | **66,510** |
+| Tool calls, Seikika | 27 | 14 | 11 |
+| Tool calls, Backstage | **12** | **6** | **6** |
 
-Bold marks a difference that passed the test set before the round. The others were inconclusive, which does not mean equal. In round 2, Seikika's medians were higher on all three.
+Bold marks the lower side of a difference that passed the test set before the round. The others were inconclusive, which does not mean equal. In round 3 Seikika's median time was lower, but the difference did not pass the test, and one Seikika run took longer than four of the five Backstage runs. It does not show that Seikika is faster.
 
-In round 1, no Seikika connector read groups and users from `catalog-info.yaml` files, so each agent wrote a reader. The round 2 build has one, and both products' documentation held a guide for the task. We wrote both guides. Backstage's fits this test better, but its agents all took a longer optional route in it. The rounds had different conditions, so do not read a change between them as an improvement.
+Backstage was version 1.58.0 in every round. Seikika was 0.17.0 in round 1 and a development build after that.
 
-One model did every setup, on one catalog in Backstage's own format. The test covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md) and [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md).
+- **Round 1:** no Seikika connector read groups and users from `catalog-info.yaml` files, so each agent wrote a reader.
+- **Round 2:** Seikika had that connector, and both products' documentation held a guide for the task. All Backstage agents took a longer optional route in theirs.
+- **Round 3:** `seikika init` wrote the portal from the catalog files, and Seikika noticed edited files on local disk within seconds. A portal that reads GitHub still waits for its interval. Backstage's guide had a shorter refresh interval and no optional route.
+
+We wrote both guides, and we changed Seikika after rounds 1 and 2 because of what they showed. The rounds had different conditions, so do not read a change between them as an improvement.
+
+One model did every setup, on one catalog in Backstage's own format. The test covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md), [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md) and [round 3](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-3/RESULTS.md).
 
 ## Read the product benchmarks
 

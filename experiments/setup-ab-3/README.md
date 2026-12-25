@@ -4,7 +4,7 @@
 existing set of `catalog-info.yaml` files, with a development build of Seikika and with Backstage
 1.58.0, when each product's documentation holds a guide for this task?
 
-**Status: frozen 2026-12-25, before the first scored run.** The result is in RESULTS.md once the runs are done.
+**Status: frozen 2026-12-25, before the first scored run.** [Results](RESULTS.md).
 
 [Round 1](../setup-ab/RESULTS.md) and [round 2](../setup-ab-2/RESULTS.md) stay as published. In round 2
 Seikika lost on tool calls, and its medians were higher for time and tokens. Its agents spent about six
