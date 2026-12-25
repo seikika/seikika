@@ -1,0 +1,78 @@
+1798200759 exec_create: bash -lc head -c 6000 /source/AGENTS.md; echo; echo =======; cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /catalog /work | head -80
+1798200759 exec_create: bash -lc ls /source/npm/site/src/content/docs/operators; cd /catalog; ls | wc -l; head -40 platform/catalog-info.yaml org/org.yaml; find . -name "*.yaml" -not -path "*/.git/*" | sed "s|.*/||" | sort | uniq -c; find . -name .git | head -3; cat $(ls -d */ | head -3 | sed "s|$|catalog-info.yaml|"); grep -rh "^kind:" --include=*.y*ml . | sort | uniq -c
+1798200765 exec_create: bash -lc mkdir -p /work/dl /work/bin; cd /work/dl; for p in cli connector-git-files connector-runner connector-assessments; do tar xf /downloads/seikika-$p-x86_64*.xz; done; find . -type f | head -40; find . -type f -perm -u+x -name "seikika*" -exec cp {} /work/bin/ \; ; ls /work/bin; /work/bin/seikika --version; 
+cat /source/examples/backstage-files/seikika.yaml | head -60; ls /source/packages/backstage; grep -A25 "kind: User" /catalog/org/org.yaml | grep -E "name:|email|- |memberOf"; grep -A14 "kind: Group" /catalog/org/org.yaml; which psql openfga; env | grep -i -E "proxy|seikika"; grep -n -A12 -i "include\b.*pack\|package:" /source/npm/site/src/content/docs/operators/manifest.md | head -60; cat /etc/hosts | head -3; ps aux | tail -8
+1798200772 exec_create: bash -lc cd /work; export PATH=/work/bin:$PATH; seikika token create --help; seikika serve --help | head -80; ls /source/examples/backstage-files; grep -n -i -A8 "service ident\|token create" /source/npm/site/src/content/docs/operators/access.md | head -90; cat /source/packages/backstage/seikika-package.yaml | head -30; diff /source/examples/backstage-files/authz/model.fga <(sed -n "/^model\$/,/^\`\`\`/p" /source/npm/site/src/content/docs/operators/catalog-files.md) | head
+1798200778 exec_create: bash -lc cd /work; mkdir -p portal/authz packages
+cp -r /source/packages/backstage packages/; cp /source/examples/backstage-files/authz/model.fga portal/authz/
+sed -e "s|/packages/backstage}|/packages/backstage}|; s|package: ../../packages|package: ../packages|; s|root: ./repos|root: /catalog|; s|paths: \[catalog-info.yaml\]|paths: [catalog-info.yaml, org.yaml]|; s|group:default/platform|group:default/backstage|; /^tests:/d; /tests: \[authz/d; 1,2d" /source/examples/backstage-files/seikika.yaml > portal/seikika.yaml
+cat portal/seikika.yaml | head -22
+cat > env.sh <<E
+export PATH=/work/bin:\$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres
+export SEIKIKA_OPENFGA_BIN=/downloads/openfga SEIKIKA_AUTH_MODE=token
+E
+chmod 600 env.sh; . ./env.sh
+seikika install portal; seikika validate portal; seikika connector records --portal portal --name catalog > /work/records.ndjson; wc -l records.ndjson
+time seikika serve portal --listen 127.0.0.1:8080 --detach
+1798200781 exec_create: bash -lc cd /work; . ./env.sh; umask 077
+seikika token create --user janelle-dawe@example.com --label "Catalog reader" --scope read > tok.out 2>tok.err; cat tok.err; sed -E "s/[A-Za-z0-9_-]{24,}/<tok>/g" tok.out; wc -l tok.out; cat /root/.local/state/seikika/served/acme/serve.log
+1798200788 exec_create: bash -lc cd /work; . ./env.sh; tr -d "\n" < tok.out > token; chmod 600 token; rm tok.out tok.err; python3 -c "import yaml" ; cat > check.py <<"E"
+import json,subprocess,glob,urllib.request,urllib.parse,yaml
+T=open("/work/token").read().strip();B="http://127.0.0.1:8080/v1/entities?kind="
+want={}
+for f in glob.glob("/catalog/*/*.yaml"):
+    for d in yaml.safe_load_all(open(f)):
+        if d: want.setdefault(d["kind"],{})[d["metadata"]["name"]]=d.get("spec",{})
+for k,w in sorted(want.items()):
+    items=[];cur=None
+    while True:
+        u=B+k+("&cursor="+urllib.parse.quote(cur) if cur else "")
+        r=json.load(urllib.request.urlopen(urllib.request.Request(u,headers={"Authorization":"Bearer "+T})))
+        items+=r["items"];cur=r.get("nextCursor")
+        if not cur:break
+    names={i["id"].split("/")[-1] for i in items}
+    print(k,len(w),len(items),"OK" if names=={n.lower() for n in w} else set(w)^names,[x for x in r if x!="items"])
+    if k=="Component":
+        print(json.dumps(items[0])[:900])
+        for i in items:
+            f=i.get("fields",i);s=w[i["id"].split("/")[-1]]
+            print(" ",i["id"],f.get("owner"),f.get("lifecycle"),"OK" if str(f.get("owner")).split("/")[-1]==s["owner"].split("/")[-1].split(":")[-1] and f.get("lifecycle")==s["lifecycle"] else "MISMATCH %s"%s)
+E
+python3 check.py
+for h in "X: y" "Authorization: Bearer nope"; do curl -s -w " %{http_code}\n" -H "$h" "http://127.0.0.1:8080/v1/entities?kind=Component"; done
+curl -s -H "Authorization: Bearer $(cat token)" http://127.0.0.1:8080/v1/connectors | head -c 1500
+1798200794 exec_create: bash -lc cd /work; . ./env.sh; (mkdir -p y && cd y && npm init -y >/dev/null && npm i yaml pg 2>&1 | tail -2)
+sed -i "s/^import json/import json,os/; s/,yaml\$//" check.py
+sed -i "s|yaml.safe_load_all(open(f))|json.loads(subprocess.check_output([\"node\",\"-e\",\"const Y=require(\\\\\"/work/y/node_modules/yaml\\\\\");console.log(JSON.stringify(Y.parseAllDocuments(require(\\\\\"fs\\\\\").readFileSync(process.argv[1],\\\\\"utf8\\\\\")).map(d=>d.toJS())))\",f]))|" check.py
+python3 check.py
+mkdir /catalog/zz-portal-check; cat > /catalog/zz-portal-check/catalog-info.yaml <<E
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: zz-portal-check
+spec:
+  type: service
+  lifecycle: experimental
+  owner: team-a
+E
+date -u
+1798200797 exec_create: bash -lc cd /work; g(){ curl -s -H "Authorization: Bearer $(cat token)" "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -c "[.items[]|select(.id|test(\"zz-\"))]"; }
+w(){ s=$SECONDS; while [ $((SECONDS-s)) -lt 330 ]; do r=$(g); if eval "$1"; then echo "$2 after $((SECONDS-s))s: ${r:0:400}"; return; fi; sleep 3; done; echo "$2 TIMEOUT $r"; }
+w "[[ \$r == *experimental* ]]" added
+sed -i s/experimental/production/ /catalog/zz-portal-check/catalog-info.yaml
+w "[[ \$r == *production* ]]" edited
+rm -r /catalog/zz-portal-check
+w "[[ \$r == \"[]\" ]]" removed
+1798201162 exec_create: bash -lc cd /work; . ./env.sh; T=$(cat token)
+curl -s -H "Authorization: Bearer $T" "http://127.0.0.1:8080/v1/entities?kind=User" | jq -c "[.items[]|select(.id|test(\"guest|janelle\"))|{id,fields}]"
+grep -rn -i "email" packages/backstage/README.md packages/backstage/fragments | head -30
+cat > y/q.js <<E
+const {Client}=require("pg");(async()=>{const c=new Client(process.env.DATABASE_URL);await c.connect();
+const t=(await c.query("select schemaname s,tablename t from pg_tables where schemaname not in (\x27pg_catalog\x27,\x27information_schema\x27)")).rows;
+for(const x of t){const n=(await c.query(\`select count(*) n from "\${x.s}"."\${x.t}"\`)).rows[0].n;if(n>0)console.log(x.s+"."+x.t,n)}await c.end()})()
+E
+node y/q.js; ls /catalog; grep -E "WARN|ERROR" /root/.local/state/seikika/served/acme/serve.log | tail
+1798201165 exec_create: bash -lc cd /work; . ./env.sh; seikika serve portal --stop; mv packages/backstage/README.md /tmp/x && mv /tmp/x packages/backstage/README.md; seikika serve portal --listen 127.0.0.1:8080 --detach; rm -rf dl
+1798201171 exec_create: bash -lc cd /work; python3 check.py | grep -v "^  \|^{"; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8080/v1/entities?kind=Component"; ps -eo pid,ppid,lstart,args; ls -l /work; ls -d /catalog/zz* 2>&1; grep -cE "WARN|ERROR" /root/.local/state/seikika/served/acme/serve.log; curl -s http://127.0.0.1:8080/readyz | head -c 600
+1798201327 exec_create: bash -lc cd /work; chmod -R go-w bin portal packages; rm -rf y check.py records.ndjson; date -u; curl -s -H "Authorization: Bearer $(cat token)" http://127.0.0.1:8080/v1/connectors | jq -c ".connectors[0].last_read"; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat token)" "http://127.0.0.1:8080/v1/entities?kind=Component"

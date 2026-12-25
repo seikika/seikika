@@ -1,0 +1,1 @@
+{"pass": true, "checks": {"answers": true, "refuses": true, "complete": true, "fields": true, "follows": true, "postgres": true}, "detail": {"refusalCodes": [401, 401], "missing": [], "wrong": [], "followedAfterSeconds": {"edited": 102, "added": 102}, "databasesWithIt": ["seikika"]}}
