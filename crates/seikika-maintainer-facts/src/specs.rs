@@ -133,6 +133,19 @@ fn secrets(rel: &str, text: &str) -> Vec<String> {
     seikika_connect::facts::hygiene::secrets(rel, text)
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+    let sources: Vec<String> = match input.options.get("schemaSources") {
+        Some(value) => serde_json::from_value(value.clone())
+            .map_err(|e| format!("schemaSources must be a list of file paths: {e}"))?,
+        None => vec!["crates/seikika-model/src/schema.rs".to_owned()],
+    };
+    for rel in input.selected("schemas")? {
+        crate::emit("json-schema", rel, &analyse(root, rel, &sources));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

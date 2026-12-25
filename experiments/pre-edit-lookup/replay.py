@@ -240,7 +240,7 @@ def compare(case, prediction, observed):
 # today's binary refuses (reserved.redeclared).
 RESERVED = {"Assessment": "seikika-assessments/assessment"}
 # Keys builtin:workspace stopped reading when it was split by audience
-# (docs/design/workspace-debundling.md); builtin:maintainer reads them now.
+# (docs/design/workspace-debundling.md).
 MAINTAINER_KEYS = {
     "skills",
     "connectors",
@@ -258,25 +258,40 @@ SHARED_KEYS = {"root", "exclude", "lastChange"}
 
 
 def current_connectors(doc):
-    """A workspace connector configured only for records the maintainer connector reads now
-    becomes that connector under the same name, so kinds that read its records still do. A
-    connector that mixes those keys with workspace keys is left to fail, naming the moved key."""
+    """Keep historical source names and selectors when replaying maintainer jobs."""
     changed = False
     for c in doc.get("connectors") or []:
         cfg = c.get("config") or {}
-        if c.get("package") != "builtin:workspace" or not MAINTAINER_KEYS & cfg.keys():
+        if c.get("package") == "builtin:workspace":
+            if not MAINTAINER_KEYS & cfg.keys():
+                continue
+            if set(cfg) - MAINTAINER_KEYS - SHARED_KEYS - {"crates"}:
+                continue
+        elif c.get("package") != "builtin:maintainer":
             continue
-        if set(cfg) - MAINTAINER_KEYS - SHARED_KEYS - {"crates"}:
-            continue
-        c["package"] = "builtin:maintainer"
-        cfg.pop("crates", None)
+        options = {k: v for k, v in cfg.items() if k not in {"root", "crates"}}
+        c["package"] = "builtin:runner"
+        c["config"] = {
+            "name": c["name"],
+            "root": cfg.get("root", "."),
+            "localOnly": True,
+            "jobs": [
+                {
+                    "name": kind,
+                    "command": ["seikika-maintainer-facts", kind],
+                    "kinds": [kind],
+                    "jsonArg": options,
+                }
+                for kind in c["records"]
+            ],
+        }
         changed = True
     return changed
 
 
 def current_contract(root):
     """Rewrite a historical checkout's portals as today's portals write them. Moved workspace keys
-    go to the maintainer connector (current_connectors). Declarations of reserved kinds
+    go to local jobs (current_connectors). Declarations of reserved kinds
     (docs/design/reserved-kinds.md) drop the kind and the connector that fed it, and keep its
     relations as an extension of the core's kind, so the rules that read them still do."""
     for path in sorted((root / ".seikika").rglob("*.y*ml")):

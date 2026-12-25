@@ -49,41 +49,21 @@ fn relative(path: &Path) -> Result<PathBuf, String> {
     Ok(rel)
 }
 
-/// The connectors whose config selects files by glob, and for each, the config key and the record
-/// kind it yields: what a path would become before any connector has run.
-const PATH_RECORDS: &[(&str, &[(&str, &str)])] = &[
-    (
-        "inspection",
-        &[
-            ("files", "file"),
-            ("docs", "doc"),
-            ("packages", "package-json"),
-        ],
-    ),
-    (
-        "builtin:maintainer",
-        &[
-            ("docs", "doc-conventions"),
-            ("pages", "site-page"),
-            ("schemas", "json-schema"),
-            ("examples", "example"),
-        ],
-    ),
+/// Prospective file selectors for local jobs. Each job only claims its declared kinds.
+const PATH_RECORDS: &[(&str, &str)] = &[
+    ("files", "file"),
+    ("docs", "doc"),
+    ("packages", "package-json"),
+    ("docs", "doc-conventions"),
+    ("pages", "site-page"),
+    ("schemas", "json-schema"),
+    ("examples", "example"),
 ];
 
-/// The path selectors of a connector package, if it has any.
 fn path_records(
     c: &seikika_model::manifest::Connector,
 ) -> Option<&'static [(&'static str, &'static str)]> {
-    let package = if c.is_local_measurement() {
-        "inspection"
-    } else {
-        c.package.as_str()
-    };
-    PATH_RECORDS
-        .iter()
-        .find(|(p, _)| *p == package)
-        .map(|(_, records)| *records)
+    c.is_local_measurement().then_some(PATH_RECORDS)
 }
 
 fn matches(patterns: &Value, path: &str) -> Result<bool, String> {

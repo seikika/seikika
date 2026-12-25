@@ -701,62 +701,101 @@ connectors:
   # never released, so only this portal reads them. `docs` feeds the design-doc conventions
   # (status banner, Sources, decision ids) that the Doc kind merges by path.
   - name: maintainer
-    package: builtin:maintainer
+    package: builtin:runner
     runtime: in-image
     config:
-      root: .
-      exclude: [.seikika/STANDARD.md, packages/*/tests/repository/**]
-      docs:
-        - "*.md"
-        - docs/**/*.md
-        - examples/*/README.md
-        - experiments/*/README.md
-        - plugins/**/*.md
-        - .seikika/*.md
-        - actions/*/README.md
-      # The CI files an AGENTS.md check command must appear in.
-      workflows:
-        - .github/workflows/*.y*ml
-        - .github/actions/**/action.y*ml
-        - actions/*/action.y*ml
-      # Agent skills (docs/design/skill-standards.md). The directory is the skill; SKILL.md is its manifest.
-      skills:
-        - plugins/**/SKILL.md
-        - skills/**/SKILL.md
-        - .agents/skills/**/SKILL.md
-      # First-party connectors (docs/design/connector-standards.md). One record per crate manifest.
-      connectors: [crates/seikika-connector-*/Cargo.toml]
-      # Agent instruction files (docs/design/agents-md-standards.md). AGENTS.md is canonical.
-      # The other names are harness aliases and must point at it.
-      agentDocs:
-        - "**/AGENTS.md"
-        - "**/CLAUDE.md"
-        - "**/GEMINI.md"
-        - "**/.cursorrules"
-        - "**/.github/copilot-instructions.md"
-        - "**/.github/instructions/*.instructions.md"
-        - "**/.cursor/rules/**/*.md"
-        - "**/.cursor/rules/**/*.mdc"
-        - "**/.claude/rules/**/*.md"
-      # Agent plugin packages (docs/design/plugin-standards.md).
-      plugins: [plugins/*/plugin.json]
-      standardPackages: [packages/*/seikika-package.yaml]
-      # JSON Schema documents (docs/design/schema-standards.md). The contracts compiled into the binary.
-      schemas: [crates/seikika-model/schema/*.json]
-      schemaSources:
-        - crates/seikika-model/src/schema.rs
-        - examples/reference-portal/tools/validate.py
-      # Example and experiment write-ups (docs/design/example-standards.md).
-      examples:
-        - examples/**/README.md
-        - experiments/**/README.md
-        - docs/examples/*.md
-      # Starlight content pages (docs/design/site-standards.md)
-      pageReview: .seikika/writing-scope.json
-      siteDir: npm/site
-      pages:
-        - npm/site/src/content/docs/**/*.md
-        - npm/site/src/content/docs/**/*.mdx
+      name: maintainer
+      localOnly: true
+      jobs:
+        - name: skill
+          command: [seikika-maintainer-facts, skill]
+          parse: ndjson
+          kinds: [skill]
+          jsonArg:
+            skills:
+              - plugins/**/SKILL.md
+              - skills/**/SKILL.md
+              - .agents/skills/**/SKILL.md
+        - name: connector
+          command: [seikika-maintainer-facts, connector]
+          parse: ndjson
+          kinds: [connector]
+          jsonArg:
+            connectors: [crates/seikika-connector-*/Cargo.toml]
+            siteDir: npm/site
+        - name: agent-doc
+          command: [seikika-maintainer-facts, agent-doc]
+          parse: ndjson
+          kinds: [agent-doc]
+          jsonArg:
+            exclude: [packages/*/tests/repository/**]
+            agentDocs:
+              - "**/AGENTS.md"
+              - "**/CLAUDE.md"
+              - "**/GEMINI.md"
+              - "**/.cursorrules"
+              - "**/.github/copilot-instructions.md"
+              - "**/.github/instructions/*.instructions.md"
+              - "**/.cursor/rules/**/*.md"
+              - "**/.cursor/rules/**/*.mdc"
+              - "**/.claude/rules/**/*.md"
+            workflows:
+              - .github/workflows/*.y*ml
+              - .github/actions/**/action.y*ml
+              - actions/*/action.y*ml
+        - name: plugin
+          command: [seikika-maintainer-facts, plugin]
+          parse: ndjson
+          kinds: [plugin]
+          jsonArg: {plugins: [plugins/*/plugin.json]}
+        - name: standard-package
+          command: [seikika-maintainer-facts, standard-package]
+          parse: ndjson
+          kinds: [standard-package]
+          jsonArg:
+            standardPackages: [packages/*/seikika-package.yaml]
+            siteDir: npm/site
+        - name: json-schema
+          command: [seikika-maintainer-facts, json-schema]
+          parse: ndjson
+          kinds: [json-schema]
+          jsonArg:
+            schemas: [crates/seikika-model/schema/*.json]
+            schemaSources:
+              - crates/seikika-model/src/schema.rs
+              - examples/reference-portal/tools/validate.py
+        - name: example
+          command: [seikika-maintainer-facts, example]
+          parse: ndjson
+          kinds: [example]
+          jsonArg:
+            examples:
+              - examples/**/README.md
+              - experiments/**/README.md
+              - docs/examples/*.md
+        - name: site-page
+          command: [seikika-maintainer-facts, site-page]
+          parse: ndjson
+          kinds: [site-page]
+          jsonArg:
+            pages:
+              - npm/site/src/content/docs/**/*.md
+              - npm/site/src/content/docs/**/*.mdx
+            pageReview: .seikika/writing-scope.json
+        - name: doc-conventions
+          command: [seikika-maintainer-facts, doc-conventions]
+          parse: ndjson
+          kinds: [doc-conventions]
+          jsonArg:
+            exclude: [.seikika/STANDARD.md]
+            docs:
+              - "*.md"
+              - docs/**/*.md
+              - examples/*/README.md
+              - experiments/*/README.md
+              - plugins/**/*.md
+              - .seikika/*.md
+              - actions/*/README.md
     records:
     - skill
     - connector

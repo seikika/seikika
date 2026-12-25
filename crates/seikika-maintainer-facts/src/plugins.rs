@@ -206,6 +206,16 @@ fn compile(src: &str) -> Regex {
     Regex::new(src).unwrap()
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+
+    for rel in input.selected("plugins")? {
+        let data = analyse(root, rel);
+        crate::emit("plugin", data["dir"].as_str().unwrap_or(rel), &data);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

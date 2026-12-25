@@ -682,7 +682,7 @@ run = "node scripts/test-writing.mjs --portal"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."check:writing-draft"]
-description = "Check a working docs draft with the built maintainer connector"
+description = "Check a working docs draft with the site-page measurement"
 depends = ["build:rust"]
 env = { SEIKIKA_CONNECTORS_DIR = "{{config_root}}/target/debug" }
 run = "seikika skills check .seikika/writing-skill.json site-page:npm/site/src/content/docs/maintainers/writing.md"

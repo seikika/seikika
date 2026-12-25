@@ -81,6 +81,15 @@ fn compile(pat: &str) -> Regex {
     Regex::new(pat).unwrap_or_else(|_| panic!("static regex {pat}"))
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+
+    for rel in input.selected("examples")? {
+        crate::emit("example", rel, &analyse(root, rel));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
