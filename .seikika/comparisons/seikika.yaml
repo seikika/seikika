@@ -45,11 +45,11 @@ records:
     capCatalogBrowse: true
     capOwnership: true
     capGraph: true
-    capDocsSearch: true
-    capDocs: true
+    capDocsSearch: false
+    capDocs: false
     capTemplates: false
     capScorecards: true
-    capApiDocs: true
+    capApiDocs: false
     capKubernetes: false
     capNotifications: false
     capPermissionRule: true

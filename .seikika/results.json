@@ -2844,8 +2844,17 @@
     },
     "vs-backstage-capabilities": {
       "product:seikika": {
+        "api-docs": [
+          "7395fe09"
+        ],
         "community": [
           "23d964f4"
+        ],
+        "docs": [
+          "ed9204ff"
+        ],
+        "docs-search": [
+          "36d64b73"
         ],
         "kubernetes": [
           "6e2306a6"
@@ -13893,12 +13902,15 @@
     "vs-backstage-capabilities": {
       "product:seikika": {
         "failing": {
+          "api-docs": 1,
           "community": 1,
+          "docs": 1,
+          "docs-search": 1,
           "kubernetes": 1,
           "notifications": 1,
           "templates": 1
         },
-        "level": "discovery"
+        "level": "none"
       }
     },
     "vs-backstage-change-safety": {

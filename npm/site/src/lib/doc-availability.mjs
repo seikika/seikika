@@ -6,6 +6,7 @@ export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
   'entity-documents': ['cli:0.19.0', 'connector:git-files'],
+  'repository-templates': ['cli:0.19.0', 'connector:github'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],

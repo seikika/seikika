@@ -75,12 +75,12 @@ seikika:
       MkDocs plugins do not run (scripts/docs-acceptance.sh; added after round
       3)
   capTemplates:
-    value: false
+    value: true
     evidence: >-
-      self-service actions (M5) are built and federated
-      (D01M86BY3YQX3SA1W99QXF1QA1H), but they run commands on connectors, not
-      a scaffolder that generates a new component from a template; no software
-      template yet (federated-actions.md compares the two)
+      an action creates a repository from a versioned template, with a preview
+      and approval, and the catalog lists it
+      (examples/create-service/acceptance.mjs, against Emulate, not
+      github.com; added after round 4)
   capScorecards:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)

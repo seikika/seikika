@@ -21,14 +21,14 @@ Backstage is an open-source framework for composing a portal application with pl
 |---|---|---|
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
-| Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions |
+| Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions. In the Next edition, an action [creates a repository from a template](https://seikika.com/next/operators/create-service/) on GitHub |
 | Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | The Next edition displays [TechDocs folders and OpenAPI files](https://seikika.com/next/operators/documentation/) without a build. MkDocs plugins do not run |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 
 See [Backstage's feature overview](https://backstage.io/docs/overview/what-is-backstage/), [Backstage deployment docs](https://backstage.io/docs/deployment/), and [Build a portal](/operators/).
 
-Choose Backstage when your teams rely on its templates, MkDocs plugins in their TechDocs, or other particular plugins. Try Seikika when you want a committed baseline for a set of repositories or want to review catalog and standards configuration in Git.
+Choose Backstage when your teams rely on templates with several steps, conditions or filters, MkDocs plugins in their TechDocs, or other particular plugins. Try Seikika when you want a committed baseline for a set of repositories or want to review catalog and standards configuration in Git.
 
 ## Pilot alongside an existing catalog
 
