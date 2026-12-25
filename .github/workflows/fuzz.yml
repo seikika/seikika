@@ -1,5 +1,5 @@
 # ClusterFuzzLite on pull requests that reach a fuzz target: build the cargo-fuzz targets in fuzz/
-# with AddressSanitizer (.clusterfuzzlite/) and fuzz the ones the change affects. A crash fails the
+# with AddressSanitizer (.clusterfuzzlite/) and fuzz them all. A crash fails the
 # job and its input is uploaded as an artifact; `cargo +nightly fuzz run TARGET FILE` in fuzz/
 # reproduces it. google/clusterfuzzlite v1. Dependabot updates the pins.
 name: fuzz
@@ -23,21 +23,30 @@ jobs:
     name: ClusterFuzzLite (address)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # ClusterFuzzLite clones the repository itself and lists the run's artifacts to find corpora.
-    permissions: {contents: read, actions: read}
+    # ClusterFuzzLite clones the repository itself, with the build step's token.
+    #
+    # It keeps corpora, coverage and builds as artifacts, and finds one by listing every artifact the
+    # repository has. Nothing here stores any, so each search read the whole list (135 API calls in
+    # December 2026, four times a run), found nothing and helped use up the hourly limit all jobs share.
+    # Remove the two settings below that prevent it only when something stores them.
+    permissions: {contents: read}
     steps:
       - name: Build the fuzz targets
         uses: google/clusterfuzzlite/actions/build_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
         with:
           language: rust
           sanitizer: address
+          # Without a stored coverage report no target counts as unaffected. This skips the search.
+          keep-unaffected-fuzz-targets: true
           github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Fuzz the affected targets
+      - name: Fuzz the targets
         uses: google/clusterfuzzlite/actions/run_fuzzers@884713a6c30a92e5e8544c39945cd7cb630abcd1 # v1
         with:
           language: rust
           sanitizer: address
           mode: code-change
-          # Shared between the targets the change affects.
+          # Shared between the targets.
           fuzz-seconds: 300
-          github-token: ${{ secrets.GITHUB_TOKEN }}
+          # Used only to search for artifacts. GitHub refuses this value on the first call, and the
+          # action logs the error and fuzzes from the seed corpus.
+          github-token: none
