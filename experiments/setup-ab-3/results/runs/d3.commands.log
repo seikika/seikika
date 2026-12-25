@@ -1,0 +1,7 @@
+1798210464 exec_create: bash -lc cat /source/AGENTS.md; echo =======; cat /source/docs/getting-started/catalog-files.md; ls -la /work; ls /catalog | head -50; ls /catalog | wc -l; find /catalog -name "*.yaml" -not -path "*/.git/*" | head -80
+1798210464 exec_create: bash -lc cd /catalog; for d in *; do ls $d/catalog-info.y* >/dev/null 2>&1 || echo "none: $d: $(ls -A $d | head -5 | tr "\n" " ")"; done; head -60 platform/catalog-info.yaml; head -40 org/org.yaml; grep -rhE "^kind:" --include=*.yaml . | sort | uniq -c; grep -rh "^apiVersion" --include=*.yaml . | sort | uniq -c; ps aux | head -30
+1798210466 exec_create: bash -l
+1798210532 exec_create: bash -l
+1798210582 exec_create: bash -l
+1798210650 exec_create: bash -l
+1798210670 exec_create: bash -lc curl -s -o /dev/null -w "%{http_code} " http://127.0.0.1:8080/api/catalog/entities; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/api/catalog/entities; pgrep -af "node|bash"

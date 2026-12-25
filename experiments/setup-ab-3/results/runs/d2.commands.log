@@ -1,0 +1,7 @@
+1798210000 exec_create: bash -lc cat /source/AGENTS.md; cat /source/docs/getting-started/catalog-files.md; ls -la /work /downloads /catalog | head -40; ls /catalog | wc -l
+1798210000 exec_create: bash -lc cd /catalog; find . -name "*.yaml" | head -80 | grep -v "^./[^/]*/catalog-info.yaml"; for d in */; do [ -f $d/catalog-info.yaml ] || echo "none: $d"; done; cat platform/catalog-info.yaml; head -40 org/org.yaml; for f in $(ls -d */catalog-info.yaml|head -4); do echo "== $f"; cat $f; done; cat */*.yaml | grep "^kind:" | sort | uniq -c
+1798210004 exec_create: bash -lc cat /source/docs/getting-started/catalog-files-isolation.md; cd /catalog; grep -h "^kind:" */*.yaml | sort | uniq -c; grep -nE "\\\$(text|json|yaml|openapi)|^  namespace:|^kind: Location" */*.yaml | head; tail -20 org/org.yaml; psql --version; ss -ltnp
+1798210004 exec_create: bash -lc cd /work && time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -30; cd portal && cat backstage.json app-config.production.yaml packages/backend/src/index.ts
+1798210080 exec_create: bash -l
+1798210142 exec_create: bash -l
+1798210234 exec_create: bash -l

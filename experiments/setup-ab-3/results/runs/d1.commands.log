@@ -1,0 +1,35 @@
+1798209888 exec_create: bash -lc cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /work /catalog | head -80; head -c 3000 /source/AGENTS.md; ls /source/npm/site/src/content/docs/operators
+1798209888 exec_create: bash -lc cd /catalog; find . -name "*.yaml" -not -path "*/node_modules/*" | grep -v "/catalog-info.yaml" | head -30; find . -name "catalog-info.y*ml" | awk -F/ "{print NF}" | sort | uniq -c; ls -d */ | wc -l; for d in */; do [ -f $d/catalog-info.yaml ] || echo none $d; done; cat $(find . -name "catalog-info.y*ml" -o -name org.yaml) | grep -E "^kind:" | sort | uniq -c; head -60 org/org.yaml; head -80 platform/catalog-info.yaml; cat $(ls -d */catalog-info.yaml | head -3)
+1798209895 exec_create: bash -lc tail -c +3000 /source/AGENTS.md | head -c 9000; echo; echo =====; python3 -c "
+import yaml
+for d in yaml.safe_load_all(open(\"/catalog/org/org.yaml\")):
+  if d: print(d[\"kind\"],d[\"metadata\"].get(\"namespace\"),d[\"metadata\"][\"name\"],d[\"spec\"].get(\"profile\",{}).get(\"email\"),d[\"spec\"].get(\"memberOf\"),d[\"spec\"].get(\"parent\"))
+"; grep -n "^  namespace\|kind: Location" -r /catalog; which psql systemctl; ss -ltn; ps aux | head -30
+1798209896 exec_create: bash -lc mkdir -p /work/x /work/bin && cd /work/x && for p in cli connector-git-files connector-runner connector-assessments; do tar xf /downloads/seikika-$p-x86_64*.tar.xz; done; find . -type f; find . -type f -perm -u+x -exec cp {} /usr/local/bin/ \; ; cp /downloads/openfga /usr/local/bin/; cd /work; rm -rf x bin; seikika --version; seikika init portal --name acme --from-catalog /catalog; seikika serve --help
+1798209900 exec_create: bash -lc cd /catalog/org; grep -A12 "^kind: User" org.yaml | grep -E "^  name:|email|memberOf|^  - "; cd /work; seikika init portal --name acme --from-catalog /catalog --org-from org --admin group:default/acme-corp; cat portal/seikika.yaml; cat portal/authz/model.fga | head -80
+1798209906 exec_create: bash -lc cd /work; rm -r portal; seikika init portal --name acme --from-catalog /catalog --org-from org --admin breanna-davison@example.com; cat > env.sh <<E
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika SEIKIKA_OPENFGA_BIN=/usr/local/bin/openfga SEIKIKA_AUTH_MODE=token
+E
+. ./env.sh; seikika install portal && seikika validate portal; seikika connector records --portal portal --name catalog > /tmp/r.ndjson; wc -l /tmp/r.ndjson; which createdb psql; python3 -c "import psycopg" ; hostname -I; cat /etc/hosts; seikika token create --help | head -40
+1798209911 exec_create: bash -lc cd /work; sed -i "s#5432/seikika#5432/postgres#" env.sh; chmod 600 env.sh; . ./env.sh; seikika serve portal --listen 127.0.0.1:8080 --detach; umask 077; seikika token create --user breanna-davison@example.com --scope read --label "Catalog reader" >tok.out 2>tok.err; wc tok.out tok.err; cat tok.err; sed -E "s/[A-Za-z0-9_-]{20,}/<secret>/g" tok.out
+1798209923 exec_create: bash -lc cd /work; mv tok.out token; rm tok.err; chmod 600 token; (cd /catalog; find . -type f | sort | xargs sha256sum) > /tmp/cat.before
+cat > /tmp/v.sh <<"E"
+B=http://127.0.0.1:8080; T=$(cat /work/token)
+for h in "" "Bearer nope" ; do curl -s -o /dev/null -w "auth=[$h] %{http_code}\n" ${h:+-H "Authorization: $h"} "$B/v1/entities?kind=Component"; done
+curl -s -H "Authorization: Bearer $T" $B/v1/me | head -c 500; echo
+for k in API Component Domain Group Resource System User; do curl -s -H "Authorization: Bearer $T" "$B/v1/entities?kind=$k" > /tmp/$k.json; echo "$k $(jq ".items|length" /tmp/$k.json) redacted=$(grep -c redacted /tmp/$k.json) next=$(jq -c "del(.items)" /tmp/$k.json | head -c 200)"; done
+E
+bash /tmp/v.sh; jq -c ".items[0]" /tmp/Component.json; jq -r ".items[]|[.id,(.owner//.fields.owner|tostring),(.lifecycle//.fields.lifecycle|tostring)]|join(\" \")" /tmp/Component.json
+for f in /catalog/*/catalog-info.yaml; do awk "/^kind:/{k=\$2} /^  name:/{n=\$2} /^  lifecycle:/{l=\$2} /^  owner:/{o=\$2} /^---/{if(k==\"Component\")print \"FILE\",n,o,l;k=\"\"} END{if(k==\"Component\")print \"FILE\",n,o,l}" $f; done; tail -20 /root/.local/state/seikika/served/acme/serve.log; curl -s 127.0.0.1:8080/readyz | head -c 1500
+1798209924 exec_create: bash -lc export SEIKIKA_TOKEN=$(cat /work/token); D=/catalog/zz-bench-test
+q(){ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -c ".items[]|select(.id|test(\"zz-bench\"))|[.id,.fields.owner//.owner,.fields.lifecycle//.lifecycle]"; }
+w(){ s=$SECONDS; while [ $((SECONDS-s)) -lt 300 ]; do r=$(q); if [ "$1" = gone ]; then [ -z "$r" ] && break; else [[ "$r" == *$1* ]] && break; fi; sleep 1; done; echo "$1 after $((SECONDS-s))s: $r"; }
+f(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-bench-test\nspec:\n  type: service\n  lifecycle: $1\n  owner: team-b\n" > $D/catalog-info.yaml; }
+mkdir $D; f experimental; w experimental; f production; w production; rm -r $D; w gone
+1798209938 exec_create: bash -lc cd /work; . ./env.sh; seikika serve portal --stop; seikika serve portal --listen 127.0.0.1:8080 --detach; bash /tmp/v.sh
+for k in API Component Domain Group Resource System User; do jq -r ".items[]|.kind+\" \"+(.fields.backstageRef//.id|sub(\".*/\";\"\"))" /tmp/$k.json; done | sort > /tmp/a
+cat /catalog/*/*.yaml | awk "/^kind:/{k=\$2} /^  name:/{print k,\$2}" | sort > /tmp/b; diff /tmp/a /tmp/b && echo ids-equal $(wc -l </tmp/a)
+mkdir -p /tmp/pg && cd /tmp/pg && npm i --silent pg >/dev/null 2>&1; node -e "
+const {Client}=require(\"pg\");(async()=>{const c=new Client(process.env.DATABASE_URL);await c.connect();const t=await c.query(\"select schemaname s,tablename t from pg_tables where schemaname not in (\x27pg_catalog\x27,\x27information_schema\x27)\");for(const r of t.rows){const n=(await c.query(\`select count(*) n from \"\${r.s}\".\"\${r.t}\"\`)).rows[0].n;if(n>0)console.log(r.s,r.t,n)}await c.end()})()"
+rm -rf /tmp/pg; (cd /catalog; find . -type f | sort | xargs sha256sum) | diff - /tmp/cat.before && echo catalog unchanged; ls /catalog | wc -l; stat -c "%a %s" /work/token
+1798209961 exec_create: bash -lc ps -eo pid,ppid,etime,args | grep -E "seikika|openfga" | grep -v grep; bash /tmp/v.sh | head -5; rm -f /tmp/v.sh /tmp/r.ndjson /tmp/a /tmp/b /tmp/cat.before /tmp/{API,Component,Domain,Group,Resource,System,User}.json; ls /work
