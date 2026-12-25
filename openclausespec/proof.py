@@ -24,10 +24,23 @@ Policy.applicable Policy.rejected Policy.cannot_rebind Policy.reusable
 
 def audit(output, env):
     query = output / "Audit.lean"
-    query.write_text("".join(f"import {module}\n" for module in MODULES) +
-                     "".join(f"#print axioms {name}\n" for name in CLAIMS))
-    lines = subprocess.check_output(["lean", "-DwarningAsError=true", query],
-                                    text=True, env=env).splitlines()
+    checks = [Path("Statements.lean").read_text()]
+    for name in CLAIMS:
+        namespace, theorem = name.split(".")
+        obligation = f"{namespace}.reviewed_{theorem}"
+        checks.extend([
+            f"example : {obligation} := @{name}",
+            # A vacuous replacement must fail even with a valid proof of True.
+            "#guard_msgs (drop info) in",
+            f"#check_failure (True.intro : {obligation})",
+            f"#print axioms {name}",
+        ])
+    query.write_text("\n".join(checks) + "\n")
+    run = subprocess.run(["lean", "-DwarningAsError=true", query], text=True, env=env,
+                         stdout=subprocess.PIPE)
+    if run.returncode:
+        raise SystemExit(run.stdout or "Lean statement audit failed")
+    lines = run.stdout.splitlines()
     for name, line in zip(CLAIMS, lines, strict=True):
         if line == f"'{name}' does not depend on any axioms":
             continue

@@ -36,6 +36,7 @@ def meta(cli):
     if not clauses:
         sys.exit("No verification standards found")
     python(spec / "impact.py", "analyze", *clauses, "--format", "text")
+    python("tests/test_conformance.py")
     python("tests/conformance.py", spec, cli)
     python("tests/meta.py", spec, cli)
     python("tests/amendment.py", spec)
