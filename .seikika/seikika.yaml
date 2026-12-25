@@ -536,6 +536,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             docs:
               - "*.md"
               - docs/**/*.md
@@ -586,6 +588,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             # The SDLC layers and their stages, declared as data (D87)
             data:
               - kind: sdlc-layer
@@ -647,6 +651,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             # npm manifests (docs/design/package-standards.md). One record per package.json.
             packages: ["**/package.json"]
     records:

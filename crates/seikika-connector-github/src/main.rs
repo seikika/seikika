@@ -1,7 +1,7 @@
 //! The `github` connector (in-image, stdio). Configuration arrives as JSON in
 //! `SEIKIKA_CONNECTOR_CONFIG` (secrets already resolved by the server):
 //! `{"org", "apiVersion"?, "token"? | "appId"+"privateKey"+"installationId"?, "apiUrl"?,
-//! "inventory"?, "actions"?}`. `inventory` defaults to all four inventory kinds, accepts a list
+//! "inventory"?, "actions"?, "templates"?}`. `inventory` defaults to all four inventory kinds, accepts a list
 //! of those kinds, or takes `false` for an instance that only summarises workflow runs.
 //! `repository-inventory` is available by explicit selection and supports full snapshots.
 //!
@@ -14,15 +14,23 @@
 //! - `workflow-runs` `github:workflow-runs/<repo>/<path>` (with `actions: {repos, branch?, runs?}`):
 //!   per workflow, failure rate, reruns, failing streak and run times over its recent runs on one
 //!   branch (`runs::stats`)
+//! - `repository-template` `github:template/<action>` (with `templates`): one configured template
+//! - `generated-repository` `github:generated/<repo id>` (with `templates`): a repository created
+//!   from a template, with the template commit and values it records
+//!
+//! Actions: each name in `templates` creates a repository from that template (`templates`).
 //!
 //! Endpoints are from GitHub's REST description (github/rest-api-description). Listing another
 //! app's installation repositories needs a suitable user token (Q14).
 
 mod runs;
+mod templates;
 
 use seikika_connect::github_app::Installation;
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use templates::{GENERATED, TEMPLATE, Template};
 
 struct GitHub {
     http: reqwest::Client,
@@ -35,6 +43,8 @@ struct GitHub {
     actions: Option<(Vec<String>, String, u64)>,
     /// The enabled inventory kinds.
     inventory: Vec<&'static str>,
+    /// `templates`: the action that creates a repository, and the template it creates from.
+    templates: BTreeMap<String, Template>,
 }
 
 /// The default inventory kinds. The catalog inventory is opt-in.
@@ -91,6 +101,7 @@ impl GitHub {
                 )
             }),
             inventory,
+            templates: templates::parse(&cfg["templates"])?,
             app: match (s("appId"), s("privateKey"), s("installationId")) {
                 (Some(a), Some(k), id) => Installation::with_optional_installation_id(a, k, id),
                 _ => Installation::default(),
@@ -108,17 +119,27 @@ impl GitHub {
             .await
     }
 
-    /// GET a path; `Ok(None)` on 404.
-    async fn get(&self, path: &str) -> Result<Option<Value>, String> {
-        let mut req = self
+    /// A request with GitHub's headers and the connector's credential.
+    async fn request(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+    ) -> Result<reqwest::RequestBuilder, String> {
+        let req = self
             .http
-            .get(format!("{}{path}", self.api))
+            .request(method, format!("{}{path}", self.api))
             .header("accept", "application/vnd.github+json")
             .header("x-github-api-version", &self.version)
             .header("user-agent", "seikika-connector-github");
-        if let Some(t) = self.token().await? {
-            req = req.bearer_auth(t);
-        }
+        Ok(match self.token().await? {
+            Some(t) => req.bearer_auth(t),
+            None => req,
+        })
+    }
+
+    /// GET a path; `Ok(None)` on 404.
+    async fn get(&self, path: &str) -> Result<Option<Value>, String> {
+        let req = self.request(reqwest::Method::GET, path).await?;
         let resp = req.send().await.map_err(|e| format!("GET {path}: {e}"))?;
         match resp.status().as_u16() {
             404 => Ok(None),
@@ -279,6 +300,21 @@ impl GitHub {
         Ok(out)
     }
 
+    /// The organization's repositories, or the ones whose numeric id ends each external id.
+    async fn repositories(&self, ids: Option<&[String]>) -> Result<Vec<Value>, String> {
+        let Some(ids) = ids else {
+            return self.list(&format!("/orgs/{}/repos", self.org), None).await;
+        };
+        let mut repos = Vec::new();
+        for ext in ids {
+            let id = ext.rsplit('/').next().unwrap_or_default();
+            if let Some(repo) = self.get(&format!("/repositories/{id}")).await? {
+                repos.push(repo);
+            }
+        }
+        Ok(repos)
+    }
+
     /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes.
     async fn emit_repositories(
         &self,
@@ -287,23 +323,7 @@ impl GitHub {
         out: &mut Out,
         seen: &mut Vec<String>,
     ) -> Result<(), String> {
-        let repos = match ids {
-            Some(ids) => {
-                let mut repos = Vec::new();
-                for ext in ids {
-                    let id = ext.rsplit('/').next().unwrap_or_default();
-                    if let Some(repo) = self.get(&format!("/repositories/{id}")).await? {
-                        repos.push(repo);
-                    }
-                }
-                repos
-            }
-            None => {
-                self.list(&format!("/orgs/{}/repos", self.org), None)
-                    .await?
-            }
-        };
-        for repo in repos {
+        for repo in self.repositories(ids).await? {
             let id = repo["id"].as_u64().unwrap_or_default();
             let ext = if kind == "repository" {
                 format!("github:repo/{id}")
@@ -410,6 +430,8 @@ impl GitHub {
                     }
                 }
             }
+            TEMPLATE => self.emit_templates(ids, out, &mut seen).await?,
+            GENERATED => self.emit_generated(ids, out, &mut seen).await?,
             other => return Err(format!("unknown record kind {other}")),
         }
         if let Some(ids) = ids {
@@ -502,11 +524,23 @@ impl Source for GitHub {
         if self.actions.is_some() {
             refresh.insert("workflow-runs".to_owned(), json!(["external_ids"]));
         }
+        if !self.templates.is_empty() {
+            for kind in [TEMPLATE, GENERATED] {
+                refresh.insert(kind.to_owned(), json!(["external_ids"]));
+            }
+        }
         let mut resync: Vec<_> = refresh.keys().cloned().collect();
         if self.inventory.contains(&REPOSITORY_INVENTORY) {
             resync.push(REPOSITORY_INVENTORY.to_owned());
         }
-        json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
+        let mut capabilities = json!({"refresh": refresh, "resync": resync, "max_concurrency": 1});
+        if !self.templates.is_empty() {
+            let actions = self.templates.keys();
+            capabilities["actions"] = actions
+                .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
+                .collect();
+        }
+        capabilities
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
@@ -539,6 +573,8 @@ impl Source for GitHub {
                 self.emit_kind(kind, ids.as_deref(), cmd.get("selector"), out)
                     .await
             }
+            Some("preview") => self.preview_create(cmd, out).await,
+            Some("run") => self.run_create(cmd, out).await,
             other => Err(format!("unsupported command {other:?}")),
         }
     }

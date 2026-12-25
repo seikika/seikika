@@ -970,6 +970,11 @@ description = "Argo CD acceptance: the argocd connector and a verified sync agai
 run = "scripts/argocd-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:create-service"]
+description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/create-service/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
