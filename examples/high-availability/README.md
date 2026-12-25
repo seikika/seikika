@@ -94,4 +94,13 @@ Both files ran on 2026-12-25 while four clients read one entity. [Method and lim
 
 A killed pod resets its open connections, and a Kubernetes Service does not retry them. HAProxy in the Compose example retries a connection that failed. In the last row, instances with the old portal answered HTTP 503 until the Service stopped using them.
 
+## Check a change
+
+After you edit the portal or the Compose file, check both before you start them.
+
+```sh
+seikika validate portal
+docker compose config --quiet
+```
+
 Continuous integration does not run these files. It runs the same takeover and rollout with three local processes in [`connector-ha-acceptance.py`](../../scripts/connector-ha-acceptance.py), including actions in progress.
