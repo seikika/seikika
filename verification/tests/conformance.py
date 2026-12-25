@@ -1,4 +1,4 @@
-"""Replay the independent OpenClauseSpec examples through the offline CLI."""
+"""Replay the same raw cases as the portable readers through the offline CLI."""
 import hashlib
 import json
 from pathlib import Path
@@ -6,90 +6,98 @@ import subprocess
 import sys
 import tempfile
 
-root = Path(sys.argv[1]).resolve()
-binary = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path("target/debug/seikika-verify").resolve()
-vectors = json.loads((root / "vectors.json").read_text())
-contracts = {"tests": "test-counts/v1", "backups": "restore-drill/v1",
-             "behavior": "clause-examples/v1", "suite": "test-counts/v2",
-             "selection": "test-counts/v2"}
-if {p.stem for p in (root / "examples").glob("*.yaml")} != set(contracts):
-    raise AssertionError("review added or removed clauses against the consumer inventory")
-for shared in ("behavior", "tests"):
-    if (root / f"examples/{shared}.yaml").read_bytes() != Path(f"standards/{shared}.yaml").read_bytes():
-        raise AssertionError(f"shared {shared} edition diverged")
-with tempfile.TemporaryDirectory() as tmp:
-    receipt = Path(tmp) / "statement.json"
-    subject = Path(tmp) / "artifact"
-    subject.write_bytes(b"sample")
-    for fixture, facts, expected in vectors:
-        clause = root / "examples" / (fixture + ".yaml")
-        predicate = contracts[fixture]
-        if fixture in {"suite", "selection"} and clause.read_bytes() != Path(f"trial/{fixture}.yaml").read_bytes():
-            raise AssertionError("adoption example diverged")
-        receipt.write_text(json.dumps({
-            "_type": "https://in-toto.io/Statement/v1",
-            "subject": [{"name": ".", "digest": {"sha256": hashlib.sha256(b"sample").hexdigest()}}],
-            "predicateType": f"https://example.org/evidence/{predicate}",
-            "predicate": facts,
-        }))
-        run = subprocess.run([binary, "verify", clause, subject, receipt, "--json"],
-                             text=True, stdout=subprocess.PIPE)
-        result = json.loads(run.stdout)
-        if result["rows"][0]["basis"] not in {"evaluated", "missing_facts"}:
-            raise AssertionError(("observation rejected before comparison", result))
-        if result["profile"] != (root / "VERSION").read_text().strip():
-            raise AssertionError("Rust verifier does not target the selected format version")
-        if result["status"] != expected or run.returncode != {"pass": 0, "fail": 1, "unknown": 2}[expected]:
-            raise AssertionError((expected, run))
-print(f"Passed {len(vectors)} decisions with the Seikika CLI")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "assurance"))
+from check import PROFILE, internal_cases, require_cases
 
-# Retain the raw YAML and JSON text. Passing a parsed dictionary through Python
-# would remove duplicate names, coerce booleans and round some numbers.
+EXIT = {"pass": 0, "fail": 1, "unknown": 2, "invalid-clause": 3}
 
-cases = json.loads((root / "conformance.json").read_text())
-if (root / 'VERSION').read_text().strip() != "0.3.0-draft.1" or len(cases) < 109:
-    raise ValueError("review the draft and its validation corpus")
-generated = json.loads((root / "generated.json").read_text())
-for i, (facts, expected) in enumerate(generated["vectors"]):
-    cases.append(dict(name=f"lean-{i}", clause=generated["clause"], facts=json.dumps(facts),
-                      evidence="https://example.org/v1", expected=expected))
-for slug, facts, expected in json.loads(Path("standards/vectors.json").read_text()):
-    path = Path("standards") / (slug + ".yaml")
-    cases.append(dict(name=slug, clause=path.read_text(), facts=json.dumps(facts), expected=expected))
-with tempfile.TemporaryDirectory() as tmp:
-    rule = Path(tmp) / "rule.yaml"
-    subject = Path(tmp) / "input"
-    receipt = Path(tmp) / "receipt"
+
+def validate(case, run):
+    status = case["expected"]
+    if run.returncode != EXIT[status]:
+        raise AssertionError((case["name"], "exit", EXIT[status], run.returncode, run.stderr))
+    if status == "invalid-clause":
+        if run.stdout.strip() or not run.stderr.startswith("error:"):
+            raise AssertionError((case["name"], "expected a CLI input error", run))
+        return
+    result = json.loads(run.stdout)
+    row, = result["rows"]
+    basis = case.get("expected_basis", "missing_facts" if status == "unknown" else "evaluated")
+    actual = (result["profile"], result["status"], row["status"], row["basis"])
+    if actual != (PROFILE, status, status, basis):
+        raise AssertionError((case["name"], status, basis, actual))
+    if basis not in ("evaluated", "missing_facts") and "facts" in row:
+        raise AssertionError((case["name"], "rejected observation disclosed facts"))
+
+
+def examples(root):
+    contracts = {"tests": "test-counts/v1", "backups": "restore-drill/v1",
+                 "behavior": "clause-examples/v1", "suite": "test-counts/v2", "selection": "test-counts/v2"}
+    if {p.stem for p in (root / "examples").glob("*.yaml")} != set(contracts):
+        raise AssertionError("review added or removed clauses against the consumer inventory")
+    known = {}
+    for name, contract in contracts.items():
+        path = root / f"examples/{name}.yaml"
+        if name != "backups":
+            folder = "trial" if name in {"suite", "selection"} else "standards"
+            if path.read_bytes() != Path(folder, name + ".yaml").read_bytes():
+                raise AssertionError(f"shared {name} edition diverged")
+        known[path.read_text()] = f"https://example.org/evidence/{contract}"
+    return known
+
+
+def exercise(binary, directory, cases, evidence_by_clause):
+    rule, subject, receipt, absent = (directory / name for name in ("rule.yaml", "input", "receipt", "absent"))
     subject.write_bytes(b"input")
-    failures = []
+    digest = hashlib.sha256(subject.read_bytes()).hexdigest()
+
+    def verify(path):
+        return subprocess.run([binary, "verify", rule, subject, path, "--json"],
+                              text=True, capture_output=True)
+
     for case in cases:
-        rule.write_bytes(case["clause"].encode())
-        # No third YAML reader may change a fixture's subject or evidence.
-        # When the case omits its contract, ask this verifier for its metadata.
-        # An invalid clause must still be rejected with the actual test receipt.
-        evidence = case.get("evidence")
-        if evidence is None:
-            probe = subprocess.run(
-                [binary, "verify", rule, subject, Path(tmp) / "absent", "--json"],
-                text=True, capture_output=True,
-            )
-            if probe.returncode == 3 and case["expected"] == "invalid-clause":
-                evidence = "https://example.org/unused"
-            elif probe.returncode == 2:
-                evidence = json.loads(probe.stdout)["clause"]["evidence"]
-            else:
-                raise AssertionError((case["name"], probe))
-        statement = json.dumps({
-            "_type": "https://in-toto.io/Statement/v1",
-            "subject": [{"name": "." if case.get("subject_matches",True) else "other",
-                         "digest": {"sha256": hashlib.sha256(b"input").hexdigest()}}],
-            "predicateType":evidence
-        })
-        receipt.write_bytes((statement[:-1]+',"predicate":'+(case["facts"] if case["facts"] is not None else "null")+'}').encode())
-        run = subprocess.run([binary,"verify",rule,subject,receipt,"--json"],text=True,capture_output=True)
-        observed = "invalid-clause" if run.returncode == 3 else json.loads(run.stdout)["status"]
-        if observed != case["expected"]:
-            failures.append((case["name"],case["expected"],observed,run.stderr))
-    if failures:
-        raise AssertionError(failures)
-print(f"Rust CLI matched {len(cases)} draft validation and decision cases")
+        clause = case["clause"]
+        rule.write_bytes(clause.encode())
+        if case["facts"] is None:
+            run = verify(absent)
+        else:
+            # Ask Rust for metadata once per distinct valid clause. Preserve
+            # explicit mismatches and test invalid clauses with a real receipt.
+            evidence = case.get("evidence") or evidence_by_clause.get(clause)
+            if evidence is None:
+                if case["expected"] == "invalid-clause":
+                    evidence = "https://example.org/unused"
+                else:
+                    probe = verify(absent)
+                    validate(dict(name=case["name"], expected="unknown", expected_basis="unavailable"), probe)
+                    evidence = json.loads(probe.stdout)["clause"]["evidence"]
+                    evidence_by_clause[clause] = evidence
+            statement = json.dumps({
+                "_type": "https://in-toto.io/Statement/v1",
+                "subject": [{"name": "." if case.get("subject_matches", True) else "other",
+                             "digest": {"sha256": digest}}],
+                "predicateType": evidence,
+            })
+            # Parsing here would erase duplicate keys and change numeric tokens.
+            receipt.write_bytes((statement[:-1] + ',"predicate":' + case["facts"] + '}').encode())
+            run = verify(receipt)
+        validate(case, run)
+        yield case
+
+
+def main(root, binary):
+    if (root / "VERSION").read_text().strip() != PROFILE:
+        raise ValueError("review the new draft profile")
+    public = json.loads(subprocess.check_output([sys.executable, "-B", root / "compare.py", "--export"]))
+    known = examples(root)
+    with tempfile.TemporaryDirectory() as tmp:
+        for name, cases in (("public", public), ("internal", internal_cases())):
+            require_cases(name, cases)
+            checked = list(exercise(binary, Path(tmp), cases, known))
+            require_cases(name, checked)
+            print(f"Rust CLI matched {len(checked)} {name} cases")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]).resolve(),
+         Path(sys.argv[2] if len(sys.argv) > 2 else "target/debug/seikika-verify").resolve())
