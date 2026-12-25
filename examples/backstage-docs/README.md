@@ -27,5 +27,5 @@ seikika test examples/backstage-docs
 scripts/docs-acceptance.sh
 ```
 
-[Show documentation in your own portal](https://seikika.com/operators/documentation/) ·
+[Show documentation in your own portal](https://seikika.com/next/operators/documentation/) ·
 [Design](../../docs/design/documents.md)

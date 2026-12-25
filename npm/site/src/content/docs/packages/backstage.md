@@ -55,7 +55,7 @@ Every kind has `title`, `description`, `owner` (a group or user ID, from the `ow
 
 The IDs and references of domains, systems, components, APIs, resources and groups pass through `aliases`, so references to a merged entity follow the merge. People merge by email instead, without an alias. The package binds the reserved `Group` and `User` kinds, so a portal that binds them itself cannot include it.
 
-An API's definition shows as its documentation. To add TechDocs, declare a Git files connector with `documents: true` and set `with.techdocs` to the deployment that catalogs those repositories. [Show documentation in a portal](/operators/documentation/)
+In the Next edition, an API's definition shows as its documentation. To add TechDocs, declare a Git files connector with `documents: true` and set `with.techdocs` to the deployment that catalogs those repositories. [Show documentation in a portal](https://seikika.com/next/operators/documentation/)
 
 ## Verify the mapping
 

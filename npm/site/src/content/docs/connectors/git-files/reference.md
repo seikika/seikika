@@ -17,7 +17,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `paths` | `[catalog-info.yaml]` | Exact descriptor paths relative to each repository root. |
 | `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
 | `files` | `[]` | In split mode, emit `file` for each listed path found. Declare that kind as well. |
-| `documents` | `false` | In split mode, emit `document` for the TechDocs pages and API definitions that descriptors point to. Declare that kind as well. [Show documentation](/operators/documentation/) |
+| `documents` | `false` | In the Next edition with split mode, emit `document` for the TechDocs pages and API definitions that descriptors point to. Declare that kind as well. [Show documentation](https://seikika.com/next/operators/documentation/) |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | GitHub REST API root when reading remote files. |
 | `token` | `GITHUB_TOKEN`, if set | Secret reference for repository listing and file reads in remote mode. |
 

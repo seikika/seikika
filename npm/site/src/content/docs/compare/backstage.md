@@ -22,7 +22,7 @@ Backstage is an open-source framework for composing a portal application with pl
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
 | Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions |
-| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | [TechDocs folders and OpenAPI files](/operators/documentation/) display without a build. MkDocs plugins do not run |
+| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | The Next edition displays [TechDocs folders and OpenAPI files](https://seikika.com/next/operators/documentation/) without a build. MkDocs plugins do not run |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 
