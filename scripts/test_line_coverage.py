@@ -120,6 +120,30 @@ class LineCoverageTest(unittest.TestCase):
         self.assertEqual(coverage_target_dir({"CARGO_TARGET_DIR": ""}),
                          ROOT / "target" / "coverage")
 
+    def test_overlapping_rust_suites_keep_roster_order_and_propagate_failure(self):
+        import rust_coverage as coverage
+
+        first, second, third = list(coverage.CRATES)[:3]
+        finished = Event()
+        calls = []
+
+        def measure(name, args, env, tmp, dest):
+            # Real measurements create this same private profile directory.
+            (tmp / name).mkdir()
+            calls.append(name)
+            if name == first:
+                self.assertTrue(finished.wait(timeout=5))
+            if name == second:
+                finished.set()
+            return 17 if name == third else [{"name": name}]
+
+        output = io.StringIO()
+        with mock.patch.object(coverage, "measure", measure), contextlib.redirect_stdout(output):
+            self.assertEqual(coverage.main([first, second, first, third]), 17)
+        self.assertCountEqual(calls, [first, second, third])
+        self.assertEqual([json.loads(line)["data"]["name"] for line in output.getvalue().splitlines()],
+                         [first, second])
+
     def test_publish_once_stages_a_revision_bound_complete_roster(self):
         import self_evidence as publisher
         from rust_coverage import CRATES

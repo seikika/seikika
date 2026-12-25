@@ -55,9 +55,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SEIKIKA_CI_TOOLS: ${{ runner.temp }}/tools
-          # Keep instrumentation, debug assertions and all six suites. Skip
-          # debugger symbols for this job's disposable coverage binaries.
-          CARGO_PROFILE_TEST_DEBUG: "0"
         run: |
           set -o pipefail
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga

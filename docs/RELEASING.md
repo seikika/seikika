@@ -831,8 +831,8 @@ The Pages workflow builds both channels from the same checkout. Stable keeps the
 On a stable tag, the release plan starts Pages while distribution builds
 the archives. Pages measures the checkout, prepares the guide examples and
 WebAssembly, builds Storybook and installs Chromium. Rust coverage runs all
-six instrumented suites with debugger symbols disabled. It reads fresh
-profiles for this build.
+six instrumented suites, at most two at a time. Each crate has its own
+fresh profiles. The report keeps the original crate order.
 
 Before selecting Stable, the linked build waits up to 15 minutes for the
 [installer checks](../scripts/retrospectives/installers.mts) on the requested
