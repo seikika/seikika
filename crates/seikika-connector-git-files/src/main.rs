@@ -14,9 +14,12 @@
 //! `backstage: {deployment: acme}` instead emits the `backstage-<kind>` records that
 //! `seikika-connector-backstage` reads from a running Backstage, groups and users included
 //! ([`backstage`]).
+//!
+//! With `root`, a change to a file it read is reported by itself, without a schedule ([`watch`]).
 
 mod backstage;
 mod documents;
+mod watch;
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use seikika_connector_backstage::model::PREFIX;
@@ -36,6 +39,7 @@ struct GitFiles {
     /// Whether the log already names the kinds `splitKinds` leaves out.
     told_skipped: bool,
     root: Option<PathBuf>,
+    watch: watch::Watch,
     api: String,
     token: Option<String>,
     http: reqwest::Client,
@@ -119,6 +123,7 @@ impl GitFiles {
             state: backstage::State::default(),
             told_skipped: false,
             root: s("root").map(PathBuf::from),
+            watch: watch::Watch::default(),
             api: s("apiUrl")
                 .or_else(|| std::env::var("GITHUB_API_URL").ok())
                 .unwrap_or_else(|| "https://api.github.com".into()),
@@ -165,6 +170,7 @@ impl GitFiles {
 
     async fn repos(&self) -> Result<Vec<String>, String> {
         if let Some(root) = &self.root {
+            self.watch.saw(root);
             let mut v: Vec<String> = std::fs::read_dir(root)
                 .map_err(|e| {
                     // A relative `root` starts where the portal was started, not at its manifest.
@@ -207,7 +213,9 @@ impl GitFiles {
 
     async fn read(&self, repo: &str, path: &str) -> Result<Option<String>, String> {
         if let Some(root) = &self.root {
-            return Ok(std::fs::read_to_string(root.join(repo).join(path)).ok());
+            let file = root.join(repo).join(path);
+            self.watch.saw(&file);
+            return Ok(std::fs::read_to_string(file).ok());
         }
         let mut file = self
             .get(&format!("/repos/{}/{repo}/contents/{path}", self.org))
@@ -590,6 +598,7 @@ impl Source for GitFiles {
                 if kinds.is_empty() {
                     kinds = self.kinds();
                 }
+                self.watch.wants(&kinds);
                 self.resync(kinds, priority, out).await
             }
             Some("refresh") => {
@@ -598,6 +607,23 @@ impl Source for GitFiles {
             }
             other => Err(format!("unsupported command {other:?}")),
         }
+    }
+
+    async fn changed(&mut self) -> Vec<String> {
+        self.wait_for_change().await
+    }
+}
+
+impl GitFiles {
+    /// Wait for a file or directory of the last read to change. Never ends without `root`.
+    async fn wait_for_change(&mut self) -> Vec<String> {
+        if self.root.is_none() {
+            return std::future::pending().await;
+        }
+        let kinds = self.watch.changed().await;
+        // The files have changed, so an answer from the last look at them would be old.
+        self.state.forget();
+        kinds
     }
 }
 
@@ -677,6 +703,7 @@ metadata:
             state: backstage::State::default(),
             told_skipped: false,
             root: Some(root),
+            watch: watch::Watch::default(),
             api: String::new(),
             token: None,
             http: reqwest::Client::new(),

@@ -65,6 +65,8 @@ enum Command {
         /// Create a ratchet and pinned GitHub workflow for a command that prints SARIF (JSON argv).
         #[arg(long, conflicts_with = "yes")]
         ratchet_sarif: Option<String>,
+        #[command(flatten)]
+        catalog: init::catalog_files::Options,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
@@ -919,7 +921,8 @@ fn main() -> ExitCode {
             path,
             yes,
             ratchet_sarif,
-        } => init::run(&path, yes, ratchet_sarif.as_deref())
+            catalog,
+        } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),

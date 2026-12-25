@@ -10,6 +10,7 @@
 //! repository, through `..` or a link, is skipped, and no address in a catalog file is fetched.
 
 use crate::backstage::Known;
+use crate::watch::Watch;
 use crate::{GitFiles, catalog_kind, yaml_documents};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -130,8 +131,9 @@ impl<'a> Files<'a> {
         let mut paths = Vec::new();
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
+            self.source.watch.saw(&base.join(dir));
             if inside(&base, &base.join(dir)) {
-                walk(&base, dir, &mut paths);
+                walk(&self.source.watch, &base, dir, &mut paths);
             }
         } else {
             let prefix = join(dir, "");
@@ -154,6 +156,7 @@ impl<'a> Files<'a> {
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             let file = base.join(path);
+            self.source.watch.saw(&file);
             let Ok(meta) = std::fs::metadata(&file) else {
                 return Ok(None);
             };
@@ -210,7 +213,8 @@ fn inside(base: &Path, file: &Path) -> bool {
 }
 
 /// Collect the files under `dir`. Links are not followed, so a loop cannot trap the walk.
-fn walk(base: &Path, dir: &str, out: &mut Vec<String>) {
+fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
+    watch.saw(&base.join(dir));
     let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
         return;
     };
@@ -223,7 +227,7 @@ fn walk(base: &Path, dir: &str, out: &mut Vec<String>) {
         }
         let path = join(dir, &name);
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(base, &path, out),
+            Ok(kind) if kind.is_dir() => walk(watch, base, &path, out),
             Ok(kind) if kind.is_file() => out.push(path),
             _ => {}
         }
@@ -673,6 +677,7 @@ mod tests {
             state: Default::default(),
             told_skipped: false,
             root,
+            watch: Watch::default(),
             api,
             token: None,
             http: reqwest::Client::new(),

@@ -2588,11 +2588,6 @@
           "cab2ae71"
         ]
       },
-      "command:token-create": {
-        "exercised": [
-          "b3b516b3"
-        ]
-      },
       "command:vendor": {
         "exercised": [
           "8590fba2"
@@ -13594,10 +13589,7 @@
         "level": "silver"
       },
       "command:token-create": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
+        "level": "silver"
       },
       "command:tools-config": {
         "level": "silver"

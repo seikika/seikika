@@ -21,22 +21,27 @@ You need:
 - the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.22.1), which answers permission checks
 - a PostgreSQL server where you can create a database
 
-## 1. Describe the catalog
+## 1. Create the portal
 
-Create a directory named `portal` and save this file in it as `seikika.yaml`. Replace `acme`, `/srv/catalog`, `org` and the `platform` group with your own.
+Name three things that only you can decide: the directory of checkouts, the repositories that may define groups and users, and an administrator.
+
+```sh
+seikika init portal --name acme --from-catalog /srv/catalog \
+  --org-from org --admin grace@acme.example
+```
+
+| Option | What to give it |
+|---|---|
+| `--from-catalog` | The directory with one checkout per repository |
+| `--org-from` | A repository whose files may define groups and users. Repeat it for more |
+| `--admin` | The email in a person's User file, or a group such as `group:default/platform` |
+| `--name` | A short name for the portal, in lowercase |
+
+Without `--org-from` or `--admin`, the command writes nothing and lists the choices it found. **Name in `--org-from` only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
+
+The command writes two files. `portal/seikika.yaml` holds the connector:
 
 ```yaml
-apiVersion: seikika.com/v1alpha1
-
-portal:
-  name: acme
-  title: Acme developer portal
-  owner: group:default/platform
-  seikika: "0.17"
-
-include:
-  - package: github:seikika/seikika/packages/backstage@v0.17.0
-
 connectors:
   - name: catalog
     package: builtin:git-files
@@ -44,7 +49,7 @@ connectors:
     config:
       org: acme
       root: /srv/catalog
-      paths: [catalog-info.yaml]
+      paths: [catalog-info.yaml, org.yaml]
       backstage:
         deployment: default
         orgFrom: [org]
@@ -56,103 +61,29 @@ connectors:
       - backstage-resource
       - backstage-system
       - backstage-user
-    freshness:
-      backstage-api: 2m
-      backstage-component: 2m
-      backstage-domain: 2m
-      backstage-group: 2m
-      backstage-resource: 2m
-      backstage-system: 2m
-      backstage-user: 2m
-
-authz:
-  model: authz/model.fga
-  tuples:
-    - static:
-        - {user: user:*, relation: viewer, object: portal:acme}
-        - {user: group:default/platform#member, relation: admin, object: portal:acme}
-    - kind: Component
-      emit: &owned >-
-        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
-        (has(entity.owner) && entity.owner != null
-        ? [{'user': entity.owner, 'relation': 'owner', 'object': entity.id}] : [])
-    - {kind: API, emit: *owned}
-    - {kind: System, emit: *owned}
-    - {kind: Domain, emit: *owned}
-    - {kind: Resource, emit: *owned}
 ```
 
-| Setting | What to put there |
+| Setting | What it does |
 |---|---|
-| `root` | The directory that holds the checkouts. Leave it out to read GitHub, and set `token: ${env:GITHUB_TOKEN}` instead |
-| `paths` | Descriptor files in each repository. Patterns work, such as `services/**/catalog-info.yaml`. If your groups and users are in `org.yaml`, add that name |
+| `paths` | The descriptor files found at the top of the repositories. Patterns work, such as `services/**/catalog-info.yaml` |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users |
-| `freshness` | How old each kind may get before the portal reads it again. Without it, later edits do not appear |
-
-**Name in `orgFrom` only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
 
 A `Location` entity adds more files from its own repository, by path or pattern. Seikika does not follow a URL or a path that leaves the repository.
 
-## 2. Decide who can read it
+**To read GitHub instead of checkouts,** remove `root` and set `org` to your GitHub organization and `token: ${env:GITHUB_TOKEN}`. Then add `freshness` beside `records`, with a value such as `backstage-component: 5m` for every kind. It says how old each kind may get before the portal reads it again.
 
-In shared use, Seikika needs a permission policy. This one lets every signed-in person read the catalog. Only an owner, the owning group and administrators see an entity's details. Members of `platform` are administrators.
+## 2. Check who can read it
 
-If no group fits, name a person in place of the group in `seikika.yaml`, under `static`: `{user: user:grace@acme.example, relation: admin, object: portal:acme}`. Use the email, not the name in the file. `validate` does not check that the group or person exists.
+`portal/authz/model.fga` holds the permission policy. Every signed-in person can read the catalog. Only an owner, the owning group and administrators see an entity's details. [Read the policy](https://github.com/seikika/seikika/blob/main/examples/backstage-files/authz/model.fga)
 
-Save the policy as `portal/authz/model.fga`:
+The administrator is in `seikika.yaml`, under `authz`:
 
-```text
-model
-  schema 1.1
-
-type user
-
-type group
-  relations
-    define member: [user, group#member]
-
-type portal
-  relations
-    define admin: [user, group#member]
-    define viewer: [user:*]
-
-type component
-  relations
-    define portal: [portal]
-    define owner: [user, group]
-    define can_view: viewer from portal
-    define can_view_details: owner or member from owner or admin from portal
-    define can_refresh: owner or member from owner or admin from portal
-
-type api
-  relations
-    define portal: [portal]
-    define owner: [user, group]
-    define can_view: viewer from portal
-    define can_view_details: owner or member from owner or admin from portal
-
-type system
-  relations
-    define portal: [portal]
-    define owner: [user, group]
-    define can_view: viewer from portal
-    define can_view_details: owner or member from owner or admin from portal
-
-type domain
-  relations
-    define portal: [portal]
-    define owner: [user, group]
-    define can_view: viewer from portal
-    define can_view_details: owner or member from owner or admin from portal
-
-type resource
-  relations
-    define portal: [portal]
-    define owner: [user, group]
-    define can_view: viewer from portal
-    define can_view_details: owner or member from owner or admin from portal
+```yaml
+- {user: "user:grace@acme.example", relation: admin, object: portal:acme}
 ```
+
+To change it, use a person's email or a group with `#member`, such as `group:default/platform#member`. `validate` does not check that they exist.
 
 A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
 
@@ -195,13 +126,13 @@ A token sees what its person may see. To check that person, request `/v1/me`: an
 
 ## 5. Check that edits arrive
 
-Change the `lifecycle` of one component and save the file. Within the `freshness` interval, plus the time of one read, the portal shows the new value:
+Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value:
 
 ```sh
 seikika get component:default/YOUR-COMPONENT
 ```
 
-A portal that reads local checkouts sees what is on disk, so something must update the checkouts.
+It sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
 
 ## When something does not arrive
 

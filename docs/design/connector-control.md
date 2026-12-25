@@ -159,7 +159,7 @@ ignored with a warning, never refused, by hosts newer than v0.5.0.
 
 | Feature | Message or field | Meaning |
 |---|---|---|
-| `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook) and sends its results like any other. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
+| `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook, a changed file) and sends its results like any other. In the Rust SDK a source implements `Source::changed` for a full read, on stdio and over HTTP. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
 | `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state` |
 | `retry` | `complete.errors[].retryable`, `retry_after` | A failed command whose every error is retryable is queued again after the wait, up to three attempts and within its deadline. Its scan keeps the ids already reported; its cursors are dropped |
 | `progress` | `progress {command_id, done, total?, unit?, message?}` | Acknowledges the command and shows on it until it ends |

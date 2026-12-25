@@ -1,0 +1,48 @@
+# A portal over Backstage catalog files. https://seikika.com/next/operators/catalog-files/
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: __NAME__
+  title: __NAME__ developer portal
+  owner: __OWNER__
+  seikika: __SEIKIKA__
+
+include: [{package: github:seikika/seikika/packages/backstage@v0.17.0}]
+
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: __NAME__
+      root: __ROOT__
+      paths: __PATHS__
+      backstage:
+        deployment: default
+        # Only these repositories may define groups and users: membership decides access.
+        orgFrom: __ORG_FROM__
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+
+authz:
+  model: authz/model.fga
+  tuples:
+    - static:
+        # Every signed-in person reads the catalog. Administrators also see restricted fields.
+      - {user: user:*, relation: viewer, object: portal:__NAME__}
+      - {user: __ADMIN__, relation: admin, object: portal:__NAME__}
+    - kind: Component
+      emit: &owned >-
+        [{'user': 'portal:__NAME__', 'relation': 'portal', 'object': entity.id}] +
+        (has(entity.owner) && entity.owner != null
+        ? [{'user': entity.owner, 'relation': 'owner', 'object': entity.id}] : [])
+    - {kind: API, emit: *owned}
+    - {kind: System, emit: *owned}
+    - {kind: Domain, emit: *owned}
+    - {kind: Resource, emit: *owned}

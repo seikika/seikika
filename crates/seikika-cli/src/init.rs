@@ -7,6 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+pub mod catalog_files;
 mod ratchet;
 
 const DEFAULT_NAME: &str = "portal";
@@ -413,8 +414,12 @@ pub fn run(
     path: &Path,
     yes: bool,
     ratchet_sarif: Option<&str>,
+    catalog: &catalog_files::Options,
 ) -> Result<(), Box<dyn std::error::Error>> {
     check_destination(path)?;
+    if catalog_files::create(path, catalog)? {
+        return Ok(());
+    }
     if let Some(command) = ratchet_sarif {
         return ratchet::create(path, command);
     }
