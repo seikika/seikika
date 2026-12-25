@@ -24,6 +24,7 @@
     "maintainer-python:examples/federated-storage/adapters/bucket_read.py",
     "maintainer-python:examples/federated-storage/adapters/sqlite_store.py",
     "maintainer-python:examples/fixture-sensitivity/records.py",
+    "maintainer-python:examples/fixture-sensitivity/test_records.py",
     "maintainer-python:examples/github-org-federation/children/kubernetes/check-staging-workspace.py",
     "maintainer-python:examples/github-org-federation/children/magpie/check-packed-assets.py",
     "maintainer-python:examples/github-org-federation/children/security-audit-skill/check-skill-distribution.py",

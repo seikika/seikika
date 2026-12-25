@@ -5,6 +5,7 @@ with Seikika and its connectors on PATH, run the example against file-size.
 
 ```sh
 cargo build --locked -p seikika-cli --example adoption_mutations
+python3 examples/fixture-sensitivity/test_records.py
 seikika test examples/fixture-sensitivity
 PATH="$PWD/target/debug/examples:$PATH" seikika report examples/fixture-sensitivity
 ```

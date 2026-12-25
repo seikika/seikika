@@ -2958,6 +2958,9 @@
         },
         "level": "silver"
       },
+      "benchmark:adoption-implementations": {
+        "level": "gold"
+      },
       "benchmark:adoption-replay": {
         "level": "gold"
       },
@@ -5013,6 +5016,9 @@
       "doc:experiments/actions-gitlab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/adoption-implementations/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/adoption-validity/README.md": {
         "level": "silver"
       },
@@ -5401,6 +5407,9 @@
         "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/adoption-implementations/README.md": {
         "level": "gold"
       },
       "example:experiments/adoption-validity/README.md": {

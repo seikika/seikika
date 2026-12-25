@@ -10,10 +10,15 @@ records:
     - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
     - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
     - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Each reminder yielded three successful configurations in three attempts.
+      All six answers were identical. The two-answer gain target failed.
+    changed:
+    - >-
+      Retain the shared inventory reference. Test roster construction and
+      policy choices separately before expanding onboarding guidance.
     servedValue: ''
     blockedOn: ''
     readme: experiments/adoption-implementations/README.md
@@ -27,3 +32,5 @@ records:
     fitAudit: >-
       Identical task, scaffold and capability reference. Only the reminder
       differs. No tools or previous conversation in either arm.
+    frozenAt: 9afb037925425f7faf3cad8fc86b836b8a35317d
+    spread: Each arm passed a minimum, median and maximum of three trees per answer.

@@ -26,3 +26,5 @@ Use Seikika 0.18 with its local connectors. Obtain the pinned inert trees with
 a correct selection with silent collector loss and an inventory-backed implementation.
 The experiment supplies roster generation and the surrounding portal. It cannot measure an
 operator's ability to write those, assess intent or maintain policy over time.
+
+Status — [Completed](RESULTS.md) under the [DX benchmark protocol](../../docs/design/dx-benchmarks.md) frozen at `9afb0379`. Both reminders tied.

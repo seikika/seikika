@@ -128,7 +128,7 @@ generate the roster from the Git index at checkout root before each report.
 Choose Git pathspecs from your maintenance policy independently of the collector globs.
 
 ```sh
-python3 packages/file-size/inventory.py '*.ts' ':!vendor/**' > .seikika/roster.json
+python3 .seikika/packages/file-size/inventory.py '*.ts' ':!vendor/**' > .seikika/roster.json
 seikika report .seikika --baseline .seikika/results.json --ci
 ```
 
@@ -139,3 +139,7 @@ Stage new files first. Omit approved exemptions from the required list.
 Missing or skipped subjects make coverage incomplete and block baseline updates.
 A failing size check still counts as execution. Extra rows, untracked paths and
 an outdated policy can escape this test. Review the pathspecs when ownership changes.
+
+The command assumes a vendored package at `.seikika/packages/file-size` and a
+CLI with inventory support. In a Seikika source checkout, run
+`python3 packages/file-size/tests/coverage.py` to rehearse the baseline gate.
