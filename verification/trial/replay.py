@@ -95,6 +95,9 @@ def check_impact(tool):
     expected = {"pass->pass": 1, "pass->fail": 1, "unknown->unknown": 1}
     if report["relation"] != "stronger" or replay["transitions"] != expected:
         raise AssertionError(report)
+    synthetic = {(r["previous"], r["proposed"]) for r in report["counterexamples"]}
+    if synthetic != {("pass", "fail"), ("unknown", "fail")}:
+        raise AssertionError(report)
     for row in replay["rows"]:
         name = row["name"]
         if name in default and (

@@ -45,6 +45,12 @@ The scan assumes all inputs apply together. Run separate scans for distinct scop
 
 For `diff`, supply two editions of the same ID. Raising the minimum from one to twelve gives `stronger`. Eleven passes and zero failures is a `previous_only` example. A `proposed_only` example demonstrates the reverse. Both examples mean the change is `incomparable`. A missing fact can give `unknown` on the other side. A changed evidence contract requires fresh evidence and skips replay.
 
+For the same contract, `counterexamples` gives one synthetic fact object with the fewest keys for each possible change among `pass`, `fail` and `unknown`. Each row names the `previous` and `proposed` decisions. For example, one pass with the failure count missing changes from `unknown` to `fail` when the minimum rises to twelve. A known violation takes precedence over missing facts. A changed contract has no counterexamples.
+
+The scan shows the same examples for contradictions and strict pairwise implications, labeled `left` and `right`. A type mismatch can make the other clause unknown even when no common pass exists. The interval comparison establishes the conflict. The examples illustrate its effect.
+
+For each key the analyzer tries omission, both booleans and one integer from each region separated by the two tests. It keeps the shortest example for each of at most nine decision pairs. Later keys can only combine with those decisions, so discarding longer examples preserves every reachable change.
+
 The comparison treats each fact as independently optional and uses exact boolean values and inclusive unsigned integer ranges. Counterexamples describe possible fact objects under the draft. Review whether a producer can actually emit them. The comparison cannot establish prose equivalence, producer invariants, real applicability or the value of a requirement.
 
 ### Check the interval model

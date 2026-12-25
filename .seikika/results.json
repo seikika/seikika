@@ -7101,6 +7101,9 @@
       "task:mise:check": {
         "level": "gold"
       },
+      "task:mise:check:amendments": {
+        "level": "gold"
+      },
       "task:mise:check:assess-brief": {
         "level": "gold"
       },

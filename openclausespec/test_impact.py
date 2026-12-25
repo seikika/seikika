@@ -3,6 +3,7 @@
 from itertools import product
 import json
 from pathlib import Path
+from random import Random
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,11 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(conflict["kind"], "contradiction")
         self.assertEqual(conflict["facts"], ["x"])
         self.assertEqual(redundant["implied"], "c")
+        self.assertEqual(conflict["counterexamples"], [
+            dict(left="pass", right="fail", facts={"x": 3}),
+            dict(left="fail", right="pass", facts={"x": 0}),
+        ])
+        self.assertIn("a pass, b fail", "\n".join(impact.describe_scan(report)))
         self.assertEqual(impact.analyze([a, b, c, d]), report)
         with self.assertRaises(ValueError):
             impact.analyze([a, a])
@@ -86,17 +92,16 @@ class ImpactTests(unittest.TestCase):
         values = [None, False, True, 0, 1, 2, 3, MAX]
         facts = list(objects(values + [4, MAX - 1]))
         rules = objects(values + [{"min": 1}, {"max": 2}, {"max": 0}, {"min": MAX}])
-        cases = [
-            (
-                dict(require=r, evidence="v1"),
-                {i for i, f in enumerate(facts) if decide(r, f) == "pass"},
-            )
-            for r in rules
-            if r
-        ]
+        cases = []
+        for rule in rules:
+            if rule:
+                outcomes = [decide(rule, f) for f in facts]
+                passes = {i for i, status in enumerate(outcomes) if status == "pass"}
+                cases.append((dict(require=rule, evidence="v1"), passes, outcomes))
         self.assertEqual(len(cases), 143)
-        for (a, left), (b, right) in product(cases, repeat=2):
+        for (a, left, old), (b, right, new) in product(cases, repeat=2):
             result = impact.compare(a, b)
+            self.assert_changes(a, b, result["counterexamples"], facts, old, new)
             relation = (
                 "equivalent"
                 if left == right
@@ -117,6 +122,35 @@ class ImpactTests(unittest.TestCase):
                 if example is not None:
                     self.assertEqual(decide(source["require"], example), "pass")
                     self.assertNotEqual(decide(target["require"], example), "pass")
+
+    def assert_changes(self, a, b, rows, facts, old, new):
+        # Independent exhaustive oracle, including missing and mistyped facts.
+        expected = {}
+        for x, y, f in zip(old, new, facts, strict=True):
+            if x != y:
+                expected[x, y] = min(len(f), expected.get((x, y), len(f)))
+        self.assertEqual(len(rows), len(expected), (a, b))
+        for row in rows:
+            f = row["facts"]
+            pair = decide(a["require"], f), decide(b["require"], f)
+            self.assertEqual(pair, (row["previous"], row["proposed"]))
+            self.assertEqual(len(f), expected.pop(pair), (a, b, row))
+
+    def test_three_fact_domain(self):
+        def obj(values):
+            return {k: v for k, v in zip("abc", values, strict=True) if v is not None}
+
+        rng = Random(800)
+        numbers = [0, 1, 2, 3, 4, MAX - 1, MAX]
+        values = [None, False, True, *numbers]
+        tests = values + [{op: n} for op in ("min", "max") for n in numbers]
+        # Include a representative inside the gap between 4 and MAX - 1.
+        facts = [obj(v) for v in product(values + [5], repeat=3)]
+        for _ in range(500):
+            a, b = (dict(require=obj(rng.choices(tests, k=3)), evidence="v1") for _ in range(2))
+            old = [decide(a["require"], f) for f in facts]
+            new = [decide(b["require"], f) for f in facts]
+            self.assert_changes(a, b, impact.compare(a, b)["counterexamples"], facts, old, new)
 
     def test_collective(self):
         a, b, c = clause("a", {"min": 3}), clause("b", {"max": 3}), clause("c", 3)
@@ -166,7 +200,18 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(impact.compare(old, new)["relation"], "incomparable")
         self.assertFalse(impact.compare(old, new)["conflicts"])
         new["evidence"] = "v2"
-        self.assertTrue(impact.compare(old, new)["recollect"])
+        self.assertEqual(impact.compare(old, new), dict(relation="different_contract", recollect=True))
+
+    def test_sparse_changes_scale_with_keys(self):
+        a, b = clause("a", False), clause("a", 0)
+        shared = {f"key{i}": True for i in range(500)}
+        a["require"].update(shared)
+        b["require"].update(shared)
+        rows = impact.compare(a, b)["counterexamples"]
+        self.assertIn(dict(previous="fail", proposed="unknown", facts={"x": True}), rows)
+        self.assertIn(dict(previous="unknown", proposed="fail", facts={"x": 1}), rows)
+        self.assertIn(dict(previous="pass", proposed="unknown", facts={**shared, "x": False}), rows)
+        self.assertIn(dict(previous="unknown", proposed="pass", facts={**shared, "x": 0}), rows)
 
     def test_changed_inputs(self):
         for key in ("receipt_sha256", "expected_sha256"):
@@ -199,6 +244,13 @@ class ImpactTests(unittest.TestCase):
             )
             self.assertEqual(text.returncode, 1)
             self.assertIn(b'conflict on ["x"]', text.stdout)
+            self.assertIn(b'https://a/a pass, https://a/b unknown', text.stdout)
+            changed = Path(directory) / "edited"
+            changed.write_text(a.read_text().replace("x: true", "x: 1"))
+            self.assertIn(
+                b"Synthetic fail -> unknown",
+                subprocess.check_output([*cli, "diff", a, changed, "--format", "text"]),
+            )
             self.assertIn(
                 b"equivalent",
                 subprocess.check_output([*cli, "diff", a, a, "--format", "text"]),
