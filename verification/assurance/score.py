@@ -20,7 +20,7 @@ def record(name, expected, matched, problems):
 
 
 # Consumer approval binds the propositions to the complete set of checked names.
-APPROVED = "122170d51d6ece93f983dc57aa9d5eb3af075d856921dd3e8555ded5e7364d77"
+APPROVED = "c8eb478e6e8b503503b740695e18619ca6775035536712fe6a28bf9e73eb69d5"
 
 
 def require_proofs(statements, names):
@@ -33,7 +33,11 @@ def proofs():
     raw = subprocess.check_output([sys.executable, "-B", "proof.py"], cwd=SPEC)
     result = json.loads(raw)
     require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(), result["checked"])
-    record("lean", result["required"], len(set(result["checked"])), 0)
+    checked = set(result["checked"])
+    for operation, contract in inventory().items():
+        if not contract["claims"] or set(contract["claims"]) - checked:
+            raise ValueError(f"{operation} lacks a checked model claim")
+    record("lean", result["required"], len(checked), 0)
 
 
 def replays():

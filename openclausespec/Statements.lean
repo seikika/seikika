@@ -3,6 +3,7 @@ import Decisions
 import Rollup
 import Ratchet
 import Policy
+import History
 
 -- Consumer obligations. Change these only after reviewing the policy change.
 -- Each proof must inhabit its independently stated proposition.
@@ -161,3 +162,54 @@ def reviewed_reusable : Prop :=
     old.boolean = next.boolean ∧ next.lo ≤ old.lo ∧ old.hi ≤ next.hi
 
 end Policy
+
+namespace History
+open Actor Phase
+
+def reviewed_duplicate : Prop :=
+  ∀ (g : Grants) (a : Actor),
+    grant (grant g a) a = grant g a
+
+def reviewed_approval : Prop :=
+  ∀ (actors : List Actor),
+    ready actors ↔ bob ∈ actors ∧ carol ∈ actors
+
+def reviewed_verified : Prop :=
+  ∀ (t : String) (p c : Facts),
+    finish t p c = succeeded ↔ c = (t,t) ∧ p ≠ (t,t)
+
+def reviewed_recovery : Prop :=
+  ∀ (p : Phase),
+    recover (recover p) = recover p ∧
+    (recover p = succeeded ↔ p = succeeded)
+
+def reviewed_authorized : Prop :=
+  ∀ {t p state xs s} (_r : Run t p state xs s) (_sent : dispatched state),
+    bob ∈ xs ∧ carol ∈ xs ∧ s = t
+
+def reviewed_success_changed : Prop :=
+  ∀ {t p state xs s} (_r : Run t p state xs s)
+    (_ok : state = succeeded),
+    p ≠ (t,t)
+
+def reviewed_newer : Prop :=
+  ∀ (m : Member) (n : Nat),
+    (receive m n).heartbeat = max m.heartbeat n
+
+def reviewed_tombstone : Prop :=
+  ∀ (h : Nat) (ns : List Nat) (_old : ∀ n ∈ ns, n ≤ h),
+    ns.foldl receive ⟨h,false⟩ = ⟨h,false⟩
+
+def reviewed_compose : Prop :=
+  ∀ {l a b c} (_p : Path l a b) (_q : Path l b c),
+    Path l a c
+
+def reviewed_reversePath : Prop :=
+  ∀ {l a b} (_p : Path l a b),
+    Path l b a
+
+def reviewed_isolated : Prop :=
+  ∀ {l a b} (_p : Path l a b) (_h : ∀ x, ¬ l x b),
+    a = b
+
+end History

@@ -19,8 +19,10 @@ workload. A model theorem alone cannot qualify a replacement.
 
 ## Check the current checkout
 
-After `mise run test:portable`, put Lean 4.19.0 on PATH and run
-`mise run test:assurance` from the root. The verification portal consumes both Git packages under
+After `mise run test:portable`, put Lean 4.19.0 on PATH and install the
+Rust target with `rustup target add wasm32-unknown-unknown`. Run
+`mise run test:assurance` from the root to build the simulator and score
+the checkout. The verification portal consumes both Git packages under
 `packages/` here. Pin the reviewed commit when copying a package into
 another portal. Each README describes its command and record format.
 
