@@ -372,6 +372,11 @@ run = [
 ]
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:assurance"]
+description = "Check the Lean models, report comparisons and live replay scores after test:portable"
+run = "python3 -B verification/assurance/score.py gate"
+tags = ["seikika:maintainer:test"]
+
 [tasks."evidence:rust"]
 description = "Stage one Rust coverage run for the internal self-portal pilot"
 usage = 'arg "<destination>" help="A new directory outside this checkout"'
