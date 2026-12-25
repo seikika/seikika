@@ -1,0 +1,84 @@
+[
+ {
+  "id": "setup-ab-4",
+  "claim": "For a fresh coding agent whose product documentation holds a guide for this task, compare the wall time, tokens and tool calls to set up a portal over existing catalog-info.yaml files that passes six outcome checks, with a development build of Seikika (6f99a703) and Backstage 1.58.0.",
+  "task": "Set up the product in an empty container with PostgreSQL so that its catalog API serves 48 entities to a bearer token, refuses others, stores data in PostgreSQL and follows file changes within five minutes.",
+  "artifact": "The running portal, graded through its catalog API after the agent stops, and the runtime's usage report for the agent.",
+  "measurement": "Wall time from launch to final message (primary), total tokens and tool calls, as the runtime reports them. A run that fails the grader ranks below every run that passes.",
+  "unit": "One fresh agent session in a new container. Five per arm, one at a time, in a fixed interleaved order.",
+  "threshold": "Exact two-sided Mann-Whitney at 0.05 after Holm over three costs. Otherwise inconclusive.",
+  "limits": [
+   "One model, one catalog in Backstage's native format, and one machine. No claim about people.",
+   "Both guides cover the task almost step by step, and the Backstage one is ours, not Backstage's.",
+   "No claim that compares this round with rounds 1, 2 and 3. Any claim states all four rounds together.",
+   "Updates are fast only for checkouts on local disk. A portal that reads GitHub is not measured.",
+   "No browser sign-in, documentation site, templates or plugins.",
+   "A development server counts as running.",
+   "Seikika's connectors come from a stand-in for its release on the same machine. Its package and OpenFGA come from GitHub."
+  ],
+  "heldOut": "The grader, truth file, controls and earlier attempts stay outside the container. The prompt states every outcome the grader checks.",
+  "sharedConditions": [
+   "Same container image, catalog, empty PostgreSQL server, model, tools, prompt template and grader.",
+   "Each arm has its product's documentation and source, one tested guide for this task in it, and the start of its installation on disk."
+  ],
+  "expected": {
+   "good": true,
+   "memory": false,
+   "snapshot": false,
+   "seikika-good": true,
+   "seikika-memory": false,
+   "seikika-snapshot": false
+  },
+  "controlRoles": {
+   "positive": "good",
+   "targetMiss": "memory",
+   "invalidSuccess": "snapshot"
+  },
+  "observations": {
+   "good": {
+    "pointer": "/backstage-good/pass",
+    "equals": true
+   },
+   "memory": {
+    "pointer": "/backstage-memory/pass",
+    "equals": true
+   },
+   "snapshot": {
+    "pointer": "/backstage-snapshot/pass",
+    "equals": true
+   },
+   "seikika-good": {
+    "pointer": "/seikika-good/pass",
+    "equals": true
+   },
+   "seikika-memory": {
+    "pointer": "/seikika-memory/pass",
+    "equals": true
+   },
+   "seikika-snapshot": {
+    "pointer": "/seikika-snapshot/pass",
+    "equals": true
+   }
+  },
+  "graderFile": "experiments/setup-ab/harness/grade.py",
+  "replayFiles": [
+   "experiments/setup-ab-4/README.md",
+   "experiments/setup-ab-4/guides/backstage-catalog-files.md",
+   "experiments/setup-ab-4/harness/render.py",
+   "experiments/setup-ab-4/harness/prepare.sh",
+   "experiments/setup-ab-4/harness/run.sh",
+   "experiments/setup-ab-4/harness/hostlog.py",
+   "experiments/setup-ab-4/harness/link_guide.py",
+   "experiments/setup-ab-4/harness/mirror.py",
+   "experiments/setup-ab-2/README.md",
+   "experiments/setup-ab/prompts/template.md",
+   "experiments/setup-ab/harness/build_catalog.py",
+   "experiments/setup-ab/harness/controls.py",
+   "experiments/setup-ab/harness/truth.json",
+   "experiments/setup-ab/harness/up.sh",
+   "experiments/setup-ab/harness/analyze.py"
+  ],
+  "replayCommand": "python3 experiments/setup-ab/harness/controls.py --catalog-source BACKSTAGE_SOURCE --pg POSTGRES_URL",
+  "receipt": "experiments/setup-ab/results/controls.json"
+ }
+]

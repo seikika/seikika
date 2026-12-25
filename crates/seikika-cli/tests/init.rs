@@ -711,12 +711,35 @@ fn init_from_catalog_files_names_no_administrator_by_itself() {
     let said = String::from_utf8_lossy(&output.stdout);
     assert!(output.status.success(), "{output:?}");
     assert!(said.contains("Administrator: none"), "{said}");
+    let owner = "Portal owner: group:maintainers, a group that org does not define.";
+    assert!(said.contains(owner), "{said}");
     let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
     let manifest: Value = serde_norway::from_str(&text).unwrap();
     let tuples = &manifest["authz"]["tuples"][0]["static"];
     let tuples = tuples.as_array().unwrap();
     assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
     assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[cfg(unix)]
+#[test]
+fn init_writes_files_that_strangers_cannot_change() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let temp = Scratch::new();
+    let repos = example_catalog().join("repos");
+    let init = "umask 0000; exec \"$0\" init portal --from-catalog \"$1\" --org-from org";
+    let output = Command::new("sh")
+        .args(["-c", init, env!("CARGO_BIN_EXE_seikika")])
+        .arg(repos)
+        .current_dir(&temp.0)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    for name in ["", "seikika.yaml", "authz", "authz/model.fga"] {
+        let file = temp.0.join("portal").join(name);
+        let mode = fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o002, 0, "{} has mode {mode:o}", file.display());
+    }
 }
 
 #[test]

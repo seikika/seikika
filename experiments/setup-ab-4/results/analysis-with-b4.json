@@ -1,0 +1,60 @@
+{
+ "runs": {
+  "seikika": 5,
+  "backstage": 5
+ },
+ "passes": {
+  "seikika": 5,
+  "backstage": 5
+ },
+ "hypotheses": {
+  "seconds": {
+   "widerRange": 129.0,
+   "p": 0.0079,
+   "holm": 0.0238,
+   "seikika": [
+    "61.0",
+    "81.0",
+    "116.0"
+   ],
+   "backstage": [
+    "184.0",
+    "187.0",
+    "313.0"
+   ],
+   "label": "holds"
+  },
+  "toolCalls": {
+   "widerRange": 7.0,
+   "p": 0.0794,
+   "holm": 0.1587,
+   "seikika": [
+    "7.0",
+    "9.0",
+    "9.0"
+   ],
+   "backstage": [
+    "6.0",
+    "6.0",
+    "13.0"
+   ],
+   "label": "inconclusive"
+  },
+  "tokens": {
+   "widerRange": 25989.0,
+   "p": 0.1508,
+   "holm": 0.1587,
+   "seikika": [
+    "65546.0",
+    "69985.0",
+    "80888.0"
+   ],
+   "backstage": [
+    "60108.0",
+    "65018.0",
+    "86097.0"
+   ],
+   "label": "inconclusive"
+  }
+ }
+}

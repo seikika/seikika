@@ -299,10 +299,22 @@ fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     let admin = access.admin.as_deref().unwrap_or(
         "none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start",
     );
+    let known = |m: &Member| m.id == group_ref(&access.owner, "default");
+    let owned = org_from
+        .iter()
+        .any(|repo| found.org[repo].iter().any(known));
+    let owner = match owned {
+        true => access.owner.clone(),
+        false => format!(
+            "{}, a group that {org} does not define. Name yours as owner in seikika.yaml",
+            access.owner
+        ),
+    };
     println!(
         "Created {} and {}.
 It reads {} in {} repositories, and again when a file changes.
 Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
+Portal owner: {owner}.
 Administrator: {admin}.
 
 Next, with DATABASE_URL set to a PostgreSQL database:

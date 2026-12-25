@@ -1,0 +1,95 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:setup-ab-4
+rubric: benchmark-claim-fit
+subjectHash: ad0f7b1293aa
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Claude Code independent claim-fit reviewer (after the run)
+  model: claude-opus-5-6
+at: 2026-12-25T22:53:00Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The claim is what a fresh agent with a guide for this task spends on a
+      portal that passes six checks, and ten scored agents did that. Time can
+      move while setup stays the same: s4 and b4r each slept 45 seconds, and
+      most of each run after the portal answered was the agent's own checking.
+      An existing Backstage app, a catalog read from GitHub, or connectors
+      from a real release could change the real cost and leave this result as
+      it is. The results name these limits and keep the win to this build,
+      catalog and pair of guides. They do not say that the product change
+      caused it.
+    quotes:
+    - path: experiments/setup-ab-4/RESULTS.md
+      line: 29
+      text: >-
+        on this catalog, model and machine, fresh agents with these two guides
+        needed less time
+    - path: experiments/setup-ab-4/RESULTS.md
+      line: 61
+      text: >-
+        Backstage's app is created and built, and Seikika's programs are
+        supplied finished
+  - criterion: grader-validity
+    revision: 1
+    verdict: fail
+    reason: >-
+      A real Seikika portal that breaks point 4 of the task passes. I started
+      the tested programs by the guide but without SEIKIKA_AUTH_MODE=token. A
+      request with only the header "x-seikika-user: nobody-at-all" then read
+      all 13 components, and the grader passed the portal on all six checks.
+      It tries no credential and one wrong bearer token, and never a claimed
+      identity. No scored label changes: the logs show that all five scored
+      Seikika agents set token mode. The rest held. controls.py on a new
+      PostgreSQL 16 container gave the committed receipt exactly. In a copy,
+      ten more faults for each product all failed on the expected check. Extra
+      entities and an owner of the wrong kind still pass. I also graded real
+      portals. The tested Seikika programs and b5's Backstage app passed. That
+      app failed with its default access policy off, and with a two-hour
+      refresh interval.
+    suggestion: >-
+      Send a claimed identity without a token as a third refused request, and
+      add a control for it. Until then, say in the results that the grader
+      misses this and that the logs show token mode in all five runs.
+    quotes:
+    - path: experiments/setup-ab/harness/grade.py
+      line: 141
+      text: codes = [get(url, None)[0], get(url, "wrong-" + token[:4])[0]]
+    - path: experiments/setup-ab-4/prompts/seikika.md
+      line: 18
+      text: refuses a request without a valid credential
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The prompts differ only in product facts, and the frozen files are
+      unchanged since the freeze. analyze.py reproduces both analyses, and my
+      own test gives the same p values. The order is as registered, with b4r
+      in b4's place. b4's create.log shows the full disk. The rules did not
+      list that fault, and the designer replaced the run after seeing its
+      figures. The replacement turns two inconclusive results into Seikika
+      losses, and the results, the entry and the public page all give the
+      other reading. The time win holds either way. Two things stay weak. The
+      designer copied the tokens by hand and nothing on disk confirms them.
+      And docker exec had umask 0000 on this host, where the container itself
+      has 0022, which cost three Seikika agents one or two calls each. The
+      loss on calls survives without those calls.
+    suggestion: >-
+      Have the harness save the runtime's usage report, model and effort for
+      each run, check free disk space, and give docker exec a normal umask.
+    quotes:
+    - path: experiments/setup-ab-4/RESULTS.md
+      line: 12
+      text: We replaced one Backstage run, b4, and that decides two labels.
+    - path: experiments/setup-ab-4/RESULTS.md
+      line: 66
+      text: Nobody but the designer could check the token figures
+summary: >-
+  The published labels follow from the table, and the replaced run is told
+  fairly. Seikika lost on tokens and calls and won on time, and only the
+  time result holds under both readings of b4. The grader has a gap: it
+  passes a Seikika portal that lets anyone claim an identity. No scored
+  run had that fault, but the results should say so.
