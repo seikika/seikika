@@ -144,3 +144,13 @@ The report includes a digest of the parsed corpus. It may include raw evidence,
 so use sanitized cases. For valid facts, minimization tries deleting each key
 once while preserving both decisions. Batch-dependent errors may require
 replaying the original corpus. This protocol covers clause decisions only.
+
+### Replay Lean decisions
+
+Run `mise run proof` here to check the committed table. After reviewing a
+model change, regenerate it with `python3 -B proof.py --write`. The table
+crosses eight values (including omission) for each of two facts. The proof
+covers the decision fold. The generated examples test its connection to YAML
+and JSON consumers. Run `mise run independent` after installing the reader.
+Seikika's root `test:portable` also replays the internal inventory with all
+three readers. This reuses saved inputs without calling a measurement producer.

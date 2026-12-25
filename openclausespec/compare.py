@@ -97,6 +97,9 @@ def defaults():
     for name, facts, expected in json.loads((ROOT / "vectors.json").read_text()):
         yield dict(name=name, clause=(ROOT / f"examples/{name}.yaml").read_text(),
                    facts=json.dumps(facts), expected=expected)
+    generated = json.loads((ROOT / "generated.json").read_text())
+    for i, (facts, expected) in enumerate(generated["vectors"]):
+        yield dict(name=f"lean-{i}", clause=generated["clause"], facts=json.dumps(facts), expected=expected)
     yield from boundaries()
 
 

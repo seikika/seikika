@@ -2,6 +2,9 @@
 
 import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 REQUIRED = set("evaluate compare analyze explain aggregate exempt ratchet approve rollback federate".split())
@@ -22,5 +25,20 @@ def inventory():
     return entries
 
 
+def replay():
+    standards = ROOT / "verification/standards"
+    cases = [
+        dict(name=slug, clause=(standards / (slug + ".yaml")).read_text(),
+             facts=json.dumps(facts), expected=expected)
+        for slug, facts, expected in json.loads((standards / "vectors.json").read_text())
+    ]
+    with tempfile.TemporaryDirectory() as folder:
+        corpus = Path(folder) / "internal.json"
+        corpus.write_text(json.dumps(cases))
+        subprocess.run([sys.executable, "-B", ROOT / "openclausespec/compare.py", "--corpus", corpus],
+                       check=True)
+
+
 if __name__ == "__main__":
+    replay()
     print("Reviewed contract paths for", ", ".join(inventory()))

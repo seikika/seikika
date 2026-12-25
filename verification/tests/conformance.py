@@ -49,6 +49,13 @@ print(f"Passed {len(vectors)} decisions with the Seikika CLI")
 cases = json.loads((root / "conformance.json").read_text())
 if (root / 'VERSION').read_text().strip() != "0.3.0-draft.1" or len(cases) < 109:
     raise ValueError("review the draft and its validation corpus")
+generated = json.loads((root / "generated.json").read_text())
+for i, (facts, expected) in enumerate(generated["vectors"]):
+    cases.append(dict(name=f"lean-{i}", clause=generated["clause"], facts=json.dumps(facts),
+                      evidence="https://example.org/v1", expected=expected))
+for slug, facts, expected in json.loads(Path("standards/vectors.json").read_text()):
+    path = Path("standards") / (slug + ".yaml")
+    cases.append(dict(name=slug, clause=path.read_text(), facts=json.dumps(facts), expected=expected))
 with tempfile.TemporaryDirectory() as tmp:
     rule = Path(tmp) / "rule.yaml"
     subject = Path(tmp) / "input"
