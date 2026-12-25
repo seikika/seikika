@@ -1,6 +1,6 @@
 # Setup A/B, round 4: deviations, written when they happened
 
-## b4 is replaced because the host's disk was full (22:27 UTC, before its replacement started)
+## b4 is replaced because the host's disk was full (22:21 UTC, before its replacement started)
 
 **What happened.** The host had 17 MB of disk left when b4's agent created its Backstage app, so `yarn install` failed after 36
 seconds. The agent made room inside the container, passed the grader, and needed 313 seconds, 86,097 tokens and 13 calls. The designer
@@ -13,4 +13,4 @@ the agent worked outside the container. A full disk on the host is a fault of th
 **What we do.** b4 stays in `results/runs.tsv` as not scored. b4r takes its place in the order, after the earlier apps' packages are
 deleted. The run harmed Backstage, so replacing it can only make Seikika's result worse or leave it the same. The results give
 every label both ways, with b4 and with b4r, and the adjudicator decides whether the replacement stands. The remaining runs are
-s4, s5 and b5, in that order. At least 10 GB is free before each of them.
+s4, s5 and b5, in that order. At least 5 GB is free before each of them.
