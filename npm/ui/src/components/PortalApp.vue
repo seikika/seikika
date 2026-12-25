@@ -65,7 +65,12 @@ const filterCatalog: CatalogFilter = async (kind, expression, snapshot, signal) 
   do {
     const response = await api("/v1/entities?" + params, { signal });
     if (response.status !== 200) throw new Error(response.body?.detail ?? "Unable to filter the catalog.");
-    if (response.snapshot !== String(snapshot)) throw new Error("Update to the newer snapshot to apply this filter.");
+    if (response.snapshot !== String(snapshot)) {
+      // The catalog moved on between the two reads. A newer report applies the filter again.
+      newer.value = true;
+      update();
+      throw new Error("The catalog changed. Loading the newer data to apply this filter.");
+    }
     for (const item of response.body.items) ids.add(item.id);
     if (!response.body.next_cursor) return ids;
     params.set("cursor", response.body.next_cursor);
