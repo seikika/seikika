@@ -132,8 +132,8 @@ fn basis_with_plan(checked: &Checked, preview: &Preview) -> String {
 /// Resolve, check, and preview a run.
 pub fn prepare(m: &Manifest, d: &Derived, req: Request<'_>) -> Result<Prepared, Refused> {
     let all = federation::offered(m, d);
-    let (off, entity) =
-        federation::resolve(&all, d, req.action, req.entity).map_err(Refused::Unknown)?;
+    let (off, entity) = federation::resolve(&all, d, req.action, req.entity, &|_| true)
+        .map_err(Refused::Unknown)?;
     let off = off.clone();
     let action = &off.action;
     let inputs = with_defaults(action, &req.inputs);
