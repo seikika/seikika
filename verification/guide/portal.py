@@ -19,6 +19,13 @@ def portals(root):
             yield path.parent.relative_to(root).as_posix()
 
 
+def validate_definitions(report, location):
+    require(report['scorecards'] or report['rubrics'], f'{location} has no scorecards or rubrics')
+    for rubric in report['rubrics'].values():
+        require(rubric['criteria'] and all(c.get('question') and c.get('guidance') and c.get('examples')
+                for c in rubric['criteria']), f"incomplete rubric {rubric['name']}")
+
+
 def compile_reference(root, pages):
     require(root == HERE.parents[1], 'build the portal reference from the trusted maintainer checkout')
     topics = load(root / 'standards/portal-links.yaml')
@@ -37,8 +44,8 @@ def compile_reference(root, pages):
                                         and decision.get('mode') == 'report'):
                 raise ValueError(f'{location} fixture export failed ({proc.returncode}): {proc.stderr[:500]}')
             report = json.loads((Path(folder) / 'report.json').read_bytes())
+        validate_definitions(report, location)
         cards = report['scorecards']
-        require(cards, f'{location} has no scorecards')
         for name, card in cards.items():
             slugs = topics.get(name)
             require(isinstance(slugs, list) and slugs and set(slugs) <= pages.keys()
@@ -57,9 +64,6 @@ def compile_reference(root, pages):
                     if status and status not in examples:
                         examples[status] = dict(subject=subject, evidence=score.get('evidence', {}).get(rule_id, []))
                 rule['fixtures'] = examples
-        for rubric in report['rubrics'].values():
-            require(rubric['criteria'] and all(c.get('question') and c.get('guidance') and c.get('examples')
-                    for c in rubric['criteria']), f"incomplete rubric {rubric['name']}")
         # A snapshot also contains standings, entities and current exceptions.
         # Keep only the authored definitions and clearly labeled fixture examples.
         campaigns = {key: {k: c[k] for k in ('title', 'description', 'owner', 'track', 'start', 'end',

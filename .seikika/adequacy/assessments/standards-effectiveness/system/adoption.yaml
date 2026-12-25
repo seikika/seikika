@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: system:adoption
 rubric: standards-effectiveness
-subjectHash: 8aacde1ad6fe
+subjectHash: 2af7d4aa74f4
 rubricHash: 8829b2a6e16464b42bff3eebba398a5df9bd4d81969b58828e962ba93ed6c86c
 assessor: {kind: agent, name: Codex maintainer pilot, model: GPT-6}
-at: 2026-12-25T01:50:11Z
+at: 2026-12-25T02:16:33Z
 verdicts:
   - criterion: discovery
     since: 2026-12-25

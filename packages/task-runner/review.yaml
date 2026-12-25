@@ -52,12 +52,22 @@ rubrics:
         Name a concrete defect, population and owner. Check exclusions and the
         reason for any CI-only execution. An installed dependency alone leaves
         this unsure.
+      examples:
+      - verdict: pass
+        case: >-
+          After a broken link, the release team runs a one-second path check on
+          each package before publishing.
+        reason: The check targets a known defect before every release.
     - name: actionable
       revision: 1
       question: Can a contributor discover the expectation and repair a violation?
       guidance: >-
         Trace the guide to scope, command and repair. Fail for a bare command
         without context or a conflicting recipe. Follow linked instructions.
+      examples:
+      - verdict: fail
+        case: The guide says to run a task that was renamed last month.
+        reason: Following the documented command fails before lint begins.
     - name: reproducible
       revision: 1
       question: >-
@@ -66,14 +76,24 @@ rubrics:
       guidance: >-
         Try the documented path. Compare its flags and inputs with CI. A graph
         edge alone leaves this unsure.
+      examples:
+      - verdict: pass
+        case: A clean checkout reproduced the CI failure using the documented command.
+        reason: The same inputs, flags and tool versions exposed the same defect.
     - name: eligible
       revision: 1
       question: Does the intended change trigger the check at the right point?
       guidance: >-
         Inspect triggers, job and step conditions, dependencies, filters and
-        wrappers. For a required PR check, fail manual-only or disabled routes.
-        Leave unresolved expressions unsure unless independent evidence decides
-        them.
+        wrappers. Fail manual-only or disabled routes when automatic PR checks
+        are required. Leave unresolved expressions unsure unless independent
+        evidence decides them.
+      examples:
+      - verdict: fail
+        case: >-
+          The team requires tests on every PR update but excludes test-only
+          changes.
+        reason: An edit to a test can bypass the required trigger.
     - name: enforced
       revision: 1
       question: Would a violation in the intended scope actually prevent acceptance?
@@ -81,6 +101,12 @@ rubrics:
         Require matching execution evidence, failure propagation and a required
         merge policy. Missing evidence leaves this unsure. Fail for a
         demonstrated escape. A successful job alone cannot prove blocking.
+      examples:
+      - verdict: fail
+        case: >-
+          The required job caught a broken import but ignored the exit code and
+          the PR merged.
+        reason: The run and merge history show that this violation escaped.
     - name: progression
       revision: 1
       question: Does the ratchet protect gains and expose the next uncovered subjects?
@@ -88,6 +114,12 @@ rubrics:
         Compare measured subjects with an independent inventory. Test a
         regression. Cite residual debt and the next step. Fail if an addition
         silently disappears.
+      examples:
+      - verdict: pass
+        case: >-
+          Git listed 13 scripts. The report identified the new unchecked script
+          for migration. Dropping any of the 12 checked scripts failed CI.
+        reason: The inventory exposed new debt and protected existing coverage.
   - name: standards-effectiveness
     kind: System
     description: >-
@@ -103,6 +135,10 @@ rubrics:
       guidance: >-
         Compare both callers with adjudicated sets. Report missed and extra
         routes separately.
+      examples:
+      - verdict: fail
+        case: The reader found five direct calls and missed two confirmed wrappers.
+        reason: The reference includes both wrappers. Trace their delegated commands.
     - name: distinctions
       revision: 1
       question: >-
@@ -112,12 +148,22 @@ rubrics:
         Change triggers and instructions in a fresh consumer. Check the facts in
         the brief. A path, a task name or a changed digest alone cannot prove
         enforcement.
+      examples:
+      - verdict: fail
+        case: The report labels an unresolved shell expression as an absent check.
+        reason: The expression may still invoke the task. Keep its target unknown.
     - name: coverage
       revision: 1
       question: Do missing members or ineffective tool configurations become visible?
       guidance: >-
         Test a new file and a deliberate exclusion against a known roster. State
         scope limits.
+      examples:
+      - verdict: pass
+        case: >-
+          Git listed a new top-level script. The report named it as missing when
+          ESLint excluded it.
+        reason: The independent roster caught a partial run.
     - name: recurrence
       revision: 1
       question: >-
@@ -126,15 +172,35 @@ rubrics:
       guidance: >-
         Exercise subject and criterion changes, an unrelated edit and a partial
         repair. Inspect remaining uncertainties after reassessment.
+      examples:
+      - verdict: fail
+        case: A new path filter skipped the package but its prior review stayed fresh.
+        reason: The trigger change invalidated the old evidence. Track the workflow.
     - name: outcomes
       revision: 1
       question: Does this process prevent more escapes than the same checks in CI?
       guidance: >-
         Require a matched comparison including policy selection. Mark unsure
         when the comparison fixes the very decision being tested.
+      examples:
+      - verdict: pass
+        case: >-
+          Across matched changes, reviewers selected an omitted check that
+          prevented two additional escapes.
+        reason: >-
+          Both groups could choose policy. The extra check caught confirmed
+          defects.
     - name: upkeep
       revision: 1
       question: Do later maintainers spend less effort preserving correct standards?
       guidance: >-
         Compare handoffs across multiple revisions at equal accuracy. A single
         run time or a single assessor leaves this unsure.
+      examples:
+      - verdict: fail
+        case: >-
+          At equal accuracy, successive reviewers spent twice as long maintaining
+          the new controls.
+        reason: >-
+          The measured work increased across handoffs. Examine which changes
+          reopened reviews.

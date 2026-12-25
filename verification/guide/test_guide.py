@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 from catalog import HERE, REF, catalog, require
-from portal import check_links
+from portal import check_links, rubric_text, validate_definitions
 
 ROOT = HERE.parents[1]
 CLI = Path(sys.argv[1]).resolve()
@@ -22,6 +22,21 @@ def run(*args, code=0, **kwargs):
     proc = subprocess.run(args, capture_output=True, text=True, **kwargs)
     require(proc.returncode == code, f'{args}: {proc.stdout} {proc.stderr}')
     return proc.stdout
+
+
+def test_review_portal():
+    criterion = dict(name='repair', question='Can I fix it?', guidance='Try the documented command.',
+                     examples=[dict(verdict='fail', case='Missing task', reason='The command fails.')])
+    rubric = dict(name='instructions', kind='Practice', description='Check the guide.', criteria=[criterion])
+    report = dict(scorecards={}, rubrics={'instructions': rubric})
+    validate_definitions(report, 'review')
+    require('Missing task' in rubric_text(rubric), 'missing review example')
+    for broken in ({}, {'instructions': dict(rubric, criteria=[dict(criterion, examples=[])])}):
+        try:
+            validate_definitions(dict(report, rubrics=broken), 'review')
+        except ValueError:
+            continue
+        raise AssertionError('accepted an empty portal or incomplete rubric')
 
 
 def test_links():
@@ -244,6 +259,7 @@ def test_audit(tmp):
 
 with tempfile.TemporaryDirectory() as folder:
     test_links()
+    test_review_portal()
     test_audit(Path(folder))
     test_publication(Path(folder))
     exercise(Path(folder))
