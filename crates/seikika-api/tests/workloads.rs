@@ -48,7 +48,10 @@ fn workload(cluster: &str, namespace: &str, name: &str, status: &str) -> Value {
 
 /// Serve the portal with one service per selection, named `s0`, `s1` and so on.
 async fn start(selections: &[Value]) -> String {
-    let document = portal();
+    start_as(portal(), selections).await
+}
+
+async fn start_as(document: Value, selections: &[Value]) -> String {
     let (m, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
     assert!(errors.is_empty(), "{errors:?}");
     let store = Arc::new(SharedMem(Mutex::new(seikika_store::MemStore::new())));
@@ -203,8 +206,116 @@ async fn an_agent_reads_the_same_answer_with_the_problems_written_out() {
     assert_eq!(found(&result["structuredContent"]), ["east/shop/worker"]);
     let text = result["content"][0]["text"].as_str().unwrap();
     assert!(
-        text.contains("Deployment `shop/worker` in east: **degraded**, 1 of 2 ready"),
+        text.contains("(`kubernetes:east/shop/deployment/worker`): **degraded**, 1 of 2 ready"),
         "{text}"
     );
     assert!(text.contains("CrashLoopBackOff"), "{text}");
+}
+
+/// A portal whose `east` cluster is read by the connector in `fixtures/live-connector.sh`.
+#[cfg(unix)]
+async fn start_live(logs: Option<&str>) -> String {
+    let mut document = portal();
+    document["connectors"][1] = json!({"name": "east", "runtime": "in-image",
+        "package": concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/live-connector.sh"),
+        "records": ["kubernetes-workload"]});
+    if let Some(logs) = logs {
+        document["kinds"][0]["workloads"]["logs"] = json!(logs);
+    }
+    let selections = [
+        json!({"selector": "team=a"}),
+        json!({"selector": "app=api"}),
+        Value::Null,
+    ];
+    let url = start_as(document, &selections).await;
+    // Once its full read has replaced what the test stored for the cluster.
+    for _ in 0..200 {
+        let v = read(&url, "s0").await;
+        if v["total"] == 1 && v["items"][0]["reads"][0] == "activity" {
+            return url;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("the connector did not register");
+}
+
+#[cfg(unix)]
+async fn live(url: &str, id: &str, read: &str, query: &[(&str, &str)]) -> (u16, Value) {
+    let request = reqwest::Client::new().get(format!("{}/{read}", path(url, id)));
+    let r = send(request.query(query)).await;
+    assert_eq!(r.headers()["cache-control"], "private, no-store");
+    (r.status().as_u16(), r.json().await.unwrap())
+}
+
+#[cfg(unix)]
+const OTTER: (&str, &str) = ("workload", "kubernetes:prod/shop/deployment/quiet-otter");
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_live_read_asks_the_connector_about_a_workload_the_entity_shows() {
+    let url = start_live(Some("public")).await;
+    let (status, v) = live(&url, "s0", "activity", &[OTTER]).await;
+    assert_eq!(status, 200, "{v}");
+    let asked = &v["asked"];
+    assert_eq!(asked["external_ids"], json!([OTTER.1]));
+    assert_eq!(asked["read"], "activity");
+    assert!(v["read_at"].is_string());
+
+    let query = [
+        OTTER,
+        ("pod", "otter-1"),
+        ("previous", "true"),
+        ("lines", "7"),
+    ];
+    let (status, v) = live(&url, "s0", "logs", &query).await;
+    assert_eq!(status, 200, "{v}");
+    assert_eq!(
+        v["asked"]["inputs"],
+        json!({"pod": "otter-1", "container": "", "previous": true, "lines": 7})
+    );
+
+    // Another entity's workload, an entity that runs nowhere, and one that does not exist.
+    for id in ["s1", "s2", "none"] {
+        let (status, v) = live(&url, id, "activity", &[OTTER]).await;
+        assert_eq!(status, 404, "{id}: {v}");
+    }
+    // The other cluster's connector is remote, which no process here can stand in for.
+    let west = ("workload", "kubernetes:west/shop/deployment/api");
+    let (status, v) = live(&url, "s1", "activity", &[west]).await;
+    assert_eq!((status, &v["code"]), (409, &json!("not-live")), "{v}");
+    let listed = read(&url, "s1").await;
+    assert_eq!(listed["items"][0]["reads"], json!([]), "{listed}");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_live_read_that_fails_says_what_a_reader_can_use_and_never_what_was_read() {
+    let url = start_live(Some("public")).await;
+    for (pod, want, says) in [
+        ("gone", 404, "no longer has"),
+        ("refused", 502, "the token may not"),
+        ("broken", 502, "did not answer"),
+        ("exits", 502, "did not answer"),
+    ] {
+        let (status, v) = live(&url, "s0", "logs", &[OTTER, ("pod", pod)]).await;
+        assert_eq!(status, want, "{pod}: {v}");
+        assert!(v["detail"].as_str().unwrap().contains(says), "{pod}: {v}");
+        assert!(!v.to_string().contains("canary"), "{v}");
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn logs_are_off_until_the_rule_says_who_may_read_them() {
+    for off in [None, Some("none")] {
+        let url = start_live(off).await;
+        assert!(read(&url, "s0").await["logs"].is_null());
+        let (status, v) = live(&url, "s0", "logs", &[OTTER, ("pod", "otter-1")]).await;
+        assert_eq!((status, &v["code"]), (403, &json!("logs-off")), "{v}");
+        // Without them, an event's message may not quote a container either.
+        let (_, v) = live(&url, "s0", "activity", &[OTTER]).await;
+        assert_eq!(v["asked"]["inputs"], json!({"messages": "safe"}));
+    }
+    let url = start_live(Some("public")).await;
+    assert_eq!(read(&url, "s0").await["logs"], true);
 }

@@ -511,7 +511,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Service operations',
     runtime: 'in-image',
     headline: 'What each component runs, and why it is failing',
-    purpose: 'Read each cluster’s workloads and pods with list access only, and show them on the page of the component they belong to. The annotations of Backstage’s Kubernetes plugin select them, so an existing catalog needs no change.',
+    purpose: 'Read each cluster’s workloads and pods without the right to change anything, and show them on the page of the component they belong to. The annotations of Backstage’s Kubernetes plugin select them, so an existing catalog needs no change.',
     useCases: [
       {
         title: 'Find why a service is failing',
@@ -531,6 +531,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     flow: ['Deployments, jobs and pods', 'kubernetes-workload', 'Component page + Runtime scorecard'],
     capabilities: [
       ['Component page', 'Lists the workloads a label selector finds to whoever may view the component, with the time each cluster was read.'],
+      ['Events, use and logs', 'Reads a workload’s events, CPU and memory from the cluster when someone opens it, and its logs where the operator allows them. Stores none of it.'],
       ['Backstage annotations', 'The Backstage package turns the Kubernetes ID, label selector, namespace and cluster annotations into the selection.'],
       ['Scorecards', 'Map the same records to a kind to score status, images or replicas.'],
     ],

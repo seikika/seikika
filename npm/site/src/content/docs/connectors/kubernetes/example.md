@@ -34,10 +34,6 @@ scripts/kubernetes-acceptance.sh
 
 It ends with `Kubernetes acceptance: all checks passed`. To use your own cluster and open the page in a browser, follow [the example’s instructions](https://github.com/seikika/seikika/blob/main/examples/kubernetes/README.md#use-a-cluster).
 
-The owner now knows which workload fails and that the program itself exits. The next step is its log, which the portal does not hold:
-
-```sh
-kubectl logs -n payments deployment/payments-worker --previous
-```
+The owner now knows which workload fails and that the program itself exits. The next step is its log. On the component’s page, the owner opens **Events, CPU and memory, and logs** under payments-worker and selects **Show** beside the container. In your own portal, logs are off until you [allow them](/operators/kubernetes/#let-people-read-logs).
 
 [Show workloads in your portal](/operators/kubernetes/) · [Connector overview](/connectors/kubernetes/)

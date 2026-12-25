@@ -85,9 +85,14 @@ body { margin: 0; }
 .portal-workload-problems { list-style: none; padding: 0; margin-block: 6px; }
 .portal-workload-problems li { border-inline-start: 3px solid var(--color-warning); padding-inline-start: 10px; margin-block: 6px; }
 .portal-workload-problems li[data-severity="failure"] { border-color: var(--fail); }
+.portal-workload-events li[data-severity="normal"] { border-color: var(--line); }
 .portal-workload-detail { display: block; }
 .portal-workload dt { font-weight: 650; margin-block-start: 8px; }
 .portal-workload dd { margin-inline-start: 0; }
+.portal-workload summary { min-height: 24px; }
+.portal-workload-log pre { max-height: 28rem; overflow: auto; margin-block: 8px; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; font-size: .8125rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.portal-workload-log :is(select, button), .portal-workload td button { min-height: 32px; font: inherit; }
+.portal-workload-log .portal-log-options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .portal-problem {
   border: 1px solid var(--fail);
   border-radius: 6px;

@@ -18,6 +18,77 @@ const QUOTED: [&str; 4] = [
     "CreateContainerConfigError",
 ];
 
+/// Event reasons whose message Kubernetes writes itself, from names, counts and images.
+const TOLD: [&str; 32] = [
+    "BackOff",
+    "BackoffLimitExceeded",
+    "Completed",
+    "Created",
+    "DeadlineExceeded",
+    "Evicted",
+    "FailedAttachVolume",
+    "FailedComputeMetricsReplicas",
+    "FailedCreate",
+    "FailedDelete",
+    "FailedGetResourceMetric",
+    "FailedScheduling",
+    "JobAlreadyActive",
+    "Killing",
+    "NetworkNotReady",
+    "NodeNotReady",
+    "Preempted",
+    "Pulled",
+    "Pulling",
+    "SandboxChanged",
+    "SawCompletedJob",
+    "ScalingReplicaSet",
+    "Scheduled",
+    "Started",
+    "SuccessfulAttachVolume",
+    "SuccessfulCreate",
+    "SuccessfulDelete",
+    "SuccessfulRescale",
+    "Suspended",
+    "TaintManagerEviction",
+    "TooManyMissedTimes",
+    "TriggeredScaleUp",
+];
+
+/// How the message of a `Failed` event starts when it names an image, a Secret or a ConfigMap.
+/// The others can quote the command that did not start.
+const TOLD_FAILURES: [&str; 6] = [
+    "Failed to pull image ",
+    "Error: ErrImagePull",
+    "Error: ImagePullBackOff",
+    "Error: secret \"",
+    "Error: configmap \"",
+    "Error: couldn't find key ",
+];
+
+/// What to say of an event's message: all of it to a reader who may see logs, and otherwise only
+/// what cannot quote a container's command or output. `None` withholds it.
+pub fn event_message(reason: &str, message: &str, quoted: bool) -> Option<String> {
+    let told = match reason {
+        _ if quoted => Some(message),
+        // `Readiness probe failed: ` and then whatever the probe printed.
+        "Unhealthy" => match message.split_once(": ") {
+            Some((_, said)) if said.starts_with("HTTP probe failed with statuscode: ") => {
+                Some(message)
+            }
+            Some((probe, _)) if probe.ends_with(" probe failed") => Some(probe),
+            _ => None,
+        },
+        "Failed" => TOLD_FAILURES
+            .iter()
+            .any(|start| message.starts_with(start))
+            .then_some(message),
+        // A driver's own message can quote its mount options.
+        "FailedMount" => message.ends_with(" not found").then_some(message),
+        _ => TOLD.contains(&reason).then_some(message),
+    };
+    told.and_then(cut)
+}
+
 /// One thing wrong with a workload.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
@@ -267,6 +338,54 @@ mod tests {
         let found = of_pod(&pod(back));
         assert_eq!(found[0].reason, "OOMKilled");
         assert!(!found[0].is_failure());
+    }
+
+    #[test]
+    fn an_event_tells_what_a_container_ran_or_printed_only_to_who_may_see_logs() {
+        let probe = "Readiness probe failed: password=hunter2: refused";
+        let cases = [
+            ("Unhealthy", probe, Some("Readiness probe failed")),
+            (
+                "Unhealthy",
+                "Liveness probe failed: HTTP probe failed with statuscode: 500",
+                Some("Liveness probe failed: HTTP probe failed with statuscode: 500"),
+            ),
+            (
+                "Failed",
+                "Error: exec: \"serve --key=hunter2\": not found",
+                None,
+            ),
+            (
+                "Failed",
+                "Error: secret \"api\" not found",
+                Some("Error: secret \"api\" not found"),
+            ),
+            ("FailedPostStartHook", "PostStartHook failed: hunter2", None),
+            (
+                "FailedMount",
+                "mount failed: exit 32: -o password=hunter2",
+                None,
+            ),
+            (
+                "FailedMount",
+                "MountVolume.SetUp failed for volume \"v\" : secret \"api\" not found",
+                Some("MountVolume.SetUp failed for volume \"v\" : secret \"api\" not found"),
+            ),
+            ("SomeOperatorSays", "hunter2", None),
+            (
+                "Pulled",
+                "Container image already present",
+                Some("Container image already present"),
+            ),
+        ];
+        for (reason, message, want) in cases {
+            let told = event_message(reason, message, false);
+            assert_eq!(told.as_deref(), want, "{reason}: {message}");
+            assert_eq!(
+                event_message(reason, message, true).as_deref(),
+                Some(message)
+            );
+        }
     }
 
     #[test]

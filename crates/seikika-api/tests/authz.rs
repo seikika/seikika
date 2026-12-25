@@ -1581,6 +1581,89 @@ async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
     }
 }
 
+/// A live read is allowed exactly where the workload is shown, and logs only to the rule's
+/// `logs` facet of those.
+#[cfg(unix)]
+#[tokio::test]
+async fn live_reads_follow_the_workloads_permission_and_logs_need_their_own() {
+    let live = |doc: &mut Value, logs: &str| {
+        with_workloads(doc, None);
+        let connectors = doc["connectors"].as_array_mut().unwrap();
+        let prod = connectors.last_mut().unwrap();
+        prod["runtime"] = json!("in-image");
+        prod["package"] = json!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/live-connector.sh"
+        ));
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["logs"] = json!(logs);
+    };
+    // alice's team owns payments-api, erin has no team, and dave runs the portal.
+    for (logs, readers) in [
+        ("owner", ["alice", "dave"].as_slice()),
+        ("operator", &["dave"]),
+    ] {
+        let edit = |doc: &mut Value| live(doc, logs);
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        let of = format!("{url}/v1/entities/repository:payments-api/workloads");
+        for _ in 0..200 {
+            let registered = state.hub.registration("prod").is_some();
+            if registered && get(&of, "alice").await.1["total"] == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let workload = "workload=kubernetes:prod/shop/deployment/quiet-otter";
+        for user in ["alice", "erin", "dave"] {
+            let may = readers.contains(&user);
+            let (_, page) = get(&of, user).await;
+            assert_eq!(page["total"], 1, "{user}: {page}");
+            assert_eq!(page["logs"] == true, may, "{logs} {user}: {page}");
+            let (status, log) = get(&format!("{of}/logs?{workload}&pod=p"), user).await;
+            assert_eq!(status, if may { 200 } else { 403 }, "{logs} {user}: {log}");
+            // Everyone sees activity; an event that may quote a container needs the logs' facet.
+            let (status, seen) = get(&format!("{of}/activity?{workload}"), user).await;
+            assert_eq!(status, 200, "{seen}");
+            let messages = if may { "all" } else { "safe" };
+            assert_eq!(seen["asked"]["inputs"]["messages"], messages, "{user}");
+        }
+        for read in ["activity", "logs"] {
+            let address = format!("{of}/{read}?{workload}&pod=p");
+            assert_eq!(reqwest::get(address).await.unwrap().status(), 401);
+        }
+    }
+
+    // Who may not view the entity, or not its workloads, gets no live read of them.
+    let hidden = |dsl: String| {
+        dsl.replace(
+            "define can_view: viewer from portal",
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| live(doc, "public");
+    let state = build_state_with_model(None, edit, |_| {}, hidden).await;
+    let url = listen(state.unwrap()).await;
+    let withheld = |doc: &mut Value| {
+        live(doc, "public");
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["facet"] = json!("owner");
+    };
+    let (facet_url, _) = start_with_state(None, withheld).await.unwrap();
+    for (url, want) in [(url, 404), (facet_url, 403)] {
+        for read in ["activity", "logs"] {
+            let of = format!("{url}/v1/entities/repository:payments-api/workloads/{read}");
+            let asked = "workload=kubernetes:prod/shop/deployment/quiet-otter&pod=p";
+            let (status, v) = get(&format!("{of}?{asked}"), "erin").await;
+            assert_eq!(status, want, "{read}: {v}");
+            assert!(!v.to_string().contains("quiet-otter"), "{v}");
+        }
+    }
+}
+
 /// The inbox under authorization: an address never widens what a person may see, ownership is
 /// followed when the inbox is read, and only a connector the manifest allows may send.
 #[tokio::test]

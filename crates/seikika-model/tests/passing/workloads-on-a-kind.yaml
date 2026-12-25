@@ -6,4 +6,5 @@ patch:
     from: '*/kubernetes-workload'
     select: "{'selector': 'app=' + entity.path}"
     facet: operator
+    logs: owner
 warn: []

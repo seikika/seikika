@@ -3,15 +3,15 @@
   {
    "metadata": {
     "annotations": {},
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "settle",
     "namespace": "payments",
-    "resourceVersion": "1439",
-    "uid": "2c27c9a3-562c-43e2-add1-3b756bb4176a"
+    "resourceVersion": "702",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
    },
    "spec": {
     "concurrencyPolicy": "Allow",
@@ -53,18 +53,8 @@
     "suspend": false
    },
    "status": {
-    "active": [
-     {
-      "apiVersion": "batch/v1",
-      "kind": "Job",
-      "name": "settle-29969771",
-      "namespace": "payments",
-      "resourceVersion": "1438",
-      "uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92"
-     }
-    ],
-    "lastScheduleTime": "2026-12-25T08:11:00Z",
-    "lastSuccessfulTime": "2026-12-25T08:10:03Z"
+    "lastScheduleTime": "2026-12-25T21:33:00Z",
+    "lastSuccessfulTime": "2026-12-25T21:33:02Z"
    }
   }
  ],
@@ -74,15 +64,15 @@
     "annotations": {
      "deprecated.daemonset.template.generation": "1"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "app": "node-agent"
     },
     "name": "node-agent",
     "namespace": "platform",
-    "resourceVersion": "599",
-    "uid": "6d92a2a6-98c0-4258-b189-2579f958ba08"
+    "resourceVersion": "541",
+    "uid": "3e08d16e-1015-4eb3-a5c2-6127597f6b48"
    },
    "spec": {
     "revisionHistoryLimit": 10,
@@ -141,15 +131,15 @@
      "deployment.kubernetes.io/revision": "1",
      "example.com/note": "canary-annotation"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "payments-api",
     "namespace": "payments",
-    "resourceVersion": "614",
-    "uid": "a2f4b4bb-6601-4412-833b-aa5f0199ff7d"
+    "resourceVersion": "547",
+    "uid": "4248c2b3-b82a-4205-bf3f-f3860e8b6eef"
    },
    "spec": {
     "progressDeadlineSeconds": 600,
@@ -194,6 +184,19 @@
         ],
         "image": "docker.io/library/nginx:1.27-alpine",
         "imagePullPolicy": "IfNotPresent",
+        "livenessProbe": {
+         "exec": {
+          "command": [
+           "sh",
+           "-c",
+           "echo canary-probe-output; exit 1"
+          ]
+         },
+         "failureThreshold": 100000,
+         "periodSeconds": 10,
+         "successThreshold": 1,
+         "timeoutSeconds": 1
+        },
         "name": "api",
         "ports": [
          {
@@ -201,7 +204,15 @@
           "protocol": "TCP"
          }
         ],
-        "resources": {},
+        "resources": {
+         "limits": {
+          "memory": "64Mi"
+         },
+         "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+         }
+        },
         "terminationMessagePath": "/dev/termination-log",
         "terminationMessagePolicy": "File"
        }
@@ -218,17 +229,17 @@
     "availableReplicas": 2,
     "conditions": [
      {
-      "lastTransitionTime": "2026-12-25T07:53:59Z",
-      "lastUpdateTime": "2026-12-25T07:53:59Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
+      "lastUpdateTime": "2026-12-25T21:31:34Z",
       "message": "Deployment has minimum availability.",
       "reason": "MinimumReplicasAvailable",
       "status": "True",
       "type": "Available"
      },
      {
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
-      "lastUpdateTime": "2026-12-25T07:53:59Z",
-      "message": "ReplicaSet \"payments-api-6978b5d76c\" has successfully progressed.",
+      "lastTransitionTime": "2026-12-25T21:31:33Z",
+      "lastUpdateTime": "2026-12-25T21:31:34Z",
+      "message": "ReplicaSet \"payments-api-8965b659c\" has successfully progressed.",
       "reason": "NewReplicaSetAvailable",
       "status": "True",
       "type": "Progressing"
@@ -245,15 +256,15 @@
     "annotations": {
      "deployment.kubernetes.io/revision": "1"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "payments-worker",
     "namespace": "payments",
-    "resourceVersion": "1192",
-    "uid": "d3c79ad2-584f-4a9a-ad3a-b37e7d30d5ed"
+    "resourceVersion": "557",
+    "uid": "9a1f6d51-5e58-415f-8b72-e485d88bfac7"
    },
    "spec": {
     "progressDeadlineSeconds": 600,
@@ -305,16 +316,16 @@
    "status": {
     "conditions": [
      {
-      "lastTransitionTime": "2026-12-25T08:04:57Z",
-      "lastUpdateTime": "2026-12-25T08:04:57Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
+      "lastUpdateTime": "2026-12-25T21:31:34Z",
       "message": "ReplicaSet \"payments-worker-8466d6898b\" has successfully progressed.",
       "reason": "NewReplicaSetAvailable",
       "status": "True",
       "type": "Progressing"
      },
      {
-      "lastTransitionTime": "2026-12-25T08:04:58Z",
-      "lastUpdateTime": "2026-12-25T08:04:58Z",
+      "lastTransitionTime": "2026-12-25T21:31:35Z",
+      "lastUpdateTime": "2026-12-25T21:31:35Z",
       "message": "Deployment does not have minimum availability.",
       "reason": "MinimumReplicasUnavailable",
       "status": "False",
@@ -332,7 +343,7 @@
     "annotations": {
      "deployment.kubernetes.io/revision": "1"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "app": "ledger",
@@ -340,8 +351,8 @@
     },
     "name": "ledger-export",
     "namespace": "platform",
-    "resourceVersion": "1096",
-    "uid": "f9a4be18-dea9-42fe-af46-9eb5338094b4"
+    "resourceVersion": "502",
+    "uid": "086d5d2e-a578-458f-9be5-68b82fabdcc6"
    },
    "spec": {
     "progressDeadlineSeconds": 600,
@@ -396,19 +407,19 @@
    "status": {
     "conditions": [
      {
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
-      "lastUpdateTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
+      "lastUpdateTime": "2026-12-25T21:31:34Z",
       "message": "Deployment does not have minimum availability.",
       "reason": "MinimumReplicasUnavailable",
       "status": "False",
       "type": "Available"
      },
      {
-      "lastTransitionTime": "2026-12-25T08:02:49Z",
-      "lastUpdateTime": "2026-12-25T08:02:49Z",
-      "message": "ReplicaSet \"ledger-export-766df5c6df\" has timed out progressing.",
-      "reason": "ProgressDeadlineExceeded",
-      "status": "False",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
+      "lastUpdateTime": "2026-12-25T21:31:34Z",
+      "message": "ReplicaSet \"ledger-export-766df5c6df\" is progressing.",
+      "reason": "ReplicaSetUpdated",
+      "status": "True",
       "type": "Progressing"
      }
     ],
@@ -419,18 +430,1680 @@
    }
   }
  ],
+ "events": [
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:33.993183Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments",
+    "resourceVersion": "448",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned payments/payments-api-8965b659c-95n7q to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "name": "payments-api-8965b659c-95n7q.18f49c901c63a32e",
+    "namespace": "payments",
+    "resourceVersion": "459",
+    "uid": "33a271e6-8bb6-4aac-aad0-e9ace24da9d8"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments",
+    "resourceVersion": "453",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Container image \"docker.io/library/nginx:1.27-alpine\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-95n7q.18f49c903385769c",
+    "namespace": "payments",
+    "resourceVersion": "512",
+    "uid": "2e552f02-e8d5-4d5e-aaea-181f490e2fd2"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments",
+    "resourceVersion": "453",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created container: api",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-95n7q.18f49c9034585ae4",
+    "namespace": "payments",
+    "resourceVersion": "514",
+    "uid": "ce8f0a69-00ce-4f09-a02e-468f50064f07"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments",
+    "resourceVersion": "453",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Started container api",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-95n7q.18f49c9037f4f73c",
+    "namespace": "payments",
+    "resourceVersion": "516",
+    "uid": "15862374-6276-41cc-adc3-42d52f6c9b4e"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 10,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:44Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments",
+    "resourceVersion": "453",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
+   },
+   "lastTimestamp": "2026-12-25T21:33:14Z",
+   "message": "Liveness probe failed: canary-probe-output\n",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:44Z",
+    "name": "payments-api-8965b659c-95n7q.18f49c928367d337",
+    "namespace": "payments",
+    "resourceVersion": "721",
+    "uid": "ac1bb9d5-0c5a-4669-a13e-60c02232ac03"
+   },
+   "reason": "Unhealthy",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Warning"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:33.979285Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments",
+    "resourceVersion": "446",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned payments/payments-api-8965b659c-gqzv5 to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "name": "payments-api-8965b659c-gqzv5.18f49c901b8f99aa",
+    "namespace": "payments",
+    "resourceVersion": "455",
+    "uid": "c0496bdc-c1bc-4dc1-b2e0-210b0f32b8f9"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments",
+    "resourceVersion": "452",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Container image \"docker.io/library/nginx:1.27-alpine\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-gqzv5.18f49c90332d56ee",
+    "namespace": "payments",
+    "resourceVersion": "511",
+    "uid": "5e9e6eb8-0554-4c58-ba97-18986bcd4189"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments",
+    "resourceVersion": "452",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created container: api",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-gqzv5.18f49c9033f05353",
+    "namespace": "payments",
+    "resourceVersion": "513",
+    "uid": "82da4e9a-f46c-4490-9b78-938c76740711"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments",
+    "resourceVersion": "452",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Started container api",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-api-8965b659c-gqzv5.18f49c903780896f",
+    "namespace": "payments",
+    "resourceVersion": "515",
+    "uid": "9854b6dc-0f2d-417e-82cf-7a778f1dafa1"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 10,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:44Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{api}",
+    "kind": "Pod",
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments",
+    "resourceVersion": "452",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
+   },
+   "lastTimestamp": "2026-12-25T21:33:14Z",
+   "message": "Liveness probe failed: canary-probe-output\n",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:44Z",
+    "name": "payments-api-8965b659c-gqzv5.18f49c92836b7097",
+    "namespace": "payments",
+    "resourceVersion": "720",
+    "uid": "e48b5aa3-53c2-4a03-bb86-907b1320cef5"
+   },
+   "reason": "Unhealthy",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:33Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "name": "payments-api-8965b659c",
+    "namespace": "payments",
+    "resourceVersion": "443",
+    "uid": "6e5664c7-e42b-4820-92ec-d2371f7dc851"
+   },
+   "lastTimestamp": "2026-12-25T21:31:33Z",
+   "message": "Created pod: payments-api-8965b659c-gqzv5",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "name": "payments-api-8965b659c.18f49c901ae370a7",
+    "namespace": "payments",
+    "resourceVersion": "450",
+    "uid": "309c3cd5-e6f0-4b36-9f3f-5492bec7b4b1"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "replicaset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "replicaset-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:33Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "name": "payments-api-8965b659c",
+    "namespace": "payments",
+    "resourceVersion": "443",
+    "uid": "6e5664c7-e42b-4820-92ec-d2371f7dc851"
+   },
+   "lastTimestamp": "2026-12-25T21:31:33Z",
+   "message": "Created pod: payments-api-8965b659c-95n7q",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "name": "payments-api-8965b659c.18f49c901b4298c1",
+    "namespace": "payments",
+    "resourceVersion": "458",
+    "uid": "ed178037-53f9-48bb-adb4-f4dab3558347"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "replicaset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "replicaset-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:33Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "name": "payments-api",
+    "namespace": "payments",
+    "resourceVersion": "442",
+    "uid": "4248c2b3-b82a-4205-bf3f-f3860e8b6eef"
+   },
+   "lastTimestamp": "2026-12-25T21:31:33Z",
+   "message": "Scaled up replica set payments-api-8965b659c from 0 to 2",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "name": "payments-api.18f49c901a200aca",
+    "namespace": "payments",
+    "resourceVersion": "444",
+    "uid": "55cff6a3-a3f4-44d7-a3cf-6f77fdcc75c9"
+   },
+   "reason": "ScalingReplicaSet",
+   "reportingComponent": "deployment-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "deployment-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:49Z",
+   "involvedObject": {
+    "apiVersion": "autoscaling/v2",
+    "kind": "HorizontalPodAutoscaler",
+    "name": "payments-api",
+    "namespace": "payments",
+    "resourceVersion": "464",
+    "uid": "cbd402e7-dc7b-4049-8e30-4036b855dea3"
+   },
+   "lastTimestamp": "2026-12-25T21:31:49Z",
+   "message": "failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:49Z",
+    "name": "payments-api.18f49c939c9dbc58",
+    "namespace": "payments",
+    "resourceVersion": "592",
+    "uid": "06a68291-1d11-47e7-a43b-61d66ee04a3e"
+   },
+   "reason": "FailedGetResourceMetric",
+   "reportingComponent": "horizontal-pod-autoscaler",
+   "reportingInstance": "",
+   "source": {
+    "component": "horizontal-pod-autoscaler"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:49Z",
+   "involvedObject": {
+    "apiVersion": "autoscaling/v2",
+    "kind": "HorizontalPodAutoscaler",
+    "name": "payments-api",
+    "namespace": "payments",
+    "resourceVersion": "464",
+    "uid": "cbd402e7-dc7b-4049-8e30-4036b855dea3"
+   },
+   "lastTimestamp": "2026-12-25T21:31:49Z",
+   "message": "invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server is currently unable to handle the request (get pods.metrics.k8s.io)",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:49Z",
+    "name": "payments-api.18f49c939cd1de8c",
+    "namespace": "payments",
+    "resourceVersion": "594",
+    "uid": "1c3e64e2-7e53-4ddd-a6e0-87435786a558"
+   },
+   "reason": "FailedComputeMetricsReplicas",
+   "reportingComponent": "horizontal-pod-autoscaler",
+   "reportingInstance": "",
+   "source": {
+    "component": "horizontal-pod-autoscaler"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:04Z",
+   "involvedObject": {
+    "apiVersion": "autoscaling/v2",
+    "kind": "HorizontalPodAutoscaler",
+    "name": "payments-api",
+    "namespace": "payments",
+    "resourceVersion": "593",
+    "uid": "cbd402e7-dc7b-4049-8e30-4036b855dea3"
+   },
+   "lastTimestamp": "2026-12-25T21:32:04Z",
+   "message": "failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:04Z",
+    "name": "payments-api.18f49c971b7ec214",
+    "namespace": "payments",
+    "resourceVersion": "632",
+    "uid": "562ccf81-600c-4d1b-8785-681f29169568"
+   },
+   "reason": "FailedGetResourceMetric",
+   "reportingComponent": "horizontal-pod-autoscaler",
+   "reportingInstance": "",
+   "source": {
+    "component": "horizontal-pod-autoscaler"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:04Z",
+   "involvedObject": {
+    "apiVersion": "autoscaling/v2",
+    "kind": "HorizontalPodAutoscaler",
+    "name": "payments-api",
+    "namespace": "payments",
+    "resourceVersion": "593",
+    "uid": "cbd402e7-dc7b-4049-8e30-4036b855dea3"
+   },
+   "lastTimestamp": "2026-12-25T21:32:04Z",
+   "message": "invalid metrics (1 invalid out of 1), first error is: failed to get cpu resource metric value: failed to get cpu utilization: did not receive metrics for targeted pods (pods might be unready)",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:04Z",
+    "name": "payments-api.18f49c971bb58549",
+    "namespace": "payments",
+    "resourceVersion": "634",
+    "uid": "6891e694-3147-4f3a-a5a0-60358885a96d"
+   },
+   "reason": "FailedComputeMetricsReplicas",
+   "reportingComponent": "horizontal-pod-autoscaler",
+   "reportingInstance": "",
+   "source": {
+    "component": "horizontal-pod-autoscaler"
+   },
+   "type": "Warning"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:34.042727Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "payments-worker-8466d6898b-p8q9s",
+    "namespace": "payments",
+    "resourceVersion": "470",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned payments/payments-worker-8466d6898b-p8q9s to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker-8466d6898b-p8q9s.18f49c901f579e79",
+    "namespace": "payments",
+    "resourceVersion": "475",
+    "uid": "27af6ab2-e41a-48ab-9f43-64a0a457c2d1"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 5,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{worker}",
+    "kind": "Pod",
+    "name": "payments-worker-8466d6898b-p8q9s",
+    "namespace": "payments",
+    "resourceVersion": "471",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
+   },
+   "lastTimestamp": "2026-12-25T21:33:04Z",
+   "message": "Container image \"docker.io/library/busybox:1.36\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker-8466d6898b-p8q9s.18f49c9039ac854c",
+    "namespace": "payments",
+    "resourceVersion": "710",
+    "uid": "df90f3f9-d023-4398-9577-e13a6c0c827f"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 5,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{worker}",
+    "kind": "Pod",
+    "name": "payments-worker-8466d6898b-p8q9s",
+    "namespace": "payments",
+    "resourceVersion": "471",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
+   },
+   "lastTimestamp": "2026-12-25T21:33:04Z",
+   "message": "Created container: worker",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker-8466d6898b-p8q9s.18f49c903a8112a1",
+    "namespace": "payments",
+    "resourceVersion": "711",
+    "uid": "c3f6060d-5be7-4247-a0da-e31f362c5732"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 5,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{worker}",
+    "kind": "Pod",
+    "name": "payments-worker-8466d6898b-p8q9s",
+    "namespace": "payments",
+    "resourceVersion": "471",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
+   },
+   "lastTimestamp": "2026-12-25T21:33:04Z",
+   "message": "Started container worker",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker-8466d6898b-p8q9s.18f49c903d9ccc99",
+    "namespace": "payments",
+    "resourceVersion": "712",
+    "uid": "a64cb6e8-5309-414b-86c4-06b7befe6da1"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 9,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:36Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{worker}",
+    "kind": "Pod",
+    "name": "payments-worker-8466d6898b-p8q9s",
+    "namespace": "payments",
+    "resourceVersion": "471",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
+   },
+   "lastTimestamp": "2026-12-25T21:33:16Z",
+   "message": "Back-off restarting failed container worker in pod payments-worker-8466d6898b-p8q9s_payments(4e24362b-0287-481d-96d1-a43ce88c8990)",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:36Z",
+    "name": "payments-worker-8466d6898b-p8q9s.18f49c90bbba99f7",
+    "namespace": "payments",
+    "resourceVersion": "723",
+    "uid": "246f9083-d5e9-423b-8c5c-cf3f331c6025"
+   },
+   "reason": "BackOff",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "name": "payments-worker-8466d6898b",
+    "namespace": "payments",
+    "resourceVersion": "467",
+    "uid": "3372cffc-1658-4f23-b903-2826e954e81c"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created pod: payments-worker-8466d6898b-p8q9s",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker-8466d6898b.18f49c901ebbb41c",
+    "namespace": "payments",
+    "resourceVersion": "472",
+    "uid": "96204fdb-9837-41f9-b41e-2a70ef386b76"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "replicaset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "replicaset-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "name": "payments-worker",
+    "namespace": "payments",
+    "resourceVersion": "466",
+    "uid": "9a1f6d51-5e58-415f-8b72-e485d88bfac7"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Scaled up replica set payments-worker-8466d6898b from 0 to 1",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "payments-worker.18f49c901e66e0be",
+    "namespace": "payments",
+    "resourceVersion": "469",
+    "uid": "18418893-f535-4456-849e-9843dcaa939b"
+   },
+   "reason": "ScalingReplicaSet",
+   "reportingComponent": "deployment-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "deployment-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:32:00.123820Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "settle-29970572-nwpzd",
+    "namespace": "payments",
+    "resourceVersion": "609",
+    "uid": "e0635d63-2b0c-4483-b5f8-6c2cd3f4fc05"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned payments/settle-29970572-nwpzd to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle-29970572-nwpzd.18f49c9631e5871e",
+    "namespace": "payments",
+    "resourceVersion": "613",
+    "uid": "bd430c47-9549-4dc1-8898-e3959fe86448"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970572-nwpzd",
+    "namespace": "payments",
+    "resourceVersion": "611",
+    "uid": "e0635d63-2b0c-4483-b5f8-6c2cd3f4fc05"
+   },
+   "lastTimestamp": "2026-12-25T21:32:00Z",
+   "message": "Container image \"docker.io/library/busybox:1.36\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle-29970572-nwpzd.18f49c964961421a",
+    "namespace": "payments",
+    "resourceVersion": "615",
+    "uid": "3d15b415-27f6-4a6c-8842-8843e6810c3d"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970572-nwpzd",
+    "namespace": "payments",
+    "resourceVersion": "611",
+    "uid": "e0635d63-2b0c-4483-b5f8-6c2cd3f4fc05"
+   },
+   "lastTimestamp": "2026-12-25T21:32:00Z",
+   "message": "Created container: settle",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle-29970572-nwpzd.18f49c9649dc44bc",
+    "namespace": "payments",
+    "resourceVersion": "616",
+    "uid": "05405a3f-0466-484c-be79-d0e9581395d3"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970572-nwpzd",
+    "namespace": "payments",
+    "resourceVersion": "611",
+    "uid": "e0635d63-2b0c-4483-b5f8-6c2cd3f4fc05"
+   },
+   "lastTimestamp": "2026-12-25T21:32:00Z",
+   "message": "Started container settle",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle-29970572-nwpzd.18f49c964c5ba528",
+    "namespace": "payments",
+    "resourceVersion": "617",
+    "uid": "b869eef1-6e56-4f6d-b8c1-84e600d73b6b"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:00Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "name": "settle-29970572",
+    "namespace": "payments",
+    "resourceVersion": "606",
+    "uid": "30d5f8a0-2fbd-4c0d-8276-5fcb3db2d4ae"
+   },
+   "lastTimestamp": "2026-12-25T21:32:00Z",
+   "message": "Created pod: settle-29970572-nwpzd",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle-29970572.18f49c9631acbe09",
+    "namespace": "payments",
+    "resourceVersion": "610",
+    "uid": "37c79783-bf60-4021-b6f1-f098053cb846"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "job-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "job-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:02Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "name": "settle-29970572",
+    "namespace": "payments",
+    "resourceVersion": "624",
+    "uid": "30d5f8a0-2fbd-4c0d-8276-5fcb3db2d4ae"
+   },
+   "lastTimestamp": "2026-12-25T21:32:02Z",
+   "message": "Job completed",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:02Z",
+    "name": "settle-29970572.18f49c96d3fcfa71",
+    "namespace": "payments",
+    "resourceVersion": "627",
+    "uid": "e122c408-7aa9-4707-af31-c50edb983299"
+   },
+   "reason": "Completed",
+   "reportingComponent": "job-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "job-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:33:00.115768Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "settle-29970573-78nlj",
+    "namespace": "payments",
+    "resourceVersion": "684",
+    "uid": "8bbb1d29-ddd3-4dec-a8c7-85c45dc4c5d8"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned payments/settle-29970573-78nlj to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle-29970573-78nlj.18f49ca429b20417",
+    "namespace": "payments",
+    "resourceVersion": "688",
+    "uid": "593ef9a5-b042-4b9b-a134-7dcacc30a632"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970573-78nlj",
+    "namespace": "payments",
+    "resourceVersion": "687",
+    "uid": "8bbb1d29-ddd3-4dec-a8c7-85c45dc4c5d8"
+   },
+   "lastTimestamp": "2026-12-25T21:33:00Z",
+   "message": "Container image \"docker.io/library/busybox:1.36\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle-29970573-78nlj.18f49ca442493b3e",
+    "namespace": "payments",
+    "resourceVersion": "690",
+    "uid": "566a8fc1-29c6-4d07-9373-caeb1942ec0d"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970573-78nlj",
+    "namespace": "payments",
+    "resourceVersion": "687",
+    "uid": "8bbb1d29-ddd3-4dec-a8c7-85c45dc4c5d8"
+   },
+   "lastTimestamp": "2026-12-25T21:33:00Z",
+   "message": "Created container: settle",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle-29970573-78nlj.18f49ca442f04923",
+    "namespace": "payments",
+    "resourceVersion": "691",
+    "uid": "95d1e4ac-2e64-4deb-a4ce-0b3675253072"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:00Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{settle}",
+    "kind": "Pod",
+    "name": "settle-29970573-78nlj",
+    "namespace": "payments",
+    "resourceVersion": "687",
+    "uid": "8bbb1d29-ddd3-4dec-a8c7-85c45dc4c5d8"
+   },
+   "lastTimestamp": "2026-12-25T21:33:00Z",
+   "message": "Started container settle",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle-29970573-78nlj.18f49ca445bd33d5",
+    "namespace": "payments",
+    "resourceVersion": "692",
+    "uid": "a969c04f-e8c9-44ee-a372-ddfb17c6fa87"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:00Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "name": "settle-29970573",
+    "namespace": "payments",
+    "resourceVersion": "681",
+    "uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e"
+   },
+   "lastTimestamp": "2026-12-25T21:33:00Z",
+   "message": "Created pod: settle-29970573-78nlj",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle-29970573.18f49ca42978b4ae",
+    "namespace": "payments",
+    "resourceVersion": "685",
+    "uid": "b3be02d4-2aec-47b3-b676-8cb96fb0be6a"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "job-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "job-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:02Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "Job",
+    "name": "settle-29970573",
+    "namespace": "payments",
+    "resourceVersion": "696",
+    "uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e"
+   },
+   "lastTimestamp": "2026-12-25T21:33:02Z",
+   "message": "Job completed",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:02Z",
+    "name": "settle-29970573.18f49ca4d4b64d91",
+    "namespace": "payments",
+    "resourceVersion": "699",
+    "uid": "6bdccb65-4c8d-4633-b0d3-506b85cd8b8b"
+   },
+   "reason": "Completed",
+   "reportingComponent": "job-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "job-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:00Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "name": "settle",
+    "namespace": "payments",
+    "resourceVersion": "474",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
+   },
+   "lastTimestamp": "2026-12-25T21:32:00Z",
+   "message": "Created job settle-29970572",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:00Z",
+    "name": "settle.18f49c96311ecb57",
+    "namespace": "payments",
+    "resourceVersion": "607",
+    "uid": "5fa1a402-e6e1-413b-8ade-66456add93a1"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "cronjob-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "cronjob-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:32:02Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "name": "settle",
+    "namespace": "payments",
+    "resourceVersion": "608",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
+   },
+   "lastTimestamp": "2026-12-25T21:32:02Z",
+   "message": "Saw completed job: settle-29970572, condition: Complete",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:32:02Z",
+    "name": "settle.18f49c96d4024010",
+    "namespace": "payments",
+    "resourceVersion": "628",
+    "uid": "d7225928-d940-4fa8-8eb4-700872d25a1f"
+   },
+   "reason": "SawCompletedJob",
+   "reportingComponent": "cronjob-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "cronjob-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:00Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "name": "settle",
+    "namespace": "payments",
+    "resourceVersion": "629",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
+   },
+   "lastTimestamp": "2026-12-25T21:33:00Z",
+   "message": "Created job settle-29970573",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "name": "settle.18f49ca429084f94",
+    "namespace": "payments",
+    "resourceVersion": "682",
+    "uid": "ac6d5897-3030-4c69-9869-e50bd1536ae2"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "cronjob-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "cronjob-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:02Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "name": "settle",
+    "namespace": "payments",
+    "resourceVersion": "683",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
+   },
+   "lastTimestamp": "2026-12-25T21:33:02Z",
+   "message": "Deleted job settle-29970572",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:02Z",
+    "name": "settle.18f49ca4d50269b4",
+    "namespace": "payments",
+    "resourceVersion": "701",
+    "uid": "dc80c95c-3367-4682-8bf2-3a84f4c0645b"
+   },
+   "reason": "SuccessfulDelete",
+   "reportingComponent": "cronjob-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "cronjob-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 2,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:33:02Z",
+   "involvedObject": {
+    "apiVersion": "batch/v1",
+    "kind": "CronJob",
+    "name": "settle",
+    "namespace": "payments",
+    "resourceVersion": "683",
+    "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
+   },
+   "lastTimestamp": "2026-12-25T21:33:02Z",
+   "message": "Saw completed job: settle-29970573, condition: Complete",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:02Z",
+    "name": "settle.18f49ca4d502a3c4",
+    "namespace": "payments",
+    "resourceVersion": "705",
+    "uid": "51ee1b71-9bdb-431e-a719-0d0a46523ae7"
+   },
+   "reason": "SawCompletedJob",
+   "reportingComponent": "cronjob-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "cronjob-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:34.087255Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "ledger-0",
+    "namespace": "platform",
+    "resourceVersion": "484",
+    "uid": "cc50f105-d79c-4f86-81e2-52cd07d25e6e"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned platform/ledger-0 to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-0.18f49c9021ff1446",
+    "namespace": "platform",
+    "resourceVersion": "493",
+    "uid": "f913bab0-96a4-4723-b0ba-0f296661b7ce"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{ledger}",
+    "kind": "Pod",
+    "name": "ledger-0",
+    "namespace": "platform",
+    "resourceVersion": "487",
+    "uid": "cc50f105-d79c-4f86-81e2-52cd07d25e6e"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Container image \"docker.io/library/nginx:1.27-alpine\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-0.18f49c903c0efdd9",
+    "namespace": "platform",
+    "resourceVersion": "519",
+    "uid": "66fe54b5-5d36-41f8-aec7-b55d8cad7c97"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{ledger}",
+    "kind": "Pod",
+    "name": "ledger-0",
+    "namespace": "platform",
+    "resourceVersion": "487",
+    "uid": "cc50f105-d79c-4f86-81e2-52cd07d25e6e"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created container: ledger",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-0.18f49c903d57ac4f",
+    "namespace": "platform",
+    "resourceVersion": "521",
+    "uid": "de77d7a2-b046-4833-b078-0cb757e8117c"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{ledger}",
+    "kind": "Pod",
+    "name": "ledger-0",
+    "namespace": "platform",
+    "resourceVersion": "487",
+    "uid": "cc50f105-d79c-4f86-81e2-52cd07d25e6e"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Started container ledger",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-0.18f49c90430ccef7",
+    "namespace": "platform",
+    "resourceVersion": "526",
+    "uid": "ac6b243f-acfc-40fb-8f5f-7c8e7372c42d"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:34.098476Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "ledger-export-766df5c6df-d95cr",
+    "namespace": "platform",
+    "resourceVersion": "486",
+    "uid": "02ce9590-3024-49af-ba3e-74c8992f8e54"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned platform/ledger-export-766df5c6df-d95cr to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-export-766df5c6df-d95cr.18f49c9022aa49e0",
+    "namespace": "platform",
+    "resourceVersion": "500",
+    "uid": "8a9c812f-6127-4157-a06a-791d849a93ba"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 10,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{export}",
+    "kind": "Pod",
+    "name": "ledger-export-766df5c6df-d95cr",
+    "namespace": "platform",
+    "resourceVersion": "495",
+    "uid": "02ce9590-3024-49af-ba3e-74c8992f8e54"
+   },
+   "lastTimestamp": "2026-12-25T21:33:20Z",
+   "message": "Container image \"docker.io/library/nginx:1.27-alpine\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-export-766df5c6df-d95cr.18f49c903d790ff1",
+    "namespace": "platform",
+    "resourceVersion": "725",
+    "uid": "c5ae6975-9522-4bdf-b56c-532233a83813"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 10,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{export}",
+    "kind": "Pod",
+    "name": "ledger-export-766df5c6df-d95cr",
+    "namespace": "platform",
+    "resourceVersion": "495",
+    "uid": "02ce9590-3024-49af-ba3e-74c8992f8e54"
+   },
+   "lastTimestamp": "2026-12-25T21:33:20Z",
+   "message": "Error: secret \"ledger-export\" not found",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-export-766df5c6df-d95cr.18f49c903d7a16e8",
+    "namespace": "platform",
+    "resourceVersion": "726",
+    "uid": "d7146465-91f0-4507-a1ac-8c5769be32fa"
+   },
+   "reason": "Failed",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Warning"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "ReplicaSet",
+    "name": "ledger-export-766df5c6df",
+    "namespace": "platform",
+    "resourceVersion": "483",
+    "uid": "23adc8b6-0f64-4d34-b83e-5ac6efe19c89"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created pod: ledger-export-766df5c6df-d95cr",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-export-766df5c6df.18f49c9021c585d5",
+    "namespace": "platform",
+    "resourceVersion": "491",
+    "uid": "394520c7-9f47-423e-b87a-2077db48e6df"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "replicaset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "replicaset-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "Deployment",
+    "name": "ledger-export",
+    "namespace": "platform",
+    "resourceVersion": "482",
+    "uid": "086d5d2e-a578-458f-9be5-68b82fabdcc6"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Scaled up replica set ledger-export-766df5c6df from 0 to 1",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger-export.18f49c90217032e1",
+    "namespace": "platform",
+    "resourceVersion": "485",
+    "uid": "3be0f02d-4cd3-4b17-914c-76609684869d"
+   },
+   "reason": "ScalingReplicaSet",
+   "reportingComponent": "deployment-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "deployment-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "StatefulSet",
+    "name": "ledger",
+    "namespace": "platform",
+    "resourceVersion": "479",
+    "uid": "f773d9f4-9261-4adc-be80-daa04bbd53bb"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "create Pod ledger-0 in StatefulSet ledger successful",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "ledger.18f49c9021c052a8",
+    "namespace": "platform",
+    "resourceVersion": "489",
+    "uid": "6155c029-ea8b-4034-85d2-e5294d00cf96"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "statefulset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "statefulset-controller"
+   },
+   "type": "Normal"
+  },
+  {
+   "action": "Binding",
+   "eventTime": "2026-12-25T21:31:34.124492Z",
+   "firstTimestamp": null,
+   "involvedObject": {
+    "apiVersion": "v1",
+    "kind": "Pod",
+    "name": "node-agent-9nhw6",
+    "namespace": "platform",
+    "resourceVersion": "505",
+    "uid": "a1ba1967-f825-4bc6-8009-743d7c8a2606"
+   },
+   "lastTimestamp": null,
+   "message": "Successfully assigned platform/node-agent-9nhw6 to 5ad591465e54",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "node-agent-9nhw6.18f49c9024373ef2",
+    "namespace": "platform",
+    "resourceVersion": "509",
+    "uid": "e097ef78-6122-49b3-aec7-37342a10bddb"
+   },
+   "reason": "Scheduled",
+   "reportingComponent": "default-scheduler",
+   "reportingInstance": "default-scheduler-5ad591465e54",
+   "source": {},
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{agent}",
+    "kind": "Pod",
+    "name": "node-agent-9nhw6",
+    "namespace": "platform",
+    "resourceVersion": "506",
+    "uid": "a1ba1967-f825-4bc6-8009-743d7c8a2606"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Container image \"docker.io/library/nginx:1.27-alpine\" already present on machine",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "node-agent-9nhw6.18f49c903d51d43d",
+    "namespace": "platform",
+    "resourceVersion": "520",
+    "uid": "963cfb6f-bda4-4971-a3e3-5295bb529ad4"
+   },
+   "reason": "Pulled",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{agent}",
+    "kind": "Pod",
+    "name": "node-agent-9nhw6",
+    "namespace": "platform",
+    "resourceVersion": "506",
+    "uid": "a1ba1967-f825-4bc6-8009-743d7c8a2606"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created container: agent",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "node-agent-9nhw6.18f49c903df3b6e2",
+    "namespace": "platform",
+    "resourceVersion": "525",
+    "uid": "ae88acb3-d9fe-4a6f-a58b-d93ef6f0490a"
+   },
+   "reason": "Created",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "v1",
+    "fieldPath": "spec.containers{agent}",
+    "kind": "Pod",
+    "name": "node-agent-9nhw6",
+    "namespace": "platform",
+    "resourceVersion": "506",
+    "uid": "a1ba1967-f825-4bc6-8009-743d7c8a2606"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Started container agent",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "node-agent-9nhw6.18f49c90430de415",
+    "namespace": "platform",
+    "resourceVersion": "527",
+    "uid": "36192447-2674-434c-a908-5f63b2d0cfae"
+   },
+   "reason": "Started",
+   "reportingComponent": "kubelet",
+   "reportingInstance": "5ad591465e54",
+   "source": {
+    "component": "kubelet",
+    "host": "5ad591465e54"
+   },
+   "type": "Normal"
+  },
+  {
+   "count": 1,
+   "eventTime": null,
+   "firstTimestamp": "2026-12-25T21:31:34Z",
+   "involvedObject": {
+    "apiVersion": "apps/v1",
+    "kind": "DaemonSet",
+    "name": "node-agent",
+    "namespace": "platform",
+    "resourceVersion": "496",
+    "uid": "3e08d16e-1015-4eb3-a5c2-6127597f6b48"
+   },
+   "lastTimestamp": "2026-12-25T21:31:34Z",
+   "message": "Created pod: node-agent-9nhw6",
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:31:34Z",
+    "name": "node-agent.18f49c9023f9c036",
+    "namespace": "platform",
+    "resourceVersion": "508",
+    "uid": "6b2950cc-f4be-4f0d-85a3-b5c52f51637b"
+   },
+   "reason": "SuccessfulCreate",
+   "reportingComponent": "daemonset-controller",
+   "reportingInstance": "",
+   "source": {
+    "component": "daemonset-controller"
+   },
+   "type": "Normal"
+  }
+ ],
  "horizontalpodautoscalers": [
   {
    "metadata": {
     "annotations": {},
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "payments-api",
     "namespace": "payments",
-    "resourceVersion": "503",
-    "uid": "7bd08f40-95df-452e-8d08-0e2cafb6b818"
+    "resourceVersion": "650",
+    "uid": "cbd402e7-dc7b-4049-8e30-4036b855dea3"
    },
    "spec": {
     "maxReplicas": 4,
@@ -456,27 +2129,41 @@
    "status": {
     "conditions": [
      {
-      "lastTransitionTime": "2026-12-25T07:53:03Z",
-      "message": "the HPA controller was able to get the target's current scale",
-      "reason": "SucceededGetScale",
+      "lastTransitionTime": "2026-12-25T21:31:49Z",
+      "message": "recent recommendations were higher than current one, applying the highest recent recommendation",
+      "reason": "ScaleDownStabilized",
       "status": "True",
       "type": "AbleToScale"
      },
      {
-      "lastTransitionTime": "2026-12-25T07:53:03Z",
-      "message": "the HPA was unable to compute the replica count: failed to get cpu utilization: unable to get metrics for resource cpu: unable to fetch metrics from resource metrics API: the server could not find the requested resource (get pods.metrics.k8s.io)",
-      "reason": "FailedGetResourceMetric",
-      "status": "False",
+      "lastTransitionTime": "2026-12-25T21:32:19Z",
+      "message": "the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)",
+      "reason": "ValidMetricFound",
+      "status": "True",
       "type": "ScalingActive"
+     },
+     {
+      "lastTransitionTime": "2026-12-25T21:32:19Z",
+      "message": "the desired count is within the acceptable range",
+      "reason": "DesiredWithinRange",
+      "status": "False",
+      "type": "ScalingLimited"
      }
     ],
     "currentMetrics": [
      {
-      "type": ""
+      "resource": {
+       "current": {
+        "averageUtilization": 10,
+        "averageValue": "1m"
+       },
+       "name": "cpu"
+      },
+      "type": "Resource"
      }
     ],
     "currentReplicas": 2,
-    "desiredReplicas": 0
+    "desiredReplicas": 2
    }
   }
  ],
@@ -484,15 +2171,15 @@
   {
    "metadata": {
     "annotations": {},
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "payments-api",
     "namespace": "payments",
-    "resourceVersion": "421",
-    "uid": "6495ca95-f7d9-41f2-ad33-5bc295f4c97f"
+    "resourceVersion": "456",
+    "uid": "9f5df5a5-3c84-4d17-9c8d-d73a75799a5f"
    },
    "spec": {
     "rules": [
@@ -533,18 +2220,18 @@
   {
    "metadata": {
     "annotations": {
-     "batch.kubernetes.io/cronjob-scheduled-timestamp": "2026-12-25T08:10:00Z"
+     "batch.kubernetes.io/cronjob-scheduled-timestamp": "2026-12-25T21:33:00Z"
     },
-    "creationTimestamp": "2026-12-25T08:10:00Z",
+    "creationTimestamp": "2026-12-25T21:33:00Z",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments",
-     "batch.kubernetes.io/controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-     "batch.kubernetes.io/job-name": "settle-29969770",
-     "controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-     "job-name": "settle-29969770"
+     "batch.kubernetes.io/controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+     "batch.kubernetes.io/job-name": "settle-29970573",
+     "controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+     "job-name": "settle-29970573"
     },
-    "name": "settle-29969770",
+    "name": "settle-29970573",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -553,11 +2240,11 @@
       "controller": true,
       "kind": "CronJob",
       "name": "settle",
-      "uid": "2c27c9a3-562c-43e2-add1-3b756bb4176a"
+      "uid": "dd3c8e21-3e24-463b-8ad0-dc34f3a49e1f"
      }
     ],
-    "resourceVersion": "1415",
-    "uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1"
+    "resourceVersion": "698",
+    "uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e"
    },
    "spec": {
     "backoffLimit": 6,
@@ -568,7 +2255,7 @@
     "podReplacementPolicy": "TerminatingOrFailed",
     "selector": {
      "matchLabels": {
-      "batch.kubernetes.io/controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1"
+      "batch.kubernetes.io/controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e"
      }
     },
     "suspend": false,
@@ -576,10 +2263,10 @@
      "metadata": {
       "labels": {
        "backstage.io/kubernetes-id": "payments",
-       "batch.kubernetes.io/controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-       "batch.kubernetes.io/job-name": "settle-29969770",
-       "controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-       "job-name": "settle-29969770"
+       "batch.kubernetes.io/controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+       "batch.kubernetes.io/job-name": "settle-29970573",
+       "controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+       "job-name": "settle-29970573"
       }
      },
      "spec": {
@@ -605,19 +2292,19 @@
     }
    },
    "status": {
-    "completionTime": "2026-12-25T08:10:03Z",
+    "completionTime": "2026-12-25T21:33:02Z",
     "conditions": [
      {
-      "lastProbeTime": "2026-12-25T08:10:03Z",
-      "lastTransitionTime": "2026-12-25T08:10:03Z",
+      "lastProbeTime": "2026-12-25T21:33:02Z",
+      "lastTransitionTime": "2026-12-25T21:33:02Z",
       "message": "Reached expected number of succeeded pods",
       "reason": "CompletionsReached",
       "status": "True",
       "type": "SuccessCriteriaMet"
      },
      {
-      "lastProbeTime": "2026-12-25T08:10:03Z",
-      "lastTransitionTime": "2026-12-25T08:10:03Z",
+      "lastProbeTime": "2026-12-25T21:33:02Z",
+      "lastTransitionTime": "2026-12-25T21:33:02Z",
       "message": "Reached expected number of succeeded pods",
       "reason": "CompletionsReached",
       "status": "True",
@@ -625,107 +2312,128 @@
      }
     ],
     "ready": 0,
-    "startTime": "2026-12-25T08:10:00Z",
+    "startTime": "2026-12-25T21:33:00Z",
     "succeeded": 1,
-    "terminating": 0,
-    "uncountedTerminatedPods": {}
-   }
-  },
-  {
-   "metadata": {
-    "annotations": {
-     "batch.kubernetes.io/cronjob-scheduled-timestamp": "2026-12-25T08:11:00Z"
-    },
-    "creationTimestamp": "2026-12-25T08:11:00Z",
-    "generation": 1,
-    "labels": {
-     "backstage.io/kubernetes-id": "payments",
-     "batch.kubernetes.io/controller-uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92",
-     "batch.kubernetes.io/job-name": "settle-29969771",
-     "controller-uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92",
-     "job-name": "settle-29969771"
-    },
-    "name": "settle-29969771",
-    "namespace": "payments",
-    "ownerReferences": [
-     {
-      "apiVersion": "batch/v1",
-      "blockOwnerDeletion": true,
-      "controller": true,
-      "kind": "CronJob",
-      "name": "settle",
-      "uid": "2c27c9a3-562c-43e2-add1-3b756bb4176a"
-     }
-    ],
-    "resourceVersion": "1443",
-    "uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92"
-   },
-   "spec": {
-    "backoffLimit": 6,
-    "completionMode": "NonIndexed",
-    "completions": 1,
-    "manualSelector": false,
-    "parallelism": 1,
-    "podReplacementPolicy": "TerminatingOrFailed",
-    "selector": {
-     "matchLabels": {
-      "batch.kubernetes.io/controller-uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92"
-     }
-    },
-    "suspend": false,
-    "template": {
-     "metadata": {
-      "labels": {
-       "backstage.io/kubernetes-id": "payments",
-       "batch.kubernetes.io/controller-uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92",
-       "batch.kubernetes.io/job-name": "settle-29969771",
-       "controller-uid": "f5f5aa12-5a8c-4942-81d3-6905031aee92",
-       "job-name": "settle-29969771"
-      }
-     },
-     "spec": {
-      "containers": [
-       {
-        "command": [
-         "true"
-        ],
-        "image": "docker.io/library/busybox:1.36",
-        "imagePullPolicy": "IfNotPresent",
-        "name": "settle",
-        "resources": {},
-        "terminationMessagePath": "/dev/termination-log",
-        "terminationMessagePolicy": "File"
-       }
-      ],
-      "dnsPolicy": "ClusterFirst",
-      "restartPolicy": "Never",
-      "schedulerName": "default-scheduler",
-      "securityContext": {},
-      "terminationGracePeriodSeconds": 30
-     }
-    }
-   },
-   "status": {
-    "active": 1,
-    "ready": 0,
-    "startTime": "2026-12-25T08:11:00Z",
     "terminating": 0,
     "uncountedTerminatedPods": {}
    }
   }
  ],
+ "logs": [
+  {
+   "payments/payments-worker-8466d6898b-p8q9s/worker/false": "2026-12-25T21:33:04.641005702Z canary-log-line\n",
+   "payments/payments-worker-8466d6898b-p8q9s/worker/true": "2026-12-25T21:33:04.641005702Z canary-log-line\n",
+   "platform/ledger-0/ledger/false": "2026-12-25T21:31:34.625384279Z /docker-entrypoint.sh: /docker-entrypoint.d/ is not empty, will attempt to perform configuration\n2026-12-25T21:31:34.625459787Z /docker-entrypoint.sh: Looking for shell scripts in /docker-entrypoint.d/\n2026-12-25T21:31:34.626321253Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh\n2026-12-25T21:31:34.627132824Z 10-listen-on-ipv6-by-default.sh: info: ipv6 not available\n2026-12-25T21:31:34.627198307Z /docker-entrypoint.sh: Sourcing /docker-entrypoint.d/15-local-resolvers.envsh\n2026-12-25T21:31:34.627498905Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/20-envsubst-on-templates.sh\n2026-12-25T21:31:34.629276131Z /docker-entrypoint.sh: Launching /docker-entrypoint.d/30-tune-worker-processes.sh\n2026-12-25T21:31:34.630516470Z /docker-entrypoint.sh: Configuration complete; ready for start up\n2026-12-25T21:31:34.636296745Z 2026/12/25 21:31:34 [notice] 1#1: using the \"epoll\" event method\n2026-12-25T21:31:34.636303551Z 2026/12/25 21:31:34 [notice] 1#1: nginx/1.27.5\n2026-12-25T21:31:34.636305068Z 2026/12/25 21:31:34 [notice] 1#1: built by gcc 14.2.0 (Alpine 14.2.0) \n2026-12-25T21:31:34.636306239Z 2026/12/25 21:31:34 [notice] 1#1: OS: Linux 6.18.44-fc-v5705\n2026-12-25T21:31:34.636307293Z 2026/12/25 21:31:34 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 20000:20000\n2026-12-25T21:31:34.636308301Z 2026/12/25 21:31:34 [notice] 1#1: start worker processes\n2026-12-25T21:31:34.636309190Z 2026/12/25 21:31:34 [notice] 1#1: start worker process 20\n2026-12-25T21:31:34.636310537Z 2026/12/25 21:31:34 [notice] 1#1: start worker process 21\n2026-12-25T21:31:34.636313221Z 2026/12/25 21:31:34 [notice] 1#1: start worker process 22\n2026-12-25T21:31:34.636314470Z 2026/12/25 21:31:34 [notice] 1#1: start worker process 23\n"
+  }
+ ],
+ "podmetrics": [
+  {
+   "containers": [
+    {
+     "name": "api",
+     "usage": {
+      "cpu": "390765n",
+      "memory": "4952Ki"
+     }
+    }
+   ],
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:21Z",
+    "labels": {
+     "app": "payments-api",
+     "backstage.io/kubernetes-id": "payments",
+     "pod-template-hash": "8965b659c"
+    },
+    "name": "payments-api-8965b659c-95n7q",
+    "namespace": "payments"
+   },
+   "timestamp": "2026-12-25T21:33:14Z",
+   "window": "16.797s"
+  },
+  {
+   "containers": [
+    {
+     "name": "api",
+     "usage": {
+      "cpu": "324721n",
+      "memory": "4932Ki"
+     }
+    }
+   ],
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:21Z",
+    "labels": {
+     "app": "payments-api",
+     "backstage.io/kubernetes-id": "payments",
+     "pod-template-hash": "8965b659c"
+    },
+    "name": "payments-api-8965b659c-gqzv5",
+    "namespace": "payments"
+   },
+   "timestamp": "2026-12-25T21:33:18Z",
+   "window": "19.084s"
+  },
+  {
+   "containers": [
+    {
+     "name": "ledger",
+     "usage": {
+      "cpu": "0",
+      "memory": "4276Ki"
+     }
+    }
+   ],
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:21Z",
+    "labels": {
+     "app": "ledger",
+     "apps.kubernetes.io/pod-index": "0",
+     "controller-revision-hash": "ledger-5655bb59db",
+     "statefulset.kubernetes.io/pod-name": "ledger-0",
+     "tier": "data"
+    },
+    "name": "ledger-0",
+    "namespace": "platform"
+   },
+   "timestamp": "2026-12-25T21:33:16Z",
+   "window": "15.752s"
+  },
+  {
+   "containers": [
+    {
+     "name": "agent",
+     "usage": {
+      "cpu": "0",
+      "memory": "4324Ki"
+     }
+    }
+   ],
+   "metadata": {
+    "creationTimestamp": "2026-12-25T21:33:21Z",
+    "labels": {
+     "app": "node-agent",
+     "controller-revision-hash": "5b958667bd",
+     "pod-template-generation": "1"
+    },
+    "name": "node-agent-9nhw6",
+    "namespace": "platform"
+   },
+   "timestamp": "2026-12-25T21:33:04Z",
+   "window": "18.27s"
+  }
+ ],
  "pods": [
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
-    "generateName": "payments-api-6978b5d76c-",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "generateName": "payments-api-8965b659c-",
     "generation": 1,
     "labels": {
      "app": "payments-api",
      "backstage.io/kubernetes-id": "payments",
-     "pod-template-hash": "6978b5d76c"
+     "pod-template-hash": "8965b659c"
     },
-    "name": "payments-api-6978b5d76c-2644l",
+    "name": "payments-api-8965b659c-95n7q",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -733,12 +2441,12 @@
       "blockOwnerDeletion": true,
       "controller": true,
       "kind": "ReplicaSet",
-      "name": "payments-api-6978b5d76c",
-      "uid": "daeeab1e-39fd-45d4-b933-598ba5f890f4"
+      "name": "payments-api-8965b659c",
+      "uid": "6e5664c7-e42b-4820-92ec-d2371f7dc851"
      }
     ],
-    "resourceVersion": "569",
-    "uid": "79ab06ba-6b59-44b3-8071-cb6157eecc21"
+    "resourceVersion": "542",
+    "uid": "d4c82cb1-e26b-47bd-b7c6-e0caa9eb0f38"
    },
    "spec": {
     "containers": [
@@ -760,6 +2468,19 @@
       ],
       "image": "docker.io/library/nginx:1.27-alpine",
       "imagePullPolicy": "IfNotPresent",
+      "livenessProbe": {
+       "exec": {
+        "command": [
+         "sh",
+         "-c",
+         "echo canary-probe-output; exit 1"
+        ]
+       },
+       "failureThreshold": 100000,
+       "periodSeconds": 10,
+       "successThreshold": 1,
+       "timeoutSeconds": 1
+      },
       "name": "api",
       "ports": [
        {
@@ -767,13 +2488,21 @@
         "protocol": "TCP"
        }
       ],
-      "resources": {},
+      "resources": {
+       "limits": {
+        "memory": "64Mi"
+       },
+       "requests": {
+        "cpu": "10m",
+        "memory": "16Mi"
+       }
+      },
       "terminationMessagePath": "/dev/termination-log",
       "terminationMessagePolicy": "File",
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-4cwdz",
+        "name": "kube-api-access-6jblq",
         "readOnly": true
        }
       ]
@@ -781,7 +2510,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -806,7 +2535,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-4cwdz",
+      "name": "kube-api-access-6jblq",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -849,35 +2578,35 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:49Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:33Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:49Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Ready"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:49Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "ContainersReady"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:33Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -885,18 +2614,30 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://f89a27491e0c22f737325d55535682eb0a97ad4f7a15f28280b528cee82501c5",
+      "allocatedResources": {
+       "cpu": "10m",
+       "memory": "16Mi"
+      },
+      "containerID": "containerd://3af6d4ff6e2f626b035e8d20b9930c90f2e835c2446b7e412668fc6fb83226a4",
       "image": "docker.io/library/nginx:1.27-alpine",
       "imageID": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
       "lastState": {},
       "name": "api",
       "ready": true,
-      "resources": {},
+      "resources": {
+       "limits": {
+        "memory": "64Mi"
+       },
+       "requests": {
+        "cpu": "10m",
+        "memory": "16Mi"
+       }
+      },
       "restartCount": 0,
       "started": true,
       "state": {
        "running": {
-        "startedAt": "2026-12-25T07:53:49Z"
+        "startedAt": "2026-12-25T21:31:34Z"
        }
       },
       "user": {
@@ -921,7 +2662,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-4cwdz",
+        "name": "kube-api-access-6jblq",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -936,27 +2677,27 @@
     ],
     "observedGeneration": 1,
     "phase": "Running",
-    "podIP": "10.42.0.48",
+    "podIP": "10.42.0.7",
     "podIPs": [
      {
-      "ip": "10.42.0.48"
+      "ip": "10.42.0.7"
      }
     ],
-    "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "qosClass": "Burstable",
+    "startTime": "2026-12-25T21:31:33Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
-    "generateName": "payments-api-6978b5d76c-",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
+    "generateName": "payments-api-8965b659c-",
     "generation": 1,
     "labels": {
      "app": "payments-api",
      "backstage.io/kubernetes-id": "payments",
-     "pod-template-hash": "6978b5d76c"
+     "pod-template-hash": "8965b659c"
     },
-    "name": "payments-api-6978b5d76c-htdkh",
+    "name": "payments-api-8965b659c-gqzv5",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -964,12 +2705,12 @@
       "blockOwnerDeletion": true,
       "controller": true,
       "kind": "ReplicaSet",
-      "name": "payments-api-6978b5d76c",
-      "uid": "daeeab1e-39fd-45d4-b933-598ba5f890f4"
+      "name": "payments-api-8965b659c",
+      "uid": "6e5664c7-e42b-4820-92ec-d2371f7dc851"
      }
     ],
-    "resourceVersion": "610",
-    "uid": "d4b70df9-1d07-43c9-8f1d-fe190cf1fca5"
+    "resourceVersion": "529",
+    "uid": "b50113dd-b70b-4916-9886-c69c35a43a01"
    },
    "spec": {
     "containers": [
@@ -991,6 +2732,19 @@
       ],
       "image": "docker.io/library/nginx:1.27-alpine",
       "imagePullPolicy": "IfNotPresent",
+      "livenessProbe": {
+       "exec": {
+        "command": [
+         "sh",
+         "-c",
+         "echo canary-probe-output; exit 1"
+        ]
+       },
+       "failureThreshold": 100000,
+       "periodSeconds": 10,
+       "successThreshold": 1,
+       "timeoutSeconds": 1
+      },
       "name": "api",
       "ports": [
        {
@@ -998,13 +2752,21 @@
         "protocol": "TCP"
        }
       ],
-      "resources": {},
+      "resources": {
+       "limits": {
+        "memory": "64Mi"
+       },
+       "requests": {
+        "cpu": "10m",
+        "memory": "16Mi"
+       }
+      },
       "terminationMessagePath": "/dev/termination-log",
       "terminationMessagePolicy": "File",
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-n6ssg",
+        "name": "kube-api-access-rbhs8",
         "readOnly": true
        }
       ]
@@ -1012,7 +2774,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -1037,7 +2799,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-n6ssg",
+      "name": "kube-api-access-rbhs8",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -1080,35 +2842,35 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:59Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:33Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:59Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Ready"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:59Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "ContainersReady"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:33Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -1116,18 +2878,30 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://d75a2826e99e7a3c75fc31b4c600ac8f981cec1b078a20fb2ca66ec51bcb20da",
+      "allocatedResources": {
+       "cpu": "10m",
+       "memory": "16Mi"
+      },
+      "containerID": "containerd://e30fec9551dcdb704515f11d4607c839e40abbbaff7aece1909cc793b492e40a",
       "image": "docker.io/library/nginx:1.27-alpine",
       "imageID": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
       "lastState": {},
       "name": "api",
       "ready": true,
-      "resources": {},
+      "resources": {
+       "limits": {
+        "memory": "64Mi"
+       },
+       "requests": {
+        "cpu": "10m",
+        "memory": "16Mi"
+       }
+      },
       "restartCount": 0,
       "started": true,
       "state": {
        "running": {
-        "startedAt": "2026-12-25T07:53:59Z"
+        "startedAt": "2026-12-25T21:31:34Z"
        }
       },
       "user": {
@@ -1152,7 +2926,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-n6ssg",
+        "name": "kube-api-access-rbhs8",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -1167,19 +2941,19 @@
     ],
     "observedGeneration": 1,
     "phase": "Running",
-    "podIP": "10.42.0.53",
+    "podIP": "10.42.0.6",
     "podIPs": [
      {
-      "ip": "10.42.0.53"
+      "ip": "10.42.0.6"
      }
     ],
-    "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "qosClass": "Burstable",
+    "startTime": "2026-12-25T21:31:33Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generateName": "payments-worker-8466d6898b-",
     "generation": 1,
     "labels": {
@@ -1187,7 +2961,7 @@
      "backstage.io/kubernetes-id": "payments",
      "pod-template-hash": "8466d6898b"
     },
-    "name": "payments-worker-8466d6898b-bpbv5",
+    "name": "payments-worker-8466d6898b-p8q9s",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -1196,11 +2970,11 @@
       "controller": true,
       "kind": "ReplicaSet",
       "name": "payments-worker-8466d6898b",
-      "uid": "04bb02e7-bd08-4b87-920d-02371b4c0b2b"
+      "uid": "3372cffc-1658-4f23-b903-2826e954e81c"
      }
     ],
-    "resourceVersion": "1423",
-    "uid": "43c88beb-7e5c-4699-9c2c-4e8af61aa0f5"
+    "resourceVersion": "724",
+    "uid": "4e24362b-0287-481d-96d1-a43ce88c8990"
    },
    "spec": {
     "containers": [
@@ -1219,7 +2993,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-bp5fj",
+        "name": "kube-api-access-4bxxb",
         "readOnly": true
        }
       ]
@@ -1227,7 +3001,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -1252,7 +3026,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-bp5fj",
+      "name": "kube-api-access-4bxxb",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -1295,21 +3069,21 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:52Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:04:58Z",
+      "lastTransitionTime": "2026-12-25T21:31:35Z",
       "message": "containers with unready status: [worker]",
       "observedGeneration": 1,
       "reason": "ContainersNotReady",
@@ -1318,7 +3092,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:04:58Z",
+      "lastTransitionTime": "2026-12-25T21:31:35Z",
       "message": "containers with unready status: [worker]",
       "observedGeneration": 1,
       "reason": "ContainersNotReady",
@@ -1327,7 +3101,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -1335,27 +3109,27 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://f0f55010a76d97a9ff106b40288c1a63267e6b4f6015b8b24a82ee3899ef41a1",
+      "containerID": "containerd://b311bd52b09d085b024c48badf101a9e67640230a074dc55285fe1a44e1202ee",
       "image": "docker.io/library/busybox:1.36",
       "imageID": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d",
       "lastState": {
        "terminated": {
-        "containerID": "containerd://f0f55010a76d97a9ff106b40288c1a63267e6b4f6015b8b24a82ee3899ef41a1",
+        "containerID": "containerd://b311bd52b09d085b024c48badf101a9e67640230a074dc55285fe1a44e1202ee",
         "exitCode": 3,
-        "finishedAt": "2026-12-25T08:09:59Z",
+        "finishedAt": "2026-12-25T21:33:04Z",
         "message": "canary-log-line\n",
         "reason": "Error",
-        "startedAt": "2026-12-25T08:09:59Z"
+        "startedAt": "2026-12-25T21:33:04Z"
        }
       },
       "name": "worker",
       "ready": false,
       "resources": {},
-      "restartCount": 8,
+      "restartCount": 4,
       "started": false,
       "state": {
        "waiting": {
-        "message": "back-off 5m0s restarting failed container=worker pod=payments-worker-8466d6898b-bpbv5_payments(43c88beb-7e5c-4699-9c2c-4e8af61aa0f5)",
+        "message": "back-off 1m20s restarting failed container=worker pod=payments-worker-8466d6898b-p8q9s_payments(4e24362b-0287-481d-96d1-a43ce88c8990)",
         "reason": "CrashLoopBackOff"
        }
       },
@@ -1372,7 +3146,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-bp5fj",
+        "name": "kube-api-access-4bxxb",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -1387,29 +3161,29 @@
     ],
     "observedGeneration": 1,
     "phase": "Running",
-    "podIP": "10.42.0.49",
+    "podIP": "10.42.0.8",
     "podIPs": [
      {
-      "ip": "10.42.0.49"
+      "ip": "10.42.0.8"
      }
     ],
     "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "startTime": "2026-12-25T21:31:34Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T08:10:00Z",
-    "generateName": "settle-29969770-",
+    "creationTimestamp": "2026-12-25T21:33:00Z",
+    "generateName": "settle-29970573-",
     "generation": 1,
     "labels": {
      "backstage.io/kubernetes-id": "payments",
-     "batch.kubernetes.io/controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-     "batch.kubernetes.io/job-name": "settle-29969770",
-     "controller-uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1",
-     "job-name": "settle-29969770"
+     "batch.kubernetes.io/controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+     "batch.kubernetes.io/job-name": "settle-29970573",
+     "controller-uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e",
+     "job-name": "settle-29970573"
     },
-    "name": "settle-29969770-2cd2v",
+    "name": "settle-29970573-78nlj",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -1417,12 +3191,12 @@
       "blockOwnerDeletion": true,
       "controller": true,
       "kind": "Job",
-      "name": "settle-29969770",
-      "uid": "2b5b303f-2dbc-42e6-8a0c-7845feab3cb1"
+      "name": "settle-29970573",
+      "uid": "29079f54-6846-4a8e-8885-0a5f37a9dc6e"
      }
     ],
-    "resourceVersion": "1414",
-    "uid": "f007408f-9c04-42f6-8eaa-7c428679ff41"
+    "resourceVersion": "697",
+    "uid": "8bbb1d29-ddd3-4dec-a8c7-85c45dc4c5d8"
    },
    "spec": {
     "containers": [
@@ -1439,7 +3213,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-ms4w6",
+        "name": "kube-api-access-pb2kv",
         "readOnly": true
        }
       ]
@@ -1447,7 +3221,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Never",
@@ -1472,7 +3246,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-ms4w6",
+      "name": "kube-api-access-pb2kv",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -1515,14 +3289,14 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:10:02Z",
+      "lastTransitionTime": "2026-12-25T21:33:01Z",
       "observedGeneration": 1,
       "status": "False",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:10:00Z",
+      "lastTransitionTime": "2026-12-25T21:33:00Z",
       "observedGeneration": 1,
       "reason": "PodCompleted",
       "status": "True",
@@ -1530,7 +3304,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:10:00Z",
+      "lastTransitionTime": "2026-12-25T21:33:00Z",
       "observedGeneration": 1,
       "reason": "PodCompleted",
       "status": "False",
@@ -1538,7 +3312,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:10:00Z",
+      "lastTransitionTime": "2026-12-25T21:33:00Z",
       "observedGeneration": 1,
       "reason": "PodCompleted",
       "status": "False",
@@ -1546,7 +3320,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T08:10:00Z",
+      "lastTransitionTime": "2026-12-25T21:33:00Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -1554,7 +3328,7 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://02a111d43dff1ebce9e66dca74ef9d39913df53720418f28ffc97056ed1bd8b7",
+      "containerID": "containerd://7b42fa56875ed16b3be52b506c5175e8f05c3750fc21cfc31f78f00340c2cec6",
       "image": "docker.io/library/busybox:1.36",
       "imageID": "sha256:b116e155074440ffd9e449559433feb4cd2341eb3554b1da1c638c976e56451d",
       "lastState": {},
@@ -1565,11 +3339,11 @@
       "started": false,
       "state": {
        "terminated": {
-        "containerID": "containerd://02a111d43dff1ebce9e66dca74ef9d39913df53720418f28ffc97056ed1bd8b7",
+        "containerID": "containerd://7b42fa56875ed16b3be52b506c5175e8f05c3750fc21cfc31f78f00340c2cec6",
         "exitCode": 0,
-        "finishedAt": "2026-12-25T08:10:00Z",
+        "finishedAt": "2026-12-25T21:33:00Z",
         "reason": "Completed",
-        "startedAt": "2026-12-25T08:10:00Z"
+        "startedAt": "2026-12-25T21:33:00Z"
        }
       },
       "user": {
@@ -1585,7 +3359,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-ms4w6",
+        "name": "kube-api-access-pb2kv",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -1600,19 +3374,19 @@
     ],
     "observedGeneration": 1,
     "phase": "Succeeded",
-    "podIP": "10.42.0.70",
+    "podIP": "10.42.0.14",
     "podIPs": [
      {
-      "ip": "10.42.0.70"
+      "ip": "10.42.0.14"
      }
     ],
     "qosClass": "BestEffort",
-    "startTime": "2026-12-25T08:10:00Z"
+    "startTime": "2026-12-25T21:33:00Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generateName": "ledger-",
     "generation": 1,
     "labels": {
@@ -1631,11 +3405,11 @@
       "controller": true,
       "kind": "StatefulSet",
       "name": "ledger",
-      "uid": "5d701c6a-d847-4b32-9e5a-01a190740a74"
+      "uid": "f773d9f4-9261-4adc-be80-daa04bbd53bb"
      }
     ],
-    "resourceVersion": "591",
-    "uid": "083880e9-d203-41ee-b588-ec4be2c045c6"
+    "resourceVersion": "550",
+    "uid": "cc50f105-d79c-4f86-81e2-52cd07d25e6e"
    },
    "spec": {
     "containers": [
@@ -1649,7 +3423,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-nnv9s",
+        "name": "kube-api-access-7gkjs",
         "readOnly": true
        }
       ]
@@ -1658,7 +3432,7 @@
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
     "hostname": "ledger-0",
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -1684,7 +3458,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-nnv9s",
+      "name": "kube-api-access-7gkjs",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -1727,35 +3501,35 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:53Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:53Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Ready"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:53Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "ContainersReady"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -1763,7 +3537,7 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://f21dbb56d78b9c5c9e0e76075a56fb6dc027d80fe7268add036a1e4031c8ad0a",
+      "containerID": "containerd://5dd8676b3d0f8c314ff3db57810e6767c092dafe04f2702e749acfc0f9acf91f",
       "image": "docker.io/library/nginx:1.27-alpine",
       "imageID": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
       "lastState": {},
@@ -1774,7 +3548,7 @@
       "started": true,
       "state": {
        "running": {
-        "startedAt": "2026-12-25T07:53:53Z"
+        "startedAt": "2026-12-25T21:31:34Z"
        }
       },
       "user": {
@@ -1799,7 +3573,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-nnv9s",
+        "name": "kube-api-access-7gkjs",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -1814,19 +3588,19 @@
     ],
     "observedGeneration": 1,
     "phase": "Running",
-    "podIP": "10.42.0.51",
+    "podIP": "10.42.0.9",
     "podIPs": [
      {
-      "ip": "10.42.0.51"
+      "ip": "10.42.0.9"
      }
     ],
     "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "startTime": "2026-12-25T21:31:34Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generateName": "ledger-export-766df5c6df-",
     "generation": 1,
     "labels": {
@@ -1834,7 +3608,7 @@
      "pod-template-hash": "766df5c6df",
      "tier": "batch"
     },
-    "name": "ledger-export-766df5c6df-ncmnm",
+    "name": "ledger-export-766df5c6df-d95cr",
     "namespace": "platform",
     "ownerReferences": [
      {
@@ -1843,11 +3617,11 @@
       "controller": true,
       "kind": "ReplicaSet",
       "name": "ledger-export-766df5c6df",
-      "uid": "3e3e98c1-b6ec-4745-bdcb-35d9e24c17ee"
+      "uid": "23adc8b6-0f64-4d34-b83e-5ac6efe19c89"
      }
     ],
-    "resourceVersion": "561",
-    "uid": "82b87086-b4b6-4ca1-b503-98bbc6cb3d46"
+    "resourceVersion": "539",
+    "uid": "02ce9590-3024-49af-ba3e-74c8992f8e54"
    },
    "spec": {
     "containers": [
@@ -1868,7 +3642,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-2l8rl",
+        "name": "kube-api-access-652gr",
         "readOnly": true
        }
       ]
@@ -1876,7 +3650,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -1901,7 +3675,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-2l8rl",
+      "name": "kube-api-access-652gr",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -1944,21 +3718,21 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:47Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "message": "containers with unready status: [export]",
       "observedGeneration": 1,
       "reason": "ContainersNotReady",
@@ -1967,7 +3741,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "message": "containers with unready status: [export]",
       "observedGeneration": 1,
       "reason": "ContainersNotReady",
@@ -1976,7 +3750,7 @@
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -2000,7 +3774,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-2l8rl",
+        "name": "kube-api-access-652gr",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -2015,19 +3789,19 @@
     ],
     "observedGeneration": 1,
     "phase": "Pending",
-    "podIP": "10.42.0.47",
+    "podIP": "10.42.0.10",
     "podIPs": [
      {
-      "ip": "10.42.0.47"
+      "ip": "10.42.0.10"
      }
     ],
     "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "startTime": "2026-12-25T21:31:34Z"
    }
   },
   {
    "metadata": {
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generateName": "node-agent-",
     "generation": 1,
     "labels": {
@@ -2035,7 +3809,7 @@
      "controller-revision-hash": "5b958667bd",
      "pod-template-generation": "1"
     },
-    "name": "node-agent-rm6sd",
+    "name": "node-agent-9nhw6",
     "namespace": "platform",
     "ownerReferences": [
      {
@@ -2044,11 +3818,11 @@
       "controller": true,
       "kind": "DaemonSet",
       "name": "node-agent",
-      "uid": "6d92a2a6-98c0-4258-b189-2579f958ba08"
+      "uid": "3e08d16e-1015-4eb3-a5c2-6127597f6b48"
      }
     ],
-    "resourceVersion": "598",
-    "uid": "96b13c9a-292b-4cd7-843c-77e768f0a9bb"
+    "resourceVersion": "540",
+    "uid": "a1ba1967-f825-4bc6-8009-743d7c8a2606"
    },
    "spec": {
     "affinity": {
@@ -2061,7 +3835,7 @@
            "key": "metadata.name",
            "operator": "In",
            "values": [
-            "42104a1135fd"
+            "5ad591465e54"
            ]
           }
          ]
@@ -2081,7 +3855,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-nq9vq",
+        "name": "kube-api-access-xcwbv",
         "readOnly": true
        }
       ]
@@ -2089,7 +3863,7 @@
     ],
     "dnsPolicy": "ClusterFirst",
     "enableServiceLinks": true,
-    "nodeName": "42104a1135fd",
+    "nodeName": "5ad591465e54",
     "preemptionPolicy": "PreemptLowerPriority",
     "priority": 0,
     "restartPolicy": "Always",
@@ -2132,7 +3906,7 @@
     ],
     "volumes": [
      {
-      "name": "kube-api-access-nq9vq",
+      "name": "kube-api-access-xcwbv",
       "projected": {
        "defaultMode": 420,
        "sources": [
@@ -2175,35 +3949,35 @@
     "conditions": [
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:54Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodReadyToStartContainers"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Initialized"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:54Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "Ready"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:53:54Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "ContainersReady"
      },
      {
       "lastProbeTime": null,
-      "lastTransitionTime": "2026-12-25T07:52:48Z",
+      "lastTransitionTime": "2026-12-25T21:31:34Z",
       "observedGeneration": 1,
       "status": "True",
       "type": "PodScheduled"
@@ -2211,7 +3985,7 @@
     ],
     "containerStatuses": [
      {
-      "containerID": "containerd://b7c0f2b228735ea31d590678d044ebcafa161969f32d51505205023797de4291",
+      "containerID": "containerd://b760989e89d4ab92b0cedb3f313c66b06e20b9062fe325c27eea899e5d0de3d3",
       "image": "docker.io/library/nginx:1.27-alpine",
       "imageID": "sha256:6769dc3a703c719c1d2756bda113659be28ae16cf0da58dd5fd823d6b9a050ea",
       "lastState": {},
@@ -2222,7 +3996,7 @@
       "started": true,
       "state": {
        "running": {
-        "startedAt": "2026-12-25T07:53:54Z"
+        "startedAt": "2026-12-25T21:31:34Z"
        }
       },
       "user": {
@@ -2247,7 +4021,7 @@
       "volumeMounts": [
        {
         "mountPath": "/var/run/secrets/kubernetes.io/serviceaccount",
-        "name": "kube-api-access-nq9vq",
+        "name": "kube-api-access-xcwbv",
         "readOnly": true,
         "recursiveReadOnly": "Disabled"
        }
@@ -2262,14 +4036,14 @@
     ],
     "observedGeneration": 1,
     "phase": "Running",
-    "podIP": "10.42.0.52",
+    "podIP": "10.42.0.11",
     "podIPs": [
      {
-      "ip": "10.42.0.52"
+      "ip": "10.42.0.11"
      }
     ],
     "qosClass": "BestEffort",
-    "startTime": "2026-12-25T07:52:48Z"
+    "startTime": "2026-12-25T21:31:34Z"
    }
   }
  ],
@@ -2282,14 +4056,14 @@
      "deployment.kubernetes.io/revision": "1",
      "example.com/note": "canary-annotation"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
     "generation": 1,
     "labels": {
      "app": "payments-api",
      "backstage.io/kubernetes-id": "payments",
-     "pod-template-hash": "6978b5d76c"
+     "pod-template-hash": "8965b659c"
     },
-    "name": "payments-api-6978b5d76c",
+    "name": "payments-api-8965b659c",
     "namespace": "payments",
     "ownerReferences": [
      {
@@ -2298,18 +4072,18 @@
       "controller": true,
       "kind": "Deployment",
       "name": "payments-api",
-      "uid": "a2f4b4bb-6601-4412-833b-aa5f0199ff7d"
+      "uid": "4248c2b3-b82a-4205-bf3f-f3860e8b6eef"
      }
     ],
-    "resourceVersion": "612",
-    "uid": "daeeab1e-39fd-45d4-b933-598ba5f890f4"
+    "resourceVersion": "544",
+    "uid": "6e5664c7-e42b-4820-92ec-d2371f7dc851"
    },
    "spec": {
     "replicas": 2,
     "selector": {
      "matchLabels": {
       "app": "payments-api",
-      "pod-template-hash": "6978b5d76c"
+      "pod-template-hash": "8965b659c"
      }
     },
     "template": {
@@ -2317,7 +4091,7 @@
       "labels": {
        "app": "payments-api",
        "backstage.io/kubernetes-id": "payments",
-       "pod-template-hash": "6978b5d76c"
+       "pod-template-hash": "8965b659c"
       }
      },
      "spec": {
@@ -2340,6 +4114,19 @@
         ],
         "image": "docker.io/library/nginx:1.27-alpine",
         "imagePullPolicy": "IfNotPresent",
+        "livenessProbe": {
+         "exec": {
+          "command": [
+           "sh",
+           "-c",
+           "echo canary-probe-output; exit 1"
+          ]
+         },
+         "failureThreshold": 100000,
+         "periodSeconds": 10,
+         "successThreshold": 1,
+         "timeoutSeconds": 1
+        },
         "name": "api",
         "ports": [
          {
@@ -2347,7 +4134,15 @@
           "protocol": "TCP"
          }
         ],
-        "resources": {},
+        "resources": {
+         "limits": {
+          "memory": "64Mi"
+         },
+         "requests": {
+          "cpu": "10m",
+          "memory": "16Mi"
+         }
+        },
         "terminationMessagePath": "/dev/termination-log",
         "terminationMessagePolicy": "File"
        }
@@ -2375,7 +4170,7 @@
      "deployment.kubernetes.io/max-replicas": "2",
      "deployment.kubernetes.io/revision": "1"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "app": "payments-worker",
@@ -2391,11 +4186,11 @@
       "controller": true,
       "kind": "Deployment",
       "name": "payments-worker",
-      "uid": "d3c79ad2-584f-4a9a-ad3a-b37e7d30d5ed"
+      "uid": "9a1f6d51-5e58-415f-8b72-e485d88bfac7"
      }
     ],
-    "resourceVersion": "1191",
-    "uid": "04bb02e7-bd08-4b87-920d-02371b4c0b2b"
+    "resourceVersion": "555",
+    "uid": "3372cffc-1658-4f23-b903-2826e954e81c"
    },
    "spec": {
     "replicas": 1,
@@ -2450,7 +4245,7 @@
      "deployment.kubernetes.io/max-replicas": "2",
      "deployment.kubernetes.io/revision": "1"
     },
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "app": "ledger",
@@ -2466,11 +4261,11 @@
       "controller": true,
       "kind": "Deployment",
       "name": "ledger-export",
-      "uid": "f9a4be18-dea9-42fe-af46-9eb5338094b4"
+      "uid": "086d5d2e-a578-458f-9be5-68b82fabdcc6"
      }
     ],
-    "resourceVersion": "469",
-    "uid": "3e3e98c1-b6ec-4745-bdcb-35d9e24c17ee"
+    "resourceVersion": "497",
+    "uid": "23adc8b6-0f64-4d34-b83e-5ac6efe19c89"
    },
    "spec": {
     "replicas": 1,
@@ -2526,19 +4321,19 @@
   {
    "metadata": {
     "annotations": {},
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:33Z",
     "labels": {
      "backstage.io/kubernetes-id": "payments"
     },
     "name": "payments-api",
     "namespace": "payments",
-    "resourceVersion": "413",
-    "uid": "1e5b85cc-50af-4849-adbd-db8d06c0b953"
+    "resourceVersion": "451",
+    "uid": "02c7a564-1185-49ca-be9b-0527ccc07976"
    },
    "spec": {
-    "clusterIP": "10.43.248.67",
+    "clusterIP": "10.43.135.14",
     "clusterIPs": [
-     "10.43.248.67"
+     "10.43.135.14"
     ],
     "internalTrafficPolicy": "Cluster",
     "ipFamilies": [
@@ -2568,7 +4363,7 @@
   {
    "metadata": {
     "annotations": {},
-    "creationTimestamp": "2026-12-25T07:52:48Z",
+    "creationTimestamp": "2026-12-25T21:31:34Z",
     "generation": 1,
     "labels": {
      "app": "ledger",
@@ -2576,8 +4371,8 @@
     },
     "name": "ledger",
     "namespace": "platform",
-    "resourceVersion": "592",
-    "uid": "5d701c6a-d847-4b32-9e5a-01a190740a74"
+    "resourceVersion": "551",
+    "uid": "f773d9f4-9261-4adc-be80-daa04bbd53bb"
    },
    "spec": {
     "persistentVolumeClaimRetentionPolicy": {

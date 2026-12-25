@@ -1,5 +1,5 @@
 # The access seikika-connector-kubernetes needs: get and list on what it reads, and nothing else.
-# No Secrets, ConfigMaps, logs, exec or writes. To read some namespaces only, bind the same rules
+# No Secrets, ConfigMaps, logs, exec or writes; logs.yaml adds logs. To read some namespaces only, bind the same rules
 # in each with a RoleBinding instead, and list them in the connector's `namespaces`.
 apiVersion: v1
 kind: Namespace
@@ -22,6 +22,9 @@ rules:
   - apiGroups: [autoscaling]
     resources: [horizontalpodautoscalers]
     verbs: [get, list]
+  # Read when someone opens a workload, and never stored. Leave them out to show neither.
+  - {apiGroups: [""], resources: [events], verbs: [list]}
+  - {apiGroups: [metrics.k8s.io], resources: [pods], verbs: [list]}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding

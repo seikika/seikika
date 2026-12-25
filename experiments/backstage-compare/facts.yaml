@@ -92,9 +92,10 @@ seikika:
   capKubernetes:
     value: true
     evidence: >-
-      a component's page lists its workloads from Backstage's annotations; no
-      logs, metrics or custom resources (scripts/kubernetes-acceptance.sh;
-      added after round 3)
+      a component's page lists its workloads from Backstage's annotations,
+      with events, current CPU and memory use, and logs where the operator
+      allows them; no shell or custom resources
+      (scripts/kubernetes-acceptance.sh; added after round 3)
   capNotifications:
     value: true
     evidence: >-

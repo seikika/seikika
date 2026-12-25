@@ -4,6 +4,7 @@
 //! Workloads are not entities. They are shown only through the entity they run, to whoever may
 //! view it and the rule's facet, so nothing about a workload shows who may not see its entity.
 
+mod live;
 mod markdown;
 mod selector;
 
@@ -15,7 +16,8 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::routing::get;
-pub(crate) use markdown::markdown;
+pub(crate) use live::is_live;
+pub(crate) use markdown::{activity_markdown, log_markdown, markdown};
 use seikika_connect::hub::rfc3339;
 use seikika_expr::{Expr, ExprValue};
 use seikika_model::Manifest;
@@ -84,6 +86,21 @@ impl Workload {
             fields.insert("id".into(), json!(self.record.external_id));
         }
         data
+    }
+
+    /// What can be read about it now: what its connector answers, if this portal runs it.
+    fn reads(&self, s: &AppState) -> Vec<String> {
+        let r = &self.record;
+        let mut declared = s.manifest.connectors.iter();
+        let runs = declared.any(|c| c.name == r.connector && c.runtime == "in-image");
+        if !runs || crate::connectors::disabled() {
+            return Vec::new();
+        }
+        let registered = s.hub.registration(&r.connector);
+        let reads = registered.map(|reg| reg.capabilities["reads"][&r.kind].clone());
+        reads
+            .and_then(|reads| serde_json::from_value(reads).ok())
+            .unwrap_or_default()
     }
 }
 
@@ -210,6 +227,15 @@ fn withheld<'a>(
     })
 }
 
+/// Whether the caller, who may see the workloads, may read their logs too: `Ok` if so, and
+/// otherwise the facet that keeps them out, or `None` when the portal shows no logs at all.
+fn may_read_logs(rule: &WorkloadRule, admin: bool, vis: Visibility) -> Result<(), Option<&str>> {
+    match rule.logs_facet() {
+        Some(facet) if vis.allows_facet(admin, Some(facet)) => Ok(()),
+        facet => Err(facet),
+    }
+}
+
 /// What the caller gets for one entity.
 enum Found<'a> {
     /// The entity's kind has no rule, or the entity runs nowhere.
@@ -316,7 +342,9 @@ struct Snap {
 }
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
-    Router::new().route("/v1/entities/{id}/workloads", get(workloads))
+    Router::new()
+        .route("/v1/entities/{id}/workloads", get(workloads))
+        .merge(live::routes())
 }
 
 /// `GET /v1/entities/{id}/workloads`: what the entity runs, and how fresh that is.
@@ -346,7 +374,7 @@ async fn workloads(
         );
     }
     let mut body = json!({"snapshot": p.snapshot_id, "entity": id, "selection": null,
-                          "clusters": [], "items": [], "total": 0});
+                          "clusters": [], "items": [], "total": 0, "logs": null});
     match find(&s, &p, &caller, &id, vis) {
         Found::None => {}
         Found::Withheld(facet) => {
@@ -357,7 +385,20 @@ async fn workloads(
         Found::Workloads(rule, wanted, found) => {
             body["selection"] = wanted.shown();
             body["total"] = json!(found.len());
-            body["items"] = found.iter().take(MAX_SHOWN).map(|w| w.shown()).collect();
+            let shown = found.iter().take(MAX_SHOWN).map(|w| {
+                let mut item = w.shown();
+                item["reads"] = json!(w.reads(&s));
+                item
+            });
+            body["items"] = shown.collect();
+            body["logs"] = match may_read_logs(rule, caller.admin, vis) {
+                Ok(()) => json!(true),
+                Err(None) => Value::Null,
+                Err(facet) => {
+                    let needs = facet_needs(facet).unwrap_or("can_view_details");
+                    redacted(&p.derived, &id, needs)
+                }
+            };
             let clusters = clusters(&s, &p, rule, &wanted);
             if let (Some(name), true) = (&wanted.cluster, clusters.is_empty()) {
                 body["problem"] = json!(format!("this portal reads no cluster named {name:?}"));
@@ -365,8 +406,11 @@ async fn workloads(
             body["clusters"] = json!(clusters);
         }
     }
-    // What one caller may see must not be kept by a shared cache.
-    let mut response = with_snapshot(&p, body);
+    unkept(with_snapshot(&p, body))
+}
+
+/// What one caller may see must not be kept by a shared cache.
+fn unkept(mut response: Response) -> Response {
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, no-store"),

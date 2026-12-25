@@ -7,12 +7,14 @@
 #   - a Backstage catalog whose components carry the annotations shows them through the backstage
 #     package, with no other change to the catalog, and a namespace that the portal fixes for a
 #     component keeps another from copying its annotations;
+#   - a workload's events, CPU and memory are read from the cluster when asked for, and a
+#     container's log where the portal allows logs;
 #   - without a session nothing is shown;
-#   - no credential, and nothing a container was given or printed, appears in any answer, log or
-#     state: every such value in the cluster starts with `canary-`.
+#   - no credential, and nothing a container was given or printed, appears in any other answer, or
+#     in the server's log or state: every such value in the cluster starts with `canary-`.
 # By default the cluster is the test suite's stand-in API server, which serves what a real k3s
 # v1.34.1 returned (crates/seikika-connector-kubernetes/examples/mock-kubernetes.rs). To use a real
-# cluster, apply examples/kubernetes/cluster/ to it and set KUBERNETES_URL, KUBERNETES_CA (the
+# cluster, one with a metrics server, apply examples/kubernetes/cluster/ to it and set KUBERNETES_URL, KUBERNETES_CA (the
 # cluster's certificate authority, PEM or base64) and KUBERNETES_TOKEN (a token of the
 # seikika/seikika-reader service account). It then also checks what that token may not do.
 # Needs cargo, curl and jq. Exits 0 when every check holds; otherwise prints FAIL and the reason.
@@ -74,8 +76,8 @@ if [ -n "$real" ]; then
   pod=$(curl -sS -K "$WORK/curlrc" --cacert "$WORK/ca.pem" \
     "$KUBERNETES_URL/api/v1/namespaces/payments/pods" | jq -r '.items[0].metadata.name')
   [ "$(status "$KUBERNETES_URL/api/v1/pods?limit=1")" = 200 ] || fail "the token cannot list pods"
-  for denied in secrets configmaps events namespaces nodes \
-    namespaces/payments/secrets/payments-api "namespaces/payments/pods/$pod/log"; do
+  for denied in secrets configmaps namespaces nodes namespaces/payments/secrets/payments-api \
+    "namespaces/payments/pods/$pod/exec?command=id" "namespaces/payments/pods/$pod/proxy/"; do
     [ "$(status "$KUBERNETES_URL/api/v1/$denied")" = 403 ] || fail "the token may read $denied"
   done
   [ "$(status -X DELETE "$KUBERNETES_URL/api/v1/namespaces/payments/pods/$pod?dryRun=All")" = 403 ] ||
@@ -132,6 +134,29 @@ jq -e '.items[0] | .name == "payments-worker" and .problems[0].reason == "CrashL
 code=$(curl -sS -o "$WORK/anonymous.json" -w '%{http_code}' "$URL/v1/entities/component:payments/workloads")
 [ "$code" = 401 ] || fail "without a session: HTTP $code"
 
+echo "== events, CPU, memory and logs are read when asked for"
+live() { # component, workload, what to read and its query, output name
+  local id
+  id=$(jq -r --arg name "$2" '.items[] | select(.name == $name).id' "$WORK/$4.json")
+  curl -sS -G -H 'x-seikika-user: ann' --data-urlencode "workload=$id" -w '\n%{http_code}' \
+    "$URL/v1/entities/$1/workloads/$3" >"$WORK/live.json"
+  code=$(tail -1 "$WORK/live.json")
+  sed -i.bak '$d' "$WORK/live.json" && rm "$WORK/live.json.bak"
+}
+live component:payments payments-api activity payments
+jq -e '.missing == {events: null, usage: null} and .podCount == 2
+  and all(.pods[].containers[]; .memoryBytes.used > 1000000 and .memoryBytes.limit == 67108864)
+  and any(.events[]; .reason == "Unhealthy" and (.message | contains("canary-probe-output")))' \
+  "$WORK/live.json" >/dev/null || fail "activity of payments-api: $(cat "$WORK/live.json")"
+live component:payments payments-worker activity payments
+worker=$(jq -r '.pods[0].name' "$WORK/live.json")
+live component:payments payments-worker "logs?pod=$worker&lines=5" payments
+jq -e '.container == "worker" and (.text | contains("canary-log-line"))' "$WORK/live.json" >/dev/null ||
+  fail "log of $worker: HTTP $code $(cat "$WORK/live.json")"
+live component:payments payments-api "logs?pod=$worker" payments
+[ "$code" = 404 ] || fail "payments-api shows the log of $worker: HTTP $code"
+rm "$WORK/live.json"
+
 echo "== a refresh reads the workloads again"
 curl -sS -X POST -H 'x-seikika-user: ann' "$URL/v1/entities/component:payments/refresh" >"$WORK/refresh.json"
 for command in $(jq -r '.commands[]' "$WORK/refresh.json"); do
@@ -174,6 +199,13 @@ backstage_portal backstage '{}'
 serve backstage "$WORK/backstage"
 expect component:acme%2Fidentity-service through-backstage "$payments"
 expect component:acme%2Fdesign-system copied "$payments"
+# The package shows no logs unless its `workloadsLogs` says who may read them.
+live component:acme%2Fidentity-service payments-api activity through-backstage
+jq -e 'any(.events[]; .reason == "Unhealthy" and .withheld)' "$WORK/live.json" >/dev/null ||
+  fail "a probe's output is not withheld: $(cat "$WORK/live.json")"
+mv "$WORK/live.json" "$WORK/activity-without-logs.json"
+live component:acme%2Fidentity-service payments-worker "logs?pod=$worker" through-backstage
+[ "$code" = 403 ] || fail "logs are shown without workloadsLogs: HTTP $code"
 
 echo "== a namespace fixed in the portal wins over the annotations"
 backstage_portal pinned '{workloadsNamespaces: {component:acme/identity-service: payments}}'

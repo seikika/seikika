@@ -762,9 +762,17 @@ pub struct WorkloadRule {
     /// Who may see them, as a field's facet: anyone who can view the entity unless this says less.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facet: Option<String>,
+    /// Who of those may also read the logs, as a facet; `none`, like leaving it out, is nobody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logs: Option<String>,
 }
 
 impl WorkloadRule {
+    /// The facet of the logs, or `None` when the portal shows no logs.
+    pub fn logs_facet(&self) -> Option<&str> {
+        self.logs.as_deref().filter(|f| *f != "none")
+    }
+
     /// Whether the rule reads this connector entry's records of this kind.
     pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
         self.from
@@ -1759,6 +1767,20 @@ impl Manifest {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logs_are_nobodys_until_a_facet_is_named() {
+        let rule = |logs: Option<&str>| WorkloadRule {
+            from: "*/kubernetes-workload".into(),
+            select: "null".into(),
+            facet: None,
+            logs: logs.map(Into::into),
+        };
+        assert_eq!(rule(None).logs_facet(), None);
+        assert_eq!(rule(Some("none")).logs_facet(), None);
+        assert_eq!(rule(Some("owner")).logs_facet(), Some("owner"));
+        assert!(rule(None).reads("east", "kubernetes-workload"));
+    }
 
     #[test]
     fn severities_are_ordered_and_an_unnamed_one_is_normal() {

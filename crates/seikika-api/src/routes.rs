@@ -137,13 +137,13 @@ async fn coherent_read(
         .get::<axum::extract::MatchedPath>()
         .map(|p| p.as_str())
         .unwrap_or("");
-    if (s.authz.is_none() && s.pg.is_none())
-        || !matches!(
-            req.method(),
-            &axum::http::Method::GET | &axum::http::Method::HEAD
-        )
-        || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
+    if !matches!(
+        req.method(),
+        &axum::http::Method::GET | &axum::http::Method::HEAD
+    ) || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
         || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+        // These wait on a cluster, so only their permission check is repeated.
+        || crate::workloads::is_live(path)
     {
         return next.run(req).await;
     }
@@ -154,6 +154,28 @@ async fn coherent_read(
                 .get("min_snapshot")
                 .and_then(|v| parse_min_snapshot(v))
         });
+    // A GET has no body, so the request is rebuilt from its parts for each attempt.
+    let (parts, body) = req.into_parts();
+    let mut body = Some(body);
+    let read = || {
+        let body = body.take().unwrap_or_else(axum::body::Body::empty);
+        next.clone()
+            .run(axum::extract::Request::from_parts(parts.clone(), body))
+    };
+    coherent(&s, min, read).await.unwrap_or_else(|r| r)
+}
+
+/// What `read` gives when the snapshot and permissions it saw were current for all of it. A read
+/// that races a publication is made again from the new snapshot rather than refused: the
+/// publication is moments from done, so wait for it (briefly) and read again.
+pub(crate) async fn coherent<T, F: Future<Output = T>>(
+    s: &AppState,
+    min: Option<u64>,
+    mut read: impl FnMut() -> F,
+) -> Result<T, Response> {
+    if s.authz.is_none() && s.pg.is_none() {
+        return Ok(read().await);
+    }
     let unavailable = || {
         problem(
             StatusCode::SERVICE_UNAVAILABLE,
@@ -161,11 +183,6 @@ async fn coherent_read(
             "catalog and permissions are synchronizing; retry the read",
         )
     };
-    // A read that races a publication is answered from the new snapshot rather than refused:
-    // the publication is moments from done, so wait for it (briefly) and read again. A GET has
-    // no body, so the request is rebuilt from its parts for each attempt.
-    let (parts, body) = req.into_parts();
-    let mut body = Some(body);
     let mut published = s.current.subscribe();
     let mut wait = Duration::from_millis(25);
     for _ in 0..COHERENT_ATTEMPTS {
@@ -175,30 +192,24 @@ async fn coherent_read(
             s.snapshot()
         };
         let Some(snap) = snap else {
-            return unavailable();
+            return Err(unavailable());
         };
-        let req = axum::extract::Request::from_parts(
-            parts.clone(),
-            body.take().unwrap_or_else(axum::body::Body::empty),
-        );
         let fence = (snap.snapshot_id.clone(), snap.permission_generation);
-        let response = crate::access::FENCE
-            .scope(fence, next.clone().run(req))
-            .await;
+        let answer = crate::access::FENCE.scope(fence, read()).await;
         // Asked once, after the read. A snapshot is installed before an instance serves it and
         // no publication is installed twice, so one that is still current now was current for
         // the whole read. Asking beforehand as well would only refuse some stale reads sooner.
         match s.permission_revision(&snap).await {
-            Revision::Current => return response,
+            Revision::Current => return Ok(answer),
             // Postgres is out of reach: say so now (503 with Retry-After), not after more tries.
-            Revision::Unreachable => return unavailable(),
+            Revision::Unreachable => return Err(unavailable()),
             Revision::Moved => {}
         }
         published.mark_unchanged();
         let _ = tokio::time::timeout(wait, published.changed()).await;
         wait *= 2;
     }
-    unavailable()
+    Err(unavailable())
 }
 
 pub(crate) fn synchronizing() -> Response {

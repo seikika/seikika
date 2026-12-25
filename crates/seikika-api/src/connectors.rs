@@ -537,6 +537,24 @@ pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> b
             .is_some_and(|config| config["githubOrg"].is_object())
 }
 
+/// The resolved config an in-image connector starts with.
+pub(crate) fn config_of(c: &seikika_model::manifest::Connector) -> Value {
+    let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+    // Forward only the existing GitHub credential, and only to the trusted organization reader.
+    if is_github_org(c)
+        && let Some(org) = config["githubOrg"].as_object_mut()
+        && org.get("token").is_none_or(Value::is_null)
+        && let Some(token) = ["GH_TOKEN", "GITHUB_TOKEN"].iter().find_map(|name| {
+            std::env::var(name)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+        })
+    {
+        org.insert("token".into(), token.into());
+    }
+    config
+}
+
 /// Start a supervisor for every in-image connector (unless `SEIKIKA_CONNECTORS=off`).
 pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
     if disabled() {
@@ -558,20 +576,7 @@ pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
     }
     for c in in_image {
         let (state, name) = (s.clone(), c.name.clone());
-        let program = connector_program(c);
-        let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
-        // Forward only the existing GitHub credential, and only to the trusted organization reader.
-        if is_github_org(c)
-            && let Some(org) = config["githubOrg"].as_object_mut()
-            && org.get("token").is_none_or(Value::is_null)
-            && let Some(token) = ["GH_TOKEN", "GITHUB_TOKEN"].iter().find_map(|name| {
-                std::env::var(name)
-                    .ok()
-                    .filter(|value| !value.trim().is_empty())
-            })
-        {
-            org.insert("token".into(), token.into());
-        }
+        let (program, config) = (connector_program(c), config_of(c));
         tasks.spawn(async move { supervise(state, name, program, config).await });
     }
 }
@@ -611,7 +616,7 @@ pub fn connector_env() -> Vec<(String, String)> {
 
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
-fn start(
+pub(crate) fn start(
     s: &AppState,
     name: &str,
     program: &str,
@@ -769,16 +774,21 @@ async fn read_messages(
         }
         let pushed = batcher.push(message, size).map_err(io::Error::other)?;
         if let Some(log) = pushed.log {
-            let msg = log["message"].as_str().unwrap_or("");
-            match log["level"].as_str() {
-                Some("error") => tracing::error!(connector = %name, msg),
-                Some("warn") => tracing::warn!(connector = %name, msg),
-                _ => tracing::info!(connector = %name, msg),
-            }
+            told(name, &log);
         }
         for batch in pushed.batches {
             ingest_batch(s, name, batch).await?;
         }
+    }
+}
+
+/// Repeats a connector's `log` message in the server's own log.
+pub(crate) fn told(name: &str, log: &Value) {
+    let msg = log["message"].as_str().unwrap_or("");
+    match log["level"].as_str() {
+        Some("error") => tracing::error!(connector = %name, msg),
+        Some("warn") => tracing::warn!(connector = %name, msg),
+        _ => tracing::info!(connector = %name, msg),
     }
 }
 

@@ -39,6 +39,13 @@ spec:
           - name: TOKEN
             valueFrom: {secretKeyRef: {name: payments-api, key: token}}
           ports: [{containerPort: 80}]
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {memory: 64Mi}
+          # Fails forever and restarts nothing, so there is an event that quotes a probe's output.
+          livenessProbe:
+            exec: {command: [sh, -c, echo canary-probe-output; exit 1]}
+            failureThreshold: 100000
 ---
 apiVersion: v1
 kind: Service

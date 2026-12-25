@@ -167,6 +167,8 @@ pub struct AppState {
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
     /// Where notifications go outside the portal, once first asked for.
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
+    /// Bounds how many connector processes live reads start at once (crate::live).
+    pub(crate) live: crate::live::Turns,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }

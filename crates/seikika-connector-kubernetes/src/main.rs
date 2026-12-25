@@ -16,11 +16,16 @@
 //!   holds the labels, images, replica counts, a `status`, `problems`, the pods, and the services,
 //!   ingresses and autoscaler in front of them. Refresh by `external_ids`, or resync in full.
 //!
-//! The connector lists the resources its role names and nothing else: no Secrets, ConfigMaps or
-//! logs. Environment values, commands, annotations and what a container printed are left out of
-//! records and messages.
+//! The connector lists the resources its role names and nothing else: no Secrets or ConfigMaps.
+//! Environment values, commands, annotations and what a container printed are left out of records
+//! and messages.
+//!
+//! It also answers two reads about one workload, whose answers the portal never stores (`live.rs`):
+//! `activity`, its containers with what they use and its events, and `logs`, the end of one
+//! container's log, which its role allows only if the operator adds it.
 
 mod client;
+mod live;
 mod model;
 mod problems;
 mod signin;
@@ -117,7 +122,8 @@ impl Source for Kubernetes {
     }
 
     fn capabilities(&self) -> Value {
-        json!({"refresh": {WORKLOAD: ["external_ids"]}, "resync": [WORKLOAD]})
+        json!({"refresh": {WORKLOAD: ["external_ids"]}, "resync": [WORKLOAD],
+               "reads": {WORKLOAD: live::READS}})
     }
 
     async fn handle(&mut self, command: &Value, out: &mut Out) -> Result<(), String> {
@@ -134,6 +140,9 @@ impl Source for Kubernetes {
                     return Err(format!("only {WORKLOAD} can be resynced"));
                 }
                 self.resync(out).await
+            }
+            Some("read") if command["kind"] == WORKLOAD => {
+                live::read(&self.cluster, &self.name, command, out).await
             }
             _ => Err("unsupported command or kind".into()),
         }

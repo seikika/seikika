@@ -104,6 +104,22 @@ impl Conn {
         self.command(json!({"command": "refresh", "kind": KIND, "external_ids": ids}))
             .await
     }
+
+    async fn live(&mut self, id: &str, read: &str, inputs: Value) -> Vec<Value> {
+        self.command(
+            json!({"command": "read", "kind": KIND, "external_ids": [id], "read": read,
+                            "inputs": inputs}),
+        )
+        .await
+    }
+}
+
+/// What a live read answered, after a check that it stored nothing.
+fn answer(msgs: &[Value]) -> &Value {
+    assert!(records(msgs).is_empty(), "{msgs:?}");
+    let end = msgs.last().unwrap();
+    assert_eq!(end["status"], "succeeded", "{end}");
+    &end["outputs"]
 }
 
 fn config(url: &str) -> Value {
@@ -158,7 +174,8 @@ async fn resync_reads_every_workload_with_what_is_in_front_of_it() {
     let (mut c, register) = Conn::start(config(&url)).await;
     assert_eq!(
         register["capabilities"],
-        json!({"refresh": {KIND: ["external_ids"]}, "resync": [KIND]})
+        json!({"refresh": {KIND: ["external_ids"]}, "resync": [KIND],
+               "reads": {KIND: ["activity", "logs"]}})
     );
     let msgs = c.resync().await;
     assert_eq!(
@@ -193,7 +210,15 @@ async fn resync_reads_every_workload_with_what_is_in_front_of_it() {
     // It asks for the lists its role names, and only reads.
     let calls = state.lock().unwrap().calls.clone();
     assert!(calls.iter().all(|c| c.starts_with("GET ")), "{calls:?}");
-    for never in ["secrets", "configmaps", "/log", "/exec", "/proxy", "events"] {
+    for never in [
+        "secrets",
+        "configmaps",
+        "/log",
+        "/exec",
+        "/proxy",
+        "events",
+        "metrics",
+    ] {
         assert!(!calls.iter().any(|c| c.contains(never)), "{never}");
     }
 }
@@ -203,7 +228,12 @@ async fn resync_reads_every_workload_with_what_is_in_front_of_it() {
 #[tokio::test]
 async fn what_a_container_was_given_or_printed_never_leaves_the_connector() {
     let recorded = include_str!("fixtures/k3s-1.34.1.json");
-    for planted in ["canary-inline-env", "canary-annotation", "canary-log-line"] {
+    for planted in [
+        "canary-inline-env",
+        "canary-annotation",
+        "canary-log-line",
+        "canary-probe-output",
+    ] {
         assert!(
             recorded.contains(planted),
             "{planted} is not in the fixture"
@@ -213,6 +243,9 @@ async fn what_a_container_was_given_or_printed_never_leaves_the_connector() {
     let (mut c, _) = Conn::start(config(&url)).await;
     c.resync().await;
     c.refresh(&ALL).await;
+    for id in ALL {
+        c.live(id, "activity", json!({})).await;
+    }
     state.lock().unwrap().forbidden.insert("pods");
     c.resync().await;
     let Conn {
@@ -224,6 +257,172 @@ async fn what_a_container_was_given_or_printed_never_leaves_the_connector() {
     stderr.read_to_string(&mut said).await.unwrap();
     said.push_str(&seen.join("\n"));
     assert!(!said.contains("canary"), "{said}");
+}
+
+#[tokio::test]
+async fn activity_tells_what_containers_use_and_the_events_of_the_workload_alone() {
+    let (_, url) = cluster(|_| {}).await;
+    let (mut c, _) = Conn::start(config(&url)).await;
+    let msgs = c.live(ALL[1], "activity", json!({})).await;
+    let api = answer(&msgs);
+    assert_eq!(api["podCount"], 2);
+    let container = &api["pods"][0]["containers"][0];
+    assert_eq!(container["state"], "running");
+    assert_eq!(container["cpuMillicores"]["request"], 10);
+    assert!(container["cpuMillicores"]["used"].is_u64(), "{container}");
+    assert!(container["cpuMillicores"]["limit"].is_null());
+    assert_eq!(container["memoryBytes"]["limit"], 64 * 1024 * 1024);
+    assert!(container["memoryBytes"]["used"].as_u64().unwrap() > 1024 * 1024);
+    assert_eq!(api["missing"], json!({"events": null, "usage": null}));
+    let events = api["events"].as_array().unwrap();
+    let about = |kind: &str| {
+        let mut of = events.iter().map(|e| e["object"].as_str().unwrap());
+        of.any(|o| o.starts_with(kind))
+    };
+    for kind in [
+        "Pod/",
+        "ReplicaSet/",
+        "Deployment/",
+        "HorizontalPodAutoscaler/",
+    ] {
+        assert!(about(kind), "{kind}: {events:?}");
+    }
+    assert!(!api.to_string().contains("payments-worker"), "{api}");
+    let times: Vec<&str> = events
+        .iter()
+        .map(|e| e["lastAt"].as_str().unwrap())
+        .collect();
+    assert!(times.is_sorted_by(|a, b| a >= b), "newest first: {times:?}");
+    // The probe's output is for those who may read logs.
+    let probe = |v: &Value| {
+        let events = v["events"].as_array().unwrap().clone();
+        let e = events.into_iter().find(|e| e["reason"] == "Unhealthy");
+        let e = e.unwrap();
+        (
+            e["message"].as_str().unwrap().to_owned(),
+            e["withheld"] == true,
+        )
+    };
+    assert_eq!(probe(api), ("Liveness probe failed".to_owned(), true));
+    let msgs = c.live(ALL[1], "activity", json!({"messages": "all"})).await;
+    let (told, withheld) = probe(answer(&msgs));
+    assert!(told.contains("canary-probe-output") && !withheld);
+
+    // A cron job's events are those of its jobs and their pods too.
+    let msgs = c.live(ALL[0], "activity", json!({})).await;
+    assert!(answer(&msgs).to_string().contains("Job completed"));
+    let gone = "kubernetes:prod/payments/deployment/gone";
+    let msgs = c.live(gone, "activity", json!({})).await;
+    assert_eq!(msgs[0]["type"], "not_found");
+}
+
+#[tokio::test]
+async fn activity_without_events_or_metrics_says_which_and_why() {
+    let (_, url) = cluster(|c| {
+        c.forbidden.insert("events");
+        c.objects.remove("podmetrics");
+    })
+    .await;
+    let (mut c, _) = Conn::start(config(&url)).await;
+    let msgs = c.live(ALL[1], "activity", json!({})).await;
+    let api = answer(&msgs);
+    assert_eq!(api["events"], json!([]));
+    assert_eq!(
+        api["missing"],
+        json!({"events": "The connector's token may not read them.",
+               "usage": "This cluster has no metrics server."})
+    );
+    let used = &api["pods"][0]["containers"][0]["memoryBytes"]["used"];
+    assert!(used.is_null());
+}
+
+#[tokio::test]
+async fn a_log_is_read_only_for_a_pod_and_container_of_the_workload() {
+    let (state, url) = cluster(|_| {}).await;
+    let pod = |label: &str| {
+        let c = state.lock().unwrap();
+        let mut pods = c.objects["pods"].iter();
+        let p = pods.find(|p| p["metadata"]["labels"]["app"] == label);
+        p.unwrap()["metadata"]["name"].as_str().unwrap().to_owned()
+    };
+    let (worker, api) = (pod("payments-worker"), pod("payments-api"));
+    let (mut c, _) = Conn::start(config(&url)).await;
+    let msgs = c
+        .live(ALL[2], "logs", json!({"pod": worker, "lines": 50}))
+        .await;
+    let log = answer(&msgs);
+    assert!(log["text"].as_str().unwrap().contains("canary-log-line"));
+    assert_eq!(
+        (&log["container"], &log["cut"]),
+        (&json!("worker"), &json!(false))
+    );
+    let asked = state.lock().unwrap().calls.last().unwrap().clone();
+    assert!(asked.contains("tailLines=50&previous=false"), "{asked}");
+
+    let previous = json!({"pod": "ledger-0", "previous": true});
+    let msgs = c.live(ALL[5], "logs", previous).await;
+    let problem = answer(&msgs)["problem"].as_str().unwrap();
+    assert!(problem.contains("no earlier run"), "{problem}");
+
+    // Nothing else in the namespace, whatever the request names.
+    state.lock().unwrap().calls.clear();
+    for inputs in [
+        json!({"pod": api}),
+        json!({"pod": "../secrets"}),
+        json!({"pod": worker, "container": "other&previous=true"}),
+        json!({}),
+    ] {
+        let msgs = c.live(ALL[2], "logs", inputs.clone()).await;
+        assert_eq!(msgs[0]["type"], "not_found", "{inputs}: {msgs:?}");
+    }
+    let calls = state.lock().unwrap().calls.clone();
+    assert!(!calls.iter().any(|c| c.contains("/log")), "{calls:?}");
+
+    // A container that never started has no log, which is not a failure.
+    let export = {
+        let c = state.lock().unwrap();
+        let mut pods = c.objects["pods"].iter();
+        let p = pods.find(|p| p["metadata"]["labels"]["tier"] == "batch");
+        p.unwrap()["metadata"]["name"].clone()
+    };
+    let msgs = c.live(ALL[4], "logs", json!({"pod": export})).await;
+    let problem = answer(&msgs)["problem"].as_str().unwrap();
+    assert!(problem.contains("not started"), "{problem}");
+
+    state.lock().unwrap().forbidden.insert("logs");
+    let msgs = c.live(ALL[2], "logs", json!({"pod": worker})).await;
+    assert!(failure(&msgs).contains("may not read pod logs"));
+}
+
+#[tokio::test]
+async fn a_long_log_keeps_its_newest_lines() {
+    let (state, url) = cluster(|_| {}).await;
+    let key = {
+        let mut c = state.lock().unwrap();
+        let logs = c.objects.get_mut("logs").unwrap()[0]
+            .as_object_mut()
+            .unwrap();
+        let key = logs
+            .keys()
+            .find(|k| k.contains("/worker/"))
+            .unwrap()
+            .clone();
+        let line = "x".repeat(1000);
+        let long: String = (0..2000).map(|n| format!("{n} {line}\n")).collect();
+        logs.insert(key.replace("/true", "/false"), json!(long));
+        key
+    };
+    let (mut c, _) = Conn::start(config(&url)).await;
+    let pod = key.split('/').nth(1).unwrap();
+    let msgs = c
+        .live(ALL[2], "logs", json!({"pod": pod, "lines": 2000}))
+        .await;
+    let log = answer(&msgs);
+    let text = log["text"].as_str().unwrap();
+    assert_eq!(log["cut"], true);
+    assert!(text.len() <= 256 * 1024 && text.lines().last().unwrap().starts_with("1999 "));
+    let first = text.lines().next().unwrap();
+    assert_eq!(first.len(), "1999 ".len() + 1000, "a whole line first");
 }
 
 #[tokio::test]
