@@ -145,7 +145,7 @@ onUnmounted(() => {
         </form>
         <a v-if="report && !guest" href="#docs" :aria-current="route.mode === 'docs' ? 'page' : undefined">Documentation</a>
         <a v-if="report && !guest" href="#notifications" :aria-current="route.mode === 'notifications' ? 'page' : undefined"
-          :aria-label="unread.count ? 'Notifications, ' + unreadLabel + ' unread' : undefined">Notifications<span v-if="unread.count" class="portal-unread">{{ unreadLabel }}</span></a>
+          :aria-label="unread.count ? 'Notifications, ' + unreadLabel + ' unread' : undefined">Notifications <span v-if="unread.count" class="portal-unread">{{ unreadLabel }}</span></a>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>

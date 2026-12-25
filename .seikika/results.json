@@ -2573,11 +2573,6 @@
           "1d76dd6b"
         ]
       },
-      "command:notifications": {
-        "exercised": [
-          "1bc8d348"
-        ]
-      },
       "command:plan": {
         "exercised": [
           "16d572a7"
@@ -13520,12 +13515,6 @@
       "command:lifecycle-plan": {
         "level": "silver"
       },
-      "command:notifications": {
-        "failing": {
-          "exercised": 1
-        },
-        "level": "bronze"
-      },
       "command:plan": {
         "failing": {
           "exercised": 1
@@ -13874,6 +13863,13 @@
         ]
       },
       "command:mcp": {
+        "level": "silver",
+        "unknown": [
+          "exercised",
+          "structured-output"
+        ]
+      },
+      "command:notifications": {
         "level": "silver",
         "unknown": [
           "exercised",
