@@ -208,6 +208,10 @@ sets up the Python environment with PyYAML and the pinned Ruff, and runs `seikik
 assignment propagates setup failures. When setup succeeds, `eval` puts the build, tools and
 Python environment on `PATH` and exports the same mise and scanner settings as CI.
 
+If a tool cannot be downloaded, setup exits 1 and names it, so the `eval` above does not run. The
+other tools are still installed. Run `eval "$setup"` to use them. Checks that need the missing tool
+can still fail or report `unknown`.
+
 **Cloud sessions and other networks that refuse mise's version host.** By default `mise run TASK`
 first installs every missing tool in `mise.toml`, and fails when the network refuses
 `mise-versions.jdx.dev`, as a Claude Code cloud session's does. Install the tools another way
