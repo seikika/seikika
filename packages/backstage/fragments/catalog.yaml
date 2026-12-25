@@ -9,7 +9,9 @@
 # email, so one person in two deployments is one user. The ids and references of every kind but
 # User pass through policy.backstageAliases, the operator's reviewed table of what else is the
 # same thing; group members are logins, merged by email instead.
-policies: {backstageAliases: '${param:aliases}'}
+policies:
+  backstageAliases: ${param:aliases}
+  backstageTechdocs: ${param:techdocs}
 
 kinds:
   - name: Domain
@@ -182,6 +184,21 @@ kinds:
           (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
           ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
           policy.backstageAliases[k] : k)
+    # TechDocs stay in the repositories: the git-files connector reads them, and the catalog's
+    # deployment, which a repository does not know, comes from the `techdocs` parameter.
+    documents:
+    - from: '*/document'
+      id: >-
+        ['component:' + policy.backstageTechdocs + '/' + (record.namespace ==
+        'default' ? '' : record.namespace + '/') + record.name].map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)[0]
+      document: >-
+        policy.backstageTechdocs == '' || record.entityKind != 'component' ?
+        null : {'path': record.path, 'format': record.format, 'content':
+        record.content, 'title': has(record.title) ? record.title : null,
+        'section': has(record.section) ? record.section : [], 'position':
+        has(record.position) ? record.position : null, 'source':
+        has(record.source) ? record.source : null}
   - name: API
     description: "A Backstage API: an interface components provide and consume."
     identityFrom: [connector:*]
@@ -238,6 +255,19 @@ kinds:
         r.target.kind + ':' + r.target.slug)).map(k, k in
         policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
         size(l) > 0 ? l[0] : null)[0]}
+    # The connector resolves `$text` before it sends a definition. Two deployments' entries for one
+    # API each keep theirs.
+    documents:
+    - from: '*/backstage-api'
+      id: >-
+        ['api:' + record.slug].map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)[0]
+      document: >-
+        !has(record.spec.definition) || record.spec.definition == '' ? null :
+        {'path': record.deployment + '/definition', 'format': record.spec.type
+        == 'openapi' ? 'openapi' : 'text', 'content': record.spec.definition,
+        'title': has(record.metadata.title) ? record.metadata.title :
+        record.metadata.name}
   - name: Resource
     description: >-
       A Backstage Resource: infrastructure a component needs at run time, such

@@ -75,18 +75,28 @@ seikika:
   capOwnership: {value: true, evidence: "`seikika owner`, the owner MCP tool"}
   capGraph: {value: true, evidence: "`seikika graph`, /v1/entities/{id}/graph"}
   capDocsSearch:
-    value: false
+    value: true
     evidence: >-
-      search finds entities by name or title (crates/seikika-api/src/mcp.rs);
-      it does not index documentation
-  capDocs: {value: false, evidence: no documentation site per component}
+      /v1/search and the search page find documentation pages and API
+      operations the caller may read (crates/seikika-api/tests/documents.rs;
+      added after round 3)
+  capDocs:
+    value: true
+    evidence: >-
+      a component's TechDocs folder shows beside its entity without a build;
+      MkDocs plugins do not run (scripts/docs-acceptance.sh; added after round
+      3)
   capTemplates:
     value: false
     evidence: self-service actions (M5) are paused (D64)
   capScorecards:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)
-  capApiDocs: {value: false, evidence: no OpenAPI or AsyncAPI rendering}
+  capApiDocs:
+    value: true
+    evidence: >-
+      OpenAPI 3 and Swagger 2 operations with their schemas; AsyncAPI and
+      GraphQL show as text (scripts/docs-acceptance.sh; added after round 3)
   capKubernetes: {value: false, evidence: no Kubernetes connector or view}
   capNotifications: {value: false, evidence: no notifications}
   capPermissionRule:

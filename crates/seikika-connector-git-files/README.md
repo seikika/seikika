@@ -13,6 +13,9 @@ Configure the organization and file paths. For local reads, also set the checkou
 With `splitKinds` enabled, one multi-document Backstage file can produce several catalog
 records.
 
+With `documents` also enabled, it reads the TechDocs folder and the API definition that a
+catalog file points to. [Show documentation in a portal](https://seikika.com/operators/documentation/)
+
 - [Install Seikika and connectors](https://seikika.com/start/install/)
 - [See the local file connector example](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/examples/acme-live/seikika.yaml)
 - [Connector source and tests](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/crates/seikika-connector-git-files/src)

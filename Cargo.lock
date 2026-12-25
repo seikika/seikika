@@ -3314,6 +3314,7 @@ dependencies = [
  "landlock",
  "opentelemetry",
  "opentelemetry_sdk",
+ "pulldown-cmark",
  "reqwest",
  "rustix",
  "seikika-authz",
@@ -3503,6 +3504,7 @@ dependencies = [
 name = "seikika-connector-git-files"
 version = "0.17.0"
 dependencies = [
+ "base64 0.23.1",
  "reqwest",
  "seikika-connect",
  "serde_json",

@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+  title: Ledger
+  description: Books every payment twice.
+  tags: [restricted]
+  annotations: {backstage.io/techdocs-ref: dir:.}
+spec: {type: service, lifecycle: production, owner: group:ledger}
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata: {name: ledger, title: Ledger API, tags: [restricted]}
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:ledger
+  definition: |
+    openapi: 3.1.0
+    info: {title: Ledger API, version: 2.0.0}
+    paths:
+      /reversals:
+        post:
+          operationId: reverseEntry
+          summary: Reverse a booked entry after a refund
+          responses: {'201': {description: The reversal was booked.}}

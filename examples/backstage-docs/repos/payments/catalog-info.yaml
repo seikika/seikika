@@ -1,0 +1,24 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  title: Payments service
+  description: Takes card payments and refunds them.
+  annotations: {backstage.io/techdocs-ref: dir:.}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  providesApis: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: payments
+  title: Payments API
+  description: Create, read and refund payments.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:payments
+  definition: {$text: ./openapi.yaml}

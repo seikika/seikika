@@ -8,9 +8,14 @@
 //! `domain`, `resource`) so a multi-document `catalog-info.yaml` becomes one entity per kind.
 //! `files` (for example `["README.md"]`) emits `file` records `{repo, path, present: true}`.
 //! The external id of a split document is `git:<org>/<repo>/<path>#<kind>:<name>`.
+//! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
+//! as `document` records ([`documents`]).
+
+mod documents;
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 struct GitFiles {
@@ -18,6 +23,7 @@ struct GitFiles {
     paths: Vec<String>,
     files: Vec<String>,
     split: bool,
+    documents: bool,
     root: Option<PathBuf>,
     api: String,
     token: Option<String>,
@@ -73,14 +79,16 @@ impl GitFiles {
                     .collect()
             })
         };
+        let flag = |k: &str| cfg.get(k).and_then(Value::as_bool).unwrap_or(false);
+        if flag("documents") && !flag("splitKinds") {
+            return Err("`documents: true` needs `splitKinds: true`".into());
+        }
         Ok(GitFiles {
             org: s("org").ok_or("config needs `org`")?,
             paths: list("paths").unwrap_or_else(|| vec!["catalog-info.yaml".into()]),
             files: list("files").unwrap_or_default(),
-            split: cfg
-                .get("splitKinds")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
+            split: flag("splitKinds"),
+            documents: flag("documents"),
             root: s("root").map(PathBuf::from),
             api: s("apiUrl")
                 .or_else(|| std::env::var("GITHUB_API_URL").ok())
@@ -103,6 +111,9 @@ impl GitFiles {
         ];
         if !self.files.is_empty() {
             kinds.push("file".into());
+        }
+        if self.documents {
+            kinds.push(documents::KIND.into());
         }
         kinds
     }
@@ -228,6 +239,72 @@ impl GitFiles {
         format!("git:{}/{repo}/{path}#{kind}:{name}", self.org)
     }
 
+    /// Where a reader can open a file, when the repositories are on github.com.
+    fn web_url(&self, repo: &str, path: &str) -> Option<String> {
+        let on_github = self.root.is_none() && self.api == "https://api.github.com";
+        let mut url = reqwest::Url::parse("https://github.com").ok()?;
+        url.path_segments_mut()
+            .ok()?
+            .extend([self.org.as_str(), repo, "blob", "HEAD"])
+            .extend(path.split('/'));
+        on_github.then(|| url.into())
+    }
+
+    /// Refresh `document` ids: each repository they name is searched once, and only documents
+    /// its own catalog files point to can match, so an id cannot name any other file.
+    async fn refresh_documents(&self, ids: &[&str], out: &mut Out) -> Result<(), String> {
+        let prefix = format!("git:{}/", self.org);
+        let mut by_repo: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        for id in ids {
+            let repo = id
+                .strip_prefix(&prefix)
+                .and_then(|rest| rest.split_once('/'))
+                .map(|(repo, _)| repo)
+                .filter(|repo| repo_name(repo));
+            match repo {
+                Some(repo) => {
+                    by_repo.entry(repo).or_default().insert(id);
+                }
+                None => out.not_found(documents::KIND, id),
+            }
+        }
+        for (repo, wanted) in by_repo {
+            let sent = documents::emit(self, repo, Some(&wanted), out).await?;
+            for id in wanted.into_iter().filter(|id| !sent.contains(*id)) {
+                out.not_found(documents::KIND, id);
+            }
+        }
+        Ok(())
+    }
+
+    /// Every record of `kinds` in one repository, in split mode.
+    async fn resync_split(
+        &self,
+        repo: &str,
+        kinds: &[String],
+        out: &mut Out,
+    ) -> Result<(), String> {
+        let catalog: Vec<String> = kinds
+            .iter()
+            .filter(|k| !["file", documents::KIND].contains(&k.as_str()))
+            .cloned()
+            .collect();
+        if !catalog.is_empty() {
+            for path in &self.paths {
+                self.emit_docs(repo, path, &catalog, out).await?;
+            }
+        }
+        if kinds.iter().any(|k| k == "file") {
+            for path in &self.files {
+                self.emit_file(repo, path, out).await?;
+            }
+        }
+        if self.documents && kinds.iter().any(|k| k == documents::KIND) {
+            documents::emit(self, repo, None, out).await?;
+        }
+        Ok(())
+    }
+
     fn file_path(id_path: &str) -> &str {
         id_path.split('#').next().unwrap_or(id_path)
     }
@@ -236,16 +313,12 @@ impl GitFiles {
     /// or `..`), and a path the config lists for this kind. Ids can come from an action's inputs,
     /// so `git:acme/../secret` must not read outside the checkout or call another API path (#508).
     fn refreshable(&self, kind: &str, repo: &str, path: &str) -> bool {
-        let repo_ok = !matches!(repo, "" | "." | "..")
-            && repo
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b));
         let configured = if kind == "file" {
             &self.files
         } else {
             &self.paths
         };
-        repo_ok && configured.iter().any(|p| p == path)
+        repo_name(repo) && configured.iter().any(|p| p == path)
     }
 
     async fn refresh_one(&self, kind: &str, id: &str, out: &mut Out) -> Result<bool, String> {
@@ -289,6 +362,14 @@ impl GitFiles {
         }
         Ok(false)
     }
+}
+
+/// Whether GitHub allows `repo` as a repository name, which `.` and `..` are not.
+fn repo_name(repo: &str) -> bool {
+    !matches!(repo, "" | "." | "..")
+        && repo
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
 }
 
 fn decode_base64(s: &str) -> String {
@@ -346,22 +427,8 @@ impl Source for GitFiles {
                 };
                 let repos = self.repos().await?;
                 if self.split {
-                    let catalog: Vec<String> = kinds
-                        .iter()
-                        .filter(|k| k.as_str() != "file")
-                        .cloned()
-                        .collect();
                     for repo in &repos {
-                        if !catalog.is_empty() {
-                            for path in self.paths.clone() {
-                                self.emit_docs(repo, &path, &catalog, out).await?;
-                            }
-                        }
-                        if kinds.iter().any(|k| k == "file") {
-                            for path in self.files.clone() {
-                                self.emit_file(repo, &path, out).await?;
-                            }
-                        }
+                        self.resync_split(repo, &kinds, out).await?;
                     }
                     for kind in &kinds {
                         out.snapshot_complete(kind);
@@ -378,12 +445,16 @@ impl Source for GitFiles {
             }
             Some("refresh") => {
                 let kind = cmd["kind"].as_str().unwrap_or("catalog-info");
-                for id in cmd["external_ids"]
+                let ids: Vec<&str> = cmd["external_ids"]
                     .as_array()
                     .into_iter()
                     .flatten()
                     .filter_map(Value::as_str)
-                {
+                    .collect();
+                if self.documents && kind == documents::KIND {
+                    return self.refresh_documents(&ids, out).await;
+                }
+                for id in ids {
                     if !self.refresh_one(kind, id, out).await? {
                         out.not_found(kind, id);
                     }
@@ -466,6 +537,7 @@ metadata:
             paths: vec!["catalog-info.yaml".into()],
             files: vec!["README.md".into()],
             split: true,
+            documents: true,
             root: Some(root),
             api: String::new(),
             token: None,

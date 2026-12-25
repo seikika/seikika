@@ -840,6 +840,10 @@ jobs:
           revocation, conformance kit)
         run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
       - name: >-
+          Documentation (a TechDocs folder, OpenAPI files, search, permissions and
+          a hostile page in a browser)
+        run: mise run acceptance:docs
+      - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)
         run: mise run acceptance:service-catalog

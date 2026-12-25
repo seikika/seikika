@@ -2,6 +2,7 @@
 //! debounce, take a consistent snapshot, recompute, swap the result in atomically, and (on the
 //! publishing instance) record the snapshot and the tuple delta in Postgres.
 
+use crate::documents::Documents;
 use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
@@ -24,6 +25,19 @@ fn incremental_engine(manifest: &Arc<Manifest>, mode: Option<&str>) -> Option<Ar
             None
         }
     }
+}
+
+/// The documents of a derived snapshot, their problems added to its diagnostics.
+fn with_documents(
+    manifest: &Manifest,
+    inputs: &seikika_store::InputSnapshot,
+    mut derived: Derived,
+    previous: Option<&Published>,
+) -> (Derived, Documents) {
+    let previous = previous.map(|p| &p.documents);
+    let (documents, problems) = Documents::build(manifest, inputs, &derived, previous);
+    derived.diagnostics.extend(problems);
+    (derived, documents)
 }
 
 fn derive_snapshot(
@@ -64,6 +78,8 @@ pub struct Published {
     /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
+    /// Pages, API definitions and images attached to this snapshot's entities.
+    pub documents: crate::documents::Documents,
 }
 
 /// Entity ids by the string value of one declared field of one kind, built for a snapshot the
@@ -310,8 +326,10 @@ impl AppState {
         };
         let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
-        let derived = tokio::task::spawn_blocking(move || {
-            derive_snapshot(&manifest, &inputs, engine.as_deref())
+        let previous = self.snapshot();
+        let (derived, documents) = tokio::task::spawn_blocking(move || {
+            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            with_documents(&manifest, &inputs, derived, previous.as_deref())
         })
         .await
         .expect("recompute task");
@@ -437,8 +455,11 @@ impl AppState {
             as_of,
             decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
             by_field: FieldIndex::default(),
+            documents,
         });
-        self.current.send_replace(Some(published));
+        self.current.send_replace(Some(published.clone()));
+        // Read new pages for search now, or the first search after a large change waits for them.
+        tokio::task::spawn_blocking(move || published.documents.prepare_search());
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {

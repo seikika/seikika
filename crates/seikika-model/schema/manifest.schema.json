@@ -1163,6 +1163,31 @@
         }
       ]
     },
+    "documentRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Attaches a page, an API definition or an image to an entity from each record of one kind. Documents are shown to readers and searched; rules and scorecards never read them.",
+      "required": ["from", "id", "document"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>; `*/<record kind>` reads every connector entry that declares the record kind."
+        },
+        "id": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL giving the id of the entity the document belongs to."
+        },
+        "document": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL giving null, or a map: `path` (relative, unique within the entity), `format` (markdown, openapi, text or image), `content` (base64 for an image), and optionally `title`, `section` (navigation headings, outermost first), `position` and `source` (an http(s) link to the original)."
+        },
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may read the document, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        }
+      }
+    },
     "mapRule": {
       "type": "object",
       "additionalProperties": false,
@@ -1406,6 +1431,13 @@
           "type": "object",
           "additionalProperties": {
             "type": "string"
+          }
+        },
+        "documents": {
+          "type": "array",
+          "description": "Documentation pages, API definitions and images shown with the kind's entities.",
+          "items": {
+            "$ref": "#/$defs/documentRule"
           }
         },
         "map": {

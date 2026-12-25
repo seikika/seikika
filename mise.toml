@@ -984,6 +984,11 @@ description = "Backstage acceptance: the backstage connector and package over th
 run = "scripts/backstage-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:docs"]
+description = "Documentation acceptance: a TechDocs folder, OpenAPI files, search, permissions and a hostile page in a browser (no network)"
+run = "scripts/docs-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:port"]
 description = "Port acceptance: catalog fixtures, defensive checks, two Port stand-ins, federated actions, and score publishing"
 run = "bash scripts/port-acceptance.sh"

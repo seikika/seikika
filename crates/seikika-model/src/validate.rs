@@ -1252,6 +1252,7 @@ impl Checker {
             }
         }
 
+        self.document_sources(m);
         for (ki, k) in m.kinds.iter().enumerate() {
             let mut provided: BTreeSet<String> = BTreeSet::from(["native".to_string()]);
             for (i, r) in k.map.iter().enumerate() {
@@ -2409,6 +2410,31 @@ impl Checker {
         }
     }
 
+    /// Each document rule reads a record kind that a declared connector sends.
+    fn document_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            for (di, d) in k.documents.iter().enumerate() {
+                let (conn, rec) = d.from_parts();
+                // A package offers documents from any connector that sends them. Unlike a kind's
+                // map, a kind without documents still works, so a portal need not have one.
+                if conn == crate::entries::ANY {
+                    continue;
+                }
+                let mut named = m.connectors.iter().filter(|c| c.name == conn);
+                if !named.any(|c| c.records.iter().any(|r| r == rec)) {
+                    self.push(
+                        "xref.document-from",
+                        format!("/kinds/{ki}/documents/{di}/from"),
+                        format!(
+                            "kind {}: documents from {} name no connector whose records list {rec}",
+                            k.name, d.from
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
     /// Every CEL expression parses and reads only the variables available at its site (§6.2).
     fn cel(&mut self, m: &Manifest) {
         let mut exprs: Vec<(String, &str, Site)> = Vec::new();
@@ -2427,6 +2453,14 @@ impl Checker {
                         Site::Map,
                     ));
                 }
+            }
+            for (di, d) in k.documents.iter().enumerate() {
+                exprs.push((format!("/kinds/{ki}/documents/{di}/id"), &d.id, Site::Map));
+                exprs.push((
+                    format!("/kinds/{ki}/documents/{di}/document"),
+                    &d.document,
+                    Site::Map,
+                ));
             }
             for (fname, f) in &k.fields {
                 if let Some(e) = &f.computed {

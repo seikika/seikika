@@ -14,4 +14,11 @@ parameters:
       {"component:globex/shared-ui": "component:acme/design-system"}. Every id
       and reference to a Component, API, System, Domain, Resource or Group
       goes through it. People are merged by email without it.
+  techdocs:
+    type: string
+    default: ''
+    description: >-
+      The deployment whose components' TechDocs a git-files connector entry
+      with `documents: true` reads, such as acme. Pages show on
+      component:acme/<name>. Empty leaves TechDocs out.
 fragments: [fragments/*.yaml]

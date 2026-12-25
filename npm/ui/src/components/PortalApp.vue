@@ -10,6 +10,7 @@ import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
+import PortalDocs from "./PortalDocs.vue";
 import PortalTeams from "./PortalTeams.vue";
 import PortalGitHubActions from "./PortalGitHubActions.vue";
 
@@ -19,7 +20,7 @@ if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href))
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "operations", "standard-decisions", "github-actions"];
+const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions"];
 function publicReport(data: ReportData | undefined) {
   return data?.publicCatalog === true || data?.viewerMethod === "guest";
 }
@@ -110,9 +111,10 @@ onUnmounted(() => {
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
         <form role="search" @submit.prevent="search">
-          <input v-model="query" type="search" aria-label="Search" placeholder="Search entities" />
+          <input v-model="query" type="search" aria-label="Search" :placeholder="guest ? 'Search entities' : 'Search entities, docs and APIs'" />
           <button type="submit" :disabled="!query.trim()">Search</button>
         </form>
+        <a v-if="report && !guest" href="#docs" :aria-current="route.mode === 'docs' ? 'page' : undefined">Documentation</a>
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
@@ -136,6 +138,8 @@ onUnmounted(() => {
     </template>
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
+      <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :page="route.query?.page ?? ''"
+        :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
       <PortalStatus v-else-if="route.mode === 'github-actions' && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />

@@ -78,6 +78,11 @@ export const connectors: Record<string, ConnectorProfile> = {
         evidence: 'examples/acme-live/seikika.yaml',
       },
       {
+        title: 'Read a service’s documentation',
+        decision: 'An engineer opens the TechDocs pages and OpenAPI operations a repository already has, from its catalog entry or a search. Someone who cannot view the entry cannot find its pages.',
+        evidence: 'examples/backstage-docs/seikika.yaml',
+      },
+      {
         title: 'Discover APIs by system',
         decision: 'An engineer uses the API descriptor’s system relation and lifecycle to find the interface to evaluate before building a new integration.',
         evidence: 'examples/acme-live/seikika.yaml',

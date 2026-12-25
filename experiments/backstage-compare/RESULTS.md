@@ -8,6 +8,15 @@ results for every round are in [results/](./results); the product records the sc
 [ADJUDICATION.md § Round 3](./ADJUDICATION.md#round-3). It upholds the factor verdict and fails one
 rule, credential isolation, which this write-up and the records now score as it found.*
 
+## Since round 3
+
+On 2026-12-25 docs, API docs and docs search became true for Seikika in [facts.yaml](./facts.yaml),
+each with its evidence. Capabilities remain **behind**: templates, Kubernetes, notifications and
+community are still missing. Running `snapshot.py` again over round 3's raw results
+changes only those three facts, and the product record keeps the harness commit that measured the
+rest. No measured number includes the cost of holding documents. The rest of this write-up
+is round 3 as published.
+
 ## Verdict
 
 **After round 3, Seikika is ahead of Backstage on seven of the eight pre-registered factors and

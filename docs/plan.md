@@ -448,7 +448,9 @@ campaign("tier1-oncall", track = "reliability",
 
 ### 4.4 Knowledge ("context lake"), docs and search
 
-> **v1:** entity search uses Postgres full-text search ([v1-spec.md](./v1-spec.md) §2); tantivy, vectors, docs and the context lake are Phase 4.
+> **v1:** entity search uses Postgres full-text search ([v1-spec.md](./v1-spec.md) §2); tantivy, vectors and the context lake are Phase 4.
+> Component documentation, OpenAPI pages and search over both are built, without a search engine
+> (D01MANV7038F095X46PTNC0SZRP, [documents.md](./design/documents.md)).
 
 - **Sources:**
   - Markdown docs in repos, with `mkdocs.yml` nav honoured for TechDocs migration
@@ -729,6 +731,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Language statistics** | tokei, linked as a library into `seikika-connector-tokei`, counts code, comments and blanks per language and per operator-named directory. The `languages` package adds the counts to the core's `Language` and `Unit` entities (D01M92F2SKX621PH8DS7DBGBWTM, D01M9G7X9HH856F7EC2M41ZZ1SE). | [language-statistics.md](./design/language-statistics.md) |
 | **Service catalog** | Git declares services and environments. Cloudflare rollout history, opt-in Cron Trigger schedules and Grafana metric observations join by explicit runtime and telemetry identities (D01M8FXW9XRMTM2EPQZEZ49HH9F). | [service-catalog.md](./design/service-catalog.md) |
 | **Minimal UI** | Built-in read-mostly pages (home, search, catalog, entity, scorecard, action, runs, approvals, ops); composite view endpoints; form-renderable input subset | [minimal-ui.md](./design/minimal-ui.md) |
+| **Documents** | `kinds[].documents[]` attaches TechDocs pages and API definitions to entities, with their permissions; Markdown reaches the browser as a typed tree; search filters before it ranks (D01MANV7038F095X46PTNC0SZRP) | [documents.md](./design/documents.md) |
 | **Action-created entities** | Action scopes (`create`/`day2`/`delete`/`global`), action-sourced fragments, TTL lifecycles with expiry automations, pending overlays for PR-based changes, bulk-edit PRs | [action-entities.md](./design/action-entities.md) |
 
 ## 5. Security model

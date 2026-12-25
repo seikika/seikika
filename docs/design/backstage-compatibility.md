@@ -82,6 +82,7 @@ inherits the stable part and none of the churn.
 | EntityProvider | **Host** Backstage providers (§6.1) and **be** one (§6.2) | Unchanged seam; it is where Backstage's integrations live |
 | Processors, Location entities | Not hosted | They resolve files and URLs; git-files does that already |
 | Frontend and backend plugin APIs | **Never** | 54 breaking entries; compatibility here is a treadmill |
+| TechDocs folders, API definitions | **Read**: `mkdocs.yml`, its Markdown and `spec.definition`, without running MkDocs ([documents.md](./documents.md)) | The files stay as they are; plugins' output is lost |
 | Scaffolder actions, TechDocs builds | Not now | Extension APIs; Seikika's actions and docs have their own contracts |
 
 A drop-in replacement here means: the files stay, the integrations (providers) run, and the apps

@@ -11,6 +11,7 @@ pub mod assess;
 pub mod confine;
 pub mod connectors;
 pub mod decisions;
+pub mod documents;
 pub mod http_trace;
 pub mod identity;
 pub mod mcp;

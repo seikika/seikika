@@ -53,6 +53,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::reads::options),
         )
         .merge(view_routes())
+        .merge(crate::documents::routes::routes())
         .route("/v1/scorecards", get(crate::reads::scorecards))
         .route(
             "/v1/scorecards/{name}",
@@ -226,7 +227,7 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
     r
 }
 
-fn with_snapshot(p: &Published, body: Value) -> Response {
+pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
     let mut r = Json(body).into_response();
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
@@ -235,7 +236,10 @@ fn with_snapshot(p: &Published, body: Value) -> Response {
 }
 
 /// The snapshot to answer from, honouring `min_snapshot` (read-your-writes, P8).
-async fn snapshot_for(state: &AppState, min: Option<&str>) -> Result<Arc<Published>, Response> {
+pub(crate) async fn snapshot_for(
+    state: &AppState,
+    min: Option<&str>,
+) -> Result<Arc<Published>, Response> {
     let wanted = match min {
         Some(s) => Some(parse_min_snapshot(s).ok_or_else(|| {
             problem(
@@ -1256,6 +1260,7 @@ mod coherent_read_tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
+            documents: Default::default(),
         })
     }
 

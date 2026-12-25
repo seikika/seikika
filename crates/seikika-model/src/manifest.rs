@@ -643,6 +643,9 @@ pub struct Kind {
     pub write_back: BTreeMap<String, String>,
     #[serde(default)]
     pub map: Vec<MapRule>,
+    /// Pages, API definitions and images to read beside this kind's entities.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub documents: Vec<DocumentRule>,
     /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<KindDisplay>,
@@ -948,6 +951,31 @@ impl MapRule {
         self.source
             .clone()
             .unwrap_or_else(|| format!("connector:{}", self.from_parts().0))
+    }
+}
+
+/// Attaches a document to an entity from each record of one kind. Documents are inputs readers
+/// see, never fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DocumentRule {
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL: the id of the entity the document belongs to.
+    pub id: String,
+    /// CEL: a map with `path`, `format` and `content`, and optionally `title`, `section`,
+    /// `position` and `source`; or null when this record carries no document.
+    pub document: String,
+    /// Who may read it, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+}
+
+impl DocumentRule {
+    /// `(connector, record kind)`; the connector is `*` for every entry.
+    pub fn from_parts(&self) -> (&str, &str) {
+        self.from
+            .split_once('/')
+            .unwrap_or((self.from.as_str(), ""))
     }
 }
 

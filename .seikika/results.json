@@ -701,6 +701,14 @@
           "f70bf034"
         ]
       },
+      "page:docs": {
+        "direct-example": [
+          "28eb34d2"
+        ],
+        "review-journey": [
+          "28eb34d2"
+        ]
+      },
       "page:github-actions": {
         "direct-example": [
           "4c1fa2cc"
@@ -853,6 +861,11 @@
       "task:mise:acceptance:backstage": {
         "portable": [
           "d74267f9"
+        ]
+      },
+      "task:mise:acceptance:docs": {
+        "portable": [
+          "91b70599"
         ]
       },
       "task:mise:acceptance:gitlab": {
@@ -2826,17 +2839,8 @@
     },
     "vs-backstage-capabilities": {
       "product:seikika": {
-        "api-docs": [
-          "7395fe09"
-        ],
         "community": [
           "23d964f4"
-        ],
-        "docs": [
-          "ed9204ff"
-        ],
-        "docs-search": [
-          "36d64b73"
         ],
         "kubernetes": [
           "6e2306a6"
@@ -4575,6 +4579,9 @@
       "doc:docs/design/developer-velocity.md": {
         "level": "silver"
       },
+      "doc:docs/design/documents.md": {
+        "level": "silver"
+      },
       "doc:docs/design/dx-benchmarks.md": {
         "level": "silver"
       },
@@ -4914,6 +4921,9 @@
       "doc:examples/apache-portfolio/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-docs/README.md": {
+        "level": "silver"
+      },
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
@@ -5205,6 +5215,9 @@
         "level": "gold"
       },
       "example:examples/apache-portfolio/README.md": {
+        "level": "gold"
+      },
+      "example:examples/backstage-docs/README.md": {
         "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
@@ -5853,6 +5866,13 @@
           "review-journey": 1
         },
         "level": "illustrated"
+      },
+      "page:docs": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
       },
       "page:entity": {
         "level": "mapped"
@@ -6540,6 +6560,9 @@
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/documentation.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
         "level": "gold"
       },
@@ -6987,6 +7010,12 @@
         "level": "bronze"
       },
       "task:mise:acceptance:backstage": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:docs": {
         "failing": {
           "portable": 1
         },
@@ -13841,15 +13870,12 @@
     "vs-backstage-capabilities": {
       "product:seikika": {
         "failing": {
-          "api-docs": 1,
           "community": 1,
-          "docs": 1,
-          "docs-search": 1,
           "kubernetes": 1,
           "notifications": 1,
           "templates": 1
         },
-        "level": "none"
+        "level": "discovery"
       }
     },
     "vs-backstage-change-safety": {
