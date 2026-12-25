@@ -5,6 +5,7 @@ export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', '
 export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
+  'browser-sign-in': ['cli:0.19.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.19.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],

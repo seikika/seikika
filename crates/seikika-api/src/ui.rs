@@ -118,13 +118,21 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
     if path == "/robots.txt" {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if path.starts_with("/v1/") || path.starts_with("/mcp") || path.starts_with("/assets/") {
+    if ["/v1/", "/mcp", "/assets/", "/auth/"]
+        .iter()
+        .any(|reserved| path.starts_with(reserved))
+    {
         return crate::routes::problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no route {path}"),
         );
     }
+    shell()
+}
+
+/// The portal's page without any catalog data: its scripts load that as the caller.
+pub(crate) fn shell() -> Response {
     response("text/html; charset=utf-8", INDEX)
 }
 

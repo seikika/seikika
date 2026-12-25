@@ -327,6 +327,7 @@ fn forwardable(name: &HeaderName) -> bool {
             | "cf-access-jwt-assertion"
             | "x-seikika-user"
             | "x-seikika-connector"
+            | crate::signin::CSRF_HEADER
             | KEY_HEADER
             | USER_HEADER
             | PREFIX_HEADER

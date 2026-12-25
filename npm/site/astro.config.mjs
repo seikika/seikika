@@ -13,6 +13,7 @@ const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
+const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
 const generated = new URL('./.generated/report.json', import.meta.url);
@@ -82,6 +83,7 @@ export default defineConfig({
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
               'operators/deploy', ...(showInstances ? ['operators/instances'] : []), 'operators/observability', 'operators/access',
+              ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
               'operators/secrets', 'operators/actions', 'operators/create-service', 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',

@@ -21,6 +21,7 @@ mod rebellion;
 pub mod report;
 pub mod routes;
 pub mod scope;
+pub mod signin;
 pub mod state;
 pub mod surfaces;
 pub mod ui;

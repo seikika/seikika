@@ -1,0 +1,82 @@
+# A Backstage permission policy, moved. The catalog is the backstage package's; what is new is
+# `authz` and the permissions the two actions name.
+apiVersion: seikika.com/v1alpha1
+portal: {name: acme, title: Acme, owner: group:acme/platform, seikika: "0.1"}
+include: [{package: ../../packages/backstage, with: {aliases: {}}}]
+connectors:
+  - name: acme
+    package: builtin:backstage
+    runtime: in-image
+    config: {deployment: acme, url: https://backstage.acme.example}
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+
+authz:
+  model: authz/model.fga
+  tests: [authz/model.fga.yaml, authz/owner-only.fga.yaml]
+  tuples:
+    - static:
+      - {user: user:*, relation: viewer, object: portal:acme}
+      - user: group:acme/platform#member
+        relation: admin
+        object: portal:acme
+      - user: user:sam@acme.example
+        relation: template_user
+        object: portal:acme
+    # An owner is a group or a person. Visibility is granted, never taken away: a component whose
+    # tags cannot be read gets no `open_to`, and stays with its owner.
+    - kind: Component
+      emit: >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        ('restricted' in entity.tags ? [] : [{'user': 'portal:acme', 'relation':
+        'open_to', 'object': entity.id}]) + (entity.owner == null ? [] :
+        [{'user': entity.owner.startsWith('group:') ? entity.owner + '#member' :
+        entity.owner, 'relation': 'owner', 'object': entity.id}])
+    - kind: Resource
+      emit: >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        (entity.owner == null ? [] : [{'user': entity.owner.startsWith('group:')
+        ? entity.owner + '#member' : entity.owner, 'relation': 'owner',
+        'object': entity.id}])
+    - kind: System
+      emit: >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]
+
+actions:
+  - name: create-component
+    kind: System
+    description: Add a component to this system. In Backstage, a software template.
+    permission: can_create_component
+    inputs:
+      type: object
+      required: [name, network]
+      properties:
+        name: {type: string, pattern: '^[a-z][a-z0-9-]+$'}
+        network: {type: string, enum: [internal, public]}
+    context: # the preview shows a person only the ones they may see
+      siblings: {kind: Component, where: candidate.system == entity.id}
+    # Backstage's policy could refuse an action's input. Here the input asks for a second person.
+    approval: "inputs.network == 'public' ? ['group:acme/platform'] : []"
+    executor:
+      type: change
+      run: |
+        dir="components/$SEIKIKA_INPUT_NAME"
+        mkdir -p "$dir"
+        printf 'name: %s\nnetwork: %s\n' "$SEIKIKA_INPUT_NAME" "$SEIKIKA_INPUT_NETWORK" > "$dir/component.yaml"
+  - name: retire-component
+    kind: Component
+    description: >-
+      Remove a component's descriptor. In Backstage, unregister entity.
+    permission: can_retire
+    inputs: {type: object, properties: {}}
+    executor:
+      type: change
+      run: git rm -r "components/${SEIKIKA_ENTITY##*/}"
+
+tests: [tests/policy.test.yaml]

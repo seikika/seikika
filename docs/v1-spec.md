@@ -346,6 +346,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `POST /v1/entities/{id}/refresh` | Request a refresh; returns a command id |
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
 | `PUT /v1/entities/{id}/native/{field}` | Native write (if the field's sources include `native`) with `If-Match` revision |
+| `GET /auth/login?return_to=` · `GET /auth/callback` · `POST /auth/logout` · `GET /auth/signed-out` | Browser sign-in, when `oidc` mode has a client id |
 | `GET /v1/actions?entity=` / `GET /v1/actions/{name}` | Available actions and schemas |
 | `GET /v1/actions/{name}/options/{input}?entity=&q=` | Options with labels and disabled reasons |
 | `POST /v1/actions/{name}/previews` | Preview → effects, warnings, blockers, `confirm_token` |
@@ -567,8 +568,10 @@ instance leads connector control under a fenced lease, and another takes over wh
   its command as unknown and retries, and initial sync and the freshness loop re-derive background work. The UI polls `/v1/snapshot` every 10 s for "newer data" instead of the `/v1/events`
   SSE stream, which isn't built yet. The Astro and Vue UI shares components and Storybook stories with the published report. The stdio conformance kit applies to in-image connectors; the
   push-only SCIM connector is checked end to end by `scripts/m4-acceptance.sh`.
-- **Browser sign-in:** v1 relies on the identity-aware proxy for browsers; `oidc` mode verifies bearer
-  JWTs (API, MCP) but has no OAuth code flow yet.
+- **Browser sign-in:** an identity-aware proxy, or `oidc` mode with a client id, which runs the
+  authorization-code flow with PKCE and keeps a server-side session (D01MAP487Y245V9DAXKZNEXCKNY,
+  [browser-sign-in.md](./design/browser-sign-in.md)). `oidc` mode verifies bearer JWTs (API, MCP) when
+  an audience and key set are configured. A change made with a session needs the `x-seikika-csrf` header.
 - **Approvals are human-only in v1 (D57):** approval decisions require an interactive session (proxy
   or OIDC), not a PAT or MCP token, and aren't exposed as MCP tools.
 
@@ -590,6 +593,8 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
+| `SEIKIKA_OIDC_CLIENT_ID` · `SEIKIKA_OIDC_CLIENT_SECRET` | With `SEIKIKA_AUTH_MODE=oidc`, `SEIKIKA_ISSUER` and `SEIKIKA_PUBLIC_URL`, turn on browser sign-in. Leave the secret unset for a public client |
+| `SEIKIKA_OIDC_SCOPES` · `SEIKIKA_SESSION_TTL` | Scopes asked for besides `openid` (default `email profile`) and how long a session lasts (default `12h`, from `5m` to `30d`) |
 | `SEIKIKA_SECRET_<NAME>` | Env backend for `${secret:…}` (uppercase, `-` → `_`) |
 | `SEIKIKA_SECRETS_DIR` | Refused: Seikika reads no secret from a file, which every connector could read (D01M8VTR44WHRZXHKDKCWYZ7JP0). Use `SEIKIKA_SECRET_<NAME>` or a secret manager |
 | `SEIKIKA_SECRETS_CONFIG` | JSON/YAML path (or inline JSON) listing backends: env, file, Vault KV, AWS/GCP/Azure secret managers, plus logical→provider maps ([secret-vault.md](./design/secret-vault.md)) |

@@ -45,8 +45,12 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0006_token_scope.sql"),
     ),
     (
-        "0007_connector_control",
-        include_str!("../migrations/0007_connector_control.sql"),
+        "0007_sessions",
+        include_str!("../migrations/0007_sessions.sql"),
+    ),
+    (
+        "0008_connector_control",
+        include_str!("../migrations/0008_connector_control.sql"),
     ),
 ];
 
@@ -620,6 +624,52 @@ impl PgStore {
         .await
         .map_err(err)?;
         Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
+    }
+
+    /// Keep a browser session by the hash of its cookie, and drop the ones that have ended.
+    pub async fn create_session(
+        &self,
+        hash: &str,
+        subject: &str,
+        expires_at: u64,
+    ) -> Result<(), StoreError> {
+        sqlx::query("DELETE FROM seikika.sessions WHERE expires_at <= now()")
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+        sqlx::query(
+            "INSERT INTO seikika.sessions (session_hash, subject, expires_at)
+             VALUES ($1, $2, to_timestamp($3))",
+        )
+        .bind(hash)
+        .bind(subject)
+        .bind(i64::try_from(expires_at).unwrap_or(i64::MAX))
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    /// The subject of a live browser session, by the hash of its cookie. An error means the
+    /// database could not say, which is not the same as a session that has ended.
+    pub async fn session_subject(&self, hash: &str) -> Result<Option<String>, StoreError> {
+        sqlx::query_scalar(
+            "SELECT subject FROM seikika.sessions WHERE session_hash = $1 AND expires_at > now()",
+        )
+        .bind(hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(err)
+    }
+
+    /// End a browser session.
+    pub async fn delete_session(&self, hash: &str) -> Result<(), StoreError> {
+        sqlx::query("DELETE FROM seikika.sessions WHERE session_hash = $1")
+            .bind(hash)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+        Ok(())
     }
 
     /// Store an action run's record (a JSON document), replacing the one with its id.
