@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 0.18.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- The task-runner package adds an optional inventory for named checks and scorecards for gradual TypeScript, ESLint and Clippy adoption.
+  
+  The Node connector now references its published retry options type in JavaScript.
+
+### Patch Changes
+
+- Starting several OpenFGA instances in one process no longer fails when two of them pick the same temporary configuration directory.
+
 ## 0.17.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
