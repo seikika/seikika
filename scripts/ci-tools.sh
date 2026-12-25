@@ -9,76 +9,99 @@
 # A tool already installed into <bin-dir> from the same pin is kept: <bin-dir>/.ci-tools/<tool>
 # records the URL and SHA-256 (or commit) it came from, and a call skips a tool whose record
 # matches. Delete that file, or the whole <bin-dir>, to install it again.
+#
+# A tool that cannot be installed (a blocked host, a digest that differs) does not stop the others:
+# stderr names it with its URL, and the exit status is 1 once every other tool was tried. A copy this
+# script installed from an earlier pin is removed, so a stale version cannot pass for the pinned one.
+# An unknown tool name ends the run with status 2.
 set -euo pipefail
 dir=$1
 shift
 mkdir -p "$dir/.ci-tools"
-tmp=$(mktemp -d)
+# In <bin-dir>, so that moving an unpacked file into place is a rename, never a partial copy. A
+# single-file download is copied by `install`, which makes it executable only once it is complete.
+tmp=$(mktemp -d "$dir/.ci-tools/tmp.XXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 current() { # true when $tool was installed into $dir from $url and $sha
   [[ -f "$dir/.ci-tools/$tool" && "$(<"$dir/.ci-tools/$tool")" == "$url $sha" ]] || return 1
   echo "kept $tool from $url"
 }
+unpack() { # archive member strip: a failed extraction leaves nothing in $dir
+  mkdir "$tmp/$tool.d"
+  tar -xf "$1" -C "$tmp/$tool.d" --strip-components="$3" "$2"
+  mv -fT -- "$tmp/$tool.d/${2##*/}" "$dir/${2##*/}"
+}
 fetch() { # member [strip]: install $tool from the archive at $url
   curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/$tool.tgz" "$url"
   echo "$sha  $tmp/$tool.tgz" | sha256sum -c - >/dev/null
-  tar -xzf "$tmp/$tool.tgz" -C "$dir" --strip-components="${2:-0}" "$1"
+  unpack "$tmp/$tool.tgz" "$1" "${2:-0}"
   echo "installed $tool from $url"
 }
-for tool in "$@"; do
+# Say which tool failed, and drop the copy an earlier pin left (only one this script recorded).
+not_installed() {
+  echo "ci-tools: cannot install $tool from $url" >&2
+  [[ -f "$dir/.ci-tools/$tool" ]] || return 0
+  rm -f -- "$dir/.ci-tools/$tool" "$dir/$tool"
+  [[ $tool != rustsec-osv ]] || rm -f -- "$dir/osv-scalibr/crates.io/all.zip"
+}
+# Install one tool, or keep it. It runs in a subshell, so a failure ends this tool alone.
+install_tool() {
+  tool=$1
+  url="no URL"
+  trap '[[ $? -eq 0 ]] || not_installed' EXIT
   case "$tool" in
     openfga)
       url=https://github.com/openfga/openfga/releases/download/v1.22.1/openfga_1.22.1_linux_amd64.tar.gz
       sha=80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a
-      current && continue
+      current && return
       fetch openfga
       ;;
     zizmor)
       url=https://github.com/zizmorcore/zizmor/releases/download/v1.32.0/zizmor-x86_64-unknown-linux-gnu.tar.gz
       sha=bb110cc765eca9cd7efb2e284a956be5974c60027b0970f16397d86208a9957b
-      current && continue
+      current && return
       fetch zizmor
       ;;
     vale)
       url=https://github.com/vale-cli/vale/releases/download/v3.32.0/vale_3.32.0_Linux_64-bit.tar.gz
       sha=2ef171fe912ba94b3d0c41460920140484704c78d5fcb21207b7279938124252
-      current && continue
+      current && return
       fetch vale
       ;;
     actionlint)
       url=https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
       sha=8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
-      current && continue
+      current && return
       fetch actionlint
       ;;
     cargo-mutants)
       url=https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz
       sha=dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
-      current && continue
+      current && return
       fetch cargo-mutants
       ;;
     fga)
       url=https://github.com/openfga/cli/releases/download/v0.8.2/fga_0.8.2_linux_amd64.tar.gz
       sha=e48c4a73cf68031fe9fc0827f1462a9b2d6981e3d2e9b82f1e1c2e120c293443
-      current && continue
+      current && return
       fetch fga
       ;;
     gofmt)
       url=https://go.dev/dl/go1.27.4.linux-amd64.tar.gz
       sha=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-      current && continue
+      current && return
       fetch go/bin/gofmt 2
       ;;
     scorecard)
       url=https://github.com/ossf/scorecard/releases/download/v5.7.0/scorecard_5.7.0_linux_amd64.tar.gz
       sha=3b08ec0a8681806c3e744ec9210742a502c7d66f06f25523b70f7128738235d3
-      current && continue
+      current && return
       fetch scorecard
       ;;
     staticcheck)
       url=https://github.com/dominikh/go-tools/releases/download/2026.2.2/staticcheck_linux_amd64.tar.gz
       sha=14c081e0f0d05b5a4d4c53fd3d357d4a5af9d20501465fefc9024ee828d3aa5c
-      current && continue
+      current && return
       fetch staticcheck/staticcheck 1
       ;;
     mise)
@@ -86,7 +109,7 @@ for tool in "$@"; do
       # self-report: its maintainer-task-runner connector lists tasks with `mise tasks ls`.
       url=https://github.com/jdx/mise/releases/download/v2026.11.14/mise-v2026.11.14-linux-x64.tar.gz
       sha=42a3ff51c24b4315d679a07bbc598e299dda12fea0dfc0d6f90a543495834831
-      current && continue
+      current && return
       fetch mise/bin/mise 2
       ;;
     oras | registry | crane)
@@ -107,56 +130,56 @@ for tool in "$@"; do
           sha=c1d593d01551f2c9a3df5ca0a0be4385a839bd9b86d4a76e18d7b17d16559127
           ;;
       esac
-      current && continue
+      current && return
       fetch "$tool"
       ;;
     opa)
       url=https://github.com/open-policy-agent/opa/releases/download/v1.4.2/opa_linux_amd64_static
       sha=2c0ccdbbe0b8e2a5d12d9c42d92f1f34f494ffb32d1f3c4ddc36101be637d66f
-      current && continue
+      current && return
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/opa" "$url"
       echo "$sha  $tmp/opa" | sha256sum -c - >/dev/null
-      install -m 755 "$tmp/opa" "$dir/opa"
+      install -T -m 755 "$tmp/opa" "$dir/opa"
       ;;
     ocr)
       # Open Code Review, for the open-code-review package's coverage fitting. The release's
       # sha256sum.txt gives this digest; npm's @alibaba-group/open-code-review installs the same binary.
       url=https://github.com/alibaba/open-code-review/releases/download/v1.14.9/opencodereview-linux-amd64
       sha=0aa015188399050504beb5dff362f4ca1932e1a5fc3a035a98c8076a55130617
-      current && continue
+      current && return
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/ocr" "$url"
       echo "$sha  $tmp/ocr" | sha256sum -c - >/dev/null
-      install -m 755 "$tmp/ocr" "$dir/ocr"
+      install -T -m 755 "$tmp/ocr" "$dir/ocr"
       echo "installed ocr 1.14.9"
       ;;
     osv-scanner)
       url=https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
       sha=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
-      current && continue
+      current && return
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/osv-scanner" "$url"
       echo "$sha  $tmp/osv-scanner" | sha256sum -c - >/dev/null
-      install -m 755 "$tmp/osv-scanner" "$dir/osv-scanner"
+      install -T -m 755 "$tmp/osv-scanner" "$dir/osv-scanner"
       echo "installed osv-scanner 2.7.1"
       ;;
     shellcheck)
       url=https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
       sha=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
-      current && continue
+      current && return
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shellcheck.tar.xz" "$url"
       echo "$sha  $tmp/shellcheck.tar.xz" | sha256sum -c -
-      tar -xJf "$tmp/shellcheck.tar.xz" -C "$dir" --strip-components=1 shellcheck-v0.11.0/shellcheck
+      unpack "$tmp/shellcheck.tar.xz" shellcheck-v0.11.0/shellcheck 1
       ;;
     shfmt)
       url=https://github.com/mvdan/sh/releases/download/v3.12.0/shfmt_v3.12.0_linux_amd64
       sha=d9fbb2a9c33d13f47e7618cf362a914d029d02a6df124064fff04fd688a745ea
-      current && continue
+      current && return
       # Some runner caches replay an expired GitHub asset redirect (HTTP 618).
       # Fetch a fresh redirect on failure; both paths must match the same pin.
       if ! curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shfmt" "$url"; then
         curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shfmt" "$url?fresh=$(date +%s)"
       fi
       echo "$sha  $tmp/shfmt" | sha256sum -c -
-      install -m 755 "$tmp/shfmt" "$dir/shfmt"
+      install -T -m 755 "$tmp/shfmt" "$dir/shfmt"
       ;;
     bats)
       # The npm registry's release tarball: its bin, lib, libexec and install scripts match the
@@ -164,7 +187,7 @@ for tool in "$@"; do
       # serves the tag's archive, refuses them).
       url=https://registry.npmjs.org/bats/-/bats-1.12.0.tgz
       sha=cf310f0815f74826cfc1bdd9e8f82b975ae2fb8e861aebdb2d4119de40770a5a
-      current && continue
+      current && return
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/bats.tgz" "$url"
       echo "$sha  $tmp/bats.tgz" | sha256sum -c -
       tar -xzf "$tmp/bats.tgz" -C "$tmp"
@@ -177,24 +200,44 @@ for tool in "$@"; do
       # only when it moves (D01M885GT32STM506V32XKPP37G).
       url=https://github.com/rustsec/advisory-db
       sha=944cab374a9b34d9607c8b64b5185a1e481125cb
-      current && continue
+      current && return
       git init -q "$tmp/advisory-db"
       git -C "$tmp/advisory-db" fetch -q --depth 1 "$url" "$sha"
       git -C "$tmp/advisory-db" checkout -q FETCH_HEAD
       mkdir -p "$dir/osv-scalibr/crates.io"
-      python3 - "$tmp/advisory-db/crates" "$dir/osv-scalibr/crates.io/all.zip" <<'EOF'
+      python3 - "$tmp/advisory-db/crates" "$tmp/all.zip" <<'EOF'
 import pathlib, sys, zipfile
 src, out = pathlib.Path(sys.argv[1]), sys.argv[2]
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for f in sorted(src.glob("*.json")):
         z.write(f, f.name)
 EOF
+      mv -fT -- "$tmp/all.zip" "$dir/osv-scalibr/crates.io/all.zip"
       echo "installed the RustSec OSV database at $sha"
       ;;
     *)
       echo "unknown tool $tool" >&2
+      trap - EXIT
+      touch "$tmp/unknown"
       exit 2
       ;;
   esac
   echo "$url $sha" >"$dir/.ci-tools/$tool"
+}
+failed=()
+for name in "$@"; do
+  # Not `(…) || failed+=(…)`: Bash ignores errexit inside a command whose status is tested.
+  set +e
+  (
+    set -e
+    install_tool "$name"
+  )
+  status=$?
+  set -e
+  [[ ! -e "$tmp/unknown" ]] || exit 2
+  [[ $status -eq 0 ]] || failed+=("$name")
 done
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "ci-tools: not installed: ${failed[*]}" >&2
+  exit 1
+fi

@@ -844,6 +844,14 @@ jobs:
           a hostile page in a browser)
         run: mise run acceptance:docs
       - name: >-
+          Create a service (a repository from a template: preview, approval, the
+          repository and its catalog entry, against Emulate and in a browser)
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(node -p 'require("playwright").chromium.executablePath()')
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          mise run acceptance:create-service
+      - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)
         run: mise run acceptance:service-catalog

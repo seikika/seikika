@@ -27,7 +27,7 @@ interface Verification {
 }
 interface Execution {
   id?: unknown;
-  outputs?: Record<string, unknown> & { review?: { url?: unknown } | null };
+  outputs?: Record<string, unknown> & { review?: { url?: unknown } | null; external?: { url?: unknown } | null };
   child?: Execution | null;
 }
 interface Run extends Execution {
@@ -100,6 +100,7 @@ const externalLinks = computed(() => {
       ["Open change proposal", outputs?.review?.url],
       ["Open workflow run", outputs?.workflow_run],
       ["Open pipeline", outputs?.pipeline],
+      ["Open result in source system", outputs?.external?.url],
     ] as const) {
       const href = safeWebHref(value);
       if (href && !seen.has(href)) {
@@ -293,7 +294,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <li v-for="link in externalLinks" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
       </ul>
       <dl class="action-facts">
-        <dt>Target</dt><dd>{{ run.entity }}</dd>
+        <dt>Target</dt><dd><a :href="hrefTo('entity/' + encodeURIComponent(run.entity))">{{ run.entity }}</a></dd>
         <template v-if="run.requested_by"><dt>Requested by</dt><dd>{{ run.requested_by }}</dd></template>
         <template v-if="run.state === 'awaiting_approval' && run.pending_approvers?.length"><dt>Awaiting approval from</dt><dd>{{ run.pending_approvers.join(', ') }}</dd></template>
       </dl>

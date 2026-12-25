@@ -1,23 +1,34 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: 9a3ef51dab60
+subjectHash: ccbd36b0018b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Claude Code
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-10
+  - Codex 0.18 release assessor
+at: 2026-12-25T05:38:21Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-authz/src/lib.rs ties authentication, tuple checks, the
-      local authorizer and OpenFGA to identity and access decisions as
-      specified in docs/v1-spec.md §4.
+      The crate owns authentication and authorization. The private
+      configuration directory protects credentials during startup of the
+      selected authorization engine. Its lifetime stays inside the adapter.
+    revision: 1
+    quotes:
+    - path: crates/seikika-authz/src/lib.rs
+      line: 1
+      text: >-
+        //! Authentication and authorization (docs/v1-spec.md §9;
+        authorization.md §4.3, D38).
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 76
+      text: struct ConfigDir(tempfile::TempDir);
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -29,6 +40,19 @@ verdicts:
       Provide one initialization operation that owns tuple-view discovery and
       installation without exposing SQLx or the engine store ID to the caller.
     since: 2026-12-05
+    revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/server.rs
+      line: 210
+      text: let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 487
+      text: >-
+        pub async fn tuple_view_store(conn: &mut sqlx::PgConnection) ->
+        Result<Option<String>, String> {
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 507
+      text: 'conn: &mut sqlx::PgConnection,'
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
@@ -40,14 +64,39 @@ verdicts:
       Let the host select a backend through a Seikika-owned initializer that
       handles any engine-specific binding.
     since: 2026-12-05
+    revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/server.rs
+      line: 218
+      text: let fga = seikika_authz::OpenFga::start_bound(
+    - path: crates/seikika-cli/src/server.rs
+      line: 226
+      text: >-
+        seikika_authz::openfga::install_tuple_view_on(&mut tx,
+        &fga.store).await?;
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-authz/tests/authn.rs checks issuer, audience and email
-      verification during identity mapping. crates/seikika-authz/tests/fga.rs
-      verifies recovery after partial tuple publication against OpenFGA and
-      compares the offline Local checker with OpenFGA for user IDs that differ
-      only in case, and crates/seikika-api/tests/authz.rs exercises
-      revocation. The signing-key outage and signed validity-window cases in
-      crates/seikika-authz/tests/authn.rs separate provider failures from
-      invalid credentials and cover the start of the accepted window.
+      All four OpenFGA unit tests and 17 authentication cases passed. One test
+      keeps 1,000 temporary directories alive together. The private file test
+      checks Unix permissions and removal on drop. These exercise name
+      collisions and secret handling without claiming 1,000 simultaneous
+      server launches. The identity tests separate signing-key outages from
+      bad credentials.
+    revision: 1
+    quotes:
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 639
+      text: 'let dirs: Vec<ConfigDir> = (0..1000)'
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 628
+      text: assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 629
+      text: assert_eq!(mode(&file) & 0o777, 0o600);
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 633
+      text: assert!(!path.exists());
+    - path: crates/seikika-authz/tests/authn.rs
+      line: 437
+      text: async fn signing_key_outages_are_distinct_from_invalid_credentials() {

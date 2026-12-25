@@ -157,6 +157,7 @@ JOBS = {
         "scripts/*acceptance*",
         "scripts/ci-tools.sh",
         "scripts/fixtures/**",
+        "scripts/github-emulate/**",
         "scripts/playwright-ci/**",
         "scripts/ui-a11.cjs",
     ],

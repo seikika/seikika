@@ -83,7 +83,7 @@ export default defineConfig({
               ...(showObservations ? ['operators/observations'] : []),
               'operators/deploy', 'operators/observability', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
-              'operators/secrets', 'operators/actions', 'operators/federate-actions',
+              'operators/secrets', 'operators/actions', 'operators/create-service', 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces',

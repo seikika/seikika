@@ -24,18 +24,6 @@ seikika:
     evidence: >-
       a connector is its own process, supervised or remote, and writes only
       through /v1/ingest (docs/design/connector-control.md)
-  extensionCredentialIsolated:
-    value: false
-    evidence: >-
-      a supervised connector starts with a cleared environment plus an
-      allowlist (crates/seikika-api/src/connectors.rs:
-      connectors_inherit_no_server_credentials), and the server is
-      non-dumpable (crates/seikika-cli/tests/serve.rs). But an in-image
-      connector runs as the same user as OpenFGA, and OpenFGA is dumpable: on
-      the measurement VM, which has no Yama, a same-user process read
-      OpenFGA's memory and got the datastore password and the per-start
-      OpenFGA key, which OpenFGA accepted (ADJUDICATION.md R3.3). The image
-      cannot choose the host kernel's ptrace policy
   offlineValidate:
     value: true
     evidence: >-
@@ -88,7 +76,11 @@ seikika:
       3)
   capTemplates:
     value: false
-    evidence: self-service actions (M5) are paused (D64)
+    evidence: >-
+      self-service actions (M5) are built and federated
+      (D01M86BY3YQX3SA1W99QXF1QA1H), but they run commands on connectors, not
+      a scaffolder that generates a new component from a template; no software
+      template yet (federated-actions.md compares the two)
   capScorecards:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)

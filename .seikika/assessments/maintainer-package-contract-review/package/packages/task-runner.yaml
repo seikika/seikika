@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: c763399f7edb
+subjectHash: d0238f3d55d4
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
-at: 2026-12-22T22:23:47Z
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+at: 2026-12-25T04:50:43Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -24,10 +24,15 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      A consumer asks for maintainer:test and operator:validate. The result
-      lists uncovered stages using the same public names regardless of how the
-      adapter discovers the runner tasks.
+      The package still exposes task names and stage gaps. The mise adapter
+      now qualifies a child dependency within its own project and recognizes a
+      reference to the root. The fixture distinguishes these two resolutions.
+      A replacement must preserve that identity to avoid attributing coverage
+      to the wrong task.
     quotes:
+    - path: packages/task-runner/tests/test_list_tasks.py
+      line: 238
+      text: self.assertEqual(app["depends"], ["//app:build", "test"])
     - path: packages/task-runner/README.md
       line: 38
       text: >-
@@ -55,31 +60,37 @@ verdicts:
       text: 'default: []'
   - criterion: compatibility-stated
     revision: 2
-    verdict: fail
-    since: 2026-12-18
+    verdict: pass
     reason: >-
-      All 19 checks passed with the projected 0.17.0 manifest and the
-      preparation CLI at 37355fb1. The writer changed no adapter code. Both
-      guides still allow Python 3 with PyYAML, but the adapter imports tomllib
-      before discovery. That module arrived in Python 3.11, so stock Python
-      3.10 fails even with PyYAML installed.
+      The adapter imports tomllib before it can inspect a runner. Both guides
+      now require Python 3.11 or later. The 48 tests passed with Python
+      3.11.18, PyYAML 6.0.4 and the candidate CLI. The guide identifies the
+      required package substitution feature and keeps renamed parameters
+      through the next major release boundary.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
       text: >-
-        It needs Python 3 with PyYAML, Git, and each runner the repository uses
-        on `PATH`. Seikika runs
+        Use Python 3.11 or later with PyYAML, Git and each runner the repository
+        uses on `PATH`. Seikika runs
     - path: npm/site/src/content/docs/packages/task-runner.md
       line: 40
       text: >-
-        [Runner connector](/connectors/runner/). You also need Python 3 with
-        PyYAML,
+        [Runner connector](/connectors/runner/). You also need Python 3.11 or
+        later with PyYAML,
     - path: packages/task-runner/list-tasks.py
       line: 28
       text: import tomllib
-    suggestion: >-
-      Require Python 3.11 or newer in both guides and test the minimum
-      supported interpreter.
+    - path: packages/task-runner/README.md
+      line: 65
+      text: >-
+        We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
+        0.18.0 candidate.
+    - path: packages/task-runner/README.md
+      line: 59
+      text: >-
+        `deprecated:` with its replacement, until the next major version. It
+        needs a Seikika that
   - criterion: limits-stated
     revision: 1
     verdict: pass
@@ -93,8 +104,8 @@ verdicts:
       line: 52
       text: 'until the runner is installed: a missing runner never reads as a pass.'
 summary: >-
-  Required stages retain their meaning across implementations. The Python
-  prerequisite remains too broad for the tomllib import.
+  Required stages retain their meaning across implementations. Both guides
+  now specify the Python version required by the adapter.
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -110,3 +121,4 @@ contributors:
   - Codex consumer contract review
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
+  - Codex 0.18 release assessor

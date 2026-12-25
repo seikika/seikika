@@ -37,7 +37,7 @@ pull request workflows in `.github/workflows` and local composite actions in
 ## Configure the package
 
 You need the [published Seikika CLI](/start/install/) with the
-[Runner connector](/connectors/runner/). You also need Python 3 with PyYAML,
+[Runner connector](/connectors/runner/). You also need Python 3.11 or later with PyYAML,
 Git, and each runner your repository uses on `PATH`. Seikika runs the package's
 adapter from the package itself, so you don't copy any file. List each stage
 that must have a task under `stages`.
