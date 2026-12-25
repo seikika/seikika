@@ -21,3 +21,13 @@ records:
     basis: measured
     check: crates/seikika-api/tests/snapshot_checks.rs
     scope: [crates/seikika-api/src/routes.rs, crates/seikika-api/src/state.rs]
+  - id: loops-are-left-to-openfga
+    name: OpenFGA answers a rule with a loop below it
+    decision: D01MAP66R46NGTG323CG1DYY687
+    decisionDoc: docs/decisions/D01MAP66R46NGTG323CG1DYY687.md
+    statement: >-
+      An `and` or `but not` is answered from the snapshot's tuples only when
+      no operand is undecided or meets a loop.
+    basis: measured
+    check: crates/seikika-authz/tests/graph.rs
+    scope: [crates/seikika-authz/src/graph.rs]

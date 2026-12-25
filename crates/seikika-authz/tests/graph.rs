@@ -50,6 +50,9 @@ fn model(r: &mut Random) -> String {
         "[user, group#member, group#lead]",
         "[user, group#member] or lead",
         "[user] but not lead",
+        "[user, group#member] but not lead",
+        "[user, user:*, group#member] but not barred",
+        "([user, group#member] and vetted) or lead",
     ]);
     let admin = r.pick(&[
         "[user, group#member]",
@@ -70,14 +73,20 @@ fn model(r: &mut Random) -> String {
         "[user, bot] or member from owner",
         "viewer from parent and member from owner",
         "can_view_details or viewer from parent",
+        "(viewer from parent but not blocked) and (member from owner or admin)",
+        "can_view_details but not (blocked but not admin)",
+        "[user, group#member] and viewer from parent and can_view_details",
     ]);
     let details = r.pick(&[
         "member from owner or admin from parent",
         "[user] or admin from parent",
         "member from owner but not blocked",
+        "viewer from parent but not (blocked or member from owner)",
     ]);
+    let blocked = r.pick(&["[user]", "[user, user:*, bot]", "[user, group#member]"]);
+    let barred = r.pick(&["[user, group#member]", "[user, user:*, group#member]"]);
     format!(
-        "model\n  schema 1.1\ntype user\ntype bot\ntype group\n  relations\n    define lead: [user]\n    define member: {member}\n    define viewer: member\ntype portal\n  relations\n    define owner: [user]\n    define admin: {admin}\n    define viewer: {viewer}\ntype doc\n  relations\n    define parent: {parent}\n    define owner: [group]\n    define blocked: [user]\n    define admin: [user]\n    define viewer: can_view\n    define can_view: {view}\n    define can_view_details: {details}\n"
+        "model\n  schema 1.1\ntype user\ntype bot\ntype group\n  relations\n    define lead: [user]\n    define barred: {barred}\n    define vetted: [user, group#lead]\n    define member: {member}\n    define viewer: member\ntype portal\n  relations\n    define owner: [user]\n    define admin: {admin}\n    define viewer: {viewer}\ntype doc\n  relations\n    define parent: {parent}\n    define owner: [group]\n    define blocked: {blocked}\n    define admin: [user]\n    define cleared: [user, user:*] and (admin or viewer from parent)\n    define viewer: can_view\n    define can_view: {view}\n    define can_view_details: {details}\n"
     )
 }
 
@@ -212,6 +221,11 @@ struct Tally {
     left: usize,
     /// How many were allowed and denied on a relation defined with each rule type.
     by_rule: BTreeMap<&'static str, (usize, usize)>,
+    /// How many were left on a relation defined with `but not`, by reason.
+    left_under_but_not: BTreeMap<&'static str, usize>,
+    /// How many were allowed and denied on such a relation of an object with a wildcard on the
+    /// relation it subtracts.
+    subtracted_wildcard: (usize, usize),
 }
 
 impl Tally {
@@ -230,13 +244,34 @@ impl Tally {
                     self.allowed += usize::from(answer);
                     self.denied += usize::from(!answer);
                     let ty = object.split(':').next().unwrap();
-                    for rule in rules(model, ty, relation) {
+                    let rules = rules(model, ty, relation);
+                    let wildcard = |(user, relation, on): &Tuple| {
+                        user.ends_with(":*")
+                            && ["blocked", "barred"].contains(&relation.as_str())
+                            && on == object
+                    };
+                    if rules.contains("but not") && tuples.iter().any(wildcard) {
+                        self.subtracted_wildcard.0 += usize::from(answer);
+                        self.subtracted_wildcard.1 += usize::from(!answer);
+                    }
+                    for rule in rules {
                         let (allowed, denied) = self.by_rule.entry(rule).or_default();
                         *allowed += usize::from(answer);
                         *denied += usize::from(!answer);
                     }
                 }
-                Err(Undecided::Unsupported { .. } | Undecided::Name) => self.left += 1,
+                Err(why @ (Undecided::Cycle | Undecided::Name)) => {
+                    self.left += 1;
+                    let ty = object.split(':').next().unwrap();
+                    if rules(model, ty, relation).contains("but not") {
+                        let reason = if why == Undecided::Cycle {
+                            "loop"
+                        } else {
+                            "name"
+                        };
+                        *self.left_under_but_not.entry(reason).or_default() += 1;
+                    }
+                }
                 Err(e) => panic!("{context}: {user} {relation} {object}: {e}"),
             }
         }
@@ -250,12 +285,17 @@ impl Tally {
             let (allowed, denied) = self.by_rule.get(rule).copied().unwrap_or_default();
             allowed > 100 && denied > 100
         };
-        self.allowed > 1_000
+        self.left_under_but_not.get("loop") > Some(&50)
+            && self.subtracted_wildcard.0 > 0
+            && self.subtracted_wildcard.1 > 100
+            && self.allowed > 1_000
             && self.denied > 5_000
             && self.left > 100
-            && ["direct", "userset", "wildcard", "or", "computed", "from"]
-                .into_iter()
-                .all(tried)
+            && [
+                "direct", "userset", "wildcard", "or", "and", "but not", "computed", "from",
+            ]
+            .into_iter()
+            .all(tried)
     }
 }
 
@@ -266,7 +306,7 @@ async fn random_portals_are_answered_as_openfga_answers_them() {
         return;
     };
     let mut tally = Tally::default();
-    for seed in 0..150 {
+    for seed in 0..600 {
         let mut r = Random(seed);
         let dsl = model(&mut r);
         fga.model = fga_dsl::to_json(&dsl).unwrap();
@@ -321,7 +361,7 @@ async fn tuples_openfga_would_not_admit_are_read_as_it_reads_them() {
         .await
         .unwrap();
     let mut tally = Tally::default();
-    for seed in 1_000..1_100 {
+    for seed in 1_000..1_300 {
         let mut r = Random(seed);
         let dsl = model(&mut r);
         fga.model = fga_dsl::to_json(&dsl).unwrap();
@@ -359,6 +399,7 @@ async fn tuples_openfga_would_not_admit_are_read_as_it_reads_them() {
         tally.compare(&fga, &fga.model, &tuples, &context).await;
     }
     assert!(tally.is_telling());
+    assert!(tally.left_under_but_not.get("name") > Some(&50));
 }
 
 const NESTED: &str = "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define member: [user, group#member]\n";
@@ -397,6 +438,40 @@ async fn deep_nesting_is_answered_alike_or_left_to_openfga() {
                 assert_eq!(answer, Ok(reference), "{user} at {length}");
             }
         }
+    }
+}
+
+#[test]
+fn a_group_met_near_the_top_is_followed_again_from_deeper_down() {
+    // `near` is a member of the first group and also of the twelfth in a chain. What it holds is
+    // shallow by the first path and too deep by the second.
+    let nested = |inner: String, outer: String| (format!("group:{inner}#member"), outer);
+    let mut pairs = vec![nested("near".into(), "group:0".into())];
+    pairs.extend((1..=12).map(|i| nested(i.to_string(), format!("group:{}", i - 1))));
+    pairs.push(nested("near".into(), "group:12".into()));
+    pairs.push(nested("n1".into(), "group:near".into()));
+    pairs.extend((2..=12).map(|i| nested(format!("n{i}"), format!("group:n{}", i - 1))));
+    let tuples: Vec<Value> = pairs
+        .iter()
+        .map(|(user, object)| json!({"user": user, "relation": "member", "object": object}))
+        .chain([json!({"user": "user:ann", "relation": "member", "object": "group:0"})])
+        .chain([json!({"user": "user:ann", "relation": "viewer", "object": "doc:1"})])
+        .chain([json!({"user": "user:ben", "relation": "viewer", "object": "doc:1"})])
+        .chain([json!({"user": "group:0#member", "relation": "blocked", "object": "doc:1"})])
+        .collect();
+    for member in [
+        "[user, group#member]",
+        "[user, group#member] but not barred",
+    ] {
+        let model = fga_dsl::to_json(&format!(
+            "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define barred: [user]\n    define member: {member}\ntype doc\n  relations\n    define blocked: [user, group#member]\n    define viewer: [user] but not blocked\n"
+        ))
+        .unwrap();
+        let graph = TupleGraph::new(&model, &tuples);
+        let of_ben = graph.check("user:ben", "member", "group:0");
+        assert_eq!(of_ben, Err(Undecided::Depth), "{member}");
+        let of_ben = graph.check("user:ben", "viewer", "doc:1");
+        assert_eq!(of_ben, Err(Undecided::Depth), "{member}");
     }
 }
 
@@ -451,4 +526,68 @@ fn a_group_reached_by_many_paths_is_followed_once() {
     assert_eq!(graph.check("user:ben", "member", "group:l0"), Ok(false));
     assert_eq!(graph.check("user:ann", "member", "group:l0"), Ok(true));
     assert!(started.elapsed() < std::time::Duration::from_millis(500));
+}
+
+const EXCLUDING: &str = "model
+  schema 1.1
+type user
+type bot
+type group
+  relations
+    define barred: [user, user:*, group#member]
+    define member: [user, user:*, group#member] but not barred
+type doc
+  relations
+    define owner: [group]
+    define blocked: [user, user:*, bot, bot:*]
+    define viewer: [user, user:*, bot] but not blocked
+    define reader: viewer but not member from owner
+    define unless_reader: [user] but not reader
+";
+
+fn asked(tuples: &[(&str, &str, &str)], check: (&str, &str, &str)) -> Result<bool, Undecided> {
+    let model = fga_dsl::to_json(EXCLUDING).unwrap();
+    let tuples: Vec<Value> = tuples
+        .iter()
+        .map(|(u, r, o)| json!({"user": u, "relation": r, "object": o}))
+        .collect();
+    TupleGraph::new(&model, &tuples).check(check.0, check.1, check.2)
+}
+
+#[test]
+fn a_subtracted_wildcard_removes_every_user_of_its_type() {
+    let tuples = [
+        ("user:ann", "viewer", "doc:1"),
+        ("bot:ci", "viewer", "doc:1"),
+        ("user:*", "blocked", "doc:1"),
+    ];
+    assert_eq!(asked(&tuples, ("user:ann", "viewer", "doc:1")), Ok(false));
+    assert_eq!(asked(&tuples, ("bot:ci", "viewer", "doc:1")), Ok(true));
+}
+
+#[test]
+fn nothing_undecided_under_but_not_is_taken_for_an_answer() {
+    // Whether ann is blocked is unknown, so neither the rule nor the one that subtracts it answers.
+    let odd = [
+        ("user:ann", "viewer", "doc:1"),
+        ("user:ann", "unless_reader", "doc:1"),
+        ("user:a b", "blocked", "doc:1"),
+    ];
+    for relation in ["viewer", "reader", "unless_reader"] {
+        let answer = asked(&odd, ("user:ann", relation, "doc:1"));
+        assert_eq!(answer, Err(Undecided::Name), "{relation}");
+    }
+    // Groups that contain each other, on the side that is subtracted.
+    let looped = [
+        ("user:ann", "viewer", "doc:1"),
+        ("group:a", "owner", "doc:1"),
+        ("group:b#member", "member", "group:a"),
+        ("group:a#member", "member", "group:b"),
+    ];
+    let answer = asked(&looped, ("user:ann", "reader", "doc:1"));
+    assert_eq!(answer, Err(Undecided::Cycle));
+    // A group that bars its own members, where the base alone would settle it.
+    let barred = [("group:a#member", "barred", "group:a")];
+    let answer = asked(&barred, ("user:ann", "member", "group:a"));
+    assert_eq!(answer, Err(Undecided::Cycle));
 }

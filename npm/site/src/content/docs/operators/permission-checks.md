@@ -21,7 +21,7 @@ The server stops at startup if the value is anything else.
 
 ## Know which checks still use OpenFGA
 
-The server answers relations built from direct types, groups, wildcards, `or`, other relations and `from`. OpenFGA answers a relation that uses `and` or `but not`, and more than 20 nested relations. On a portal with Postgres it also answers the checks made for actions and other writes. If your `can_view` relation uses `but not`, first reads after a catalog change take as long as they did before.
+The server answers relations built from direct types, groups, wildcards, `or`, `and`, `but not`, other relations and `from`. OpenFGA answers more than 20 nested relations. On a portal with Postgres it also answers the checks made for actions and other writes. It answers an `and` or `but not` rule when groups that the rule depends on contain each other. If your `can_view` relation is such a rule, remove the loop between those groups to make first reads after a catalog change faster.
 
 ## Compare the two on your model
 

@@ -98,18 +98,19 @@ mod tests {
     }
 
     #[test]
-    fn exclusion_and_unknown_relations_are_refused() {
+    fn exclusion_is_decided_and_unknown_relations_are_refused() {
         let m = to_json(
             "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define blocked: [user]\n    define member: [user] but not blocked\n",
         )
         .unwrap();
-        let tuples = vec![t("user:dave", "member", "group:security")];
+        let tuples = vec![
+            t("user:dave", "member", "group:security"),
+            t("user:erin", "member", "group:security"),
+            t("user:erin", "blocked", "group:security"),
+        ];
         let l = Local::new(&m, &tuples);
-        assert!(
-            l.check("user:dave", "member", "group:security")
-                .unwrap_err()
-                .contains("but not")
-        );
+        assert!(l.check("user:dave", "member", "group:security").unwrap());
+        assert!(!l.check("user:erin", "member", "group:security").unwrap());
         assert!(
             l.check("user:dave", "admin", "group:security")
                 .unwrap_err()
