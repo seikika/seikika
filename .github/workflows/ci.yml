@@ -104,7 +104,8 @@ jobs:
         run: mise run test:portable
       - name: Compare adopted clauses with the pull request base
         id: amendments
-        if: ${{ github.event_name == 'pull_request' }}
+        # A failed portable check is when reviewers most need the amendment report.
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |

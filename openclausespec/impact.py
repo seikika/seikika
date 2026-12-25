@@ -45,16 +45,17 @@ def witness(source, target):
 
 
 # The larger rank wins in a conjunction. A definite failure overrides missing facts.
-STATUSES = ("pass", "unknown", "fail")
+PASS, UNKNOWN, FAIL = range(3)
+STATUSES = {PASS: "pass", UNKNOWN: "unknown", FAIL: "fail"}
 
 
 def outcome(bounds, value):
     if bounds is None:
-        return 0  # This edition ignores the key.
+        return PASS  # This edition ignores the key.
     lo, hi = bounds
     if type(value) is not type(lo):
-        return 1
-    return 0 if lo <= value <= hi else 2
+        return UNKNOWN
+    return PASS if lo <= value <= hi else FAIL
 
 
 def local_choices(a, b):
@@ -80,7 +81,7 @@ def decision_changes(left, right):
     Future keys see only the two accumulated verdicts. Keep at most nine
     prefixes, sharing their histories instead of copying facts at each step.
     """
-    states = {(0, 0): (0, None)}
+    states = {(PASS, PASS): (0, None)}
     for key in sorted(left.keys() | right.keys()):
         a = interval(left[key]) if key in left else None
         b = interval(right[key]) if key in right else None

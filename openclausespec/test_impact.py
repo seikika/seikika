@@ -3,6 +3,7 @@
 from itertools import product
 import json
 from pathlib import Path
+from random import Random
 import subprocess
 import sys
 import tempfile
@@ -100,18 +101,7 @@ class ImpactTests(unittest.TestCase):
         self.assertEqual(len(cases), 143)
         for (a, left, old), (b, right, new) in product(cases, repeat=2):
             result = impact.compare(a, b)
-            # Independent exhaustive oracle, including missing and mistyped facts.
-            expected = {}
-            for x, y, f in zip(old, new, facts):
-                if x != y:
-                    expected[x, y] = min(len(f), expected.get((x, y), len(f)))
-            rows = result["counterexamples"]
-            self.assertEqual(len(rows), len(expected), (a, b))
-            for row in rows:
-                f = row["facts"]
-                pair = decide(a["require"], f), decide(b["require"], f)
-                self.assertEqual(pair, (row["previous"], row["proposed"]))
-                self.assertEqual(len(f), expected.pop(pair), (a, b, row))
+            self.assert_changes(a, b, result["counterexamples"], facts, old, new)
             relation = (
                 "equivalent"
                 if left == right
@@ -132,6 +122,35 @@ class ImpactTests(unittest.TestCase):
                 if example is not None:
                     self.assertEqual(decide(source["require"], example), "pass")
                     self.assertNotEqual(decide(target["require"], example), "pass")
+
+    def assert_changes(self, a, b, rows, facts, old, new):
+        # Independent exhaustive oracle, including missing and mistyped facts.
+        expected = {}
+        for x, y, f in zip(old, new, facts, strict=True):
+            if x != y:
+                expected[x, y] = min(len(f), expected.get((x, y), len(f)))
+        self.assertEqual(len(rows), len(expected), (a, b))
+        for row in rows:
+            f = row["facts"]
+            pair = decide(a["require"], f), decide(b["require"], f)
+            self.assertEqual(pair, (row["previous"], row["proposed"]))
+            self.assertEqual(len(f), expected.pop(pair), (a, b, row))
+
+    def test_three_fact_domain(self):
+        def obj(values):
+            return {k: v for k, v in zip("abc", values, strict=True) if v is not None}
+
+        rng = Random(800)
+        numbers = [0, 1, 2, 3, 4, MAX - 1, MAX]
+        values = [None, False, True, *numbers]
+        tests = values + [{op: n} for op in ("min", "max") for n in numbers]
+        # Include a representative inside the gap between 4 and MAX - 1.
+        facts = [obj(v) for v in product(values + [5], repeat=3)]
+        for _ in range(500):
+            a, b = (dict(require=obj(rng.choices(tests, k=3)), evidence="v1") for _ in range(2))
+            old = [decide(a["require"], f) for f in facts]
+            new = [decide(b["require"], f) for f in facts]
+            self.assert_changes(a, b, impact.compare(a, b)["counterexamples"], facts, old, new)
 
     def test_collective(self):
         a, b, c = clause("a", {"min": 3}), clause("b", {"max": 3}), clause("c", 3)
