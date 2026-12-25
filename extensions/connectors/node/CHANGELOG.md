@@ -1,5 +1,13 @@
 # @seikika/connector
 
+## 0.2.2
+
+### Patch Changes
+
+- The task-runner package adds an optional inventory for named checks and scorecards for gradual TypeScript, ESLint and Clippy adoption.
+  
+  The Node connector now references its published retry options type in JavaScript.
+
 ## 0.2.1
 
 ### Patch Changes
