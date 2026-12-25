@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: f1457896c713
+subjectHash: 3d53e5e79ee1
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex
@@ -20,7 +20,8 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -30,7 +31,9 @@ verdicts:
       runner must have both the inspection flag and a matching portal record.
       A command job with an unrelated record cannot supply a frozen child
       through this branch. Storage and offline clients still cross the
-      boundaries identified below.
+      boundaries identified below. The host now projects action offers,
+      command replies and related preview fields for the caller. It supplies
+      visibility to the resolver and keeps the underlying executor separate.
     revision: 1
     quotes:
     - path: crates/seikika-api/src/report.rs
@@ -39,6 +42,14 @@ verdicts:
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
+    - path: crates/seikika-api/src/actions.rs
+      line: 411
+      text: >-
+        federation::resolve(all, &p.derived, name, entity, &|id|
+        seen.contains(id)).map_err(|e| {
+    - path: crates/seikika-api/src/connectors.rs
+      line: 902
+      text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -46,7 +57,8 @@ verdicts:
       host's assess module and reaches into report::rebellion for
       LocalDecisions and now. These offline planning clients depend on host
       modules outside the server interface documented in
-      crates/seikika-api/src/lib.rs.
+      crates/seikika-api/src/lib.rs. The route changes leave the CLI imports
+      in place.
     suggestion: >-
       Expose shared assessment and offline reporting operations from a
       documented interface that does not depend on the HTTP host.
@@ -56,13 +68,17 @@ verdicts:
     - path: crates/seikika-cli/src/lifecycle.rs
       line: 234
       text: use seikika_api::report::rebellion::{LocalDecisions, now};
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 73
+      text: let current = assess::criterion_input(r, c, id, fields);
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
       crates/seikika-api/src/state.rs retains a concrete PgStore alongside the
       Store trait. crates/seikika-api/src/actions/storage.rs consumes
       PgRunLease directly and selects its own file lease when PostgreSQL is
-      absent.
+      absent. The host still carries the concrete PostgreSQL handle after the
+      visibility change.
     suggestion: >-
       Give the API a storage contract for run leases and publication so a new
       durable backend need not change the action handler.
@@ -84,7 +100,10 @@ verdicts:
       crates/seikika-api/tests/authz.rs runs against OpenFGA. Alice receives a
       redacted field without the other repository name. Dave can see the
       related repository. This tests access to an operator field. It does not
-      establish permission checks at every hop.
+      establish permission checks at every hop. Three restricted-catalog tests
+      passed with OpenFGA required. Comparing a hidden target with a missing
+      one detects disclosure in the body even when status codes agree. The
+      owner check rules out suppressing every response.
     revision: 1
     quotes:
     - path: crates/seikika-api/tests/mcp.rs
@@ -117,3 +136,12 @@ verdicts:
     - path: crates/seikika-api/tests/authz.rs
       line: 1446
       text: .contains(&json!("repository:checkout-web"))
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 182
+      text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 184
+      text: assert_eq!(owner, 200, "{uri} for its owner");
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 233
+      text: assert_eq!(answer["related"]["siblings"].as_array().unwrap().len(), 3);

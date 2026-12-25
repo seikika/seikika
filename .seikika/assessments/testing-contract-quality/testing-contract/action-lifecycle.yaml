@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: bf73d35cedb7
+subjectHash: 0f28f519af00
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -14,7 +14,9 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 release assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -36,10 +38,29 @@ verdicts:
       wrong repository. The fixture compares the child HEAD, worktree status
       and origin ref after refused requests. For an approved push it checks
       the author, requester and approver trailers as well as the landed file.
+      The full local lifecycle rehearsal passed on 0.18.1 with informational
+      logging enabled. The resolver test compares a hidden child offer with a
+      nonexistent action. The served test also compares the returned body and
+      checks an authorized owner. The local CLI supplies an unrestricted
+      predicate, so CLI refusal checks alone cannot verify this boundary.
     quotes:
     - path: scripts/m5-acceptance.sh
       line: 195
       text: a refused approval or forged grant changed the child checkout
+    - path: crates/seikika-exec/src/federation.rs
+      line: 683
+      text: assert_eq!(hidden.replace("deploy", "nothing"), missing);
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 182
+      text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 184
+      text: assert_eq!(owner, 200, "{uri} for its owner");
+    - path: crates/seikika-cli/src/run.rs
+      line: 468
+      text: >-
+        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
+        true)
   - criterion: reliable-execution
     revision: 2
     verdict: pass
