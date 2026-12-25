@@ -1,0 +1,38 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:adoption-replay
+rubric: benchmark-claim-fit
+subjectHash: 47498f62d724
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-25T09:25:45Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In experiments/adoption-validity/run.py, trial requires the initial
+      grade, enrolled source files, assigned languages and both fixture
+      outcomes. The procedure tests new automatic signals after changing
+      review records. A dormant policy copy probes file discovery alone.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I replayed experiments/adoption-validity/controls.json and challenged
+      failures and detected with synthetic file scores. The new violation at
+      src/new.ts counted. An existing failure, a failure at src/other.ts and
+      an unknown result at the target all received zero credit.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked all four source digests against
+      experiments/gradual-discovery/trees.sha256. The arms use the same policy
+      and edits. Existing failures cannot trigger again, so report baseline
+      differences alongside the counts. All probes are open. I verified that
+      experiments/adoption-validity/README.md keeps the design from c15fd09d
+      byte for byte. Its appended replay command checked all 108 repository
+      cases after scoring.
+summary: >-
+  This replay compares new report findings across synthetic review states.
+  It cannot rank independent implementations or measure reviewer quality.

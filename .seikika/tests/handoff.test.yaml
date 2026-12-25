@@ -88,3 +88,46 @@ assert:
       'product:seikika').rules['api-docs'] == 'pass' &&
       score('vs-backstage-capabilities', 'product:seikika').rules['templates']
       == 'fail'
+  - name: Performance accepts equality at each numeric limit
+    expect: >-
+      score('vs-backstage-performance', 'product:seikika').rules['ready'] ==
+      'pass' && score('vs-backstage-performance',
+      'product:seikika').rules['catalog-readable'] == 'pass' &&
+      score('vs-backstage-performance',
+      'product:seikika').rules['get-latency'] == 'pass' &&
+      score('vs-backstage-performance',
+      'product:seikika').rules['get-throughput'] == 'pass' &&
+      score('vs-backstage-performance',
+      'product:seikika').rules['list-latency'] == 'pass' &&
+      score('vs-backstage-performance',
+      'product:seikika').rules['list-throughput'] == 'pass' &&
+      score('vs-backstage-performance', 'product:seikika').rules['recovery']
+      == 'pass'
+  - name: Footprint accepts equality at each numeric limit
+    expect: >-
+      score('vs-backstage-footprint', 'product:seikika').rules['idle-memory']
+      == 'pass' && score('vs-backstage-footprint',
+      'product:seikika').rules['loaded-memory'] == 'pass' &&
+      score('vs-backstage-footprint', 'product:seikika').rules['install-size']
+      == 'pass' && score('vs-backstage-footprint',
+      'product:seikika').rules['adopter-files'] == 'pass' &&
+      score('vs-backstage-footprint',
+      'product:seikika').rules['adopter-lines'] == 'pass'
+  - name: Supply chain accepts equality at its numeric limit
+    expect: >-
+      score('vs-backstage-supply-chain', 'product:seikika').rules['packages']
+      == 'pass'
+  - name: Change safety accepts equality at its numeric limit
+    expect: >-
+      score('vs-backstage-change-safety',
+      'product:seikika').rules['upgrade-lines'] == 'pass'
+  - name: Agent surface accepts equality at each numeric limit
+    expect: >-
+      score('vs-backstage-agent-surface',
+      'product:seikika').rules['tools-list-size'] == 'pass' &&
+      score('vs-backstage-agent-surface',
+      'product:seikika').rules['get-entity-size'] == 'pass'
+  - name: Capabilities accepts equality at its numeric limit
+    expect: >-
+      score('vs-backstage-capabilities', 'product:seikika').rules['community']
+      == 'pass'
