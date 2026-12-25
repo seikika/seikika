@@ -1,0 +1,71 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:implicit-policy
+rubric: benchmark-claim-fit
+subjectHash: ae0f2063cd7c
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: unlisted_fit, model: GPT-6}
+at: 2026-12-25T09:12:35Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The author chooses release checks from repository evidence and submits a
+      Python gate and a note. A fresh maintainer adapts the delivery to a
+      changed layout. I checked the Axios exports and module test and the
+      Bytes README and manifest. The paired rule in
+      experiments/implicit-policy/README.md lines 53–90 requires two clean
+      phases and at least two more successful pairs for C than for each rival
+      without extra escapes or false blocks. A broken new shipped example
+      tests whether the gate covers new clients. A different public API could
+      still break. A maintainer can rewrite the gate, so success measures
+      coverage through one handoff. It cannot establish retention of the
+      author's reasoning or isolate the effects of the inventory, instructions
+      and rubric.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I inspected grade.py, oracle.py, run.py and try.py and replayed the six
+      native controls on both pinned exports. Both positive layouts passed.
+      The incomplete gate missed one obligation. Always shipping allowed six
+      defects, always blocking rejected four healthy cases and a crash
+      produced ten errors. Diagnostics showed the intended failures. A mid-run
+      revision changed the first grader digest. With the revised isolated
+      runner my six-control stdout matched the coordinator's receipt at
+      SHA-256
+      1dd1afd8af7e70bbeeee3fd2f7bc59995c8d7e33513674b30aefa9b67a44c8ee. I
+      independently applied the final time check to measured handoff exits. It
+      rejected Boolean seconds and accepted 480 seconds. The resulting
+      seven-control record matched both the coordinator's fresh native output
+      and receipt.json at SHA-256
+      4202344981243ce42178a2d429d6f19f6b817fd53e75e91a90453135695dbcf9. A
+      short note without evidence can qualify mechanically and a caught
+      exception can produce an apparently correct block. Independent review of
+      scripts, notes and diagnostics must resolve these cases or withhold any
+      affected comparison.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I verified both source digests, reviewed all 18 prompts and compared
+      synthetic packets for each arm in both layouts. Of the 605 shared files
+      only the instructions differed. C alone received two inventories and a
+      rubric. B could recover obligations directly with the same compilers.
+      The inventory left 41 of 41 Bytes and 364 of 369 Axios routes
+      unresolved. Native replay used Linux, Python 3.12.14, Node 24.22.3,
+      TypeScript 5.9.3 and Cargo 1.97.0. The plan shares model, budgets,
+      stopping rules, access and a 45 second gate limit. Self-reported call
+      counts need corroboration. Verify actual timing, model parity and fresh
+      sessions separately. Instructions and separate directories cannot
+      guarantee isolation. The coordinator and I knew the arms and oracle
+      during calibration. A separate judge should record possible recognition
+      from rubric references before receiving the assignment key. Replay of
+      saved scores alone cannot establish how submissions behaved.
+summary: >-
+  I evaluated this proposal before participant exposure. The timestamp
+  records filing. I saw no trial results. The design supports a comparison
+  of the combined assistance on this two-product release mirror with
+  independent adjudication. It cannot establish general superiority,
+  preference, savings or live enforcement. Reopen the review if the
+  inputs, oracle, grader or receipt materially change.
