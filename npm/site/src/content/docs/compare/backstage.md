@@ -1,12 +1,12 @@
 ---
 title: Seikika vs Backstage
-description: Compare the two portal frameworks and plan a small catalog coexistence pilot.
+description: Compare the two portal frameworks, see what a move carries over, and plan a small pilot beside an existing catalog.
 sidebar:
   order: 2
 relationship: replace
 peer: Backstage
 peer_url: https://backstage.io/
-last_verified: 2026-11-26
+last_verified: 2026-12-25
 claim_sources:
   - https://backstage.io/docs/overview/what-is-backstage/
   - https://backstage.io/docs/features/software-catalog/descriptor-format/
@@ -22,6 +22,8 @@ Backstage is an open-source framework for composing a portal application with pl
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
 | Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions |
+| Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token |
+| Permissions | A policy written in TypeScript | An OpenFGA authorization model with tests |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 
@@ -33,10 +35,18 @@ Choose Backstage when your teams rely on its templates, TechDocs, or particular 
 
 1. Choose one repository. Record its Backstage entity reference, declared owner, and any dependency or lifecycle fields your team uses. Keep Backstage as the source for those values while you evaluate the pilot.
 2. Run [Gate pull requests](/operators/ci/) on that repository to add a local standards baseline. This workflow reads the checkout and runs independently of Backstage.
-3. If you also need a shared catalog, use the [reference portal mapping](https://github.com/seikika/seikika/blob/main/examples/reference-portal/seikika.yaml). It reads selected `catalog-info.yaml` fields, such as the title, lifecycle, tier, and ownership claim, and combines them with Git and CODEOWNERS facts. Your portal manifest defines the mapping and IDs.
+3. If you also need a shared catalog, import it with the [Backstage connector](/connectors/backstage/). It reads a running Backstage through its catalog API with a read-only token. The [Backstage package](/packages/backstage/) maps components, APIs, systems, domains, resources, groups and users.
 4. Compare the resulting fields and ownership evidence with the Backstage entity. Check how both portals handle a conflicting owner and a user who lacks access. Document which system owns each field before relying on both catalogs.
 
-A full Backstage importer and plugin migration remain planned product work. Existing descriptors can be inputs to a mapping. Backstage templates and permissions need their own evaluation.
+## Move the catalog to Seikika
+
+[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
+
+Software Templates, TechDocs, plugins, sign-in providers and permission policies do not carry over. You rebuild templates as [self-service actions](/operators/actions/), policies as an [authorization model](/operators/access/), and sign-in with a proxy. Seikika has no replacement for TechDocs. If you turn Backstage off completely, you also write the mapping from your descriptor files, because the packaged importer reads a running Backstage backend.
+
+## Compare the effort to set up a portal
+
+Ten coding agents each set up a portal over the same 48 catalog entities, five with Seikika 0.17.0 and five with Backstage 1.58.0. All ten portals worked. The time showed no clear difference. **Seikika's agents used more effort:** a median of 1.7 times the tokens and 2.3 times the tool calls. Seikika has no connector that reads groups and users from `catalog-info.yaml` files, so each of its agents wrote one. The test covered the catalog API, not the web interface or browser sign-in. [Method, results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md)
 
 ## Read the product benchmarks
 

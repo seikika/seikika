@@ -3,7 +3,9 @@
 **Question:** how long does a fresh coding agent need to set up a working developer portal over an
 existing set of `catalog-info.yaml` files, with Seikika 0.17.0 and with Backstage 1.58.0?
 
-**Status: registered, not run.** Sections 1 to 6 are fixed before the first scored run.
+**Status: run on 2026-12-25.** Time is inconclusive. Seikika lost on tokens and on tool calls.
+[Results](RESULTS.md) · [Independent adjudication](ADJUDICATION.md). Sections 1 to 6 are as fixed before
+the first scored run.
 
 This replaces a third round of [deploy-ab](../deploy-ab/README.md), whose two runs were
 inconclusive. Its [adjudication](../deploy-ab/ADJUDICATION.md) lists five faults, and §5 says what

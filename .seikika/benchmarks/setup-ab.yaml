@@ -13,14 +13,24 @@ records:
       Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
       already filled and its documentation at the release tag
     repos: [backstage/backstage@v1.58.0]
-    status: designed
-    ran: ''
-    outcome: ''
-    changed: []
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Time was inconclusive, and Seikika lost on tokens and tool calls. All
+      ten portals passed. Seikika's agents used a median of 159,708 tokens and
+      27 calls, Backstage's 95,336 and 12 (Holm p 0.024 each). No difference
+      in wall time was shown (medians 490 and 543 seconds, p 1.0)
+    changed:
+    - >-
+      The manifest guide explains connectors[].freshness, which all five
+      Seikika agents had to find in the source
+    - >-
+      The Git files page says that the connector skips Group and User, and the
+      migration guide holds a small tested permission model
     servedValue: ''
     blockedOn: ''
     readme: experiments/setup-ab/README.md
-    results: ''
+    results: experiments/setup-ab/RESULTS.md
     protocol: 2
     prompts: experiments/setup-ab/prompts
     runsPerArm: 5
@@ -28,5 +38,9 @@ records:
       wall time, tokens and tool calls reported by the runtime; both dry runs
       reported all three (experiments/setup-ab/results/runs.tsv)
     designer: the agent that wrote the design and the harness
-    adjudicator: ''
-    spread: ''
+    adjudicator: >-
+      an agent that designed nothing in it, 2026-12-25 (ADJUDICATION.md)
+    spread: >-
+      five runs per arm; time 454 to 664 s against 375 to 722 s, tokens
+      157,292 to 169,138 against 83,137 to 115,512, calls 25 to 31 against 8
+      to 14

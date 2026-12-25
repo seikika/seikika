@@ -1,0 +1,86 @@
+# One Backstage deployment read into a Seikika portal that takes over its catalog. The guide,
+# https://seikika.com/operators/migrate-from-backstage/, shows this file and explains each step.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme
+  title: Acme developer portal
+  owner: group:default/team-c
+  seikika: "0.17"
+
+include: [{package: ../../packages/backstage}]
+
+connectors:
+  - name: backstage
+    package: builtin:backstage
+    runtime: in-image
+    config:
+      deployment: default
+      url: ${env:BACKSTAGE_URL}
+      token: ${secret:backstage-token}
+      uiUrl: ${env:BACKSTAGE_UI_URL}
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+    freshness:
+      backstage-api: 15m
+      backstage-component: 15m
+      backstage-domain: 1h
+      backstage-group: 15m
+      backstage-resource: 15m
+      backstage-system: 1h
+      backstage-user: 15m
+
+# Fields the backstage package leaves out, kept under a namespace of this portal's own.
+kindExtensions:
+  - kind: Component
+    namespace: source
+    owner: group:default/team-c
+    fields:
+      annotations: {type: object, description: metadata.annotations.}
+      links: {type: list, items: object, description: metadata.links.}
+    map:
+    - from: backstage/backstage-component
+      id: "'component:' + record.slug"
+      set: >-
+        {'annotations': has(record.metadata.annotations) ?
+        record.metadata.annotations : {}, 'links': has(record.metadata.links) ?
+        record.metadata.links : []}
+  - kind: API
+    namespace: source
+    owner: group:default/team-c
+    fields: {definition: {type: string, description: spec.definition.}}
+    map:
+    - from: backstage/backstage-api
+      id: "'api:' + record.slug"
+      set: "{'definition': record.spec.definition}"
+
+# Backstage's Catalog REST API, at /x/backstage/api/catalog, for clients that already read it.
+surfaces:
+  - {name: backstage, package: builtin:backstage, config: {origin: acme}}
+
+authz:
+  model: authz/model.fga
+  tests: [authz/model.fga.yaml]
+  tuples: # the core adds group membership, from the groups Backstage served
+    - static:
+      - {user: user:*, relation: viewer, object: portal:acme}
+      - user: group:default/team-c#member
+        relation: admin
+        object: portal:acme
+    - kind: Component
+      emit: &owned >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        (has(entity.owner) && entity.owner != null ? [{'user': entity.owner,
+        'relation': 'owner', 'object': entity.id}] : [])
+    - {kind: API, emit: *owned}
+    - {kind: Domain, emit: *owned}
+    - {kind: Resource, emit: *owned}
+    - {kind: System, emit: *owned}
+
+tests: [tests/migration.test.yaml]

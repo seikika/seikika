@@ -1,3 +1,13 @@
 run	scored	product	pass	seconds	tokens	toolCalls	note
 d1	no	seikika	true	302	189922	26	dry run, before acme-live was removed and the prompt allowed a test directory
 d2	no	backstage	true	419	96855	9	dry run
+s1	yes	seikika	true	489	159708	27	
+b1	yes	backstage	true	571	115512	13	
+b2	yes	backstage	true	375	95336	9	
+s2	yes	seikika	true	490	158359	28	reported 28 calls, 27 logged; the extra call is unexplained
+s3	yes	seikika	true	454	157292	25	ran one sleep on the host while waiting; kept, see ADJUDICATION.md
+b3	yes	backstage	true	722	91245	14	
+b4	yes	backstage	true	388	83137	8	
+s4	yes	seikika	true	549	169138	31	
+s5	yes	seikika	true	664	165142	27	ran sleep, timeout and one cat of its own tool output on the host; kept, see ADJUDICATION.md
+b5	yes	backstage	true	543	98684	12	ran one sleep on the host while waiting; kept, see ADJUDICATION.md
