@@ -1,0 +1,13 @@
+apiVersion: seikika.com/package/v0
+name: formal-verification
+version: 0.1.0
+description: Check the required theorems against a fixed inventory.
+parameters:
+  command:
+    type: array
+    description: Trusted local command emitting one result record per inventory.
+  owner:
+    type: string
+    default: group:maintainers
+    description: Group responsible for investigating gaps.
+fragments: [fragments/rules.yaml]

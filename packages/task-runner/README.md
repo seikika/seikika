@@ -27,7 +27,7 @@ this repository is D01M94XJB5Q7H95Y1S8HVWW5G2P.
 
 ## Use it
 
-It needs Python 3 with PyYAML, Git, and each runner the repository uses on `PATH`. Seikika runs
+Use Python 3.11 or later with PyYAML, Git and each runner the repository uses on `PATH`. Seikika runs
 the adapter from the package's own directory, so there is nothing to copy. List each SDLC stage
 that must have a task tagged `seikika:LAYER:STAGE` under `stages`:
 
@@ -61,6 +61,9 @@ The public guide is [Task runner standards](../../npm/site/src/content/docs/pack
   ([packages.md](../../docs/design/packages.md) §3, D01M95S4SCV0HFGRSW0WHZT89F4).
 
 ## Test it
+
+We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika 0.18.0 candidate.
+The adapter imports `tomllib`, which Python added in 3.11.
 
 ```sh
 python3 packages/task-runner/tests/test_list_tasks.py

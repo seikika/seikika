@@ -2504,16 +2504,6 @@
         "in-track": [
           "0302542a"
         ]
-      },
-      "scorecard:seikika/vs-backstage-capabilities": {
-        "short-levels": [
-          "5d91585c"
-        ]
-      },
-      "scorecard:seikika/vs-backstage-security": {
-        "short-levels": [
-          "5d91585c"
-        ]
       }
     },
     "operator-cli": {
@@ -7450,6 +7440,9 @@
         "level": "bronze"
       },
       "task:mise:test:assessment-pr": {
+        "level": "gold"
+      },
+      "task:mise:test:assurance": {
         "level": "gold"
       },
       "task:mise:test:blog": {
@@ -13166,10 +13159,7 @@
         "level": "gold"
       },
       "scorecard:seikika/vs-backstage-capabilities": {
-        "failing": {
-          "short-levels": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/vs-backstage-change-safety": {
         "level": "gold"
@@ -13187,10 +13177,7 @@
         "level": "gold"
       },
       "scorecard:seikika/vs-backstage-security": {
-        "failing": {
-          "short-levels": 1
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "scorecard:seikika/vs-backstage-supply-chain": {
         "level": "gold"
