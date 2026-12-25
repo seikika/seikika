@@ -62,8 +62,8 @@
       "experiments/roster-ci/portal.yaml",
       "experiments/repo-first/run.py",
       "experiments/repo-first/pins.json",
-      "packages/task-runner/roster.py",
-      "packages/task-runner/roster.yaml",
+      "experiments/roster-ci/roster.py",
+      "experiments/roster-ci/roster.yaml",
       "experiments/roster-ci/grade.py",
       "experiments/routine-ci/README.md",
       "experiments/routine-ci/prompts/trial.json"

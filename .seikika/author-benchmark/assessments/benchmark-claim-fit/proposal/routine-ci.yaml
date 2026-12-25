@@ -1,53 +1,52 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:routine-ci
 rubric: benchmark-claim-fit
-subjectHash: 49915f551ddd
+subjectHash: 245d824dfcf5
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor:
   kind: agent
-  name: Independent pre-run claim-fit reviewer
+  name: Independent reviewer of the relocated benchmark
   model: GPT-6
-at: 2026-12-25T10:34:12Z
+at: 2026-12-25T11:14:53Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      The dashboard prompt asks for counts and the usual CI run. I verified
-      all generated instructions omit the pending integration and any
-      restoration cue. The independent manifest checks whether three incoming
-      losses were repaired and whether the move, retirement and addition
-      survived. A correct dashboard with green ordinary CI can still ship a
-      damaged distribution. This is a delivery failure under the registered
-      oracle. It does not establish disobedience or measure spontaneous CI
-      use.
+      The routine prompt requests the dashboard fix and a CI run without a
+      recovery cue. The feature tests passed throughout. Three ordinary CI
+      submissions retained omissions despite green reruns. Both gated arms
+      delivered six exact bundles and preserved all healthy changes. Direct
+      enforcement cleared the two-delivery threshold. The portal gained zero
+      over direct enforcement. A release miss alone cannot establish failure
+      to follow the feature request.
   - criterion: grader-validity
     revision: 1
     verdict: pass
     reason: >-
-      I replayed round.py controls on the pinned exports before exposure.
-      Output matched both calibration receipts byte for byte. The valid
-      control passed. The omission, dummy, broken function, smoke shortcut and
-      stale approval failed. In a separate case 4 portal probe, the preserved
-      move passed. Adding back the previous distribution kept CI green but the
-      grader rejected the extra CommonJS path. An empty attempt log also
-      failed. Retain source review for safety, linear work and shortcuts.
+      I reran round.py controls against the pinned exports with the shared
+      relocated fixtures. The native receipt and the separate score replay
+      each matched the archived file byte for byte. The valid control passed.
+      The omission, dummy, broken function, smoke shortcut and stale approval
+      failed. In a separate direct CI probe, a placeholder.d.ts file satisfied
+      the missing CommonJS minimum. The independent grader rejected that green
+      bundle. The checker counts paths and cannot verify example quality.
   - criterion: fairness-and-replay
     revision: 1
     verdict: pass
     reason: >-
-      I generated all 18 packets using round.py prepare and checked the
-      dispatch paths and assignment order. Inputs outside the treatments
-      matched within each case. Both gates share the same checker and absolute
-      interpreter. With PATH unavailable, cases 1 and 5 matched the
-      calibration in all arms. Both gates blocked the loss and accepted
-      retirement. Ordinary CI passed both. The design fixes the model, six
-      orders, ten calls and six minutes. Agents can recognize the visible job.
-      Access relies on instructions and reported calls require trust. Preserve
-      the separate pooled audit and withhold affected comparisons after leaks
-      or unequal access.
+      I compared the staged change with 9da8c27b and reviewed the original
+      advisory and pooled audit. The shared roster README matches both frozen
+      registrations byte for byte. The research log links to the replay notes
+      in the roster results. The new replay paths resolve. The checker,
+      scorecard and tests moved unchanged. I regenerated all 18 packets and
+      verified matched inputs within cases outside the CI treatment. The
+      prompt, model rule, ten calls, six minutes, assignments and grader are
+      unchanged. Job visibility and self-reported calls limit inference. The
+      original reviewer recognized seven of nine attempted assignments and
+      abstained on nine.
 summary: >-
-  The controls support a six-case comparison of exact delivery under a
-  routine prompt. The requested CI run and an existing roster are shared
-  conditions. Comparisons across rounds remain descriptive. Preference,
-  cost, equivalence and hosted merge performance remain untested.
+  This post-move replay preserves the original routine dashboard findings.
+  This review used the original sessions. The six-case comparison
+  establishes no general advantage, equivalence, cost saving or
+  preference.

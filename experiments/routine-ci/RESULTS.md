@@ -23,8 +23,9 @@ The job allowed it through. The direct and portal jobs on the same input
 both blocked the loss. Their agents restored the exact file and reran CI.
 
 Use the standalone check when release membership is the only requirement.
-The [scorecard](../../packages/task-runner/roster.yaml) also gives operators
-a named family, owner, evidence and coverage fingerprint for review. This
+The [reader](../roster-ci/roster.py) records the family, owner, members
+and coverage fingerprint. The [scorecard](../roster-ci/roster.yaml)
+reports a shortfall and treats approved retirement as covered. This
 trial found no additional delivery gain from that integration. It did not
 measure longer-term review effort.
 

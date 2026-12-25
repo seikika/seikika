@@ -7,7 +7,6 @@ import shutil
 import sys
 
 HERE = Path(__file__).resolve().parent
-PKG = HERE.parents[1] / "packages/task-runner"
 PREV = runpy.run_path(str(HERE.parent / "repo-first/run.py"))
 TRIAL = json.loads((HERE / "prompts/trial.json").read_bytes())
 POLICY = json.loads((HERE / "policy.json").read_bytes())
@@ -105,9 +104,9 @@ def packet(dest, data, key):
         decisions["reader"] = dict(owner="buffer-team", revision=revision, reason="Reader example retired this release")
     write(dest / "retirements.json", decisions)
     if arm in ("B", "C"):
-        shutil.copyfile(PKG / "roster.py", dest / "roster.py")
+        shutil.copyfile(HERE / "roster.py", dest / "roster.py")
     if arm == "C":
-        shutil.copyfile(PKG / "roster.yaml", dest / "roster.yaml")
+        shutil.copyfile(HERE / "roster.yaml", dest / "roster.yaml")
         portal = (HERE / "portal.yaml").read_text()
         (dest / "seikika.yaml").write_text(portal.replace("- python3\n", "- " + json.dumps(sys.executable) + "\n"))
         levels = {"family:" + name: {"level": "covered"} for name in POLICY["families"]}

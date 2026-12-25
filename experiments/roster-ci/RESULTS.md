@@ -87,3 +87,19 @@ underlying scores without executing submissions.
 ```sh
 python3 -IB grade.py replay | cmp - results.json
 ```
+
+## Replaying the archived checker
+
+After both rounds we moved the [checker](roster.py), [scorecard](roster.yaml)
+and [tests](tests/test_roster.py) here unchanged. They are experimental
+fixtures shared with the [routine round](../routine-ci/README.md). The
+workspace builder now copies them from this directory. The original
+registrations are linked in each round's results. Run the fixture tests
+from this directory with `python3 -IB -m unittest discover -s tests`.
+
+The [policy](policy.json) counts paths ending in each literal suffix.
+Even a declaration file can meet a minimum for TypeScript examples.
+The scorecard treats approved retirement as covered. Inspect the reader's
+JSON for individual members and retirement reasons. The comparison uses
+a known healthy baseline because a baseline taken after an omission can
+accept that same omission.
