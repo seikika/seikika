@@ -125,12 +125,18 @@ jobs:
           prior=$(mktemp -d)
           git archive "$BASE" verification/standards | tar -x -C "$prior"
           mise run check:amendments -- "$prior/verification" verification openclausespec/reference.py > "$RUNNER_TEMP/amendments.json"
+      - name: Shadow the published changes including rejected proposals
+        if: ${{ !cancelled() && steps.amendments.outcome != 'skipped' && github.event_name == 'pull_request' }}
+        run: |
+          mise run verification:shadow -- "$RUNNER_TEMP/amendments.json" > "$RUNNER_TEMP/shadow.json"
       - name: Preserve amendment evidence including prior policy rejections
         if: ${{ !cancelled() && steps.amendments.outcome != 'skipped' && github.event_name == 'pull_request' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: amendments
-          path: ${{ runner.temp }}/amendments.json
+          path: |
+            ${{ runner.temp }}/amendments.json
+            ${{ runner.temp }}/shadow.json
           if-no-files-found: error
       - name: Admit benchmark conclusions and plan inspections
         if: ${{ github.event_name == 'pull_request' }}

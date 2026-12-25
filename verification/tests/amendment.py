@@ -8,6 +8,27 @@ import sys
 import tempfile
 from hashlib import sha256
 
+def exercise_shadow(result, engine):
+    run = runpy.run_path("assurance/shadow.py")["run"]
+    before = json.dumps(result)
+    trial = run(result, engine)
+    fallback = run(result, None)
+    if (trial["matched"] != 3 or trial["amendments"] != 1 or trial["controls"] != 2
+            or trial["input_sha256"] != fallback["input_sha256"]
+            or fallback["matched"] != 0 or fallback["rust"] is not None
+            or json.dumps(result) != before):
+        raise AssertionError("shadow changed the rejected amendment or misreported rollback")
+    altered = json.loads(before)
+    altered["changes"][0]["semantics"]["relation"] = "equivalent"
+    try:
+        run(altered, None)
+    except ValueError as error:
+        if "published amendment" not in str(error):
+            raise
+    else:
+        raise AssertionError("missed a fabricated amendment verdict")
+
+
 ref = runpy.run_path(str(Path(sys.argv[1]) / "reference.py"))
 compare = runpy.run_path("tools/amendment.py")["compare"]
 with tempfile.TemporaryDirectory() as directory:
@@ -45,6 +66,8 @@ with tempfile.TemporaryDirectory() as directory:
         for row in result["changes"][0]["replay"]
     ):
         raise AssertionError(result)
+    if len(sys.argv) == 3:
+        exercise_shadow(result, Path(sys.argv[2]))
     # Equal in Python but distinct JSON facts. Each changes from fail to pass.
     facts = next(f for name, f, _ in records if name == "behavior" and f.get("unknowns") == 0)
     typed = [["behavior", dict(facts, extra=value), "pass"] for value in (True, 1, True)]
