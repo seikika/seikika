@@ -4,8 +4,9 @@
 `seikika-local:0.17.0` image (built from the release's own Dockerfile and archives, OpenFGA
 v1.22.1) and Backstage v1.58.0 (create-app 0.9.5, Node 24.24.0), set up by
 [prepare.sh](./prepare.sh) and driven by [run.sh](./run.sh). It is release-agnostic: when Seikika
-0.18 publishes (PR 815 is still open and PR 818 is still unmerged as of this run), the same two
-commands rerun it against 0.18, and that will be the scored round. Round 4 adds three things the
+0.18 publishes (PR 815 is still open as of this run; PR 818, which split the security and
+capabilities scorecards into cumulative levels, has merged and this branch includes it), the same
+two commands rerun it against 0.18, and that will be the scored round. Round 4 adds three things the
 earlier rounds did not measure — uncached (cold) reads, two instances on one database, and the
 connector sandbox rerun on the image — and it is three reps per arm, not five, so its medians are
 indicative, not the scored figures. Round 3 (2026-11-23, harness `e66526c`, scorecards and Seikika

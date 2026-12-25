@@ -7,7 +7,8 @@ date: 2026-12-25
 Reran [experiments/backstage-compare](../../experiments/backstage-compare/README.md) end to end to
 prepare the Seikika 0.18 scored round and to retest two areas round 3 left open. The run is a
 rehearsal: Seikika 0.18 is not published (PR 815 "Version Packages" is open and bumps 0.17.0 to
-0.18.0; PR 818, which reorganizes the Backstage scorecards, is unmerged), so round 4 measures the
+0.18.0; PR 818, which reorganizes the Backstage scorecards into cumulative levels, has since merged
+and this branch is synced onto it), so round 4 measures the
 shipped 0.17.0 image against the current Backstage release and the same two commands rerun it
 against 0.18 the day it lands.
 
@@ -72,4 +73,4 @@ against 0.18 the day it lands.
 
 - The scored round on Seikika 0.18 (waiting on PR 815 to publish). No scorecard rules were added for
   the cold-read or multi-instance measures; that needs fixtures, a decision id and meta-scoring, and
-  should follow PR 818's scorecard reorganization rather than conflict with it.
+  build on PR 818's merged scorecard reorganization (this branch is synced onto it).
