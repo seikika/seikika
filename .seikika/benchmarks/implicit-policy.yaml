@@ -1,0 +1,31 @@
+records:
+  - id: implicit-policy
+    title: Choose release checks from downstream evidence
+    question: >-
+      Can review support improve the choice of release standards without a job
+      menu?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [policy-retention]
+    rival: >-
+      Ordinary maintenance and deliberate direct CI review with contributor
+      guidance.
+    repos:
+    - axios/axios@c044b62edc4eca49a19928a12cd480d706054e9f
+    - tokio-rs/bytes@67edc2b999d669eb4f471aff576e213dbcb58871
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/implicit-policy/README.md
+    results: ''
+    protocol: 2
+    prompts: experiments/implicit-policy/prompts/trial.json
+    runsPerArm: 3
+    measure: >-
+      Count pairs passing both phases on ten mutations and controls. Count
+      escapes, false blocks and errors separately.
+    designer: Study coordinator
+    adjudicator: Independent shuffled evidence reviewer

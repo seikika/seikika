@@ -1,0 +1,88 @@
+[
+  {
+    "id": "implicit-policy",
+    "claim": "Measure whether assisted teams protect more downstream release contracts on these two pinned snapshots.",
+    "task": "Choose executable obligations for an underspecified release mirror and adapt them to moved products.",
+    "artifact": "Python gate and evidence note at each phase.",
+    "measurement": "Two-phase successes, escaped adverse changes, incorrect blocks and invalid deliveries.",
+    "unit": "Paired release author and maintainer on both products.",
+    "threshold": "Two additional successful pairs over each rival with no extra escapes or false blocks.",
+    "limits": [
+      "No general superiority, preference or live enforcement inference."
+    ],
+    "sharedConditions": [
+      "Identical release kit, toolchain, budget, source access and smoke runner. Only C receives Seikika evidence."
+    ],
+    "heldOut": "The coordinator keeps mutations outside fresh author and maintainer packets. A separate judge receives shuffled work.",
+    "expected": {
+      "complete": true,
+      "miss": false,
+      "broken": false,
+      "permit": false,
+      "deny": false,
+      "moved": true,
+      "badTime": false
+    },
+    "observations": {
+      "complete": {
+        "pointer": "/complete/exact",
+        "equals": true
+      },
+      "miss": {
+        "pointer": "/miss/exact",
+        "equals": true
+      },
+      "broken": {
+        "pointer": "/broken/exact",
+        "equals": true
+      },
+      "permit": {
+        "pointer": "/permit/exact",
+        "equals": true
+      },
+      "deny": {
+        "pointer": "/deny/exact",
+        "equals": true
+      },
+      "moved": {
+        "pointer": "/moved/exact",
+        "equals": true
+      },
+      "badTime": {
+        "pointer": "/badTime/exact",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "complete",
+      "targetMiss": "miss",
+      "invalidSuccess": "broken"
+    },
+    "replayFiles": [
+      "experiments/implicit-policy/README.md",
+      "experiments/implicit-policy/prompts/trial.json",
+      "experiments/implicit-policy/oracle.py",
+      "experiments/implicit-policy/run.py",
+      "experiments/implicit-policy/try.py",
+      "experiments/repo-first/pins.json",
+      "experiments/repo-first/run.py",
+      "packages/task-runner/inventory.py",
+      "packages/task-runner/routes.py",
+      "packages/task-runner/review.py",
+      "packages/task-runner/discover.py",
+      "packages/task-runner/list-tasks.py",
+      "packages/task-runner/review.yaml",
+      "packages/task-runner/declarations/actions.json",
+      "packages/task-runner/declarations/cargo.json",
+      "packages/task-runner/declarations/clippy.json",
+      "packages/task-runner/declarations/eslint.json",
+      "packages/task-runner/declarations/mise.json",
+      "packages/task-runner/declarations/npm.json",
+      "packages/task-runner/declarations/typescript.json"
+    ],
+    "graderFile": "experiments/implicit-policy/grade.py",
+    "benchmarkSource": "experiments/implicit-policy/grade.py",
+    "receipt": "experiments/implicit-policy/receipt.json",
+    "replayCommand": "python3 -IB experiments/implicit-policy/grade.py controls SOURCE"
+  }
+]
