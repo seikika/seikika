@@ -131,7 +131,7 @@ impl<'a> Files<'a> {
         let mut paths = Vec::new();
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
-            self.source.watch.saw(&base.join(dir));
+            self.source.watch.saw_in(&base, &base.join(dir));
             if inside(&base, &base.join(dir)) {
                 walk(&self.source.watch, &base, dir, &mut paths);
             }
@@ -156,7 +156,7 @@ impl<'a> Files<'a> {
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             let file = base.join(path);
-            self.source.watch.saw(&file);
+            self.source.watch.saw_in(&base, &file);
             let Ok(meta) = std::fs::metadata(&file) else {
                 return Ok(None);
             };
@@ -202,7 +202,7 @@ impl<'a> Files<'a> {
 
 /// Whether `file` is one of the repository's own files at `base`, once symbolic links are
 /// followed. Git's directory is not: its configuration can hold the checkout's credentials.
-fn inside(base: &Path, file: &Path) -> bool {
+pub(crate) fn inside(base: &Path, file: &Path) -> bool {
     let (Ok(base), Ok(file)) = (base.canonicalize(), file.canonicalize()) else {
         return false;
     };
