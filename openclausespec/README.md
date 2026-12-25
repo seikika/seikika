@@ -214,3 +214,10 @@ values, both directions of pass-set difference and the conflict test. It
 also proves that collapsing tied paths preserves the mathematical minima
 in [Decisions.lean](Decisions.lean). The proofs assume one layer per key.
 They exclude parsing, grouping, relation labels and serialization.
+
+The same command runs [differential.py](differential.py) on boundary pairs,
+fixed regressions and seeded multi-key comparisons. Each concrete witness
+must reproduce both decisions under the reference evaluator. A mismatch
+prints a smaller replay pair where possible. Copy both `require` objects
+into `REGRESSIONS` when fixing a failure. The consumer also passes
+`--standards` to challenge every adopted clause with a synthetic type change.

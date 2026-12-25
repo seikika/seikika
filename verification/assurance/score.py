@@ -33,7 +33,8 @@ def require_proofs(statements, names, model):
 
 
 def proofs():
-    raw = subprocess.check_output([sys.executable, "-B", "proof.py"], cwd=SPEC)
+    raw = subprocess.check_output([sys.executable, "-B", "proof.py", "--standards",
+                                   ROOT / "verification/standards"], cwd=SPEC)
     result = json.loads(raw)
     require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(),
                    result["checked"], result["model_sha256"])
