@@ -11,6 +11,7 @@ mod coverage;
 #[cfg(unix)]
 mod detach;
 mod display;
+mod fixture_sets;
 mod init;
 mod install;
 mod judged;
@@ -1001,12 +1002,10 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         Ok(l) => l,
         Err(e) => return fail(e),
     };
-    let derived = std::sync::Arc::new(local.derived);
-    let mut results =
-        match seikika_derive::testing::run(&local.root, &local.manifest.tests, derived.clone()) {
-            Ok(r) => r,
-            Err(e) => return fail(e),
-        };
+    let (mut results, diagnostics) = match fixture_sets::run(&local) {
+        Ok(r) => r,
+        Err(e) => return fail(e),
+    };
     match action_tests::run(path, &local.root, &local.manifest.tests) {
         Ok(r) => results.extend(r),
         Err(e) => return fail(e),
@@ -1019,15 +1018,15 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         .unwrap_or_default();
     let failed = results.iter().filter(|r| !r.passed).count();
     if format == Format::Json {
-        let v = serde_json::json!({"results": results, "failed": failed, "diagnostics": derived.diagnostics,
+        let v = serde_json::json!({"results": results, "failed": failed, "diagnostics": diagnostics,
                                    "authz_tests": authz_tests});
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
     } else {
         let source = seikika_model::load::load(path).ok();
-        for d in &derived.diagnostics {
+        for d in &diagnostics {
             let defined = source
                 .as_ref()
-                .and_then(|src| computed_field_file(src, &local.manifest, &derived, d))
+                .and_then(|src| computed_field_file(src, &local.manifest, &local.derived, d))
                 .unwrap_or_default();
             println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
         }

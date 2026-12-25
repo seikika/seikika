@@ -38,28 +38,82 @@ type RuleCounts = BTreeMap<(String, String), [u64; 3]>;
 /// Entities per level, per scorecard.
 type LevelCounts = BTreeMap<String, BTreeMap<String, u64>>;
 
+/// Preserve default fixture counts. Named sets contribute only scored subjects
+/// pinned by passing assertions, once per (set, card, entity). Entity lookups
+/// remain local to the default model population, even when IDs repeat.
+pub(crate) struct FixtureEvidence {
+    pub coverage: seikika_derive::testing::FixtureCoverage,
+    pub rules: RuleCounts,
+    pub levels: LevelCounts,
+}
+
+pub(crate) fn fixture_evidence(local: &crate::portal::Local) -> Result<FixtureEvidence, String> {
+    use seikika_derive::testing;
+    let (mut rules, mut levels) = fixture_outcomes(&local.derived);
+    let mut coverage = testing::FixtureCoverage::default();
+    crate::fixture_sets::visit(local, |name, files, derived| {
+        if !name.is_empty()
+            && testing::run(&local.root, files, derived.clone())?
+                .iter()
+                .any(|case| !case.passed)
+        {
+            return Ok(());
+        }
+        let verified = testing::verified_coverage(&local.root, files, derived.clone())?;
+        if name.is_empty() {
+            coverage.entities = verified.entities;
+        } else {
+            let subjects: BTreeSet<_> = verified
+                .scores
+                .iter()
+                .map(|s| (&s.card, &s.entity))
+                .collect();
+            for (card, id) in subjects {
+                let score = &derived.scores[card][id];
+                count_score(&mut rules, &mut levels, card, score);
+            }
+        }
+        coverage.scores.extend(verified.scores);
+        Ok(())
+    })?;
+    Ok(FixtureEvidence {
+        coverage,
+        rules,
+        levels,
+    })
+}
+
 /// Per rule: outcome counts over the derived scores (`pass`, `fail`, `unknown`), and the levels
 /// entities reached per scorecard.
 pub(crate) fn fixture_outcomes(d: &seikika_derive::Derived) -> (RuleCounts, LevelCounts) {
     let (mut rules, mut levels): (RuleCounts, LevelCounts) = Default::default();
     for (card, entities) in &d.scores {
         for s in entities.values() {
-            *levels
-                .entry(card.clone())
-                .or_default()
-                .entry(s.level.clone())
-                .or_default() += 1;
-            for (rule, outcome) in s.rules.iter().flatten() {
-                let i = match outcome.as_str() {
-                    "pass" => 0,
-                    "fail" => 1,
-                    _ => 2,
-                };
-                rules.entry((card.clone(), rule.clone())).or_default()[i] += 1;
-            }
+            count_score(&mut rules, &mut levels, card, s);
         }
     }
     (rules, levels)
+}
+
+fn count_score(
+    rules: &mut RuleCounts,
+    levels: &mut LevelCounts,
+    card: &str,
+    s: &seikika_derive::Score,
+) {
+    *levels
+        .entry(card.to_owned())
+        .or_default()
+        .entry(s.level.clone())
+        .or_default() += 1;
+    for (rule, outcome) in s.rules.iter().flatten() {
+        let i = match outcome.as_str() {
+            "pass" => 0,
+            "fail" => 1,
+            _ => 2,
+        };
+        rules.entry((card.to_owned(), rule.clone())).or_default()[i] += 1;
+    }
 }
 
 /// Per rule from a `seikika-report/v1` results file: `[entities scored, failing, unknown]`.
@@ -211,13 +265,12 @@ fn describe_portal(
     let local = crate::portal::load(path)?;
     let m = &local.manifest;
     let portal = m.portal.name.clone();
-    let coverage = seikika_derive::testing::verified_coverage(
-        &local.root,
-        &m.tests,
-        std::sync::Arc::new(local.derived.clone()),
-    )?;
+    let FixtureEvidence {
+        coverage,
+        rules: fixture,
+        levels: fixture_levels,
+    } = fixture_evidence(&local)?;
     let (tested_rules, tested_cards) = test_mentions(coverage.scores);
-    let (fixture, fixture_levels) = fixture_outcomes(&local.derived);
     // What each included package's own test portal proves about the definitions it ships.
     let evidence = crate::package_evidence::gather(&local);
     let meta = seikika_derive::model_kinds::meta_kinds(m);

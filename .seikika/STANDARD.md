@@ -1489,6 +1489,32 @@ Scorecard `maintainer-advisories` over `Lockfile` entities, owned by group:maint
 |---|---|---|---|---|---|
 | `no-findings` | clean | measured | `(false ? entity.total : entity.active) == 0` | Each finding is a defect or a risk as the tool's authors define it, and it is cheapest to fix in the change that introduces it, while its author still has the context. | Upgrade the crate past the advisory (`cargo update -p <crate>`), or, when no fix exists or it doesn't apply, ignore its id under `[[IgnoredVulns]]` in osv-scanner.toml with a reason that says why and what ends it. Leave out `effectiveUntil`: an expiry changes the result with no change to the repository. |
 
+## Repository onboarding
+
+Start with a tested standard, cover the checkout and verify the result in use.
+
+**Why:** A green report can hide an empty population, an unexamined service or checks that never run. Keep each gap visible until an operator verifies it.
+
+See [Repository onboarding guide](https://seikika.com/packages/repo-adoption/).
+
+Scorecard `repo-adoption` over `Portal` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.adoption.inScope`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `tested-standard` | bronze | measured | `entity.adoption.testedCards.size() > 0` | A portal can grade its configuration while ignoring the work it governs. | Add a repository scorecard in `seikika.yaml` and assert a rule outcome in `tests/`. |
+| `inventory` | bronze | measured | `entity.adoption.languageCount > 0` | Empty inventory can make every coverage test look green. | Enable languages, check portalName against portal.name and run the report from the tracked checkout. |
+| `standards-for-standards` | silver | measured | `['Rule', 'Scorecard'].all(k, k in entity.adoption.metaKinds) && !('rule' in entity.unscoredFamilies) && !('scorecard' in entity.unscoredFamilies)` | A nominal meta-standard can pass every definition without catching a defect. | Include meta-scoring or demonstrate a single rule passing and failing on fixtures for each of Rule and Scorecard. |
+| `assigned-files` | silver | measured | `entity.adoption.languageCount > 0 && entity.adoption.languageGaps.size() == 0` | A partially profiled language leaves individual files outside the declared standards. | Resolve a gap path with seikika resolve and assign an applicable standard in languages.profiles or its dialect. |
+| `replayable-inputs` | silver | measured | `entity.adoption.inputCount > 0 && entity.adoption.inputGaps.size() == 0` | An unexercised record type can silently lose the evidence a standard needs. | Map each declared record and retain a representative fixture per kind. Remove unused records. |
+| `current-assessment` | silver | judged | `entity.adoption.review == 'current'` | A review of an old graph cannot establish coverage today. | Run seikika assess brief for this portal with --rubric repo-adoption-review. Explain each decision with relevant quotations instead of repeating one excerpt. Run seikika assess check. |
+| `component-coverage` | gold | judged | `entity.adoption.review == 'current' && 'scope' in entity.adoption.accepted` | A root assignment can coexist with an untested child project. | For `scope`, compare workspace members to completed jobs at the same revision and run the missing checks. |
+| `connector-reuse` | gold | judged | `entity.adoption.review == 'current' && 'reuse' in entity.adoption.accepted` | Duplicate collection can disagree with the checks developers see. | For `reuse`, use a compatible connector or native artifact and document any remaining difference. |
+| `connector-gaps` | gold | judged | `entity.adoption.review == 'current' && 'missing-facts' in entity.adoption.accepted` | A report can stay green when an approval source disappears. | For `missing-facts`, extend or add a tested connector for unavailable evidence and replay missing input. |
+| `shared-policy` | gold | judged | `entity.adoption.review == 'current' && 'maintenance' in entity.adoption.accepted` | Repeated implementations drift when only one child receives a repair. | For `maintenance`, move duplicated decisions into a shared package and keep only justified overrides in children. |
+| `regression-feedback` | gold | judged | `entity.adoption.review == 'current' && 'regression' in entity.adoption.accepted` | A failing local fixture alone says little about the normal review path. | For `regression`, replay a break and its repair in the normal workflow and show the owner what happens on missing input. |
+
 ## Packages and their settings
 
 Change a standard by changing these parameters in the portal's `seikika.yaml`.
@@ -1564,6 +1590,10 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
   - `tool`: `"osv-scanner"`
   - `track`: `"maintainer"`
   - `version`: `"2.7.1"`
+- `../packages/repo-adoption`
+  - `portalName`: `"seikika"`
+  - `reviewScope`: `"entity.portal == 'seikika'"`
+  - `track`: `"standards"`
 
 ## Campaigns
 

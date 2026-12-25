@@ -1,0 +1,5 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: healthy, owner: group:maintainers, seikika: "0.17"}
+languages: {}
+include: [{package: .., with: {portalName: healthy}}]
+tests: [tests/adoption.yaml, tests/bronze.yaml, tests/silver.yaml]

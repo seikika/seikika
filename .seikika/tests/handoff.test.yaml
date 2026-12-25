@@ -1,0 +1,76 @@
+name: handoff boundaries
+fixtureSet: handoff
+assert:
+  - name: Dependency updates reach bronze without workflow owners
+    expect: >-
+      score('maintainer-supply-chain', 'repo:acme/focused').level == 'bronze'
+      && score('maintainer-supply-chain',
+      'repo:acme/focused').rules['workflows-have-owners'] == 'fail'
+  - name: Unlocked tasks stop at silver
+    expect: >-
+      score('maintainer-task-runner', 'task-runner:npm:package.json').level ==
+      'silver' && score('maintainer-task-runner',
+      'task-runner:npm:package.json').rules['locked'] == 'fail'
+  - name: Documenting 12 of 16 public items stops the crate at bronze
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').level == 'bronze' &&
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['public-api-documented'] == 'fail'
+  - name: A fresh review with one doubt stops at silver
+    expect: >-
+      score('review-crate', 'crate:seikika-expr').level == 'silver' &&
+      score('review-crate', 'crate:seikika-expr').rules['no-doubts'] == 'fail'
+  - name: Two evaluation cases fall one short of gold
+    expect: >-
+      score('maintainer-skill', 'skill:plugins/demo/focused').level ==
+      'silver' && score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['has-evals'] == 'fail'
+  - name: Local connector tests lack a CI conformance run
+    expect: >-
+      score('maintainer-connector', 'connector:crates/demo/focused').level ==
+      'silver' && score('maintainer-connector',
+      'connector:crates/demo/focused').rules['exercised-in-ci'] == 'fail'
+  - name: The command guide omits the decision log
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/focused/AGENTS.md').level == 'silver' &&
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/focused/AGENTS.md').rules['names-the-decision-log']
+      == 'fail'
+  - name: A wired schema still references an external definition
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').level == 'silver' &&
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['local-refs'] ==
+      'fail'
+  - name: A runnable example omits its design reference
+    expect: >-
+      score('maintainer-example',
+      'example:examples/demo/focused/README.md').level == 'silver' &&
+      score('maintainer-example',
+      'example:examples/demo/focused/README.md').rules['cites-the-design'] ==
+      'fail'
+  - name: The plugin resolves a command outside its directory
+    expect: >-
+      score('maintainer-plugin', 'plugin:plugins/roll/focused').level ==
+      'silver' && score('maintainer-plugin',
+      'plugin:plugins/roll/focused').rules['paths-stay-inside'] == 'fail'
+  - name: The watched plugin holds the repository at silver
+    expect: >-
+      score('maintainer-repo', 'repo:acme/focused').level == 'silver' &&
+      score('maintainer-repo',
+      'repo:acme/focused').rules['constituents-at-least-gold'] == 'fail'
+  - name: An OTLP testbed outside CI stops at silver
+    expect: >-
+      score('maintainer-observability', 'observability:demo-focused').level ==
+      'silver' && score('maintainer-observability',
+      'observability:demo-focused').rules['otlp-export-tested'] == 'fail'
+  - name: The declared planning stage is still missing
+    expect: >-
+      score('sdlc-layer', 'sdlc:demo-done').level == 'bronze' &&
+      score('sdlc-layer', 'sdlc:demo-done').rules['nothing-missing'] == 'fail'
+  - name: A documented and exercised operator command reaches silver
+    expect: >-
+      score('operator-cli', 'command:validate').level == 'silver' &&
+      score('operator-cli', 'command:validate').rules['exercised'] == 'pass'

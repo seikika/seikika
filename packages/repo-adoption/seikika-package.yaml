@@ -1,0 +1,23 @@
+apiVersion: seikika.com/package/v0
+name: repo-adoption
+version: 0.1.0
+description: Show the next unfinished step in a repository's Seikika implementation.
+parameters:
+  portalName:
+    type: string
+    description: Local portal.name to receive this checkout's language inventory.
+  reviewScope:
+    type: string
+    default: "true"
+    description: >-
+      CEL predicate selecting the portals this checkout is responsible for
+      reviewing.
+  owner:
+    type: string
+    default: group:maintainers
+    description: Team accountable for resolving onboarding gaps.
+  track:
+    type: string
+    default: null
+    description: Existing track for the advisory checklist.
+fragments: [fragments/*.yaml]

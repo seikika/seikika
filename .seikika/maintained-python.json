@@ -173,6 +173,7 @@
     "maintainer-python:scripts/line_coverage.py",
     "maintainer-python:scripts/prepared_dist.py",
     "maintainer-python:scripts/py_coverage.py",
+    "maintainer-python:scripts/repo-adoption-trial.py",
     "maintainer-python:scripts/research-log.py",
     "maintainer-python:scripts/retrospectives/freshness.py",
     "maintainer-python:scripts/retrospectives/test_freshness.py",

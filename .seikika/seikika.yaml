@@ -1059,6 +1059,12 @@ include:
         what ends it. Leave out `effectiveUntil`: an expiry changes the result
         with no change to the repository.
 
+  - package: ../packages/repo-adoption
+    with:
+      portalName: seikika
+      track: standards
+      reviewScope: entity.portal == 'seikika'
+
 mcp:
   instructions: >-
     Seikika for Seikika: the catalogue of Seikika's own crates, docs,
@@ -1087,4 +1093,8 @@ mcp:
     test or script contains a tools/call body (name and arguments) naming
     the tool, outside a comment.
 
-tests: [tests/standards.test.yaml, tests/review-scope.test.yaml]
+tests:
+  - tests/standards.test.yaml
+  - tests/review-scope.test.yaml
+  - tests/handoff.test.yaml
+  - tests/release.test.yaml

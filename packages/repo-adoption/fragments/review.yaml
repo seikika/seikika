@@ -1,0 +1,109 @@
+rubrics:
+  - name: repo-adoption-review
+    kind: Portal
+    scopeField: adoption.inScope
+    requireQuotes: true
+    requireRubricHash: true
+    description: >-
+      The repository owner reviews one checkout revision. Quote evidence for
+      each verdict and name the affected paths. Use unsure when evidence is
+      missing. Give a repair for every fail or unsure. Reopen after changes to
+      files, components, jobs, tools or policy even if the graph hash is
+      stable.
+    criteria:
+    - name: scope
+      revision: 1
+      question: >-
+        Can every maintained component show a completed check for each
+        applicable language?
+      guidance: >-
+        Compare tracked files, workspace members and child manifests with
+        resolved assignments and same-revision execution evidence. Include
+        scripts and small children. List exclusions with reasons and owners.
+        Fail when a child is missing or an applicable check was skipped. For a
+        repository without code, trace its maintained artifacts to equivalent
+        checks.
+      examples:
+      - verdict: pass
+        case: >-
+          The web and API jobs both list evaluated files, including the migration
+          script.
+        reason: The results account for both members and their supporting code.
+      - verdict: fail
+        case: A root profile covers Python but CI only runs on services/api.
+        reason: The Python worker has no execution evidence.
+    - name: reuse
+      revision: 1
+      question: >-
+        Does the portal reuse available evidence sources where they meet the
+        need?
+      guidance: >-
+        Map each required fact to its producer. Compare local extraction with
+        built-ins, shared packages and native outputs such as SARIF or JUnit.
+        Fail when two collectors duplicate a fact without a demonstrated
+        difference.
+      examples:
+      - verdict: pass
+        case: The existing CI job emits SARIF and the portal consumes that artifact.
+        reason: The same run informs developers and the report.
+      - verdict: fail
+        case: >-
+          A Python crawler recopies the file counts already emitted by the
+          workspace connector.
+        reason: Two collectors must now agree on exclusions.
+    - name: missing-facts
+      revision: 1
+      question: Can each decision obtain the facts the existing integrations lack?
+      guidance: >-
+        Check the decision list against mapped records. Pass if all facts are
+        already available. Otherwise require a working extension or new
+        connector with an owner, standalone command, documented record shape,
+        replay test and visible failure on missing input. A proposed adapter
+        leaves the gap open.
+      examples:
+      - verdict: pass
+        case: >-
+          A deploy check needs a proprietary approval ID. A tested exporter adds
+          it to NDJSON.
+        reason: An operator can reproduce the formerly missing fact.
+      - verdict: fail
+        case: >-
+          The approval feed is missing and the policy treats an empty list as
+          success.
+        reason: The report can approve an unobserved deployment.
+    - name: maintenance
+      revision: 1
+      question: Can one owner change shared policy once without editing copies?
+      guidance: >-
+        Trace one shared threshold and one tool invocation across projects. Look
+        for forked fragments, copied scripts and generated files edited by hand.
+        Pass when each decision has one maintained source, each local difference
+        is explained and each custom tool has an owner.
+      examples:
+      - verdict: pass
+        case: >-
+          Two services include one size policy and the generated client has a
+          justified override.
+        reason: The default changes in one place.
+      - verdict: fail
+        case: >-
+          Three child scripts parse the same lint output with different exit
+          handling.
+        reason: A producer upgrade needs coordinated edits and can hide errors.
+    - name: regression
+      revision: 1
+      question: Would a realistic regression reach someone who can fix it?
+      guidance: >-
+        Replay a failing change and healthy control against the same standard.
+        Follow the normal CI or local review path to a named owner and a usable
+        repair. Check that a missing producer stays visible. Pass an advisory
+        workflow when the owner can show the response.
+      examples:
+      - verdict: pass
+        case: >-
+          A broken import names the file in review, the repair clears it and a
+          skipped job stays open.
+        reason: The operator demonstrated detection, recovery and evidence loss.
+      - verdict: fail
+        case: A fixture fails locally but the normal job discards every report.
+        reason: Nobody receives the finding.

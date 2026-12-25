@@ -1,0 +1,113 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/repo-adoption
+rubric: scorecard-quality
+subjectHash: a835f895290b
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
+at: 2026-12-25T00:35:21Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      One repository operator decides whether the local implementation can be
+      relied upon. The scope predicate keeps the two described examples out of
+      this operator decision.
+    quotes:
+    - path: packages/repo-adoption/fragments/adoption.yaml
+      line: 157
+      text: 'appliesTo: entity.adoption.inScope'
+    - path: .seikika/seikika.yaml
+      line: 866
+      text: "reviewScope: entity.portal == 'seikika'"
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The non-model card needs asserted fixture results. Model coverage comes
+      from the same rule passing and failing, and the language rule uses
+      eligible files rather than a profile count. Actual evaluation remains a
+      separate judgment. Connector mapping and per-kind fixtures establish
+      replay inputs, leaving semantic coverage for the review.
+    quotes:
+    - path: packages/repo-adoption/fragments/adoption.yaml
+      line: 94
+      text: c.fixtureLevels.size() > 0).map(c, c.name)
+    - path: crates/seikika-cli/src/standards_graph.rs
+      line: 322
+      text: // Require both outcomes on the same rule. Merely mentioning entity in a
+    - path: packages/repo-adoption/fragments/adoption.yaml
+      line: 19
+      text: record.filesWithoutStandards == null
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      I submitted five synthetic passes quoting one header. The revised card
+      stopped at bronze even with different reasons. With distinct supporting
+      excerpts it reached gold. An unassigned Python file reopened coverage
+      even though the graph hash still matched. Distinct but irrelevant
+      excerpts still require human scrutiny.
+    quotes:
+    - path: scripts/repo-adoption-trial.py
+      line: 156
+      text: assert copied["rules"]["current-assessment"] == "fail", copied
+    - path: scripts/repo-adoption-trial.py
+      line: 168
+      text: assert changed["rules"]["current-assessment"] == "pass"
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      The starter cleared the meta check after adding meta-scoring. The nested
+      trial cleared the file and fixture gaps by adding the TypeScript
+      assignment and replay controls. The report surfaced only the suggestion
+      for the open scope judgment. Replacing the failing review closed that
+      decision.
+    quotes:
+    - path: scripts/repo-adoption-trial.py
+      line: 110
+      text: assert second["rules"]["standards-for-standards"] == "pass"
+    - path: scripts/repo-adoption-trial.py
+      line: 152
+      text: >-
+        "scope: Run the missing web check." in
+        partial["evidence"]["component-coverage"]
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      Bronze requires a subject and a tested check. Silver establishes
+      inspectable evidence even when the reviewer found work. Gold needs
+      affirmative operational judgments. Losing a single component is enough
+      to withhold completion regardless of the size of the healthy service.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 8
+      text: All rules through a level must pass. A large service cannot earn enough
+    - path: packages/repo-adoption/README.md
+      line: 15
+      text: >-
+        | Silver | The measured checks pass and a named reviewer has supplied
+        current, quoted findings | Resolve each open review criterion. A
+        recorded failure or uncertainty earns no credit for that decision. |
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The package covers inventory, check adoption, meta checks, fixtures,
+      operational reach, integration choice, repeated maintenance and
+      delivery. Its documented boundary requires reopening the review for
+      changed external evidence. A live deployment inventory is outside the
+      decision.
+    quotes:
+    - path: packages/repo-adoption/README.md
+      line: 100
+      text: Reopen on changes to membership, files, tooling, connector behavior,
+    - path: packages/repo-adoption/fragments/review.yaml
+      line: 95
+      text: 'question: Would a realistic regression reach someone who can fix it?'
+summary: >-
+  The checklist measures repository adoption. The assessment is
+  responsible for relevance and operational truth. Retest when the
+  producer contract changes.

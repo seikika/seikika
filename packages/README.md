@@ -9,3 +9,5 @@ Start with [Gate pull requests](https://seikika.com/operators/ci/) for a complet
 repository setup or [Share standards](https://seikika.com/authors/) to publish your own.
 
 The [infrastructure package](infrastructure/README.md) scores release controls, previews, resource policy, drift and recovery across provisioning and configuration-management tools. Its [GitLab integration](../examples/infrastructure/README.md) includes homogeneous and mixed estates.
+
+For a local portal, use [Repository onboarding](repo-adoption/README.md) to find unassigned files, check the evidence behind your standards and review each monorepo component.
