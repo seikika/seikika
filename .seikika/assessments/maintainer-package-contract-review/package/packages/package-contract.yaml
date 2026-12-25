@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: 726b88fc14c8
+subjectHash: 58fd7a5571e7
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
-at: 2026-12-25T04:50:43Z
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -15,8 +15,7 @@ verdicts:
     quotes:
     - path: packages/package-contract/seikika-package.yaml
       line: 38
-      text: Globs for the package directories to score. A directory counts when
-        it
+      text: Globs for the package directories to score. A directory counts when it
     - path: packages/package-contract/seikika-package.yaml
       line: 44
       text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
@@ -30,12 +29,10 @@ verdicts:
     quotes:
     - path: packages/package-contract/README.md
       line: 30
-      text: >-
-        packages: [packages/*]
+      text: 'packages: [packages/*]'
     - path: packages/package-contract/fragments/package-contract.yaml
       line: 38
-      text: >-
-        description: The package directory, relative to the root.
+      text: 'description: The package directory, relative to the root.'
   - criterion: safe-defaults
     revision: 1
     verdict: pass
@@ -55,7 +52,10 @@ verdicts:
       The candidate changes the package version alone. All 11 package checks
       passed. The published example uses the 0.17.0 source. The README
       describes the supported runtime, protects output fields across minor
-      releases and identifies a replacement for deprecated parameters.
+      releases and identifies a replacement for deprecated parameters. Only
+      the manifest version changed since the 0.18.0 candidate. All 11 package
+      assertions passed on 0.18.1. The charter covers published fields and
+      rules as well as parameters.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract/example.md
       line: 23
@@ -74,8 +74,21 @@ verdicts:
         that
     - path: packages/package-contract/README.md
       line: 69
+      text: remove a public field or rule require a major version.
+    - path: packages/package-contract/seikika-package.yaml
+      line: 5
+      text: 'name: package-contract'
+    - path: docs/design/package-contract-charter.md
+      line: 45
       text: >-
-        remove a public field or rule require a major version.
+        | P6 | **Change by adding.** A new parameter is optional. A rename keeps
+        the old name working, marked `deprecated: <replacement>`, until the next
+        major version. Removing or renaming a parameter, kind, field, scorecard
+        or rule, or making a rule stricter at its level, is a major change;
+        before 1.0, a minor one. The version is SemVer. | Upgrades that break a
+        portal, or drop a baseline, without warning. | Measured:
+        `semver-version`, `deprecations-point-forward`. Judged:
+        `compatibility-stated`. |
   - criterion: limits-stated
     revision: 1
     verdict: pass
@@ -116,3 +129,4 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
+  - Codex 0.18.1 release assessor
