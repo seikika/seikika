@@ -93,7 +93,8 @@ Seikika store. Ordinary database queries and lease sessions each have that cap.
 OpenFGA uses its own database connections. Exhausted lease capacity temporarily
 refuses new work.
 
-Use PostgreSQL for multiple serving replicas. File-backed actions require one
+Use PostgreSQL for multiple serving replicas, including portals that run
+connectors ([connector-control.md](./connector-control.md) §9). File-backed actions require one
 serving host, durable local storage and filesystem support for file locks,
 atomic rename and directory fsync. Keep the state directory across restarts.
 Drain older servers before upgrading, including any active action workers.

@@ -495,9 +495,10 @@ Migrations are expand/contract only. Tables (schema `seikika`):
 | `input_versions` | `version` (sequence) | Committed batch metadata: connector, counts, command id, time |
 | `raw_records` | `(connector, kind, external_id)` | Latest `data`, `observed_at`, `version`, `deleted` |
 | `native_values` | `(entity_id, field, revision)` | Value, author, reason, time; latest revision wins |
-| `connector_state` | `(connector, kind)` | Not built: cursors are held in memory ([D01M938EYJJEDCA61SXAB3YS1F7](decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)) |
-| `connectors` | `(name, instance)` | Not built: registrations are held in memory (same decision) |
-| `commands` | `command_id` | Not built: connector commands are held in memory by one instance (same decision) |
+| `connector_control` | `portal` | The lease that names the instance leading connector control, its term and the state's revision ([D01MAP5TP17954JK72MGCES2FCJ](decisions/D01MAP5TP17954JK72MGCES2FCJ.md)) |
+| `connector_state` | `(portal, connector)` | One document per connector: registration, queue, deliveries, cursors, last and failed reads |
+| `connector_commands` | `(portal, id)` | One document per command; finished ones are kept for 24 hours |
+| `connector_calls` | `id` | Requests other instances pass to the leader, and its replies |
 | `snapshots` | `snapshot_id` | Input version, manifest hash, published at, summary counts, diagnostics |
 | `derived_tuples` | `(object, relation, subject)` | Current tuples, written as deltas by the leader |
 | `runs` | `run_id` | Action, entity, inputs, requester, state, confirm token hash, executor run id, timeline |
@@ -534,9 +535,9 @@ OpenFGA uses its own schema with its Postgres datastore; its `tuple` table is re
 
 **Multiple instances:** every instance recomputes in memory from the same snapshot (deterministic, P1).
 One instance, holding a Postgres advisory lock, publishes `snapshots` rows and the tuple delta. Any
-instance can admit and reconcile action runs under the per-run lease (§8.1). Connector control is
-held in memory by one instance's connector hub, so a served portal that runs connectors runs as one
-instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
+instance can admit and reconcile action runs under the per-run lease (§8.1). One
+instance leads connector control under a fenced lease, and another takes over when it stops
+([connector-control.md](./design/connector-control.md) §9, D01MAP5TP17954JK72MGCES2FCJ).
 
 ## 9. Authentication and authorization
 
@@ -561,10 +562,9 @@ instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
   defines it) or portal `admin`.
 - **M4 implementation notes (D61, D62):** MCP is Seikika's own JSON-RPC handler at `/mcp` (plain
   JSON responses over Streamable HTTP; no SSE streams or MCP tasks yet), whose tools call the REST
-  handlers in-process. Connector commands are held in memory and stay ephemeral (D01M938EYJJEDCA61SXAB3YS1F7): a restart
-  forgets queued and in-flight commands and cursors, a waiting requester sees its command as unknown
-  and retries, and initial sync and the freshness loop re-derive background work, with a full resync
-  where a cursor was lost. The UI polls `/v1/snapshot` every 10 s for "newer data" instead of the `/v1/events`
+  handlers in-process. With Postgres, connector commands and cursors outlive an
+  instance (D01MAP5TP17954JK72MGCES2FCJ). Without it a restart forgets them, a waiting requester sees
+  its command as unknown and retries, and initial sync and the freshness loop re-derive background work. The UI polls `/v1/snapshot` every 10 s for "newer data" instead of the `/v1/events`
   SSE stream, which isn't built yet. The Astro and Vue UI shares components and Storybook stories with the published report. The stdio conformance kit applies to in-image connectors; the
   push-only SCIM connector is checked end to end by `scripts/m4-acceptance.sh`.
 - **Browser sign-in:** v1 relies on the identity-aware proxy for browsers; `oidc` mode verifies bearer
@@ -699,7 +699,7 @@ consumers receive the same evidence subject to the existing definition checks.
 | Q8 GitHub API details | Path confirmed (§7.5); token types verified in the sandbox spike before M5 |
 | Q11 OpenFGA packaging | Co-process |
 | Q12 executor isolation | Separate Unix user + declared secrets only |
-| Q13 Cloud Run | One service, min instances 1, instance-based billing; one instance when the portal runs connectors |
+| Q13 Cloud Run | One service, min instances 1 (2 or more for availability), instance-based billing |
 | Q14 seeing other apps' installations | Read-back through the acting user's token; mark runs `unverified` when nothing can observe the effect |
 
 ## Sources

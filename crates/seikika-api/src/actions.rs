@@ -4,6 +4,7 @@
 //! run lifecycle are `seikika_exec`'s, the same ones `seikika run` uses in a checkout; this module
 //! adds what a repo portal lacks: authorization, approvals by other people, and a run store.
 
+use crate::control;
 use crate::routes::{problem, synchronizing};
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -176,7 +177,7 @@ pub fn approval_key_for(m: &seikika_model::Manifest) -> Option<String> {
 
 /// A portal with git children (`federation.children`) re-reads their branches before it says
 /// what they offer or prepares a run on one, so a definition pushed a moment ago counts.
-async fn fresh_children(s: &AppState, user: &str) {
+async fn fresh_children(s: &Arc<AppState>, user: &str) {
     let connector = seikika_model::federation::CONNECTOR;
     let has_children = s
         .manifest
@@ -218,23 +219,19 @@ async fn fresh_children(s: &AppState, user: &str) {
     if ids.is_empty() {
         return;
     }
-    let id = s.hub.enqueue(seikika_connect::Request {
-        connector: connector.into(),
-        command: "refresh",
+    let request = seikika_connect::Request {
         kind: Some("portal".into()),
-        kinds: vec![],
         external_ids: ids,
         reason: "read the children's branches".into(),
-        priority: "interactive",
-        timeout_ms: 30_000,
-        selector: None,
-        since: None,
         requested_by: user.to_owned(),
-        body: None,
-        idempotent: false,
-        keep_records: false,
-    });
-    let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
+        ..seikika_connect::Request::new(connector, "refresh", "interactive", 30_000)
+    };
+    match control::enqueue(s, request).await {
+        Ok(id) => {
+            let _ = s.hub.wait(&id, Duration::from_secs(30)).await;
+        }
+        Err(e) => tracing::warn!(error = %e, "could not read the children's branches"),
+    }
     let version = s.store.input_version().await.unwrap_or(0);
     s.changed.notify_one();
     let _ = s.wait_for(version, Duration::from_secs(10)).await;
@@ -354,6 +351,14 @@ async fn action_context(
         }
         Ok(caller)
     };
+    if matches!(request, ActionRequest::Run | ActionRequest::Approval) && s.control.draining() {
+        // The confirm token stays unspent, so the same request works on another instance.
+        return Err(problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "stopping",
+            "this instance is shutting down: send the request again",
+        ));
+    }
     // Authenticate even during startup so invalid credentials receive their usual refusal.
     let mut snapshot = s.snapshot();
     let mut caller = authenticate().await?;
@@ -572,7 +577,11 @@ impl Served {
             lifecycle::Scope::Ids(ids) => r.external_ids = ids,
             lifecycle::Scope::Selector(m) => r.selector = Some(Value::Object(m)),
         }
-        self.s.hub.enqueue(r);
+        // Runs off the async workers, inside the runtime that drives them.
+        let queued = tokio::runtime::Handle::current().block_on(control::enqueue(&self.s, r));
+        if let Err(e) = queued {
+            tracing::warn!(run = run.id, connector, error = %e, "verification could not ask for a refresh");
+        }
     }
 }
 
@@ -615,7 +624,9 @@ fn start(
     mut lease: storage::RunLease,
 ) {
     let s = s.clone();
+    let executing = control::Executing::start(&s);
     tokio::spawn(async move {
+        let _executing = executing;
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
             let line_state = s.clone();
@@ -1227,6 +1238,7 @@ async fn recheck(s: &Arc<AppState>, run: Run) -> Result<Run, String> {
     if !WAITING.contains(&run.state.as_str()) {
         return Ok(run);
     }
+    let _executing = control::Executing::start(s);
     let Some(mut lease) = storage::lease(s, &run.id).await? else {
         return Ok(run);
     };

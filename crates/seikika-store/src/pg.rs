@@ -44,6 +44,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0006_token_scope",
         include_str!("../migrations/0006_token_scope.sql"),
     ),
+    (
+        "0007_connector_control",
+        include_str!("../migrations/0007_connector_control.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -53,7 +57,7 @@ pub struct PgStore {
     lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
-fn err(e: impl std::fmt::Display) -> StoreError {
+pub(crate) fn err(e: impl std::fmt::Display) -> StoreError {
     StoreError::Io(e.to_string())
 }
 
@@ -193,12 +197,13 @@ impl PgStore {
             .await
             .map_err(err)
     }
-}
 
-#[async_trait::async_trait]
-impl Store for PgStore {
-    async fn ingest(&self, connector: &str, batch: &[Value]) -> Result<u64, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
+    /// Store one batch of connector messages as one input version, and commit `tx`.
+    pub(crate) async fn write_batch(
+        mut tx: Transaction<'_, Postgres>,
+        connector: &str,
+        batch: &[Value],
+    ) -> Result<u64, StoreError> {
         let version = Self::new_version(&mut tx, Some(connector), "ingest").await?;
         let (mut records, mut deletes) = (0i32, 0i32);
         let mut command: Option<String> = None;
@@ -252,6 +257,14 @@ impl Store for PgStore {
             .map_err(err)?;
         tx.commit().await.map_err(err)?;
         Ok(version as u64)
+    }
+}
+
+#[async_trait::async_trait]
+impl Store for PgStore {
+    async fn ingest(&self, connector: &str, batch: &[Value]) -> Result<u64, StoreError> {
+        let tx = self.pool.begin().await.map_err(err)?;
+        Self::write_batch(tx, connector, batch).await
     }
 
     async fn put_native(&self, values: Vec<NativeValue>) -> Result<u64, StoreError> {

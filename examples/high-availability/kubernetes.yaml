@@ -1,0 +1,70 @@
+# Three portal instances with rolling updates (README.md). Create the `seikika` secret and set
+# `image` before you apply it.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: seikika, labels: {app: seikika}}
+spec:
+  replicas: 3
+  selector: {matchLabels: {app: seikika}}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata: {labels: {app: seikika}}
+    spec:
+      # Must cover the preStop wait, SEIKIKA_SHUTDOWN_GRACE_SECONDS and a margin to hand over.
+      terminationGracePeriodSeconds: 60
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: seikika}}
+      securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532}
+      containers:
+        - name: portal
+          image: registry.example.com/seikika-portal:1
+          ports: [{name: http, containerPort: 8080}]
+          env:
+          - {name: SEIKIKA_AUTH_MODE, value: token}
+          - {name: SEIKIKA_SHUTDOWN_GRACE_SECONDS, value: "30"}
+          envFrom:
+          # DATABASE_URL, SEIKIKA_PATS and the connectors' credentials. Every instance reads the
+          # same values.
+          - secretRef: {name: seikika}
+          # The first start creates the tables and reads the catalog.
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+            failureThreshold: 60
+          # Ready only with a published catalog and its permissions.
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 2
+            failureThreshold: 1
+          # Never /readyz here: an instance that waits for another's catalog is healthy.
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            failureThreshold: 3
+          lifecycle:
+            # Lets the service stop sending new requests before the instance starts to drain.
+            preStop: {exec: {command: [sleep, "5"]}}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {memory: 2Gi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: seikika, labels: {app: seikika}}
+spec:
+  selector: {app: seikika}
+  ports: [{name: http, port: 80, targetPort: http}]
+---
+# Keeps two instances up while nodes are drained.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata: {name: seikika, labels: {app: seikika}}
+spec: {minAvailable: 2, selector: {matchLabels: {app: seikika}}}

@@ -37,9 +37,12 @@
 use crate::check::Quarantined;
 use crate::session::DEADLINE_GRACE_SECS;
 use crate::time::{parse_rfc3339, rfc3339};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
+
+pub mod reads;
+pub mod shared;
 
 /// Deliveries of one command before a lost session fails it.
 pub const MAX_ATTEMPTS: u32 = 3;
@@ -66,7 +69,7 @@ pub const DEFAULT_TIMEOUT_MS: u64 = 600_000;
 pub const MAX_OPEN_SECS: u64 = 86_400;
 
 /// The lifecycle state of a connector command.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "snake_case")]
 pub enum Status {
     /// Queued or delivered without a matching acknowledgement yet.
@@ -108,7 +111,7 @@ impl Status {
 }
 
 /// A queued or completed connector command and its observed result.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Command {
     /// Command ID assigned by the hub.
     pub id: String,
@@ -198,6 +201,9 @@ pub struct Command {
     reconciliation_error: Option<String>,
     #[serde(skip)]
     resolved: BTreeSet<String>,
+    /// The input version before a scan was first delivered (`shared::ScanBase`).
+    #[serde(skip)]
+    scan_base: Option<u64>,
 }
 
 /// The status a `complete` reports. A connector that stopped at the deadline itself timed out,
@@ -275,6 +281,7 @@ impl Command {
             late_errors: vec![],
             reconciliation_error: None,
             resolved: BTreeSet::new(),
+            scan_base: None,
         }
     }
 
@@ -379,7 +386,7 @@ impl Command {
 }
 
 /// The most recent registration accepted for a connector name.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Registration {
     /// Instance name reported by the connector process.
     pub instance: String,
@@ -526,14 +533,14 @@ pub struct Snapshot {
     pub tainted: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Lease {
     deadline: u64,
     delivered_ms: u64,
     acked: bool,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 struct Rate {
     remaining: i64,
     resets_at: u64,
@@ -582,7 +589,7 @@ type ScanInventory = HashMap<(String, String), BTreeSet<String>>;
 #[derive(Debug, Default)]
 pub struct HubCore {
     seq: u64,
-    commands: BTreeMap<String, Command>,
+    commands: shared::Commands,
     queues: HashMap<String, VecDeque<String>>,
     registrations: HashMap<String, Registration>,
     /// Delivered, unfinished work per connector.
@@ -612,6 +619,12 @@ pub struct HubCore {
     /// (connector, instance) → the last batch number applied, and one being applied.
     batches: HashMap<(String, String), (u64, Option<u64>)>,
     rates: HashMap<String, Rate>,
+    /// connector → the definition its reads were made under (`shared::HubCore::define`).
+    definitions: HashMap<String, String>,
+    /// connector → kinds due for a full read although they were read before.
+    unread: HashMap<String, BTreeSet<String>>,
+    /// (connector, kind) → how its reads failed since the last successful one.
+    failed_reads: HashMap<(String, String), reads::FailedRead>,
     events: Vec<Event>,
 }
 
@@ -984,8 +997,10 @@ impl HubCore {
     }
 
     fn insert_queued(&mut self, connector: &str, id: String, front_of_rank: bool) {
-        let rank = priority_rank(&self.commands[&id].priority);
         let commands = &self.commands;
+        let rank = commands
+            .get(&id)
+            .map_or(u8::MAX, |c| priority_rank(&c.priority));
         let q = self.queues.entry(connector.to_owned()).or_default();
         let pos = q
             .iter()
@@ -1062,8 +1077,14 @@ impl HubCore {
     pub fn expire(&mut self, now_ms: u64) {
         let t = now_ms / 1000;
         let mut cancels = Vec::new();
-        for c in self.commands.values_mut() {
-            if !c.status.terminal() && c.deadline < t {
+        let overdue: Vec<String> = self
+            .commands
+            .values()
+            .filter(|c| c.overdue(t))
+            .map(|c| c.id.clone())
+            .collect();
+        for id in overdue {
+            if let Some(c) = self.commands.get_mut(&id) {
                 c.status = Status::TimedOut;
                 c.finished_ms = Some(now_ms);
                 let missing = unfinished(&mut self.seen, &mut self.tainted, c);
@@ -1086,6 +1107,7 @@ impl HubCore {
                     id: c.id.clone(),
                     cancelled: delivered,
                 });
+                self.note_read(&id, now_ms);
             }
         }
         for (connector, target) in cancels {
@@ -1137,36 +1159,22 @@ impl HubCore {
     /// order up to its free concurrency, skipping non-interactive work while its rate limit is
     /// spent. Unacknowledged leases older than [`ACK_TIMEOUT_MS`] are delivered again first.
     pub fn dispatch(&mut self, connector: &str, now_ms: u64) -> Vec<Value> {
-        self.expire(now_ms);
-        self.free_expired(connector, now_ms);
-        self.reclaim_unacked(connector, now_ms);
+        self.maintain(connector, now_ms);
         let mut messages = self.outbox.remove(connector).unwrap_or_default();
-        let limit = self
-            .registrations
-            .get(connector)
-            .map_or(1, Registration::max_concurrency);
-        let busy = self.leases.get(connector).map_or(0, BTreeMap::len);
-        let mut free = limit.saturating_sub(busy);
-        let spent = self
-            .rates
-            .get(connector)
-            .is_some_and(|r| r.remaining <= 0 && r.resets_at > now_ms / 1000);
+        let (mut free, spent) = self.capacity(connector, now_ms);
         let queue = self.queues.remove(connector).unwrap_or_default();
         let mut kept = VecDeque::new();
         for id in queue {
-            let Some(c) = self.commands.get_mut(&id) else {
+            let Some(c) = self.commands.get(&id).filter(|c| !c.status.terminal()) else {
                 continue;
             };
-            if c.status.terminal() {
-                continue;
-            }
-            if free == 0
-                || (spent && c.priority != "interactive")
-                || c.retry_at_ms.is_some_and(|at| at > now_ms)
-            {
+            if free == 0 || c.waits(spent, now_ms) {
                 kept.push_back(id);
                 continue;
             }
+            let Some(c) = self.commands.get_mut(&id) else {
+                continue;
+            };
             free -= 1;
             c.retry_at_ms = None;
             c.attempts += 1;
@@ -1192,6 +1200,20 @@ impl HubCore {
         messages
     }
 
+    /// How many more commands `connector` may take, and whether its rate limit is spent.
+    fn capacity(&self, connector: &str, now_ms: u64) -> (usize, bool) {
+        let limit = self
+            .registrations
+            .get(connector)
+            .map_or(1, Registration::max_concurrency);
+        let busy = self.leases.get(connector).map_or(0, BTreeMap::len);
+        let spent = self
+            .rates
+            .get(connector)
+            .is_some_and(|r| r.remaining <= 0 && r.resets_at > now_ms / 1000);
+        (limit.saturating_sub(busy), spent)
+    }
+
     /// Delivers again what a remote connector has not acknowledged in time, as a lost poll
     /// response would leave it. A supervised process reads its pipe in order, so it is never
     /// reclaimed this way: an older SDK that acknowledges late is waited for, and the deadline
@@ -1209,13 +1231,13 @@ impl HubCore {
             .map(|(id, _)| id.clone())
             .collect();
         for id in stale {
-            self.release(connector, &id, "not acknowledged in time");
+            self.release(connector, &id, "not acknowledged in time", now_ms);
         }
     }
 
     /// Takes a delivered command back: queue it again, or fail it once it has used every
     /// delivery.
-    fn release(&mut self, connector: &str, id: &str, reason: &str) {
+    fn release(&mut self, connector: &str, id: &str, reason: &str, now_ms: u64) {
         if let Some(l) = self.leases.get_mut(connector) {
             l.remove(id);
         }
@@ -1238,6 +1260,7 @@ impl HubCore {
         }
         if give_up {
             c.status = Status::Failed;
+            c.finished_ms = Some(now_ms);
             let message = if once {
                 format!(
                     "{reason}; a run is delivered once unless its action is idempotent, so its effect is unknown"
@@ -1251,6 +1274,7 @@ impl HubCore {
             }
             self.events.push(Event::GaveUp { id: id.to_owned() });
             self.trim_events();
+            self.note_read(id, now_ms);
             return;
         }
         c.status = Status::Pending;
@@ -1310,7 +1334,9 @@ impl HubCore {
         if !self.sessions.contains(connector) || !ours {
             return false;
         }
-        let c = &self.commands[id];
+        let Some(c) = self.commands.get(id) else {
+            return false;
+        };
         // A result missing the fields the gate reads is malformed, not out of scope: validation
         // quarantines it and reports it on its command.
         if matches!(
@@ -1444,7 +1470,7 @@ impl HubCore {
         // Each release goes to the front of its priority band, so releasing in reverse id order
         // leaves the oldest command first.
         for id in ids.iter().rev() {
-            self.release(connector, id, "connector session ended");
+            self.release(connector, id, "connector session ended", now_ms);
         }
         self.leases.remove(connector);
         self.fail_opened(
@@ -1620,7 +1646,7 @@ impl HubCore {
                 .is_some_and(|r| r.instance != instance);
         if restarted {
             for id in self.in_flight(connector).iter().rev() {
-                self.release(connector, id, "connector restarted");
+                self.release(connector, id, "connector restarted", now_ms);
             }
             self.fail_opened(
                 connector,
@@ -1778,9 +1804,13 @@ impl HubCore {
             let key = (connector.to_owned(), kind);
             if succeeded {
                 self.last_read.insert(key.clone(), now_ms / 1000);
+                if let Some(due) = self.unread.get_mut(connector) {
+                    due.remove(&key.1);
+                }
             }
             self.tried.entry(key).or_insert(version);
         }
+        self.note_read(cid, now_ms);
     }
 
     /// Queues `cid` again when its failed completion asked for a retry that its attempts and
@@ -1927,43 +1957,6 @@ impl HubCore {
                 .as_array()
                 .is_some_and(|a| a.iter().any(|x| x == kind))
         })
-    }
-
-    /// The request a freshness policy of `max_secs` needs for `kind`, if its last read is older:
-    /// `refresh … since` the connector's cursor when it offers that scope and has reported one,
-    /// otherwise a resync. `None` before the first successful read: the initial sync covers it.
-    pub fn freshness_request(
-        &self,
-        connector: &str,
-        kind: &str,
-        max_secs: u64,
-        policy: &str,
-        now_ms: u64,
-    ) -> Option<Request> {
-        let last = self.last_read(connector, kind)?;
-        if (now_ms / 1000).saturating_sub(last) <= max_secs {
-            return None;
-        }
-        let timeout = |command: &str| {
-            self.registration(connector)
-                .map_or(DEFAULT_TIMEOUT_MS, |r| r.timeout_ms(command))
-        };
-        let mut r = if self.can_refresh(connector, kind, "since")
-            && let Some(cursor) = self.cursor(connector, kind)
-        {
-            let mut r = Request::new(connector, "refresh", "freshness", timeout("refresh"));
-            r.kind = Some(kind.to_owned());
-            r.since = Some(cursor.to_owned());
-            r
-        } else if self.can_resync(connector, kind) {
-            let mut r = Request::new(connector, "resync", "freshness", timeout("resync"));
-            r.kinds = vec![kind.to_owned()];
-            r
-        } else {
-            return None;
-        };
-        r.reason = format!("freshness policy {policy}");
-        Some(r)
     }
 }
 
