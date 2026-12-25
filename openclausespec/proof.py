@@ -66,13 +66,13 @@ def audit(output, env):
 
 
 def oracle(env, pairs):
-    request = "".join(json.dumps(pair) + "\n" for pair in pairs)
+    request = "".join(json.dumps(pair, ensure_ascii=False) + "\n" for pair in pairs)
     result = subprocess.run(["lean", "-DwarningAsError=true", "--run", "OracleMain.lean"],
-                            env=env, input=request, text=True, stdout=subprocess.PIPE,
+                            env=env, input=request, encoding="utf-8", stdout=subprocess.PIPE,
                             timeout=120)
     if result.returncode:
         raise ValueError(f"Lean comparison failed: {result.stdout[-1000:]}")
-    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    rows = [json.loads(line) for line in result.stdout.removesuffix("\n").split("\n")]
     if len(rows) != len(pairs):
         raise ValueError("incomplete Lean comparison")
     return rows
@@ -101,8 +101,11 @@ def check(output, write):
         raise SystemExit("Stale decisions. Review Generate.lean and run python3 proof.py --write")
     old = dict(evidence="v1", require=dict(x=True))
     new = dict(evidence="v1", require=dict(x=True, y={"min": 2}))
-    stronger, changed = oracle(env, [dict(previous=old, proposed=new),
-                                     dict(previous=old, proposed=dict(new, evidence="v2"))])
+    stronger, changed, conflict = oracle(env, [
+        dict(previous=old, proposed=new),
+        dict(previous=old, proposed=dict(new, evidence="v2")),
+        dict(previous=dict(old, require={"🚀": 0}), proposed=dict(old, require={"🚀": False})),
+    ])
     expected = [dict(previous="pass", proposed="unknown", size=1),
                 dict(previous="pass", proposed="fail", size=2),
                 dict(previous="unknown", proposed="fail", size=1)]
@@ -110,10 +113,11 @@ def check(output, write):
     def transition(row):
         return row["previous"], row["proposed"]
 
-    if (stronger["relation"] != "stronger" or stronger["conflicts"] != []
+    if (conflict["conflicts"] != ["🚀"]
+            or stronger["relation"] != "stronger" or stronger["conflicts"] != []
             or sorted(stronger["counterexamples"], key=transition) != sorted(expected, key=transition)
             or changed != dict(relation="different_contract", recollect=True)):
-        raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}")
+        raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}, {conflict}")
     return model
 
 
