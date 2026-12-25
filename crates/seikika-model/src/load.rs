@@ -62,6 +62,18 @@ pub struct Source {
     pub packages: Vec<PathBuf>,
 }
 
+impl Source {
+    /// The document without what depends on where the portal is: the core's own connectors, and the
+    /// directory a parent keeps its children's clones in. The same files give the same value
+    /// however their path is spelled and whichever machine reads them.
+    pub fn declared(&self) -> Value {
+        let mut doc = self.document.clone();
+        crate::reserved::remove_connectors(&self.root, &self.manifest_file, &mut doc);
+        crate::federation::remove_clones_dir(&self.root, &mut doc);
+        doc
+    }
+}
+
 /// One value merged from an included file: its pointer in the merged document, the file, and its
 /// pointer in that file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -824,6 +836,49 @@ mod tests {
         let conflict = load(&root).unwrap_err().to_string();
         assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_portal_declares_the_same_however_its_path_is_spelled() {
+        let dir = tempfile::tempdir().unwrap();
+        for copy in ["one", "two"] {
+            let root = dir.path().join(copy);
+            std::fs::create_dir(&root).unwrap();
+            std::fs::write(
+                root.join("seikika.json"),
+                json!({
+                    "apiVersion": "seikika.com/v1alpha1",
+                    "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                    "federation": {"children": [{"git": "https://example.com/child.git"}]},
+                    "connectors": [{"name": "files", "package": "builtin:git-files",
+                        "runtime": "in-image", "config": {"root": "/srv"}, "records": ["thing"]}],
+                })
+                .to_string(),
+            )
+            .unwrap();
+        }
+        let at = |path: &str| load(&dir.path().join(path)).unwrap();
+        let one = at("one");
+        assert_ne!(one.document, at("one/../two").document);
+        assert_eq!(one.declared(), at("one/../two").declared());
+
+        // What the portal declares still counts, under a name of the core's too.
+        for (field, value) in [
+            ("/connectors/0/config/root", json!("/elsewhere")),
+            ("/connectors/0/reserved", json!(true)),
+        ] {
+            let mut changed = at("one");
+            match changed.document.pointer_mut(field) {
+                Some(found) => *found = value,
+                None => changed.document["connectors"][0]["reserved"] = value,
+            }
+            assert_ne!(one.declared(), changed.declared(), "{field}");
+        }
+        let core = one.document["connectors"].as_array().unwrap();
+        let ours = core.iter().position(|c| c["reserved"] == true).unwrap();
+        let mut changed = at("one");
+        changed.document["connectors"][ours]["config"]["root"] = json!("/etc");
+        assert_ne!(one.declared(), changed.declared());
     }
 
     #[test]

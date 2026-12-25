@@ -165,7 +165,7 @@ wc -l < records.ndjson
 
 ## 4. Start the shared portal
 
-Create a database, then start the portal with it. Seikika creates its own tables.
+Create a database, then start the portal with it. If you have no PostgreSQL client, skip `createdb` and name a database that already exists. Seikika creates its own tables.
 
 ```sh
 createdb -h 127.0.0.1 -U postgres seikika

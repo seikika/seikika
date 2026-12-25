@@ -597,7 +597,13 @@ pub fn serve(
             return ExitCode::from(2);
         };
         let authz_label = if authz.is_some() { "OpenFGA" } else { "none" };
-        let state = seikika_api::app_state_with(manifest, &src.document, store, pg, config, authn, authz);
+        // Up to 0.18 the policy digest covered the whole document, paths included. A database that
+        // serves this same policy under that digest may go on under the new one.
+        if config.replaces_policy.is_none() {
+            let model = authz.as_ref().map(|a| a.model());
+            config.replaces_policy = Some(seikika_api::state::policy_hash(&src.document, model));
+        }
+        let state = seikika_api::app_state_with(manifest, &src.declared(), store, pg, config, authn, authz);
         let listener = match tokio::net::TcpListener::bind(listen).await {
             Ok(l) => l,
             Err(e) => {

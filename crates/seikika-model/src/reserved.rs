@@ -197,15 +197,9 @@ fn languages_connector(portal: &Path) -> Value {
     })
 }
 
-/// Append the reserved kinds and their connectors to `doc`, the document loaded from `root` and
-/// `manifest_file`. Paths are written as `root` was given, so the connectors resolve them from the
-/// working directory the portal is loaded from, as `seikika report` and `serve` run them. The one
-/// file-system read is whether the portal keeps a `results.json` for the describer. Returns where
-/// each appended entry landed and its pointer among the core's own, so diagnostics name [`FILE`].
-pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String, String)> {
-    let Some(o) = doc.as_object_mut() else {
-        return Vec::new();
-    };
+/// The connectors the core adds to the portal `o`. The portal's own declarations and the path it
+/// is loaded by decide every part of them.
+fn connectors(root: &Path, manifest_file: &str, o: &serde_json::Map<String, Value>) -> Vec<Value> {
     let portal = portal_path(root, manifest_file);
     let mut core = core_connectors(
         describe_command(root, &portal, o),
@@ -215,6 +209,29 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
     if o.contains_key("languages") {
         core.push(languages_connector(&portal));
     }
+    core
+}
+
+/// Take the core's own connectors out of `doc`. Only one that is exactly what the core adds goes,
+/// so a connector that a portal declares under the same name stays.
+pub(crate) fn remove_connectors(root: &Path, manifest_file: &str, doc: &mut Value) {
+    let own = doc.as_object();
+    let core = own.map_or_else(Vec::new, |o| connectors(root, manifest_file, o));
+    let list = doc["connectors"].as_array().into_iter().flatten();
+    let kept: Vec<Value> = list.filter(|c| !core.contains(c)).cloned().collect();
+    doc["connectors"] = kept.into();
+}
+
+/// Append the reserved kinds and their connectors to `doc`, the document loaded from `root` and
+/// `manifest_file`. Paths are written as `root` was given, so the connectors resolve them from the
+/// working directory the portal is loaded from, as `seikika report` and `serve` run them. The one
+/// file-system read is whether the portal keeps a `results.json` for the describer. Returns where
+/// each appended entry landed and its pointer among the core's own, so diagnostics name [`FILE`].
+pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String, String)> {
+    let Some(o) = doc.as_object_mut() else {
+        return Vec::new();
+    };
+    let core = connectors(root, manifest_file, o);
     let bound = bind(o);
     let fed_languages = o.contains_key("languages");
     let core_tuples = authz::tuples(root, o);

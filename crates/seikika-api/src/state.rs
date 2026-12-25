@@ -586,8 +586,9 @@ impl AppState {
                         tracing::warn!(
                             active_policy = current_policy.unwrap_or("unknown"),
                             candidate_policy = %self.manifest_hash,
-                            predecessor_configured = self.config.replaces_policy.is_some(),
-                            "permission publication waiting for an authorized predecessor"
+                            "permission publication waiting for an authorized predecessor: the database serves another \
+                             policy. To replace it with this one, restart with \
+                             SEIKIKA_REPLACES_POLICY set to active_policy"
                         );
                         reported_policy = Some(current_policy.map(str::to_owned));
                     }

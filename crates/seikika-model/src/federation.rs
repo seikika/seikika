@@ -101,6 +101,21 @@ pub fn clones_dir(root: &Path, portal: &str) -> PathBuf {
         .join(format!("{name}-{}", short_hash(&abs.display().to_string())))
 }
 
+/// Take the clones' directory out of the children's connector, unless the portal chose its own.
+pub(crate) fn remove_clones_dir(root: &Path, doc: &mut Value) {
+    let portal = doc["portal"]["name"].as_str().unwrap_or_default();
+    let ours = clones_dir(root, portal).display().to_string();
+    for c in doc
+        .get_mut("connectors")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter(|c| c["name"] == CONNECTOR && c["config"]["root"] == ours.as_str())
+    {
+        c["config"]["root"] = Value::Null;
+    }
+}
+
 fn has_named(doc: &Value, list: &str, name: &str) -> bool {
     doc[list]
         .as_array()

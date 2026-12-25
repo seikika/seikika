@@ -67,9 +67,32 @@ fn answers(addr: &str, path: &str) -> bool {
     s.read_exact(&mut head).is_ok() && head.ends_with(b"200")
 }
 
-fn tail(log: &Path) -> String {
+/// `line` without the terminal colors that the log keeps.
+fn unstyled(line: &str) -> String {
+    let mut parts = line.split("\x1b[");
+    let first = parts.next().unwrap_or_default().to_owned();
+    parts.fold(first, |plain, part| {
+        plain + part.split_once('m').map_or(part, |(_, rest)| rest)
+    })
+}
+
+/// The end of the log a server wrote from `since` on: its warnings and errors when it has any,
+/// because the requests this command makes while it waits would push them out of sight.
+fn tail(log: &Path, since: u64) -> String {
     let text = std::fs::read_to_string(log).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().collect();
+    let new = text.get(since as usize..).unwrap_or(&text);
+    let mut lines: Vec<&str> = new
+        .lines()
+        .filter(|l| {
+            // The level is the second word: a request that failed says ERROR later in its line.
+            let plain = unstyled(l);
+            let level = plain.split_whitespace().nth(1);
+            matches!(level, Some("WARN" | "ERROR"))
+        })
+        .collect();
+    if lines.is_empty() {
+        lines = new.lines().collect();
+    }
     lines[lines.len().saturating_sub(20)..].join("\n")
 }
 
@@ -138,10 +161,12 @@ fn ready(
         }
         if Instant::now() > deadline {
             return Err(format!(
-                "the server (pid {}) did not answer on {addr} within {}s; its log ends:\n{}",
+                "the server (pid {}) was not ready on {addr} within {}s and still runs, so \
+                 `seikika serve --stop` stops it; its log {} says:\n{}",
                 child.id(),
                 READY_WITHIN.as_secs(),
-                tail(log_file)
+                log_file.display(),
+                unstyled(&tail(log_file, since))
             ));
         }
         std::thread::sleep(Duration::from_millis(100));
@@ -199,7 +224,10 @@ pub fn start(
         eprintln!("error: {}: {e}", pid_file.display());
     }
     if let Err(e) = ready(&mut child, &addr, &log_file, since) {
-        let _ = std::fs::remove_file(&pid_file);
+        // One that still runs keeps its pid file, so that `--stop` finds it.
+        if running(&pid_file).is_none() {
+            let _ = std::fs::remove_file(&pid_file);
+        }
         eprintln!("error: {e}");
         return ExitCode::from(1);
     }
@@ -262,5 +290,23 @@ mod tests {
     fn a_wildcard_listen_address_is_reached_on_loopback() {
         assert_eq!(super::reach("0.0.0.0:8443"), "127.0.0.1:8443");
         assert_eq!(super::reach("127.0.0.1:8443"), "127.0.0.1:8443");
+    }
+
+    #[test]
+    fn a_server_that_is_not_ready_is_explained_by_its_warnings() {
+        let log = tempfile::NamedTempFile::new().unwrap();
+        let before = "T WARN of an earlier server\n";
+        let requests =
+            "\x1b[2mT\x1b[0m \x1b[32m INFO\x1b[0m GET /readyz status=\"ERROR\"\n".repeat(30);
+        let write = |text: &str| std::fs::write(log.path(), text).unwrap();
+        write(&format!("{before}T INFO listening\n{requests}"));
+        let said = super::tail(log.path(), before.len() as u64);
+        assert_eq!(said.lines().count(), 20);
+        assert!(!said.contains("earlier"));
+        write(&format!(
+            "{before}\x1b[2mT\x1b[0m \x1b[33m WARN\x1b[0m waiting\n{requests}"
+        ));
+        let said = super::tail(log.path(), before.len() as u64);
+        assert_eq!(super::unstyled(&said), "T  WARN waiting");
     }
 }
