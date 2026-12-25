@@ -37,8 +37,9 @@ async function withOrganizationListing(github, port) {
       response.writeHead(upstream.status, { 'content-type': 'application/json' });
       response.end([204, 304].includes(upstream.status) ? undefined : body);
     } catch (error) {
+      console.error('practice GitHub:', error);
       response.writeHead(502, { 'content-type': 'application/json' });
-      response.end(JSON.stringify({ message: String(error) }));
+      response.end(JSON.stringify({ message: 'the practice GitHub failed; see its terminal' }));
     }
   });
   await new Promise((resolve, reject) => {
