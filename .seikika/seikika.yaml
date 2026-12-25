@@ -182,6 +182,11 @@ languages:
     - paths:
       - packages/package-contract/tests/repository/pkg-fixture/unnamed/scan.rb
       reason: Synthetic scanner in the package-contract fixture repository
+    - paths: [experiments/backstage-compare/sandbox/portal/connectors/canary.pl]
+      reason: >-
+        Synthetic hostile connector for the published Backstage comparison's
+        credential-isolation sandbox; runs on the Perl the image already carries
+        and is not maintained Seikika code
     - {paths: ['**/LICENSE*', LICENSES/**], reason: license texts}
   units:
     manifests:
