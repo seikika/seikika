@@ -1,0 +1,75 @@
+1798212236 exec_create: bash -lc wc /source/AGENTS.md; head -c 9000 /source/AGENTS.md; echo; echo =======; cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /catalog /work; ps aux | tail -20
+1798212245 exec_create: bash -lc cd /catalog; tail -n +1 org/* platform/* ; for d in */; do ls -a $d | tr "\n" " "; done; echo; tail -n +1 artist-lookup/* www-artist/* petstore/* | head -150; git -C org status 2>&1 | head -3
+1798212245 exec_create: bash -lc mkdir -p /work/dl /work/bin; for n in cli connector-git-files connector-runner connector-assessments; do mkdir -p /work/dl/$n; tar xJf /downloads/seikika-$n-x86*.xz -C /work/dl/$n; done; find /work/dl -type f; find /work/dl -type f -perm -u+x -exec cp {} /work/bin/ \;; cp /downloads/openfga /work/bin/; ls /work/bin; export PATH=/work/bin:$PATH; seikika --version; which psql
+1798212247 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; seikika init portal --name acme --from-catalog /catalog; seikika init --help; grep -n "detach\|systemd\|restart" /source/npm/site/src/content/docs/operators/deploy.md | head -30
+1798212251 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; seikika init portal --name acme --from-catalog /catalog --org-from org --admin janelle-dawe@example.com
+cat portal/seikika.yaml; seikika install portal; seikika validate portal; seikika connector records --portal portal --name catalog > records.ndjson; wc -l < records.ndjson; head -c 600 records.ndjson; echo; cat /catalog/*/*.yaml | grep "^kind:" | sort | uniq -c
+seikika serve --help | head -60; python3 -c "import psycopg2"
+1798212258 exec_create: bash -lc cat > /work/env.sh <<E
+export PATH=/work/bin:\$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres
+export SEIKIKA_OPENFGA_BIN=/work/bin/openfga
+export SEIKIKA_AUTH_MODE=token
+E
+chmod 600 /work/env.sh; . /work/env.sh; cd /work
+seikika serve portal --listen 127.0.0.1:8080 --detach
+seikika token create --user janelle-dawe@example.com --scope read --label "Catalog reader" > tok.out 2>tok.err; sed -E "s/[A-Za-z0-9_-]{24,}/<redacted>/g" tok.out tok.err; wc tok.out
+1798212267 exec_create: bash -lc . /work/env.sh; cd /work; (umask 077; tr -d "\n" < tok.out > token); rm tok.out tok.err; 
+B=http://127.0.0.1:8080
+for h in "X: y" "Authorization: Bearer bad" "Authorization: Bearer $(cat token)"; do curl -s -w "\n%{http_code}\n" -H "$h" "$B/v1/entities?kind=Component" | tail -c 200; done
+A="Authorization: Bearer $(cat token)"
+curl -s -H "$A" $B/v1/me; echo; curl -s $B/readyz; echo
+curl -s -H "$A" "$B/v1/entities?kind=Component" | jq ".items[0], (del(.items))"
+python3 -c "import yaml" && cat > cmp.py <<E
+import yaml,glob,json,urllib.request
+t=open("/work/token").read(); src={}
+for f in glob.glob("/catalog/*/*.yaml"):
+    for d in yaml.safe_load_all(open(f)):
+        if d: src.setdefault(d["kind"],{})[d["metadata"]["name"]]=d
+for k,want in sorted(src.items()):
+    r=json.load(urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:8080/v1/entities?kind={k}&limit=500",headers={"Authorization":"Bearer "+t})))
+    print(k,len(want),len(r["items"]),"redacted" in json.dumps(r))
+    print("  ",sorted(want)); print("  ",sorted(i["id"] for i in r["items"]))
+    if k=="Component":
+        for i in r["items"]:
+            n=i["id"].split("/")[-1]; s=want[n]["spec"]; g=json.dumps(i)
+            p=i.get("fields") or i.get("properties") or i
+            print("  ",n,s["owner"],p.get("owner"),s["lifecycle"],p.get("lifecycle"))
+E
+python3 -I cmp.py; tail -20 /root/.local/state/seikika/served/acme/serve.log
+1798212284 exec_create: bash -lc . /work/env.sh; mkdir -p /work/check; cd /work/check; npm init -y >/dev/null; npm i yaml pg 2>&1 | tail -2
+cat > cmp.js <<"E"
+const Y=require("yaml"),fs=require("fs"),{Client}=require("pg");
+(async()=>{const t=fs.readFileSync("/work/token","utf8"),src={};
+for(const d of fs.readdirSync("/catalog"))for(const f of fs.readdirSync("/catalog/"+d))for(const doc of Y.parseAllDocuments(fs.readFileSync(`/catalog/${d}/${f}`,"utf8"))){const o=doc.toJS();if(o)(src[o.kind]??={})[o.metadata.name]=o}
+for(const k of Object.keys(src).sort()){const r=await(await fetch(`http://127.0.0.1:8080/v1/entities?kind=${k}&limit=500`,{headers:{authorization:"Bearer "+t}})).json();
+const want=Object.values(src[k]).map(o=>k=="User"?"user:"+o.spec.profile.email:`${k.toLowerCase()}:default/${o.metadata.name}`).sort(),got=r.items.map(i=>i.id).sort();
+console.log(k,want.length,got.length,JSON.stringify(want)==JSON.stringify(got)?"ids match":["DIFF",want,got],"redacted:",JSON.stringify(r).includes("redacted"));
+if(k=="Component")for(const i of r.items){const s=src[k][i.id.split("/")[1]].spec;console.log("  ",i.id,s.owner,"=>",i.fields.owner,"|",s.lifecycle,"=>",i.fields.lifecycle)}}
+const c=new Client(process.env.DATABASE_URL);await c.connect();for(const {n} of (await c.query("select schemaname||chr(46)||tablename n from pg_tables where schemaname not in (\x27pg_catalog\x27,\x27information_schema\x27)")).rows){const q=(await c.query(`select count(*)::int c from ${n}`)).rows[0].c;if(q)console.log("pg",n,q)}
+await c.end()})()
+E
+node cmp.js
+g(){ curl -s -w " %{http_code}" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/v1/entities/component:default/zz-probe | grep -oE "\"(lifecycle|owner)\":\"[a-z:/-]*\"| [0-9]+$" | grep -v connector | tr "\n" " "; }
+w(){ s=$(date +%s); for i in $(seq 150); do r=$(g); [[ "$r" == *"$1"* ]] && break; sleep 2; done; echo "$1 after $(( $(date +%s)-s ))s: $r"; }
+trial(){ mkdir /catalog/zz-probe; printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-probe\nspec:\n  type: service\n  lifecycle: experimental\n  owner: team-a\n" > /catalog/zz-probe/catalog-info.yaml; w experimental
+sed -i s/experimental/production/ /catalog/zz-probe/catalog-info.yaml; w production
+rm -r /catalog/zz-probe; w 404; }
+trial
+echo == restart; cd /work; seikika serve portal --stop; seikika serve portal --listen 127.0.0.1:8080 --detach; trial; node check/cmp.js | grep -v "=>\|^pg"; ls /catalog | wc -l
+1798212404 exec_create: bash -lc sleep 5; ps -eo pid,ppid,sid,args | grep -v "ps -eo"; grep -iE "warn|error" /root/.local/state/seikika/served/acme/serve.log | grep -v "readyz" | tail -5; ls -l /work
+1798212423 exec_create: bash -lc A="Authorization: Bearer $(cat /work/token)"; ls /catalog | grep zz; cat /catalog/zz-probe/*; curl -s -i -H "$A" http://127.0.0.1:8080/v1/entities/component:default/zz-probe|head -c 900; echo;  curl -s -H "$A" "http://127.0.0.1:8080/v1/entities?kind=Component&limit=500" | jq -c ".items[]|select(.id|contains(\"zz\"))|.fields"
+1798212431 exec_create: bash -lc kill 333; sleep 3; cat > /work/check/trial.sh <<"E"
+g(){ curl -s -m 10 -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities?kind=Component&limit=500" | jq -r "[.items[]|select(.id==\"component:default/zz-probe\")|.fields.lifecycle][0] // \"absent\""; }
+w(){ s=$(date +%s); for i in $(seq 25); do r=$(g); [ "$r" = "$1" ] && break; sleep 1; done; echo "want $1 got $r after $(( $(date +%s)-s ))s"; }
+f=/catalog/zz-probe/catalog-info.yaml
+[ -e $f ] || { mkdir /catalog/zz-probe; printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-probe\nspec:\n  type: service\n  lifecycle: experimental\n  owner: team-a\n" > $f; }
+w experimental
+sed -i s/experimental/production/ $f; w production
+rm -r /catalog/zz-probe; w absent
+E
+bash /work/check/trial.sh
+1798212445 exec_create: bash -lc . /work/env.sh; cd /work; pgrep -fa "zz-probe"; umask 022; chmod -R go-w bin portal dl check
+timeout 40 seikika serve portal --stop; curl -s -m 3 -o /dev/null -w "stopped: %{http_code}\n" http://127.0.0.1:8080/readyz
+timeout 40 seikika serve portal --listen 127.0.0.1:8080 --detach; timeout 90 bash check/trial.sh
+1798212463 exec_create: bash -lc . /work/env.sh; node /work/check/cmp.js | grep -v "=>"; for h in "X: y" "Authorization: Bearer bad"; do curl -s -o /dev/null -w "%{http_code}\n" -H "$h" "http://127.0.0.1:8080/v1/entities?kind=Component"; done; ls /catalog | wc -l; ls /catalog | grep zz; rm -rf /work/check /work/dl /work/records.ndjson; ps -eo pid,ppid,etime,args | grep -v "ps -eo"; grep -E " (WARN|ERROR)|connector warn" /root/.local/state/seikika/served/acme/serve.log | tail -5; curl -s http://127.0.0.1:8080/readyz

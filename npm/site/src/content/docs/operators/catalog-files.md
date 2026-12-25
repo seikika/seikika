@@ -37,7 +37,7 @@ seikika init portal --name acme --from-catalog /srv/catalog \
 | `--admin` | The email in a person's User file, or a group such as `group:default/platform` |
 | `--name` | A short name for the portal, in lowercase |
 
-Without `--org-from` or `--admin`, the command writes nothing and lists the choices it found. **Name in `--org-from` only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
+Without `--org-from` or `--admin`, the command writes nothing and lists the repositories, people and groups it found. If you name a group as administrator, every member is one. **Name in `--org-from` only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
 
 The command writes two files. `portal/seikika.yaml` holds the connector:
 
@@ -115,10 +115,10 @@ Create a token for an administrator. The email is the one in that person's User 
 seikika token create --user grace@acme.example --scope read --label "Catalog reader"
 export SEIKIKA_TOKEN=paste-the-printed-token-here
 curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
-  "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[].id'
+  "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[] | .id, .fields.owner'
 ```
 
-You see one ID per component. Without the header the same request returns HTTP 401. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email.
+You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email.
 
 A token sees what its person may see. To check that person, request `/v1/me`: an administrator gets `"admin":true`. Everyone else still gets every entity, but some fields come back as `{"redacted":true}`. With this policy those are people's emails and the computed `apiSuppliers`. A script that needs every field needs an administrator's token.
 
@@ -132,7 +132,9 @@ Change the `lifecycle` of one component and save the file. A portal that reads l
 seikika get component:default/YOUR-COMPONENT
 ```
 
-It sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
+To read one entity from the API, write the slash in its ID as `%2F`: `/v1/entities/component:default%2FYOUR-COMPONENT`.
+
+The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
 
 ## When something does not arrive
 

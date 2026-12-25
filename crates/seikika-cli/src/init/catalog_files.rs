@@ -210,25 +210,24 @@ fn access(found: &Found, options: &Options) -> Result<(String, String), String> 
         .filter(|(repo, _)| options.org_from.is_empty() || options.org_from.contains(repo))
         .flat_map(|(_, members)| members)
         .collect();
-    let groups = || {
-        let ids: BTreeSet<_> = trusted.iter().map(|m| m.id.clone()).collect();
-        few(ids.into_iter().filter(|id| id.starts_with("group:")))
-    };
+    let ids: BTreeSet<_> = trusted.iter().map(|m| m.id.clone()).collect();
+    let (groups, people): (Vec<_>, Vec<_>) =
+        ids.into_iter().partition(|id| id.starts_with("group:"));
+    let choices = format!(
+        "a person's email: {}; or a group, which makes every member an administrator: {}",
+        few(people.into_iter()),
+        few(groups.into_iter())
+    );
     let admin = options.admin.as_deref().map(|text| {
         let text = text.trim().to_lowercase();
         let id = text.strip_prefix("user:").unwrap_or(&text).to_owned();
         (trusted.iter().find(|m| m.id == id).copied(), id)
     });
     match admin {
-        None => problems.push(format!(
-            "--admin is needed: the email of a person, or one of these groups: {}",
-            groups()
-        )),
+        None => problems.push(format!("--admin is needed. Name {choices}")),
         Some((None, id)) => problems.push(format!(
-            "--admin {id}: no group or person with that ID or email in {}. Use the email in the \
-             person's file, or one of these groups: {}",
-            options.org_from.join(", "),
-            groups()
+            "--admin {id}: no group or person with that ID or email in {}. Name {choices}",
+            options.org_from.join(", ")
         )),
         Some((Some(member), _)) if problems.is_empty() => {
             return Ok(if member.id.starts_with("group:") {
@@ -264,7 +263,7 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
     );
     let manifest = MANIFEST
         .replace("__NAME__", &options.name)
-        .replace("__OWNER__", &owner)
+        .replace("__OWNER__", &json!(owner).to_string())
         .replace("__SEIKIKA__", &json!(version).to_string())
         .replace("__ROOT__", &json!(root).to_string())
         .replace("__PATHS__", &json!(found.paths).to_string())
