@@ -1,3 +1,10 @@
 run	scored	product	pass	seconds	tokens	toolCalls	note
 d1	no	seikika	true	126	66603	8	practice run before the freeze
 d2	no	backstage	true	194	61525	5	practice run before the freeze
+s1	yes	seikika	true	93	68177	9	
+b1	yes	backstage	true	187	65018	6	
+b2	yes	backstage	true	184	60108	6	
+s2	yes	seikika	true	72	80888	9	
+s3	yes	seikika	true	61	70681	7	
+b3	yes	backstage	true	187	63500	6	
+b4	no	backstage	true	313	86097	13	not scored: the host disk was full (DEVIATIONS.md)
