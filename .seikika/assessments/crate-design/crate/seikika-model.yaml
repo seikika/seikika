@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 8135e3d873c7
+subjectHash: 150457c8b0e4
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex
@@ -20,21 +20,25 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.18 release assessor
+at: 2026-12-25T04:50:43Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      Tracking package review origins in crates/seikika-model/src/load.rs fits
-      the manifest role in docs/v1-spec.md §4. The crate still exposes
-      operations beyond that role, including forge resolution and persistent
-      journal updates for standard disputes.
+      Checking names and validating independent fixture inventories belongs
+      with the model's manifest validation. The existing forge resolution and
+      persistent dispute journal still go beyond the modeling role in
+      docs/v1-spec.md §4.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
     revision: 1
     since: 2026-12-02
     quotes:
+    - path: crates/seikika-model/src/messages.rs
+      line: 85
+      text: pub fn fixture_sets(
     - path: crates/seikika-model/src/load.rs
       line: 79
       text: >-
@@ -93,14 +97,24 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The load test preserves the source name and document globs, leaves
-      ordinary Runner configuration alone and rejects a legacy source
-      containing jobs. It passed against the current loader. This checks a
-      risk the schema alone misses, silently turning an old inspection into an
-      executable job. Existing reference and trait tests cover diagnostics and
-      privacy.
+      A named inventory could otherwise borrow facts from the default set or
+      load files outside its directory. The fixture validator rejects symlinks
+      and checks separate inventories. Its regression test counts a shared
+      inventory once and attributes failures to the input file. The CLI also
+      exercises the missing-entity case across sets.
     revision: 1
     quotes:
+    - path: crates/seikika-model/src/messages.rs
+      line: 133
+      text: if dir.is_symlink() || !dir.is_dir() {
+    - path: crates/seikika-model/src/messages.rs
+      line: 159
+      text: fn validation_counts_each_inventory_once_and_names_its_input() {
+    - path: crates/seikika-cli/tests/package_evidence.rs
+      line: 219
+      text: >-
+        assert!(String::from_utf8_lossy(&failed.stdout).contains("no entity
+        thing:pebble"));
     - path: crates/seikika-model/src/load.rs
       line: 679
       text: assert!(migrate_inspections(&mut doc, "portal").is_err());

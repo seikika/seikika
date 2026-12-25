@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-runner
 rubric: crate-design
-subjectHash: 731086bfc925
+subjectHash: 65f5ef885814
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
@@ -13,7 +13,8 @@ contributors:
   - Codex portable observations crate-design assessor
   - Codex execution evidence review
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.18 release assessor
+at: 2026-12-25T04:50:43Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -83,16 +84,20 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      Losing one configured kind can leave stale records after a successful
-      resync. In crates/seikika-connector-runner/tests/any_repo.rs the real
-      runner passed both item and team. Restricting registration to the first
-      kind failed on the missing team exchange. Separately, closing only the
-      first snapshot failed on team even though the runner reported success. A
-      test of the NDJSON parser alone survives both defects. The scoped
-      refresh test also rejects partial output after a producer error, and
-      experiments/evidence-contract/economics.mjs covers unsafe Ruff inputs.
+      The only Runner change extends its workflow permission test. Recovery
+      needs Actions write access on one named CI job. The negative control
+      detects both an extra contents grant on that job and the same Actions
+      grant on a sibling. The existing producer tests still check multiple
+      kinds and discarded records on failure. Static scope checks alone cannot
+      establish that recovery ran correctly.
     revision: 1
     quotes:
+    - path: crates/seikika-connector-runner/tests/evidence.rs
+      line: 229
+      text: '| ("ci.yml" | "publish-crates.yml", "inspect-capacity")'
+    - path: crates/seikika-connector-runner/tests/evidence.rs
+      line: 274
+      text: '["ci.yml/changes actions", "ci.yml/inspect-capacity contents"]'
     - path: crates/seikika-connector-runner/tests/any_repo.rs
       line: 51
       text: async fn resync_closes_each_configured_kind() {
