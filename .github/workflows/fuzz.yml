@@ -27,8 +27,9 @@ jobs:
     #
     # It keeps corpora, coverage and builds as artifacts, and finds one by listing every artifact the
     # repository has. Nothing here stores any, so each search read the whole list (135 API calls in
-    # December 2026, four times a run), found nothing and helped use up the hourly limit all jobs share.
-    # Remove the two settings below that prevent it only when something stores them.
+    # December 2026, up to four times in a run without a crash), found nothing and helped use up the hourly limit all jobs share.
+    # Remove the two settings below that prevent it, and restore `actions: read`, only when something
+    # stores them.
     permissions: {contents: read}
     steps:
       - name: Build the fuzz targets

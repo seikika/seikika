@@ -111,7 +111,7 @@ ID. Supply `GH_TOKEN` or `GITHUB_TOKEN` with Actions read access. The adapter
 runs `gh api` with an isolated configuration and prompts disabled.
 
 When GitHub's API refuses the download, the error gives the HTTP status it reports and names
-a rate limit, an expired artifact or an access problem. Other failures say only
+a rate limit, an expired artifact or an access problem. Most other failures say only
 `dataset adapter failed`. The error never repeats the rest of a response.
 
 On the first cache miss in a read, the adapter downloads one ZIP. A single
