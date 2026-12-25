@@ -23,9 +23,7 @@ connectors:
 kinds:
   - name: Probe
     identityFrom: [connector:canary-a, connector:canary-b]
-    fields:
-      title: {type: string}
-      report: {type: string}
+    fields: {title: {type: string}, report: {type: string}}
     sources: {default: [connector:canary-a, connector:canary-b]}
     map:
     - from: canary-a/probe
