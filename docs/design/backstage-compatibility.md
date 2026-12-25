@@ -12,7 +12,9 @@ about tools: the Backstage catalog connector, the publication connector and the 
 standalone tools that work when taken out of the box ([seikika-and-tools.md](./seikika-and-tools.md)).
 It serves the operator SDLC (one manifest over several Backstage deployments), the package author
 SDLC (connectors and adapters are packages) and the user SDLC (apps written against Backstage's
-catalog client). The harness is [experiments/backstage-compat](../../experiments/backstage-compat/README.md).*
+catalog client). The harness is [experiments/backstage-compat](../../experiments/backstage-compat/README.md). Moving one public
+catalog from Backstage to a Seikika portal is tested in
+[experiments/backstage-migration](../../experiments/backstage-migration/README.md).*
 
 ---
 

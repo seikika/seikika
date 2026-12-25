@@ -65,7 +65,7 @@ seikika connector records --portal . --name git-files
 
 To read from GitHub, remove `root`, set `org` to your organization, and set `token: ${env:GITHUB_TOKEN}` under `config`. Use a token that can list the repositories and read their contents. Set `apiUrl` to the instance's REST API root for GitHub Enterprise Server. [GitHub contents permissions](https://docs.github.com/en/rest/repos/contents#get-repository-content)
 
-Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
+Set `splitKinds: true` to emit one record for each supported Backstage document in a YAML file. Declare `component`, `api`, `system`, `domain`, and `resource` in `records`. The connector skips every other kind without a message, including `Group`, `User`, `Location` and `Template`. Set `files` to a list such as `[README.md]` in split mode and also declare `file` to get a presence record for each path the connector finds. A `file` record contains the repository, path, and `present: true`. [Manifest with record mappings](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml)
 
 The connector can read a full snapshot and refresh records by external ID. In split mode, each descriptor ID ends in `#<kind>:<name>`, such as `#component:sample-service`.
 

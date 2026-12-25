@@ -1,0 +1,397 @@
+[
+  {
+    "object": "api:default/hello-world",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "api:default/hello-world",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/hello-world-trpc",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "api:default/hello-world-trpc",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/spotify",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "api:default/spotify",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/starwars-graphql",
+    "relation": "owner",
+    "user": "group:default/team-b"
+  },
+  {
+    "object": "api:default/starwars-graphql",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/streetlights",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "api:default/streetlights",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/wayback-archive",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "api:default/wayback-archive",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "api:default/wayback-search",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "api:default/wayback-search",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/artist-lookup",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "component:default/artist-lookup",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/petstore",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "component:default/petstore",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/playback-order",
+    "relation": "owner",
+    "user": "user:guest@example.com"
+  },
+  {
+    "object": "component:default/playback-order",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/playback-sdk",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "component:default/playback-sdk",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/podcast-api",
+    "relation": "owner",
+    "user": "group:default/team-b"
+  },
+  {
+    "object": "component:default/podcast-api",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/queue-proxy",
+    "relation": "owner",
+    "user": "group:default/team-b"
+  },
+  {
+    "object": "component:default/queue-proxy",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/searcher",
+    "relation": "owner",
+    "user": "user:guest@example.com"
+  },
+  {
+    "object": "component:default/searcher",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/shuffle-api",
+    "relation": "owner",
+    "user": "user:guest@example.com"
+  },
+  {
+    "object": "component:default/shuffle-api",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/wayback-archive",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "component:default/wayback-archive",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/wayback-archive-ingestion",
+    "relation": "owner",
+    "user": "group:default/team-d"
+  },
+  {
+    "object": "component:default/wayback-archive-ingestion",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/wayback-archive-storage",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "component:default/wayback-archive-storage",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/wayback-search",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "component:default/wayback-search",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:default/www-artist",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "component:default/www-artist",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "domain:default/artists",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "domain:default/artists",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "domain:default/audio",
+    "relation": "owner",
+    "user": "group:default/acme-corp"
+  },
+  {
+    "object": "domain:default/audio",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "domain:default/playback",
+    "relation": "owner",
+    "user": "user:frank-tiernan@example.com"
+  },
+  {
+    "object": "domain:default/playback",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "group:default/acme-corp",
+    "relation": "member",
+    "user": "group:default/infrastructure#member"
+  },
+  {
+    "object": "group:default/backstage",
+    "relation": "member",
+    "user": "group:default/team-a#member"
+  },
+  {
+    "object": "group:default/backstage",
+    "relation": "member",
+    "user": "group:default/team-b#member"
+  },
+  {
+    "object": "group:default/boxoffice",
+    "relation": "member",
+    "user": "group:default/team-c#member"
+  },
+  {
+    "object": "group:default/boxoffice",
+    "relation": "member",
+    "user": "group:default/team-d#member"
+  },
+  {
+    "object": "group:default/infrastructure",
+    "relation": "member",
+    "user": "group:default/backstage#member"
+  },
+  {
+    "object": "group:default/infrastructure",
+    "relation": "member",
+    "user": "group:default/boxoffice#member"
+  },
+  {
+    "object": "group:default/team-a",
+    "relation": "member",
+    "user": "user:breanna-davison@example.com"
+  },
+  {
+    "object": "group:default/team-a",
+    "relation": "member",
+    "user": "user:guest@example.com"
+  },
+  {
+    "object": "group:default/team-a",
+    "relation": "member",
+    "user": "user:janelle-dawe@example.com"
+  },
+  {
+    "object": "group:default/team-a",
+    "relation": "member",
+    "user": "user:nigel-manning@example.com"
+  },
+  {
+    "object": "group:default/team-b",
+    "relation": "member",
+    "user": "user:amelia-park@example.com"
+  },
+  {
+    "object": "group:default/team-b",
+    "relation": "member",
+    "user": "user:colette-brock@example.com"
+  },
+  {
+    "object": "group:default/team-b",
+    "relation": "member",
+    "user": "user:jenny-doe@example.com"
+  },
+  {
+    "object": "group:default/team-b",
+    "relation": "member",
+    "user": "user:jonathon-page@example.com"
+  },
+  {
+    "object": "group:default/team-b",
+    "relation": "member",
+    "user": "user:justine-barrow@example.com"
+  },
+  {
+    "object": "group:default/team-c",
+    "relation": "member",
+    "user": "user:calum-leavy@example.com"
+  },
+  {
+    "object": "group:default/team-c",
+    "relation": "member",
+    "user": "user:frank-tiernan@example.com"
+  },
+  {
+    "object": "group:default/team-c",
+    "relation": "member",
+    "user": "user:peadar-macmahon@example.com"
+  },
+  {
+    "object": "group:default/team-c",
+    "relation": "member",
+    "user": "user:sarah-gilroy@example.com"
+  },
+  {
+    "object": "group:default/team-c",
+    "relation": "member",
+    "user": "user:tara-macgovern@example.com"
+  },
+  {
+    "object": "group:default/team-d",
+    "relation": "member",
+    "user": "user:eva-macdowell@example.com"
+  },
+  {
+    "object": "group:default/team-d",
+    "relation": "member",
+    "user": "user:lucy-sheehan@example.com"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "admin",
+    "user": "group:default/team-c#member"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "viewer",
+    "user": "user:*"
+  },
+  {
+    "object": "resource:default/artists-db",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "resource:default/artists-db",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "system:default/artist-engagement-portal",
+    "relation": "owner",
+    "user": "group:default/team-a"
+  },
+  {
+    "object": "system:default/artist-engagement-portal",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "system:default/audio-playback",
+    "relation": "owner",
+    "user": "group:default/team-c"
+  },
+  {
+    "object": "system:default/audio-playback",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "system:default/podcast",
+    "relation": "owner",
+    "user": "group:default/team-b"
+  },
+  {
+    "object": "system:default/podcast",
+    "relation": "portal",
+    "user": "portal:acme"
+  }
+]

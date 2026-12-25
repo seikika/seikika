@@ -87,7 +87,7 @@ export default defineConfig({
               'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), 'operators/federate-actions',
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
-              'operators/surfaces',
+              'operators/surfaces', 'operators/migrate-from-backstage',
             ] },
             { label: 'Package authors', collapsed: true, items: [
               'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',

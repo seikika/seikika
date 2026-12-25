@@ -3117,6 +3117,9 @@
         },
         "level": "silver"
       },
+      "benchmark:setup-ab": {
+        "level": "gold"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -4941,6 +4944,9 @@
       "doc:examples/backstage-federation/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-migration/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -5041,6 +5047,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-compat/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/backstage-migration/README.md": {
         "level": "silver"
       },
       "doc:experiments/benchmark-authoring/README.md": {
@@ -5148,6 +5157,9 @@
       "doc:experiments/security-catalog/README.md": {
         "level": "silver"
       },
+      "doc:experiments/setup-ab/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/skill-routing/README.md": {
         "level": "silver"
       },
@@ -5238,6 +5250,9 @@
         "level": "gold"
       },
       "example:examples/backstage-federation/README.md": {
+        "level": "gold"
+      },
+      "example:examples/backstage-migration/README.md": {
         "level": "gold"
       },
       "example:examples/catalog-ui-extensions/README.md": {
@@ -5439,6 +5454,9 @@
       "example:experiments/backstage-compat/README.md": {
         "level": "gold"
       },
+      "example:experiments/backstage-migration/README.md": {
+        "level": "gold"
+      },
       "example:experiments/benchmark-authoring/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -5602,6 +5620,9 @@
         "level": "gold"
       },
       "example:experiments/security-catalog/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/setup-ab/README.md": {
         "level": "gold"
       },
       "example:experiments/skill-routing/README.md": {
@@ -6602,6 +6623,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/manifest.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/migrate-from-backstage.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/observability.md": {
