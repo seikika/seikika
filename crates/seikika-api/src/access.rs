@@ -56,14 +56,12 @@ impl AppState {
     /// Authenticate the request and map the subject to a `user:` entity (by email for email
     /// subjects, else by login).
     pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
-        let get = |name: &str| {
-            headers
-                .get(name)
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_owned)
-        };
+        let get = |name: &str| crate::signin::header(headers, name);
         let id = match self.authn.authenticate(get).await {
             Ok(id) => id,
+            Err(AuthError::Missing) if self.authn.sign_in().is_some() => {
+                return Err(crate::signin::required());
+            }
             Err(AuthError::Missing) => {
                 return Err(problem(
                     StatusCode::UNAUTHORIZED,
@@ -91,6 +89,14 @@ impl AppState {
                 ));
             }
         };
+        // A browser sends a session's cookie by itself, so a request that may change something must
+        // also prove that one of the portal's own pages made it.
+        if id.method == "session"
+            && !crate::scope::reads_only()
+            && !crate::signin::from_this_portal(&self.authn, headers)
+        {
+            return Err(crate::signin::forged());
+        }
         self.caller_for_identity(id).await
     }
 
@@ -140,7 +146,7 @@ impl AppState {
         if id.method == "surface" {
             return subject.starts_with("user:").then(|| subject.to_owned());
         }
-        let external = matches!(id.method, "iap" | "oidc");
+        let external = matches!(id.method, "iap" | "oidc" | "session");
         let email = if external {
             self.authn.config.subject_claim == "email"
         } else {

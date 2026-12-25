@@ -36,3 +36,8 @@ migrations:
     description: token scopes
     minWriter: 1
     minReader: 1
+  - id: 7
+    file: migrations/0007_sessions.sql
+    description: browser sessions, stored as hashes
+    minWriter: 1
+    minReader: 1

@@ -7,6 +7,7 @@
 //! - [`graph`]: checks answered from one published set of tuples, with OpenFGA for the rest.
 //! - [`local`]: checks from tuples alone, for a checkout with no server.
 //! - [`authn`]: identity from an identity-aware proxy, OIDC bearer tokens, PATs or dev headers.
+//! - [`signin`]: browser sign-in through an OpenID Connect provider, and its sessions.
 
 pub mod authn;
 pub mod fga_dsl;
@@ -14,6 +15,7 @@ pub mod fgatest;
 pub mod graph;
 pub mod local;
 pub mod openfga;
+pub mod signin;
 
 pub use openfga::{Datastore, OpenFga, Tuple};
 

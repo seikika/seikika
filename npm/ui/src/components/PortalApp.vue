@@ -6,6 +6,8 @@ import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
 import type { PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { restorePortalRoute } from "../routes";
+import SignInLink from "./SignInLink.vue";
+import SignOutButton from "./SignOutButton.vue";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
@@ -128,8 +130,11 @@ onUnmounted(() => {
         <button v-if="newer || updating" type="button" :disabled="updating" @click="update">
           {{ updating ? "Updating data…" : "Newer data — update" }}
         </button>
-        <span v-if="report?.viewer" class="sub">Signed in as {{ report.viewer }}</span>
-        <a v-else-if="report || result?.status === 401 || result?.status === 0" class="portal-sign-in" href="/report">Sign in</a>
+        <template v-if="report?.viewer">
+          <span class="sub">Signed in as {{ report.viewer }}</span>
+          <SignOutButton />
+        </template>
+        <SignInLink v-else-if="report || result?.status === 401 || result?.status === 0" class="portal-sign-in" :result="result" />
       </nav>
       <p v-if="unavailable" class="sub" role="status">Report refresh temporarily unavailable. Showing the last public snapshot.</p>
       <p v-else-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>

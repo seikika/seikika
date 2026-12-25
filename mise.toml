@@ -984,6 +984,11 @@ description = "Create-service acceptance: preview, approval, repository and cata
 run = "node examples/create-service/acceptance.mjs --browser"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:sign-in"]
+description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
+run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"

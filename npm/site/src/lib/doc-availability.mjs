@@ -7,6 +7,7 @@ export const portInstallTools = [...starterTools, 'seikika-connector-port', 'sei
 const capabilities = {
   'entity-documents': ['cli:0.19.0', 'connector:git-files'],
   'repository-templates': ['cli:0.19.0', 'connector:github'],
+  'browser-sign-in': ['cli:0.19.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'snapshot-checks': ['cli:0.19.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],

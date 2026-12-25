@@ -64,3 +64,10 @@ pub fn permits(limits: &Limits) -> bool {
             .unwrap_or(false),
     }
 }
+
+/// Whether the current request only reads, by its method. Outside a request, no.
+pub fn reads_only() -> bool {
+    CURRENT
+        .try_with(|c| matches!(c.method.as_str(), "GET" | "HEAD"))
+        .unwrap_or(false)
+}
