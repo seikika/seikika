@@ -45,7 +45,9 @@ def started_by(runtime):
 
 def main():
     out_path, runtime = sys.argv[1:]
-    own = (pathlib.Path("/proc") / runtime / "cmdline").read_bytes().decode().split("\0")
+    own = (
+        (pathlib.Path("/proc") / runtime / "cmdline").read_bytes().decode().split("\0")
+    )
     seen = {key for key, _ in started_by(runtime)}
     with open(out_path, "a") as out:
         while True:
