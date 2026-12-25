@@ -12,7 +12,7 @@ records:
     rival: >-
       Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
       already filled and its documentation at the release tag
-    repos: [backstage/backstage@v1.58.0]
+    repos: [backstage/backstage@ea7e5d28e1f4b3cdfeb7c3837a5538b5071f8351]
     status: complete
     ran: 2026-12-25
     outcome: >-
@@ -37,6 +37,7 @@ records:
     measure: >-
       wall time, tokens and tool calls reported by the runtime; both dry runs
       reported all three (experiments/setup-ab/results/runs.tsv)
+    frozenAt: b8260be4898e20da4eb66c3297e58464299743a9
     designer: the agent that wrote the design and the harness
     adjudicator: >-
       an agent that designed nothing in it, 2026-12-25 (ADJUDICATION.md)
@@ -44,3 +45,8 @@ records:
       five runs per arm; time 454 to 664 s against 375 to 722 s, tokens
       157,292 to 169,138 against 83,137 to 115,512, calls 25 to 31 against 8
       to 14
+    fitAudit: >-
+      One round, so no change between rounds. Prompts, harness and bar are
+      unchanged since the freeze, and both products ran as released
+      (ADJUDICATION.md). Two design reviews before the freeze removed
+      acme-live from Seikika's source, because it was built for deploy-ab

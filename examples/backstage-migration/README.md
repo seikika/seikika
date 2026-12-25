@@ -13,6 +13,9 @@ the permission policy.
 | [`authz/model.fga.yaml`](authz/model.fga.yaml) | Tests of that policy, including membership of a parent group |
 | [`fixtures/`](fixtures/) | 52 records the connector read from a Backstage 1.58.0 app that served Backstage's sample catalog. Long API definitions are shortened |
 
+The [compatibility design](../../docs/design/backstage-compatibility.md) says why the importer reads a
+running Backstage and what the Backstage-compatible API promises.
+
 From the Seikika checkout, with the CLI installed and `SEIKIKA_OPENFGA_BIN` set to an OpenFGA server:
 
 ```sh
