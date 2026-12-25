@@ -199,6 +199,7 @@
     "maintainer-python:scripts/test_line_coverage.py",
     "maintainer-python:scripts/user-contracts.py",
     "maintainer-python:scripts/validate-parity.py",
+    "maintainer-python:verification/assurance/check.py",
     "maintainer-python:verification/examples/demo.py",
     "maintainer-python:verification/examples/python/test_price.py",
     "maintainer-python:verification/examples/rust_counts.py",
