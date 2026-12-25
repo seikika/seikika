@@ -1,0 +1,3 @@
+run	scored	product	pass	seconds	tokens	toolCalls	note
+d1	no	seikika	true	302	189922	26	dry run, before acme-live was removed and the prompt allowed a test directory
+d2	no	backstage	true	419	96855	9	dry run

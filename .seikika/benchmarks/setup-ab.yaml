@@ -1,0 +1,32 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: setup-ab
+    title: 'Set up a portal over existing catalog files: Seikika or Backstage'
+    question: >-
+      How long does a fresh agent need to set up a portal that serves an
+      existing set of catalog-info.yaml files, with Seikika and with
+      Backstage?
+    layers: [operator]
+    stages: [operator/deploy, operator/verify]
+    hypotheses: [setup-time, setup-tokens, setup-calls]
+    rival: >-
+      Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
+      already filled and its documentation at the release tag
+    repos: [backstage/backstage@v1.58.0]
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/setup-ab/README.md
+    results: ''
+    protocol: 2
+    prompts: experiments/setup-ab/prompts
+    runsPerArm: 5
+    measure: >-
+      wall time, tokens and tool calls reported by the runtime; both dry runs
+      reported all three (experiments/setup-ab/results/runs.tsv)
+    designer: the agent that wrote the design and the harness
+    adjudicator: ''
+    spread: ''
