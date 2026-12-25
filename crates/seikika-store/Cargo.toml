@@ -28,6 +28,10 @@ tokio.workspace = true
 name = "contract"
 required-features = ["exec", "postgres"]
 
+[[test]]
+name = "notifications"
+required-features = ["postgres"]
+
 [features]
 # PgStore. Off for the in-memory pipeline, which also builds for wasm32 (the federation playground).
 default = ["postgres", "exec"]

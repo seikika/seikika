@@ -48,3 +48,8 @@ migrations:
       pass to it
     minWriter: 1
     minReader: 1
+  - id: 9
+    file: migrations/0009_notifications.sql
+    description: the notification inbox and what each person has read
+    minWriter: 1
+    minReader: 1

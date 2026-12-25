@@ -25,6 +25,16 @@ body { margin: 0; }
 .portal-tools button { min-height: 44px; padding-inline: 12px; font: inherit; }
 .portal-tools > a { display: inline-flex; align-items: center; min-block-size: 36px; }
 .portal-tools a[aria-current="page"] { font-weight: 650; }
+.portal-unread {
+  margin-inline-start: 6px;
+  padding: 1px 7px;
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+}
 .portal-tools .portal-sign-in {
   display: inline-flex;
   align-items: center;

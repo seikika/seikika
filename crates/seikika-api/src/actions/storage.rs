@@ -2,8 +2,10 @@
 //! stays with the worker during dispatch. Readers always use committed records.
 use super::{Run, runs_dir};
 use crate::AppState;
+use crate::notifications::run_changes;
 use crate::state::{LocalPublicationGuard, PermissionGuard};
-use seikika_store::pg::{PgRunLease, RECONCILABLE_STATES};
+use seikika_store::notifications::FileInbox;
+use seikika_store::pg::{Inbox, PgRunLease, RECONCILABLE_STATES};
 use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -100,10 +102,15 @@ impl FileLease {
         run: &Run,
         publication: Option<LocalPublicationGuard>,
     ) -> Result<(), String> {
-        let id = run.id.clone();
-        let doc = serde_json::to_vec(run).map_err(error)?;
+        let run = run.clone();
         self.write(publication, move |directory| {
-            write_file(directory, &id, &doc)
+            write_file(
+                directory,
+                &run.id,
+                &serde_json::to_vec(&run).map_err(error)?,
+            )?;
+            notify(directory, &run);
+            Ok(())
         })
         .await
     }
@@ -184,7 +191,7 @@ fn file_records(directory: &Path, portal: &str, unfinished_only: bool) -> Result
     Ok(runs)
 }
 
-pub(super) fn private_directory(directory: &Path) -> Result<(), String> {
+pub(crate) fn private_directory(directory: &Path) -> Result<(), String> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -202,6 +209,17 @@ pub(super) fn private_directory(directory: &Path) -> Result<(), String> {
             .map_err(error)?;
     }
     Ok(())
+}
+
+/// Send what the saved run calls for. The run is already committed, so a failure here is logged
+/// and `actions::renotify` sends it at the next start.
+fn notify(runs: &Path, run: &Run) {
+    let Some(directory) = runs.parent() else {
+        return;
+    };
+    if let Err(e) = FileInbox::new(directory).notify(&run.portal, &run_changes(run)) {
+        tracing::error!(error = %e, run = run.id, "could not notify about a run");
+    }
 }
 
 fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
@@ -224,6 +242,11 @@ impl RunLease {
         guard: &PermissionGuard,
     ) -> Result<bool, String> {
         let doc = serde_json::to_string(run).map_err(error)?;
+        let changes = run_changes(run);
+        let inbox = Inbox {
+            portal: &run.portal,
+            changes: &changes,
+        };
         match self {
             Self::Postgres(pg) => pg
                 .admit(
@@ -231,14 +254,14 @@ impl RunLease {
                     seikika_exec::run::token_issued(token).ok_or("invalid confirmation")? as i64,
                     &run.id,
                     &doc,
-                    &run.snapshot,
-                    generation,
+                    (&run.snapshot, generation),
+                    inbox,
                 )
                 .await
                 .map_err(error),
             Self::Files(lease) => {
                 let token = token.to_owned();
-                let id = run.id.clone();
+                let run = run.clone();
                 lease
                     .write(Some(guard.local.clone()), move |directory| {
                         // Older versions stored random run IDs plus a separate token journal.
@@ -256,13 +279,14 @@ impl RunLease {
                             _ => {}
                         }
                         if directory
-                            .join(format!("{id}.json"))
+                            .join(format!("{}.json", run.id))
                             .try_exists()
                             .map_err(error)?
                         {
                             return Ok(false);
                         }
-                        write_file(directory, &id, doc.as_bytes())?;
+                        write_file(directory, &run.id, doc.as_bytes())?;
+                        notify(directory, &run);
                         Ok(true)
                     })
                     .await
@@ -276,14 +300,18 @@ impl RunLease {
         snapshot: &crate::Published,
         guard: &PermissionGuard,
     ) -> Result<(), String> {
+        let changes = run_changes(run);
         match self {
             Self::Postgres(pg) => {
                 let doc = serde_json::to_string(run).map_err(error)?;
                 pg.save_authorized(
                     &run.id,
                     &doc,
-                    &snapshot.snapshot_id,
-                    snapshot.permission_generation,
+                    (&snapshot.snapshot_id, snapshot.permission_generation),
+                    Inbox {
+                        portal: &run.portal,
+                        changes: &changes,
+                    },
                 )
                 .await
                 .map_err(error)
@@ -293,11 +321,16 @@ impl RunLease {
     }
 
     pub(super) async fn save(&mut self, run: &Run) -> Result<(), String> {
+        let changes = run_changes(run);
         match self {
-            Self::Postgres(pg) => pg
-                .save(&run.id, &serde_json::to_string(run).map_err(error)?)
-                .await
-                .map_err(error),
+            Self::Postgres(pg) => {
+                let doc = serde_json::to_string(run).map_err(error)?;
+                let inbox = Inbox {
+                    portal: &run.portal,
+                    changes: &changes,
+                };
+                pg.save(&run.id, &doc, inbox).await.map_err(error)
+            }
             Self::Files(lease) => lease.save(run, None).await,
         }
     }

@@ -308,6 +308,18 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
+    /// Your inbox in the portal: approvals waiting on you, how your runs ended, and what
+    /// connectors sent you.
+    Notifications {
+        /// Include what you have already read.
+        #[arg(long)]
+        all: bool,
+        /// Maximum number of results.
+        #[arg(long)]
+        limit: Option<u8>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// A stdio MCP server bridging to the portal's /mcp endpoint.
     Mcp {
         #[command(flatten)]
@@ -767,6 +779,11 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         } => (remote, "campaign_report", json!({"campaign": name})),
         Command::Refresh { id, remote } => (remote, "refresh_entity", json!({"id": id})),
         Command::Actions { id, remote } => (remote, "list_actions", json!({"id": id})),
+        Command::Notifications { all, limit, remote } => (
+            remote,
+            "list_notifications",
+            json!({"all": all, "limit": limit}),
+        ),
         _ => return None,
     })
 }

@@ -51,7 +51,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | Differential + property tests; the reference model | Deterministic simulation, Antithesis (D44) |
 | Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4). Documentation and API search is in process ([documents.md](./design/documents.md) §5) |
 | Postgres-backed history of snapshots (summary counts) | History archive, analysis tools, dashboards |
-| Run results through API, MCP and UI only | Notifications: GitHub App dashboard issues, PR checks, email (Phase 2) |
+| Run results through API, MCP and UI; an inbox for approvals, run results and connector messages ([notifications.md](./design/notifications.md#8-the-inbox-as-built)) | Outside the portal: GitHub App dashboard issues, PR checks, email (Phase 2) |
 
 ## 3. Milestones
 
@@ -360,6 +360,8 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `POST /v1/actions/{name}/runs` | Start a run with `confirm_token` |
 | `GET /v1/runs/{id}` · `GET /v1/runs/{id}/events` (SSE) · `POST /v1/runs/{id}/cancel` · `GET /v1/runs?mine=true` | Run status, events, the caller's runs |
 | `GET /v1/approvals?mine=true` · `POST /v1/approvals/{id}/decision` | Approvals for the caller; decisions need a human session (D57) |
+| `GET /v1/notifications?unread=&before=&limit=` · `GET /v1/notifications/unread` | The caller's inbox, newest first, and its unread count (`more` says it stopped at 100). Only what they may view |
+| `POST /v1/notifications/read` | Marks `notifications: [{id, revision}]` read, or unread with `read: false`; `through: <revision>` marks everything the caller sees up to it |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56) |
@@ -402,6 +404,7 @@ notification and gets 202 with no body.
 | `run_action` | `action`, `id`, `inputs`, `confirm_token` | Run id; final state as an MCP task |
 | `get_run` | `run` | State and timeline |
 | `list_runs` | `id?`, `state?` | Runs the caller may see. There is no approval tool: approvals need an interactive sign-in (D57) |
+| `list_notifications` | `all?`, `limit?`, `before?` | The caller's inbox; unread only by default. Titles and bodies are quoted, as other systems write them |
 | `standard_decisions` | none | Visible standard assignments, the authenticated principal's delegated actions and case summaries with separate stance, gate and review states |
 | `record_standard_decision` | `assignment`, `revision`, `subjectRevision?`, `caseId`, `eventId`, `action`, `reason`, `previous?`, `category?`, `evidence?`, `until?` | Appends a delegated decision and returns the updated case. Supply the current head for a subsequent event. Retry with the same event ID and body. A hold requires a future expiry in Unix seconds. |
 | `standard_decision_history` | `caseId` | Attributed events visible to the caller. Adopter delegates and case participants can read ruling reasons. Private evidence is available to the event author and appointed reviewers. |
@@ -488,6 +491,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
 | `seikika get|query|search|graph|owner|explain|score|refresh|actions` | Read commands, each calling the MCP tool of the same purpose (`-o md|json|yaml`) |
+| `seikika notifications [--all] [--limit N]` | The caller's inbox (MCP `list_notifications`) |
 | `seikika collection [NAME]` | List named collections or read a collection's members from the served portal. Use `--limit`, `--after` and `--snapshot` for pagination. |
 | `seikika mcp` | Stdio MCP server bridging to a portal's `/mcp` (for agent harnesses) |
 | `seikika validate <portal> --tree` / `seikika report <portal> --tree` | Validate the declared local component manifests and fixtures, or build their offline publication bottom-up. Outputs snapshot JSON, HTML or a web directory. See [component portals](./design/component-portals.md). |
@@ -512,6 +516,8 @@ Migrations are expand/contract only. Tables (schema `seikika`):
 | `derived_tuples` | `(object, relation, subject)` | Current tuples, written as deltas by the leader |
 | `runs` | `run_id` | Action, entity, inputs, requester, state, confirm token hash, executor run id, timeline |
 | `spent_tokens` | `token` | Confirmation tokens already spent and when they were issued, committed with the run they admitted |
+| `notifications` | `id` (digest of portal, sender and key) | One addressed message with its revision; never copied per person |
+| `notification_reads` | `(id, reader)` | The revision each reader has read |
 | `audit` | `id` | Every authorization decision that denied, every write, command and run transition |
 
 <a id="81-durable-workflow-tables"></a>

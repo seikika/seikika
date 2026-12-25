@@ -154,6 +154,8 @@ SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contr
   cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres control_contract
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/control_contract" \
   cargo test --locked -p seikika-store --test control_pg -- --ignored --test-threads=1

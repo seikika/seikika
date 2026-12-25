@@ -233,6 +233,7 @@ async fn tools_list_describes_every_input() {
             "run_action",
             "get_run",
             "list_runs",
+            "list_notifications",
             "standard_decisions",
             "standard_decision_history",
             "record_standard_decision"

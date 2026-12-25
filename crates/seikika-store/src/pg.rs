@@ -53,6 +53,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0008_connector_control",
         include_str!("../migrations/0008_connector_control.sql"),
     ),
+    (
+        "0009_notifications",
+        include_str!("../migrations/0009_notifications.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -863,16 +867,24 @@ pub(crate) async fn require_publication(
     }
 }
 
+/// The notifications that commit with a run transition, so neither exists without the other.
+#[derive(Debug, Clone, Copy)]
+pub struct Inbox<'a> {
+    pub portal: &'a str,
+    pub changes: &'a [crate::notifications::Change],
+}
+
 impl PgRunLease {
-    /// Spend the token and insert its first audit record in one transaction.
+    /// Spend the token and insert its first audit record, and send the notifications the run
+    /// calls for, in one transaction.
     pub async fn admit(
         &mut self,
         token: &str,
         issued: i64,
         id: &str,
         doc: &str,
-        snapshot: &str,
-        generation: i64,
+        (snapshot, generation): (&str, i64),
+        inbox: Inbox<'_>,
     ) -> Result<bool, StoreError> {
         use sqlx::Connection;
         let mut tx = self.connection.begin().await.map_err(err)?;
@@ -888,6 +900,7 @@ impl PgRunLease {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
         tx.commit().await.map_err(err)?;
         Ok(true)
     }
@@ -897,19 +910,24 @@ impl PgRunLease {
         &mut self,
         id: &str,
         doc: &str,
-        snapshot: &str,
-        generation: i64,
+        (snapshot, generation): (&str, i64),
+        inbox: Inbox<'_>,
     ) -> Result<(), StoreError> {
         use sqlx::Connection;
         let mut tx = self.connection.begin().await.map_err(err)?;
         require_publication(&mut tx, snapshot, generation).await?;
         Self::write_doc(&mut tx, id, doc).await?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
         tx.commit().await.map_err(err)
     }
 
     /// Persist worker progress on the connection that owns this run.
-    pub async fn save(&mut self, id: &str, doc: &str) -> Result<(), StoreError> {
-        Self::write_doc(&mut self.connection, id, doc).await
+    pub async fn save(&mut self, id: &str, doc: &str, inbox: Inbox<'_>) -> Result<(), StoreError> {
+        use sqlx::Connection;
+        let mut tx = self.connection.begin().await.map_err(err)?;
+        Self::write_doc(&mut tx, id, doc).await?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
+        tx.commit().await.map_err(err)
     }
 
     async fn write_doc(

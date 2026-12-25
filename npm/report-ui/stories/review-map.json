@@ -454,5 +454,35 @@
         "state": "unavailable"
       }
     ]
+  },
+  {
+    "title": "Act on what waits for you",
+    "purpose": "A person sees approvals, run results and messages, and clears what they have read.",
+    "scenarios": [
+      {
+        "id": "hosted-portal--notifications",
+        "name": "Unread notifications",
+        "note": "Inbox \u00b7 an approval and a connector message",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--notifications-all",
+        "name": "All notifications",
+        "note": "Inbox \u00b7 read and unread",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--notifications-empty",
+        "name": "Nothing unread",
+        "note": "Inbox \u00b7 empty state",
+        "state": "empty"
+      },
+      {
+        "id": "hosted-portal--notifications-unavailable",
+        "name": "Inbox unavailable",
+        "note": "Inbox \u00b7 error and retry",
+        "state": "error"
+      }
+    ]
   }
 ]

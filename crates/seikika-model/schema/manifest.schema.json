@@ -1011,8 +1011,7 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/name"
-          },
-          "minItems": 1
+          }
         },
         "refresh": {
           "type": "object",
@@ -1028,12 +1027,23 @@
             }
           }
         },
+        "notify": {
+          "type": "boolean",
+          "description": "Let this connector send people notifications in the portal (default false). A connector that only notifies may leave `records` empty."
+        },
         "freshness": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/duration"
           }
         }
+      },
+      "if": {
+        "properties": { "notify": { "const": true } },
+        "required": ["notify"]
+      },
+      "else": {
+        "properties": { "records": { "minItems": 1 } }
       }
     },
     "field": {

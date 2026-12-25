@@ -544,6 +544,9 @@ pub struct Connector {
     pub refresh: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub freshness: BTreeMap<String, String>,
+    /// Whether it may send people notifications (docs/design/notifications.md §8).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notify: bool,
 }
 
 impl Connector {

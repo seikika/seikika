@@ -24,6 +24,7 @@ use std::time::Duration;
 mod line;
 mod storage;
 pub use line::HubLine;
+pub(crate) use storage::private_directory;
 
 fn unavailable(detail: String) -> Response {
     tracing::error!(error = %detail, "action storage unavailable");
@@ -120,6 +121,35 @@ async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
         lease.save(&current).await?;
     }
     Ok(())
+}
+
+/// Save again each run whose notification may be missing: one that waits for approval since before
+/// this server had an inbox and, without a database, one that ended just as the server stopped,
+/// between the run's file and the inbox's. A run whose notification is there changes nothing.
+pub(crate) async fn renotify(s: Arc<AppState>) {
+    let since = seikika_connect::hub::rfc3339(lifecycle::now_secs().saturating_sub(86_400));
+    let missing = |r: &Run| {
+        r.state == "awaiting_approval"
+            || (s.pg.is_none() && r.is_terminal() && r.events.last().is_some_and(|e| e.at >= since))
+    };
+    let result = async {
+        for r in storage::records(&s, false)
+            .await?
+            .iter()
+            .filter(|r| missing(r))
+        {
+            // Whoever holds the lease is about to save the run, with its notifications.
+            if let Some(mut lease) = storage::lease(&s, &r.id).await?
+                && let Some(current) = storage::get(&s, &r.id).await?
+            {
+                lease.save(&current).await?;
+            }
+        }
+        Ok::<(), String>(())
+    };
+    if let Err(e) = result.await {
+        tracing::error!(error = %e, "could not restore run notifications");
+    }
 }
 
 /// Set on requests the MCP endpoint makes on a caller's behalf, so a run records `via: mcp`. A

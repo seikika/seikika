@@ -1580,3 +1580,172 @@ async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
         assert!(withheld["selection"].is_null(), "{withheld}");
     }
 }
+
+/// The inbox under authorization: an address never widens what a person may see, ownership is
+/// followed when the inbox is read, and only a connector the manifest allows may send.
+#[tokio::test]
+async fn notifications_reach_only_people_who_may_view_the_entity() {
+    let portal = seikika_exec::run::new_id("inbox").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let Some(state) = build_state_with_model(
+        None,
+        |doc| {
+            doc["portal"]["name"] = json!(portal);
+            let tuples = doc["authz"]["tuples"]
+                .to_string()
+                .replace("portal:acme", &format!("portal:{portal}"));
+            doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+            for c in doc["connectors"].as_array_mut().unwrap() {
+                if c["name"] == "idp" {
+                    c["notify"] = json!(true);
+                }
+            }
+        },
+        |_| {},
+        |dsl| {
+            dsl.replace(
+                "define can_view: viewer from portal",
+                "define can_view: member from owner or admin from portal",
+            )
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let post = |path: &'static str, headers: [(&'static str, &'static str); 1], body: Value| {
+        let request = reqwest::Client::new()
+            .post(format!("{url}{path}"))
+            .header(headers[0].0, headers[0].1)
+            .json(&body);
+        async move {
+            let r = request.send().await.unwrap();
+            (r.status().as_u16(), r.text().await.unwrap())
+        }
+    };
+    let send = |connector: &'static str, body: Value| {
+        post("/v1/ingest", [("x-seikika-connector", connector)], body)
+    };
+    let titles = |user: &'static str| {
+        let url = format!("{url}/v1/notifications");
+        async move {
+            // A read that meets a permission change is asked to come back.
+            let page = loop {
+                match get(&url, user).await {
+                    (200, page) => break page,
+                    (503, _) => tokio::time::sleep(Duration::from_millis(20)).await,
+                    refused => panic!("{refused:?}"),
+                }
+            };
+            page["notifications"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n["title"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        }
+    };
+    let about = |id: &str, entity: &str, to: Value| json!({"type": "notification", "id": id, "title": id, "entity": entity, "to": to});
+
+    let (code, body) = send(
+        "idp",
+        json!([
+            about(
+                "named",
+                "repository:checkout-web",
+                json!(["user:erin", "user:bob"])
+            ),
+            about("team", "repository:checkout-web", json!(["group:checkout"])),
+            about(
+                "all",
+                "repository:checkout-web",
+                json!(["everyone", "user:erin"])
+            ),
+            about("owned", "repository:payments-api", json!(["owner"])),
+            about(
+                "missing",
+                "repository:no-such",
+                json!(["everyone", "user:dave"])
+            ),
+        ]),
+    )
+    .await;
+    assert_eq!(code, 202, "{body}");
+    // erin is named twice but may not view the repository; an administrator may, and is not named.
+    assert!(titles("erin").await.is_empty());
+    // bob's team is part of alice's, so he owns what hers does.
+    assert_eq!(titles("bob").await, ["owned", "all", "team", "named"]);
+    assert_eq!(titles("dave").await, ["all"]);
+    // alice's team owns payments-api, whatever the sender knew of it. She may not view the rest.
+    assert_eq!(titles("alice").await, ["owned"]);
+    let (_, count) = get(&format!("{url}/v1/notifications/unread"), "erin").await;
+    assert_eq!(
+        count,
+        json!({"unread": 0, "more": false}),
+        "the count says nothing more than the list"
+    );
+    assert_eq!(
+        reqwest::get(format!("{url}/v1/notifications"))
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+
+    // bob reads everything he can see. His marks are his alone.
+    let (_, page) = get(&format!("{url}/v1/notifications?limit=2"), "bob").await;
+    assert_eq!(page["notifications"].as_array().unwrap().len(), 2);
+    let newest = page["notifications"][0]["revision"].clone();
+    let next = &page["next"];
+    let (_, rest) = get(&format!("{url}/v1/notifications?before={next}"), "bob").await;
+    assert_eq!(rest["notifications"][0]["title"], "team");
+    let (code, _) = post(
+        "/v1/notifications/read",
+        [("x-seikika-user", "bob")],
+        json!({"through": newest}),
+    )
+    .await;
+    assert_eq!(code, 204);
+    let (_, unread) = get(&format!("{url}/v1/notifications?unread=true"), "bob").await;
+    assert_eq!(unread["notifications"], json!([]));
+    let (_, unread) = get(&format!("{url}/v1/notifications?unread=true"), "dave").await;
+    assert_eq!(unread["notifications"][0]["title"], "all");
+
+    // A connector the manifest does not allow is refused with its whole batch.
+    let (code, body) = send(
+        "github",
+        json!([about("no", "repository:checkout-web", json!(["everyone"]))]),
+    )
+    .await;
+    assert_eq!(code, 422, "{body}");
+    assert!(body.contains("notify: true"), "{body}");
+    // So is a batch with a link that is not a web address, and nothing in it is delivered.
+    let mut bad = about("bad", "repository:checkout-web", json!(["everyone"]));
+    bad["link"] = json!("https://portal.example@evil.example/");
+    let good = about("good", "repository:checkout-web", json!(["everyone"]));
+    let (code, body) = send("idp", json!([good, bad])).await;
+    assert_eq!(code, 422, "{body}");
+    assert_eq!(titles("dave").await, ["all"]);
+
+    // Leaving the team takes its notifications away, those naming the person included.
+    let (code, body) = send(
+        "idp",
+        json!([{"type": "record", "kind": "group", "externalId": "idp:group/checkout",
+                "data": {"slug": "checkout", "displayName": "Checkout", "parent": "payments",
+                         "githubTeam": "acme/checkout", "members": []}}]),
+    )
+    .await;
+    assert_eq!(code, 202, "{body}");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !titles("bob").await.is_empty() {
+        assert!(Instant::now() < deadline, "bob still reads the inbox");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}

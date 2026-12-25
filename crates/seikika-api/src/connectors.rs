@@ -24,6 +24,19 @@ use tokio::process::{Child, ChildStdin, ChildStdout};
 /// The portal version a `welcome` names.
 pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The `welcome` for `connector`: the hub's, and `notifications` when the manifest lets it send
+/// them.
+pub(crate) fn welcome(s: &AppState, connector: &str) -> Value {
+    let mut welcome = s.hub.welcome(connector, SEIKIKA_VERSION);
+    let declared = s.manifest.connectors.iter().find(|c| c.name == connector);
+    if declared.is_some_and(|c| c.notify)
+        && let Some(features) = welcome["features"].as_array_mut()
+    {
+        features.push(json!("notifications"));
+    }
+    welcome
+}
+
 /// Validate and apply one batch of connector messages (records, deletes and control messages).
 pub async fn ingest_messages(
     s: &Arc<AppState>,
@@ -101,6 +114,8 @@ async fn ingest(
     let _ingest = s.connector_ingest[connector].lock().await;
     let messages = validate_batch(s, connector, messages, &declared.records, remote)
         .map_err(|error| *error)?;
+    let notifications = crate::notifications::from_messages(connector, declared.notify, &messages)
+        .map_err(|e| problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-notification", e))?;
     let records = messages
         .iter()
         .filter(|m| m.get("type").and_then(Value::as_str) == Some("record"))
@@ -123,6 +138,11 @@ async fn ingest(
             .await
             .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
     };
+    // After the records they may be about, and before a completion says the batch is done. If this
+    // fails the connector sends the batch again, which stores the same records and notifications.
+    crate::notifications::send(s, notifications)
+        .await
+        .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?;
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
     for m in messages.iter().filter(|m| m["type"] == "register") {
@@ -656,7 +676,7 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     ingest_batch(s, name, vec![register]).await?;
     s.hub.begin_session(name);
     let mut stdin = stdin;
-    let welcome = s.hub.welcome(name, SEIKIKA_VERSION);
+    let welcome = welcome(s, name);
     stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
     tokio::select! {
         result = watch_deadlines(s, name) => result,
@@ -992,6 +1012,7 @@ mod tests {
                 records: vec!["federated-repo".into()],
                 refresh: BTreeMap::new(),
                 freshness: BTreeMap::new(),
+                notify: false,
             };
         let org = serde_json::json!({"githubOrg": {"organization": "acme"}});
         assert!(is_github_org(&connector("builtin:federation", org.clone())));

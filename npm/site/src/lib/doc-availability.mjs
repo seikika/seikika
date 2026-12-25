@@ -8,6 +8,7 @@ const capabilities = {
   'catalog-files': ['cli:0.19.0', 'connector:git-files'],
   'entity-documents': ['cli:0.19.0', 'connector:git-files'],
   'repository-templates': ['cli:0.19.0', 'connector:github'],
+  'portal-notifications': ['cli:0.19.0'],
   'browser-sign-in': ['cli:0.19.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.19.0'],

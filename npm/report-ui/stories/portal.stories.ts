@@ -36,12 +36,13 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; inboxUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
     let dispatchAttempts = 0;
     let detailAttempts = 0;
+    let inbox = (options.inbox ?? []) as { id: string; read: boolean }[];
     return async (path, init) => {
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
@@ -98,6 +99,17 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/rebellion") return json({
         assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
           issuer: "group:platform", revision: "demo-1" }, actions: ["challenge"] }], cases: [],
+      });
+      if (url.pathname === "/v1/notifications/unread") return json({ unread: inbox.filter((n) => !n.read).length, more: false });
+      if (url.pathname === "/v1/notifications/read") {
+        const body = JSON.parse(String(init?.body));
+        inbox = inbox.map((n) => body.through || body.notifications.some((seen: { id: string }) => seen.id === n.id)
+          ? { ...n, read: body.read ?? true } : n);
+        return json(null, 204);
+      }
+      if (url.pathname === "/v1/notifications" && options.inboxUnavailable) return json({ title: "Notifications unavailable", detail: "The inbox is unavailable; try again." }, 502);
+      if (url.pathname === "/v1/notifications") return json({
+        notifications: inbox.filter((n) => url.searchParams.get("unread") !== "true" || !n.read), next: null,
       });
       if (url.pathname === "/v1/snapshot") return json({ snapshot });
       return json(null, 404);
@@ -171,6 +183,19 @@ export const MetaScorecard = story("catalog/Scorecard", {
 });
 export const Campaign = story("campaign/production");
 export const Operations = story("operations");
+const inbox = [
+  { id: "ntf_3", revision: 3, entity: id, at: "2026-11-25T12:00:00Z", read: false, source: { type: "portal" }, severity: "high",
+    title: "request-review on service:checkout needs your approval", event: "approval", run: "run:demo" },
+  { id: "ntf_2", revision: 2, entity: id, at: "2026-11-25T11:30:00Z", read: false, source: { type: "connector", name: "pager" }, severity: "critical",
+    title: "Checkout is failing one request in five", body: "Payments time out in one region.\nThe on-call engineer has been paged.",
+    link: "https://status.example.com/incidents/42" },
+  { id: "ntf_1", revision: 1, entity: id, at: "2026-11-24T09:00:00Z", read: true, source: { type: "portal" }, severity: "normal",
+    title: "request-review on service:checkout succeeded", event: "run-finished", state: "succeeded", run: "run:verified" },
+];
+export const Notifications = story("notifications", report, 200, { inbox });
+export const NotificationsAll = story("notifications?view=all", report, 200, { inbox });
+export const NotificationsEmpty = story("notifications");
+export const NotificationsUnavailable = story("notifications", report, 200, { inboxUnavailable: true });
 // The fixture is local: preview and dispatch demonstrate the UI without starting a real run.
 const actionReport = {
   ...report,
