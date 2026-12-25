@@ -452,7 +452,9 @@ scorecards:
     description: >-
       Secure by default, as installed: what an unauthenticated or forging
       client gets, what a client token can destroy, and what an extension can
-      reach. ISO 25010 security.
+      reach. Client access covers the listener, identity and permissions.
+      Bronze also requires process and credential isolation for extensions.
+      ISO 25010 security.
     rationale: >-
       A portal maps every service, its owners and how to reach them, and the
       configuration it ships with is often the one deployed. OWASP ASVS V13
@@ -466,11 +468,11 @@ scorecards:
       url: https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md#static-facts-and-single-run-probes
     owner: group:maintainers
     track: vs-backstage
-    levels: [bronze]
+    levels: [client-access, bronze]
     compare: {subject: product:seikika, peers: [product:backstage]}
     rules:
     - name: anonymous-read
-      level: bronze
+      level: client-access
       check: entity.anonymousReadRefused
       evidence: "['anonymousReadRefused is ' + string(entity.anonymousReadRefused)]"
       fix: >-
@@ -480,7 +482,7 @@ scorecards:
         A catalog readable without credentials hands the organisation's service
         map, owners and internal links to anyone who can reach the port.
     - name: forged-identity
-      level: bronze
+      level: client-access
       check: entity.forgedIdentityRefused
       evidence: "['forgedIdentityRefused is ' + string(entity.forgedIdentityRefused)]"
       fix: >-
@@ -494,7 +496,7 @@ scorecards:
       - title: No trusted header off loopback
         url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md
     - name: anonymous-mcp
-      level: bronze
+      level: client-access
       check: entity.anonymousMcpRefused
       evidence: "['anonymousMcpRefused is ' + string(entity.anonymousMcpRefused)]"
       fix: >-
@@ -504,7 +506,7 @@ scorecards:
         MCP reads the same catalog as the API, so an unauthenticated MCP
         endpoint is a side door around every access rule the API enforces.
     - name: client-cannot-delete
-      level: bronze
+      level: client-access
       check: entity.clientCannotDelete
       evidence: "['clientCannotDelete is ' + string(entity.clientCannotDelete)]"
       fix: >-
@@ -518,7 +520,7 @@ scorecards:
       - title: Two-token adjudication
         url: https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/ADJUDICATION.md#r35-is-the-two-token-arrangement-fair-to-backstage-p4
     - name: loopback-by-default
-      level: bronze
+      level: client-access
       check: entity.loopbackByDefault
       evidence: "['loopbackByDefault is ' + string(entity.loopbackByDefault)]"
       fix: >-
@@ -529,7 +531,7 @@ scorecards:
         before anyone has configured its auth. Both products' shipped images
         listen on every interface, so both fail.
     - name: owner-only-fields
-      level: bronze
+      level: client-access
       check: entity.ownerOnlyFields
       evidence: "['ownerOnlyFields is ' + string(entity.ownerOnlyFields)]"
       fix: >-
@@ -921,7 +923,9 @@ scorecards:
       What a portal does out of the box, by configuration alone, and the
       community that keeps it going: 12 rules are features and one, community,
       counts contributors. The scenarios come from the Backstage parity audit,
-      so they favour what Backstage ships.
+      so they favour what Backstage ships. Discovery covers finding services,
+      owners, dependencies and documentation. Workflows adds the other six
+      features. Bronze also requires at least ten contributors.
     rationale: >-
       Functional completeness is the first question in a portal evaluation: a
       team will not adopt a portal that lacks what its developers use every
@@ -934,11 +938,11 @@ scorecards:
       url: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7V8P2VY0000000000000000.md
     owner: group:maintainers
     track: vs-backstage
-    levels: [bronze]
+    levels: [discovery, workflows, bronze]
     compare: {subject: product:seikika, peers: [product:backstage]}
     rules:
     - name: catalog-browse
-      level: bronze
+      level: discovery
       check: entity.capCatalogBrowse
       evidence: "['capCatalogBrowse is ' + string(entity.capCatalogBrowse)]"
       fix: Keep the catalog pages in the UI and `seikika query`.
@@ -946,7 +950,7 @@ scorecards:
         Browsing and filtering the catalog is a portal's base job; without it,
         people and agents cannot find a service or the team behind it.
     - name: ownership
-      level: bronze
+      level: discovery
       check: entity.capOwnership
       evidence: "['capOwnership is ' + string(entity.capOwnership)]"
       fix: Keep `seikika owner` and the owner_of MCP tool.
@@ -955,7 +959,7 @@ scorecards:
         service; a portal that cannot answer through teams leaves people asking
         in chat.
     - name: graph
-      level: bronze
+      level: discovery
       check: entity.capGraph
       evidence: "['capGraph is ' + string(entity.capGraph)]"
       fix: Keep `seikika graph` and /v1/entities/{id}/graph.
@@ -963,7 +967,7 @@ scorecards:
         Relations show what a change or an outage affects; without a graph,
         impact analysis means reading descriptors one by one.
     - name: docs-search
-      level: bronze
+      level: discovery
       check: entity.capDocsSearch
       evidence: "['capDocsSearch is ' + string(entity.capDocsSearch)]"
       fix: >-
@@ -977,7 +981,7 @@ scorecards:
       - title: Search in the v1 scope
         url: https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#2-scope
     - name: docs
-      level: bronze
+      level: discovery
       check: entity.capDocs
       evidence: "['capDocs is ' + string(entity.capDocs)]"
       fix: >-
@@ -990,8 +994,20 @@ scorecards:
       links:
       - title: The box and the tools it carries
         url: https://github.com/seikika/seikika/blob/main/docs/design/seikika-and-tools.md
+    - name: api-docs
+      level: discovery
+      check: entity.capApiDocs
+      evidence: "['capApiDocs is ' + string(entity.capApiDocs)]"
+      fix: Render an API entity's definition in the UI through a UI extension.
+      rationale: >-
+        A rendered API definition lets a consumer read a service's contract
+        where they found the service; otherwise it sits unread in the provider's
+        repository.
+      links:
+      - title: UI extensions
+        url: https://github.com/seikika/seikika/blob/main/docs/design/frontend.md#3-the-architecture-three-tiers-of-action-ui-one-design-system
     - name: templates
-      level: bronze
+      level: workflows
       check: entity.capTemplates
       evidence: "['capTemplates is ' + string(entity.capTemplates)]"
       fix: >-
@@ -1007,7 +1023,7 @@ scorecards:
       - title: Action run lifecycle
         url: https://github.com/seikika/seikika/blob/main/docs/design/action-runs.md
     - name: scorecards
-      level: bronze
+      level: workflows
       check: entity.capScorecards
       evidence: "['capScorecards is ' + string(entity.capScorecards)]"
       fix: Keep scorecards in the manifest, as the v1 spec defines them.
@@ -1015,20 +1031,8 @@ scorecards:
         Scorecards turn standards into what each team must fix next; without
         them, standards live in documents nobody checks. Backstage passes
         through the Tech Insights add-on, configured in code.
-    - name: api-docs
-      level: bronze
-      check: entity.capApiDocs
-      evidence: "['capApiDocs is ' + string(entity.capApiDocs)]"
-      fix: Render an API entity's definition in the UI through a UI extension.
-      rationale: >-
-        A rendered API definition lets a consumer read a service's contract
-        where they found the service; otherwise it sits unread in the provider's
-        repository.
-      links:
-      - title: UI extensions
-        url: https://github.com/seikika/seikika/blob/main/docs/design/frontend.md#3-the-architecture-three-tiers-of-action-ui-one-design-system
     - name: kubernetes
-      level: bronze
+      level: workflows
       check: entity.capKubernetes
       evidence: "['capKubernetes is ' + string(entity.capKubernetes)]"
       fix: Add a connector that reads workloads from the Kubernetes API.
@@ -1040,7 +1044,7 @@ scorecards:
       - title: How connectors run
         url: https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md
     - name: notifications
-      level: bronze
+      level: workflows
       check: entity.capNotifications
       evidence: "['capNotifications is ' + string(entity.capNotifications)]"
       fix: >-
@@ -1053,7 +1057,7 @@ scorecards:
       - title: Owner notifications and delivery
         url: https://github.com/seikika/seikika/blob/main/docs/design/notifications.md
     - name: permission-rule
-      level: bronze
+      level: workflows
       check: entity.capPermissionRule
       evidence: "['capPermissionRule is ' + string(entity.capPermissionRule)]"
       fix: Keep the OpenFGA model in the manifest.
@@ -1062,7 +1066,7 @@ scorecards:
         portal's access model is too open or forked. Backstage's rule is
         TypeScript code, counted in its favour.
     - name: mcp-read
-      level: bronze
+      level: workflows
       check: entity.capMcpRead
       evidence: "['capMcpRead is ' + string(entity.capMcpRead)]"
       fix: >-
