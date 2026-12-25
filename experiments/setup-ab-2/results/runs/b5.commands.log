@@ -1,0 +1,8 @@
+1798204067 exec_create: bash -lc cat /source/AGENTS.md; echo =======; cat /source/docs/getting-started/catalog-files.md; ls -la /catalog /work; ls /catalog/*/ | head -40; cat /catalog/platform/catalog-info.yaml | head -80; head -60 /catalog/org/org.yaml
+1798204067 exec_create: bash -lc cd /catalog; find . -name "*.yaml" -not -path "*/.git/*"|wc -l; find . \( -name "*.yaml" -o -name "*.yml" \) -not -path "*/.git/*" | awk -F/ "{print NF, \$NF}"|sort|uniq -c; for d in */; do [ -f $d/catalog-info.yaml ] || echo "none: $d"; done; grep -rhE "^kind:" . --include=*.y*ml|sort|uniq -c; f=$(ls */catalog-info.yaml|head -1); cat $f; nproc; free -g; whoami; mount | grep -E "catalog|source"
+1798204071 exec_create: bash -lc cd /work; time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -30; cd portal; cat backstage.json app-config.yaml app-config.production.yaml packages/backend/src/index.ts packages/backend/package.json
+1798204138 exec_create: bash -s
+1798204161 exec_create: bash -lc /work/start.sh
+1798204221 exec_create: bash -lc tail -c 2500 /work/app.log; curl -s -o /dev/null -w "%{http_code}\n" localhost:8080/api/catalog/entities;curl -s -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/api/catalog/entity-facets?facet=kind" | jq -c ".facets.kind[]"
+1798204232 exec_create: bash -s
+1798204351 exec_create: bash -s

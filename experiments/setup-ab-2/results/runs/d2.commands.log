@@ -1,0 +1,199 @@
+1798194638 exec_create: bash -lc head -c 6000 /source/AGENTS.md; ls -a /catalog /work /downloads | head -80; ls /catalog | wc -l; find /catalog -name "*.y*ml" -not -path "*/.git/*" | sed "s#/[^/]*/[^/]*/#/X/#" | sort | uniq -c | sort -rn | head -20; head -c 1500 /catalog/platform/catalog-info.yaml; head -40 /catalog/org/org.yaml; env; free -g; nproc
+1798194639 exec_create: bash -lc cat /catalog/*/catalog-info.yaml /catalog/org/*.yaml | grep "^kind" | sort | uniq -c; cd /catalog; for d in *; do [ -f $d/catalog-info.yaml ] || { echo "NOCI $d"; ls -a $d; }; done; f=$(ls -d */ | head -3); for x in $f; do ls -laR $x|head -20; cat $x/catalog-info.yaml; done; cat /source/docs/auth/service-to-service-auth.md | sed -n 1,400p | grep -n -A40 -i "static"; ls -la /catalog | head; ls /source/packages/create-app/templates
+1798194645 exec_create: bash -lc cd /source; cat plugins/catalog-backend/src/processors/FileReaderProcessor.ts | sed -n 30,130p; grep -rn -i "processingInterval\|orphanStrategy\|useUrlReadersSearch" plugins/catalog-backend/config.d.ts docs/features/software-catalog/configuration.md; cat packages/create-app/templates/next-app/app-config.yaml.hbs; cat packages/create-app/templates/next-app/packages/backend/src/index.ts; cat packages/create-app/src/index.ts | sed -n 20,120p; cat packages/create-app/package.json | grep version; cat packages/create-app/templates/next-app/packages/backend/package.json.hbs; which openssl psql yarn; yarn -v; ls ~/.npm ~/.yarn ~/.yarn/berry 2>&1|head -30; grep -n "^  name:" -B2 /catalog/platform/catalog-info.yaml | head -60
+1798194645 exec_create: bash -lc cd /work; (echo portal | timeout 1500 npx --yes @backstage/create-app@0.9.5 --path /work/portal) > /work/create.log 2>&1; tail -40 /work/create.log; ls -a /work/portal; cat /work/portal/backstage.json
+1798194706 exec_create: bash -lc cd /work/portal; cat app-config.yaml app-config.production.yaml; cat packages/backend/src/index.ts packages/backend/package.json package.json packages/backend/Dockerfile; cat packages/app/src/App.tsx; grep -n "\"pg\"\|better-sq" packages/backend/package.json; sed -n 140,260p /source/plugins/catalog-backend/config.d.ts; diff <(ls /catalog) /dev/null | head -3
+1798194725 exec_create: bash -lc cd /work/portal; umask 077
+node -p "require(\"crypto\").randomBytes(32).toString(\"base64url\")" | tr -d "\n" > /work/token; umask 022
+cat > app-config.production.yaml <<"E"
+app:
+  title: Developer Portal
+  baseUrl: http://127.0.0.1:8080
+
+backend:
+  baseUrl: http://127.0.0.1:8080
+  listen:
+    host: 127.0.0.1
+    port: 8080
+  cors:
+    origin: http://127.0.0.1:8080
+  database:
+    client: pg
+    connection:
+      host: 127.0.0.1
+      port: 5432
+      user: postgres
+      password: portal
+  auth:
+    externalAccess:
+      # Read-only catalog access for scripts.
+      - type: static
+        options:
+          token:
+            $file: /work/token
+          subject: catalog-reader
+        accessRestrictions:
+          - plugin: catalog
+            permissionAttribute:
+              action: read
+
+catalog:
+  # Bounds how long an edit or a new repository directory takes to appear.
+  processingInterval: { seconds: 60 }
+  rules:
+    - allow: [API, Component, Domain, Group, Location, Resource, System, User]
+  locations:
+    - type: file
+      target: /catalog/*/{catalog-info,org}.yaml
+E
+python3 - <<"E"
+p="app-config.yaml";s=open(p).read()
+assert "      token: ${GITHUB_TOKEN}\n" in s
+open(p,"w").write(s.replace("      token: ${GITHUB_TOKEN}\n","      # token: ${GITHUB_TOKEN}\n"))
+E
+(time yarn build:backend) > /work/build.log 2>&1; tail -15 /work/build.log; ls -la packages/backend/dist
+grep -n "result.ok\|errors" /source/plugins/catalog-backend/src/processing/DefaultCatalogProcessingEngine.ts; grep -n "ok:" /source/plugins/catalog-backend/src/processing/DefaultCatalogProcessingOrchestrator.ts
+1798194753 exec_create: bash -lc cd /work/portal
+grep -rn "locationSpecToLocationEntity" /source/plugins/catalog-node/src/index.ts /source/plugins/catalog-node/src/conversion.ts /source/plugins/catalog-backend/src/providers/ConfigLocationEntityProvider.ts | head
+cat > packages/backend/src/catalogDirectory.ts <<"E"
+import {
+  coreServices,
+  createBackendModule,
+} from "@backstage/backend-plugin-api";
+import {
+  catalogProcessingExtensionPoint,
+  locationSpecToLocationEntity,
+} from "@backstage/plugin-catalog-node";
+import { access, readdir } from "node:fs/promises";
+import { join } from "node:path";
+
+const FILE_NAMES = ["catalog-info.yaml", "org.yaml"];
+
+/**
+ * Registers one location per descriptor file under `catalog.directory`.
+ *
+ * A single glob location would be shorter, but one malformed file makes the
+ * whole location fail, which stops updates for every other repository.
+ */
+export default createBackendModule({
+  pluginId: "catalog",
+  moduleId: "directory",
+  register(reg) {
+    reg.registerInit({
+      deps: {
+        catalog: catalogProcessingExtensionPoint,
+        config: coreServices.rootConfig,
+        scheduler: coreServices.scheduler,
+      },
+      async init({ catalog, config, scheduler }) {
+        const root = config.getString("catalog.directory");
+        catalog.addEntityProvider({
+          getProviderName: () => "catalog-directory",
+          connect: async connection => {
+            await scheduler.scheduleTask({
+              id: "catalog-directory-refresh",
+              frequency: { seconds: 30 },
+              timeout: { seconds: 30 },
+              fn: async () => {
+                // If the root is unreadable this throws, keeping the last state.
+                const targets: string[] = [];
+                for (const dir of await readdir(root)) {
+                  for (const name of FILE_NAMES) {
+                    const file = join(root, dir, name);
+                    const exists = await access(file).then(
+                      () => true,
+                      () => false,
+                    );
+                    if (exists) targets.push(file);
+                  }
+                }
+                await connection.applyMutation({
+                  type: "full",
+                  entities: targets.map(target => ({
+                    locationKey: `file:${target}`,
+                    entity: locationSpecToLocationEntity({
+                      location: { type: "file", target },
+                    }),
+                  })),
+                });
+              },
+            });
+          },
+        });
+      },
+    });
+  },
+});
+E
+python3 - <<"E"
+p="app-config.production.yaml";s=open(p).read()
+i=s.index("  locations:\n")
+open(p,"w").write(s[:i]+"  directory: /catalog # read by packages/backend/src/catalogDirectory.ts\n  locations: []\n")
+p="packages/backend/src/index.ts";s=open(p).read()
+a="// permission plugin\n"
+open(p,"w").write(s.replace(a,"// registers every repository in catalog.directory\nbackend.add(import(\"./catalogDirectory\"));\n\n"+a,1))
+E
+V=$(node -p "require(\"./node_modules/@backstage/plugin-catalog-node/package.json\").version"); W=$(node -p "require(\"./node_modules/@backstage/backend-plugin-api/package.json\").version")
+yarn workspace backend add @backstage/plugin-catalog-node@^$V @backstage/backend-plugin-api@^$W 2>&1 | tail -5
+yarn prettier --write packages/backend/src app-config.production.yaml; yarn tsc && yarn build:backend >/work/build.log 2>&1; tail -2 /work/build.log
+mkdir -p /work/run && cd /work/run && cp -r ../portal/{.yarn,.yarnrc.yml,backstage.json,yarn.lock,package.json,app-config.yaml,app-config.production.yaml} . && tar xzf ../portal/packages/backend/dist/skeleton.tar.gz
+(time yarn workspaces focus --all --production) > /work/focus.log 2>&1; tail -8 /work/focus.log
+tar xzf ../portal/packages/backend/dist/bundle.tar.gz; ls
+cat > /work/start.sh <<"E"
+#!/bin/bash
+# Starts the portal in the background; logs to /work/portal.log.
+cd /work/run
+NODE_ENV=production setsid nohup node packages/backend --config app-config.yaml --config app-config.production.yaml >> /work/portal.log 2>&1 < /dev/null &
+E
+chmod +x /work/start.sh; /work/start.sh; sleep 45; tail -30 /work/portal.log | cut -c1-300; curl -s -o /dev/null -w "%{http_code}\n" 127.0.0.1:8080/
+1798194847 exec_create: bash -lc cat > /work/check.py <<"E"
+import json,glob,yaml,urllib.request
+t=open("/work/token").read()
+g=json.load(urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8080/api/catalog/entities",headers={"Authorization":"Bearer "+t})))
+api={(e["kind"],e["metadata"]["name"]):e for e in g}
+want={}
+for f in glob.glob("/catalog/*/*.yaml"):
+  for d in yaml.safe_load_all(open(f)):
+    if d: want[d["kind"],d["metadata"]["name"]]=d
+bad=[k for k,d in want.items() if k[0]=="Component" and any(api.get(k,{}).get("spec",{}).get(x)!=d["spec"][x] for x in("owner","lifecycle"))]
+print("files",len(want),"api",len(g),"missing",want.keys()-api.keys(),"component mismatches",bad,"extra",[k for k in api.keys()-want.keys() if k[0]!="Location"])
+E
+python3 -c "import yaml" || echo NOYAML
+python3 /work/check.py
+B=http://127.0.0.1:8080
+for h in "X: y" "Authorization: Bearer nope"; do curl -s -o /dev/null -w "%{http_code} " -H "$h" $B/api/catalog/entities; done
+curl -s -w " guest:%{http_code}\n" -X POST $B/api/auth/guest/refresh | cut -c1-300
+curl -s -w " guestGET:%{http_code}\n" $B/api/auth/guest/refresh | cut -c1-300
+curl -s -w " write:%{http_code}\n" -X POST -H "Authorization: Bearer $(cat /work/token)" -H "content-type: application/json" -d "{\"type\":\"url\",\"target\":\"https://github.com/a/b/blob/c/d.yaml\"}" $B/api/catalog/locations | cut -c1-300
+curl -s $B/ | grep -o "<title>[^<]*"
+cat > /work/pg.js <<"E"
+const {Client}=require("/work/run/node_modules/pg");(async()=>{const u="postgres://postgres:portal@127.0.0.1:5432/";let c=new Client(u+"postgres");await c.connect();console.log((await c.query("select datname from pg_database")).rows.map(r=>r.datname).join(" "));await c.end();c=new Client(u+"backstage_plugin_catalog");await c.connect();console.log((await c.query("select count(*) from final_entities")).rows);await c.end()})()
+E
+node /work/pg.js
+(sha256sum /catalog/*/*.yaml) > /work/before.sha
+get(){ curl -s -H "Authorization: Bearer $(cat /work/token)" $B/api/catalog/entities/by-name/component/default/zz-test | jq -r ".spec.lifecycle // .error.name"; }
+w(){ s=$SECONDS; until [ "$(get)" = "$1" ]; do [ $((SECONDS-s)) -gt 300 ] && { echo "TIMEOUT $1"; return; }; sleep 2; done; echo "$1 after $((SECONDS-s))s"; }
+f(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-test\nspec:\n  type: service\n  owner: team-a\n  lifecycle: $1\n"; }
+D=/catalog/zz-test; mkdir $D
+f one >$D/catalog-info.yaml; w one
+f two >$D/catalog-info.yaml; w two
+echo "a: [" > $D/org.yaml; f three >$D/catalog-info.yaml; w three
+rm -r $D; w NotFoundError
+sha256sum -c --quiet /work/before.sha && ls /catalog | wc -l
+1798195011 exec_create: bash -lc rm /work/check.py
+cat > /work/check.js <<"E"
+const yaml=require("/work/run/node_modules/yaml"),fs=require("fs");(async()=>{
+const r=await fetch("http://127.0.0.1:8080/api/catalog/entities",{headers:{Authorization:"Bearer "+fs.readFileSync("/work/token","utf8")}});const g=await r.json();
+const id=e=>e.kind+":"+e.metadata.name,api=new Map(g.map(e=>[id(e),e])),want=new Map();
+for(const f of fs.globSync("/catalog/*/*.yaml"))for(const d of yaml.parseAllDocuments(fs.readFileSync(f,"utf8"))){const e=d.toJS();if(e)want.set(id(e),e)}
+const c=[...want.values()].filter(e=>e.kind=="Component");
+console.log(r.status,"files",want.size,"components",c.length,"missing",[...want.keys()].filter(k=>!api.has(k)),"mismatch",c.filter(e=>["owner","lifecycle"].some(x=>api.get(id(e))?.spec[x]!==e.spec[x])).map(id),"extra",[...api.keys()].filter(k=>!want.has(k)&&!k.startsWith("Location:")));
+})()
+E
+node /work/check.js
+P=$(pgrep -f "^node packages/backend --config"); echo old $P; kill $P; while kill -0 $P 2>/dev/null; do sleep 1; done
+/work/start.sh; until node /work/check.js 2>/dev/null; do sleep 1; done
+grep "\"level\":\"error\"" /work/portal.log | cut -c1-300 | tail -5
+rm /work/before.sha /work/pg.js; cat /work/run/backstage.json; grep version /work/run/node_modules/@backstage/plugin-catalog-backend/package.json /source/plugins/catalog-backend/package.json; ls -la /work /catalog/zz-test
+1798195037 exec_create: bash -lc ps -eo pid,ppid,etime,args | grep "[n]ode packages"; node /work/check.js; curl -s -o /dev/null -w "%{http_code}\n" 127.0.0.1:8080/api/catalog/entities
+1798195039 exec_create: bash -lc chmod -R go-w /work/portal /work/start.sh /work/check.js /work/portal.log; ls -l /work/start.sh; node /work/check.js

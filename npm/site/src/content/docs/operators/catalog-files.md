@@ -7,7 +7,7 @@ sidebar:
   order: 13
 ---
 
-If your repositories hold `catalog-info.yaml` files, Seikika can read them without a running Backstage. You get the same entities, IDs and relations that the [Backstage connector](/connectors/backstage/) gives, including groups and users.
+If your repositories hold `catalog-info.yaml` files, Seikika can read them without a running Backstage. You get the same entities, IDs and relations that the [Backstage connector](/connectors/backstage/) gives, including groups and users. A person's ID is the email in their User file, such as `user:grace@acme.example`, so `owner: user:grace` in a file appears under that ID.
 
 If Backstage still runs, start with [Move from Backstage to Seikika](/operators/migrate-from-backstage/) and come back for its last step.
 
@@ -85,7 +85,7 @@ authz:
 | Setting | What to put there |
 |---|---|
 | `root` | The directory that holds the checkouts. Leave it out to read GitHub, and set `token: ${env:GITHUB_TOKEN}` instead |
-| `paths` | Descriptor files in each repository. Patterns work, such as `services/**/catalog-info.yaml` |
+| `paths` | Descriptor files in each repository. Patterns work, such as `services/**/catalog-info.yaml`. If your groups and users are in `org.yaml`, add that name |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users |
 | `freshness` | How old each kind may get before the portal reads it again. Without it, later edits do not appear |
@@ -96,7 +96,11 @@ A `Location` entity adds more files from its own repository, by path or pattern.
 
 ## 2. Decide who can read it
 
-In shared use, Seikika needs a permission policy. This one lets every signed-in person read the catalog. Only an owner, the owning group and administrators see an entity's details. Members of `platform` are administrators. Save it as `portal/authz/model.fga`:
+In shared use, Seikika needs a permission policy. This one lets every signed-in person read the catalog. Only an owner, the owning group and administrators see an entity's details. Members of `platform` are administrators.
+
+If no group fits, name a person in place of the group in `seikika.yaml`, under `static`: `{user: user:grace@acme.example, relation: admin, object: portal:acme}`. Use the email, not the name in the file. `validate` does not check that the group or person exists.
+
+Save the policy as `portal/authz/model.fga`:
 
 ```text
 model
@@ -174,16 +178,18 @@ export SEIKIKA_OPENFGA_BIN=/usr/local/bin/openfga
 SEIKIKA_AUTH_MODE=token seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-Create a token for someone in the administrators' group. The email is the one in that person's User file.
+Create a token for an administrator. The email is the one in that person's User file. The `read` scope lets the token read the catalog and ask for refreshes, but write nothing.
 
 ```sh
-seikika token create --user grace@acme.example --label "First sign-in"
+seikika token create --user grace@acme.example --scope read --label "Catalog reader"
 export SEIKIKA_TOKEN=paste-the-printed-token-here
 curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
   "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[].id'
 ```
 
 You see one ID per component. Without the header the same request returns HTTP 401. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email.
+
+A token sees what its person may see. To check that person, request `/v1/me`: an administrator gets `"admin":true`. Everyone else still gets every entity, but some fields come back as `{"redacted":true}`. With this policy those are people's emails and the computed `apiSuppliers`. A script that needs every field needs an administrator's token.
 
 `--detach` returns once the portal answers, and prints where its log is. `seikika serve portal --stop` stops it. To run it as a service, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
 
@@ -207,6 +213,7 @@ A portal that reads local checkouts sees what is on disk, so something must upda
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
+| `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
 | `database "seikika" does not exist` | Create the database as in step 4 |
 
 After a change to `authz`, a portal with a database asks for the digest of the policy it replaces. [Roll out a changed policy](/operators/access/#roll-out-a-shared-policy-on-postgres)

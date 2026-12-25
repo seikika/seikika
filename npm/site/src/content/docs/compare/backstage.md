@@ -44,11 +44,24 @@ Choose Backstage when your teams rely on templates with several steps, condition
 
 [Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. In the Next edition, a portal can then [read the catalog files itself](https://seikika.com/next/operators/catalog-files/). Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
 
-Software Templates, plugins, sign-in providers and permission policies do not carry over. You rebuild templates as [self-service actions](/operators/actions/), policies as an [authorization model](/operators/access/), and sign-in with a proxy. The latest release has no replacement for TechDocs. The Next edition [reads TechDocs folders as they are](https://seikika.com/next/operators/documentation/), without MkDocs plugins. If you turn Backstage off completely, you also write the mapping from your descriptor files, because the packaged importer reads a running Backstage backend.
+Software Templates, plugins, sign-in providers and permission policies do not carry over. You rebuild templates as [self-service actions](/operators/actions/), policies as an [authorization model](/operators/access/), and sign-in with a proxy. The latest release has no replacement for TechDocs. The Next edition [reads TechDocs folders as they are](https://seikika.com/next/operators/documentation/), without MkDocs plugins. In the latest release you also write the mapping from your descriptor files if you turn Backstage off, because the packaged importer reads a running Backstage backend. The Next edition reads the files itself.
 
 ## Compare the effort to set up a portal
 
-Ten coding agents each set up a portal over the same 48 catalog entities, five with Seikika 0.17.0 and five with Backstage 1.58.0. All ten portals worked. The time showed no clear difference. **Seikika's agents used more effort:** a median of 1.7 times the tokens and 2.3 times the tool calls. Seikika has no connector that reads groups and users from `catalog-info.yaml` files, so each of its agents wrote one. The test covered the catalog API, not the web interface or browser sign-in. [Method, results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md)
+**Seikika lost on tool calls in both rounds, and on tokens in the first.** No other difference passed the test. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All twenty portals passed the same six checks of their catalog API.
+
+| Median per agent | Seikika 0.17.0 | Backstage 1.58.0 | Seikika development build | Backstage 1.58.0 |
+|---|---|---|---|---|
+| Round | 1 | 1 | 2 | 2 |
+| Time | 490 s | 543 s | 575 s | 334 s |
+| Tokens | 159,708 | **95,336** | 87,262 | 65,647 |
+| Tool calls | 27 | **12** | 14 | **6** |
+
+Bold marks a difference that passed the test set before the round. The others were inconclusive, which does not mean equal. In round 2, Seikika's medians were higher on all three.
+
+In round 1, no Seikika connector read groups and users from `catalog-info.yaml` files, so each agent wrote a reader. The round 2 build has one, and both products' documentation held a guide for the task. We wrote both guides. Backstage's fits this test better, but its agents all took a longer optional route in it. The rounds had different conditions, so do not read a change between them as an improvement.
+
+One model did every setup, on one catalog in Backstage's own format. The test covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md) and [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md).
 
 ## Read the product benchmarks
 
