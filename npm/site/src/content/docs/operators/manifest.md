@@ -44,7 +44,7 @@ kinds:
 | `rubrics` | Define criteria for human or agent judgments. | [Assess a catalog entity](/operators/assessments/) |
 | `languages` | Say what each file is written in, which projects own it and which tools and standards check it. | [Resolve files to languages and owners](/operators/languages/) |
 
-A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. It applies after the first successful read. If a source is down when the portal starts, restart the portal once the source answers.
+A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. In the Next edition, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. It applies after the first successful read. If a source is down when the portal starts, restart the portal once the source answers.
 
 ```yaml
 connectors:

@@ -119,6 +119,13 @@ pub struct State {
     shared: Option<Shared>,
 }
 
+impl State {
+    /// Drop the last look at the files, so the next command reads them.
+    pub fn forget(&mut self) {
+        self.shared = None;
+    }
+}
+
 /// What the repositories declare.
 #[derive(Default)]
 struct Catalog {

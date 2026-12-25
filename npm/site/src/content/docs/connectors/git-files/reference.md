@@ -13,7 +13,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | Setting | Default or requirement | How to use it |
 | --- | --- | --- |
 | `org` | Required string | GitHub organization login. Also supplies the organization in local external IDs. |
-| `root` | Omitted | Local mode. Set to the directory containing one subdirectory per repository. Omit for GitHub reads. |
+| `root` | Omitted | Local mode. Set to the directory containing one subdirectory per repository. Omit for GitHub reads. In the Next edition, a running portal notices within seconds when a file it read changes, or a repository is added or removed. |
 | `paths` | `[catalog-info.yaml]` | Exact descriptor paths relative to each repository root. With `backstage`, a path can hold `*` and `**`. |
 | `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
 | `backstage` | Omitted | In the Next edition, emit the records of the [Backstage connector](/connectors/backstage/), including groups and users, in place of split mode. Set `deployment` to the label in entity IDs, `orgFrom` to the repositories that may define groups and users, and `uiUrl` to link to a Backstage that still runs. [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/) |

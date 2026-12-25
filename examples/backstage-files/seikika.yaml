@@ -27,14 +27,6 @@ connectors:
     - backstage-resource
     - backstage-system
     - backstage-user
-    freshness:
-      backstage-api: 2m
-      backstage-component: 2m
-      backstage-domain: 2m
-      backstage-group: 2m
-      backstage-resource: 2m
-      backstage-system: 2m
-      backstage-user: 2m
 
 authz:
   model: authz/model.fga

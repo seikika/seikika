@@ -500,3 +500,27 @@ fn a_setting_that_would_be_misread_is_refused() {
         assert!(error.contains(said), "{change}: {error}");
     }
 }
+
+#[tokio::test]
+async fn an_edit_to_a_local_file_is_read_again_without_a_schedule() {
+    use seikika_connect::sdk::Source as _;
+    let component = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: web}\nspec: {type: website, owner: a, lifecycle: LIFE}\n";
+    let checkouts = Checkouts::new(
+        "watched",
+        &[("web/catalog-info.yaml", &component.replace("LIFE", "beta"))],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let kinds = ["backstage-component"];
+    resync_as(&mut source, &kinds, "background").await;
+    checkouts.write(
+        "web/catalog-info.yaml",
+        &component.replace("LIFE", "production"),
+    );
+    let wait = std::time::Duration::from_secs(10);
+    let changed = tokio::time::timeout(wait, source.changed()).await;
+    assert_eq!(changed.unwrap(), kinds);
+    // The background read that follows must not be answered from the look before the edit.
+    let sent = resync_as(&mut source, &kinds, "background").await;
+    let record = sent.records.values().next().unwrap();
+    assert_eq!(record["spec"]["lifecycle"], "production");
+}

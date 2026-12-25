@@ -990,6 +990,26 @@
           "name": "ratchet_sarif",
           "long": "ratchet-sarif",
           "positional": false
+        },
+        {
+          "name": "from_catalog",
+          "long": "from-catalog",
+          "positional": false
+        },
+        {
+          "name": "org_from",
+          "long": "org-from",
+          "positional": false
+        },
+        {
+          "name": "admin",
+          "long": "admin",
+          "positional": false
+        },
+        {
+          "name": "name",
+          "long": "name",
+          "positional": false
         }
       ],
       "usage": "seikika init [OPTIONS] [PATH]"

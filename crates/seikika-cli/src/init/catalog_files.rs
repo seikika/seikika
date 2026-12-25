@@ -1,0 +1,301 @@
+//! Scaffold a shared portal over the `catalog-info.yaml` files of a directory of repositories.
+//!
+//! What decides access is never guessed: the operator names the repositories that may define
+//! groups and users, and the administrator. Everything else comes from the files.
+
+use super::{DEFAULT_OWNER, InputType, check_destination, shell_path, write_new};
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fs;
+use std::path::Path;
+
+const MANIFEST: &str = include_str!("catalog-files/portal.yaml");
+const MODEL: &str = include_str!("catalog-files/model.fga");
+const DESCRIPTOR: &str = "catalog-info.yaml";
+/// How deep a repository is searched for groups and users.
+const DEPTH: usize = 6;
+/// Most names an error lists.
+const SHOWN: usize = 10;
+
+/// The `--from-catalog` options of `seikika init`.
+#[derive(clap::Args)]
+pub struct Options {
+    /// Create a shared portal over the Backstage catalog files in this directory, which holds one
+    /// checkout per repository.
+    #[arg(long, value_name = "DIR", conflicts_with_all = ["yes", "ratchet_sarif"])]
+    from_catalog: Option<std::path::PathBuf>,
+    /// A repository whose files may define groups and users. Its writers decide who is in a team,
+    /// and so who has access. Repeat it for more.
+    #[arg(long, value_name = "REPO", requires = "from_catalog")]
+    org_from: Vec<String>,
+    /// The administrator: the email of a person in those files, or a group such as
+    /// `group:default/platform`.
+    #[arg(long, value_name = "EMAIL|GROUP", requires = "from_catalog")]
+    admin: Option<String>,
+    /// The portal's name, such as your organization's.
+    #[arg(long, requires = "from_catalog", default_value = "portal")]
+    name: String,
+}
+
+/// A group or user that a repository's files define.
+struct Member {
+    /// `group:default/platform`, or a person's email.
+    id: String,
+    groups: Vec<String>,
+}
+
+/// What the scan found.
+#[derive(Default)]
+struct Found {
+    repos: usize,
+    /// Names of the descriptor files at the top of a repository.
+    paths: BTreeSet<String>,
+    /// The groups and users of each repository that defines any.
+    org: BTreeMap<String, Vec<Member>>,
+}
+
+fn documents(path: &Path) -> Vec<Value> {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    // Most YAML in a repository is something else, and some of it is large.
+    if !text.contains("backstage.io/") {
+        return Vec::new();
+    }
+    serde_norway::Deserializer::from_str(&text)
+        .map_while(|doc| <Value as serde::Deserialize>::deserialize(doc).ok())
+        .filter(|doc| {
+            doc["apiVersion"]
+                .as_str()
+                .is_some_and(|v| v.starts_with("backstage.io/"))
+        })
+        .collect()
+}
+
+fn group_id(namespace: &str, name: &str) -> String {
+    match namespace {
+        "default" => format!("group:default/{name}"),
+        other => format!("group:default/{other}/{name}"),
+    }
+    .to_lowercase()
+}
+
+/// The ID of a group as a file refers to it: `platform`, `ops/platform` or `group:ops/platform`.
+fn group_ref(text: &str, namespace: &str) -> String {
+    let rest = text.split_once(':').map_or(text, |(_, rest)| rest);
+    let (namespace, name) = rest.split_once('/').unwrap_or((namespace, rest));
+    group_id(namespace, name)
+}
+
+fn member(doc: &Value) -> Option<Member> {
+    let name = doc["metadata"]["name"].as_str()?;
+    let namespace = doc["metadata"]["namespace"].as_str().unwrap_or("default");
+    match doc["kind"].as_str()?.to_lowercase().as_str() {
+        "group" => Some(Member {
+            id: group_id(namespace, name),
+            groups: Vec::new(),
+        }),
+        "user" => {
+            let email = doc["spec"]["profile"]["email"].as_str()?.trim();
+            let groups = doc["spec"]["memberOf"].as_array().into_iter().flatten();
+            Some(Member {
+                id: email.to_lowercase(),
+                groups: groups
+                    .filter_map(|g| Some(group_ref(g.as_str()?, namespace)))
+                    .collect(),
+            })
+        }
+        _ => None,
+    }
+}
+
+/// Collect the groups and users below `dir`, without following links.
+fn members(dir: &Path, depth: usize, found: &mut Vec<Member>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let (path, name) = (entry.path(), entry.file_name());
+        let name = name.to_string_lossy();
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        if name.starts_with('.') || name == "node_modules" {
+            continue;
+        }
+        if kind.is_dir() && depth > 0 {
+            members(&path, depth - 1, found);
+        } else if kind.is_file() && is_yaml(&name) {
+            found.extend(documents(&path).iter().filter_map(member));
+        }
+    }
+}
+
+fn is_yaml(name: &str) -> bool {
+    name.ends_with(".yaml") || name.ends_with(".yml")
+}
+
+fn scan(root: &Path) -> Result<Found, String> {
+    let mut found = Found::default();
+    let entries = fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    for repo in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+        found.repos += 1;
+        // Files that a Location names are read through it.
+        let main = fs::read_to_string(repo.join(DESCRIPTOR)).unwrap_or_default();
+        for file in fs::read_dir(&repo).into_iter().flatten().flatten() {
+            let name = file.file_name().to_string_lossy().into_owned();
+            let named = name != DESCRIPTOR && main.contains(&name);
+            if is_yaml(&name) && !named && !documents(&file.path()).is_empty() {
+                found.paths.insert(name);
+            }
+        }
+        let mut org = Vec::new();
+        members(&repo, DEPTH, &mut org);
+        if !org.is_empty() {
+            let name = repo.file_name().unwrap_or_default().to_string_lossy();
+            found.org.insert(name.into_owned(), org);
+        }
+    }
+    if found.paths.is_empty() {
+        return Err(format!(
+            "no Backstage catalog files in the {} directories of {}; name the directory that \
+             holds one checkout per repository",
+            found.repos,
+            root.display()
+        ));
+    }
+    Ok(found)
+}
+
+fn few(names: impl Iterator<Item = String>) -> String {
+    let mut names: Vec<String> = names.collect();
+    let more = names.len().saturating_sub(SHOWN);
+    names.truncate(SHOWN);
+    let list = names.join(", ");
+    if more > 0 {
+        format!("{list} and {more} more")
+    } else {
+        list
+    }
+}
+
+/// The administrator's ID and the group that owns the portal, or everything still to decide.
+fn access(found: &Found, options: &Options) -> Result<(String, String), String> {
+    let mut problems = Vec::new();
+    for repo in &options.org_from {
+        if !found.org.contains_key(repo) {
+            problems.push(format!(
+                "--org-from {repo}: that repository defines no groups or users"
+            ));
+        }
+    }
+    if options.org_from.is_empty() {
+        let repos = found.org.iter().map(|(repo, members)| {
+            let groups = members
+                .iter()
+                .filter(|m| m.id.starts_with("group:"))
+                .count();
+            format!(
+                "{repo} ({groups} groups, {} people)",
+                members.len() - groups
+            )
+        });
+        problems.push(format!(
+            "--org-from is needed: which repositories may decide who is in a team, and so who has \
+             access? These define groups or users: {}",
+            few(repos)
+        ));
+    }
+    let trusted: Vec<&Member> = found
+        .org
+        .iter()
+        .filter(|(repo, _)| options.org_from.is_empty() || options.org_from.contains(repo))
+        .flat_map(|(_, members)| members)
+        .collect();
+    let groups = || {
+        let ids: BTreeSet<_> = trusted.iter().map(|m| m.id.clone()).collect();
+        few(ids.into_iter().filter(|id| id.starts_with("group:")))
+    };
+    let admin = options.admin.as_deref().map(|text| {
+        let text = text.trim().to_lowercase();
+        let id = text.strip_prefix("user:").unwrap_or(&text).to_owned();
+        (trusted.iter().find(|m| m.id == id).copied(), id)
+    });
+    match admin {
+        None => problems.push(format!(
+            "--admin is needed: the email of a person, or one of these groups: {}",
+            groups()
+        )),
+        Some((None, id)) => problems.push(format!(
+            "--admin {id}: no group or person with that ID or email in {}. Use the email in the \
+             person's file, or one of these groups: {}",
+            options.org_from.join(", "),
+            groups()
+        )),
+        Some((Some(member), _)) if problems.is_empty() => {
+            return Ok(if member.id.starts_with("group:") {
+                (format!("{}#member", member.id), member.id.clone())
+            } else {
+                let own = member.groups.first().cloned();
+                let owner = own.unwrap_or_else(|| DEFAULT_OWNER.into());
+                (format!("user:{}", member.id), owner)
+            });
+        }
+        Some(_) => {}
+    }
+    Err(problems.join("\n"))
+}
+
+/// Create the portal in `path`, if the options ask for one over catalog files.
+pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error::Error>> {
+    let Some(root) = &options.from_catalog else {
+        return Ok(false);
+    };
+    InputType::Name
+        .parse(&options.name)
+        .map_err(|hint| format!("--name: {hint}"))?;
+    let root = root
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", root.display()))?;
+    let found = scan(&root)?;
+    let (admin, owner) = access(&found, options)?;
+    let version = concat!(
+        env!("CARGO_PKG_VERSION_MAJOR"),
+        ".",
+        env!("CARGO_PKG_VERSION_MINOR")
+    );
+    let manifest = MANIFEST
+        .replace("__NAME__", &options.name)
+        .replace("__OWNER__", &owner)
+        .replace("__SEIKIKA__", &json!(version).to_string())
+        .replace("__ROOT__", &json!(root).to_string())
+        .replace("__PATHS__", &json!(found.paths).to_string())
+        .replace("__ORG_FROM__", &json!(options.org_from).to_string())
+        .replace("__ADMIN__", &json!(admin).to_string());
+    check_destination(path)?;
+    let (authz, file) = (path.join("authz"), path.join("seikika.yaml"));
+    write_new(&authz, &authz.join("model.fga"), MODEL)
+        .map_err(|e| format!("{}: {e}", authz.join("model.fga").display()))?;
+    write_new(path, &file, &manifest).map_err(|e| format!("{}: {e}", file.display()))?;
+    let person = admin.strip_prefix("user:").unwrap_or("EMAIL-OF-A-MEMBER");
+    let (paths, org) = (
+        few(found.paths.iter().cloned()),
+        options.org_from.join(", "),
+    );
+    let arg = shell_path(path);
+    println!(
+        "Created {} and {}.
+It reads {paths} in {} repositories, and again when a file changes.
+Groups and users come only from {org}. Administrator: {admin}. Owner of the portal: {owner}.
+
+Next, with the connector programs on PATH, DATABASE_URL set to a PostgreSQL database and
+SEIKIKA_OPENFGA_BIN to the OpenFGA server:
+  seikika install{arg}
+  seikika validate{arg}
+  SEIKIKA_AUTH_MODE=token seikika serve{arg} --listen 127.0.0.1:8080 --detach
+  seikika token create --user {person} --scope read
+Guide: https://seikika.com/next/operators/catalog-files/",
+        file.display(),
+        authz.join("model.fga").display(),
+        found.repos,
+    );
+    Ok(true)
+}
