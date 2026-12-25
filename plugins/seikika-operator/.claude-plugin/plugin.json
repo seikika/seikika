@@ -1,6 +1,6 @@
 {
   "name": "seikika-operator",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Build, test, and operate a Seikika portal.",
   "author": {
     "name": "Seikika"

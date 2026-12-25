@@ -1,0 +1,42 @@
+name: assurance
+assert:
+  - name: formal-verification healthy
+    expect: >-
+      score('formal-verification',
+      'formal-verification:healthy').rules['complete'] == 'pass'
+  - name: formal-verification empty
+    expect: >-
+      score('formal-verification',
+      'formal-verification:empty').rules['complete'] == 'fail'
+  - name: formal-verification partial
+    expect: >-
+      score('formal-verification',
+      'formal-verification:partial').rules['complete'] == 'fail'
+  - name: formal-verification exception
+    expect: >-
+      score('formal-verification',
+      'formal-verification:exception').rules['complete'] == 'fail'
+  - name: formal-verification missing
+    expect: >-
+      score('formal-verification',
+      'formal-verification:missing').rules['complete'] == 'unknown'
+  - name: rewrite-readiness healthy
+    expect: >-
+      score('rewrite-readiness',
+      'rewrite-readiness:healthy').rules['complete'] == 'pass'
+  - name: rewrite-readiness empty
+    expect: >-
+      score('rewrite-readiness', 'rewrite-readiness:empty').rules['complete']
+      == 'fail'
+  - name: rewrite-readiness partial
+    expect: >-
+      score('rewrite-readiness',
+      'rewrite-readiness:partial').rules['complete'] == 'fail'
+  - name: rewrite-readiness exception
+    expect: >-
+      score('rewrite-readiness',
+      'rewrite-readiness:exception').rules['complete'] == 'fail'
+  - name: rewrite-readiness missing
+    expect: >-
+      score('rewrite-readiness',
+      'rewrite-readiness:missing').rules['complete'] == 'unknown'

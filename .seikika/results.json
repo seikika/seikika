@@ -7454,6 +7454,9 @@
       "task:mise:test:assessment-pr": {
         "level": "gold"
       },
+      "task:mise:test:assurance": {
+        "level": "gold"
+      },
       "task:mise:test:blog": {
         "level": "gold"
       },

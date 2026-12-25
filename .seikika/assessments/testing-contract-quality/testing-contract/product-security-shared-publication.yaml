@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 3c271fa1bc08
+subjectHash: ee4fb7ddee3e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
-at: 2026-12-19T08:25:23Z
+assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+at: 2026-12-25T05:49:00Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -13,7 +13,9 @@ verdicts:
       crates/seikika-store/tests/publication.rs tests concurrent publication
       and input watermarks against PostgreSQL. scripts/m3-acceptance.sh blocks
       publication of the membership change and exercises both replicas during
-      the failure and after recovery.
+      the failure and after recovery. The private directory change affects
+      OpenFGA startup. The healthy instance still enters the same replica
+      exercise after dropping its temporary configuration.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 32
@@ -26,6 +28,12 @@ verdicts:
       text: >-
         sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
         CHECK (input_version <= $V) NOT VALID"
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 216
+      text: fga.wait_healthy(Duration::from_secs(20)).await?;
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 217
+      text: drop(config);
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -45,7 +53,7 @@ verdicts:
       text: if [ "$seen" != "$V" ]; then
     - path: scripts/m3-acceptance.sh
       line: 151
-      text: "503) ;; # Refusing reads during synchronization is safe too."
+      text: '503) ;; # Refusing reads during synchronization is safe too.'
     - path: scripts/m3-acceptance.sh
       line: 163
       text: as alice "$endpoint$SCORES?min_snapshot=$NEW" >"$WORK/score.json"
@@ -57,15 +65,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      scripts/m3-acceptance.sh uses PostgreSQL and OpenFGA across replicas
-      during a blocked update. That preserves the window in which a replica
-      could expose newer data under older permissions. With SEIKIKA_DERIVATION
-      unset, state.rs uses FullRecompute. This observation covers default
-      publication only. The optional incremental and verification modes need
-      separate evidence. The new shared installation case in
-      crates/seikika-api/tests/authz.rs checks redaction in a single snapshot.
-      Only the replica exercise here observes reads while publication is
-      blocked.
+      The two-replica PostgreSQL and OpenFGA exercise holds a write constraint
+      until both reads finish. It then requires recovery without a further
+      write. The single-snapshot redaction case cannot detect this race. With
+      SEIKIKA_DERIVATION unset, this evidence covers full recomputation.
+      Incremental and verification modes need separate evidence.
     quotes:
     - path: crates/seikika-api/src/state.rs
       line: 35
@@ -82,6 +86,9 @@ verdicts:
     - path: scripts/m3-acceptance.sh
       line: 160
       text: for endpoint in "$URL" "$REPLICA_URL"; do
+    - path: scripts/m3-acceptance.sh
+      line: 137
+      text: grep -q m3_publication_gate "$PGDIR/pg.log" && break
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -92,3 +99,4 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
+  - Codex 0.18 release assessor

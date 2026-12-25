@@ -12,10 +12,10 @@ review evidence behind its scorecards.
 
 ## Review your first standard
 
-In Seikika 0.16.0, `seikika init --yes` includes the matching package
+In Seikika 0.17.0, `seikika init --yes` includes the matching package
 and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
 using them. For a manual include, set `reviews: true` alongside `package` only when your
-CLI and package support this option. Omit the option for the older release below.
+CLI and package support this option. Omit it to rely on local reviews alone.
 
 After installation run `seikika test .seikika`. The starter exercises a working page and a
 broken link. Try deleting the link. The link check can pass even though the reader lost a
@@ -32,9 +32,9 @@ assessment files, including shared directories and stale overrides. To satisfy
 
 ## Add the package
 
-You need the [published Seikika CLI](/start/install/) with the Workspace and Runner connectors, and the
+You need the [published Seikika CLI](/start/install/) with the Runner connector and the
 `seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
-`v0.8.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+`v0.17.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
 seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika
