@@ -1,0 +1,40 @@
+1798237620 exec_create: bash -lc head -c 6000 /source/AGENTS.md; echo; echo =======; cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /catalog /work; env | grep -i seikika; find /catalog -type f | head -100 | cat; find /catalog -type f | wc -l
+1798237624 exec_create: bash -lc cd /catalog; grep -h "^kind:" -r . | sort | uniq -c; cat org/org.yaml platform/catalog-info.yaml; tail -n +1 */catalog-info.yaml | grep -v "^$" | head -400; mkdir -p /opt/seikika; tar -tf /downloads/*.xz; curl -sI $SEIKIKA_RELEASES_URL; echo $PATH; which psql createdb openfga
+1798237625 exec_create: bash -lc mkdir -p /work/dl && tar -xJf /downloads/*.xz -C /work/dl && find /work/dl; B=$(find /work/dl -type f -name seikika); install $B /usr/local/bin/seikika; cd /work; seikika --version; seikika init portal --name acme --from-catalog /catalog --org-from org; cat portal/seikika.yaml; seikika install portal; seikika connector records --portal portal --name catalog > records.ndjson; wc -l records.ndjson; head -c 600 records.ndjson
+1798237634 exec_create: bash -lc cd /work; find / -name "createdb*" -o -name psql -type f 2>/dev/null | grep -v ^/proc | head
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres SEIKIKA_AUTH_MODE=token
+seikika serve portal --listen 127.0.0.1:8080 --detach; echo rc=$?
+umask 077; seikika token create --user catalog-reader --scope read > token.out; sed "s/[A-Za-z0-9_-]\{24,\}/<redacted>/g" token.out; wc token.out; ps -eo pid,ppid,args | cut -c1-160
+1798237646 exec_create: bash -lc cd /work; mv token.out token; stat -c "%a %s" token
+U=http://127.0.0.1:8080/v1/entities
+echo "none: $(curl -s -o /dev/null -w %{http_code} $U?kind=Component)  bad: $(curl -s -o /dev/null -w %{http_code} -H "Authorization: Bearer nope" $U?kind=Component) good: $(curl -s -o /dev/null -w %{http_code} -H "Authorization: Bearer $(cat token)" $U?kind=Component)"
+mkdir -p /tmp/chk && cd /tmp/chk && npm init -y >/dev/null && npm i yaml pg 2>&1 | tail -2
+cat > c.js <<"E"
+const fs=require("fs"),Y=require("yaml");const t=fs.readFileSync("/work/token","utf8").trim();
+(async()=>{const exp={};for(const d of fs.readdirSync("/catalog"))for(const f of ["catalog-info.yaml","org.yaml"]){const p=`/catalog/${d}/${f}`;if(fs.existsSync(p))for(const x of Y.parseAllDocuments(fs.readFileSync(p,"utf8"))){const j=x.toJS();if(j)(exp[j.kind]??=[]).push(j)}}
+const red={};for(const k of Object.keys(exp)){let items=[],c="";do{const r=await(await fetch(`http://127.0.0.1:8080/v1/entities?kind=${k}${c}`,{headers:{authorization:"Bearer "+t}})).json();items.push(...r.items);const n=r.nextCursor??r.next??r.cursor;c=n?"&cursor="+encodeURIComponent(n):"";if(k=="Component"&&!c)console.log("keys",Object.keys(r),JSON.stringify(items[0]).slice(0,900))}while(c);
+for(const i of items)for(const[f,v]of Object.entries(i.fields))if(v&&v.redacted)red[k+"."+f]=(red[k+"."+f]||0)+1;
+console.log(k,"files",exp[k].length,"api",items.length);
+const miss=exp[k].filter(e=>!items.some(i=>k=="User"?i.id=="user:"+e.spec.profile.email:i.id.endsWith("/"+e.metadata.name)));if(miss.length)console.log(" MISSING",miss.map(m=>m.metadata.name),items.map(i=>i.id));
+if(k=="Component")for(const e of exp[k]){const i=items.find(i=>i.id=="component:default/"+e.metadata.name);console.log(" ",e.metadata.name,"|",e.spec.owner,"->",JSON.stringify(i?.fields.owner),"|",e.spec.lifecycle,"->",i?.fields.lifecycle)}}
+console.log("redacted",red);
+const {Client}=require("pg");const c=new Client("postgres://postgres:portal@127.0.0.1:5432/postgres");await c.connect();
+const ts=(await c.query("select schemaname s,tablename t from pg_tables where schemaname not in (\x27pg_catalog\x27,\x27information_schema\x27)")).rows;for(const {s,t} of ts){const n=(await c.query(`select count(*) n from "${s}"."${t}"`)).rows[0].n;if(+n)console.log(s+"."+t,n)}await c.end()})()
+E
+node c.js; cat /root/.local/state/seikika/served/acme/serve.log | tail -40
+1798237657 exec_create: bash -lc cd /work; rm -rf /tmp/chk
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres SEIKIKA_AUTH_MODE=token
+g(){ curl -s -H "Authorization: Bearer $(cat token)" "http://127.0.0.1:8080/v1/entities/component:default%2Fzz-probe" | jq -c "[.fields.owner,.fields.lifecycle,.code]"; }
+w(){ s=$(date +%s); until g | grep -q "$1"; do sleep 1; [ $(($(date +%s)-s)) -gt 300 ] && { echo TIMEOUT; break; }; done; echo "$2: $(($(date +%s)-s))s $(g)"; }
+D=/catalog/zz-probe
+mk(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-probe\nspec:\n  type: service\n  owner: team-b\n  lifecycle: $1\n"; }
+g; mkdir $D; sleep 3; mk experimental > $D/catalog-info.yaml; w experimental "add"
+mk production > $D/catalog-info.yaml; w production "edit in place"
+mk deprecated > $D/.tmp; mv $D/.tmp $D/catalog-info.yaml; w deprecated "edit by rename"
+seikika serve portal --stop; echo "stopped: $(curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8080/readyz)"
+seikika serve portal --listen 127.0.0.1:8080 --detach; echo "same token after restart: $(g)"
+mk production > $D/catalog-info.yaml; w production "edit after restart"
+rm -rf $D; w "not" "removed"; ls /catalog | wc -l
+grep -E "WARN|ERROR " /root/.local/state/seikika/served/acme/serve.log | grep -v readyz | tail
+1798237716 exec_create: bash -lc cd /work; rm -rf dl records.ndjson; ls -la . /catalog | head -40; for k in API Component Domain Group Resource System User; do echo $k $(curl -s -H "Authorization: Bearer $(cat token)" "http://127.0.0.1:8080/v1/entities?kind=$k" | jq ".items|length"); done; ps -eo pid,ppid,etimes,args | cut -c1-130; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8080/v1/entities?kind=User"
+1798237719 exec_create: bash -lc umask; chmod -R go-w /work/portal; ls -laR /work/portal | head -20; sleep 3; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities?kind=User"
