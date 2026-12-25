@@ -21,7 +21,7 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-25T04:50:43Z
+at: 2026-12-25T05:56:44Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
@@ -96,7 +96,9 @@ verdicts:
     fake clock exercises inventory delay and timeout, and the fixtures
     reject missing jobs. Replaying seven offsets against run 51531817297
     kept inventory behind all three successful checks. Only the linked Pages
-    run can establish a deployed result.
+    run can establish a deployed result. The assurance changes move both
+    release commands in CI. The planning and workflow checks still run
+    together.
   quotes:
   - path: scripts/retrospectives/pilot.test.mts
     line: 529
@@ -110,8 +112,8 @@ verdicts:
       writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
       }));
   - path: .github/workflows/ci.yml
-    line: 255
+    line: 266
     text: mise run test:release:planning
   - path: .github/workflows/ci.yml
-    line: 256
+    line: 267
     text: mise run test:release:workflows
