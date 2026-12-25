@@ -10,24 +10,17 @@ Use `pnpm-expo` to check a monorepo's package manager pin, lockfile, linker, and
 
 ## Add the workspace checks
 
-This example uses the [0.16.0 CLI and connectors](/start/versions/#build-a-tagged-example). For newer packages, see [checkout changes](/start/versions/#upgrade-checkout-packages). You need the CLI and the [Workspace connector](/connectors/workspace/). If you already have a connector named `workspace`, merge these settings and keep its existing records. Change the Expo app glob to match your layout. [Pin and install a package](/packages/#pin-and-install)
+Install [Seikika 0.17.0](/start/versions/#build-a-tagged-example), `seikika-facts`, the [Runner connector](/connectors/runner/) and Node.js 22 or later. Set `apps` to the Expo app glob for your layout. [Pin and install a package](/packages/#pin-and-install)
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/pnpm-expo@v0.16.0
-connectors:
-  - name: workspace
-    package: builtin:workspace
-    runtime: in-image
-    config:
-      crates: false
-      jsWorkspace: true
-      expoApps: ["apps/*/app.json"]
-    records: [js-workspace, expo-app]
+  - package: github:seikika/seikika/packages/pnpm-expo@v0.17.0
+    with:
+      apps: "apps/*/app.json"
 ```
 
 Set `requireHoisted: true` under the include's `with` settings if your repository requires a hoisted setup. In that setup, pnpm places dependencies in shared `node_modules` locations.
 
 ## Verify the workspace and apps
 
-From the checkout root, run `seikika report .seikika --all`. Look for `pnpm-workspace` on the workspace and `expo-app` on each matching app. If an app is missing, compare its config path with the `expoApps` glob. The package checks whether CI pins Expo Doctor. Run Expo Doctor in your app's CI for the live checks. [Parameter reference](/packages/pnpm-expo/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.16.0/packages/pnpm-expo/tests)
+From the checkout root, run `seikika report .seikika --all`. Look for `pnpm-workspace` on the workspace and `expo-app` on each matching app. If an app is missing, compare its config path with the `apps` glob. The package checks whether CI pins Expo Doctor. Run Expo Doctor in your app's CI for the live checks. [Parameter reference](/packages/pnpm-expo/reference/) · [Test portal](https://github.com/seikika/seikika/tree/v0.17.0/packages/pnpm-expo/tests)
