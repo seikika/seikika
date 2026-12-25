@@ -1,10 +1,10 @@
-name: Recover unassigned registry checks
+name: Recover unassigned release checks
 
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Main-push Rust publication to inspect
+        description: Main-push CI or Rust publication to inspect
         type: string
         required: true
 
@@ -28,7 +28,7 @@ jobs:
           sparse-checkout: scripts/retrospectives
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: 24, package-manager-cache: false}
-      - name: Retry a single registry check that never acquired a runner
+      - name: Retry a single check that never acquired a runner
         env:
           RUN_ID: ${{ inputs.run_id }}
           GH_TOKEN: ${{ github.token }}

@@ -110,6 +110,7 @@ class PreparedArchives(unittest.TestCase):
                     expected.append("seikika-connector-tokei")
                 self.assertCountEqual(groups["all"], expected)
                 self.assertCountEqual(groups["portal"] + groups["independent"], expected)
+                self.assertEqual(groups["portal"], groups["cli"] + groups["tools"])
                 self.assertIn("seikika-cli", groups["portal"])
                 if legacy:
                     self.assertIn("seikika-connector-workspace", groups["portal"])
@@ -117,6 +118,51 @@ class PreparedArchives(unittest.TestCase):
                     self.assertIn("seikika-connector-runner", groups["portal"])
                     self.assertIn("seikika-facts", groups["portal"])
                 self.assertIn("seikika-connector-scim", groups["independent"])
+
+    def test_split_install_exercises_real_binary_paths_and_rejects_missing_tools(self):
+        smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"')
+            def install(command, cwd, env, check):
+                self.assertIn("--locked", command)
+                self.assertIn("=1.2.3", command)
+                out = Path(command[command.index("--root") + 1]) / "bin"
+                out.mkdir(parents=True)
+                for name in command[command.index("--locked") + 1:]:
+                    (out / ("seikika" if name == "seikika-cli" else name)).touch()
+            for group in ("cli", "tools"):
+                with patch("subprocess.run", side_effect=install):
+                    smoke["smoke_registry"]("1.2.3", "locked", False, folder / ("build-" + group),
+                                            folder, group, folder / group)
+            verify = smoke["exercise_portal"]
+            with self.assertRaisesRegex(SystemExit, "Missing portal binary"):
+                verify("1.2.3", folder / "cli", folder, folder, False, {})
+            shutil.copytree(folder / "tools", folder / "cli", dirs_exist_ok=True)
+            with patch("subprocess.check_output", return_value="seikika 1.2.3"), patch("subprocess.run") as calls:
+                verify("1.2.3", folder / "cli", folder, folder, False, {})
+                self.assertEqual(calls.call_count, 2)
+                self.assertIn(folder / "cli/seikika-connector-runner", calls.call_args.args[0])
+
+    def test_workflow_edits_wait_for_the_exact_main_tag(self):
+        ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
+        steps = ci["jobs"]["rust-self-portal"]["steps"]
+        guard, = [step["run"] for step in steps if step.get("name", "").startswith("Hold workflow edits")]
+        fake = """
+git() { return "$WORKFLOW_EDIT"; }
+gh() {
+  case "$2" in
+    repos/test/contents/Cargo.toml?ref=main) printf '[workspace.package]\nversion = "0.17.0"\n' | base64 ;;
+    repos/test/git/matching-refs/tags/v0.17.0) echo "$REFS" ;;
+    *) return 1 ;;
+  esac
+}
+"""
+        for changed, ref, ok in [(1, "v0.17.0", True), (1, "v0.17.01", False), (0, "", True)]:
+            env = dict(os.environ, GITHUB_REPOSITORY="test", WORKFLOW_EDIT=str(changed),
+                       REFS=json.dumps([{"ref": "refs/tags/" + ref}]))
+            result = subprocess.run(["bash", "-c", fake + guard], env=env, capture_output=True)
+            self.assertEqual(result.returncode == 0, ok, result.stderr)
 
     def test_parallel_work_cannot_authorize_publication(self):
         workflows = ROOT / ".github/workflows"

@@ -101,7 +101,8 @@ const historicalLinks: Record<number, string> = {
   48247030638: "Stable docs for release run 48245876204 at " + v090Source,
 };
 
-export type Job = { name: string; conclusion: string | null; completed_at: string | null };
+export type Job = { name: string; conclusion: string | null; completed_at: string | null;
+  steps?: { name: string; conclusion: string | null }[] };
 type ObservedRun = {
   workflow: string;
   url: string;
@@ -137,6 +138,8 @@ export const registryChecks = platforms.map(os => "registry-smoke / Smoke (" + o
 // Earlier releases installed every Windows binary in the same job.
 export function requiredInstalls(jobs: { name: string }[]) {
   const connectors = "registry-smoke / Smoke (windows-2025-connectors, locked)";
+  const split = ["cli", "tools"].map(key => "registry-smoke / Smoke (windows-2025-" + key + ", locked)");
+  if (jobs.some(job => split.includes(job.name))) return [...registryChecks, connectors, ...split];
   return jobs.some(job => job.name === "prepare" || job.name === connectors)
     ? [...registryChecks, connectors] : registryChecks;
 }

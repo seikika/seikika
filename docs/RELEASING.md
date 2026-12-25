@@ -247,6 +247,28 @@ stage tracks these as the release-dependency-impact and release-host-recovery
 testing contracts.
 
 
+## Keep workflow changes clear of tagging
+
+From the Version Packages merge until its tag exists, hold changes to
+`.github/workflows/`. GitHub can reject the release bot's push of an older
+workflow revision even when the bot has permission to create tags.
+The PR check reads the live version on main. Recheck already-green PRs
+before merging workflow edits during a release. A check that finished before
+the release started cannot see this window.
+
+If the tag push fails, inspect the publisher's **release-tag** job.
+Require the exact approved merge, green main CI, passed installs and a
+successful checksum step. Check the remote tag and distribution runs before
+manual recovery. Never move an existing tag. If the tag and run exist, use
+the [live status command](#follow-a-release-through-delivery) instead of
+rerunning the publisher. A push from a maintainer starts distribution itself.
+
+After a manual tag push the live command can report verified recovery
+alongside the failed job. It reads the workspace version at the approved
+merge, requires a matching lightweight tag, one successful push run with
+verified installers and image, and a public stable release. Linked Pages
+remains a separate check. Preserve the failed attempt in the retrospective.
+
 ## Manual release recovery
 
 Use these steps for an explicitly authorized manual recovery. Check the release and
@@ -265,7 +287,10 @@ publishing runs first to avoid duplicating an in-flight release.
    SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model write_released -- --ignored
    ```
 
-4. On a clean `main` with CI green, run the [assessment preflight](#assessment-preflight):
+4. Use a clean checkout of the approved main merge with green CI. When main
+   has advanced, check out the reviewed merge SHA directly. Confirm that
+   both the release tag and its distribution run are absent. Run the
+   [assessment preflight](#assessment-preflight) before tagging.
 
    ```bash
    git tag vX.Y.Z
@@ -725,14 +750,17 @@ The 0.12.1 rehearsal verified all five delivery lanes and the guest snapshot.
 Replaying the three registry attempts identified exactly two capacity
 cancellations and no retry for the successful attempt.
 
-* **Rust.** When publication succeeded and a registry check did not complete,
-  the trusted main workflow dispatches a capacity check. Only a single unassigned
-  registry job with no executed steps and GitHub's hosted-runner acquisition
-  error can be retried. Each of the other four installations must have passed.
-  The maximum is two retries. A real test failure, missing evidence, operator
-  cancellation or exhausted budget needs investigation. Inspect the original
-  workflow after recovery. A successful recovery job only means the inspection
-  completed.
+* **Runner capacity.** Main CI and the Rust publisher ask trusted main to
+  inspect one cancelled embedded UI or registry job. Each attempt of that
+  check must have no runner, no steps and GitHub's hosted-runner acquisition
+  error. Its siblings must pass. The Windows integration job waits for the
+  install matrix, and merge readiness waits for the failed CI check.
+  Each affected check gets at most two retries, including manual retries.
+  An earlier publication gate failure does not spend an install retry.
+  The publisher allows three minutes for CI recovery to start. It still
+  requires green CI on the approved merge. Inspect the original run after
+  recovery. Stop for investigation on exhausted retries, failed tests,
+  missing evidence or operator cancellation.
 * **npm.** After each accepted upload, poll the exact version for up to ten
   minutes. Every positive read must match the approved package and digest.
   A conflict stops publication. On timeout check the registry and re-run the
@@ -838,9 +866,12 @@ first parent. A missing eligible run or expired artifact takes the cold
 build path. An inconsistent receipt or checksum stops the job. Inspect
 the run and artifact IDs in the restore step. The tagged job verifies
 and attests the resulting bytes. The two Linux sets also feed the image
-rehearsal. Windows installs the CLI, workspace and tokei together and
-tests the other connectors in a second clean environment. Both jobs must
-pass before tagging. If dispatch loses its response, inspect the tag and
+rehearsal. Three Windows workers install the CLI, its portal tools and
+the independent connectors in separate clean Cargo homes. A fourth job
+exercises the CLI and portal tools together. It downloads both sets from
+the same run with the same dependency resolution and verifies their digests.
+All seven installation jobs and the Windows integration must pass before
+tagging. If dispatch loses its response, inspect the tag and
 the existing Release runs before retrying. Only explicit throttling permits
 an automatic second send.
 

@@ -329,7 +329,7 @@ test("connector-only releases have delivery lanes and Python smoke evidence", ()
 
 import { candidate, capacity } from "./recovery.mts";
 import { registryChecks } from "./github.mts";
-import { goals, guest, status } from "./status.mts";
+import { goals, guest, recoveredTag, status } from "./status.mts";
 
 test("only an unassigned registry runner can recover, at most twice", () => {
   const failed = { ...run, path: ".github/workflows/publish-crates.yml",
@@ -339,19 +339,46 @@ test("only an unassigned registry runner can recover, at most twice", () => {
   const skipped = { ...jobs[0], id: 100, name: "release-tag", conclusion: "skipped" };
   const missed = { ...jobs.pop()!, conclusion: "cancelled", runner_name: "", steps: [] };
   const all = [...jobs, skipped, missed];
-  assert.equal(candidate(failed, all), missed.id);
+  assert.equal(candidate(failed, all, all), missed.id);
+  // 0.17 used attempt 1 on a gate failure. Registry capacity cancellations
+  // on attempts 2 and 3 both qualify. Attempt 4 exhausts this job's budget.
+  const second = { ...missed, id: 101, run_attempt: 3 };
+  const third = { ...missed, id: 102, run_attempt: 4 };
+  const next = [...jobs, skipped, second];
+  assert.equal(candidate({ ...failed, run_attempt: 3 }, next, [...all, second]), second.id);
+  assert.equal(candidate({ ...failed, run_attempt: 4 }, [...jobs, skipped, third],
+    [...all, second, third]), undefined);
+  assert.equal(candidate(failed, all, []), undefined);
+  assert.equal(candidate(failed, all, [...all, { ...missed, steps: [{}] }]), undefined);
+
+  const good = (name: string) => ({ ...jobs[0], name });
+  const ci = { ...failed, path: ".github/workflows/ci.yml" };
+  const mac = { ...missed, name: "embedded UI (macos-15)" };
+  const main = [good("changes"), good("embedded UI (windows-2025)"),
+    good("embedded UI (macos-15-intel)"), mac, { ...good("merge-readiness"), conclusion: "failure" }];
+  assert.equal(candidate(ci, main, main), mac.id);
+  assert.equal(candidate(ci, [...main, { ...good("rust"), conclusion: "failure" }], main), undefined);
+  assert.equal(candidate({ ...ci, event: "pull_request" }, main, main), undefined);
+
+  const windows = "registry-smoke / Smoke (windows-2025, locked)";
+  const split = [...jobs, skipped, good("registry-smoke / Smoke (windows-2025-connectors, locked)"),
+    good("registry-smoke / Smoke (windows-2025-cli, locked)"),
+    { ...missed, name: "registry-smoke / Smoke (windows-2025-tools, locked)" },
+    { ...skipped, name: windows }];
+  assert.equal(candidate(failed, split, split), missed.id);
+  assert.equal(candidate(failed, split.slice(0,-1), split), undefined);
   assert.ok(capacity(["The job was not acquired by Runner of type hosted even after multiple attempts"]));
   assert.ok(!capacity(["cancelled by a user", "capacity constraints"]));
   for (const change of [{ run_attempt: 3 }, { head_repository: { full_name: "other" } },
     { head_branch: "other" }, { event: "workflow_dispatch" }, { status: "in_progress" }]) {
-    assert.equal(candidate({ ...failed, ...change }, all), undefined);
+    assert.equal(candidate({ ...failed, ...change }, all, all), undefined);
   }
   for (const change of [{ name: "publish" }, { runner_name: "assigned" }, { steps: [{}] },
     { conclusion: "failure" }, { run_attempt: 1 }]) {
-    assert.equal(candidate(failed, [...jobs, skipped, { ...missed, ...change }]), undefined);
+    assert.equal(candidate(failed, [...jobs, skipped, { ...missed, ...change }], all), undefined);
   }
-  assert.equal(candidate(failed, [...all, missed]), undefined);
-  assert.equal(candidate(failed, all.filter(j => j.name !== "publish")), undefined);
+  assert.equal(candidate(failed, [...all, missed], all), undefined);
+  assert.equal(candidate(failed, all.filter(j => j.name !== "publish"), all), undefined);
 });
 
 test("all five distinct registry installs and tagging are necessary for a green release status", () => {
@@ -368,6 +395,11 @@ test("all five distinct registry installs and tagging are necessary for a green 
   assert.equal(states(split)[0], "unconfirmed");
   assert.equal(states([...split, { ...jobs[0],
     name: "registry-smoke / Smoke (windows-2025-connectors, locked)" }])[0], "verified");
+  const tools = ["connectors", "tools", "cli"].map(key => ({ ...jobs[0],
+    name: "registry-smoke / Smoke (windows-2025-" + key + ", locked)" }));
+  assert.equal(states([...split, ...tools])[0], "verified");
+  for (const absent of tools)
+    assert.equal(states([...split, ...tools.filter(j => j !== absent)])[0], "unconfirmed");
   const queued = { ...publish, status: "queued", conclusion: null };
   assert.equal(observation(pr, [queued], [], () => jobs)[0].verifiedAt, undefined);
   for (const other of [jobs.slice(1), [...jobs.slice(1), jobs[1]],
@@ -402,4 +434,49 @@ test("the clock includes missing lanes and never rounds a late release into a pa
   assert.equal(check("01").verified.state, "missed");
   assert.equal(check("00", true).verified.state, "unconfirmed");
   assert.equal(check("00").reruns, 1);
+});
+
+test("a manually pushed tag needs the approved source, all installs, checksums and one verified release", () => {
+  const sha = pr.merge_commit_sha;
+  const tag = "v0.17.0";
+  const url = run.html_url + "1";
+  const success = (name: string) => ({ name, conclusion: "success", completed_at: run.updated_at });
+  const tagJob = { ...success("release-tag"), conclusion: "failure", steps: [
+    success("Match the published crate checksums before tagging"),
+    { name: "Tag the reviewed commit and start cargo-dist", conclusion: "failure" },
+  ] };
+  const jobs = [...["prepare", "gate", "package", "publish", "image-rehearsal / image rehearsal",
+    "registry-smoke / version", ...registryChecks, "registry-smoke / Smoke (windows-2025-connectors, locked)"]
+    .map(success), tagJob];
+  const rust = { ...run, path: ".github/workflows/publish-crates.yml" };
+  const release = { ...run, id: 1021, path: ".github/workflows/release.yml", head_branch: tag,
+    created_at: run.updated_at, html_url: url, conclusion: "success" };
+  const installs = ["custom-mise / mise smoke", "custom-mise / Consumer actions smoke (ubuntu-latest)",
+    "custom-mise / Consumer actions smoke (ubuntu-24.04-arm)", "custom-image / image"].map(success);
+  const snapshot = { lanes: releaseLanes(["Cargo.toml"]),
+    runs: observation(pr, [rust, release], [], id => id === rust.id ? jobs : installs) };
+  const responses = {
+    ["contents/Cargo.toml?ref=" + sha]: { content: Buffer.from('[workspace.package]\nversion = "0.17.0"\n').toString("base64") },
+    ["git/ref/tags/" + tag]: { ref: "refs/tags/" + tag, object: { type: "commit", sha } },
+    ["actions/workflows/release.yml/runs?branch=" + tag + "&per_page=100"]: { total_count: 1, workflow_runs: [release] },
+    ["releases/tags/" + tag]: { tag_name: tag, draft: false, prerelease: false, published_at: run.updated_at },
+  };
+  const check = (rows = jobs, overrides = {}, source = snapshot) =>
+    recoveredTag(sha, source, new Map([[rust.id, rows]]), path => [{ ...responses, ...overrides }[path]]);
+  const evidence = check();
+  assert.equal(evidence?.tag, tag);
+  assert.equal(snapshot.runs[0].conclusion, "failure");
+  assert.equal(status(snapshot, new Map([[rust.id, jobs]]), evidence)[0].state, "verified");
+  for (const job of jobs) assert.equal(check(jobs.filter(j => j !== job)), undefined);
+  assert.equal(check([...jobs.slice(0, -1), { ...tagJob, steps: tagJob.steps.slice(1) }]), undefined);
+  assert.equal(check(jobs, {}, { ...snapshot, runs: snapshot.runs.slice(0, 1) }), undefined);
+  for (const wrong of [{ head_sha: "other" }, { head_branch: "other" }, { event: "workflow_dispatch" },
+    { created_at: pr.created_at }, { conclusion: "failure" }])
+    assert.equal(check(jobs, { ["actions/workflows/release.yml/runs?branch=" + tag + "&per_page=100"]:
+      { total_count: 1, workflow_runs: [{ ...release, ...wrong }] } }), undefined);
+  assert.equal(check(jobs, { ["actions/workflows/release.yml/runs?branch=" + tag + "&per_page=100"]:
+    { total_count: 2, workflow_runs: [release, release] } }), undefined);
+  assert.equal(check(jobs, { ["git/ref/tags/" + tag]: { ref: "refs/tags/" + tag,
+    object: { type: "commit", sha: "moved" } } }), undefined);
+  assert.equal(check(jobs, { ["releases/tags/" + tag]: { draft: true } }), undefined);
 });

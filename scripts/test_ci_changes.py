@@ -414,11 +414,20 @@ class ThisRepository(unittest.TestCase):
         smoke["result"] = "failure"
         expect("job failed")
 
-    def test_merge_readiness_waits_for_every_other_job(self):
+    def test_merge_readiness_waits_for_every_check(self):
+        # The sole downstream job is a main-only response to an already failed gate.
+        dispatch = yaml.safe_load(self.ci)["jobs"]["inspect-capacity"]
+        self.assertIn("merge-readiness", dispatch["needs"])
+        self.assertIn("github.event_name == 'push'", dispatch["if"])
+        self.assertIn("github.ref == 'refs/heads/main'", dispatch["if"])
+        self.assertIn("needs.merge-readiness.result == 'failure'", dispatch["if"])
+        self.assertEqual(dispatch["permissions"], {"actions": "write"})
+        self.assertEqual(len(dispatch["steps"]), 1)
+        self.assertIn("gh workflow run release-recovery.yml", dispatch["steps"][0]["run"])
         block = self.blocks["merge-readiness"]
         needs = set(re.findall(r"^      - ([\w-]+)$", block, re.M))
         self.assertEqual(
-            set(self.blocks) - {"merge-readiness"} - needs,
+            set(self.blocks) - {"merge-readiness", "inspect-capacity"} - needs,
             set(),
             "a job merge-readiness does not wait for can fail without blocking a merge",
         )
