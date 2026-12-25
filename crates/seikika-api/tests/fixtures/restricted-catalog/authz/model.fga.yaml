@@ -1,0 +1,86 @@
+# One test per rule of the moved policy, each with someone it allows and someone it refuses. The
+# tuples are what this portal derives: write them again with
+# `seikika derive examples/backstage-permissions --out <dir>` after changing seikika.yaml.
+# ada: platform (admins). jun: payments, a team inside engineering. eli: engineering. sam: no team.
+name: moved-policy
+model_file: ./model.fga
+tuple_file: ./tuples.expected.json
+tests:
+  - name: ALLOW catalog.entity.read for everyone signed in
+    check:
+    - user: user:sam@acme.example
+      object: component:acme/payments
+      assertions: {can_view: true, can_view_details: false}
+    - user: user:sam@acme.example
+      object: system:acme/commerce
+      assertions: {can_view: true}
+  - name: not hasMetadata tags restricted, or isEntityOwner
+    check:
+    - user: user:jun@acme.example
+      object: component:acme/fraud-rules
+      assertions: {can_view: true}
+    - user: user:sam@acme.example
+      object: component:acme/fraud-rules
+      assertions: {can_view: false, can_view_details: false}
+    - user: user:eli@acme.example # engineering holds payments, not the other way round
+      object: component:acme/fraud-rules
+      assertions: {can_view: false}
+  - name: isEntityKind Resource only with isEntityOwner
+    check:
+    - user: user:jun@acme.example
+      object: resource:acme/payments-db
+      assertions: {can_view: true, can_refresh: true}
+    - user: user:sam@acme.example
+      object: resource:acme/payments-db
+      assertions: {can_view: false, can_refresh: false}
+  - name: isEntityOwner for catalog.entity.delete and catalog.entity.refresh
+    check:
+    - user: user:jun@acme.example
+      object: component:acme/payments
+      assertions: {can_retire: true, can_refresh: true}
+    - user: user:sam@acme.example
+      object: component:acme/payments
+      assertions: {can_retire: false, can_refresh: false}
+    - user: user:sam@acme.example # a person can own a component, as in Backstage
+      object: component:acme/sandbox
+      assertions: {can_retire: true}
+    - user: user:jun@acme.example
+      object: component:acme/sandbox
+      assertions: {can_retire: false}
+  - name: Membership is nested, which Backstage's default sign-in does not do
+    check:
+    - user: user:jun@acme.example # payments is inside engineering
+      object: component:acme/build-tools
+      assertions: {can_retire: true}
+  - name: ALLOW everything for one group
+    check:
+    - user: user:ada@acme.example
+      object: component:acme/fraud-rules
+      assertions: {can_view: true, can_view_details: true, can_retire: true}
+    - user: user:ada@acme.example
+      object: resource:acme/payments-db
+      assertions: {can_view: true}
+    - user: user:ada@acme.example
+      object: system:acme/commerce
+      assertions: {can_create_component: true}
+  - name: scaffolder.task.create for named people
+    check:
+    - user: user:sam@acme.example
+      object: system:acme/commerce
+      assertions: {can_create_component: true}
+    - user: user:jun@acme.example
+      object: system:acme/commerce
+      assertions: {can_create_component: false}
+  - name: What a list shows
+    list_objects:
+    - user: user:sam@acme.example
+      type: component
+      assertions:
+        can_view:
+          - component:acme/build-tools
+          - component:acme/payments
+          - component:acme/sandbox
+        can_retire: [component:acme/sandbox]
+    - user: user:sam@acme.example
+      type: resource
+      assertions: {can_view: []}

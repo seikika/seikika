@@ -869,7 +869,12 @@ async fn put_native(
     let Ok(mut guard) = s.guard_permissions(&p).await else {
         return crate::routes::synchronizing();
     };
-    let Some(e) = p.derived.entities.get(&id) else {
+    let visible = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0].view || caller.admin,
+        Err(r) => return r,
+    };
+    // An entity the caller may not see is answered as one that does not exist.
+    let Some(e) = p.derived.entities.get(&id).filter(|_| visible) else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
