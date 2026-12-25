@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 1b2a460144eb
+subjectHash: be462873e576
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex 0.18 release assessor
-at: 2026-12-25T05:49:00Z
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -27,6 +28,11 @@ verdicts:
       receives its credentials through a private startup file. After the
       change to unique directories, the unit tests check Unix permissions and
       cleanup, and startup still drops the directory after the health check.
+      The connector routes now filter command fields for nonadministrators.
+      The caller test checks that status remains while the target and
+      requester disappear. This checks API disclosure separately from process
+      confinement. The sibling and secret-mount tests still cover that
+      boundary.
     revision: 1
     quotes:
     - path: crates/seikika-api/src/confine.rs
@@ -55,6 +61,14 @@ verdicts:
     - path: crates/seikika-authz/src/openfga.rs
       line: 217
       text: drop(config);
+    - path: crates/seikika-api/src/connectors.rs
+      line: 902
+      text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 223
+      text: >-
+        assert!(told.contains("\"status\"") && !told.contains("fraud") &&
+        !told.contains(JUN));
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
