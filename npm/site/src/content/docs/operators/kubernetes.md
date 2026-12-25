@@ -28,9 +28,76 @@ Choose how the connector signs in:
 | The portal runs | Setting |
 |---|---|
 | In the cluster it reads | Run the pod as `seikika-reader`. Set `url` to `https://kubernetes.default.svc`, `tokenFile` to `/var/run/secrets/kubernetes.io/serviceaccount/token` and `caFile` to `ca.crt` in the same directory. Kubernetes replaces the token for you. |
+| With an identity in AWS, Google Cloud or Azure, and the cluster is on EKS, GKE or AKS | Set `signIn`. The connector gets a new short-lived token for each read, so there is no key to store. [Sign in to a managed cluster](#sign-in-to-a-managed-cluster) |
 | Anywhere else | Keep a [long-lived service-account token](https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#manual-secret-management-for-serviceaccounts) in your secret store, or a file that you renew, and set `token` or `tokenFile`. |
 
-The connector has no built-in sign-in for AWS, Google Cloud or Azure. Use a service-account token for their clusters too.
+### Sign in to a managed cluster
+
+Each cloud gives the portal an identity through its own environment, so you do not create or store a key. The cluster still decides what that identity may read. Give it the `seikika-workload-reader` role from the file you applied, and no cloud role that grants more.
+
+Bind the role to the identity, with the `kind` and `name` from the table:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: seikika-portal}
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: seikika-workload-reader}
+subjects:
+  - {apiGroup: rbac.authorization.k8s.io, kind: Group, name: seikika-readers}
+```
+
+| Cluster | Prepare the identity | `kind` and `name` in the binding |
+|---|---|---|
+| EKS | Give the portal’s pod an IAM role, with [IAM roles for service accounts](https://docs.aws.amazon.com/eks/latest/userguide/iam-roles-for-service-accounts.html) or [Pod Identity](https://docs.aws.amazon.com/eks/latest/userguide/pod-identities.html). The role needs no permission policy. Then create an [access entry](https://docs.aws.amazon.com/eks/latest/userguide/create-k8s-group-access-entry.html) for it with `--kubernetes-groups seikika-readers` and no access policy | `Group`, `seikika-readers` |
+| GKE | Run the portal as an IAM service account. In a GKE pod, [link the pod’s service account to it](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/workload-identity) | `User`, the IAM service account’s email |
+| AKS | The cluster needs Microsoft Entra ID sign-in. Set up [workload identity](https://learn.microsoft.com/azure/aks/workload-identity-overview) for the portal’s pod, and put its managed identity in an Entra group | `Group`, the Entra group’s object ID |
+
+Then replace `token` in the connector’s `config` with one of these:
+
+```yaml
+# EKS, with IAM roles for service accounts
+signIn:
+  eks:
+    clusterName: production
+    region: eu-west-1
+    roleArn: ${env:AWS_ROLE_ARN}
+    tokenFile: ${env:AWS_WEB_IDENTITY_TOKEN_FILE}
+```
+
+```yaml
+# EKS, with Pod Identity
+signIn:
+  eks:
+    clusterName: production
+    region: eu-west-1
+    credentialsUrl: ${env:AWS_CONTAINER_CREDENTIALS_FULL_URI}
+    credentialsTokenFile: ${env:AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE}
+```
+
+```yaml
+# GKE, from a GKE pod, Cloud Run or a Compute Engine machine
+signIn:
+  gke: {}
+```
+
+```yaml
+# AKS
+signIn:
+  aks:
+    tenantId: ${env:AZURE_TENANT_ID}
+    clientId: ${env:AZURE_CLIENT_ID}
+    tokenFile: ${env:AZURE_FEDERATED_TOKEN_FILE}
+```
+
+On GKE, a cluster address that ends in `gke.goog` is the DNS-based one. It also needs a custom IAM role with [`container.clusters.connect`](https://cloud.google.com/blog/products/containers-kubernetes/new-dns-based-endpoint-for-the-gke-control-plane/) for the account, and no `ca`. A Compute Engine machine needs the `userinfo.email` access scope.
+
+The clouds set these variables in the portal’s pod. `clusterName` and `region` are those of the cluster to read, which can differ from the portal’s own. Keep `url` and `ca` as the cloud gives them for the cluster.
+
+If a read fails with HTTP 403, the connector’s error quotes the user name that the cluster saw. Compare it with the binding.
+
+:::caution
+These sign-ins were tested against stand-ins built from each cloud’s documentation, and the EKS token against AWS’s own signing library. They have not yet been tried on a real EKS, GKE or AKS cluster. Check the first read before you rely on it.
+:::
 
 ## Add the connector
 
@@ -111,6 +178,14 @@ kinds:
         has(entity.kubernetesId) && entity.id in policy.kubernetesNamespaces ?
         {'selector': 'backstage.io/kubernetes-id=' + entity.kubernetesId,
          'namespace': policy.kubernetesNamespaces[entity.id]} : null
+```
+
+With the Backstage package, give it the list under `with` where you include the package, and write no rule:
+
+```yaml
+with:
+  workloadsNamespaces:
+    component:acme/payments: payments
 ```
 
 This works only if a component ID belongs to one team. A catalog file that can claim the same ID gets that namespace.

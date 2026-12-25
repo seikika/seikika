@@ -3608,6 +3608,7 @@ dependencies = [
 name = "seikika-connector-kubernetes"
 version = "0.18.0"
 dependencies = [
+ "aws-lc-rs",
  "axum",
  "base64 0.23.1",
  "reqwest",

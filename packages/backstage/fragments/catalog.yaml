@@ -12,6 +12,7 @@
 policies:
   backstageAliases: ${param:aliases}
   backstageTechdocs: ${param:techdocs}
+  backstageWorkloadsNamespaces: ${param:workloadsNamespaces}
 
 kinds:
   - name: Domain
@@ -145,7 +146,12 @@ kinds:
     # (docs/design/kubernetes-workloads.md). As in Backstage, a selector wins over an id.
     workloads:
       from: '*/kubernetes-workload'
-      select: 'has(entity.kubernetes) ? entity.kubernetes : null'
+      select: >-
+        !has(entity.kubernetes) ? null :
+        size(policy.backstageWorkloadsNamespaces) == 0 ? entity.kubernetes :
+        entity.id in policy.backstageWorkloadsNamespaces ? {'selector':
+        entity.kubernetes.selector, 'cluster': entity.kubernetes.cluster,
+        'namespace': policy.backstageWorkloadsNamespaces[entity.id]} : null
       facet: ${param:workloadsFacet}
     relations:
       dependsOn: {to: [Component, Resource], many: true}

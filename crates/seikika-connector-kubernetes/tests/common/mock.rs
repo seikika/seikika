@@ -30,6 +30,8 @@ pub struct Cluster {
     pub page: usize,
     /// How many `continue` tokens to answer with HTTP 410 before they work again.
     pub expired: usize,
+    /// Whether a bearer token is good.
+    pub accepts: fn(&str) -> bool,
     /// Answer with a 200 HTML page, as a login proxy in front of the server does.
     pub html: bool,
 }
@@ -45,6 +47,7 @@ impl Cluster {
             forbidden: BTreeSet::new(),
             page: 500,
             expired: 0,
+            accepts: |token| token == TOKEN,
             html: false,
         }
     }
@@ -67,7 +70,10 @@ async fn answer(State(state): State<Shared>, request: Request) -> Response {
         return Html("<html><body>Sign in</body></html>").into_response();
     }
     let sent = request.headers().get("authorization");
-    if sent.is_none_or(|t| t.as_bytes() != format!("Bearer {TOKEN}").as_bytes()) {
+    let token = sent
+        .and_then(|t| t.to_str().ok())
+        .and_then(|t| t.strip_prefix("Bearer "));
+    if !token.is_some_and(c.accepts) {
         return refusal(StatusCode::UNAUTHORIZED, "Unauthorized", "Unauthorized");
     }
     let mut parts = uri.path().rsplit('/');
