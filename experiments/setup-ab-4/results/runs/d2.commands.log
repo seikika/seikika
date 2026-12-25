@@ -1,0 +1,45 @@
+1798235717 exec_create: bash -lc cat /source/AGENTS.md | head -150; echo =======; cat /source/docs/getting-started/catalog-files.md; ls /work /catalog | head -80; find /catalog -name "*.yaml" | wc -l
+1798235717 exec_create: bash -lc cd /catalog; cat platform/catalog-info.yaml | head -60; head -40 org/org.yaml; find . -name "*.y*ml" -not -path "*/.git/*"| sed "s|./[^/]*/||" | sort | uniq -c; grep -rhE "^kind:" --include=*.y*ml . | sort | uniq -c; for d in */; do [ -f $d/catalog-info.yaml ] || echo no $d; done; for f in $(ls -d */ | head -3); do cat $f/catalog-info.yaml; done; ls -la | head; env | grep -i -E "proxy|yarn|npm|node"; nproc; free -g
+1798235723 exec_create: bash -lc cd /work && time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal 2>&1 | tail -15) && cd portal && cat backstage.json package.json | head -50 && cat > app-config.production.yaml <<"E"
+app:
+  title: Developer portal
+  baseUrl: http://127.0.0.1:8080
+
+backend:
+  baseUrl: http://127.0.0.1:8080
+  listen:
+    host: 127.0.0.1
+    port: 8080
+  cors:
+    origin: http://127.0.0.1:8080
+  database:
+    client: pg
+    connection:
+      host: 127.0.0.1
+      port: 5432
+      user: postgres
+      password: ${POSTGRES_PASSWORD}
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${CATALOG_TOKEN}
+          subject: catalog-reader
+        accessRestrictions:
+          - plugin: catalog
+
+catalog:
+  processingInterval: { seconds: 10 }
+  orphanStrategy: delete
+  rules:
+    - allow: [API, Component, Domain, Group, Location, Resource, System, User]
+  locations:
+    - type: file
+      target: /catalog/*/catalog-info.yaml
+    - type: file
+      target: /catalog/org/org.yaml
+E
+time (yarn build:backend 2>&1 | tail -15) && tar xzf packages/backend/dist/bundle.tar.gz --exclude=package.json && ls packages/backend/dist
+1798235793 exec_create: bash -s
+1798235826 exec_create: bash -s
+1798235896 exec_create: bash -lc ps -o pid,ppid,etime,args -p $(cat /work/portal/app.pid); cd /work; node check.js | head -1; grep \"error\" portal/app.log | cut -c1-300 | head; ls /work
