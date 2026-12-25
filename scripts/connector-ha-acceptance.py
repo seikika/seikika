@@ -417,6 +417,94 @@ def an_owner_dies_before_its_run_is_delivered(p):
     p.start()
 
 
+def approved_actions_while_leaders_die(p):
+    """People request and approve runs on every instance while the catalog is published again all
+    the time and two leaders are killed. Each run takes effect at most once, and none is lost."""
+    turn, over = itertools.count(), threading.Event()
+    refused = []  # requests this check sent again
+
+    def anywhere(path, body=None, user="ann", accept=()):
+        """Send to the next instance, as a load balancer does. `accept`: refusals that say an
+        earlier copy of this request, whose answer was lost, counted."""
+        for _ in range(150):
+            up = list(p.up)
+            one = up[next(turn) % len(up)]
+            try:
+                status, doc = call(one.url, path, body, user=user)
+            except (URLError, HTTPException, OSError):
+                status, doc = 0, {}
+            if 200 <= status < 300 or (status, doc.get("code")) in accept:
+                return doc
+            assert status in (0, 500, 503), (path, status, doc)
+            if status and doc.get("code") == "snapshot-not-ready":
+                refused.append(path)
+            time.sleep(0.2)
+        raise AssertionError(f"no instance answered {path}")
+
+    def publish():
+        for n in itertools.count():
+            if over.wait(0.3):
+                return
+            anywhere("/v1/runs")  # an instance is up
+            try:
+                call(p.up[n % len(p.up)].url, "/v1/ingest", connector="wire", body=[
+                    {"type": "record", "kind": "note", "externalId": "note:1", "data": {"n": n}}])
+            except (URLError, HTTPException, OSError):
+                pass
+
+    def person(n):
+        done = []
+        while not over.is_set():
+            body = {"entity": f"repo:r{n}", "inputs": {}}
+            token = anywhere("/v1/actions/reviewed-mark/previews", body)["confirm_token"]
+            doc = anywhere("/v1/actions/reviewed-mark/runs", {**body, "confirm_token": token},
+                           accept=[(409, "token-used"), (409, "preview-stale")])
+            if doc.get("code") == "preview-stale":
+                # Previewed before the next leader's connector registered: the server warned that it
+                # could not list the effects, and refuses the run now that it can. Preview again.
+                continue
+            if "id" not in doc:  # admitted, but the answer was lost with its instance
+                known = {r for r, _ in done}
+                mine = anywhere(f"/v1/runs?entity=repo:r{n}")["runs"]
+                doc = next(r for r in mine if r["id"] not in known)
+            run = doc["id"]
+            anywhere(f"/v1/runs/{run}/approvals", {}, user="bob",
+                     accept=[(403, "not-an-approver"), (409, "run-busy")])
+            for _ in range(600):
+                doc = anywhere(f"/v1/runs/{run}")
+                if doc["state"] in ("failed", "succeeded", "unverified"):
+                    break
+                time.sleep(0.1)
+            done.append((run, doc))
+        return done
+
+    with ThreadPoolExecutor(7) as pool:
+        churn = pool.submit(publish)
+        people = [pool.submit(person, n) for n in range(2, 8)]
+        try:
+            for _ in range(2):
+                time.sleep(4)
+                p.kill(p.leader())
+                p.start()
+                p.leader()
+            time.sleep(4)
+        finally:
+            over.set()
+        churn.result()
+        runs = [r for one in people for r in one.result()]
+    took_effect = {r for _, r, _ in p.events("run")}
+    for run, doc in runs:
+        assert doc["state"] in ("unverified", "failed"), doc
+        assert len(p.events("run", run)) <= 1, f"{run} ran twice"
+        if doc["state"] == "unverified":
+            assert run in took_effect, f"{run} reported an effect it did not have"
+        else:
+            assert "unknown" in json.dumps(doc), doc
+    failed = sum(doc["state"] == "failed" for _, doc in runs)
+    assert len(runs) - failed >= 10, f"only {len(runs) - failed} runs finished"
+    return f"{len(runs)} runs, {failed} cut off by a kill and reported so, {len(refused)} requests sent again after a 503"
+
+
 def a_rolling_upgrade(p):
     """Replace every instance with one that has a new manifest, while actions keep coming."""
     old = list(p.up)
@@ -473,7 +561,7 @@ def exercise(binary, database, work, only):
                     (steady_state, p), (actions_from_any_instance, p), (leader_dies_during_a_run, p),
                     (leader_dies_during_a_scan, p), (a_remote_run_outlives_the_leader, p, wire),
                     (a_frozen_leader_changes_nothing, p), (an_owner_dies_before_its_run_is_delivered, p),
-                    (a_rolling_upgrade, p),
+                    (approved_actions_while_leaders_die, p), (a_rolling_upgrade, p),
                 ]:
                     if only and check[0].__name__ not in only and check[0] is not steady_state:
                         continue

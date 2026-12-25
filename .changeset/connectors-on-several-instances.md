@@ -9,3 +9,6 @@ A portal that runs connectors can run on several instances that share one Postgr
 - `GET /v1/connectors` shows which instance runs the connectors in `control`.
 - Stop the old instance before the first upgrade to this release. Later upgrades can replace instances one at a time.
 - A connector whose first read fails is read again after 10 seconds, with waits that double up to 10 minutes. `GET /v1/connectors` lists failed reads with their error.
+- A request to preview, run, approve or cancel an action no longer fails with HTTP 503 when the catalog is published while the server prepares it. The server prepares it again on the new catalog.
+- An approval that arrives before a connector registers again, for example after a restart, answers HTTP 503 with `connector-unavailable`. Before, it could fail the run as `preview_stale`.
+- A run in a child portal's clone no longer fails when the parent portal reads the same clone at that moment.

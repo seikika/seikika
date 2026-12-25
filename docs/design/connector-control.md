@@ -338,9 +338,16 @@ This covers a kind that has never been read, with or without a freshness policy
 ([#837](https://github.com/seikika/seikika/issues/837)). `GET /v1/connectors` lists failed reads with
 their error.
 
+**Requests during a change.** A request on an action is prepared on one snapshot and admitted only if
+that snapshot is still the published one. If not, it is prepared again on the new one, up to eight
+times, before anything is saved. An approval whose connector has not registered with the new leader
+answers 503 `connector-unavailable` and is not recorded.
+
 **Checks.** `hub/shared.rs` and `hub/reads.rs` have unit tests for takeover, scans and retries.
 `crates/seikika-store/tests/control_pg.rs` tests the lease, the fence and calls on Postgres.
-`scripts/connector-ha-acceptance.py` runs three instances and kills, freezes and replaces them.
+`scripts/connector-ha-acceptance.py` runs three instances and kills, freezes and replaces them, also
+while people request and approve actions. `crates/seikika-api/tests/actions_republish.rs` publishes and
+restarts in the middle of a request.
 
 ## Sources
 
