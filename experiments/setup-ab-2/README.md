@@ -4,7 +4,8 @@
 existing set of `catalog-info.yaml` files, with a development build of Seikika and with Backstage
 1.58.0, when each product's documentation holds a guide for this task?
 
-**Status: frozen on 2026-12-25, not run.** Sections 1 to 6 are fixed before the first scored run.
+**Status: complete.** Frozen and run on 2026-12-25. Seikika lost on tool calls, and time and tokens were inconclusive ([results](RESULTS.md),
+[adjudication](ADJUDICATION.md)). Sections 1 to 6 were fixed before the first scored run. Only this paragraph changed since.
 
 [Round 1](../setup-ab/README.md) found no difference in time, and Seikika lost on tokens and tool calls
 ([results](../setup-ab/RESULTS.md)). Those results stay as published. Every Seikika agent there wrote a

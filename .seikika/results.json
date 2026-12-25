@@ -3146,6 +3146,9 @@
       "benchmark:setup-ab": {
         "level": "gold"
       },
+      "benchmark:setup-ab-2": {
+        "level": "gold"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -5224,6 +5227,9 @@
       "doc:experiments/security-catalog/README.md": {
         "level": "silver"
       },
+      "doc:experiments/setup-ab-2/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/setup-ab/README.md": {
         "level": "silver"
       },
@@ -5702,6 +5708,9 @@
         "level": "gold"
       },
       "example:experiments/security-catalog/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/setup-ab-2/README.md": {
         "level": "gold"
       },
       "example:experiments/setup-ab/README.md": {

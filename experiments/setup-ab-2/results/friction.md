@@ -36,7 +36,7 @@ caught at the end of two logs, b3 and s5, and removed from them.
 - No web sign-in in production mode. Startup log is noisy.
 - Host: one `sleep 45`. Nothing else outside the container.
 ## s4 seikika
-- Named the administrator `user:default/frank.tiernan`; `validate` accepted the wrong id with 0 errors. Also tried a non-admin reader relation, which left `apiSuppliers` redacted. Both needed policy replacement and restarts.
+- Gave `user:default/frank.tiernan` a reader relation it had added; `validate` accepted the wrong id with 0 errors. It corrected the id before the first start. `apiSuppliers` still came back redacted, so it made the person an administrator, which needed one policy replacement and a restart. (Corrected after the [adjudication](../ADJUDICATION.md).)
 - The guide assumes a platform group. `paths` needed `org.yaml`. No psql, createdb or Python yaml. Waiting for 2m freshness.
 - A stray `-` in seikika.yaml was reported only as "not valid under any of the schemas listed in the 'oneOf' keyword" at /authz/tuples/0.
 - Host: a no-op `cat > /dev/null` before one docker exec; one long output saved by the tool and not opened. Nothing else outside the container.
