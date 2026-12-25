@@ -10,7 +10,7 @@ import tempfile
 
 def check(output, write):
     env = dict(os.environ, LEAN_PATH=str(output))
-    for module in ("Intervals", "Decisions", "Rollup"):
+    for module in ("Intervals", "Decisions", "Rollup", "Ratchet"):
         subprocess.run(["lean", "-DwarningAsError=true", "-o", output / (module + ".olean"),
                         module + ".lean"], env=env, check=True)
 
