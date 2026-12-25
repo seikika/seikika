@@ -69,7 +69,7 @@ def packet(base, sources, key, phase):
         shutil.copytree(source, target)
         if key.startswith("C"):
             package = HERE.parents[1] / "packages/task-runner"
-            args = [sys.executable, "-IB", package / "inventory.py", target, "--json"]
+            args = [sys.executable, "-IB", PREVIOUS["HERE"] / "reader/inventory.py", target, "--json"]
             (dest / (source.name + ".json")).write_bytes(subprocess.check_output(args, timeout=60))
             shutil.copyfile(package / "review.yaml", dest / "review.yaml")
     if phase == "handoff":

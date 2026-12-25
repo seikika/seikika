@@ -26,7 +26,7 @@ def tree(base, row):
 
 
 def read(root, reader):
-    args = [sys.executable, "-IB", PACKAGE / reader, root]
+    args = [sys.executable, "-IB", HERE / "reader" / reader, root]
     if reader == "inventory.py":
         args.append("--json")
     raw = subprocess.check_output(args, timeout=60)

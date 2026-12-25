@@ -10,52 +10,9 @@ import yaml
 
 HERE = Path(__file__).resolve().parent
 READER = runpy.run_path(str(HERE / "routes.py"))
-REVIEW = READER["REVIEW"]
 
 
-def load(path):
-    return json.loads(path.read_bytes(), object_pairs_hook=REVIEW["unique"],
-                      parse_constant=REVIEW["invalid_constant"])
-
-
-def adoption(path):
-    if not path:
-        return {}
-    split = REVIEW["projection"](load(path))
-    if split is None:
-        raise ValueError("unsupported adoption report, check policy and evidence")
-    result = {}
-    for key, (_, members) in split.items():
-        result[key] = dict(total=len(members), passing=sum(not row for row in members.values()),
-                           failures={name: list(sorted(row)) for name, row in members.items() if row})
-        if key == "types":
-            result[key]["passing"] = sum(not (set(row) - {"converted"}) for row in members.values())
-            result[key]["converted"] = sum("converted" not in row for row in members.values())
-    return result
-
-
-def assessments(path):
-    if not path:
-        return {}
-    data = load(path)
-    if data["invalid"]:
-        raise ValueError("invalid assessments")
-    states = {}
-    for row in data["rubrics"]["ci-adequacy"]:
-        entity = row["entity"]
-        if entity in states:
-            raise ValueError("ambiguous assessment")
-        # Saved reports are observations at capture time, never attestations
-        # about the revision being inspected or the live branch protection.
-        status = row["state"]
-        if status == "fresh":
-            status = ("failed" if "enforced" in row["failing"] else
-                      "unsure" if "enforced" in row["unsure"] else "reported pass")
-        states[entity] = status
-    return states
-
-
-def inventory(root, packs, hints=(), progress=None, reviews=None):
+def inventory(root, packs, hints=()):
     routes = READER["trace"](root, packs, hints)
     unknown = [r for r in routes if r["status"] in ("unknown", "broken")]
     rows = []
@@ -68,8 +25,8 @@ def inventory(root, packs, hints=(), progress=None, reviews=None):
             return {(r["sources"][len(r["chain"]) - 1], r["chain"][-1])
                     for r in found if r["caller"] == role and r["chain"]}
         row["shared"] = sorted({key for _, key in terminals("ci") & terminals("guide")})
-        row["enforcement"] = (reviews or {}).get("practice:" + practice, "unknown")
-        row["adoption"] = (progress or {}).get(practice)
+        row["enforcement"] = "unknown"
+        row["adoption"] = None
         questions = []
         if not row["guide"] and row["ci"]:
             questions.append("document the check for contributors")
@@ -113,8 +70,6 @@ def main():
     parser.add_argument("root", type=Path, nargs="?", default=Path.cwd())
     parser.add_argument("--declarations", type=Path, default=HERE / "declarations")
     parser.add_argument("--bindings", type=Path, help="reviewed wrapper annotations")
-    parser.add_argument("--baseline", type=Path, help="saved adoption report")
-    parser.add_argument("--assessments", type=Path, help="saved adequacy assess check JSON")
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true")
     output.add_argument("--records", action="store_true", help="emit adoption.yaml practice NDJSON")
@@ -123,11 +78,9 @@ def main():
     if not root.is_dir():
         raise ValueError("expected a checkout")
     packs = READER["declarations"](args.declarations)
-    hints = load(args.bindings) if args.bindings else []
-    data = inventory(root, packs, hints, adoption(args.baseline), assessments(args.assessments))
-    data["inputs"] = {label: hashlib.sha256(path.read_bytes()).hexdigest()
-                      for label, path in (("baseline", args.baseline), ("assessments", args.assessments),
-                                          ("bindings", args.bindings)) if path}
+    hints = json.loads(args.bindings.read_bytes()) if args.bindings else []
+    data = inventory(root, packs, hints)
+    data["inputs"] = {"bindings": hashlib.sha256(args.bindings.read_bytes()).hexdigest()} if args.bindings else {}
     data["declarations"] = hashlib.sha256(json.dumps(packs, sort_keys=True).encode()).hexdigest()
     if args.records:
         for row in data["practices"]:

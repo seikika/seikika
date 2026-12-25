@@ -1,20 +1,20 @@
 apiVersion: seikika.com/assessment/v1
 entity: system:adoption
 rubric: standards-effectiveness
-subjectHash: f0015098fbfd
+subjectHash: 49f526583401
 rubricHash: 8829b2a6e16464b42bff3eebba398a5df9bd4d81969b58828e962ba93ed6c86c
-assessor: {kind: agent, name: Codex maintainer pilot, model: GPT-6}
-at: 2026-12-25T04:49:52Z
+assessor: {kind: agent, name: Codex maintainer review, model: GPT-6}
+at: 2026-12-25T11:34:50Z
 verdicts:
   - criterion: discovery
     since: 2026-12-25
     revision: 1
     verdict: fail
     reason: >-
-      Both readers found six of eight confirmed routes with no extras on the
-      new sample. Both missed the axios compiler calls behind two test suites.
-      Keep discovery advisory. Try reviewed declarations for test runners and
-      validate them on another sample.
+      On the same six pinned trees, the supported reader still found six of
+      eight labeled routes with no extras. It missed the two axios test suites
+      that invoke tsc. Keep discovery advisory. Test any proposed support for
+      indirect commands on unseen repositories.
     quotes:
     - path: experiments/repo-first/RESULTS.md
       line: 14
@@ -67,11 +67,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The consumer exercise reopened a changed criterion and workflow, kept
-      unrelated edits fresh and required fresh evidence to close findings.
-      This preflight reopened all four subjects on shared changes. Rechecking
-      the three practices left the system pending and the three enforcement
-      findings open.
+      Changing the shared reader reopened all three practices and the system.
+      After practice review the system still needed judgment. The regression
+      tests also isolate study results to the system and Cargo config changes
+      to Clippy and the system. Editing the dated preflight note alone left
+      every review fresh.
     quotes:
     - path: packages/task-runner/tests/test_review.py
       line: 167
@@ -81,7 +81,10 @@ verdicts:
       text: 'def test_shared_workflow(self):'
     - path: packages/task-runner/tests/test_review.py
       line: 407
-      text: 'def test_discovery_changes_reopen_only_the_system(self):'
+      text: 'def test_study_results_reopen_only_the_system(self):'
+    - path: packages/task-runner/tests/test_review.py
+      line: 420
+      text: 'def test_cargo_config_changes_reopen_clippy(self):'
   - criterion: outcomes
     since: 2026-12-25
     revision: 1
@@ -110,11 +113,11 @@ verdicts:
     revision: 1
     verdict: unsure
     reason: >-
-      The three practice briefs took 144 seconds from preparation through the
-      last revised review file, including dispatch and quote selection. One
-      reviewer used nine shell calls. A single preflight and one handoff per
-      team cannot establish savings. Track correction time and deferred
-      findings across releases at equal accuracy.
+      Narrower watches avoided reopening reviews on a wording edit in the
+      fixture. That does not measure net time saved. In the earlier handoff,
+      maintainers using the inventory each needed ten calls versus eight or
+      nine with direct CI and docs. Compare correction time and unresolved
+      findings over multiple releases at equal accuracy.
     quotes:
     - path: experiments/repo-first/RESULTS.md
       line: 47

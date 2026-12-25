@@ -404,22 +404,42 @@ class Reopen(unittest.TestCase):
             path.write_text(yaml.safe_dump({"on": event, "jobs": {"ci": {"steps": [{"run": command}]}}}))
             previous = self.changed(previous, self.practices | {"adoption"})
 
-    def test_discovery_changes_reopen_only_the_system(self):
-        previous = self.before
-        for name in ("packages/task-runner/declarations/cargo.json", "packages/task-runner/routes.py",
-                     "packages/task-runner/inventory.py", "packages/task-runner/tests/test_inventory.py",
-                     "experiments/repo-first/RESULTS.md"):
-            with self.subTest(name=name):
-                path = self.root / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.touch()
-                previous = self.changed(previous, {"adoption"})
-                path.write_text("revised evidence")
-                previous = self.changed(previous, {"adoption"})
+    def test_study_results_reopen_only_the_system(self):
         log = self.root / "docs/research-log/2026-12-25-repo-first.md"
         log.parent.mkdir(parents=True)
-        log.touch()
-        self.changed(previous, self.practices | {"adoption"})
+        for wording in ("Next try", "Consider trying"):
+            log.write_text(wording)
+            self.changed(self.before, set())
+        result = self.root / "experiments/repo-first/RESULTS.md"
+        result.parent.mkdir(parents=True)
+        result.write_text("new evidence")
+        previous = self.changed(self.before, {"adoption"})
+        result.write_text("revised evidence")
+        self.changed(previous, {"adoption"})
+
+    def test_cargo_config_changes_reopen_clippy(self):
+        folder = self.root / ".cargo"
+        folder.mkdir()
+        for filename in ("config", "config.toml"):
+            path = folder / filename
+            path.write_text('[alias]\nverify="clippy --tests"')
+            previous = self.changed(self.before, {"clippy", "adoption"})
+            path.write_text('[alias]\nverify="clippy --lib"')
+            after = self.changed(previous, {"clippy", "adoption"})
+            path.unlink()
+            self.changed(after, {"clippy", "adoption"})
+
+    def test_standalone_review_tracks_alias_targets(self):
+        def hashes():
+            return {row["data"]["name"]: row["data"]["hash"] for row in REVIEW["records"](self.root)}
+
+        path = self.root / ".cargo/config.toml"
+        path.parent.mkdir()
+        path.write_text('[alias]\nverify = "clippy --tests"')
+        before = hashes()
+        path.write_text('[alias]\nverify = "clippy --lib"')
+        after = hashes()
+        self.assertEqual({key for key in before if before[key] != after[key]}, {"clippy"})
 
     def test_population_and_scope(self):
         scripts = self.root / "scripts"

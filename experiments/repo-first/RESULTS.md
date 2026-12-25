@@ -88,3 +88,22 @@ python3 -B grade.py replay | cmp - results.json
 We repeated the native probes and matched the frozen exits. The replay
 checks recorded outcomes. Review the small function bodies before any
 native rerun as described in the [protocol](README.md).
+
+## Replaying the two readers
+
+The [study directory](reader/) holds the original comparator, experimental
+reader and declarations. Both trials use those fixtures. The fixtures retain the
+original workflow context function and use the package's task file helpers. The original
+comparison predates Cargo alias support in the package. Use the archived
+readers for replay. The unused snapshot join was removed because it
+accepted unrelated reports. The route export omitted trigger warnings. Keep those outputs for research.
+
+With the [pinned trees](README.md#run-conditions-and-replay) under DIR,
+compare predictions with the two recorded sets. The independent labels
+remain in `field.json`. Run from this directory with jq available.
+
+```sh
+python3 -IB -m unittest discover -s reader/tests
+python3 -IB run.py DIR field > DIR/predictions.json
+jq -S 'del(.reference)' field.json | cmp - DIR/predictions.json
+```

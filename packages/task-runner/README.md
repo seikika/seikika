@@ -83,19 +83,30 @@ Run the reader against a checkout without running any of its tasks.
 python3 -IB packages/task-runner/discover.py .
 ```
 
-Read `routes` for each caller, its location, task chain, source files and
-terminal check. The summary intersects named terminal tasks reached from GitHub
-Actions and agent instructions. A direct call bypasses a named task. A missing
-name is broken. Cycles and unsupported commands can return unknown. Look at
-unknowns even when another path reaches the tool.
+Read `routes` for each caller, location, task chain, source files and
+terminal check. A direct call bypasses a named task. A missing local task
+is broken. Cycles, scoped directories and unsupported calls can return
+unknown. Inspect those cases even when another path reaches the tool.
 
-This reader follows root package scripts and simple mise runs and dependencies.
-It reads workflow run steps and inline commands in root agent guides. A mention
-can be an example. Conditions, shell state, delegated workflows, nested projects
-and generated commands require review. A shared name proves neither equal
-arguments nor execution. The reader cannot establish that CI protects a branch.
-Use `--checks FILE` to supply a different [command vocabulary](checks.json).
-A new practice can use command prefixes and excluded arguments without a CLI change.
+The reader follows root package scripts, simple mise runs and dependencies,
+and Cargo aliases in a single root `.cargo/config.toml` or `.cargo/config`.
+For example, `verify = "clippy --tests"` in the Cargo alias table lets
+`cargo verify` and `cargo +stable verify` share one named task. Check native
+resolution, inherited settings and actual targets separately. Cargo built-ins
+take precedence. Forwarded alias arguments require review. Changes to either
+root Cargo configuration reopen the Clippy review automatically.
+
+The summary and `--records` compare named terminal tasks in agent guides
+and pull request jobs. Disabled jobs and jobs that tolerate failure remain
+visible in the route evidence and receive no shared routing credit.
+Conditional jobs can still count. Inspect their conditions and required
+merge rules. A shared name proves neither equal arguments nor execution.
+TypeScript dry builds and calls disabling type checking receive no credit.
+
+Use `--checks FILE` to replace the [command vocabulary](checks.json).
+Each practice supplies command prefixes and excluded arguments. For a
+trusted checkout run the native adoption checks and review the current
+assessment queue separately. A saved report can belong to another revision.
 
 When the route stops at a wrapper, inspect the exact invocation and source.
 Prefer exposing the check as a named task that both callers use. If that is
@@ -146,8 +157,8 @@ target/debug/seikika report .seikika/adoption --baseline .seikika/adoption/resul
 
 ## Review a shared task
 
-A shared task name still earns routing credit when the workflow runs only on
-request. To decide whether CI is adequate, include [review.yaml](review.yaml)
+A pull request job with a path filter can earn routing credit even if it skips
+an affected file. To judge CI coverage, include [review.yaml](review.yaml)
 in a separate advisory portal. Use the [maintainer example](../../.seikika/adequacy/seikika.yaml)
 from a Git checkout. Set the runner command and watched paths for your project.
 The consumer owns the scope, the merge policy and each judgment.
@@ -232,50 +243,3 @@ a narrower CI command lets a defect through. Judge the escape separately.
 These are synthetic cases. Agreement tests interpretation on these examples.
 It cannot establish that a reviewer will find an omitted obligation in a real
 project. Challenge the next disputed judgment with a new case and a control.
-
-## Inventory a checkout before adopting checks
-
-Run the trusted package from this repository with Python 3.11 and PyYAML.
-Pass a source checkout as the last argument. The reader treats tasks and
-workflows as text and runs no commands from that checkout.
-
-```sh
-python3 -IB packages/task-runner/inventory.py .
-python3 -IB packages/task-runner/inventory.py --json /path/to/checkout
-```
-
-Start with the table. For a missing or unexpected check, inspect the JSON
-route, caller, definition files and trigger context. A shared task can still
-receive different flags. Delegations, shell expansion and inherited settings
-need review. A question mark means the reader has no confirmed evidence.
-Use `--bindings` only for a reviewed wrapper with a matching source digest.
-Use `--records` to supply practice records for adoption.yaml. Direct calls
-remain separate from named tasks. Existing portals keep their current reader.
-
-To try another check, copy [the declarations](declarations/) into a trusted
-directory, add this file as go.json and pass the directory to
-`--declarations`. That directory replaces the defaults.
-
-```json
-{
-  "version": 1, "name": "go", "kind": "practice", "practice": "formatting",
-  "commands": [["gofmt", "-l"]], "exclude": [],
-  "limits": "Check whether the job fails when the formatter lists paths."
-}
-```
-
-A practice declares command prefixes. Runners describe scripts, tasks and
-aliases. The caller declaration lists workflows and guides. Conflicting
-owners cause an error. A new file syntax requires a package reader.
-
-For this checkout, join the saved adoption and enforcement evidence.
-
-```sh
-seikika assess check .seikika/adequacy -o json > /tmp/adequacy.json
-python3 -IB packages/task-runner/inventory.py . \
-  --baseline .seikika/adoption/results.json --assessments /tmp/adequacy.json
-```
-
-Confirm that both snapshots belong to this checkout and revision. The JSON
-includes input digests. A fresh assessment records a judgment at capture
-time. Verify current runs and branch rules separately.

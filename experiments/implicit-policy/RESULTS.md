@@ -156,3 +156,7 @@ compiler runs. The receipt hashes guard against mismatched submissions.
 They cannot show that a compiler ran or that a future dependency behaves
 the same way. The no-default build uses the host compiler. Embedded targets,
 runtime behavior, branch rules and actual publication remain untested.
+
+The packet builder uses the [archived reader](../repo-first/RESULTS.md#replaying-the-two-readers)
+to reproduce the inventory given to participants. Its output describes
+the experiment only.

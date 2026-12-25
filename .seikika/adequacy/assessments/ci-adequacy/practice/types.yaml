@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: practice:types
 rubric: ci-adequacy
-subjectHash: 4c0bcb0ba29a
+subjectHash: 3fa6e9b33018
 rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
-assessor:
-  kind: agent
-  name: Codex blind reader
-  model: GPT-6
-  config: brief-only
-at: 2026-12-25T04:46:23Z
+assessor: {kind: agent, name: Codex maintainer review, model: GPT-6}
+at: 2026-12-25T11:34:48Z
 verdicts:
   - criterion: purpose
     revision: 1
@@ -16,8 +12,8 @@ verdicts:
     reason: >-
       Maintainers can catch invalid assignments in release and coverage
       scripts while expanding strict checks in stages. The language lint
-      script alone had nine diagnostics. The current ten-module project took
-      under five seconds locally and leaves four modules for migration.
+      script alone had nine diagnostics. The strict project took about six
+      seconds locally and leaves four of fourteen modules for migration.
     quotes:
     - path: .seikika/adequacy/README.md
       line: 3
@@ -60,7 +56,7 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The supplied local run used the same TypeScript project as the CI
+      The local adoption rerun used the same TypeScript project as the CI
       dependency. JavaScript checking and strict mode are enabled. A bad
       assignment in the enrolled browser test produced TS2322 locally and in
       the adapter. ESLint separately caught the forbidden suppression.
@@ -95,14 +91,14 @@ verdicts:
     revision: 1
     verdict: unsure
     reason: >-
-      Main requires merge-readiness. A local replay rejected a failed,
-      canceled or unexpectedly skipped rust-self-portal job. The hosted
-      execution shown covers an earlier PR. Whether the proposed revision ran
-      this check and fed its result into the required status remains
-      unverified. Record a hosted run for the proposed commit. Verify the
-      strict script project and its baseline comparison in rust-self-portal,
-      trace that job to merge-readiness on the same commit and recheck the
-      active main rule.
+      I rechecked the main rule. It requires merge-readiness. A local replay
+      rejected a failed, canceled or unexpectedly skipped rust-self-portal
+      job. The hosted execution shown covers an earlier PR. Whether the
+      proposed revision ran this check and fed its result into the required
+      status remains unverified. Record a hosted run for the proposed commit.
+      Verify the strict script project and its baseline comparison in
+      rust-self-portal, trace that job to merge-readiness on the same commit
+      and recheck the active main rule.
     quotes:
     - path: docs/research-log/2026-12-25-repo-first.md
       line: 25

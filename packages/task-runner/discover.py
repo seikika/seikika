@@ -7,11 +7,21 @@ import re
 import runpy
 import shlex
 import sys
+import tomllib
 
 HERE = Path(__file__).resolve().parent
 TASKS = runpy.run_path(str(HERE / "list-tasks.py"))
 FLAGS = {"-v", "--version", "--help", "-h"}
 MANAGERS = {"pnpm", "yarn", "npm", "bun"}
+CARGO_CONFIGS = (".cargo/config", ".cargo/config.toml")
+# Cargo ignores aliases shadowed by built-in subcommands. Never invoke the
+# inspected checkout's toolchain to ask which commands it provides.
+CARGO_BUILTINS = frozenset("""
+    add bench build check clean config doc fetch fix generate-lockfile git-checkout
+    help info init install locate-project login logout metadata new owner package
+    pkgid publish read-manifest remove report run rustc rustdoc search test tree
+    uninstall update vendor verify-project version yank
+""".split())
 
 
 def local(root, name):
@@ -43,7 +53,6 @@ def tasks(root):
     if len(configs) > 1:
         raise ValueError("multiple mise configurations require review")
     if configs:
-        import tomllib
         config = configs[0]
         for name, spec in tomllib.loads(read(root, config).decode()).get("tasks", {}).items():
             if not isinstance(spec, dict):
@@ -53,7 +62,55 @@ def tasks(root):
             if any(key in spec for key in ("dir", "file", "shell", "os", "run_windows")):
                 body = [None]
             entries["mise:" + name] = (config, deps, body)
+    # Cargo strings split on whitespace. Arrays already contain literal arguments.
+    cargo = [f for f in CARGO_CONFIGS if read(root, f) is not None]
+    if len(cargo) > 1:
+        raise ValueError("multiple Cargo configurations require review")
+    if cargo:
+        config = cargo[0]
+        for name, value in tomllib.loads(read(root, config).decode()).get("alias", {}).items():
+            if name in CARGO_BUILTINS or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", name):
+                continue
+            args = value.split() if isinstance(value, str) else value
+            if not isinstance(args, list) or not args or not all(isinstance(a, str) and a for a in args):
+                raise ValueError("invalid Cargo alias")
+            entries["cargo:" + name] = (config, [], [shlex.join(["cargo", *args])])
     return entries
+
+
+def flag(value):
+    # Do not evaluate Actions expressions, including arbitrary Boolean algebra.
+    if isinstance(value, str):
+        value = value.strip()
+        if value.startswith("${{") and value.endswith("}}"):
+            value = value[3:-2].strip()
+        value = value.lower()
+    if value in (True, "true"):
+        return "true"
+    if value in (False, "false"):
+        return "false"
+    return "expression"
+
+
+def context(doc, job, step):
+    events = doc.get("on", doc.get(True))
+    spec = events.get("pull_request") if isinstance(events, dict) else None
+    conditions = [flag(obj["if"]) for obj in (job, step) if "if" in obj]
+    ignores = [flag(obj.get("continue-on-error", False)) for obj in (job, step)]
+    if "false" in conditions or any(not TASKS["_runs_on_pull_requests"](obj.get("if")) for obj in (job, step)):
+        trigger = "disabled"
+    elif not events:
+        trigger = "unknown"
+    elif not TASKS["_on_pull_request"](doc):
+        names = [events] if isinstance(events, str) else list(events)
+        trigger = "manual" if names == ["workflow_dispatch"] else "no-direct-pr"
+    elif ("expression" in conditions or job.get("needs") or
+          spec and (set(spec) - {"types"} or "synchronize" not in spec.get("types", []))):
+        trigger = "conditional"
+    else:
+        trigger = "pr-declared"
+    tolerance = "allowed" if "true" in ignores else "unknown" if "expression" in ignores else "default"
+    return f"{trigger}, continue-on-error={tolerance}"
 
 
 def callers(root):
@@ -70,7 +127,7 @@ def callers(root):
                 scoped = "working-directory" in step or any(
                     "working-directory" in obj.get("defaults", {}).get("run", {})
                     for obj in (doc, job))
-                yield "ci", where, None if scoped else step["run"]
+                yield "ci", where, None if scoped else step["run"], context(doc, job, step)
     for name in TASKS["AGENT_DOCS"]:
         raw = read(root, name)
         if raw:
@@ -79,7 +136,7 @@ def callers(root):
                 if re.search(r"\b(?:do not|don't|never|avoid|deprecated|instead of)\b", line, re.I):
                     continue
                 for cmd in TASKS["command_spans"](line):
-                    yield "agent", f"{name}:{number}", cmd
+                    yield "agent", f"{name}:{number}", cmd, None
 
 
 def split(script):
@@ -106,6 +163,8 @@ def split(script):
 
 def reference(argv, entries):
     prog, *args = argv
+    if prog == "cargo" and args and "cargo:" + args[0] in entries:
+        return "cargo:" + args[0]
     if prog == "mise" and args[:1] in (["run"], ["r"]) and len(args) > 1:
         return "mise:" + args[1]
     if prog in MANAGERS and args:
@@ -114,6 +173,20 @@ def reference(argv, entries):
         if args[0] == "test" or (prog != "npm" and "npm:" + args[0] in entries):
             return "npm:" + args[0]
     return None
+
+
+def options(argv):
+    # In compiler mode -d emits declarations. In build mode it means --dry.
+    compiler = argv[0] in {"tsc", "vue-tsc"}
+    build = compiler and len(argv) > 1 and argv[1].lower() in {"-b", "--build"}
+    for i, arg in enumerate(argv[1:], 1):
+        flag = arg.lower()
+        if build and flag == "-d":
+            flag = "--dry"
+        if (compiler and flag in {"--nocheck", "--dry", "--clean", "--showconfig", "--listfilesonly"}
+                and argv[i + 1:i + 2] == ["false"]):
+            continue
+        yield flag
 
 
 def classify(argv, checks):
@@ -127,7 +200,8 @@ def classify(argv, checks):
         argv = [Path(argv[0]).name, *argv[1:]]
     for key, rules in checks.items():
         if any(argv[:len(prefix)] == prefix for prefix in rules["commands"]):
-            if FLAGS.intersection(argv[1:]) or set(rules["exclude"]).intersection(argv[1:]):
+            excluded = {flag.lower() for flag in rules["exclude"]} | FLAGS
+            if excluded.intersection(options(argv)):
                 return ""
             return key
     if argv[0] in {"echo", "printf", "true", "false", ":", "pwd"}:
@@ -154,7 +228,7 @@ def inventory(root, checks, annotations):
     routes = []
     visits = 0
 
-    def visit(caller, location, script, chain=(), evidence=()):
+    def visit(caller, location, script, gate=None, chain=(), evidence=()):
         nonlocal visits
         visits += 1
         if visits > 20000:
@@ -162,7 +236,7 @@ def inventory(root, checks, annotations):
 
         def record(status, check=None, trace=chain, sources=evidence):
             routes.append(dict(caller=caller, location=location, chain=trace,
-                               sources=sources, status=status, check=check))
+                               sources=sources, status=status, check=check, context=gate))
 
         if isinstance(script, str) and ("<<" in script or re.search(
                 r"(?:^|[;&|\n])\s*(?:cd|pushd|popd)\b", script)):
@@ -178,10 +252,15 @@ def inventory(root, checks, annotations):
                         and any(arg.startswith("-") for arg in argv[2:])):
                     record("unknown")
                     continue
+                if argv[0] == "cargo" and len(argv) > 1 and argv[1].startswith("+"):
+                    argv = ["cargo", *argv[2:]]
                 task = reference(argv, entries)
                 if task:
                     trail = (*chain, task)
-                    if task in chain or any(x in task for x in ("*", "?", " ", "{")):
+                    if (task in chain or task.startswith("mise://") or
+                            (task.startswith("cargo:") and len(argv) != 2) or
+                            (task.startswith("npm:") and argv[1] not in {"run", "run-script"} and len(argv) != 2) or
+                            any(x in task for x in ("*", "?", " ", "{"))):
                         record("unknown", trace=trail)
                     elif task not in entries:
                         record("broken", trace=trail)
@@ -189,7 +268,7 @@ def inventory(root, checks, annotations):
                         source, deps, body = entries[task]
                         commands = ["mise run " + shlex.quote(d) if d else None for d in deps]
                         for cmd in commands + body or [None]:
-                            visit(caller, location, cmd, trail, (*evidence, source))
+                            visit(caller, location, cmd, gate, trail, (*evidence, source))
                     continue
                 binding = reviewed.get(tuple(argv))
                 if binding:
@@ -208,15 +287,21 @@ def inventory(root, checks, annotations):
 
     for name in sorted(entries):
         runner, task = name.split(":", 1)
-        visit("local", name, f"{runner} run {shlex.quote(task)}")
-    for caller, location, script in callers(root):
-        visit(caller, location, script)
+        verb = "" if runner == "cargo" else "run "
+        visit("local", name, f"{runner} {verb}{shlex.quote(task)}")
+    for row in callers(root):
+        visit(*row)
     return routes
 
 
 def summaries(routes, checks):
     for check in sorted(checks):
-        paths = [r for r in routes if r["check"] == check]
+        # Keep every declaration in routes for review. Only PR candidates
+        # with normal failure handling count towards shared routing.
+        paths = [r for r in routes if r["check"] == check and
+                 (r["caller"] != "ci" or r["context"] in {
+                     "pr-declared, continue-on-error=default",
+                     "conditional, continue-on-error=default"})]
         by = {role: sorted({r["chain"][-1] for r in paths if r["caller"] == role and r["chain"]})
               for role in ("local", "ci", "agent")}
         shared = sorted(set(by["ci"]) & set(by["agent"]))

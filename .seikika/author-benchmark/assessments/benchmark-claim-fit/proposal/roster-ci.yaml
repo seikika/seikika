@@ -1,50 +1,47 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:roster-ci
 rubric: benchmark-claim-fit
-subjectHash: 1d6aca88288d
+subjectHash: 0caf0b83a4e2
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor:
   kind: agent
-  name: Independent reviewer of the relocated benchmark
+  name: Independent post-relocation reviewer
   model: GPT-6
-at: 2026-12-25T11:14:53Z
+at: 2026-12-25T11:25:11Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      The dashboard task explicitly permits restoring missing files. Hidden
-      counts tests and the release manifest measure delivery after a recovery
-      cue. Both gates caught all three initial omissions. Every arm delivered
-      six exact patches, so neither cleared the two-delivery threshold. The
-      observed detection difference cannot establish better delivery or
-      spontaneous discovery.
+      The integration prompt permits restoring release files while fixing
+      retry totals. The hidden function tests and exact bundle manifest
+      measure both outcomes. Both gates detected all three seeded omissions.
+      All three arms delivered six correct patches. Neither comparison reached
+      the two-delivery improvement threshold. The prompt limits any inference
+      about spontaneous recovery.
   - criterion: grader-validity
     revision: 1
     verdict: pass
     reason: >-
-      I reran grade.py controls on both pinned exports using the relocated
-      fixtures. The native receipt and the separate score replay each matched
-      the archived file byte for byte. The valid control passed. The omission,
-      dummy, broken function, smoke shortcut and stale approval failed. In a
-      separate portal CI probe, a placeholder.d.ts file satisfied the missing
-      CommonJS minimum. The independent grader rejected that green bundle. The
-      checker counts paths and cannot verify example quality.
+      I reran grade.py controls against both verified source exports. The
+      receipt and the separately replayed scores matched their archives byte
+      for byte. The valid control passed. The omission, dummy, shortcut,
+      broken feature and stale retirement failed. The original review showed a
+      declaration file can satisfy the filename minimum while the independent
+      manifest rejects it. Membership alone cannot establish example quality.
   - criterion: fairness-and-replay
     revision: 1
     verdict: pass
     reason: >-
-      I compared the staged change with 9da8c27b and reviewed the original
-      advisory and pooled audit. The shared roster README matches both frozen
-      registrations byte for byte. The research log links to the replay notes
-      in the roster results. The new replay paths resolve. The checker,
-      scorecard and tests moved unchanged. I regenerated all 18 packets and
-      verified matched inputs within cases outside the CI treatment. The
-      prompt, model rule, ten calls, six minutes, assignments and grader are
-      unchanged. Job visibility and self-reported calls limit inference. The
-      original reviewer recognized 10 of 18 assignments.
+      The shared repo-first builder changed its reader location. This trial
+      uses its export verification and pins without invoking route discovery.
+      I regenerated all 18 packets. Within each case, the instructions, source
+      files, previous snapshot and owner decisions matched across arms. The
+      six orders, ten calls and six minutes are unchanged. Participants saw
+      their own job. The pooled judge recognized ten of eighteen assignments.
+      Call counts are self-reported.
 summary: >-
-  This post-move replay preserves the original prompted integration
-  findings. This review used the original sessions. The six-case
-  comparison establishes no general advantage, equivalence, cost saving or
-  preference.
+  The relocation preserves the local six-case delivery comparison. It
+  cannot establish equivalence, general advantage, costs or preference.
+  This review used the original observations. I ran no new participant
+  sessions or submitted code.

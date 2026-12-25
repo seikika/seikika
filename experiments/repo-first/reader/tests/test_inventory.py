@@ -105,20 +105,3 @@ class Inventory(unittest.TestCase):
         self.assertIn("stale binding", self.run_reader("--bindings", hints, fail=True))
         (self.root / "package.json").symlink_to(path)
         self.assertIn("linked input", self.run_reader(fail=True))
-
-    def test_snapshot_is_optional_and_never_live(self):
-        report = self.root / "report.json"
-        report.write_text(json.dumps(dict(format="seikika-report/v1", portal="adoption", evidence={}, results={
-            "check-routes": {}, "gradual-rust": {}, "gradual-javascript": {
-                "source:a": dict(level="silver", failing={"converted": None}),
-                "source:b": dict(level="bronze", failing={"checked": None, "converted": None})}})))
-        reviews = self.root / "states.json"
-        reviews.write_text(json.dumps({"invalid": {}, "rubrics": {"ci-adequacy": [
-            {"entity": "practice:types", "state": "stale", "verdict": "pass"}]}}))
-        rows = self.rows("--baseline", report, "--assessments", reviews)
-        self.assertEqual(rows["types"]["adoption"]["passing"], 1)
-        self.assertEqual(rows["lint"]["adoption"]["passing"], 2)
-        self.assertEqual(rows["types"]["enforcement"], "stale")
-        self.assertEqual(rows["lint"]["enforcement"], "unknown")
-        report.write_text("{}")
-        self.assertIn("unsupported adoption", self.run_reader("--baseline", report, fail=True))

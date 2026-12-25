@@ -88,6 +88,9 @@ A missed change can leave a false pass in place.
 | Add or remove a script module | Lint, types and system |
 | Edit the shared suppression policy | Lint, types and system |
 | Edit an assessment reason or quote | System |
+| Change either root Cargo config | Clippy and system |
+| Change the repository discovery study results | System |
+| Reword the December 25 repository preflight note | None |
 | Refresh only the date, version pins or contributors | None |
 | Reformat the baseline or add a declaration file | None |
 
@@ -105,6 +108,7 @@ baseline that the earliest checkouts lack.
 
 ## Inspect the starting point
 
-Use the [checkout inventory](../../packages/task-runner/README.md#inventory-a-checkout-before-adopting-checks)
-to compare contributor guidance, local commands and CI with the saved
-evidence. Review unresolved calls before proposing another obligation.
+Run [discovery](../../packages/task-runner/README.md#trace-checks-before-enrolling-them)
+for declared routes. Use the native commands above to measure adoption
+and check assessments on the same checkout. The dated preflight note
+records past observations. Recheck hosted enforcement at release time.

@@ -1,14 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: practice:clippy
 rubric: ci-adequacy
-subjectHash: 44308e770e52
+subjectHash: 5299684dccff
 rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
-assessor:
-  kind: agent
-  name: Codex blind reader
-  model: GPT-6
-  config: brief-only
-at: 2026-12-25T04:46:23Z
+assessor: {kind: agent, name: Codex maintainer review, model: GPT-6}
+at: 2026-12-25T11:34:49Z
 verdicts:
   - criterion: purpose
     revision: 1
@@ -59,10 +55,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The supplied local Clippy run completed. The documented task and the
-      earlier hosted job use the same locked all-targets command with warnings
-      denied. The separate adoption check explicitly selects the workspace and
-      collects warnings offline after dependencies are cached.
+      I reran lint:rust locally. The documented task and the earlier hosted
+      job use the same locked all-targets command with warnings denied. The
+      separate adoption check explicitly selects the workspace and collects
+      warnings offline after dependencies are cached.
     quotes:
     - path: mise.toml
       line: 134
@@ -92,12 +88,12 @@ verdicts:
     revision: 1
     verdict: unsure
     reason: >-
-      Main requires merge-readiness. A local replay rejected a failed,
-      canceled or unexpectedly skipped rust-workspace job. The hosted
-      execution shown covers an earlier PR. Whether the proposed revision ran
-      this check and fed its result into the required status remains
-      unverified. Record a hosted run for the proposed commit. Verify the
-      locked all-targets Clippy invocation with warnings denied in
+      I rechecked the main rule. It requires merge-readiness. A local replay
+      rejected a failed, canceled or unexpectedly skipped rust-workspace job.
+      The hosted execution shown covers an earlier PR. Whether the proposed
+      revision ran this check and fed its result into the required status
+      remains unverified. Record a hosted run for the proposed commit. Verify
+      the locked all-targets Clippy invocation with warnings denied in
       rust-workspace, trace that job to merge-readiness on the same commit and
       recheck the active main rule.
     quotes:
@@ -128,6 +124,6 @@ verdicts:
       line: 32
       text: '    if seen != set(meta["workspace_members"]) or not events or not events[-1].get("success"):'
     - path: packages/task-runner/tests/test_adoption.py
-      line: 76
+      line: 80
       text: '        lib.write_text("pub fn empty(s: &str) -> bool { s.len() == 0 }")'
 summary: ''

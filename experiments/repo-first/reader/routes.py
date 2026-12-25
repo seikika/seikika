@@ -116,7 +116,7 @@ def callers(root, pack):
                 for i, step in enumerate(job.get("steps", [])):
                     loc = f"{where}.steps[{i}]"
                     if "run" in step:
-                        context = REVIEW["context"](doc, job, step)
+                        context = LEGACY["context"](doc, job, step)
                         yield "ci", loc, step.get("working-directory", directory), step["run"], context
                     elif "uses" in step:
                         yield "ci", loc, ".", None, "delegated"
@@ -124,9 +124,6 @@ def callers(root, pack):
         if raw := read(root, path):
             for number, command in guides(raw):
                 yield "guide", f"{path}:{number}", ".", command, "mention"
-
-
-REVIEW = runpy.run_path(str(HERE / "review.py"))
 
 
 def resolve(argv, packs, entries):
