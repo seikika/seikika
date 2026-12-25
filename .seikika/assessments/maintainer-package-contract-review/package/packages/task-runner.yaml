@@ -63,8 +63,8 @@ verdicts:
     reason: >-
       The adapter imports tomllib before it can inspect a runner. Both guides
       now require Python 3.11 or later. The 48 tests passed with Python
-      3.11.18, PyYAML 6.0.4 and the candidate CLI. The guide identifies the
-      required package substitution feature and keeps renamed parameters
+      3.11.18, PyYAML 6.0.4 and the 0.18.0 candidate CLI. The guide identifies
+      the required package substitution feature and keeps renamed parameters
       through the next major release boundary. Only the manifest version
       changed since the 0.18.0 candidate. All 19 package assertions passed on
       0.18.1. The charter covers published fields and rules as well as

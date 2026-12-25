@@ -49,13 +49,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The candidate changes the package version alone. All 11 package checks
-      passed. The published example uses the 0.17.0 source. The README
-      describes the supported runtime, protects output fields across minor
-      releases and identifies a replacement for deprecated parameters. Only
-      the manifest version changed since the 0.18.0 candidate. All 11 package
-      assertions passed on 0.18.1. The charter covers published fields and
-      rules as well as parameters.
+      The published example uses the 0.17.0 source. The README describes the
+      supported runtime, protects output fields across minor releases and
+      identifies a replacement for deprecated parameters. Only the manifest
+      version changed since the 0.18.0 candidate. All 11 package assertions
+      passed on 0.18.1. The charter covers published fields and rules as well
+      as parameters.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract/example.md
       line: 23
@@ -93,11 +92,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The guide warns about malformed YAML and missing guides. I ran
-      inspect-packages.py against the candidate. It counted two examples with
-      the guide and one with a missing directory. Both runs had empty
-      exampleErrors. A green result alone cannot establish that the guide was
-      checked. The README also warns about comments.
+      The guide warns about malformed YAML and missing guides. The 0.18.0
+      review ran inspect-packages.py against the earlier candidate. The
+      scanner is unchanged. It counted two examples with the guide and one
+      with a missing directory. Both runs had empty exampleErrors. A green
+      result alone cannot establish that the guide was checked. The README
+      also warns about comments.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract.md
       line: 82
