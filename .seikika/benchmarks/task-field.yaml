@@ -1,0 +1,44 @@
+records:
+  - id: task-field
+    title: >-
+      Trace checks from workflows and agent instructions on unfamiliar
+      projects
+    question: >-
+      How does terminal task recovery vary with the number of wired caller
+      surfaces?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [wiring-gap, shared-recovery, assisted-gain]
+    rival: Shell inspection with the same tracing instructions and budget.
+    repos:
+    - colinhacks/zod@a68a1aee7b3b
+    - remeda/remeda@800d4e823054
+    - antfu/eslint-config@bb2013690a51
+    - starship/starship@6d0aa72f1641
+    - sharkdp/hyperfine@c51615249805
+    - tokio-rs/axum@6627d33b9446
+    - honojs/hono@602ee7762c7f
+    - reduxjs/redux-toolkit@26a755977d57
+    - tanstack/query@40991b1632e4
+    - clap-rs/clap@275db34ea9ac
+    - zellij-org/zellij@53cc56c6cc3e
+    - nushell/nushell@da0a525a5c4c
+    - sveltejs/svelte@f9d7ef9b3c8a
+    - vitejs/vite@9bf54fbb0d5b
+    - solidjs/solid@4a36957fc4cd
+    - ratatui/ratatui@87dd4e3b853b
+    - rust-lang/rust-analyzer@f7b00e7289dc
+    - vitest-dev/vitest@ef1e9ec40414
+    status: complete
+    ran: 2026-12-22
+    outcome: >-
+      Static reading recovered 3 of 22 active pairs. The median was 22 with
+      shell access and 20 with the inventory. All three hypotheses failed.
+    changed:
+    - >-
+      Keep ambiguous routes open for review and preserve the original
+      measurements.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/task-field/README.md
+    results: experiments/task-field/RESULTS.md

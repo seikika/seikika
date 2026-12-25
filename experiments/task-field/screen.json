@@ -1,0 +1,1051 @@
+[
+  {
+    "repo": "colinhacks/zod",
+    "lang": "js",
+    "sha": "a68a1aee7b3b4c189bac19680dd6f0a1ac9e9e9f",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 53,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "b3c9603b940aeb5fb34445c29fb2dae20a4d34f74c65840985358ec22bdc80a7"
+  },
+  {
+    "repo": "starship/starship",
+    "lang": "rust",
+    "sha": "6d0aa72f1641038027ca34a655fc4923e3dc62af",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 58,
+    "guides": [],
+    "digest": "9a0b2e9a8107f195a68faebec6f71f045c69056bb56a537f4614191c7a6ecf14"
+  },
+  {
+    "repo": "honojs/hono",
+    "lang": "js",
+    "sha": "602ee7762c7fe2e1152a64ab963fdd38f190c0a7",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix/4",
+        "npm:check:fix"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 41,
+    "guides": [],
+    "digest": "78a70ba57073e9292a4a28caaa4fe997b571d5f7382aecacaf9d5d4d2d01c0f0"
+  },
+  {
+    "repo": "sharkdp/hyperfine",
+    "lang": "rust",
+    "sha": "c5161524980522320c7d3425e714cc0965a869a5",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 14,
+    "guides": [],
+    "digest": "99fd6fe1325797e4dcb6de8644325d887770f1d0068ebd2d8976c4e9bffde8bf"
+  },
+  {
+    "repo": "reduxjs/redux-toolkit",
+    "lang": "js",
+    "sha": "26a755977d57294af3345ea48d00800e6126e67b",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "release-commit.yml#release/4",
+        "npm:build:packages"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 71,
+    "guides": [],
+    "digest": "dd4813c58ce7597e8f74351f84deeef33ad937d37175f426bd19b3ccce837e7a"
+  },
+  {
+    "repo": "clap-rs/clap",
+    "lang": "rust",
+    "sha": "275db34ea9ac56b0f07bba784ab77a535bb492cc",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#docs/3",
+        "make:doc"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 63,
+    "guides": [],
+    "digest": "bd3e94de66ba05419ec8c18c5dfc1e14d1a66ccf9d50e3ee70d7e36bd683b01f"
+  },
+  {
+    "repo": "tanstack/query",
+    "lang": "js",
+    "sha": "40991b1632e48d50b43c0016fdf4253bd78bc62e",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix/2",
+        "npm:generate-docs"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 11,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "157212ba874beeebf1ac6b6d490c5d96dde1fa7b8d53114f79fafc1361c20151"
+  },
+  {
+    "repo": "zellij-org/zellij",
+    "lang": "rust",
+    "sha": "53cc56c6cc3e594be5f97d78c68d6dc609c5fcd8",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "e2e.yml#test-e2e/7",
+        "cargo:xtask"
+      ]
+    },
+    "licenses": [
+      "LICENSE.md"
+    ],
+    "steps": 63,
+    "guides": [],
+    "digest": "cfc2ca681e41ac047de2e9282379e07600543f8d13283a2dcc885795eeb9d17c"
+  },
+  {
+    "repo": "pmndrs/zustand",
+    "lang": "js",
+    "sha": "599b8d288c51ce2b395bbeb27f2f6f53bef2fbc9",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "preview-release.yml#preview_release/4",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 29,
+    "guides": [],
+    "digest": "ef0572871ab76314de9e23ce7e30e92c6aeee10ef14f740cb689fa2d3da1be3a"
+  },
+  {
+    "repo": "nushell/nushell",
+    "lang": "rust",
+    "sha": "da0a525a5c4c51a3761eaa250b291f91aa76c1f0",
+    "stratum": 1,
+    "hits": {
+      "guide": [
+        "AGENTS.md",
+        "cargo:nuclippy"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 44,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "a26252ba2872239b1b35e223f056c1e6b3de0d32cf1ae07bdc51ce12aa0c666d"
+  },
+  {
+    "repo": "vuejs/core",
+    "lang": "js",
+    "sha": "132459294e814399d3e9e9f8f0fb8cc5bd30a4e2",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix/4",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 25,
+    "guides": [],
+    "digest": "3f7b669c23a4b931bc7ccb298d6cd06937356614d02874e4e0fb8ff8cbf7fa10"
+  },
+  {
+    "repo": "helix-editor/helix",
+    "lang": "rust",
+    "sha": "ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "build.yml#test/3",
+        "cargo:integration-test"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 25,
+    "guides": [],
+    "digest": "49deea8055c1cb706a6df0b63b32db6729c3a1f609e8041902e76e9c13b66f44"
+  },
+  {
+    "repo": "sveltejs/svelte",
+    "lang": "js",
+    "sha": "f9d7ef9b3c8a0771690dc84f9cdba8583804edd7",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix-lint/6",
+        "npm:format"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:test"
+      ]
+    },
+    "licenses": [
+      "LICENSE.md"
+    ],
+    "steps": 17,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "96b7d6ce5be0847ed30c7938627698ef85473b4658de6facb565cc2ba5e11c8d"
+  },
+  {
+    "repo": "diesel-rs/diesel",
+    "lang": "rust",
+    "sha": "e1bc9e66b8cb58330ebdb24eea61a599ca5b2506",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#check_and_test/26",
+        "cargo:xtask"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 117,
+    "guides": [],
+    "digest": "7110c37e188ab39a5bfe18339fb0e21b87ab568c03a59abc25f150397e8eae03"
+  },
+  {
+    "repo": "prettier/prettier",
+    "lang": "js",
+    "sha": "089c328c7bd06ee492ee79ffbe312a3cdecce3bb",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "_build.yml#build/3",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 61,
+    "guides": [],
+    "digest": "73e1f5625ddc9388a8372628d6550be9c5ff6418a3b3a3aa98c513f3ff99e1d8"
+  },
+  {
+    "repo": "tokio-rs/axum",
+    "lang": "rust",
+    "sha": "6627d33b94464b7393b243dc6ed6d928e4a2e4e7",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 20,
+    "guides": [],
+    "digest": "acf38f71133bd5862f323ab2ac4e96b689ad11b796662d5e3d1de4e7cc86cbe4"
+  },
+  {
+    "repo": "vitejs/vite",
+    "lang": "js",
+    "sha": "9bf54fbb0d5b51cafc6032c589d466df2a3f1021",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "ci.yml#test/7",
+        "npm:build"
+      ],
+      "guide": [
+        ".github/copilot-instructions.md",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 31,
+    "guides": [
+      ".github/copilot-instructions.md"
+    ],
+    "digest": "68172004ba3f53d837e71a82c4f4a460323c1a9f7b1e5dec370fda55aaa46beb"
+  },
+  {
+    "repo": "astral-sh/uv",
+    "lang": "rust",
+    "sha": "c6144dfe65a29a675cc346b51fcd2ea29c799284",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 515,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "ff3da37d1b266cfc601fb9e30d15fdd76a19331bb5cbb77aca49da2567b96ebd"
+  },
+  {
+    "repo": "expressjs/express",
+    "lang": "js",
+    "sha": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#lint/3",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 17,
+    "guides": [],
+    "digest": "a1d60d736ef98de66f36d730a31f2729d99dee5d105d49ca60b9e176b06bd863"
+  },
+  {
+    "repo": "uutils/coreutils",
+    "lang": "rust",
+    "sha": "0a7bbd0fc1b475e30a4aace8193f2c552d7e3920",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 248,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "0b15ca238e7a72964f70518ca5a747949594767805163fa1b048b0a2301099f7"
+  },
+  {
+    "repo": "fastify/fastify",
+    "lang": "js",
+    "sha": "741bf25d115f49cdc89ef51e802950e142374185",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci-alternative-runtime.yml#test-unit/3",
+        "npm:unit"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 51,
+    "guides": [],
+    "digest": "b2cb947825b91ee678e7179770fb5d848cc079ac018b192b3142cb65261b71c7"
+  },
+  {
+    "repo": "alacritty/alacritty",
+    "lang": "rust",
+    "sha": "407c3980a89f5e938d0bc3facfa2222fe0af2a79",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "release.yml#macos/5",
+        "make:dmg-universal"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 22,
+    "guides": [],
+    "digest": "9cee36d2482c1c8c6f279b872fbce14a2497ee1150307698334a1d727ab8358f"
+  },
+  {
+    "repo": "remeda/remeda",
+    "lang": "js",
+    "sha": "800d4e823054b7ee999bc8b7c061f65b6be5805a",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 35,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "e609944fcd510882c3f80372dcd6586900e1ac70cb97ec86f4a9c601c2a88fbc"
+  },
+  {
+    "repo": "tokio-rs/tokio",
+    "lang": "rust",
+    "sha": "5215cd5653846f36a767c8a8e3da9801a5fc750a",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 86,
+    "guides": [],
+    "digest": "18f428801fc766708abac379693237c5b9c772c32e43e0e8e5384aad9755d663"
+  },
+  {
+    "repo": "date-fns/date-fns",
+    "lang": "js",
+    "sha": "a9739fb3e5384a810e90d7376446f6d84ecc5029",
+    "error": "no license"
+  },
+  {
+    "repo": "rust-lang/mdBook",
+    "lang": "rust",
+    "sha": "b2ceaab816d9bf1f1a12f102da2e3b80fe169044",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "main.yml#gui/4",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 34,
+    "guides": [],
+    "digest": "b8def94a2017bb218f44948a7869995905453fce07c27f016d54f78b08d4c906"
+  },
+  {
+    "repo": "solidjs/solid",
+    "lang": "js",
+    "sha": "4a36957fc4cd839f85b080a53fd37e2db0dd8ec3",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "compiler-binaries.yml#publish/6",
+        "npm:publish"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 44,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "b9c087467474a886ea15829845a990f53a76da1e4b1c57d5599c22fce5d40fd6"
+  },
+  {
+    "repo": "bevyengine/bevy",
+    "lang": "rust",
+    "sha": "10bb7712cb5ccf16070f49fc0795b0def5e97d86",
+    "error": "CalledProcessError"
+  },
+  {
+    "repo": "vitest-dev/vitest",
+    "lang": "js",
+    "sha": "ef1e9ec40414abb5c962c29ad4c806108d95498a",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "ci.yml#lint/4",
+        "npm:build"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 52,
+    "guides": [
+      "AGENTS.md",
+      ".github/copilot-instructions.md"
+    ],
+    "digest": "75e87a90f16cf264244d88227fbe7990dbc9a6827a419c674566f696bd9244b0"
+  },
+  {
+    "repo": "ratatui/ratatui",
+    "lang": "rust",
+    "sha": "87dd4e3b853bd2edc622112243c00deae1f47590",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "ci.yml#lint-formatting/4",
+        "cargo:xtask"
+      ],
+      "guide": [
+        ".github/copilot-instructions.md",
+        "cargo:xtask"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 33,
+    "guides": [
+      ".github/copilot-instructions.md"
+    ],
+    "digest": "9e09b87ef754d2e03770db50177780f8cafdc1939439a54bbae2ea1328d2f82b"
+  },
+  {
+    "repo": "pnpm/pnpm",
+    "lang": "js",
+    "sha": "d9e57c5fc6199454a1834005f5911e75845ab168",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "cargo-equivalence.yml#packlist-equivalence/5",
+        "just:install"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 254,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "09e8d8bf98d60c8bcb2f9044c45d0404af2a813d8103637a122d9871a3ed2383"
+  },
+  {
+    "repo": "astral-sh/ruff",
+    "lang": "rust",
+    "sha": "8ac7e134add44c81dde21858d3415c63ed3d9e07",
+    "stratum": 1,
+    "hits": {
+      "guide": [
+        "AGENTS.md",
+        "cargo:dev"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 253,
+    "guides": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "digest": "4c595f513f72ceeb28c087a6d2f0b1f11730b7ccc996c3a1c02447c6f7dddc65"
+  },
+  {
+    "repo": "markedjs/marked",
+    "lang": "js",
+    "sha": "245f1bd3aed0286d8bcc881c2dce0e8a422790f8",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "tests.yml#UnitTests/3",
+        "npm:build"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:build:esbuild"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 16,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "f480fc4d58f46d6a7e9774eebf0d14da60c3a8033d92dc3dd71b95ec87bfe79b"
+  },
+  {
+    "repo": "typst/typst",
+    "lang": "rust",
+    "sha": "172df910adba27499c471d187b2b4461ea109828",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#test-matrix/7",
+        "cargo:testit"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 35,
+    "guides": [],
+    "digest": "319ed0314e83d176f10019a9ea01bc5e4b928b6f9bf07b520dbc6b92c017ed4e"
+  },
+  {
+    "repo": "trpc/trpc",
+    "lang": "js",
+    "sha": "cc244082da130563811707d8d3bd0bbfef1c99dd",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "lint.yml#autofix/2",
+        "npm:lint-prune"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:test"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 39,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "9a436912e3765c7256df63e46e483f92517340f8a85689d0b12eeb4f00d2dace"
+  },
+  {
+    "repo": "denoland/deno",
+    "lang": "rust",
+    "sha": "1765cc7e12d0fc7a8a6c4f13196ac36cacf86d9c",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE.md"
+    ],
+    "steps": 417,
+    "guides": [
+      "CLAUDE.md",
+      ".github/copilot-instructions.md"
+    ],
+    "digest": "6536fb7ba8049eb4105242e70dde2b25ca8031cd210c61980552555a14ff97b9"
+  },
+  {
+    "repo": "tailwindlabs/tailwindcss",
+    "lang": "js",
+    "sha": "4a74dde2ee972de7f58548ac6f8b626ffc19f002",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#tests/7",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 49,
+    "guides": [],
+    "digest": "be03fabb0f5e40b96cdb46a764f7cf971c01c391e50fadd904dc6c2ed1e2e594"
+  },
+  {
+    "repo": "lapce/lapce",
+    "lang": "rust",
+    "sha": "dd3e554e38d7252f60da2bf5353b30afa297a1d6",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#build/1",
+        "make:ubuntu-deps"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 44,
+    "guides": [],
+    "digest": "3d303f674768b7a374d0ac03d476dfb831172691b5260933bc28f22dc79f0d5d"
+  },
+  {
+    "repo": "typescript-eslint/typescript-eslint",
+    "lang": "js",
+    "sha": "6a7b0eaaadc98efa44f277f72b64b8263ec93d63",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#lint_with_build/2",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 48,
+    "guides": [],
+    "digest": "75c96d2e76a6d96b14dd3af7db5217697a9e7cd9503be0e3d323efddd44f7829"
+  },
+  {
+    "repo": "rustls/rustls",
+    "lang": "rust",
+    "sha": "b99155a4332a0fe7da78661da8b1c1a18d4130bb",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE",
+      "LICENSE-APACHE",
+      "LICENSE-ISC",
+      "LICENSE-MIT"
+    ],
+    "steps": 58,
+    "guides": [],
+    "digest": "3fbd4eda779beb772de329114d655d38b038a508c56da70364b2c96a6ddb3418"
+  },
+  {
+    "repo": "nuxt/nuxt",
+    "lang": "js",
+    "sha": "3b4c4995770ff7eee4ee5bc9eed729dae3fa2d3d",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "autofix-docs.yml#docs/2",
+        "npm:dev:prepare"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 61,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "700ccfdfeaab402ae9a4ee42403ae2d04c163a902ab34c1bcf413f6860aa8d49"
+  },
+  {
+    "repo": "rust-lang/cargo",
+    "lang": "rust",
+    "sha": "05ed604f24df8f0c1965e94fb53dc3522869612b",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "main.yml#stale-label/2",
+        "cargo:stale-label"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT",
+      "LICENSE-THIRD-PARTY"
+    ],
+    "steps": 72,
+    "guides": [],
+    "digest": "645883718efede11717eecbd68c5a0ca471a87a3e67c4b1827d3f1aa2ef5a456"
+  },
+  {
+    "repo": "unjs/h3",
+    "lang": "js",
+    "sha": "238aa8ae9ec53ed0a70d37df9f0e525daaf62b1e",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix/2",
+        "npm:fmt"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:dev"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 11,
+    "guides": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "digest": "b82363c57ff16f2081f273d68a24b05aff65d72031a43bad31159f452e41e6ff"
+  },
+  {
+    "repo": "cross-rs/cross",
+    "lang": "rust",
+    "sha": "17db83221de3a263e30ffadd82f8f87ba80fd25b",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "ci.yml#check/2",
+        "cargo:xtask"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 30,
+    "guides": [],
+    "digest": "4006397732e2454b65ccfac6b73c288fde60a349e8d8057439aa011c0a28b8e9"
+  },
+  {
+    "repo": "unjs/unbuild",
+    "lang": "js",
+    "sha": "cf1c30333df2d6b19e6208f67157024975bdba82",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "autofix.yml#autofix/4",
+        "npm:lint:fix"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 9,
+    "guides": [],
+    "digest": "1671ccb7f1ac3c5179b1dfaeb4d1b8284dfa4343a78301687f812f14bb622f4b"
+  },
+  {
+    "repo": "rust-lang/rust-analyzer",
+    "lang": "rust",
+    "sha": "f7b00e7289dc3bf8fb2674932b902f5429c2246d",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "ci.yaml#rust/4",
+        "cargo:codegen"
+      ],
+      "guide": [
+        "CLAUDE.md",
+        "cargo:xtask"
+      ]
+    },
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 84,
+    "guides": [
+      "CLAUDE.md"
+    ],
+    "digest": "1d602065e78d499024cb71db64d7cf4af608168b853284171bc754c63b1ac18c"
+  },
+  {
+    "repo": "antfu/eslint-config",
+    "lang": "js",
+    "sha": "bb2013690a517ea9b369d36d79a5708356326a64",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 9,
+    "guides": [],
+    "digest": "a828097388c62b26b972a1446094638f5ef1670c5513ddfb1b733216680b97f6"
+  },
+  {
+    "repo": "wez/wezterm",
+    "lang": "rust",
+    "sha": "d3ea91de7c80dbf1d4833c1e636ca4c9efe42630",
+    "error": "CalledProcessError"
+  },
+  {
+    "repo": "vercel/ai",
+    "lang": "js",
+    "sha": "382a415a50546d406089df7392668d04043f327d",
+    "stratum": 1,
+    "hits": {
+      "guide": [
+        "AGENTS.md",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 30,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "237a4b28e5c55db846b50372a6c6195e740dda5780d8f87c1ff3a0df596f8300"
+  },
+  {
+    "repo": "BurntSushi/xsv",
+    "lang": "rust",
+    "sha": "f4304660231d7907798e831411871d2679d335c3",
+    "error": "no workflow run"
+  },
+  {
+    "repo": "shadcn-ui/ui",
+    "lang": "js",
+    "sha": "b37b8de86abf8da35698ac8a0249118959330ed6",
+    "stratum": 1,
+    "hits": {
+      "ci": [
+        "code-check.yml#lint/6",
+        "npm:lint"
+      ]
+    },
+    "licenses": [
+      "LICENSE.md"
+    ],
+    "steps": 53,
+    "guides": [],
+    "digest": "24a7e9ae52d201af46e65bb25a9d4c786ca54dce9375e061f53a4f0d47c97103"
+  },
+  {
+    "repo": "rayon-rs/rayon",
+    "lang": "rust",
+    "sha": "599425d4a4c64714632817f48496dbc53f656a90",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 30,
+    "guides": [],
+    "digest": "1e5dae9e96bfd0549459ba6c59f378b21a77af8d6612df39bdf1acf5d2f7203b"
+  },
+  {
+    "repo": "withastro/astro",
+    "lang": "js",
+    "sha": "0101b4b7a77f747cfa61b72d4dcbe4b5ec2fd74d",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "check.yml#check/4",
+        "npm:build"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:format"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 80,
+    "guides": [
+      "AGENTS.md"
+    ],
+    "digest": "ea72e8824376314f6b647e915d21aa116ae9897211c890ec404ef2f6e6539cf0"
+  },
+  {
+    "repo": "indexmap-rs/indexmap",
+    "lang": "rust",
+    "sha": "ddc939061a3edc33f5e4d55645b0385631e81dcd",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 12,
+    "guides": [],
+    "digest": "05a4f94fc61e93798d358dc6d559e1c8f25b8371cd2507517f03d08555168e4c"
+  },
+  {
+    "repo": "nestjs/nest",
+    "lang": "js",
+    "sha": "985066a0118ab5c31a3a23161d8e61c8afc5d249",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 7,
+    "guides": [],
+    "digest": "7feeb72db6a8608e18f0df690061753c69bf310a1040c998d2518b2ab746bd47"
+  },
+  {
+    "repo": "rust-lang/cc-rs",
+    "lang": "rust",
+    "sha": "0e1a1286d60a0b68192f6dd46b3c9afd04f5dd10",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 65,
+    "guides": [],
+    "digest": "895e091a2ef014b7ea563a1357a8788d7803ad0e6fbc23101047989f3ebf7e65"
+  },
+  {
+    "repo": "axios/axios",
+    "lang": "js",
+    "sha": "c044b62edc4eca49a19928a12cd480d706054e9f",
+    "stratum": 2,
+    "hits": {
+      "ci": [
+        "bundle-size.yml#bundle-size/3",
+        "npm:build"
+      ],
+      "guide": [
+        "AGENTS.md",
+        "npm:build"
+      ]
+    },
+    "licenses": [
+      "LICENSE"
+    ],
+    "steps": 66,
+    "guides": [
+      "AGENTS.md",
+      ".github/copilot-instructions.md"
+    ],
+    "digest": "dd7f10d575960699467496d19a56653aeb335eed46dbab5a72de0f7386f73ab9"
+  },
+  {
+    "repo": "rust-itertools/itertools",
+    "lang": "rust",
+    "sha": "1cfc0a7e9a18dc223a61af9edcb010337df59165",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 8,
+    "guides": [],
+    "digest": "80dc3c01065a4a7d4f5ff28a59c7eb689a5c55255f0a8cdf75fb2d1c08269618"
+  },
+  {
+    "repo": "recharts/recharts",
+    "lang": "js",
+    "sha": "455f9731697af6f5e51b987ca89b4fe975c2b3cb",
+    "error": "CalledProcessError"
+  },
+  {
+    "repo": "rust-lang/log",
+    "lang": "rust",
+    "sha": "38d4dd42bac93ebca745e1d5e935205275ae8861",
+    "stratum": 0,
+    "hits": {},
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "steps": 35,
+    "guides": [],
+    "digest": "3017aeebf7009275d6ef04a3b1c5303e5399a40d9879c4318825907c8b6538ea"
+  }
+]

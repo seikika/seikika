@@ -1,0 +1,24 @@
+Workflow names below are relative to .github/workflows/. Paths refer to each roster repository. CI and guide routes are static possibilities only. Fixed local matrices, manager filters and wildcard scripts are expanded where source values are available. Compiling with tsc counts when type checks remain enabled.
+
+01.types CI test.yml:39,41 -> packages/resolution/package.json:19 test:all -> test-resolution.ts:25,86 (literal execa tsc), packages/integration/package.json:16–18 test:all -> test:source and test:built. The root build filter omits packages/tsc.
+01.lint CI test.yml:52–53 and guide AGENTS.md:26–28 -> package.json:71–74. The format commands invoke Biome check with lint enabled in biome.jsonc. fix delegates.
+02.types CI ci-library.yml:40,165 -> packages/remeda/package.json:53–54 check and check:dist. Guide AGENTS.md:58 -> check. test:types uses Vitest.
+02.lint CI ci-library.yml:242, ci-docs.yml:63 and guide AGENTS.md:59 -> packages/remeda/package.json:56 or packages/docs/package.json lint.
+03.types and 03.lint CI ci.yml:36,39 nr -> package.json:38,43 lint and typecheck.
+04.clippy CI workflow.yml:64.
+05.clippy CI CICD.yml:69.
+06.clippy CI CI.yml:30.
+07.types CI ci.yml:63 -> package.json:14 test. ci-adapters.yml test:adapters -> adapters/*/package.json test also uses tsc. vp lint/check is outside the lint definition.
+08.types CI tests.yml:156,334,594 direct, :326 -> packages/toolkit/package.json:233 type-tests, :345,367,421 -> examples/publish-ci/vite/package.json:8 build. Root lint uses oxlint, not the codemods ESLint script.
+09.types CI autofix.yml:41 -> package.json:33 generate-docs. pr.yml:37 -> package.json:16 test:pr -> Nx affected targets. packages/angular-query/package.json:40 build and examples/lit/rick-morty-lit-labs-router/package.json:10 test:types use tsc. nx.json:82–84 ^compile reaches packages/query-core/package.json:19 via angular-query. query-core:21–27 expands test:types:* to ts57, ts58, ts59, ts70, ts71, tscurrent. integrations/react/nodenext/package.json:6–9 adds ts6 and ts7. Counted node calls to versioned TypeScript lib/tsc.js as local compilers.
+09.lint CI pr.yml:37 -> package.json:16 -> packages/svelte-query/package.json:30 test:eslint. AGENTS.md links to another guide without commands.
+10.clippy CI ci.yml:259–265 -> Makefile:36–37 pattern clippy-% with minimal, full and release.
+11.clippy No Clippy in workflow calls or xtask/src.
+12.clippy CI ci.yml:178–188 folded cargo --config … clippy. Guide AGENTS.md:16–17 -> .cargo/config.toml:37,40. Ambiguity: included nuclippy-tests as actionable integration-test guidance alongside nuclippy. It identifies the command for checking test code without requiring it at handoff.
+13.types CI ci.yml:91 and guide AGENTS.md:19 -> packages/svelte/package.json:163 check. Guide :21 also reaches generate:types at :168. CI build uses scripts/build.js and generate-types.js directly, without the extra tsc script suffix.
+13.lint CI ci.yml:94 and guide AGENTS.md:20 -> package.json:19 lint.
+14.types CI ci.yml:123,173 and guide .github/copilot-instructions.md:7 -> packages/vite/package.json:60–64 build -> build-types -> build-types-check. CI ci.yml:182 -> package.json:25 typecheck. Lint uses oxlint.
+15.types CI main-ci.yml:49,54 and guide AGENTS.md:79–81 -> root package.json build and test -> turbo.json. Under packages/ see diagnostics/package.json:50 and element:26 build, babel-plugin:16 typecheck, solid:124 and web:375 test-types. turbo.json:20–25,42 -> signals:51 types, solid:119–121 types:src and web:363–366 types:web, types:web-storage, types:web-performance-tracks. Guide pnpm types also reaches h:52–56 types:h and types:jsx, html:41 types:html and universal:50 types:universal. Ambiguity: omitted those four from CI because packages/test-integration depends on these packages but lacks its own build script. A Turbo traversal through that missing task could add them via ^types.
+16.clippy CI ci.yml:119 and daily.yml:34 cargo xtask clippy. Guide .github/copilot-instructions.md:13 cargo xtask lint -> xtask/src/commands.rs:139–140. Both use .cargo/config.toml:2 xtask -> xtask/src/commands/clippy.rs:16,48,63 -> xtask/src/main.rs:77–78 cargo. Subcommands are alias arguments.
+17.clippy CI ci.yaml:218 direct. Guide CLAUDE.md:56–57 direct and cargo lint -> .cargo/config.toml:5.
+18.types CI ci.yml:64,67 and guide AGENTS.md:38,156 -> package.json:37 typecheck and packages/ui/package.json:48 typecheck:client. CI ci.yml:172,218 fixed unit suite -> package.json:33 test:ci:unit, guide AGENTS.md:44 -> package.json:29 test:ci. Both filter @vitest/test-* including pnpm-workspace.yaml:30 test/e2e/dts/*, where config/package.json:6 test, mock-types/package.json:6–8 build and check, and chai-types/package.json:6–8 test:ts5 and test:ts7 invoke tsc. Lint uses oxlint.

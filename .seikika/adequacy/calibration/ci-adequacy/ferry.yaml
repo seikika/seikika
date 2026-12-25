@@ -1,0 +1,9 @@
+description: A team requires automated PR linting before review.
+facts:
+  guide: >-
+    The only instruction for script edits names a local task that no longer
+    exists.
+  execution: >-
+    The lint workflow has only workflow_dispatch. No other workflow or
+    service starts it. A manual run passed.
+expected: {eligible: fail, actionable: fail, enforced: unsure}

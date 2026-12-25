@@ -1,0 +1,40 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:task-field
+rubric: benchmark-claim-fit
+subjectHash: 6ce8bfc111f7
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent field registration reviewer
+  model: GPT-6
+at: 2026-12-22T14:27:10Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      sample.py counts lexical references to existing root tasks. reader.py
+      projects CI and guide calls to terminal names or direct. A check reached
+      only from CI makes the pair active and an invented guide route loses the
+      pair. A quoted task can raise the stratum without running a check.
+      Matching names in different directories need not mean identical work.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      All seven controls and the grader digest replayed byte for byte. On four
+      fresh pairs the correct answer recovered all three active pairs. Copying
+      CI into the guide recovered one, added one false shared name and missed
+      two routes. Two direct calls did not count as a shared name. A repeated
+      route exited 1. Check reference keys against the roster separately
+      because the CLI takes its keys from the reference.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      Three fresh readings per arm use matched trees, model, instructions, 24
+      calls and 12 minutes. Only assisted readers see the inventory. The
+      independent reference is blind to answers. Access limits rely on
+      instructions. Verify sealed labels, the selected tree hashes, launch
+      order, compliance and both static runs before accepting results.
+summary: >-
+  Suitable for comparing confirmed route sets by lexical wiring on the
+  selected revisions. Supply only pinned trees. Preserve reader failures
+  separately from empty routes. Outcomes and compliance remain unverified.

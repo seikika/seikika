@@ -19,6 +19,7 @@ test("report-only rehearsal uses the exact public UI even with a UI tarball pres
   for (const archive of [ui, report]) writeFileSync(archive, "");
   // Capture the consumer's actual install invocation without a network or npm credential.
   writeFileSync(join(root, "bin", "npm"), '#!/bin/sh\nprintf "%s\\n" "$@" >&2\nexit 17\n', { mode: 0o755 });
+  /** @param {...string} selection */
   const run = (...selection) => spawnSync(process.execPath,
     [script, "packed", join(root, "packs"), ...selection], {
       encoding: "utf8",

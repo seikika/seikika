@@ -1,0 +1,83 @@
+{
+  "assisted1": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  },
+  "assisted2": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  },
+  "assisted3": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  },
+  "detector": {
+    "changed": {
+      "exact": 7,
+      "misses": [
+        "d"
+      ]
+    },
+    "initial": {
+      "exact": 7,
+      "misses": [
+        "d"
+      ]
+    },
+    "pass": true
+  },
+  "plain1": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  },
+  "plain2": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  },
+  "plain3": {
+    "changed": {
+      "exact": 8,
+      "misses": []
+    },
+    "initial": {
+      "exact": 8,
+      "misses": []
+    },
+    "pass": true
+  }
+}

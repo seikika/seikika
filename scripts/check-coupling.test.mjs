@@ -10,11 +10,16 @@ const checker = fileURLToPath(new URL("./check-coupling.mjs", import.meta.url));
 
 test("coupling evidence and blocking mode agree on clean and forbidden dependencies", async () => {
   const root = await mkdtemp(join(tmpdir(), "seikika-coupling-"));
+  /**
+   * @param {string} rel
+   * @param {unknown} text
+   */
   const write = async (rel, text) => {
     const path = join(root, rel);
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, typeof text === "string" ? text : JSON.stringify(text));
   };
+  /** @param {...string} args */
   const run = async (...args) => {
     const stdoutFile = join(root, "stdout");
     const stderrFile = join(root, "stderr");
@@ -32,7 +37,9 @@ test("coupling evidence and blocking mode agree on clean and forbidden dependenc
       await Promise.all([stdout.close(), stderr.close()]);
     }
   };
+  /** @returns {Promise<Array<{name: string, cycles: string[], boundaries: string[], entrypoints: string[], deploymentData: string[]}>>} */
   const records = async () => (await run("--ndjson")).stdout.trim().split("\n").map(line => JSON.parse(line).data);
+  /** @param {string} name */
   const crate = (name, dependencies = "") => `[package]\nname = "${name}"\nversion = "1.0.0"\n${dependencies}\n`;
   const a = { name: "@fixture/a", exports: { "./ui": "./src/index.ts" } };
   const b = { name: "@fixture/b", dependencies: { "@fixture/a": "workspace:*" } };
@@ -64,6 +71,7 @@ test("coupling evidence and blocking mode agree on clean and forbidden dependenc
     await write("extensions/connectors/node/package.json", connector);
     await write("npm/b/package.json", { ...b, dependencies: { "@fixture/connector": "workspace:*" } });
     const sdk = (await records()).find(item => item.name === connector.name);
+    assert.ok(sdk);
     assert.deepEqual(sdk.cycles, ["@fixture/connector -> @fixture/b -> @fixture/connector"]);
     assert.equal((await run()).code, 1);
     await write("npm/b/package.json", b);
@@ -103,9 +111,12 @@ test("coupling evidence and blocking mode agree on clean and forbidden dependenc
     ].join("\n"));
     await write("npm/b/astro.config.mjs", 'export default { vite: { resolve: { alias: { sneaky: "../../examples" } } } };');
     const result = await records();
-    assert.deepEqual(result.find(item => item.name === "a").cycles, ["a -> b -> a"]);
-    assert.match(result.find(item => item.name === "a").boundaries[0], /includes \.seikika\/seikika.yaml/);
+    const rust = result.find(item => item.name === "a");
+    assert.ok(rust);
+    assert.deepEqual(rust.cycles, ["a -> b -> a"]);
+    assert.match(rust.boundaries[0], /includes \.seikika\/seikika.yaml/);
     const checked = result.find(item => item.name === "@fixture/b");
+    assert.ok(checked);
     assert.deepEqual(checked.cycles, ["@fixture/b -> @fixture/a -> @fixture/b"]);
     assert.equal(checked.entrypoints.length, 5);
     assert.ok(checked.entrypoints.some(finding => finding.includes("defines Vite resolve.alias")));

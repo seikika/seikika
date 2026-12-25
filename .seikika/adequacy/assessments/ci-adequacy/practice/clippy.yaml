@@ -1,0 +1,116 @@
+apiVersion: seikika.com/assessment/v1
+entity: practice:clippy
+rubric: ci-adequacy
+subjectHash: 10ea282bb2bc
+rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
+assessor:
+  kind: agent
+  name: Codex blind reader
+  model: GPT-6
+  config: brief-only
+at: 2026-12-25T01:49:54Z
+verdicts:
+  - criterion: purpose
+    revision: 1
+    verdict: pass
+    reason: >-
+      Maintainers check all 40 workspace crates for warnings such as comparing
+      length to zero. Including tests addresses a previously missed warning.
+      Default features bound compilation work.
+    quotes:
+    - path: .seikika/adequacy/README.md
+      line: 14
+      text: >-
+        | clippy | Root Cargo workspace with default features and all targets |
+        Introduce a warning in a test target |
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 58
+      text: >-
+        criteria. A broader review found a Clippy issue in a test outside that
+        policy.
+  - criterion: actionable
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide gives the Rust lint task and directs contributors to repair
+      the affected target. The linked procedure specifies the root workspace,
+      default features and test targets.
+    quotes:
+    - path: AGENTS.md
+      line: 115
+      text: >-
+        the baseline. For Rust warnings run `mise run lint:rust` and repair the
+        affected target.
+    - path: .seikika/adequacy/README.md
+      line: 14
+      text: >-
+        | clippy | Root Cargo workspace with default features and all targets |
+        Introduce a warning in a test target |
+  - criterion: reproducible
+    revision: 1
+    verdict: pass
+    reason: >-
+      The earlier local run finished successfully and the Rust task remains
+      unchanged. CI calls the same locked all-targets command with warnings
+      denied. The offline inventory separately measured 40 clean workspace
+      crates. Cargo metadata confirms all 40 remain default members in 0.17.
+    quotes:
+    - path: mise.toml
+      line: 119
+      text: run = "cargo clippy --all-targets --locked -- -D warnings"
+    - path: .github/workflows/ci.yml
+      line: 613
+      text: "- run: mise run lint:rust"
+    - {path: Cargo.toml, line: 3, text: 'members = ["crates/*"]'}
+  - criterion: eligible
+    revision: 1
+    verdict: pass
+    reason: >-
+      PR opening, updates and reopening trigger rust-workspace. Its direct
+      lint step follows setup and formatting without a path filter or
+      conditional wrapper.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 8
+      text: "pull_request: {types: [opened, synchronize, reopened]}"
+    - path: .github/workflows/ci.yml
+      line: 613
+      text: "- run: mise run lint:rust"
+  - criterion: enforced
+    revision: 1
+    verdict: unsure
+    since: 2026-12-25
+    reason: >-
+      Main now requires merge-readiness and the replay rejected a failed
+      workspace job. Verify the hosted run on this revision and trace a
+      test-target warning through rust-workspace to the required status.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 83
+      text: >-
+        required the merge-readiness status. This changes the evidence needed
+        for
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 84
+      text: >-
+        the three open enforcement questions. A hosted run on this revision
+        remains
+  - criterion: progression
+    revision: 1
+    verdict: pass
+    reason: >-
+      All 40 watched crate manifests agree in count with the 40 clean
+      packages. The adapter rejects missing workspace artifacts and the
+      warning fixture fails the report. Check the next manifest against Cargo
+      membership before updating the baseline.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 17
+      text: >-
+        | Workspace packages with clean default-feature Clippy results | 40/40 |
+        40/40 |
+    - path: packages/task-runner/clippy.py
+      line: 32
+      text: >-
+        if seen != set(meta["workspace_members"]) or not events or not
+        events[-1].get("success"):

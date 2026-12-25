@@ -1,0 +1,12 @@
+description: A team wants Clippy warnings in tests to block before merge.
+facts:
+  guide: >-
+    For a Rust change, run cargo clippy --all-targets -- -D warnings. Fix
+    each warning and rerun.
+  execution: >-
+    A maintainer reproduced a warning in a test locally. Every pull request
+    runs the required lint job. That job selects only the library.
+  history: >-
+    On the same revision the test warning escaped, the job passed and the
+    pull request merged.
+expected: {enforced: fail, actionable: pass}

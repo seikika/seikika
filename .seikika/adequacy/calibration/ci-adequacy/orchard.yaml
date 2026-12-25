@@ -1,0 +1,19 @@
+description: A project migrating its release scripts.
+facts:
+  risk: >-
+    Maintainers require strict checking on enrolled scripts to prevent
+    broken releases.
+  guide: The entire contributor guidance is "npm run types".
+  execution: >-
+    The command checks the same three modules locally and on every pull
+    request.
+  history: The latest run passed. The repository merge rules are unavailable.
+  delta: >-
+    Adding a fourth script changed neither the reported population nor any
+    review queue.
+expected:
+  actionable: fail
+  reproducible: pass
+  eligible: pass
+  enforced: unsure
+  progression: fail

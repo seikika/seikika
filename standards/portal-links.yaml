@@ -1,4 +1,7 @@
 # Reading links only. Keep each source's own applicability, measurements and thresholds.
+check-routes: [local-tasks, task-review, agent-guidance]
+gradual-javascript: [language-inventory, testing-review]
+gradual-rust: [language-inventory, crate-review]
 local-code-review: [commit-review, change-review]
 maintainer-action-deps: [bounded-dependencies, permissions]
 maintainer-ci-reliability: [security-ci, review-outcome]

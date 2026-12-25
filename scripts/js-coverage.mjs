@@ -18,7 +18,15 @@ export const SUITES = [
 
 const SKIP = /(^|\/)node_modules\/|\.(test|spec)\.m?[jt]s$|(^|\/)js-coverage\.mjs$/;
 
+/** @typedef {{line: number, hits: number}} LineHit */
+/** @typedef {ReturnType<typeof summarize>} FileCoverage */
+
+/**
+ * @param {string} lcov
+ * @param {readonly string[]} packages
+ */
 export function coverageRecords(lcov, packages) {
+  /** @type {Map<string, FileCoverage & {tool: string}>} */
   const grouped = new Map();
   for (const file of fileCoverage(lcov)) {
     const path = packageFor(file.path, packages);
@@ -48,9 +56,13 @@ export function coverageRecords(lcov, packages) {
     }));
 }
 
+/** @param {string} lcov */
 function fileCoverage(lcov) {
+  /** @type {FileCoverage[]} */
   const records = [];
+  /** @type {string | null} */
   let path = null;
+  /** @type {LineHit[]} */
   let lines = [];
   const finish = () => {
     if (path && !SKIP.test(path)) records.push(summarize(path, lines));
@@ -70,6 +82,10 @@ function fileCoverage(lcov) {
   return records;
 }
 
+/**
+ * @param {string} path
+ * @param {LineHit[]} lines
+ */
 function summarize(path, lines) {
   const uncovered = lines.filter(line => line.hits === 0).map(line => line.line);
   const total = lines.length;
@@ -82,6 +98,10 @@ function summarize(path, lines) {
   };
 }
 
+/**
+ * @param {string} file
+ * @param {readonly string[]} packages
+ */
 function packageFor(file, packages) {
   let best = null;
   let bestLen = -1;
@@ -96,7 +116,9 @@ function packageFor(file, packages) {
   return best;
 }
 
+/** @param {string} lcov */
 function packagesOwning(lcov) {
+  /** @type {Set<string>} */
   const found = new Set();
   for (const file of fileCoverage(lcov)) {
     let dir = dirname(file.path);
@@ -115,10 +137,13 @@ function packagesOwning(lcov) {
   return [...found];
 }
 
+/** @param {number[]} lines */
 function ranges(lines) {
+  /** @type {string[]} */
   const out = [];
+  /** @type {number | null} */
   let start = null;
-  let previous = null;
+  let previous = 0;
   const push = () => {
     out.push(start === previous ? String(start) : `${start}-${previous}`);
   };

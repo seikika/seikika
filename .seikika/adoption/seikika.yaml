@@ -1,0 +1,30 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: adoption, owner: group:maintainers, seikika: "0.16"}
+include: [../../packages/task-runner/adoption.yaml]
+connectors:
+  - name: analysis
+    package: builtin:runner
+    runtime: in-image
+    records: [practice, source, crate]
+    config:
+      root: .
+      jobs:
+        - name: routes
+          command: [python3, -B, packages/task-runner/discover.py, ., --records]
+          parse: ndjson
+          kinds: [practice]
+        - name: javascript
+          command:
+          - node
+          - packages/task-runner/javascript.mjs
+          - scripts/tsconfig.checks.json
+          - scripts/eslint.checks.mjs
+          - --require-strict
+          - --modules
+          - scripts
+          parse: ndjson
+          kinds: [source]
+        - name: rust
+          command: [python3, -B, packages/task-runner/clippy.py, .]
+          parse: ndjson
+          kinds: [crate]

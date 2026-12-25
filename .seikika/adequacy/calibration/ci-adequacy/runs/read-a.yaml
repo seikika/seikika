@@ -1,0 +1,23 @@
+assessor:
+  kind: agent
+  name: Codex blind reader
+  model: GPT-6
+  config: brief-only
+rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
+at: 2026-12-25
+answers:
+  birch:
+    purpose: unsure
+    reproducible: unsure
+    eligible: unsure
+    enforced: unsure
+  delta: {progression: pass}
+  ferry: {actionable: fail, eligible: fail, enforced: unsure}
+  inlet: {purpose: pass, actionable: pass, reproducible: pass, enforced: pass}
+  orchard:
+    actionable: fail
+    reproducible: pass
+    eligible: pass
+    enforced: unsure
+    progression: fail
+  quarry: {actionable: pass, enforced: fail}

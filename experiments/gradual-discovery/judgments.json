@@ -1,0 +1,632 @@
+[
+  {
+    "repo": "sindresorhus/ky",
+    "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:25 invokes external XO. Its rule settings reference ESLint, but the source and CI expose no ESLint or Biome call."
+  },
+  {
+    "repo": "sindresorhus/ky",
+    "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:25 runs tsc --project tsconfig.test.json with noEmit for test-d. The build also runs tsc at line 28."
+  },
+  {
+    "repo": "sindresorhus/ky",
+    "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "sha": "0efc93a561d6b6953153eca1b610d3cf3488a95d",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:23 runs external XO. No ESLint or Biome invocation appears in the source or CI."
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "sha": "0efc93a561d6b6953153eca1b610d3cf3488a95d",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:23 runs nz declaration tests. Neither the TypeScript dependency nor the external test runner establishes a local compiler invocation. No other check found in CI or scripts."
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "sha": "0efc93a561d6b6953153eca1b610d3cf3488a95d",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "ai/nanoid",
+    "sha": "194748e3074ecf4252bde95afabf28141b83aade",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:47 runs Oxlint. The ESLint plugin dependency supplies no ESLint command. No ESLint or Biome tasks found in scripts or CI."
+  },
+  {
+    "repo": "ai/nanoid",
+    "sha": "194748e3074ecf4252bde95afabf28141b83aade",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "oxlint.config.ts:6 disables typeCheck. Source, package tasks and workflows contain no compiler or vue-tsc check."
+  },
+  {
+    "repo": "ai/nanoid",
+    "sha": "194748e3074ecf4252bde95afabf28141b83aade",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "chalk/chalk",
+    "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:25 invokes external XO. ESLint rule settings alone do not establish an ESLint invocation. No ESLint or Biome call found in tasks or CI."
+  },
+  {
+    "repo": "chalk/chalk",
+    "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:25 checks source/index.d.ts with tsc --noEmit --types node in the test script."
+  },
+  {
+    "repo": "chalk/chalk",
+    "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "tj/commander.js",
+    "sha": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:24 runs eslint . in check:lint."
+  },
+  {
+    "repo": "tj/commander.js",
+    "sha": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:26 runs tsc -p tsconfig.ts.json after tsd. The base config sets noEmit and enables strict checking."
+  },
+  {
+    "repo": "tj/commander.js",
+    "sha": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "sha": "1f2a3a2037c4efe01605e064e7cc326008be7287",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:44 defines lint as eslint . and CI invokes the task conditionally."
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "sha": "1f2a3a2037c4efe01605e064e7cc326008be7287",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:43 defines lint and Mocha/nyc tasks. No TypeScript compiler or vue-tsc check in scripts, source or CI."
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "sha": "1f2a3a2037c4efe01605e064e7cc326008be7287",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "sha": "2ad3bbb443d6a6494d4f66a27ec32ab9294ba442",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:12 runs eslint in the lint task."
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "sha": "2ad3bbb443d6a6494d4f66a27ec32ab9294ba442",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:14 runs TSTyche type tests. No TypeScript compiler or vue-tsc invocation is visible in local scripts or CI. The reusable workflow is external."
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "sha": "2ad3bbb443d6a6494d4f66a27ec32ab9294ba442",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:82 runs ESLint over lib, test, build and other project files."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:84 runs tsc in test:tsc. The root tsconfig includes typings/axe-core/axe-core-tests.ts and enables noImplicitAny."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "unjs/ofetch",
+    "sha": "1dbc37fd1ceab832fc7c90cad81b1091c95ba563",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:18 runs eslint . before Prettier in the lint task."
+  },
+  {
+    "repo": "unjs/ofetch",
+    "sha": "1dbc37fd1ceab832fc7c90cad81b1091c95ba563",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:16 invokes obuild. The TypeScript dependency and tsconfig provide no executable compiler check. None found in source, tasks or CI."
+  },
+  {
+    "repo": "unjs/ofetch",
+    "sha": "1dbc37fd1ceab832fc7c90cad81b1091c95ba563",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "lukeed/clsx",
+    "sha": "925494cf31bcd97d3337aacd34e659e80cae7fe2",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:42 invokes the Terser build and line 43 runs uvu. No ESLint or Biome invocation in either manifest, bin scripts or CI."
+  },
+  {
+    "repo": "lukeed/clsx",
+    "sha": "925494cf31bcd97d3337aacd34e659e80cae7fe2",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:42 invokes the JS build. The @ts-check comment and declaration files supply no compiler task. No tsc or vue-tsc in scripts or CI."
+  },
+  {
+    "repo": "lukeed/clsx",
+    "sha": "925494cf31bcd97d3337aacd34e659e80cae7fe2",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Searched the source tree, package tasks, developer scripts and workflows for cargo and clippy. No cargo clippy entry point found."
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "sha": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including ci/, scripts/ and workflows found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "sha": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "TypeScript appears as a file type and in release notes. No tsc or vue-tsc in workflows, scripts or other source."
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "sha": "3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "No cargo clippy in the tree. CI uses cargo fmt and cargo check, and .cargo/config.toml sets target flags only."
+  },
+  {
+    "repo": "sharkdp/bat",
+    "sha": "e5d61eed0c8a64b1a865a7df4903753fdae84c28",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "ESLint mentions concern syntax mapping and benchmark inputs. No ESLint or Biome task in scripts, workflows or other source."
+  },
+  {
+    "repo": "sharkdp/bat",
+    "sha": "e5d61eed0c8a64b1a865a7df4903753fdae84c28",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "TypeScript hits concern syntax support and test data. No tsc or vue-tsc task in workflows, scripts or other source."
+  },
+  {
+    "repo": "sharkdp/bat",
+    "sha": "e5d61eed0c8a64b1a865a7df4903753fdae84c28",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/CICD.yml:78 runs cargo clippy with locked dependencies across all targets and features."
+  },
+  {
+    "repo": "sharkdp/fd",
+    "sha": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including Makefile, scripts and workflows found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "sharkdp/fd",
+    "sha": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including Makefile, scripts and workflows found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "sharkdp/fd",
+    "sha": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/CICD.yml:64 runs cargo clippy across all targets and features, denying warnings."
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "sha": "c14f744716272fadeb27a74443cdffa0af35f82f",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including Earthfile, ci/ and workflows found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "sha": "c14f744716272fadeb27a74443cdffa0af35f82f",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "TypeScript is a language entry in languages.json. No tsc or vue-tsc in workflows, Earthfile, scripts or other source."
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "sha": "c14f744716272fadeb27a74443cdffa0af35f82f",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Clippy hits are lint attributes and a changelog entry. No invocation in CI scripts, workflows, Earthfile or elsewhere."
+  },
+  {
+    "repo": "casey/just",
+    "sha": "debd90f78f42da6b74bfd405435ed4c9fe5d84dd",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including justfile and workflows found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "casey/just",
+    "sha": "debd90f78f42da6b74bfd405435ed4c9fe5d84dd",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including justfile and workflows found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "casey/just",
+    "sha": "debd90f78f42da6b74bfd405435ed4c9fe5d84dd",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.yaml:33 runs cargo clippy --all --all-targets in the lint job."
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "sha": "d31ea48146d747359f550c4df79914b9c75aeefe",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including build.rs and CI found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "sha": "d31ea48146d747359f550c4df79914b9c75aeefe",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including build.rs and CI found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "sha": "d31ea48146d747359f550c4df79914b9c75aeefe",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.yml:121 runs cargo clippy --tests with all and pedantic lints denied."
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "sha": "963798d8293fd3036017d015bdb264c868070a7a",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "An example lockfile lists eslint-scope. No ESLint or Biome task in CI or other maintained source."
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "sha": "963798d8293fd3036017d015bdb264c868070a7a",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including CI and build files outside examples/ found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "sha": "963798d8293fd3036017d015bdb264c868070a7a",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Only a lint attribute in src/tls.rs mentions Clippy. CI and the rest of the tree have no cargo clippy invocation."
+  },
+  {
+    "repo": "rust-lang/regex",
+    "sha": "fde4946d4a3cb367338a21493ec91ec7106a12b4",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including workflows and fuzz build script found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "rust-lang/regex",
+    "sha": "fde4946d4a3cb367338a21493ec91ec7106a12b4",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including workflows and fuzz build script found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "rust-lang/regex",
+    "sha": "fde4946d4a3cb367338a21493ec91ec7106a12b4",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Clippy references are API docs for the invalid_regex lint. No cargo clippy in workflows, scripts or other source."
+  },
+  {
+    "repo": "serde-rs/json",
+    "sha": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including build files and CI found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "serde-rs/json",
+    "sha": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including build files and CI found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "serde-rs/json",
+    "sha": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.yml:126 runs cargo clippy --tests with all and pedantic lints denied."
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "sha": "81832d4ce79659dbaa2a4ee812acd26ea8b05166",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Tree search including Cargo config, pre-commit hooks and workflows found no ESLint or Biome lint/check task."
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "sha": "81832d4ce79659dbaa2a4ee812acd26ea8b05166",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "Tree search including Cargo config, pre-commit hooks and workflows found no tsc, vue-tsc or TypeScript compiler task."
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "sha": "81832d4ce79659dbaa2a4ee812acd26ea8b05166",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.yml:185 runs cargo clippy across the workspace, all features and all targets to report status."
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "sha": "4531610d66f84d85d45e505e6ccca89c32d0970a",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:15 runs Oxlint despite the CI step name. Search found ESLint configuration and a deprecated RxJS benchmark outside the workspace, no maintained ESLint or Biome check."
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "sha": "4531610d66f84d85d45e505e6ccca89c32d0970a",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:14 runs tsc -b tsconfig.json in build:ts."
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "sha": "4531610d66f84d85d45e505e6ccca89c32d0970a",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.yaml:49 runs cargo clippy --locked in CI."
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "sha": "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:36 runs Oxlint. Search of tasks, workflows and scripts found no ESLint or Biome invocation."
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "sha": "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "async-runtime/workerd-subpath.test.js:166 invokes typescript/bin/tsc --project to validate published module declarations via async-runtime/package.json:40."
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "sha": "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/test-release.yaml:112 runs cargo clippy in the lint job."
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "sha": "df0929f4e1e5a752ce36fe8566453744e706e928",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Search of the source tree including nested packages, developer scripts and workflows found no ESLint or Biome lint/check command."
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "sha": "df0929f4e1e5a752ce36fe8566453744e706e928",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "crates/typescript-tests/package.json:3 defines a tsc task used by crates/typescript-tests/run.sh:25."
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "sha": "df0929f4e1e5a752ce36fe8566453744e706e928",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/main.yml:92 runs cargo clippy across all features with warnings denied."
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "sha": "29e346f8585dc7711e0e82c5615e7fdd09d02097",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "Search of the source tree including scripts and CI found no ESLint or Biome check. The CodeMirror lint dependency supplies no such command."
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "sha": "29e346f8585dc7711e0e82c5615e7fdd09d02097",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:94 runs tsc -p node/tsconfig.json."
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "sha": "29e346f8585dc7711e0e82c5615e7fdd09d02097",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "rust-toolchain.toml:3 installs Clippy. Search found no cargo clippy invocation in workflows, tasks or scripts."
+  },
+  {
+    "repo": "dprint/dprint",
+    "sha": "749573a3c7d4e225e17b1549d36be69698b183c6",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "website/playground/package.json:24 contains ESLint configuration. Search found no ESLint or Biome lint/check invocation in scripts or CI."
+  },
+  {
+    "repo": "dprint/dprint",
+    "sha": "749573a3c7d4e225e17b1549d36be69698b183c6",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "website/deno.json:13 runs deno check worker/ through the TypeScript compiler embedded in Deno. The website workflow invokes this task at .github/workflows/website.ts:21."
+  },
+  {
+    "repo": "dprint/dprint",
+    "sha": "749573a3c7d4e225e17b1549d36be69698b183c6",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/ci.ts:292 defines a conditional cargo clippy run in the maintained workflow source."
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "sha": "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+    "tool": "lint",
+    "decision": "yes",
+    "evidence": "package.json:8 runs eslint . through the lint script."
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "sha": "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "packages/api-e2e/package.json:13 runs tsc --noEmit on the API test suite."
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "sha": "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/lint-rust.yml:125 runs $CARGO clippy for selected packages. Lines 70 and 119 bind the command to cargo for Windows."
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "sha": "633fddb97786cbcb6e48c441d4d195647f123efb",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:31 runs Oxlint. Search found ESLint rules and directives but no ESLint or Biome analysis command."
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "sha": "633fddb97786cbcb6e48c441d4d195647f123efb",
+    "tool": "types",
+    "decision": "yes",
+    "evidence": "package.json:29 runs tsc -b tsconfig.json in the build task."
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "sha": "633fddb97786cbcb6e48c441d4d195647f123efb",
+    "tool": "clippy",
+    "decision": "no",
+    "evidence": "Search of the tree including workflows and nested tasks found no cargo clippy command."
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "sha": "f60f840be433baa0bf39fbf038340c86d159d6c3",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "vite.config.mts:5 uses vp check. Search found no ESLint or Biome invocation outside sample metadata."
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "sha": "f60f840be433baa0bf39fbf038340c86d159d6c3",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "vite.config.mts:7 disables type checking. Search found tsc in benchmark metadata only, with no compiler task in scripts or CI."
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "sha": "f60f840be433baa0bf39fbf038340c86d159d6c3",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": "justfile:71 runs cargo clippy for all features and targets in the lint recipe."
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "sha": "83d39352c3ad12103edaa1cdbde1af3c0c1c5758",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "package.json:68 runs Oxlint. Search of scripts and workflows found no ESLint or Biome command."
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "sha": "83d39352c3ad12103edaa1cdbde1af3c0c1c5758",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "package.json:114 lists TypeScript as a dependency. Search of tasks, workflows and scripts found no compiler check."
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "sha": "83d39352c3ad12103edaa1cdbde1af3c0c1c5758",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": ".github/workflows/CI.yaml:59 runs cargo clippy in the lint job."
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "sha": "5d34db42190f7cfd8cd730c881e56f6397f5eb5f",
+    "tool": "lint",
+    "decision": "no",
+    "evidence": "vite.config.ts:5 uses vp check. Search found no ESLint or Biome command in project tasks, scripts or CI."
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "sha": "5d34db42190f7cfd8cd730c881e56f6397f5eb5f",
+    "tool": "types",
+    "decision": "no",
+    "evidence": "napi/tests/tsconfig-conformance-oracle.mjs:67 uses --listFilesOnly to stop before checking. Search found no other compiler check, and vite.config.ts:7 disables type checking."
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "sha": "5d34db42190f7cfd8cd730c881e56f6397f5eb5f",
+    "tool": "clippy",
+    "decision": "yes",
+    "evidence": "justfile:75 runs cargo clippy for all features and targets in the lint recipe."
+  }
+]

@@ -1,0 +1,12 @@
+description: A new contributor inspects a monorepo.
+facts:
+  guide: No guide files were available in this checkout.
+  execution: >-
+    A TypeScript dependency is installed. A pull request invokes a shared
+    workflow with an unresolved condition. Neither the workflow source nor a
+    run is available.
+expected:
+  purpose: unsure
+  eligible: unsure
+  enforced: unsure
+  reproducible: unsure

@@ -1,0 +1,250 @@
+[
+  {
+    "repo": "sindresorhus/ky",
+    "sha": "1feef4d0774c3704a5bf1e36f3c9f4e10367b72a",
+    "tool": "types",
+    "evidence": "package.json:25",
+    "verdict": "yes",
+    "reason": "The test script runs the TypeScript compiler on tsconfig.test.json after building."
+  },
+  {
+    "repo": "chalk/chalk",
+    "sha": "96a79b9fd859b1d0b9e2d2a6ea53803262f22a7f",
+    "tool": "types",
+    "evidence": "package.json:25",
+    "verdict": "yes",
+    "reason": "The test script type-checks the package declaration file with emission disabled."
+  },
+  {
+    "repo": "tj/commander.js",
+    "sha": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+    "tool": "lint",
+    "evidence": "package.json:24",
+    "verdict": "yes",
+    "reason": "The lint check runs ESLint on the project directory."
+  },
+  {
+    "repo": "tj/commander.js",
+    "sha": "6d7d1143f1a681dae2116f216cf255212a6208f8",
+    "tool": "types",
+    "evidence": "package.json:26",
+    "verdict": "yes",
+    "reason": "The TypeScript check runs tsc on tsconfig.ts.json after tsd."
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "sha": "1f2a3a2037c4efe01605e064e7cc326008be7287",
+    "tool": "lint",
+    "evidence": "package.json:44",
+    "verdict": "yes",
+    "reason": "The lint script runs ESLint on the package directory."
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "sha": "2ad3bbb443d6a6494d4f66a27ec32ab9294ba442",
+    "tool": "lint",
+    "evidence": "package.json:12",
+    "verdict": "yes",
+    "reason": "The lint script invokes ESLint 9 with its default target."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "lint",
+    "evidence": "package.json:82",
+    "verdict": "yes",
+    "reason": "The ESLint script analyzes library, test and build sources."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "types",
+    "evidence": "package.json:83",
+    "verdict": "yes",
+    "reason": "The test script calls the local test:tsc task, which runs tsc on the typings tests."
+  },
+  {
+    "repo": "unjs/ofetch",
+    "sha": "1dbc37fd1ceab832fc7c90cad81b1091c95ba563",
+    "tool": "lint",
+    "evidence": "package.json:18",
+    "verdict": "yes",
+    "reason": "The lint script runs ESLint on the project before checking formatting."
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "sha": "4531610d66f84d85d45e505e6ccca89c32d0970a",
+    "tool": "types",
+    "evidence": "package.json:14",
+    "verdict": "yes",
+    "reason": "The build:ts task invokes the TypeScript compiler in build mode on referenced packages."
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "sha": "29e346f8585dc7711e0e82c5615e7fdd09d02097",
+    "tool": "types",
+    "evidence": "package.json:94",
+    "verdict": "yes",
+    "reason": "The tsc script checks the Node declaration files under a strict project configuration."
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "sha": "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+    "tool": "lint",
+    "evidence": "package.json:8",
+    "verdict": "yes",
+    "reason": "The root lint task invokes ESLint on the workspace."
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "sha": "633fddb97786cbcb6e48c441d4d195647f123efb",
+    "tool": "types",
+    "evidence": "package.json:29",
+    "verdict": "yes",
+    "reason": "The build task runs the TypeScript compiler on the referenced workspace projects."
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "sha": "a2d21d2becd4d3c6fe391b5b54f48b71119e744d",
+    "tool": "lint",
+    "evidence": ".github/workflows/test.yml:48",
+    "verdict": "yes",
+    "reason": "The CI lint step invokes the local eslint script that checks library and test sources."
+  },
+  {
+    "repo": "sharkdp/bat",
+    "sha": "e5d61eed0c8a64b1a865a7df4903753fdae84c28",
+    "tool": "clippy",
+    "evidence": ".github/workflows/CICD.yml:78",
+    "verdict": "yes",
+    "reason": "The CI lint job runs Clippy on all targets and features with the lockfile enforced."
+  },
+  {
+    "repo": "sharkdp/fd",
+    "sha": "d5e53849ce96ee1dd8a9a8daa50942bc820d7811",
+    "tool": "clippy",
+    "evidence": ".github/workflows/CICD.yml:64",
+    "verdict": "yes",
+    "reason": "The lint job runs Clippy with all targets and features and denies warnings."
+  },
+  {
+    "repo": "casey/just",
+    "sha": "debd90f78f42da6b74bfd405435ed4c9fe5d84dd",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yaml:33",
+    "verdict": "yes",
+    "reason": "The lint job invokes Clippy for all workspace packages and targets."
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "sha": "d31ea48146d747359f550c4df79914b9c75aeefe",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yml:121",
+    "verdict": "yes",
+    "reason": "The nightly CI job runs Clippy on test targets outside pull requests."
+  },
+  {
+    "repo": "serde-rs/json",
+    "sha": "fb0e0849a5f39efdf2847519d762fd130ec9f290",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yml:126",
+    "verdict": "yes",
+    "reason": "The CI job runs Clippy on tests for events other than pull requests."
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "sha": "81832d4ce79659dbaa2a4ee812acd26ea8b05166",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yml:172",
+    "verdict": "yes",
+    "reason": "The check step pipes diagnostics from workspace Clippy into a SARIF converter."
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "sha": "4531610d66f84d85d45e505e6ccca89c32d0970a",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yaml:49",
+    "verdict": "yes",
+    "reason": "The lint job runs Clippy with the lockfile enforced."
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "sha": "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+    "tool": "types",
+    "evidence": ".github/workflows/test-release.yaml:849",
+    "verdict": "no",
+    "reason": "The FreeBSD CI step targets only the excluded example project at examples/napi."
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "sha": "7c87a7774f6169280e8353387a2d696ccc4b34b3",
+    "tool": "clippy",
+    "evidence": ".github/workflows/test-release.yaml:112",
+    "verdict": "yes",
+    "reason": "The lint job directly runs Cargo Clippy after the formatting check."
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "sha": "df0929f4e1e5a752ce36fe8566453744e706e928",
+    "tool": "types",
+    "evidence": ".github/workflows/main.yml:353",
+    "verdict": "no",
+    "reason": "The only inputs are reference test fixtures ending in .d.ts, and skipLibCheck disables declaration type checking."
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "sha": "df0929f4e1e5a752ce36fe8566453744e706e928",
+    "tool": "clippy",
+    "evidence": ".github/workflows/main.yml:92",
+    "verdict": "yes",
+    "reason": "The conditional CI job runs Clippy on workspace packages with all features enabled."
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "sha": "29e346f8585dc7711e0e82c5615e7fdd09d02097",
+    "tool": "types",
+    "evidence": ".github/workflows/test.yml:43",
+    "verdict": "yes",
+    "reason": "The CI step invokes the local tsc task for the Node declaration project."
+  },
+  {
+    "repo": "dprint/dprint",
+    "sha": "749573a3c7d4e225e17b1549d36be69698b183c6",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.generated.yml:158",
+    "verdict": "no",
+    "reason": "The workflow header identifies this file as generated output from ci.ts, which puts this site outside scope."
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "sha": "febf057dbf4d5c8ee5e76f650b3a8d1bc633ff74",
+    "tool": "types",
+    "evidence": "packages/api-e2e/package.json:13",
+    "verdict": "yes",
+    "reason": "The API end-to-end package checks its TypeScript specs and runner configuration without emitting files."
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "sha": "f60f840be433baa0bf39fbf038340c86d159d6c3",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yml:77",
+    "verdict": "yes",
+    "reason": "The lint job invokes Clippy with all features and targets and denies warnings."
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "sha": "83d39352c3ad12103edaa1cdbde1af3c0c1c5758",
+    "tool": "clippy",
+    "evidence": ".github/workflows/CI.yaml:59",
+    "verdict": "yes",
+    "reason": "The CI lint step invokes Cargo Clippy directly."
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "sha": "5d34db42190f7cfd8cd730c881e56f6397f5eb5f",
+    "tool": "clippy",
+    "evidence": ".github/workflows/ci.yml:77",
+    "verdict": "yes",
+    "reason": "The lint job runs Clippy on all features and targets with warnings denied."
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "gradual-discovery",
+    "claim": "Recover source-backed lint, type checking and Clippy entry points on this pinned roster.",
+    "task": "Find at least one maintained invocation for each practice per repository under the rules in README.md.",
+    "artifact": "Ninety independent judgments with evidence and three sets of predictions at the same commits.",
+    "measurement": "Compare positive invocations with independent judgments. Unknown costs recall on yes. Unsupported positives cost precision. Independently validate the first predicted site. An invalid site loses credit.",
+    "unit": "Repository and tool family at a frozen SHA",
+    "threshold": "98% precision and 80% recall, 95% recall with at most five file annotations. Require deterministic replay.",
+    "limits": [
+      "No execution, project quality, general population or productivity inference. A wrong site can coincide with a real command elsewhere."
+    ],
+    "sharedConditions": [
+      "Same 30 pinned trees and scope. No running upstream code. Compare direct root commands, library and library with file hints."
+    ],
+    "heldOut": "All 30 source trees withheld from implementation tuning. Reviewers do not see product decisions. Independent audit after scoring.",
+    "expected": {
+      "good": true,
+      "always": false,
+      "omit": false,
+      "stale": false,
+      "malformed": false,
+      "miss": false,
+      "duplicate": false,
+      "wrongSite": false,
+      "badPath": false
+    },
+    "observations": {
+      "good": {
+        "pointer": "/good",
+        "equals": true
+      },
+      "always": {
+        "pointer": "/always",
+        "equals": true
+      },
+      "omit": {
+        "pointer": "/omit",
+        "equals": true
+      },
+      "stale": {
+        "pointer": "/stale",
+        "equals": true
+      },
+      "malformed": {
+        "pointer": "/malformed",
+        "equals": true
+      },
+      "miss": {
+        "pointer": "/miss",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "wrongSite": {
+        "pointer": "/wrongSite",
+        "equals": true
+      },
+      "badPath": {
+        "pointer": "/badPath",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "good",
+      "targetMiss": "always",
+      "invalidSuccess": "omit"
+    },
+    "replayFiles": [
+      "experiments/gradual-discovery/sample.json",
+      "experiments/gradual-discovery/README.md",
+      "experiments/gradual-discovery/trees.sha256",
+      "experiments/gradual-discovery/fetch.py"
+    ],
+    "graderFile": "experiments/gradual-discovery/grade.py",
+    "benchmarkSource": "experiments/gradual-discovery/grade.py",
+    "receipt": "experiments/gradual-discovery/receipt.json",
+    "replayCommand": "python3 experiments/gradual-discovery/grade.py controls"
+  }
+]

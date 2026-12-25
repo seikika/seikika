@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: a02046a19d6f
+subjectHash: e59d85956377
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
 contributors:
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex boundary reviewer
   - Codex v0.14.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex adoption review
+at: 2026-12-25
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -27,7 +28,7 @@ verdicts:
       exact expected cycle and a blocking exit in the local fixture.
     quotes:
     - path: scripts/check-coupling.test.mjs
-      line: 67
+      line: 75
       text: assert.deepEqual(sdk.cycles
   - criterion: meaningful-oracles
     revision: 2
@@ -41,7 +42,7 @@ verdicts:
       readiness scorecard.
     quotes:
     - path: scripts/check-coupling.test.mjs
-      line: 109
+      line: 120
       text: assert.deepEqual(checked.cycles
   - criterion: reliable-execution
     revision: 2

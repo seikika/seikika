@@ -189,9 +189,29 @@ description = "Plan the cargo-dist release without building it"
 run = "dist plan"
 tags = ["seikika:maintainer:release"]
 
+[tasks."check:scripts-types"]
+description = "Check the enrolled JavaScript and TypeScript scripts"
+run = "pnpm exec tsc --project scripts/tsconfig.checks.json"
+tags = ["seikika:maintainer:test"]
+
+[tasks."lint:scripts"]
+description = "Lint the enrolled maintainer scripts"
+run = 'pnpm exec eslint --max-warnings=0 --config scripts/eslint.checks.mjs "scripts/*.{mjs,mts}" --ignore-pattern "scripts/*.d.mts"'
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:adoption"]
+description = "Verify shared check tasks and enrolled source coverage in a trusted checkout"
+depends = ["check:scripts-types", "lint:scripts"]
+run = [
+  "target/debug/seikika report .seikika/adoption --baseline .seikika/adoption/results.json --ci --fail-on-unknown",
+  "target/debug/seikika assess check .seikika/adequacy",
+  "target/debug/seikika assess findings .seikika/adequacy",
+]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."test:task-runner"]
-description = "Unit-test the task-runner package's adapter"
-run = "python3 packages/task-runner/tests/test_list_tasks.py"
+description = "Exercise task discovery, adoption and assessment in fresh consumers"
+run = "python3 -B -m unittest discover -s packages/task-runner/tests"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:open-code-review"]
@@ -997,7 +1017,7 @@ tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
 description = "Unit-test the module-coupling and browser-wait checks"
-run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mjs"]
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:portal-regression"]

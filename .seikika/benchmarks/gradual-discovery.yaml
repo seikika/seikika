@@ -1,0 +1,57 @@
+records:
+  - id: gradual-discovery
+    title: Recover executable standards on unfamiliar repositories
+    question: >-
+      Can a static inventory cite a maintained check for each project and
+      practice?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [source-recovery, scope-hints]
+    rival: >-
+      Direct root tasks and nested library discovery with the same frozen
+      inputs.
+    repos:
+    - sindresorhus/ky@1feef4d0774c
+    - sindresorhus/p-map@0efc93a561d6
+    - ai/nanoid@194748e3074e
+    - chalk/chalk@96a79b9fd859
+    - tj/commander.js@6d7d1143f1a6
+    - expressjs/cookie-parser@1f2a3a2037c4
+    - fastify/fast-json-stringify@2ad3bbb443d6
+    - dequelabs/axe-core@a2d21d2becd4
+    - unjs/ofetch@1dbc37fd1cea
+    - lukeed/clsx@925494cf31bc
+    - BurntSushi/ripgrep@3e85c6c148fd
+    - sharkdp/bat@e5d61eed0c8a
+    - sharkdp/fd@d5e53849ce96
+    - XAMPPRocky/tokei@c14f74471627
+    - casey/just@debd90f78f42
+    - dtolnay/anyhow@d31ea48146d7
+    - seanmonstar/reqwest@963798d8293f
+    - rust-lang/regex@fde4946d4a3c
+    - serde-rs/json@fb0e0849a5f3
+    - rust-cli/env_logger@81832d4ce796
+    - napi-rs/node-rs@4531610d66f8
+    - napi-rs/napi-rs@7c87a7774f61
+    - wasm-bindgen/wasm-bindgen@df0929f4e1e5
+    - parcel-bundler/lightningcss@29e346f8585d
+    - dprint/dprint@749573a3c7d4
+    - tauri-apps/plugins-workspace@febf057dbf4d
+    - swc-project/swc-node@633fddb97786
+    - unrs/unrs-resolver@f60f840be433
+    - Brooooooklyn/canvas@83d39352c3ad
+    - oxc-project/oxc-resolver@5d34db42190f
+    status: complete
+    ran: 2026-12-21
+    outcome: >-
+      No arm met its joint target. Root tasks recovered 13 of 31. Library and
+      annotated discovery each recovered 26 with 3 unsupported calls.
+    changed:
+    - >-
+      Keep static discovery advisory and require direct measurements for the
+      enrolled gate.
+    - Review the first cited target separately from repository presence.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/gradual-discovery/README.md
+    results: experiments/gradual-discovery/results.json
