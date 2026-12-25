@@ -287,13 +287,14 @@ class PublicationIntegrity(unittest.TestCase):
                 entry.size = len(data)
                 tar.addfile(entry, io.BytesIO(data))
 
-    def test_recovered_install_dispatches_and_builds_the_exact_stable_edition(self):
+    def test_early_docs_preparation_waits_for_the_exact_stable_edition(self):
         release = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
         refresh = release["jobs"]["refresh-docs"]
-        self.assertEqual(set(refresh["needs"]), {"custom-mise", "recover-host"})
-        self.assertEqual(
-            refresh["if"], "${{ !cancelled() && needs.custom-mise.result == 'success' }}"
-        )
+        self.assertEqual(set(refresh["needs"]), {"plan", "recover-host"})
+        self.assertEqual(refresh["permissions"], {"actions": "write"})
+        self.assertIn("needs.recover-host.result == 'success'", refresh["if"])
+        self.assertIn("needs.plan.result == 'success'", refresh["if"])
+        self.assertIn("announcement_is_prerelease", refresh["if"])
         dispatch = refresh["steps"][0]
         self.assertEqual(
             dispatch["env"]["RELEASE_SHA"],
@@ -318,10 +319,27 @@ class PublicationIntegrity(unittest.TestCase):
             "-f", "release_run=123", "-f", f"release_sha={sha}",
         ])
         pages = yaml.safe_load((ROOT / ".github/workflows/pages.yml").read_text())
-        guard = next(
-            step for step in pages["jobs"]["build"]["steps"]
-            if step.get("name") == "Resolve the published archive and package inventory"
-        )
+        steps = pages["jobs"]["build"]["steps"]
+        commands = [step.get("run") for step in steps]
+        order = [
+            "mise run build:docs:inputs",
+            "mise run check:docs:installers",
+            "mise run docs:release-inventory",
+            "mise run build:docs:editions",
+            "mise run test:docs-simulators ::: test:published-ui",
+        ]
+        indices = [commands.index(cmd) for cmd in order]
+        self.assertEqual(indices, sorted(indices))
+        self.assertTrue(all(commands.count(cmd) == 1 for cmd in order))
+        gate, guard = (steps[i] for i in indices[1:3])
+        self.assertFalse(gate.get("continue-on-error"))
+        self.assertEqual(gate["if"], "inputs.release_run != '' || inputs.release_sha != ''")
+        for field in ("RELEASE_RUN", "RELEASE_SHA"):
+            self.assertEqual(gate["env"][field], guard["env"][field])
+        scripts = json.loads((ROOT / "npm/site/package.json").read_text())["scripts"]
+        self.assertEqual(scripts["build"], "pnpm run build:inputs && pnpm run build:editions")
+        self.assertIn("build-storybook", scripts["build:inputs"])
+        self.assertIn("build-docs-channels.mjs", scripts["build:editions"])
         self.assertEqual(guard["run"], "mise run docs:release-inventory")
         self.assertEqual(guard["env"]["RELEASE_RUN"], "${{ inputs.release_run }}")
         self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")

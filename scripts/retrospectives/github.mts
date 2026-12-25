@@ -144,6 +144,12 @@ export function requiredInstalls(jobs: { name: string }[]) {
     ? [...registryChecks, connectors] : registryChecks;
 }
 
+export const installerChecks = [
+  "custom-mise / mise smoke",
+  "custom-mise / Consumer actions smoke (ubuntu-latest)",
+  "custom-mise / Consumer actions smoke (ubuntu-24.04-arm)",
+];
+
 export function exactChecks(jobs: Job[], expected: string[]) {
   const matched = jobs.filter(job => expected.includes(job.name));
   if (matched.length !== expected.length || new Set(matched.map(job => job.name)).size !== expected.length)
@@ -208,11 +214,7 @@ export function observation(
           const verified = exactChecks(details, [...requiredInstalls(details), "release-tag"]);
           if (verified) observation.verifiedAt = verified;
         } else if (run.path === taggedRelease) {
-          const installed = exactChecks(details, [
-            "custom-mise / mise smoke",
-            "custom-mise / Consumer actions smoke (ubuntu-latest)",
-            "custom-mise / Consumer actions smoke (ubuntu-24.04-arm)",
-          ]);
+          const installed = exactChecks(details, installerChecks);
           if (installed) observation.installerVerifiedAt = installed;
           const image = exactChecks(details, ["custom-image / image"]);
           if (installed && image) observation.verifiedAt = installed > image ? installed : image;

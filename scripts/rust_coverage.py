@@ -15,6 +15,7 @@ Pass --lcov-dir NEW_DIRECTORY to keep the native traces of the full run.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -202,27 +203,34 @@ def main(names: list[str]) -> int:
         env["RUSTFLAGS"] = (flags + " -C instrument-coverage").strip()
     env["CARGO_TARGET_DIR"] = str(coverage_target_dir(env))
     with tempfile.TemporaryDirectory(prefix="seikika-rust-cov-") as tmp:
-        for name in dict.fromkeys(names) or CRATES:
+        # Cargo serializes builds sharing the target directory. One crate can
+        # run tests or export LLVM data while the next builds. Keep raw profiles
+        # separate and publish in roster order, even when the second finishes first.
+        def collect(name):
             started = time.monotonic()
             records = measure(name, CRATES[name], env, Path(tmp), dest)
-            if dest:
-                print(json.dumps({"event": "execution", "connector": "rust-coverage", "crate": name,
-                                  "elapsedMs": round((time.monotonic() - started) * 1000),
-                                  "exit": records if isinstance(records, int) else 0}), file=sys.stderr)
-            if isinstance(records, int):
-                return records
-            if len(records) != 1 or records[0].get("name") != name:
-                print(f"expected one coverage record for {name}", file=sys.stderr)
-                return 1
-            row = {
-                "type": "record",
-                "kind": "crate-coverage",
-                "externalId": f"crate:{name}",
-                "data": records[0],
-            }
-            if dest:
-                row["observed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-            print(json.dumps(row), flush=True)
+            return name, records, round((time.monotonic() - started) * 1000), time.time()
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            for name, records, elapsed, observed in pool.map(collect, dict.fromkeys(names) or CRATES):
+                if dest:
+                    print(json.dumps({"event": "execution", "connector": "rust-coverage", "crate": name,
+                                      "elapsedMs": elapsed,
+                                      "exit": records if isinstance(records, int) else 0}), file=sys.stderr)
+                if isinstance(records, int):
+                    return records
+                if len(records) != 1 or records[0].get("name") != name:
+                    print(f"expected one coverage record for {name}", file=sys.stderr)
+                    return 1
+                row = {
+                    "type": "record",
+                    "kind": "crate-coverage",
+                    "externalId": f"crate:{name}",
+                    "data": records[0],
+                }
+                if dest:
+                    row["observed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(observed))
+                print(json.dumps(row), flush=True)
     return 0
 
 

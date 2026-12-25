@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release_run:
-        description: Release workflow run that verified the installers
+        description: Release workflow run whose installers must pass before Stable
         type: string
         required: false
       release_sha:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.release_run && 45 || 30 }}
     outputs:
       guides: ${{ steps.guides.outputs.digest }}
     # actions: read lets the published report score run history (maintainer-ci-reliability);
@@ -129,6 +129,22 @@ jobs:
       # CLI reference is built from clap (`seikika describe` + --help) in Astro;
       # fail if the committed fingerprint is stale.
       - {name: CLI docs up to date, run: mise run check:cli-docs}
+      - run: >-
+          pnpm --filter @seikika/astro-report exec playwright install --with-deps
+          chromium
+      - name: Prepare the guide examples, WebAssembly and Storybook
+        run: mise run build:docs:inputs
+        env:
+          ASTRO_TELEMETRY_DISABLED: "1"
+          SEIKIKA_BIN: ${{ github.workspace }}/target/debug/seikika
+      - name: Require the linked release's installer and both consumer checks
+        if: inputs.release_run != '' || inputs.release_sha != ''
+        timeout-minutes: 16
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_RUN: ${{ inputs.release_run }}
+          RELEASE_SHA: ${{ inputs.release_sha }}
+        run: mise run check:docs:installers
       - name: Resolve the published archive and package inventory
         env:
           GH_TOKEN: ${{ github.token }}
@@ -138,8 +154,8 @@ jobs:
         run: mise run docs:release-inventory
       - uses: ./.github/actions/install-dist # zizmor: ignore[self-repository] actionlint rejects $/
         if: github.head_ref == 'changeset-release/version-packages'
-      - name: Build docs and Storybook
-        run: mise run build:docs
+      - name: Render Stable and Next from the checked inventory
+        run: mise run build:docs:editions
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
           RELEASE_RUN: ${{ inputs.release_run }}
@@ -152,9 +168,6 @@ jobs:
         run: mise run check:standards-compiler
         env:
           SEIKIKA_STANDARDS_WASM: target/wasm32-unknown-unknown/wasm/seikika_standards_wasm.wasm
-      - run: >-
-          pnpm --filter @seikika/astro-report exec playwright install --with-deps
-          chromium
       - name: Focused verifier rejects a missing screenshot even with a complete dist
         run: |
           image=npm/site/public/packages/screens/capability-coverage.png

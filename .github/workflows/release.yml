@@ -426,13 +426,19 @@ jobs:
       "contents": "read"
 
   refresh-docs:
-    needs: [custom-mise, recover-host]
-    if: ${{ !cancelled() && needs.custom-mise.result == 'success' }}
+    # Start read-only preparation with distribution. Pages waits for the
+    # linked installer checks before selecting or rendering Stable.
+    needs: [plan, recover-host]
+    if: >-
+      !cancelled() && github.repository == 'seikika/seikika' &&
+      (needs.recover-host.result == 'success' ||
+      (needs.plan.result == 'success' &&
+      toJSON(fromJSON(needs.plan.outputs.val || '{}').announcement_is_prerelease) == 'false'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {actions: write}
     steps:
-      - name: Refresh Stable documentation after the published install passes
+      - name: Prepare documentation on main for this release
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_SHA: ${{ needs.recover-host.outputs.sha || github.sha }}

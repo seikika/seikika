@@ -480,3 +480,51 @@ test("a manually pushed tag needs the approved source, all installs, checksums a
     object: { type: "commit", sha: "moved" } } }), undefined);
   assert.equal(check(jobs, { ["releases/tags/" + tag]: { draft: true } }), undefined);
 });
+
+import { waitForInstallers } from "./installers.mts";
+
+test("early Pages preparation cannot authorize Stable from missing or unrelated installer evidence", async () => {
+  const sha = pr.merge_commit_sha;
+  const direct = { ...run, path: ".github/workflows/release.yml", head_branch: "v0.17.0",
+    repository: { full_name: repository }, head_repository: { full_name: repository },
+    status: "in_progress", conclusion: null };
+  const checks = ["custom-mise / mise smoke", "custom-mise / Consumer actions smoke (ubuntu-latest)",
+    "custom-mise / Consumer actions smoke (ubuntu-24.04-arm)"].map(name =>
+      ({ name, completed_at: run.updated_at, conclusion: "success" }));
+  const read = (source = {}, jobs: object[] = checks, original = {}, count = jobs.length) => (path: string) => {
+    if (path === "actions/runs/102") return [{ ...direct, ...source }];
+    if (path === "actions/runs/99") return [{ ...direct, id: 99, conclusion: "failure", ...original }];
+    assert.equal(path, "actions/runs/102/jobs?filter=latest&per_page=20");
+    return [{ total_count: count, jobs }];
+  };
+  let waits = 0;
+  const pause = async () => { waits++; };
+  await waitForInstallers("102", sha, path => read({}, waits ? checks : [])(path), pause);
+  assert.equal(waits, 1);
+  for (const change of [{ id: 12 }, { path: ".github/workflows/ci.yml" }, { head_sha: "f".repeat(40) },
+    { head_branch: "main" }, { event: "pull_request" }, { head_repository: { full_name: "fork/repo" } },
+    { repository: { full_name: "fork/repo" } }, { conclusion: "cancelled" }])
+    await assert.rejects(waitForInstallers("102", sha, read(change), pause));
+  for (const missing of checks) {
+    const partial = checks.filter(check => check !== missing);
+    for (const jobs of [partial, [...checks, missing], [...partial, { ...missing, completed_at: null }],
+      [...partial, { ...missing, conclusion: "failure" }], [...partial, { ...missing, conclusion: "skipped" }]])
+      await assert.rejects(waitForInstallers("102", sha, read({ status: "completed", conclusion: "success" }, jobs), pause));
+  }
+  await assert.rejects(waitForInstallers("102", sha, read({}, checks, {}, 4), pause), /Incomplete/);
+  await assert.rejects(waitForInstallers("102", "", read(), pause), /revision/);
+  await assert.rejects(waitForInstallers("../102", sha, read(), pause), /run ID/);
+  let attempts = 0;
+  await assert.rejects(waitForInstallers("102", sha, path =>
+    read({ run_attempt: ++attempts })(path), pause), /changed attempt/);
+  const resume = { event: "workflow_dispatch", head_branch: "main", head_sha: "d".repeat(40),
+    display_title: "Resume GitHub Release run 99" };
+  const restored = [...checks, { ...checks[0], name: "recover-host" }];
+  await waitForInstallers("102", sha, read(resume, restored), pause);
+  await assert.rejects(waitForInstallers("102", sha, read(resume, restored, { head_sha: "e".repeat(40) }), pause));
+  await assert.rejects(waitForInstallers("102", sha, read(resume, restored, { conclusion: "success" }), pause));
+  await assert.rejects(waitForInstallers("102", sha, read({ ...resume, status: "completed" }), pause));
+  assert.equal(waits, 1);
+  await assert.rejects(waitForInstallers("102", sha, read({}, []), pause), /Missing/);
+  assert.equal(waits, 31);
+});

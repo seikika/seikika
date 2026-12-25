@@ -67,6 +67,21 @@ description = "Build the public docs site and its Storybook"
 run = "pnpm docs:build"
 tags = ["seikika:maintainer:build"]
 
+[tasks."build:docs:inputs"]
+description = "Prepare guide examples, WebAssembly and Storybook before selecting Stable"
+run = "pnpm --filter seikika-site build:inputs"
+tags = ["seikika:maintainer:build"]
+
+[tasks."check:docs:installers"]
+description = "Wait for the linked RELEASE_RUN to verify installers at RELEASE_SHA"
+run = "node scripts/retrospectives/installers.mts"
+tags = ["seikika:maintainer:build"]
+
+[tasks."build:docs:editions"]
+description = "Render and check Stable and Next after build:docs:inputs"
+run = "pnpm --filter seikika-site build:editions"
+tags = ["seikika:maintainer:build"]
+
 [tasks."docs:release-inventory"]
 description = "Check release eligibility rules and resolve the published documentation inventory"
 run = [

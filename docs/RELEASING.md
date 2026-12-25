@@ -330,9 +330,10 @@ recovery job. It compares GitHub's SHA-256
 digest for every asset. A conflicting digest stops publication.
 
 The same run builds the image and tests the installers from the original revision.
-Installer success dispatches the Stable Pages build on main with that release
-revision and run ID. The Pages build checks that the requested revision is the
-Stable edition before deploying.
+After host recovery succeeds, Pages starts on main with the recovery run ID
+and original release revision. It checks the failed tagged run, host recovery
+and [installer results](#publish-stable-and-next-documentation) before it
+chooses Stable.
 
 ## Verify public container access
 
@@ -825,7 +826,26 @@ npm and stable documentation. It cannot measure active operator time.
 
 ## Publish Stable and Next documentation
 
-The Pages workflow builds both channels from the same checkout. Stable keeps the public documentation routes. Next uses `/next/`, its own Pagefind index, and `noindex`. Successful installer checks start a Pages build for both a normal and a recovered release. The scheduled Pages build also discovers releases published outside that workflow. A failed inventory lookup or build leaves the previous Pages deployment available.
+The Pages workflow builds both channels from the same checkout. Stable keeps the public documentation routes. Next uses `/next/`, its own Pagefind index, and `noindex`. The scheduled build also discovers releases published outside the release workflow.
+
+On a stable tag, the release plan starts Pages while distribution builds
+the archives. Pages measures the checkout, prepares the guide examples and
+WebAssembly, builds Storybook and installs Chromium. Rust coverage runs all
+six instrumented suites, at most two at a time. Each crate has its own
+fresh profiles. The report keeps the original crate order.
+
+Before selecting Stable, the linked build waits up to 15 minutes for the
+[installer checks](../scripts/retrospectives/installers.mts) on the requested
+release. The mise install and both Linux consumer jobs must pass. Pages then
+resolves the live inventory, checks the release revision and builds both
+editions. The browser checks and live guide digest still apply.
+
+If distribution stalls, inspect the linked release and Pages runs. After
+the installers pass, retry a timed-out Pages build on the same main revision.
+If main advanced, check for a newer linked build first. When none exists,
+dispatch Pages on current main with the same `release_run` and `release_sha`.
+Keep the original failure in the retrospective. An ordinary scheduled or
+push deployment cannot establish delivery for a linked release.
 
 Stable reads the newest published, non-prerelease GitHub release that contains the starter CLI and connectors. A binary counts when every supported platform has an uploaded archive and checksum. A git-distributed standards package counts when its manifest exists at the released tree. The documentation installs the published CLI to generate the CLI and MCP reference, and reads package parameters and schema links at that release's commit. Next uses the checkout's CLI and commit for its references.
 
