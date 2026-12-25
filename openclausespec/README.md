@@ -189,7 +189,8 @@ For peers, the proofs concern a single reader's roster. Mutual paths reverse
 within that view. Dropped entries reject old heartbeats even across repeated
 replays. Different readers can still disagree during a partition.
 
-From the root run `node examples/action-playground/check-rollback-model.mjs`
+From the root with the `wasm32-unknown-unknown` target installed, run
+`node npm/site/scripts/action-playground.mjs`
 and `cargo test --locked -p seikika-org --lib peers::`. The verification
 portal checks the theorem names cited for every operation in the contract
 inventory. Review the statements when changing the implementations.

@@ -94,10 +94,13 @@ jobs:
       - {name: M0 parity with tools/validate.py, run: mise run check:parity}
       - name: Portable verification and portal projection
         run: mise run test:portable
+      - name: WebAssembly target for the action and connector checks
+        run: rustup target add wasm32-unknown-unknown
       - name: Score proof obligations and replay the public and internal corpora
         run: |
           if git diff --quiet HEAD^1 HEAD -- openclausespec verification \
-            examples/action-playground npm/site/public/action-playground crates/seikika-org/src/peers{,.rs} \
+            examples/action-playground npm/site/public/action-playground npm/site/scripts/action-playground.mjs \
+            crates/seikika-org/src/peers{,.rs} crates/seikika-action-playground mise.toml \
             crates/seikika-cli/src/report crates/seikika-cli/tests/ratchet.json .github/workflows/ci.yml; then
             exit 0
           fi
@@ -217,9 +220,7 @@ jobs:
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
       - name: Connector sandbox cards agree natively and in the browser engine
-        run: |
-          rustup target add wasm32-unknown-unknown
-          mise run check:connector-sandbox
+        run: mise run check:connector-sandbox
   rust-rehearsals:
     outputs:
       deployment: ${{ steps.smoke.outputs.deployment }}

@@ -373,9 +373,9 @@ run = [
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:assurance"]
-description = "Check the Lean models, report comparisons and live replay scores after test:portable"
+description = "Build the rollback simulator and score proofs and replays after test:portable (needs the wasm32 target)"
 run = [
-  "node examples/action-playground/check-rollback-model.mjs",
+  "node npm/site/scripts/action-playground.mjs",
   "python3 -B verification/assurance/score.py gate",
 ]
 tags = ["seikika:maintainer:test"]
