@@ -34,7 +34,8 @@ not_ready='{"code":"snapshot-not-ready","detail":"catalog and permissions are sy
   [ "$status" -eq 0 ]
   [ "$output" = '{"input_version":7}' ]
   [ "$(wc -l <"$calls")" -eq 3 ]
-  [[ "$(tail -n 1 "$calls")" == *'--max-time '*' -X PUT http://portal/x' ]]
+  # Each attempt gets what is left of the five seconds.
+  [[ "$(tail -n 1 "$calls")" =~ --max-time\ [1-5]\ .*\ -X\ PUT\ http://portal/x$ ]]
 }
 
 @test "another 503 fails at once with its status and body" {
@@ -84,4 +85,24 @@ not_ready='{"code":"snapshot-not-ready","detail":"catalog and permissions are sy
   [ "$status" -eq 1 ]
   [[ "$output" == *'curl exit 7'* ]]
   [ "$(wc -l <"$calls")" -eq 1 ]
+}
+
+@test "a failure after a refusal says the portal was not ready before it" {
+  export WRITE_READY_SECONDS=5
+  answer 1 503 "$not_ready"
+  answer 2 500 '{"code":"internal"}'
+  run write_when_ready http://portal/x
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'HTTP status 500, after 1 snapshot-not-ready answers'* ]]
+}
+
+@test "the registry smoke checks out every script the connectors smoke sources" {
+  workflow="$repo/.github/workflows/crates-registry-smoke.yml"
+  checkouts=$(grep -c '^ *scripts/m4-connectors-smoke.sh$' "$workflow")
+  [ "$checkouts" -gt 0 ]
+  sourced=$(sed -n 's/^source //p' "$repo/scripts/m4-connectors-smoke.sh")
+  [ -n "$sourced" ]
+  for script in $sourced; do
+    [ "$(grep -c "^ *$script\$" "$workflow")" -eq "$checkouts" ]
+  done
 }

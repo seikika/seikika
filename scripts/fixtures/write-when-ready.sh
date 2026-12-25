@@ -6,7 +6,7 @@
 # status and body on stderr (#639). Check that a route refuses before it stores anything before
 # using this for another write.
 write_when_ready() {
-  local out status rc left end=$((SECONDS + ${WRITE_READY_SECONDS:-20}))
+  local out status rc left refused=0 end=$((SECONDS + ${WRITE_READY_SECONDS:-20}))
   while :; do
     rc=0
     left=$((end - SECONDS))
@@ -19,9 +19,11 @@ write_when_ready() {
       return 0
     fi
     if ((rc != 0)) || [[ $status != 503 || $out != *'"code":"snapshot-not-ready"'* ]] || ((SECONDS >= end)); then
-      printf 'write failed: curl exit %s, HTTP status %s\n%s\n' "$rc" "$status" "$out" >&2
+      printf 'write failed: curl exit %s, HTTP status %s, after %s snapshot-not-ready answers\n%s\n' \
+        "$rc" "$status" "$refused" "$out" >&2
       return 1
     fi
+    refused=$((refused + 1))
     sleep 0.5
   done
 }
