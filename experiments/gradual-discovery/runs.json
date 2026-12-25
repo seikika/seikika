@@ -1,0 +1,548 @@
+[
+  {
+    "repo": "sindresorhus/ky",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "1703966718d370a7364a6ab333aa1adad78eade43c4ff16d9cca775e1d2b87a1"
+  },
+  {
+    "repo": "sindresorhus/ky",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "1703966718d370a7364a6ab333aa1adad78eade43c4ff16d9cca775e1d2b87a1"
+  },
+  {
+    "repo": "sindresorhus/ky",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "1703966718d370a7364a6ab333aa1adad78eade43c4ff16d9cca775e1d2b87a1"
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "d2af586ce5eb0070eaa1bd582b6a53e1f7f43cc7052b608b06f269ef604ef98a"
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "d2af586ce5eb0070eaa1bd582b6a53e1f7f43cc7052b608b06f269ef604ef98a"
+  },
+  {
+    "repo": "sindresorhus/p-map",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "d2af586ce5eb0070eaa1bd582b6a53e1f7f43cc7052b608b06f269ef604ef98a"
+  },
+  {
+    "repo": "ai/nanoid",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "dff39fe89debc2e8fb0695dfe44c28fd8cc978709531047adb654dbe83490b77"
+  },
+  {
+    "repo": "ai/nanoid",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "dff39fe89debc2e8fb0695dfe44c28fd8cc978709531047adb654dbe83490b77"
+  },
+  {
+    "repo": "ai/nanoid",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "dff39fe89debc2e8fb0695dfe44c28fd8cc978709531047adb654dbe83490b77"
+  },
+  {
+    "repo": "chalk/chalk",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "c392d5b282c94ef20846c4181772459d89c579e4d380893ba631f4c5b229d1ba"
+  },
+  {
+    "repo": "chalk/chalk",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "c392d5b282c94ef20846c4181772459d89c579e4d380893ba631f4c5b229d1ba"
+  },
+  {
+    "repo": "chalk/chalk",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "c392d5b282c94ef20846c4181772459d89c579e4d380893ba631f4c5b229d1ba"
+  },
+  {
+    "repo": "tj/commander.js",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "4919a6832d05817e4e2b89593b4d77606d8d34fb5aa29af72e61c8426a30e84e"
+  },
+  {
+    "repo": "tj/commander.js",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "4919a6832d05817e4e2b89593b4d77606d8d34fb5aa29af72e61c8426a30e84e"
+  },
+  {
+    "repo": "tj/commander.js",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "4919a6832d05817e4e2b89593b4d77606d8d34fb5aa29af72e61c8426a30e84e"
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "c94b2ff3f73c32a89c679ad7e8b4bb2ceda045b3b6c7a3db232882e38e4b05c4"
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "c94b2ff3f73c32a89c679ad7e8b4bb2ceda045b3b6c7a3db232882e38e4b05c4"
+  },
+  {
+    "repo": "expressjs/cookie-parser",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "c94b2ff3f73c32a89c679ad7e8b4bb2ceda045b3b6c7a3db232882e38e4b05c4"
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "d323fc3424cee21da121418a2435520dadcd38d206a27893c1e2bed05591218d"
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "d323fc3424cee21da121418a2435520dadcd38d206a27893c1e2bed05591218d"
+  },
+  {
+    "repo": "fastify/fast-json-stringify",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "d323fc3424cee21da121418a2435520dadcd38d206a27893c1e2bed05591218d"
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "9c8c5a79ad0f53dba86a7ca361dfcdc04d9c3a31bf16a3d258c648fa4d9fa669"
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "1f38563bba27aa6644f453a79fe2199c7a500cc45f1c0520117240087ccb416c"
+  },
+  {
+    "repo": "dequelabs/axe-core",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "1f38563bba27aa6644f453a79fe2199c7a500cc45f1c0520117240087ccb416c"
+  },
+  {
+    "repo": "unjs/ofetch",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "2fc9c7ab15144320b1414128f21f6cd0740640b93cdcea10e8b11f4108d13b77"
+  },
+  {
+    "repo": "unjs/ofetch",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "2fc9c7ab15144320b1414128f21f6cd0740640b93cdcea10e8b11f4108d13b77"
+  },
+  {
+    "repo": "unjs/ofetch",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "2fc9c7ab15144320b1414128f21f6cd0740640b93cdcea10e8b11f4108d13b77"
+  },
+  {
+    "repo": "lukeed/clsx",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "9c02562ca6de1abcc03432e397aa5711d70b25ecd983c63e4419a34e0d1962bf"
+  },
+  {
+    "repo": "lukeed/clsx",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "9c02562ca6de1abcc03432e397aa5711d70b25ecd983c63e4419a34e0d1962bf"
+  },
+  {
+    "repo": "lukeed/clsx",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "9c02562ca6de1abcc03432e397aa5711d70b25ecd983c63e4419a34e0d1962bf"
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "a6c092766c11eada30d9b6d57054941e5e3879799b9b16855f7df68a1dde768e"
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "a6c092766c11eada30d9b6d57054941e5e3879799b9b16855f7df68a1dde768e"
+  },
+  {
+    "repo": "BurntSushi/ripgrep",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "a6c092766c11eada30d9b6d57054941e5e3879799b9b16855f7df68a1dde768e"
+  },
+  {
+    "repo": "sharkdp/bat",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "2b35767ba17b3a981203a7a5a8fa6a43a54f49556a7056c9b1f761cfbc1ded3f"
+  },
+  {
+    "repo": "sharkdp/bat",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "16aa9a6e6a7f0e2b8e847f6c55cda9381b68abd2de09c3d335e12f457c867ca7"
+  },
+  {
+    "repo": "sharkdp/bat",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "16aa9a6e6a7f0e2b8e847f6c55cda9381b68abd2de09c3d335e12f457c867ca7"
+  },
+  {
+    "repo": "sharkdp/fd",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "5533dfa4ecdc9a1aa7bef32e0701a5c672ea96bcf3872af9b7a47791aa5345b3"
+  },
+  {
+    "repo": "sharkdp/fd",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "9eaa060d8dc4cfc02832dced67c4ad60f824d6547f6e6ee0a9daa97bf73e7984"
+  },
+  {
+    "repo": "sharkdp/fd",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "9eaa060d8dc4cfc02832dced67c4ad60f824d6547f6e6ee0a9daa97bf73e7984"
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "d4c5b35e29162e3779ee1d407cb89071a50550bb183dc40f48eaed8c6d6de514"
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "d4c5b35e29162e3779ee1d407cb89071a50550bb183dc40f48eaed8c6d6de514"
+  },
+  {
+    "repo": "XAMPPRocky/tokei",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "d4c5b35e29162e3779ee1d407cb89071a50550bb183dc40f48eaed8c6d6de514"
+  },
+  {
+    "repo": "casey/just",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "1434dbf78f1cdad729289f1896efebce1bc21dc8f240405839aba7bd156d3e11"
+  },
+  {
+    "repo": "casey/just",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "34ab269fc95338924079cf1c59e9ef74fd905eae7b18351976ec2eaf872099c6"
+  },
+  {
+    "repo": "casey/just",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "34ab269fc95338924079cf1c59e9ef74fd905eae7b18351976ec2eaf872099c6"
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "f1c1e1db620956a51a5c35688c14086b971ebb6cdc16f3549fed36f40e1e0b88"
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "dc818b9fe67b9b4fdf8921c1e20d40564c9820fd89410c84aa53792a2e28a825"
+  },
+  {
+    "repo": "dtolnay/anyhow",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "dc818b9fe67b9b4fdf8921c1e20d40564c9820fd89410c84aa53792a2e28a825"
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "1abc720ce0533409d9a4ce8b949b4c4dfd833c8cce27649a7dbd4a91a8f71795"
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "1abc720ce0533409d9a4ce8b949b4c4dfd833c8cce27649a7dbd4a91a8f71795"
+  },
+  {
+    "repo": "seanmonstar/reqwest",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "1abc720ce0533409d9a4ce8b949b4c4dfd833c8cce27649a7dbd4a91a8f71795"
+  },
+  {
+    "repo": "rust-lang/regex",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "90368994537261ac479deaae0d53e3712eda8cf33a1d1e0e53dda4e922fc8fb3"
+  },
+  {
+    "repo": "rust-lang/regex",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "90368994537261ac479deaae0d53e3712eda8cf33a1d1e0e53dda4e922fc8fb3"
+  },
+  {
+    "repo": "rust-lang/regex",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "90368994537261ac479deaae0d53e3712eda8cf33a1d1e0e53dda4e922fc8fb3"
+  },
+  {
+    "repo": "serde-rs/json",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "ba7cd6321d762cc6c9b42995c278c100e296e5fa46307be6a61f0ecc076b92d3"
+  },
+  {
+    "repo": "serde-rs/json",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "fa006113c4d1ef6410347f5201168ea644a1ecffcbd45b61d0c6e9d9eeafc31c"
+  },
+  {
+    "repo": "serde-rs/json",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "fa006113c4d1ef6410347f5201168ea644a1ecffcbd45b61d0c6e9d9eeafc31c"
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "438bf07d85c8469e726993896bb3a832966d2d90fb9221710a4116d9a89a38d1"
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "1d37c0eee513b70a848b76b1931fce31d67d0bb944d952c49eb7cbc9fcade58b"
+  },
+  {
+    "repo": "rust-cli/env_logger",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "1d37c0eee513b70a848b76b1931fce31d67d0bb944d952c49eb7cbc9fcade58b"
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "8601289de5b03fba1e06d4694e49dd3d72dc3ea204866a50df3ef78e0be6de15"
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "59af4ecb90ab87f174362364a63a22da0e50b47ca2c61596a6c19fed84c8c57a"
+  },
+  {
+    "repo": "napi-rs/node-rs",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "59af4ecb90ab87f174362364a63a22da0e50b47ca2c61596a6c19fed84c8c57a"
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "b38bd4b54f42c0558f31f1c0364d975743ef73c4ac6d0540c64eb2a24e8137fe"
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "767988a197404261c12cd39fd530614844eec39a6e95979f41c5cd06af6bcd97"
+  },
+  {
+    "repo": "napi-rs/napi-rs",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "767988a197404261c12cd39fd530614844eec39a6e95979f41c5cd06af6bcd97"
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "e3639290f39b7bcaf2ef95505ad57cc30987c97e39726b1441add21b054ff7b6"
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "5bef789383b79ec0359f197c9fb38656ac1d4c39e18b2e1f7f0f84ea75e51bdf"
+  },
+  {
+    "repo": "wasm-bindgen/wasm-bindgen",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "b1f5790fff476b1593bda1f523994570bdc5891c6534a79f6326ec24a68b3fab"
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "167bd4c3edb46b8a1b00c3d98c42ed1133714f54329b7a5bdb9a84f179d7ef25"
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "bd42d4fbb965a073febaf2379706e3c0ec6713e276a4839c6c43868b2e8f5ca4"
+  },
+  {
+    "repo": "parcel-bundler/lightningcss",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "bd42d4fbb965a073febaf2379706e3c0ec6713e276a4839c6c43868b2e8f5ca4"
+  },
+  {
+    "repo": "dprint/dprint",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "285c1cd6b3005e14f9c65a28e908a8c82c0f8a8b8fdcb7576800c508b881230e"
+  },
+  {
+    "repo": "dprint/dprint",
+    "mode": "library",
+    "gaps": [
+      "website/deno.json",
+      "website/wrangler/deno.json"
+    ],
+    "sha256": "96f942d23a3a4c68885f696c2e5feec1f2d454838fb0b420f3fb4b4fcf6e2f75"
+  },
+  {
+    "repo": "dprint/dprint",
+    "mode": "annotated",
+    "gaps": [
+      "website/deno.json",
+      "website/wrangler/deno.json"
+    ],
+    "sha256": "96f942d23a3a4c68885f696c2e5feec1f2d454838fb0b420f3fb4b4fcf6e2f75"
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "9768232eb372d1c70aa09a01ec46a8733a6c044b028f4ebaae6b768a4f9ae5e5"
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "25f27bd439a2d6db28ded7204bc03c884f18c5ae5b1b3f3d9a995625195d3dd1"
+  },
+  {
+    "repo": "tauri-apps/plugins-workspace",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "25f27bd439a2d6db28ded7204bc03c884f18c5ae5b1b3f3d9a995625195d3dd1"
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "56878395b82cb3d89307cebe38c1a45f1bc5f409541817a9358868031647b0d6"
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "56878395b82cb3d89307cebe38c1a45f1bc5f409541817a9358868031647b0d6"
+  },
+  {
+    "repo": "swc-project/swc-node",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "56878395b82cb3d89307cebe38c1a45f1bc5f409541817a9358868031647b0d6"
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "e79856702f911711647f00d08de277c5bcb86facbac434acbc948cb500657259"
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "f266f7a4af7b6579e84ddd4af4801bd1fd11dc4a3a05344c9cf38e0e8521a6d2"
+  },
+  {
+    "repo": "unrs/unrs-resolver",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "f266f7a4af7b6579e84ddd4af4801bd1fd11dc4a3a05344c9cf38e0e8521a6d2"
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "4ef62c4e4d111cebaf28bb19f5a0827ed0c73771b49c3dc6e07f0d65b8a05670"
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "bd14201ce62caef54b7c7e287758a7469a82b7d2a803f323702a9fefe24f2836"
+  },
+  {
+    "repo": "Brooooooklyn/canvas",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "bd14201ce62caef54b7c7e287758a7469a82b7d2a803f323702a9fefe24f2836"
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "mode": "root",
+    "gaps": [],
+    "sha256": "7b9d73d3782f01398494d557072fb0fd4ce4c43d645d9e1d2fa8534e8a954057"
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "mode": "library",
+    "gaps": [],
+    "sha256": "7064cee59c2b70d98473b93591935c0f178acf9d7417edc7d3fcc6542291df6e"
+  },
+  {
+    "repo": "oxc-project/oxc-resolver",
+    "mode": "annotated",
+    "gaps": [],
+    "sha256": "7064cee59c2b70d98473b93591935c0f178acf9d7417edc7d3fcc6542291df6e"
+  }
+]

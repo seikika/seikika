@@ -1,0 +1,28 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:gradual-discovery
+rubric: benchmark-claim-fit
+subjectHash: 7cb757554da4
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent registration reviewer, model: GPT-6}
+at: 2026-12-21T22:52:00Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      Restrict the claim to first-site recovery across the 90 pinned pairs.
+      Later valid sites can be missed.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      The original accepted bogus evidence. All nine amended controls
+      replayed. In an independent synthetic run, one uncertain site reduced 30
+      hits to 29 and missed the bar. A shifted citation stopped grading.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      The design binds 30 snapshots and limits paths. Reviewers share a
+      workspace and must keep labels separate. Verify actual replay after
+      scoring.
+summary: >-
+  The amended design supports source recovery for this sample. It cannot
+  establish successful execution, enforcement, or agent productivity.

@@ -1,0 +1,81 @@
+Independent static reading of 125 root workflow files and 11 designated guide files in 18 repository snapshots. No source execution. Workflow basenames refer to .github/workflows/. Copilot refers to .github/copilot-instructions.md. Line numbers start at 1. CI and guide are separate sets, deduplicated by last task name. A compiler that emits files also checks types unless disabled. Fixed matrices and locally enumerable selectors are resolvable. No reliance on external tool internals or implicit pre/post hooks.
+
+01 colinhacks/zod
+CI types — test.yml:39 → packages/resolution/package.json:19 test:all → packages/resolution/test-resolution.ts:98,86,25 execa nub exec --node tsc. test.yml:41 → packages/integration/package.json:16 test:all → :17 test:source and :18 test:built (tsc). release.yml:61–62 repeats these. Guide types empty — AGENTS.md:13 → package.json:76 filters build to zod/mini (packages/zod/package.json:141 and packages/mini/package.json:70 use zshy). packages/tsc/package.json:25 outside filter. No compiler inferred from Vitest.
+CI lint — test.yml:52–53 and release.yml:73–74 → package.json:72 format:check (biome check), :74 lint:check (biome lint). Guide lint — AGENTS.md:26–28 → package.json:71 format, :73 lint, including both via :70 fix. biome.jsonc:19–20 enables lint. Implicit postbuild excluded.
+
+02 remeda/remeda
+CI types — ci-library.yml:40,165 → packages/remeda/package.json:53 check and :54 check:dist (tsc). canaries.yml:51,145 repeats. :48 version excluded. test:types uses Vitest (:64), docs check uses Astro (packages/docs/package.json:10). Guide types — AGENTS.md:51,58 → packages/remeda/package.json:53 check.
+CI lint — ci-library.yml:242 and ci-docs.yml:63 → packages/remeda/package.json:56 and packages/docs/package.json:13 lint (eslint). Guide lint — AGENTS.md:59 → library :56. AGENTS.md:43–47 distinguishes hooks from agents without hooks.
+
+03 antfu/eslint-config
+CI types and lint — ci.yml:27,36,39 installs @antfu/ni then uses nr lint and nr typecheck → package.json:38 eslint and :43 tsc. No designated guide.
+
+04 starship/starship
+CI direct — workflow.yml:64 cargo clippy. :56 only installs component. No designated guide.
+
+05 sharkdp/hyperfine
+CI direct — CICD.yml:69 cargo clippy. Variable flags leave command literal. No designated guide.
+
+06 tokio-rs/axum
+CI direct — CI.yml:30 cargo clippy with matrix manifest argument. No designated guide.
+
+07 honojs/hono
+CI types — ci.yml:63 → package.json:14 test (tsc). ci-adapters.yml:48 → package.json:36 test:adapters → adapters/deno/package.json:18 test (tsc), same identity. ci.yml:97–101 uses deno test/cache/coverage, no deno check.
+CI lint empty — ci.yml:58, ci-adapters.yml:45 and autofix.yml:33 → package.json:22–24 vp check or vp lint. Neither ESLint nor Biome. No designated guide.
+
+08 reduxjs/redux-toolkit
+CI types — tests.yml:156,334,594,603,613 direct tsc (including local binary). :325,333 are version-only. :13,326 → packages/toolkit/package.json:233 type-tests. :345,367,421 fixes vite as one matrix directory → examples/publish-ci/vite/package.json:8 build (tsc). :587–594 invokes the portability compiler directly, bypassing those test scripts.
+CI lint empty — tests.yml:66–67 explicitly uses root → package.json:43 oxlint. packages/rtk-codemods/package.json:5 eslint has no matching caller. No designated guide.
+
+09 tanstack/query
+CI types — autofix.yml:41 → package.json:33 generate-docs (tsc -b). pr.yml:55 / release.yml:35 → package.json:29 build:all (Nx) → packages/angular-query/package.json:40 build (tsc). pr.yml:37 → package.json:16 test:pr, Nx affected with explicit test:types, test:eslint and other targets. pnpm-workspace.yaml:72–82 includes examples and integrations. Affected status is conditional. Local leaves below.
+• examples/solid/star-wars-solid-router/package.json:10 test:types (tsc), also integrations/solid/solid-start-2/package.json:7.
+• packages/react-query/package.json:21 expands test:types:* to :22 ts57, :23 ts58, :24 ts59, :25 tscurrent, :26 ts70 and :27 ts71 (each prefixed test:types:, tsc or local tsc.js). Compiler aliases at root package.json:85–89.
+• integrations/vue/declaration-emit/package.json:6 → :7 test:types:ts6, :8 test:types:ts7, :9 test:types:ts71 (node .../lib/tsc.js).
+• nx.json:82–84 test:types depends on ^compile. packages/react-query/package.json:65 depends on query-core → packages/query-core/package.json:19 compile (tsc).
+CI lint — same pr.yml:37 → package.json:16 → examples/solid/star-wars-solid-router/package.json:9 test:eslint. Root nx.includedScripts at package.json:38–45 omits recursive root aliases. Both guide sets empty — AGENTS.md:46 delegates to contribution guide without a command.
+
+10 clap-rs/clap
+CI — ci.yml:259,261 clippy-minimal, :263 clippy-full, :265 clippy-release → Makefile:36–37 clippy-% pattern with cargo clippy, feature mappings :16,19,22. Preserve concrete target names. No designated guide.
+
+11 zellij-org/zellij
+CI empty — rust.yml:45,109,180,264,295 and release.yml:178,192 plus e2e.yml:70 invoke cargo xtask. .cargo/config.toml:4 → xtask/src/main.rs:151–165 dispatches build, test, integration, assets, format, CI. No Clippy command in xtask/src or workflow run steps. No designated guide.
+
+12 nushell/nushell
+CI direct — ci.yml:183–188 folded cargo --config ... clippy. :184 component installation alone excluded. Guide — AGENTS.md:16 → .cargo/config.toml:37 nuclippy. Ambiguity — :17 describes cargo nuclippy-tests (.cargo/config.toml:40) but gives no direction to run it. Excluded as a mere mention under the instructions. :43 nuclippy-all lacks caller.
+
+13 sveltejs/svelte
+CI types — ci.yml:91 recursive check → packages/svelte/package.json:163 tsc. :74 check:tsgo uses tsgo, excluded. ci.yml:85 → package.json:17 → packages/svelte/package.json:161 → packages/svelte/scripts/build.js:58 runs generate-types.js alone. The echo about generate:types is informational.
+Guide types — AGENTS.md:19,21 → packages/svelte/package.json:163 check and :168 generate:types (includes tsc). Negated root check ignored.
+CI and guide lint — ci.yml:94 and AGENTS.md:20 → package.json:19 lint (eslint). :49 in guide addresses reporting.
+
+14 vitejs/vite
+CI types — ci.yml:182 → package.json:25 typecheck (tsc). CI and guide — ci.yml:123,173 and Copilot:7 → package.json:38 → packages/vite/package.json:60 build → :62 build-types → :64 build-types-check (tsc). Copilot does not specify typecheck separately.
+CI and guide lint empty — ci.yml:176 and Copilot:5 → package.json:24 oxlint. Format :23 oxfmt.
+
+15 solidjs/solid
+CI and guide types — main-ci.yml:49,54 and AGENTS.md:79,81 → package.json:19 build, :15 test via Turbo. pnpm-workspace.yaml:1–3. Both reach the following tsc tasks.
+• packages/diagnostics/package.json:50 build, also packages/element/package.json:26.
+• packages/signals/package.json:48 → :51 types.
+• turbo.json:21–26,41–43,121–128 → packages/solid/package.json:119 → :121 types:src and packages/web/package.json:359 → :363 types:web, :365 types:web-storage, :366 types:web-performance-tracks.
+• package.json:15 selects test-types (packages/solid/package.json:124, packages/web/package.json:375) and typecheck (packages/babel-plugin/package.json:16).
+Guide additionally AGENTS.md:80 → package.json:20 turbo run types → packages/h/package.json:52,55–56 types:h, types:jsx, packages/html/package.json:39,41 types:html, packages/universal/package.json:48,50 types:universal.
+Ambiguity — turbo.json:5–6 generic build depends on ^types. Only packages/test-integration/package.json:13–16 lists h, html, universal as dependencies. It has no build script (:4–10) and root test excludes it. Omitted these four from CI per missing-task rule. A Turbo graph including virtual transit nodes through that missing build could add them.
+CI and guide lint empty — AGENTS.md:83 → package.json:25 Prettier. packages/compiler/package.json:31 lint is cargo clippy and has no matching ESLint/Biome invocation.
+
+16 ratatui/ratatui
+CI — ci.yml:119 and daily.yml:34 cargo xtask clippy. Guide — Copilot:13 expressly asks to ensure cargo xtask lint would pass, independent of example :81. Both → .cargo/config.toml:2 xtask → xtask/src/commands.rs:110 (CI) or :109,139–140 (guide) → xtask/src/commands/clippy.rs:16,48,63 → xtask/src/main.rs:77–78 cmd("cargo", args). Both cargo:xtask under the rule ignoring arguments, despite different subcommands.
+
+17 rust-lang/rust-analyzer
+CI direct — ci.yaml:218 cargo clippy. Guide direct — CLAUDE.md:56 cargo clippy. Guide alias — CLAUDE.md:57 → .cargo/config.toml:5 lint. Codegen and tidy reference lint metadata or attributes only.
+
+18 vitest-dev/vitest
+CI and guide types — ci.yml:64,67 and AGENTS.md:38,151,156 → package.json:37 typecheck (tsc), packages/ui/package.json:48 typecheck:client (vue-tsc).
+Additional CI and guide paths — ci.yml:172,182,218 resolves literal unit matrix value → package.json:33 test:ci:unit. AGENTS.md:44 → package.json:29 test:ci. Both filter @vitest/test-* and run test. pnpm-workspace.yaml:30 includes test/e2e/dts/*, whose matching names are at line 2 in each package.json. This matrix is fixed, not unresolved.
+• test/e2e/dts/config/package.json:6 test (tsc -b).
+• test/e2e/dts/mock-types/package.json:8 → :6 build, :7 check (tsc). Same for fixture-extend.
+• test/e2e/dts/chai-types/package.json:6 → :7 test:ts5, :8 test:ts7 (node .../bin/tsc).
+CI and guide lint empty — ci.yml:61, AGENTS.md:36–37,133–134 → package.json:24–25 oxlint and oxfmt. Copilot:11 points at AGENTS.md.
+
+Friction — workflow blocks, named package filters, Nx dependencies, Turbo transit nodes and the distinction between descriptive and prescriptive guide language required manual review. Shell calls including writing and verification: 23.

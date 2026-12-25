@@ -1,0 +1,73 @@
+[
+  {
+    "id": "task-field",
+    "claim": "Compare source route recovery by caller wiring on this pinned field sample.",
+    "task": "Recover all confirmed terminal tasks from CI and agent guides.",
+    "artifact": "Two sets of terminal names per repository and practice.",
+    "measurement": "Exact match for both callers among active pairs, plus route errors and shared names.",
+    "unit": "Pinned repository and practice",
+    "threshold": "20 point wiring gap with four active per extreme, 80 percent shared recall at zero false with five shared, 10 point assisted gain at no extra median false routes.",
+    "limits": [
+      "One revision and closed vocabulary, no execution, preference or generalization."
+    ],
+    "sharedConditions": [
+      "Same files, prompt and limits. Assisted agents also see the inventory."
+    ],
+    "heldOut": "Select after freezing design. Independent reference sees no predictions. Isolate by instruction.",
+    "expected": {
+      "correct": true,
+      "duplicate": false,
+      "incomplete": false,
+      "malformed": false,
+      "wrongTask": false,
+      "empty": false,
+      "invented": false
+    },
+    "observations": {
+      "correct": {
+        "pointer": "/correct",
+        "equals": true
+      },
+      "duplicate": {
+        "pointer": "/duplicate",
+        "equals": true
+      },
+      "incomplete": {
+        "pointer": "/incomplete",
+        "equals": true
+      },
+      "malformed": {
+        "pointer": "/malformed",
+        "equals": true
+      },
+      "wrongTask": {
+        "pointer": "/wrongTask",
+        "equals": true
+      },
+      "empty": {
+        "pointer": "/empty",
+        "equals": true
+      },
+      "invented": {
+        "pointer": "/invented",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "correct",
+      "targetMiss": "wrongTask",
+      "invalidSuccess": "malformed"
+    },
+    "replayFiles": [
+      "experiments/task-field/pool.txt",
+      "experiments/task-field/README.md",
+      "experiments/task-field/prompt.md",
+      "experiments/task-field/sample.py",
+      "experiments/task-field/reader.py"
+    ],
+    "graderFile": "experiments/task-field/grade.py",
+    "benchmarkSource": "experiments/task-field/grade.py",
+    "receipt": "experiments/task-field/receipt.json",
+    "replayCommand": "python3 experiments/task-field/grade.py controls"
+  }
+]

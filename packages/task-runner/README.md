@@ -73,3 +73,135 @@ mise 2026.11.14, just 1.59.0 and Task 3.55.0. After changing `tests/repository`,
 maintainer:test --stage operator:validate --stage operator:monitor --stage operator:plan` and review
 the diff. The Seikika-for-Seikika portal replays
 the same records as `.seikika/fixtures/maintainer-task-runner.ndjson`; copy the file there too.
+
+## Trace checks before enrolling them
+
+Start with a trusted copy of this package, Python 3.11 or later and PyYAML.
+Run the reader against a checkout without running any of its tasks.
+
+```sh
+python3 -IB packages/task-runner/discover.py .
+```
+
+Read `routes` for each caller, its location, task chain, source files and
+terminal check. The summary intersects named terminal tasks reached from GitHub
+Actions and agent instructions. A direct call bypasses a named task. A missing
+name is broken. Cycles and unsupported commands can return unknown. Look at
+unknowns even when another path reaches the tool.
+
+This reader follows root package scripts and simple mise runs and dependencies.
+It reads workflow run steps and inline commands in root agent guides. A mention
+can be an example. Conditions, shell state, delegated workflows, nested projects
+and generated commands require review. A shared name proves neither equal
+arguments nor execution. The reader cannot establish that CI protects a branch.
+Use `--checks FILE` to supply a different [command vocabulary](checks.json).
+A new practice can use command prefixes and excluded arguments without a CLI change.
+
+When the route stops at a wrapper, inspect the exact invocation and source.
+Prefer exposing the check as a named task that both callers use. If that is
+impractical, ask a reviewer to cite the wrapper line and explain the arguments
+and conditions. Leave uncertain cases unknown. For an unconditional call in
+`custom.js`, pass a reviewed JSON array with `--bindings FILE`. Replace the
+digest with the output of `sha256sum custom.js`.
+
+```json
+[{"source":"custom.js","argv":["node","custom.js"],"invokes":["tsc","--noEmit"],"sha256":"REPLACE_WITH_DIGEST"}]
+```
+
+The invocation must match exactly. The reader marks the route reviewed and
+rejects a changed wrapper. The digest covers only that file. Review imported
+code and environmental assumptions separately. Keep annotations under review
+alongside the consumer. See the [paired experiment](../../experiments/task-inference/RESULTS.md).
+
+## Ratchet adoption in a trusted checkout
+
+The optional [fragment](adoption.yaml) adds three scorecards. The default
+package stays unchanged. Copy the [example portal](../../.seikika/adoption/seikika.yaml)
+and adapt its runner jobs, project, ESLint flat config and explicit file list.
+The consumer owns enrollment and its baseline. These jobs run project code.
+Use a trusted checkout with installed dependencies, a built CLI and runner,
+and a populated Cargo cache with Clippy installed.
+
+- Maintainers share a named check across CI and instructions to avoid drift.
+  Inspect the route evidence and remove duplicate direct commands.
+- For each enrolled script, ESLint must select the file and enable a rule.
+  Then improve compiler membership and diagnostics before converting the file.
+  The adapter reads one TypeScript project and respects per-file checking directives.
+  It rejects project references. Review renames as enrollment changes.
+- Each root workspace package should have a clean all-targets Clippy run.
+  The adapter uses locked offline dependencies and requires completed artifacts.
+  Review warning codes per package. This tracks clean packages under the current
+  lint settings. It does not count repeated warnings or enforce every feature set.
+
+In this repository run the following commands. Review the report before updating
+the baseline and inspect the resulting diff. Retain existing subjects unless the
+owner has reviewed a removal. To add coverage, enroll another source in the portal
+and the corresponding native tasks.
+
+```sh
+mise run test:task-runner
+mise run check:adoption
+target/debug/seikika report .seikika/adoption --baseline .seikika/adoption/results.json --update
+```
+
+## Review a shared task
+
+A shared task name still earns routing credit when the workflow runs only on
+request. To decide whether CI is adequate, include [review.yaml](review.yaml)
+in a separate advisory portal. Use the [maintainer example](../../.seikika/adequacy/seikika.yaml)
+from a Git checkout. Set the runner command and watched paths for your project.
+The consumer owns the scope, the merge policy and each judgment.
+
+Run the static reader separately with Python 3.11+ and PyYAML.
+
+```sh
+python3 -B packages/task-runner/review.py . --full
+```
+
+The reader joins existing discovery routes to GitHub job and step declarations.
+Lint reports cannot link a contributor instruction to a trigger. The reader
+reuses the task adapter's PR event filter. It never runs the inspected tasks.
+A declaration cannot prove that CI ran. Inspect expressions, wrappers, filters,
+checkout paths and required checks. Leads are word matches, including false
+positives. Unresolved calls and delegated actions are shared across practices.
+The brief samples five locations per list. Use the full output for investigation.
+
+Use `--watch=lint=path` to include file contents in the lint review fingerprint
+and `--members=lint=src/*.js` to track names alone. Quote globs in the shell.
+The special subject `all` shares a watch. With `--system`, the system review
+depends on all practice fingerprints. To use reviewed wrappers, pass
+`--bindings=hints.json` relative to the consumer root. Supply the same bindings
+to discovery. A changed wrapper needs a new review.
+
+For automatic enrollment in the JavaScript adapter, replace the explicit file
+list after the two configs with `--modules scripts`. This selects immediate
+`.mjs` and `.mts` children except `.d.mts`. Keep explicit inputs for other scopes.
+
+For a strict cohort, put `--require-strict` before the list or `--modules`.
+This requires the project to enable strict mode without disabling individual
+strict flags. The adapter uses the option declarations in TypeScript 5.9.
+Check that interface before upgrading. A compiler without those declarations
+cannot supply this evidence. The flag leaves enrollment under project control.
+
+### Calibrate the reviewer
+
+Copy the [six practice cases](../../.seikika/adequacy/calibration/ci-adequacy)
+to `calibration/ci-adequacy` in your portal. Use fresh readers for your runs.
+Give them only the brief. Save each answer under `runs/` with the assessor,
+configuration, date and rubric hash. Keep the expected answers out of the brief.
+
+```sh
+target/debug/seikika assess calibrate .seikika/adequacy --rubric ci-adequacy --brief
+target/debug/seikika assess calibrate .seikika/adequacy --rubric ci-adequacy
+```
+
+Two independent sessions with the same model and configuration matched all
+19 keyed judgments each. Both flagged an ambiguity in the ferry case.
+A manual job misses a required automatic trigger. A merge rule could still
+require a manual result. Leave enforcement unsure until you inspect the rule
+and execution. In quarry, a clear local recipe remains actionable even when
+a narrower CI command lets a defect through. Judge the escape separately.
+
+These are synthetic cases. Agreement tests interpretation on these examples.
+It cannot establish that a reviewer will find an omitted obligation in a real
+project. Challenge the next disputed judgment with a new case and a control.

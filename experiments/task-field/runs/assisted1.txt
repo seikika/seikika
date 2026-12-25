@@ -1,0 +1,24 @@
+Static source review. Workflow names are relative to .github/workflows/. Command arguments can vary when the checked executable or task is identifiable. Workspace and matrix paths were resolved using listed values. Routes represent possible calls, including affected projects, not evidence of execution.
+
+01 types — test.yml:39,41. packages/resolution/package.json:19 calls test-resolution.ts:25,86 via test:all. packages/integration/package.json:16–18 calls test:source and test:built. AGENTS.md:13 build filters to zod and mini, excluding packages/tsc.
+01 lint — test.yml:52–53 and AGENTS.md:26–28 to package.json:70–74. Biome check includes lint per biome.jsonc:19–20. Excluded implicit postbuild.
+02 types — ci-library.yml:40,165 and AGENTS.md:58 to packages/remeda/package.json:53–54. Excluded canaries.yml:48 version probe and Vitest types project.
+02 lint — ci-library.yml:242 and AGENTS.md:59 to packages/remeda/package.json:56. Also ci-docs.yml:63 to packages/docs/package.json:13.
+03 types and lint — ci.yml:27,36,39 uses @antfu/ni's nr to call package.json:38,43.
+04 clippy — workflow.yml:64.
+05 clippy — CICD.yml:69. Arguments vary, executable fixed.
+06 clippy — CI.yml:30. Matrix affects manifest only.
+07 types — ci.yml:63 to package.json:14. ci-adapters.yml:48 via package.json:36 to adapters/ant/package.json:18 and peers. Vite+ check/lint has no explicit supported lint command.
+08 types — tests.yml:156,334,594 direct. Line 326 to packages/toolkit/package.json:233. Lines 345–367,421 include the vite matrix project, examples/publish-ci/vite/package.json:8. tests.yml:67 calls root oxlint.
+09 types — autofix.yml:41 to package.json:33. pr.yml:37,55 to package.json:16,29. Nx build reaches packages/angular-query/package.json:40. nx.json:78,84 adds dependency compile (packages/react-query/package.json:65 to packages/query-core/package.json:19). test:types reaches examples/solid/chat/package.json:10, packages/react-query/package.json:21–27 (serial wildcard expands ts57/58/59/current/70/71), integrations/react/nodenext/package.json:6–9 (ts6/7/71). Counted local tsc.js paths and statically resolvable npm-run-all globs. Affected set depends on change.
+09 lint — pr.yml:37 to package.json:16 via Nx test:eslint, e.g. packages/svelte-query/package.json:30.
+10 clippy — ci.yml:259–265 to Makefile:36–37, using each explicit name matched by clippy-%.
+11 — rust.yml xtask build/test/format and other workflow tasks have no confirmed clippy invocation.
+12 clippy — ci.yml:183–188 folded cargo --config ... clippy. AGENTS.md:16–17 to .cargo/config.toml:37,40. Ambiguity: included nuclippy-tests as test-specific usage guidance in testing rules. Only nuclippy is explicitly required before handoff.
+13 types — ci.yml:91 and AGENTS.md:19,21 to packages/svelte/package.json:163,168. Excluded tsgo.
+13 lint — ci.yml:94 and AGENTS.md:20 to package.json:19.
+14 types — ci.yml:123,182 and .github/copilot-instructions.md:7 to package.json:25,38. Build reaches packages/vite/package.json:60,62,64. Lint is oxlint.
+15 types — main-ci.yml:49,54 and AGENTS.md:79–81 via package.json:15,19–20 and turbo.json build/test dependencies. Package manifest lines under packages/: diagnostics:50 and element:26 build, babel-plugin:16 typecheck, signals:48,51 types, solid:119–124 types:src and test-types, web:359–366,375 types:web, types:web-storage, types:web-performance-tracks and test-types. Guide's explicit all-workspace types additionally reaches h:52–56, html:39–41 and universal:48–50. Excluded release.yml publish action input. No extra CI routes inferred from test-integration's missing build task.
+16 clippy — ci.yml:119 and daily.yml:34, .github/copilot-instructions.md:13,81 via .cargo/config.toml:2. xtask/src/commands.rs:109–110,140 routes lint and clippy to commands/clippy.rs:16,48,63 and main.rs:77–78. Both use the same xtask alias with different arguments.
+17 clippy — ci.yaml:218 direct. CLAUDE.md:56–57 direct and alias from .cargo/config.toml:5.
+18 types — ci.yml:64,67 and AGENTS.md:38,156 to package.json:37 and packages/ui/package.json:48. Root lint is oxlint.

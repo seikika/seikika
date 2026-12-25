@@ -1,0 +1,35 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:task-inference
+rubric: benchmark-claim-fit
+subjectHash: 97ced27b17d0
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent registration reviewer, model: GPT-6}
+at: 2026-12-22T08:04:18Z
+verdicts:
+  - criterion: claim-task-alignment
+    verdict: pass
+    reason: >-
+      In a, CI switches from an alias reaching npm:types to direct tsc while
+      the contributor route stays npm:types. The pair captures this change.
+      Case c is unchanged in both phases. Missing dependencies could break
+      execution without changing any label. Restrict inference to these
+      routes.
+  - criterion: grader-validity
+    verdict: pass
+    reason: >-
+      The receipt digest and six controls replayed. Mirroring CI into the
+      contributor slot scored 7 then 2 and failed. Treating a version query as
+      a check failed both phases. All 32 single-slot substitutions registered
+      a miss. Only the four substitutions in wrapper d preserved a pass, as
+      planned.
+  - criterion: fairness-and-replay
+    verdict: pass
+    reason: >-
+      The plan pairs three fresh readings per arm with the same fixtures,
+      prompt, model and limits. Only assisted readers get the inventory.
+      Isolation is by instruction in a shared workspace. Verify launch order,
+      access, frozen answers and deterministic replay after scoring.
+summary: >-
+  Suitable for open calibration of the seven required route pairs per
+  phase. Report wrapper d separately. This cannot establish successful
+  execution, agent advantage or performance on other repositories.

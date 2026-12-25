@@ -1,0 +1,20 @@
+records:
+  - id: task-inference
+    title: Trace a shared check across two callers
+    question: Can a static reader recover both terminal routes before and after edits?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [task-routing]
+    rival: Shell inspection alone and shell inspection with a task inventory.
+    repos: [seikika/seikika@96c48d1c6d06]
+    status: complete
+    ran: 2026-12-22
+    outcome: >-
+      Static reading recovered seven of eight pairs in each phase. Both agent
+      arms recovered all eight. The static reader abstained on the wrapper.
+    changed:
+    - Keep route discovery advisory and verify native coverage separately.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/task-inference/README.md
+    results: experiments/task-inference/RESULTS.md

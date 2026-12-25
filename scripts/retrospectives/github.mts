@@ -286,7 +286,7 @@ export function deliveryEvidence(pr: Pull, { runs, lanes }: Snapshot) {
       ? observed.map(run => run.updatedAt).sort().at(-1)!
       : null;
   const last = finishedAt(runs.filter(run => run.workflow !== stablePages));
-  const milestone = (workflow: string, accept = (_run: ObservedRun) => true) => {
+  const milestone = (workflow: string, accept: (run: ObservedRun) => boolean = () => true) => {
     const at = runs.filter(run => run.workflow === workflow && accept(run))
       .flatMap(run => run.verifiedAt ? [run.verifiedAt] : []).sort()[0];
     return at ? minutes(pr.merged_at!, at) : null;

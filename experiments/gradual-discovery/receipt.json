@@ -1,0 +1,12 @@
+{
+  "always": false,
+  "badPath": false,
+  "benchmarkSha256": "2f93077ba0b809890574dae7dcd3ab87069f349a974a62b5e7b1632d7b687cb2",
+  "duplicate": false,
+  "good": true,
+  "malformed": false,
+  "miss": false,
+  "omit": false,
+  "stale": false,
+  "wrongSite": false
+}

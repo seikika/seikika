@@ -1,0 +1,224 @@
+{
+  "01.types": [
+    [
+      "npm:test:all",
+      "npm:test:built",
+      "npm:test:source"
+    ],
+    []
+  ],
+  "01.lint": [
+    [
+      "npm:format:check",
+      "npm:lint:check"
+    ],
+    [
+      "npm:format",
+      "npm:lint"
+    ]
+  ],
+  "02.types": [
+    [
+      "npm:check",
+      "npm:check:dist"
+    ],
+    [
+      "npm:check"
+    ]
+  ],
+  "02.lint": [
+    [
+      "npm:lint"
+    ],
+    [
+      "npm:lint"
+    ]
+  ],
+  "03.types": [
+    [
+      "npm:typecheck"
+    ],
+    []
+  ],
+  "03.lint": [
+    [
+      "npm:lint"
+    ],
+    []
+  ],
+  "04.clippy": [
+    [
+      "direct"
+    ],
+    []
+  ],
+  "05.clippy": [
+    [
+      "direct"
+    ],
+    []
+  ],
+  "06.clippy": [
+    [
+      "direct"
+    ],
+    []
+  ],
+  "07.types": [
+    [
+      "npm:test"
+    ],
+    []
+  ],
+  "07.lint": [
+    [],
+    []
+  ],
+  "08.types": [
+    [
+      "direct",
+      "npm:build",
+      "npm:type-tests"
+    ],
+    []
+  ],
+  "08.lint": [
+    [],
+    []
+  ],
+  "09.types": [
+    [
+      "npm:build",
+      "npm:compile",
+      "npm:generate-docs",
+      "npm:test:types",
+      "npm:test:types:ts57",
+      "npm:test:types:ts58",
+      "npm:test:types:ts59",
+      "npm:test:types:ts6",
+      "npm:test:types:ts7",
+      "npm:test:types:ts70",
+      "npm:test:types:ts71",
+      "npm:test:types:tscurrent"
+    ],
+    []
+  ],
+  "09.lint": [
+    [
+      "npm:test:eslint"
+    ],
+    []
+  ],
+  "10.clippy": [
+    [
+      "make:clippy-full",
+      "make:clippy-minimal",
+      "make:clippy-release"
+    ],
+    []
+  ],
+  "11.clippy": [
+    [],
+    []
+  ],
+  "12.clippy": [
+    [
+      "direct"
+    ],
+    [
+      "cargo:nuclippy",
+      "cargo:nuclippy-tests"
+    ]
+  ],
+  "13.types": [
+    [
+      "npm:check"
+    ],
+    [
+      "npm:check",
+      "npm:generate:types"
+    ]
+  ],
+  "13.lint": [
+    [
+      "npm:lint"
+    ],
+    [
+      "npm:lint"
+    ]
+  ],
+  "14.types": [
+    [
+      "npm:build-types-check",
+      "npm:typecheck"
+    ],
+    [
+      "npm:build-types-check"
+    ]
+  ],
+  "14.lint": [
+    [],
+    []
+  ],
+  "15.types": [
+    [
+      "npm:build",
+      "npm:test-types",
+      "npm:typecheck",
+      "npm:types",
+      "npm:types:src",
+      "npm:types:web",
+      "npm:types:web-performance-tracks",
+      "npm:types:web-storage"
+    ],
+    [
+      "npm:build",
+      "npm:test-types",
+      "npm:typecheck",
+      "npm:types",
+      "npm:types:h",
+      "npm:types:html",
+      "npm:types:jsx",
+      "npm:types:src",
+      "npm:types:universal",
+      "npm:types:web",
+      "npm:types:web-performance-tracks",
+      "npm:types:web-storage"
+    ]
+  ],
+  "15.lint": [
+    [],
+    []
+  ],
+  "16.clippy": [
+    [
+      "cargo:xtask"
+    ],
+    [
+      "cargo:xtask"
+    ]
+  ],
+  "17.clippy": [
+    [
+      "direct"
+    ],
+    [
+      "cargo:lint",
+      "direct"
+    ]
+  ],
+  "18.types": [
+    [
+      "npm:typecheck",
+      "npm:typecheck:client"
+    ],
+    [
+      "npm:typecheck",
+      "npm:typecheck:client"
+    ]
+  ],
+  "18.lint": [
+    [],
+    []
+  ]
+}

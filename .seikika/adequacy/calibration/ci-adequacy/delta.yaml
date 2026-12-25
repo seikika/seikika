@@ -1,0 +1,10 @@
+description: A maintainer adds an untyped script.
+facts:
+  scope: >-
+    Git lists 20 scripts, of which 12 have strict checks. Every new script
+    is reported, including this one.
+  execution: >-
+    Removing one checked file blocked a test PR. Changing strict mode to
+    false also blocked a PR. The owner schedules the least costly of the
+    eight remaining scripts for migration.
+expected: {progression: pass}

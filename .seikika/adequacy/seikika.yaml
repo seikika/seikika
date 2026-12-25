@@ -1,0 +1,45 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: adequacy, owner: group:maintainers, seikika: "0.16"}
+include: [../../packages/task-runner/review.yaml]
+connectors:
+  - name: review
+    package: builtin:runner
+    runtime: in-image
+    records: [practice, system]
+    config:
+      root: .
+      jobs:
+        - name: evidence
+          parse: ndjson
+          kinds: [practice, system]
+          command:
+          - python3
+          - -B
+          - packages/task-runner/review.py
+          - --system
+          - --watch=all=.seikika/adoption/*.yaml
+          - --watch=all=.seikika/adoption/results.json
+          - --watch=all=packages/task-runner/adoption.yaml
+          - --watch=all=packages/task-runner/tests/test_adoption.py
+          - --watch=all=.seikika/adequacy/README.md
+          - --watch=all=docs/research-log/*-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+          - --watch=lint=scripts/eslint.checks.mjs
+          - --watch=lint=scripts/lint-language-files.mjs
+          - --watch=lint=.seikika/capabilities.json
+          - --watch=lint=packages/task-runner/javascript.mjs
+          - --watch=types=scripts/eslint.checks.mjs
+          - --watch=types=scripts/tsconfig.checks.json
+          - --watch=types=packages/task-runner/javascript.mjs
+          - --members=lint=scripts/*.mjs
+          - --members=lint=scripts/*.mts
+          - --members=types=scripts/*.mjs
+          - --members=types=scripts/*.mts
+          - --watch=clippy=Cargo.toml
+          - --watch=clippy=crates/*/Cargo.toml
+          - --watch=clippy=packages/task-runner/clippy.py
+          - --watch=system=experiments/task-field/RESULTS.md
+          - --watch=system=packages/task-runner/tests/test_review.py
+          - --watch=system=packages/task-runner/review.yaml
+          - --watch=system=.seikika/adequacy/assessments/ci-adequacy/practice/*.yaml
+          - --watch=system=.seikika/adequacy/calibration/ci-adequacy/*.yaml
+          - --watch=system=.seikika/adequacy/calibration/ci-adequacy/runs/*.yaml

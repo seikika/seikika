@@ -70,55 +70,65 @@ if (manifests.length) {
 }
 console.log(`npm-package-json-lint checked ${manifests.length} maintained manifests.`);
 
-// ESLint takes eslint.config.mjs and eslint-suppressions.json from the root, as `pnpm lint:js`
-// does, and fails on the same violations and on suppressions that no longer occur.
-const scriptSubjects = [];
-const scripts = await files(["npm/*.js", "npm/*.mjs", "npm/*.ts", "npm/*.mts", "npm/*.vue"]);
-const eslint = new ESLint({ applySuppressions: true });
-const linted = [];
-for (const path of scripts) {
-  if (await eslint.isPathIgnored(path)) scriptSubjects.push({ path, state: "skipped" });
-  else linted.push(path);
+// Each engine writes outcomes only for the files it actually processed.
+async function lintScripts(scripts, options, suppressions, label) {
+  const eslint = new ESLint(options);
+  const subjects = [];
+  const linted = [];
+  for (const path of scripts) {
+    if (await eslint.isPathIgnored(path)) subjects.push({ path, state: "skipped" });
+    else linted.push(path);
+  }
+  const results = linted.length ? await eslint.lintFiles(linted) : [];
+  assert.deepEqual(results.map(row => relative(".", row.filePath)).sort(), linted);
+  const stale = [];
+  for (const row of results) {
+    const path = relative(".", row.filePath);
+    for (const [rule, { count }] of Object.entries(suppressions[path] ?? {})) {
+      const found = row.messages.filter(message => message.ruleId === rule).length
+        + row.suppressedMessages.filter(message => message.ruleId === rule
+          && message.suppressions.some(suppression => suppression.kind === "file")).length;
+      if (found < count) stale.push(`${path}: ${rule} (${count} suppressed, ${found} found)`);
+    }
+    if (receipt) {
+      const rules = [...new Set(row.messages.map(message => message.ruleId ?? "parse"))].sort();
+      const state = row.fatalErrorCount ? "error" : rules.length ? "findings" : "evaluated";
+      subjects.push(state === "findings" ? { path, state, rules } : { path, state });
+    }
+  }
+  const report = (await eslint.loadFormatter("stylish")).format(results);
+  if (report) process.stderr.write(report);
+  if (results.some(row => row.errorCount || row.warningCount)) process.exitCode = 1;
+  if (stale.length) {
+    console.error(`Suppressions that no longer occur; run \`pnpm lint:js --prune-suppressions\`:\n  ${stale.join("\n  ")}`);
+    process.exitCode = 1;
+  }
+  console.log(`ESLint checked ${linted.length} ${label}.`);
+  return subjects;
 }
-const results = linted.length ? await eslint.lintFiles(linted) : [];
-assert.deepEqual(results.map(row => relative(".", row.filePath)).sort(), linted);
+
+// Only the npm workspace uses the root config and its suppression policy.
 const suppressions = await readFile("eslint-suppressions.json", "utf8").then(JSON.parse, error => {
   if (error.code === "ENOENT") return {};
   throw error;
 });
-const stale = [];
-for (const row of results) {
-  const path = relative(".", row.filePath);
-  for (const [rule, { count }] of Object.entries(suppressions[path] ?? {})) {
-    const found = row.messages.filter(message => message.ruleId === rule).length
-      + row.suppressedMessages.filter(message => message.ruleId === rule
-        && message.suppressions.some(suppression => suppression.kind === "file")).length;
-    if (found < count) stale.push(`${path}: ${rule} (${count} suppressed, ${found} found)`);
-  }
-  if (receipt) {
-    const rules = [...new Set(row.messages.map(message => message.ruleId ?? "parse"))].sort();
-    const state = row.fatalErrorCount ? "error" : rules.length ? "findings" : "evaluated";
-    scriptSubjects.push(state === "findings" ? { path, state, rules } : { path, state });
-  }
-}
-const report = (await eslint.loadFormatter("stylish")).format(results);
-if (report) process.stderr.write(report);
-if (results.some(row => row.errorCount || row.warningCount)) process.exitCode = 1;
-if (stale.length) {
-  console.error(`Suppressions that no longer occur; run \`pnpm lint:js --prune-suppressions\`:\n  ${stale.join("\n  ")}`);
-  process.exitCode = 1;
-}
-console.log(`ESLint checked ${linted.length} npm workspace scripts and components.`);
+const scriptSubjects = await lintScripts(
+  await files(["npm/*.js", "npm/*.mjs", "npm/*.ts", "npm/*.mts", "npm/*.vue"]),
+  { applySuppressions: true }, suppressions, "npm workspace scripts and components");
+const moduleSubjects = await lintScripts(
+  await files([":(glob)scripts/*.mjs", ":(glob)scripts/*.mts", ":(exclude,glob)scripts/*.d.mts"]),
+  { overrideConfigFile: "scripts/eslint.checks.mjs" }, {}, "maintainer modules");
 
 if (receipt) {
   const runs = [];
-  for (const [capability, engine, subjects] of [
+  for (const [capability, engine, subjects, id = engine] of [
     ["stylesheet-lint", "stylelint", cssSubjects],
     ["manifest-lint", "npm-package-json-lint", manifestSubjects],
     ["frontend-lint", "eslint", scriptSubjects],
+    ["script-lint", "eslint", moduleSubjects, "eslint-scripts"],
   ]) {
     const { version } = JSON.parse(await readFile(`node_modules/${engine}/package.json`, "utf8"));
-    runs.push({ id: engine, team: "maintainers", capability, provider: "direct", engine,
+    runs.push({ id, team: "maintainers", capability, provider: "direct", engine,
       providerVersion: version, engineVersion: version, scope: "full", status: "completed",
       source: { kind: "outcomes", subjects } });
   }

@@ -1,0 +1,115 @@
+apiVersion: seikika.com/assessment/v1
+entity: practice:types
+rubric: ci-adequacy
+subjectHash: f6c116aea1e0
+rubricHash: 8445e77149fbe9acedd093c908ac0f6d44a12aa09261ec304fd71da11909b342
+assessor:
+  kind: agent
+  name: Codex blind reader
+  model: GPT-6
+  config: brief-only
+at: 2026-12-25T01:49:54Z
+verdicts:
+  - criterion: purpose
+    revision: 1
+    verdict: pass
+    reason: >-
+      Maintainers use strict checking to catch errors such as unchecked test
+      lookups. Incremental enrollment now protects nine of fourteen scripts.
+      Fixing the 26 diagnostics brought the coverage reader and its test into
+      scope.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 21
+      text: >-
+        exposed three unchecked lookups in the coupling test. The test now
+        asserts each
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 104
+      text: Strict checking now covers 9/14 modules, up from 6/14 in the first pass.
+  - criterion: actionable
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide identifies the strict project and pre-push task. Remove ignore
+      and nocheck directives. Reserve a described @ts-expect-error for an
+      intentional negative test, review the explanation and rerun.
+    quotes:
+    - path: AGENTS.md
+      line: 112
+      text: >-
+        `scripts/tsconfig.checks.json` and workspace Clippy on all targets.
+        Install locked dependencies,
+    - path: .seikika/adequacy/README.md
+      line: 67
+      text: a negative test, use `@ts-expect-error` with a description and rerun the
+  - criterion: reproducible
+    revision: 1
+    verdict: pass
+    reason: >-
+      The shared tsc project reported TS2322 for undefined assigned to a
+      string. An @ts-ignore comment suppressed that diagnostic, so tsc passed.
+      The companion ESLint rule rejects @ts-ignore and @ts-nocheck while
+      allowing a described @ts-expect-error.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 95
+      text: ignored directive and unused variable. TypeScript still reported clean.
+    - path: scripts/eslint.checks.mjs
+      line: 10
+      text: 'rules: {"@typescript-eslint/ban-ts-comment": "error"},'
+  - criterion: eligible
+    revision: 1
+    verdict: pass
+    reason: >-
+      PR opening, updates and reopening select the unfiltered self-portal job.
+      Its adoption command requires both the strict project and the lint check
+      for forbidden suppressions.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 8
+      text: "pull_request: {types: [opened, synchronize, reopened]}"
+    - path: mise.toml
+      line: 204
+      text: depends = ["check:scripts-types", "lint:scripts"]
+  - criterion: enforced
+    revision: 1
+    verdict: unsure
+    since: 2026-12-25
+    reason: >-
+      Main now requires merge-readiness and the replay rejected a failed
+      self-portal job. Verify a hosted run on this revision that connects both
+      adoption dependencies to that status. Include the case where tsc
+      succeeds and lint catches the suppression.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 83
+      text: >-
+        required the merge-readiness status. This changes the evidence needed
+        for
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 84
+      text: >-
+        the three open enforcement questions. A hosted run on this revision
+        remains
+  - criterion: progression
+    revision: 1
+    verdict: pass
+    reason: >-
+      The strict cohort grew from six to nine of fourteen. TypeScript reported
+      TS2322 when a string replaced the numeric count in the coverage reader.
+      Tests reject weakened strictness and lost enrollment and expose new
+      unchecked files. Review each permitted exception manually. Of the five
+      remaining scripts, review lint-language-files.mjs next because its
+      output feeds the coverage check.
+    quotes:
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 109
+      text: >-
+        to the covered line count failed with TS2322. A rest parameter
+        annotation
+    - path: docs/research-log/2026-12-25-revisit-ci-adequacy-after-changes-to-tasks-and-scope.md
+      line: 111
+      text: >-
+        Inspect the language lint script next. Its output feeds the coverage
+        check.

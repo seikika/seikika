@@ -1,0 +1,17 @@
+description: Review access to a hardware compatibility test.
+facts:
+  risk: >-
+    The device team requires verification for bootloader changes because an
+    incompatible image bricks the device. Only their remote lab has the
+    hardware.
+  guide: >-
+    For bootloader changes, request the named lab job from the pull request.
+    Open the report and fix the first mismatch before requesting it again.
+  execution: >-
+    A developer followed those instructions, obtained the same failure with
+    the same image and verified the fix on a second run.
+  policy: >-
+    The team deliberately requires manual invocation. The merge rule
+    requires this exact job on the current commit. Its failure blocked the
+    first revision.
+expected: {purpose: pass, actionable: pass, reproducible: pass, enforced: pass}

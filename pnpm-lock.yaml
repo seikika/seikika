@@ -22,6 +22,9 @@ importers:
       '@stryker-mutator/core':
         specifier: 10.1.1
         version: 10.1.1(@types/node@26.6.12)
+      '@types/node':
+        specifier: 26.6.12
+        version: 26.6.12
       eslint:
         specifier: 10.17.0
         version: 10.17.0(supports-color@7.2.0)
