@@ -198,6 +198,7 @@ jobs:
           BACKSTAGE_UI_URL: http://127.0.0.1:9
           GLOBEX_BACKSTAGE_URL: http://127.0.0.1:9
           INITECH_BACKSTAGE_URL: http://127.0.0.1:9
+          KUBERNETES_URL: http://127.0.0.1:9
           GITLAB_URL: http://127.0.0.1:9
           GITLAB_GROUP: example
           GITLAB_TOKEN: fixture
