@@ -189,6 +189,18 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         </div>
         </template>
       </SectionCard>
+      <SectionCard v-if="body.notifications?.length" title="Notifications outside the portal" heading="h3">
+        <ul>
+          <li v-for="line in body.notifications" :key="line.channel">
+            <strong>{{ line.channel }}</strong> ·
+            <template v-if="line.off">Off: {{ line.problem }}.</template>
+            <template v-else>
+              In the last day: {{ line.sent }} sent, {{ line.waiting }} waiting, {{ line.skipped }} not needed, {{ line.failed }} failed<template v-if="line.unknown">, {{ line.unknown }} with an unknown result</template>.
+              <template v-if="line.problem">Last problem: {{ line.problem }}.</template>
+            </template>
+          </li>
+        </ul>
+      </SectionCard>
       <SectionCard :title="'Pending commands (' + body.pending_commands.length + ')'" heading="h3">
         <ul v-if="body.pending_commands.length">
           <li v-for="command in body.pending_commands" :key="command.id">{{ command.id }} · {{ command.command }} {{ command.kind ?? command.kinds?.join(', ') }} via {{ command.connector }} ({{ command.status }})</li>

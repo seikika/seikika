@@ -51,7 +51,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | Differential + property tests; the reference model | Deterministic simulation, Antithesis (D44) |
 | Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4). Documentation and API search is in process ([documents.md](./design/documents.md) §5) |
 | Postgres-backed history of snapshots (summary counts) | History archive, analysis tools, dashboards |
-| Run results through API, MCP and UI; an inbox for approvals, run results and connector messages ([notifications.md](./design/notifications.md#8-the-inbox-as-built)) | Outside the portal: GitHub App dashboard issues, PR checks, email (Phase 2) |
+| Run results through API, MCP and UI; an inbox for approvals, run results and connector messages ([notifications.md](./design/notifications.md#8-the-inbox-as-built)), with email and webhooks ([§9](./design/notifications.md#9-outside-the-portal)) | GitHub App dashboard issues, PR checks (Phase 2) |
 
 ## 3. Milestones
 
@@ -362,6 +362,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/approvals?mine=true` · `POST /v1/approvals/{id}/decision` | Approvals for the caller; decisions need a human session (D57) |
 | `GET /v1/notifications?unread=&before=&limit=` · `GET /v1/notifications/unread` | The caller's inbox, newest first, and its unread count (`more` says it stopped at 100). Only what they may view |
 | `POST /v1/notifications/read` | Marks `notifications: [{id, revision}]` read, or unread with `read: false`; `through: <revision>` marks everything the caller sees up to it |
+| `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56) |
@@ -518,6 +519,9 @@ Migrations are expand/contract only. Tables (schema `seikika`):
 | `spent_tokens` | `token` | Confirmation tokens already spent and when they were issued, committed with the run they admitted |
 | `notifications` | `id` (digest of portal, sender and key) | One addressed message with its revision; never copied per person |
 | `notification_reads` | `(id, reader)` | The revision each reader has read |
+| `notification_settings` | `(portal, reader)` | Muted senders, and whether to email this person |
+| `notification_channels` | `(portal, channel)` | How far email and each webhook have read the inbox |
+| `notification_deliveries` | `(id, revision, channel, reader)` | One message to one person on one channel: its state, attempts and last problem |
 | `audit` | `id` | Every authorization decision that denied, every write, command and run transition |
 
 <a id="81-durable-workflow-tables"></a>
@@ -606,7 +610,8 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 |---|---|
 | `DATABASE_URL` | Postgres (Cloud SQL via connector or private IP) |
 | `SEIKIKA_MANIFEST` | Manifest path (default `/portal/seikika.yaml`) |
-| `SEIKIKA_PUBLIC_URL` | External URL (OAuth, links) |
+| `SEIKIKA_PUBLIC_URL` | External URL (OAuth, links in email and webhooks) |
+| `SEIKIKA_NOTIFY_INTERNAL` | Internal receivers that notification webhooks may reach, as `host:port`, separated by commas |
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `github` (browser sign-in with GitHub.com accounts), `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |

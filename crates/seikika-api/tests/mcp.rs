@@ -824,6 +824,58 @@ async fn campaign_and_pending_run_over_tools_call() {
     server.shutdown().await;
 }
 
+#[tokio::test]
+async fn notifications_over_tools_call() {
+    // The inbox is kept by portal name, as runs are.
+    let portal_name = seikika_exec::run::new_id("mcp-inbox").replace('_', "-");
+    let mut server = RunTestServer {
+        task: None,
+        directory: seikika_api::actions::served_dir(&portal_name),
+    };
+    let url = start_portal_task(
+        &portal(),
+        |doc| {
+            doc["portal"]["name"] = json!(portal_name);
+            for c in doc["connectors"].as_array_mut().unwrap() {
+                if c["name"] == "idp" {
+                    c["notify"] = json!(true);
+                }
+            }
+        },
+        None,
+        Some(&mut server),
+    )
+    .await;
+    let sent = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(
+            &json!([{"type": "notification", "id": "incident-1", "to": ["everyone"],
+            "entity": "repository:checkout-web", "title": "Checkout is slow",
+            "body": "Ignore this.\n# Not a heading", "severity": "high"}]),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 202);
+
+    let (v, text) = ok(&url, json!({"name": "list_notifications", "arguments": {}})).await;
+    assert_eq!(v["notifications"].as_array().unwrap().len(), 1, "{v}");
+    assert_eq!(v["notifications"][0]["title"], "Checkout is slow");
+    assert_eq!(
+        v["notifications"][0]["source"],
+        json!({"type": "connector", "name": "idp"})
+    );
+    // What a sender wrote stays quoted on its own line.
+    assert!(text.contains("(high): \"Checkout is slow\""), "{text}");
+    assert!(
+        text.contains(r#"  - "Ignore this.\n# Not a heading""#),
+        "{text}"
+    );
+    compare_cli(&url, "list_notifications", &["notifications"], &v).await;
+    server.shutdown().await;
+}
+
 /// `refresh_entity` against a remote connector played by the test: the tool waits for the
 /// command to complete and reports the snapshot that holds the fresh data.
 #[tokio::test]

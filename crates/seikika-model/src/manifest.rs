@@ -20,6 +20,9 @@ pub struct Manifest {
     /// `/x/<name>/` (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surfaces: Vec<Surface>,
+    /// Where notifications go besides the portal's inbox (docs/design/notifications.md §9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notifications: Option<Notifications>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     /// Cross-kind field contracts declared by this portal or an included package.
@@ -597,6 +600,96 @@ pub struct SurfaceTokenExchange {
     pub signing_key: String,
     /// Seikika catalog user whose authorization the client inherits.
     pub user: String,
+}
+
+/// Notifications sent outside the portal, besides its inbox.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Notifications {
+    /// Email to the address the catalog has for each person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<NotificationEmail>,
+    /// Requests to other systems, such as a chat channel.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub webhooks: Vec<NotificationWebhook>,
+}
+
+/// How this portal sends email.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotificationEmail {
+    /// The sender, as `portal@example.com` or `Portal <portal@example.com>`.
+    pub from: String,
+    /// `smtps://host[:port]`, or `smtp://host[:port]` with STARTTLS.
+    pub server: String,
+    /// The account on that server, if it needs one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+    /// Secret reference for the account's password.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// The least severity that is emailed.
+    #[serde(default = "Severity::high")]
+    pub severity: Severity,
+}
+
+/// A receiver of the notifications in one catalog user's inbox.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotificationWebhook {
+    /// Names the webhook to operators and in the delivery record.
+    pub name: String,
+    /// Secret reference for the address, since chat systems put their credential in it.
+    pub url: String,
+    /// The catalog user whose inbox it receives, so their permissions decide what it is sent.
+    pub inbox: String,
+    /// What the receiver reads.
+    #[serde(default)]
+    pub format: WebhookFormat,
+    /// Secret reference for the key that signs `json` requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret: Option<String>,
+    /// The least severity that is sent.
+    #[serde(default)]
+    pub severity: Severity,
+}
+
+/// The body of a webhook request.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WebhookFormat {
+    /// A signed event, as the Standard Webhooks specification describes.
+    #[default]
+    Json,
+    /// `{"text": …}`, for a Slack incoming webhook and the systems that accept the same.
+    Slack,
+}
+
+/// How much a notification matters to its reader, least first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Severity {
+    Low,
+    #[default]
+    Normal,
+    High,
+    Critical,
+}
+
+impl Severity {
+    fn high() -> Self {
+        Self::High
+    }
+
+    /// The severity a notification names, `normal` when it names none.
+    pub fn named(name: Option<&str>) -> Self {
+        match name {
+            Some("low") => Self::Low,
+            Some("high") => Self::High,
+            Some("critical") => Self::Critical,
+            _ => Self::Normal,
+        }
+    }
 }
 
 /// Whether a kind holds the work or records about the portal's standards.
@@ -1660,5 +1753,22 @@ impl Manifest {
             }
         }
         next
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn severities_are_ordered_and_an_unnamed_one_is_normal() {
+        let names = ["low", "normal", "high", "critical"].map(|n| Severity::named(Some(n)));
+        assert!(names.is_sorted_by(|a, b| a < b));
+        assert_eq!(Severity::named(None), Severity::Normal);
+        assert_eq!(Severity::named(Some("other")), Severity::Normal);
+        let email: NotificationEmail = serde_json::from_value(serde_json::json!({
+            "from": "portal@acme.example", "server": "smtps://mail.acme.example"}))
+        .unwrap();
+        assert_eq!(email.severity, Severity::High);
     }
 }

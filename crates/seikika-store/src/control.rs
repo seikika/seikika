@@ -224,6 +224,20 @@ impl PgStore {
         connector: &str,
         batch: &[Value],
     ) -> Result<u64, StoreError> {
+        let tx = self.begin_as_leader(portal, term).await?;
+        Self::write_batch(tx, connector, batch).await
+    }
+
+    /// A transaction that commits only while `term` leads.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError::Conflict`] once another instance leads.
+    pub(crate) async fn begin_as_leader(
+        &self,
+        portal: &str,
+        term: i64,
+    ) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, StoreError> {
         let mut tx = self.pool.begin().await.map_err(err)?;
         // Holds off a new leader until this commits, but not this leader's own renewals.
         let current: Option<i32> = sqlx::query_scalar(
@@ -238,7 +252,7 @@ impl PgStore {
         if current.is_none() {
             return Err(superseded());
         }
-        Self::write_batch(tx, connector, batch).await
+        Ok(tx)
     }
 
     /// Start a change to the shared state as the leader of `term`. Changes by one leader follow

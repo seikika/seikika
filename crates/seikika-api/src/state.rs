@@ -165,6 +165,8 @@ pub struct AppState {
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// Where notifications go outside the portal, once first asked for.
+    pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }
@@ -193,6 +195,10 @@ pub struct Config {
     pub debounce: Duration,
     pub max_lag: Duration,
     pub poll: Duration,
+    /// The portal's own address, for links in notifications sent outside it.
+    pub public_url: Option<String>,
+    /// Internal hosts and ports that notification webhooks may reach.
+    pub notify_internal: crate::notifications::Internal,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
     /// Who answers a permission check that the snapshot's tuples settle.
@@ -211,6 +217,8 @@ impl Default for Config {
             debounce: Duration::from_millis(500),
             max_lag: Duration::from_secs(5),
             poll: Duration::from_secs(1),
+            public_url: None,
+            notify_internal: Vec::new(),
             connector_confinement: Default::default(),
             authz_checks: Default::default(),
         }

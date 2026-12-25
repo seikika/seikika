@@ -92,6 +92,7 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
+        outside: Default::default(),
         surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.
@@ -120,6 +121,7 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
         );
     }
     control::start(&state).await;
+    tokio::spawn(notifications::delivery_loop(state.clone()));
     surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
     axum::serve(listener, routes::router(state)).await
 }

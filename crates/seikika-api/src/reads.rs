@@ -1142,6 +1142,7 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
+                "notifications": crate::notifications::delivery_status(&s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
     .into_response()
 }

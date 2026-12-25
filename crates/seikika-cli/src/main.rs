@@ -538,6 +538,7 @@ const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("campaign", "campaign_report"),
     ("refresh", "refresh_entity"),
     ("actions", "list_actions"),
+    ("notifications", "list_notifications"),
 ];
 
 #[derive(clap::Args, Clone)]

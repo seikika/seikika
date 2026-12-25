@@ -472,6 +472,12 @@
         "state": "populated"
       },
       {
+        "id": "hosted-portal--notifications-settings",
+        "name": "Notification settings",
+        "note": "Inbox \u00b7 a muted sender and email",
+        "state": "populated"
+      },
+      {
         "id": "hosted-portal--notifications-empty",
         "name": "Nothing unread",
         "note": "Inbox \u00b7 empty state",

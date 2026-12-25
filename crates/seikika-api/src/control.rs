@@ -191,6 +191,19 @@ pub async fn store_batch(
     }
 }
 
+/// Store a connector's notifications, unless another instance leads by now.
+pub async fn store_notifications(
+    s: &AppState,
+    lead: &Lead<'_>,
+    changes: Vec<seikika_store::notifications::Change>,
+) -> Result<(), StoreError> {
+    let stored = crate::notifications::send(s, lead.term, changes).await;
+    if matches!(stored, Err(StoreError::Conflict(_))) {
+        s.control.lost.notify_one();
+    }
+    stored
+}
+
 /// Which connectors' documents to compare with the stored ones, besides those whose commands
 /// changed.
 #[derive(Clone, Copy)]
