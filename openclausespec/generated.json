@@ -1,0 +1,436 @@
+{
+  "clause": "id: https://example.org/lean\nmust: Meet both tests.\nwhy: Check precedence.\nfix: Supply matching facts.\nevidence: https://example.org/v1\nrequire: {x: true, y: {min: 2}}\n",
+  "vectors": [
+    [
+      {},
+      "unknown"
+    ],
+    [
+      {
+        "y": false
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": false,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": true,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 0,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 3,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": false
+      },
+      "fail"
+    ],
+    [
+      {
+        "x": true
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": true
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": true
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": true
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": true
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": true
+      },
+      "pass"
+    ],
+    [
+      {
+        "y": 3,
+        "x": true
+      },
+      "pass"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": true
+      },
+      "pass"
+    ],
+    [
+      {
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": 0
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": 0
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3,
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": 0
+      },
+      "unknown"
+    ],
+    [
+      {
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": 1
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": 1
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3,
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": 1
+      },
+      "unknown"
+    ],
+    [
+      {
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": 2
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": 2
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3,
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": 2
+      },
+      "unknown"
+    ],
+    [
+      {
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": 3
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": 3
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3,
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": 3
+      },
+      "unknown"
+    ],
+    [
+      {
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": false,
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": true,
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 0,
+        "x": 18446744073709551615
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 1,
+        "x": 18446744073709551615
+      },
+      "fail"
+    ],
+    [
+      {
+        "y": 2,
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 3,
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ],
+    [
+      {
+        "y": 18446744073709551615,
+        "x": 18446744073709551615
+      },
+      "unknown"
+    ]
+  ]
+}

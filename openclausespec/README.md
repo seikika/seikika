@@ -112,3 +112,91 @@ This experimental revision replaces the earlier package and engine design. No ru
 A separate implementer received only FORMAT.md and a YAML library. Before seeing the shared corpus, the [JavaScript implementation](independent/README.md) produced all 109 expected outcomes on its first blind run. It has its own parser, exact integer handling and tests. The comparison driver withholds expected outcomes from the implementation.
 
 With Node.js 20 or newer, run `npm ci --prefix independent --ignore-scripts` and `mise run independent` to compare the two implementations on the raw corpus, the five example clauses and 54 generated boundary cases. These finite tests do not certify arbitrary YAML parsers, the truth of observations or a production trust policy.
+
+### Decision proofs
+
+[Decisions.lean](Decisions.lean) models a distinct fact key as a layer of
+choices. Each choice supplies two decisions and a presence bit. The integer
+cut lemma shows why region starts suffice. Boolean values and omission are
+enumerated directly. For any such layers, pruning preserves reachable pairs
+and returns the minimum number of present facts for each. Equal-cost ties
+denote the same state. The proof compares mathematical paths, without proving
+the parser, the Python implementation or the choice of a particular tied example.
+
+[Rollup.lean](Rollup.lean) models the Seikika consumer's roster policy.
+A valid exemption removes a row from consideration only for its exact edition.
+Combine unfinalized summaries before turning a wholly exempt roster into
+unknown. The CLI separately rejects an empty roster and checks exemption
+metadata. These are consumer rules outside the single-clause format.
+
+### Compare another implementation
+
+From this directory run `python3 -B compare.py --minimize --engine node independent/cli.mjs`.
+Replace the command after `--engine` with any trusted executable and its arguments.
+The harness appends a temporary JSON file path and the VERSION string. Read the
+array in [conformance.json](conformance.json) format without `expected`. Keep raw
+clause and fact strings intact. Reject unsupported versions and return a JSON
+array of status strings in order on stdout, with diagnostics on stderr.
+
+The built-in comparison also requires the decision basis. To use this mode
+with an external reader, run `python3 -B compare.py --structured --engine node independent/cli.mjs --structured`.
+Each answer must then be an object containing only `status` and `basis`.
+The reader exits zero for a successful batch, even when individual clauses fail.
+Use `python3 -B compare.py --export` to inspect all public inputs and expectations.
+
+Use `--corpus FILE` before `--engine` to replay a saved array with expectations.
+Exit zero requires every case to agree with both Python and the expected decision.
+The report includes a digest of the parsed corpus. It may include raw evidence,
+so use sanitized cases. For valid facts, minimization tries deleting each key
+once while preserving both decisions. Batch-dependent errors may require
+replaying the original corpus. This protocol covers clause decisions only.
+
+### Replay Lean decisions
+
+Run `mise run proof` here to check the committed table. After reviewing a
+model change, regenerate it with `python3 -B proof.py --write`. The table
+crosses eight values (including omission) for each of two facts. The proof
+covers the decision fold. The generated examples test its connection to YAML
+and JSON consumers. Run `mise run independent` after installing the reader.
+Seikika's root `test:portable` also replays the internal inventory with all
+three readers. This reuses saved inputs without calling a measurement producer.
+
+### Compare baselines
+
+`Ratchet.lean` proves the known-count and finding-identity rules separately.
+The count proof assumes exact integer comparisons. The CLI compares numeric
+evidence as doubles. An unknown between two counts breaks the monotonicity
+argument. A compact baseline also blocks new unknowns. From the checkout root
+run `lean --run openclausespec/Ratchet.lean | diff -u crates/seikika-cli/tests/ratchet.json -`
+and `cargo test -p seikika-cli --bin seikika lean_ratchet` to check both sides
+of the count table. The model excludes local holds and policy changes.
+
+### Reuse evidence
+
+`Policy.lean` models the context checks after trust and schema validation.
+A receipt can expose facts for only one subject, digest, scope, profile,
+challenge and evidence contract. Within that context, interval containment
+characterizes which threshold changes preserve every passing observation
+in the abstract domain. A real producer may emit fewer values. Signature
+validation, receipt decoding and missing facts require separate checks.
+Run `mise run verification:replay` from the repository root to exercise
+signed examples and verify rejected receipts keep their facts private.
+
+### Review histories
+
+`History.lean` models a single submitted rollback attempt. Both named
+reviewers must grant it and the selected release must still match at
+dispatch. Success requires both observed facts to match a condition that
+did not already hold. A restart cannot turn an unknown effect into success.
+Retries leave the modeled state unchanged. The model assumes durable grants
+and makes no claim about storage, actual deployment or concurrent execution.
+
+For peers, the proofs concern a single reader's roster. Mutual paths reverse
+within that view. Dropped entries reject old heartbeats even across repeated
+replays. Different readers can still disagree during a partition.
+
+From the root with the `wasm32-unknown-unknown` target installed, run
+`node npm/site/scripts/action-playground.mjs`
+and `cargo test --locked -p seikika-org --lib peers::`. The verification
+portal checks the theorem names cited for every operation in the contract
+inventory. Review the statements when changing the implementations.
