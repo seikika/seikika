@@ -43,7 +43,7 @@
     {
       "scorecard": "maintainer-package",
       "files": ["**/package.json"],
-      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json"],
+      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json", "examples/create-service/template/package.json"],
       "prefix": "package-json:"
     },
     {
