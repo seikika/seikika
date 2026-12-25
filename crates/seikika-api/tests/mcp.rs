@@ -221,6 +221,8 @@ async fn tools_list_describes_every_input() {
             "owner_of",
             "entity_view",
             "workloads",
+            "workload_activity",
+            "workload_logs",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
@@ -669,9 +671,60 @@ async fn workloads_over_tools_call() {
     assert_eq!(names, ["payments-worker", "payments-api", "settle"]);
     assert_eq!(v["items"][0]["status"], "degraded");
     assert!(
-        text.contains("Deployment `payments/payments-worker` in production: **degraded**"),
+        text.contains(
+            "(`kubernetes:production/payments/deployment/payments-worker`): **degraded**"
+        ),
         "{text}"
     );
+}
+
+/// The same portal, with its cluster read by the connector in `fixtures/live-connector.sh`.
+#[cfg(unix)]
+#[tokio::test]
+async fn live_workload_reads_over_tools_call() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/kubernetes");
+    let edit = |document: &mut Value| {
+        let connectors = document["connectors"].as_array_mut().unwrap();
+        let cluster = connectors
+            .iter_mut()
+            .find(|c| c["package"].as_str().unwrap().contains("kubernetes"))
+            .unwrap();
+        cluster["package"] = json!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/live-connector.sh"
+        ));
+        let kinds = document["kinds"].as_array_mut().unwrap();
+        let rule = kinds.iter_mut().find(|k| k["workloads"].is_object());
+        let rule = &mut rule.unwrap()["workloads"];
+        rule["select"] = json!("{'selector': 'team=a'}");
+        rule["logs"] = json!("public");
+    };
+    let url = start_portal_task(&example, edit, None, None).await;
+    let id = "component:payments";
+    let mut listed = Value::Null;
+    for _ in 0..200 {
+        let params = json!({"name": "workloads", "arguments": {"id": id}});
+        listed = ok(&url, params).await.0;
+        if listed["items"][0]["reads"] == json!(["activity", "logs"]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let workload = listed["items"][0]["id"].clone();
+    assert_eq!(workload, "kubernetes:prod/shop/deployment/quiet-otter");
+
+    let arguments = json!({"id": id, "workload": workload});
+    let params = json!({"name": "workload_activity", "arguments": arguments});
+    let (v, _) = ok(&url, params).await;
+    assert_eq!(v["asked"]["read"], "activity");
+    assert_eq!(v["asked"]["external_ids"], json!([workload]));
+
+    let arguments = json!({"id": id, "workload": workload, "pod": "otter-1", "previous": true});
+    let params = json!({"name": "workload_logs", "arguments": arguments});
+    let (v, _) = ok(&url, params).await;
+    assert_eq!(v["asked"]["read"], "logs");
+    assert_eq!(v["asked"]["inputs"]["pod"], "otter-1");
+    assert_eq!(v["asked"]["inputs"]["previous"], true);
 }
 
 #[tokio::test]

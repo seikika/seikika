@@ -15,6 +15,7 @@ pub mod decisions;
 pub mod documents;
 pub mod http_trace;
 pub mod identity;
+mod live;
 pub mod mcp;
 pub mod notifications;
 mod public_catalog;
@@ -93,6 +94,7 @@ pub fn app_state_with(
         report_publications,
         confinement: Default::default(),
         outside: Default::default(),
+        live: Default::default(),
         surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.

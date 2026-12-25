@@ -14071,6 +14071,18 @@
           "contract-tested"
         ]
       },
+      "mcp-tool:workload_activity": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:workload_logs": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
       "mcp-tool:workloads": {
         "level": "silver",
         "unknown": [

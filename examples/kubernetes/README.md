@@ -8,7 +8,8 @@ page shows its workloads. [Design](../../docs/design/kubernetes-workloads.md)
 | --- | --- |
 | [`seikika.yaml`](seikika.yaml) | The connectors, the `workloads` rule on Component, and an optional `Workload` kind with a `runtime` scorecard |
 | [`catalog/`](catalog/) | One `catalog-info.yaml` per component: by id, by label selector, and without an annotation |
-| [`cluster/read-only.yaml`](cluster/read-only.yaml) | The service account the connector signs in as, and the ten resources it may list |
+| [`cluster/read-only.yaml`](cluster/read-only.yaml) | The service account the connector signs in as, the ten resources it may list, and the events and metrics it reads when someone opens a workload |
+| [`cluster/logs.yaml`](cluster/logs.yaml) | Optional: lets the same account read pod logs |
 | [`cluster/workloads.yaml`](cluster/workloads.yaml) | Workloads to try it with: healthy, crashing, and missing a Secret |
 | [`fixtures/`](fixtures/) | What the connector read from those workloads in k3s v1.34.1 |
 
@@ -33,5 +34,5 @@ cd examples/kubernetes && seikika serve .
 ```
 
 Open <http://127.0.0.1:8080/#entity/component%3Apayments>. The page lists `payments-worker` first,
-with the exit code of its crash loop. To clean up, run
+with the exit code of its crash loop. Open its events to read its log too. To clean up, run
 `kubectl delete -f examples/kubernetes/cluster/`.

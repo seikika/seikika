@@ -1226,6 +1226,10 @@
         "facet": {
           "$ref": "#/$defs/name",
           "description": "Who may see the workloads, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        },
+        "logs": {
+          "$ref": "#/$defs/name",
+          "description": "Who of those may also read the containers' logs, which can hold anything a program prints, secrets included: none (the default), operator (portal admins), public (anyone who may see the workloads), or any other name for the entity's owners. Logs are read from the cluster when asked for and never stored."
         }
       }
     },

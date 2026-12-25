@@ -36,6 +36,14 @@ parameters:
       Who sees what a Component runs in Kubernetes: public for anyone who may
       view the component, owner for its owners and portal admins, operator for
       portal admins only.
+  workloadsLogs:
+    type: string
+    default: none
+    description: >-
+      Who of those may also read the logs of its containers, which can hold
+      anything a program prints, secrets included: none, operator for portal
+      admins, owner for the component's owners and portal admins, or public.
+      The connector's token must be allowed to read logs too.
   workloadsNamespaces:
     type: object
     default: {}

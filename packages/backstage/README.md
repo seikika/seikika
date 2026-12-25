@@ -65,6 +65,7 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
   whoever may view it. Set `workloadsFacet` to `owner` or `operator` to show them to fewer people.
   Whoever edits a catalog file chooses what the annotations select. `workloadsNamespaces` fixes one
   namespace for each component id in the portal, and a component it leaves out shows none.
+  `workloadsLogs` says who may also read their logs, and by default nobody can.
   [Design](../../docs/design/kubernetes-workloads.md)
 - `aliases` is your reviewed table of what two deployments catalogued under different ids. The ids
   and references of domains, systems, components, APIs, resources and groups pass through it, so

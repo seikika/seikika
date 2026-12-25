@@ -61,7 +61,7 @@ connectors:
 
 ## Cluster access
 
-The connector sends `GET` requests for ten lists. Grant `list` on them and nothing else. [The role as a manifest](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/read-only.yaml)
+To read workloads, the connector sends `GET` requests for ten lists. When someone opens a workload, it also reads that namespace’s events and pod metrics. Logs need a role of their own. [The role as a manifest](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/read-only.yaml)
 
 | API group | Resources | If the role leaves them out |
 | --- | --- | --- |
@@ -69,8 +69,10 @@ The connector sends `GET` requests for ten lists. Grant `list` on them and nothi
 | `apps` | `deployments`, `replicasets`, `statefulsets`, `daemonsets` | The read fails and changes nothing |
 | `batch` | `jobs`, `cronjobs` | The read fails and changes nothing |
 | Core, `networking.k8s.io`, `autoscaling` | `services`, `ingresses`, `horizontalpodautoscalers` | Workloads are shown without them, and the page lists what is missing |
+| Core, `metrics.k8s.io` | `events`, `pods` | The page says that the token may not read them |
+| Core | `get` on `pods/log`, `pods`, `replicasets` and `jobs` | The page says that the token may not read logs. [The log role](https://github.com/seikika/seikika/blob/main/examples/kubernetes/cluster/logs.yaml) |
 
-It never requests Secrets, ConfigMaps, events or logs. The API returns whole pods, which contain environment values, commands, annotations and sometimes a crashed container’s last output. The connector drops all of these before it reports a record.
+It never requests Secrets or ConfigMaps. It requests a log only when a person or agent whom the portal allows asks for it, and only for a pod that the workload controls. The API returns whole pods, which contain environment values, commands, annotations and sometimes a crashed container’s last output. The connector drops all of these before it reports a record.
 
 ## Record kind
 
@@ -85,6 +87,26 @@ It never requests Secrets, ConfigMaps, events or logs. The API returns whole pod
 | `pods`, `podCount` | Up to 100 pods with phase, ready containers, restarts and start time. Pods that are not ready come first. |
 | `images`, `services`, `ingresses` | Container images, the services that select its pods, and the addresses that reach those services. |
 | `unread` | Resources the token may not list. |
+
+## Live reads
+
+The connector answers two questions about one workload. Each starts a short-lived process of the connector, at most eight at once, and the portal stores nothing of the answer. The connector needs `runtime: in-image`.
+
+| Address | Answer |
+| --- | --- |
+| `GET /v1/entities/{id}/workloads/activity?workload=` | `pods` with each container’s state, restarts, `cpuMillicores` and `memoryBytes` (each `used`, `request` and `limit`), `events` with the newest first, and `missing`, which says why a part was not read |
+| `GET /v1/entities/{id}/workloads/logs?workload=&pod=` | `text` of the newest lines. Optional: `container`, `previous=true` for the run before the last restart, and `lines` up to 2,000 |
+
+`workload` is the workload’s `id` in `GET /v1/entities/{id}/workloads`. An event has `withheld: true` if part of its message was left out because it can quote a container.
+
+| Status | Meaning |
+| --- | --- |
+| 403 `logs-off` | The kind’s `workloads` rule does not allow logs. |
+| 403 `forbidden` | The rule allows them, to other people. |
+| 404 | The caller cannot view the entity, the entity does not show that workload, or the pod is gone. |
+| 409 `not-live` | The connector is not running in this portal’s image, or does not answer live reads. |
+| 502 `cluster-unreadable` | The cluster refused or did not answer. The portal’s log has the reason. |
+| 503 `busy` | Too many live reads at once. Try again after a few seconds. |
 
 ## Fix a failed read
 

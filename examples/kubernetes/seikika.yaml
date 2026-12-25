@@ -56,6 +56,9 @@ kinds:
     workloads:
       from: '*/kubernetes-workload'
       select: 'has(entity.kubernetes) ? entity.kubernetes : null'
+      # Logs can hold secrets. Leave this out to show none; cluster/logs.yaml lets the connector
+      # read them.
+      logs: owner
 
   # Optional: the same records as entities of their own, so that scorecards can read them.
   # Everyone who may view this kind sees every workload, whichever component it belongs to.

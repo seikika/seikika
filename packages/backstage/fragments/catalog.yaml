@@ -154,6 +154,7 @@ kinds:
         entity.kubernetes.selector, 'cluster': entity.kubernetes.cluster,
         'namespace': policy.backstageWorkloadsNamespaces[entity.id]} : null
       facet: ${param:workloadsFacet}
+      logs: ${param:workloadsLogs}
     relations:
       dependsOn: {to: [Component, Resource], many: true}
       providesApi: {to: API, many: true}

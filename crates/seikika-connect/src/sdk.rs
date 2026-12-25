@@ -94,6 +94,9 @@ pub trait Source {
     /// for them: answer a preview with [`Out::effect`], [`Out::warning`], [`Out::blocker`] and
     /// [`Out::plan`], changing nothing; carry out a run, report what it wrote as records and its
     /// values with [`Out::output`], and treat a repeated `run_id` as the same run.
+    /// A connector that lists `capabilities.reads` also gets `read`, about the one record in
+    /// `external_ids`: answer with [`Out::output`], or [`Out::not_found`]. Seikika starts a
+    /// process for each `read` and stores nothing of the answer.
     /// Finish a full read with [`Out::snapshot_complete`]. For an external ID refresh, report
     /// each requested ID even when the source cannot find it.
     ///
@@ -228,6 +231,7 @@ impl Out {
     }
 
     /// For a `run`: one value it produced, readable as `outputs.<name>` by the postcondition.
+    /// For a `read`: one part of the answer.
     pub fn output(&mut self, name: &str, value: Value) {
         let outputs = self.result.entry("outputs").or_insert_with(|| json!({}));
         outputs[name] = value;

@@ -127,6 +127,7 @@ expose `on_resync(kind)` but no scoped refresh.
 | `cancel` | `command_id`, `target` | Stop a running command, or a run that carries on |
 | `preview` | `command_id`, `action`, `action_version`, `entity`, `inputs`, `identity`, `related`, `deadline` | Say what the action would do; read-only (`actions`) |
 | `run` | the `preview` fields, `run_id`, `confirmed_effects`, `plan` | Do it (`actions`) |
+| `read` | `command_id`, `kind`, one id in `external_ids[]`, `read`, `inputs`, `deadline` | Answer a question about one record in `complete.outputs`; nothing is stored (§10) |
 
 **Results** (connector → Seikika):
 
@@ -354,6 +355,33 @@ effects, so once the connector is back its token answers 409 `preview-stale`.
 `scripts/connector-ha-acceptance.py` runs three instances and kills, freezes and replaces them, also
 while people request and approve actions. `crates/seikika-api/tests/actions_republish.rs` publishes and
 restarts in the middle of a request.
+
+## 10. Live reads
+
+Status: built (D01MAQJ18FJ068B95VXAW1ER76V). About the box. Some answers must be fresh and must not be
+kept, such as a container's log. A connector lists them per record kind in `capabilities.reads`, for
+example `{"kubernetes-workload": ["activity", "logs"]}`, and gets a `read` for one record.
+
+**The read goes to a process of its own.** The portal starts the connector for that one command, with
+the same config and confinement as its session, and stops it after `complete`. Three things follow.
+
+- **Nothing is stored.** The answer never reaches the hub, whose state is in Postgres on a portal with
+  several instances, or the ingest path.
+- **Nobody waits for a scan.** A session runs one command at a time by default.
+- **Every instance answers its own readers.** The lease in §9 plays no part.
+
+| Limit | Value |
+|---|---|
+| Processes at once, per instance | 8. A reader waits up to 5 s for a turn, then gets 503 |
+| Time to answer | 15 s, and 3 s more before the process is killed |
+| Answer | One frame, 8 MiB |
+
+A reader who goes away stops the process. A `not_found` without `outputs` means the source no longer has
+the record. A message that breaks the schema ends the read, and the portal's log says where, without
+quoting the message. The hub never sends `read`, so a remote connector cannot be asked yet.
+
+The API that asks must check permission itself: the protocol does not know who reads.
+`crates/seikika-api/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
 
 ## Sources
 

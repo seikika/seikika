@@ -66,6 +66,7 @@ pub const CAPABILITIES: &[&str] = &[
     "rate_limit",
     "durations",
     "actions",
+    "reads",
 ];
 
 /// Field names the protocol uses anywhere, for "did you mean" hints.
@@ -107,6 +108,8 @@ const FIELDS: &[&str] = &[
     "features",
     "seikika",
     "durations",
+    "read",
+    "reads",
     "retryable",
     "retry_after",
     "done",
