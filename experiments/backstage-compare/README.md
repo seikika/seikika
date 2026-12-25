@@ -124,6 +124,29 @@ release for the upgrade window (it uses published releases, not tags: v0.16.0 wa
 published). `REPS`, `SIZES`, `BENCH_PG`, `BS_APP`, `BS_SRC`, `NODE_BIN`, `TOOLS` and `BS_REPO`
 (a `backstage/backstage` clone, for the template diff) point the scripts at their inputs.
 
+### Scored run on 0.18 (checklist)
+
+The scored round is the first run against a published 0.18. Besides the two commands above, the
+scripted facts recompute on their own; the hand-set facts in [facts.yaml](./facts.yaml) do not, so
+re-verify each against what 0.18 actually ships before committing the records. Several are being
+built in parallel and will flip as they land:
+
+- `capKubernetes` — a Kubernetes connector or view (does 0.18 expose one?).
+- `capDocs`, `capApiDocs`, `capDocsSearch` — per-component docs, OpenAPI/AsyncAPI rendering, and
+  catalog/docs search.
+- `capTemplates` — a scaffolder-style software template that generates a new component (self-service
+  actions alone do not satisfy this; confirm a template exists, not just `run`).
+- The security and sign-in facts (`ownerOnlyFields`, loopback, `extensionProcessIsolated`,
+  `extensionCredentialIsolated`, and the probed `anonymous*`/`clientCannotDelete`) — re-run
+  `surface.py` and the `sandbox.py` canary on the 0.18 image; do not carry a round-4 pass forward.
+- `multiInstanceServes` / `secondReadableLagS` — re-run `instances.py`.
+
+For any capability that flips to true, update its `facts.yaml` entry with evidence (the shipping
+code path or MCP tool), not just the boolean. The scored run is the first round allowed to move
+`.seikika/comparisons/*.yaml` and the benchmark catalog; moving the catalog's `outcome` requires
+registering a claim decision (`experiments/benchmark-authoring/claims.py`, checked by
+`mise run check:claims`), so pair the record update with that registration.
+
 ## Threats to validity
 
 - The Backstage arm is configured by Seikika's maintainers. Its configuration is published here so a
