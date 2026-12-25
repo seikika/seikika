@@ -13,6 +13,7 @@ policies:
   backstageAliases: ${param:aliases}
   backstageTechdocs: ${param:techdocs}
   backstageWorkloadsNamespaces: ${param:workloadsNamespaces}
+  backstageGithubIds: ${param:githubIds}
 
 kinds:
   - name: Domain
@@ -393,4 +394,7 @@ kinds:
         has(record.spec.profile.displayName) ? record.spec.profile.displayName :
         record.metadata.name, 'email': record.login != record.slug ?
         record.login : null, 'externalIds': ['backstage:' + record.deployment +
-        ':' + record.ref]}
+        ':' + record.ref] + (connector == policy.backstageGithubIds &&
+        has(record.metadata.annotations) && 'github.com/user-id' in
+        record.metadata.annotations ? ['github-node-id:' +
+        record.metadata.annotations['github.com/user-id']] : [])}

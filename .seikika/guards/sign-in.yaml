@@ -13,6 +13,18 @@ records:
     scope:
     - crates/seikika-authz/src/signin.rs
     - crates/seikika-api/src/signin.rs
+  - id: github-sign-in-by-account-id
+    name: a GitHub account signs in only by its account id
+    decision: D01MAP987FEWP484WMBDM9Q7YC3
+    decisionDoc: docs/decisions/D01MAP987FEWP484WMBDM9Q7YC3.md
+    statement: >-
+      In github mode a session opens only for a person's account whose GitHub
+      id exactly one catalog User holds; a username never counts.
+    basis: measured
+    check: crates/seikika-api/tests/signin_github.rs
+    scope:
+    - crates/seikika-authz/src/signin/github.rs
+    - crates/seikika-api/src/access.rs
   - id: sessions-change-with-csrf
     name: a session changes nothing without its CSRF token
     decision: D01MAP487Y245V9DAXKZNEXCKNY

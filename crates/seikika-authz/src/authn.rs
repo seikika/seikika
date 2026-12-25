@@ -36,6 +36,8 @@ pub enum Mode {
     IapGoogle,
     CloudflareAccess,
     Oidc,
+    /// Browser sign-in with GitHub.com accounts; tools use personal access tokens.
+    GitHub,
 }
 
 impl Mode {
@@ -47,8 +49,9 @@ impl Mode {
             "iap-google" => Ok(Mode::IapGoogle),
             "cloudflare-access" => Ok(Mode::CloudflareAccess),
             "oidc" => Ok(Mode::Oidc),
+            "github" => Ok(Mode::GitHub),
             other => Err(format!(
-                "unknown auth mode {other} (dev, token, iap-google, cloudflare-access, oidc)"
+                "unknown auth mode {other} (dev, token, iap-google, cloudflare-access, oidc, github)"
             )),
         }
     }

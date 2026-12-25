@@ -362,7 +362,7 @@ The last line reports `tests 1/1, checks 3/3`. Add a case for each decision you 
 
 ## 6. Replace sign-in
 
-Backstage signs people in with a provider and matches them to a catalog user with a resolver. In the latest release, Seikika does neither in the browser. It checks a signed token on each request, and something in front of it must obtain that token. In the Next edition, the portal can [sign people in itself](https://seikika.com/next/operators/browser-sign-in/) with an OpenID Connect provider, so you can skip the proxy.
+Backstage signs people in with a provider and matches them to a catalog user with a resolver. In the latest release, Seikika does neither in the browser. It checks a signed token on each request, and something in front of it must obtain that token. In the Next edition, the portal can [sign people in itself](https://seikika.com/next/operators/browser-sign-in/) with an OpenID Connect provider or GitHub, so you can skip the proxy.
 
 | You use in Backstage | What to put in front of Seikika | Mode |
 |---|---|---|

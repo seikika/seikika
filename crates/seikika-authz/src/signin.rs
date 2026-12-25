@@ -1,7 +1,9 @@
-//! Browser sign-in through an OpenID Connect provider (docs/design/browser-sign-in.md).
+//! Browser sign-in through an OpenID Connect provider or GitHub.com
+//! (docs/design/browser-sign-in.md).
 //!
-//! The authorization-code flow with PKCE, a state and a nonce. The `oauth2` crate builds the
-//! authorization request and exchanges the code; `jsonwebtoken` verifies the ID token. The
+//! The authorization-code flow with PKCE, a state and, for OpenID Connect, a nonce. The `oauth2`
+//! crate builds the authorization request and exchanges the code; `jsonwebtoken` verifies the ID
+//! token, and [`github`] asks for the account instead, as GitHub sends people no ID token. The
 //! provider's tokens are dropped once the subject is known: what remains is Seikika's own session,
 //! an opaque random cookie whose hash a [`SessionStore`] keeps, so signing out ends it on the
 //! server. The HTTP layer owns the routes and the cookies' attributes.
@@ -24,6 +26,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+pub mod github;
+
 /// Where the provider sends the browser back: register `<public URL>/auth/callback` with it.
 pub const CALLBACK_PATH: &str = "/auth/callback";
 /// How long a person has to finish signing in at the provider.
@@ -41,9 +45,19 @@ const RETRY_AFTER_FAILURE: Duration = Duration::from_secs(5);
 /// An ID token signed with a key this process has not seen refetches the keys at most this often.
 const KEY_REFRESH_INTERVAL: Duration = Duration::from_secs(10);
 
+/// How a provider says who signed in.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Protocol {
+    /// An ID token, from the provider that `issuer`'s discovery document describes.
+    OpenIdConnect,
+    /// GitHub's REST API at this base URL ([`SignInConfig::github`]).
+    GitHub { api: String },
+}
+
 /// What an operator configures for browser sign-in.
 #[derive(Clone)]
 pub struct SignInConfig {
+    pub protocol: Protocol,
     /// The provider's issuer, exactly as its discovery document and ID tokens write it.
     pub issuer: String,
     pub client_id: String,
@@ -62,6 +76,7 @@ pub struct SignInConfig {
 impl std::fmt::Debug for SignInConfig {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("SignInConfig")
+            .field("protocol", &self.protocol)
             .field("issuer", &self.issuer)
             .field("client_id", &self.client_id)
             .field("confidential", &self.client_secret.is_some())
@@ -253,15 +268,24 @@ impl SignIn {
     /// Check the configuration. The provider is first contacted when someone signs in, so its
     /// outage does not keep the portal from starting.
     pub fn new(config: SignInConfig, sessions: Box<dyn SessionStore>) -> Result<SignIn, String> {
+        let github = matches!(config.protocol, Protocol::GitHub { .. });
+        let client_id = if github {
+            "SEIKIKA_GITHUB_CLIENT_ID"
+        } else {
+            "SEIKIKA_OIDC_CLIENT_ID"
+        };
         for (setting, value) in [
             ("SEIKIKA_ISSUER", &config.issuer),
-            ("SEIKIKA_OIDC_CLIENT_ID", &config.client_id),
+            (client_id, &config.client_id),
             ("SEIKIKA_PUBLIC_URL", &config.public_url),
             ("SEIKIKA_SUBJECT_CLAIM", &config.subject_claim),
         ] {
             if value.trim().is_empty() {
                 return Err(format!("{setting} is required for browser sign-in"));
             }
+        }
+        if github && config.client_secret.is_none() {
+            return Err("SEIKIKA_GITHUB_CLIENT_SECRET is required for browser sign-in".into());
         }
         let secure = |setting: &str, value: &str| {
             Url::parse(value)
@@ -282,6 +306,8 @@ impl SignIn {
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
             .timeout(REQUEST_TIMEOUT)
+            // GitHub's API refuses a request without one.
+            .user_agent("seikika")
             .build()
             .map_err(|e| format!("browser sign-in HTTP client: {e}"))?;
         Ok(SignIn {
@@ -331,20 +357,30 @@ impl SignIn {
 
     /// Begin a sign-in that ends at `return_to`, a path on this portal.
     pub async fn begin(&self, return_to: &str) -> Result<Started, SignInError> {
-        let provider = self.provider().await?;
+        let openid = self.config.protocol == Protocol::OpenIdConnect;
+        let endpoint = if openid {
+            let provider = self.provider().await?;
+            provider.metadata.authorization_endpoint.clone()
+        } else {
+            github::authorization_endpoint(&self.config.issuer)
+        };
         let client = self.client()?.set_auth_uri(
-            AuthUrl::new(provider.metadata.authorization_endpoint.clone())
-                .map_err(|e| SignInError::Unavailable(e.to_string()))?,
+            AuthUrl::new(endpoint).map_err(|e| SignInError::Unavailable(e.to_string()))?,
         );
         let (challenge, verifier) = PkceCodeChallenge::new_random_sha256();
         let nonce = random_token();
-        let (location, state) = client
+        let mut request = client
             .authorize_url(|| CsrfToken::new_random_len(32))
-            .add_scope(Scope::new("openid".into()))
+            .add_scopes(openid.then(|| Scope::new("openid".into())))
             .add_scopes(self.config.scopes.iter().cloned().map(Scope::new))
-            .add_extra_param("nonce", &nonce)
-            .set_pkce_challenge(challenge)
-            .url();
+            .set_pkce_challenge(challenge);
+        request = if openid {
+            request.add_extra_param("nonce", &nonce)
+        } else {
+            // Nobody the catalog knows needs a new account to sign in.
+            request.add_extra_param("allow_signup", "false")
+        };
+        let (location, state) = request.url();
         let flow = form_urlencoded::Serializer::new(String::new())
             .append_pair("state", state.secret())
             .append_pair("nonce", &nonce)
@@ -391,21 +427,43 @@ impl SignIn {
             .code
             .filter(|c| !c.is_empty())
             .ok_or_else(|| SignInError::Rejected("the answer has no code".into()))?;
-        let provider = self.provider().await?;
-        let tokens = self.exchange(&provider, code, verifier).await?;
-        let id_token =
-            tokens.extra_fields().id_token.as_deref().ok_or_else(|| {
-                SignInError::Rejected("the token response has no ID token".into())
-            })?;
-        let claims = self.id_token_claims(provider, id_token, &nonce).await?;
-        let subject = self
-            .subject(&claims, tokens.access_token().secret())
-            .await?;
+        let subject = match &self.config.protocol {
+            Protocol::OpenIdConnect => self.openid_subject(code, verifier, &nonce).await?,
+            Protocol::GitHub { api } => self.github_subject(api, code, verifier).await?,
+        };
         let to = part("to").unwrap_or_default();
         let return_to = to
             .strip_prefix(&self.origin())
             .map_or_else(|| self.public.to_string(), |path| self.destination(path));
         Ok(Verified { subject, return_to })
+    }
+
+    async fn openid_subject(
+        &self,
+        code: String,
+        verifier: String,
+        nonce: &str,
+    ) -> Result<String, SignInError> {
+        let provider = self.provider().await?;
+        let methods = provider
+            .metadata
+            .token_endpoint_auth_methods_supported
+            .as_deref();
+        // OpenID Connect Discovery §3: `client_secret_basic` when the provider lists nothing.
+        let basic = methods.is_none_or(|m| m.iter().any(|m| m == "client_secret_basic"));
+        let auth = if basic {
+            AuthType::BasicAuth
+        } else {
+            AuthType::RequestBody
+        };
+        let endpoint = provider.metadata.token_endpoint.clone();
+        let tokens = self.exchange(endpoint, auth, code, verifier).await?;
+        let id_token =
+            tokens.extra_fields().id_token.as_deref().ok_or_else(|| {
+                SignInError::Rejected("the token response has no ID token".into())
+            })?;
+        let claims = self.id_token_claims(provider, id_token, nonce).await?;
+        self.subject(&claims, tokens.access_token().secret()).await
     }
 
     /// Open a session for a subject that [`Self::verify`] returned, under a new random token.
@@ -463,29 +521,26 @@ impl SignIn {
 
     async fn exchange(
         &self,
-        provider: &Provider,
+        endpoint: String,
+        auth: AuthType,
         code: String,
         verifier: String,
     ) -> Result<OidcTokenResponse, SignInError> {
-        let methods = provider
-            .metadata
-            .token_endpoint_auth_methods_supported
-            .as_deref();
-        // OpenID Connect Discovery §3: `client_secret_basic` when the provider lists nothing.
-        let basic = methods.is_none_or(|m| m.iter().any(|m| m == "client_secret_basic"));
-        let client = self
-            .client()?
-            .set_auth_type(if basic {
-                AuthType::BasicAuth
-            } else {
-                AuthType::RequestBody
-            })
-            .set_token_uri(
-                TokenUrl::new(provider.metadata.token_endpoint.clone())
-                    .map_err(|e| SignInError::Unavailable(e.to_string()))?,
-            );
+        let client = self.client()?.set_auth_type(auth).set_token_uri(
+            TokenUrl::new(endpoint).map_err(|e| SignInError::Unavailable(e.to_string()))?,
+        );
         let http = self.http.clone();
-        let send = move |request: HttpRequest| send(http.clone(), request);
+        let github = matches!(self.config.protocol, Protocol::GitHub { .. });
+        let send = move |request: HttpRequest| {
+            let http = http.clone();
+            async move {
+                let mut answer = send(http, request).await?;
+                if github && github::is_error(answer.body()) {
+                    *answer.status_mut() = oauth2::http::StatusCode::BAD_REQUEST;
+                }
+                Ok::<_, ExchangeFailed>(answer)
+            }
+        };
         client
             .exchange_code(AuthorizationCode::new(code))
             .set_pkce_verifier(PkceCodeVerifier::new(verifier))
@@ -748,6 +803,7 @@ mod tests {
 
     fn config(issuer: &str) -> SignInConfig {
         SignInConfig {
+            protocol: Protocol::OpenIdConnect,
             issuer: issuer.into(),
             client_id: "portal".into(),
             client_secret: Some("s3cret".into()),

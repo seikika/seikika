@@ -10,7 +10,7 @@ use axum::{Json, Router};
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use reqwest::Url;
 use seikika_authz::authn::{AuthConfig, Authenticator, Mode, pat_hash};
-use seikika_authz::signin::{MemorySessions, SignIn, SignInConfig};
+use seikika_authz::signin::{MemorySessions, Protocol, SignIn, SignInConfig};
 use seikika_store::SharedMem;
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -203,6 +203,7 @@ impl Portal {
         idp.lock().unwrap().issuer = issuer.clone();
         tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
         let config = SignInConfig {
+            protocol: Protocol::OpenIdConnect,
             issuer: issuer.clone(),
             client_id: "portal".into(),
             client_secret: secret.map(str::to_owned),

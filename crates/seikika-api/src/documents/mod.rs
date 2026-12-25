@@ -338,9 +338,11 @@ fn place(
             .as_deref()
             .map_or(Value::Null, Value::from),
     );
+    let connector = ExprValue::from_json(&Value::from(record.connector.as_str()));
     let vars = [
         ("record", &data),
         ("observedAt", &observed_at),
+        ("connector", &connector),
         ("policy", policy),
     ];
     let (id, document) = with_vars(&vars, |ctx| {
