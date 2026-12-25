@@ -12,6 +12,7 @@ const captures = [
   ['cloudflare', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Recent deployments'],
   ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
   ['argocd', 'examples/argocd', 'application:argocd.guestbook', '.rc-row', 'Delivery'],
+  ['kubernetes', 'examples/kubernetes', 'workload:production/payments/Deployment/payments-worker', '.rc-row', 'Runtime'],
   ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
   ['port', 'examples/port-federation', 'portentity:acme/service/team~2Fledger', '.rule', 'Assigned team'],
   ['backstage', 'examples/backstage-federation', 'component:initech/tps-reports', '.rc-row', 'group-catalog'],

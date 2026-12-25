@@ -57,6 +57,8 @@ The IDs and references of domains, systems, components, APIs, resources and grou
 
 In the Next edition, an API's definition shows as its documentation. To add TechDocs, declare a Git files connector with `documents: true` and set `with.techdocs` to the deployment that catalogs those repositories. [Show documentation in a portal](https://seikika.com/next/operators/documentation/)
 
+In the Next edition, a component also has `kubernetes`, the workload selection from its `backstage.io/kubernetes-*` annotations. Declare a Kubernetes connector to show those workloads on the component's page, and set `with.workloadsFacet` to `owner` to limit them to its owners. [Show Kubernetes workloads](https://seikika.com/next/operators/kubernetes/)
+
 ## Verify the mapping
 
 From the Seikika checkout root, run the package’s fixture test. It reads what the connector read from three catalogs served with responses captured from `@backstage/plugin-catalog-backend` 4.0.6.
@@ -66,4 +68,4 @@ seikika validate packages/backstage/tests
 seikika test packages/backstage/tests
 ```
 
-The test prints `9 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)
+The test prints `12 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)

@@ -1253,6 +1253,7 @@ impl Checker {
         }
 
         self.document_sources(m);
+        self.workload_sources(m);
         for (ki, k) in m.kinds.iter().enumerate() {
             let mut provided: BTreeSet<String> = BTreeSet::from(["native".to_string()]);
             for (i, r) in k.map.iter().enumerate() {
@@ -2435,6 +2436,28 @@ impl Checker {
         }
     }
 
+    /// Each workload rule reads a record kind that a declared connector sends. A wildcard may match
+    /// none: a package can offer workloads to portals that read no cluster.
+    fn workload_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            let Some(rule) = &k.workloads else { continue };
+            let sent = m
+                .connectors
+                .iter()
+                .any(|c| c.records.iter().any(|r| rule.reads(&c.name, r)));
+            if !sent && !rule.from.starts_with("*/") {
+                self.push(
+                    "xref.workloads-from",
+                    format!("/kinds/{ki}/workloads/from"),
+                    format!(
+                        "kind {}: workloads from {} name no connector whose records list it",
+                        k.name, rule.from
+                    ),
+                );
+            }
+        }
+    }
+
     /// Every CEL expression parses and reads only the variables available at its site (§6.2).
     fn cel(&mut self, m: &Manifest) {
         let mut exprs: Vec<(String, &str, Site)> = Vec::new();
@@ -2460,6 +2483,13 @@ impl Checker {
                     format!("/kinds/{ki}/documents/{di}/document"),
                     &d.document,
                     Site::Map,
+                ));
+            }
+            if let Some(w) = &k.workloads {
+                exprs.push((
+                    format!("/kinds/{ki}/workloads/select"),
+                    &w.select,
+                    Site::Workloads,
                 ));
             }
             for (fname, f) in &k.fields {
@@ -2607,6 +2637,9 @@ fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
             if let Some(e) = &f.computed {
                 reads.push((format!("/kinds/{ki}/fields/{fname}/computed"), e, &k.name));
             }
+        }
+        if let Some(w) = &k.workloads {
+            reads.push((format!("/kinds/{ki}/workloads/select"), &w.select, &k.name));
         }
     }
     for (si, s) in m.scorecards.iter().enumerate() {

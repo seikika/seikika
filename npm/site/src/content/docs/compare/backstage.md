@@ -23,6 +23,7 @@ Backstage is an open-source framework for composing a portal application with pl
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
 | Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions. In the Next edition, an action [creates a repository from a template](https://seikika.com/next/operators/create-service/) on GitHub |
 | Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | The Next edition displays [TechDocs folders and OpenAPI files](https://seikika.com/next/operators/documentation/) without a build. MkDocs plugins do not run |
+| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | The Next edition shows [a component's workloads](https://seikika.com/next/operators/kubernetes/) from the same annotations. It shows no logs or metrics |
 | Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token |
 | Permissions | A policy written in TypeScript | An OpenFGA authorization model with tests |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors |

@@ -220,6 +220,7 @@ async fn tools_list_describes_every_input() {
             "graph",
             "owner_of",
             "entity_view",
+            "workloads",
             "scorecard_status",
             "scorecard_report",
             "campaign_report",

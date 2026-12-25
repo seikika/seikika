@@ -2127,6 +2127,7 @@ mod tests {
             decisions: None,
             by_field: Default::default(),
             documents: Default::default(),
+            workloads: Default::default(),
         })));
         let mut headers = HeaderMap::new();
         headers.insert("x-seikika-user", "reader".parse().unwrap());
@@ -2238,6 +2239,7 @@ mod tests {
             decisions: None,
             by_field: Default::default(),
             documents: Default::default(),
+            workloads: Default::default(),
         })));
         let response = guest_view(&state, None).unwrap();
         assert_eq!(response.status(), StatusCode::OK);

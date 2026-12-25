@@ -89,7 +89,12 @@ seikika:
     evidence: >-
       OpenAPI 3 and Swagger 2 operations with their schemas; AsyncAPI and
       GraphQL show as text (scripts/docs-acceptance.sh; added after round 3)
-  capKubernetes: {value: false, evidence: no Kubernetes connector or view}
+  capKubernetes:
+    value: true
+    evidence: >-
+      a component's page lists its workloads from Backstage's annotations; no
+      logs, metrics or custom resources (scripts/kubernetes-acceptance.sh;
+      added after round 3)
   capNotifications: {value: false, evidence: no notifications}
   capPermissionRule:
     value: true

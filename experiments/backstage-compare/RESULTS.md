@@ -20,13 +20,14 @@ last adjudicated round: round 4 is a rehearsal, so it does not move the ratchet.
 
 ## Added after the rounds
 
-Later on 2026-12-25, docs, API docs, docs search and software templates became true for Seikika in
-[facts.yaml](./facts.yaml), each with its evidence. The 0.17.0 image that round 4 ran has none of
-them. The [product records](../../.seikika/comparisons) describe the version they name, so they keep
-round 3's values until the scored run measures a release that ships these features. On these facts
-alone, capabilities would remain **behind**: Kubernetes, notifications and community are still
-missing. No measured number includes the cost of holding documents. The tables below are the rounds
-as they ran, so they still count the four as losses.
+Later on 2026-12-25, docs, API docs, docs search, software templates and Kubernetes workloads became
+true for Seikika in [facts.yaml](./facts.yaml), each with its evidence. The 0.17.0 image that round 4
+ran has none of them. The [product records](../../.seikika/comparisons) describe the version they
+name, so they keep round 3's values until the scored run measures a release that ships these
+features. On these facts alone, capabilities would remain **behind**: notifications and community are
+still missing. Backstage's Kubernetes plugin also does more: it shows logs, pod metrics and custom
+resources. No measured number includes the cost of holding documents. The tables below are the rounds
+as they ran, so they still count the five as losses.
 
 ## Verdict
 

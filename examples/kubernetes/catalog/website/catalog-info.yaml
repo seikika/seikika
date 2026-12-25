@@ -1,0 +1,5 @@
+# No Kubernetes annotation: its page shows no workloads.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: website, title: Website}
+spec: {type: website, lifecycle: production, owner: web}

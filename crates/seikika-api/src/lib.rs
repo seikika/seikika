@@ -27,6 +27,7 @@ pub mod state;
 pub mod surfaces;
 pub mod ui;
 pub mod view;
+pub mod workloads;
 
 pub use state::{AppState, Config, Published};
 

@@ -80,6 +80,8 @@ pub struct Published {
     pub by_field: FieldIndex,
     /// Pages, API definitions and images attached to this snapshot's entities.
     pub documents: crate::documents::Documents,
+    /// What this snapshot's entities run, as connectors read it from their clusters.
+    pub workloads: crate::workloads::Workloads,
 }
 
 /// Lookups over one snapshot's entities, each built the first time a read needs it.
@@ -387,9 +389,12 @@ impl AppState {
         let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
         let previous = self.snapshot();
-        let (derived, documents) = tokio::task::spawn_blocking(move || {
+        let (derived, documents, workloads) = tokio::task::spawn_blocking(move || {
             let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
-            with_documents(&manifest, &inputs, derived, previous.as_deref())
+            let (derived, documents) =
+                with_documents(&manifest, &inputs, derived, previous.as_deref());
+            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
+            (derived, documents, workloads)
         })
         .await
         .expect("recompute task");
@@ -499,6 +504,7 @@ impl AppState {
                 .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
             documents,
+            workloads,
         });
         self.current.send_replace(Some(published.clone()));
         // Read new pages for search now, or the first search after a large change waits for them.

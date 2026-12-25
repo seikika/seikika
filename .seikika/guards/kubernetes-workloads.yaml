@@ -1,0 +1,27 @@
+# Guards for the kubernetes connector and the workloads view. See reserved-kinds.yaml for the
+# format.
+records:
+  - id: workloads-share-entity-permissions
+    name: workloads are shown only to those who may view the entity
+    decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
+    decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
+    statement: >-
+      What an entity runs is readable only by those who may view it and hold
+      the rule's facet, and no list, search or error gives others a sign of
+      it.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope: [crates/seikika-api/src/workloads/mod.rs]
+  - id: container-values-stay-in-the-cluster
+    name: what a container was given or printed never leaves the connector
+    decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
+    decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
+    statement: >-
+      The connector only lists, asks for no Secrets, ConfigMaps or logs, and
+      reports no environment value, command, annotation or container output.
+    basis: measured
+    check: crates/seikika-connector-kubernetes/tests/connector.rs
+    scope:
+    - crates/seikika-connector-kubernetes/src/client.rs
+    - crates/seikika-connector-kubernetes/src/model.rs
+    - crates/seikika-connector-kubernetes/src/problems.rs

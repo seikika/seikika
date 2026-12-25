@@ -54,6 +54,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .merge(view_routes())
         .merge(crate::documents::routes::routes())
+        .merge(crate::workloads::routes())
         .route("/v1/scorecards", get(crate::reads::scorecards))
         .route(
             "/v1/scorecards/{name}",
@@ -1273,6 +1274,7 @@ mod coherent_read_tests {
             decisions: None,
             by_field: Default::default(),
             documents: Default::default(),
+            workloads: Default::default(),
         })
     }
 

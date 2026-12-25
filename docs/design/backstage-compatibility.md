@@ -83,6 +83,7 @@ inherits the stable part and none of the churn.
 | Catalog REST API | **Read** from Backstage (§4) and **serve** reads (§7) | One wire break for consumers; Backstage's own client is generated from its OpenAPI spec |
 | EntityProvider | **Host** Backstage providers (§6.1) and **be** one (§6.2) | Unchanged seam; it is where Backstage's integrations live |
 | Processors, Location entities | Not hosted | They resolve files and URLs; git-files does that already |
+| Kubernetes plugin annotations | **Read**: `kubernetes-id`, `kubernetes-label-selector`, `kubernetes-namespace` and `kubernetes-cluster` select a component's workloads ([kubernetes-workloads.md](./kubernetes-workloads.md)) | The catalog stays as it is; the plugin's logs and proxy are not provided |
 | Frontend and backend plugin APIs | **Never** | 54 breaking entries; compatibility here is a treadmill |
 | TechDocs folders, API definitions | **Read**: `mkdocs.yml`, its Markdown and `spec.definition`, without running MkDocs ([documents.md](./documents.md)) | The files stay as they are; plugins' output is lost |
 | Scaffolder actions, TechDocs builds | Not now | Extension APIs; Seikika's actions and docs have their own contracts |

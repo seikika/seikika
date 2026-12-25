@@ -1461,3 +1461,120 @@ async fn operator_paths_hide_other_repositories_sharing_an_installation() {
             .contains(&json!("repository:checkout-web"))
     );
 }
+
+/// Adds what the workload tests need: a cluster's records and a rule on Repository.
+fn with_workloads(doc: &mut Value, facet: Option<&str>) {
+    doc["connectors"].as_array_mut().unwrap().push(json!({
+        "name": "prod", "package": "seikika-connector-kubernetes-not-installed",
+        "runtime": "remote", "config": {"cluster": "prod"}, "records": ["kubernetes-workload"],
+    }));
+    let kinds = doc["kinds"].as_array_mut().unwrap();
+    let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+    let mut rule =
+        json!({"from": "*/kubernetes-workload", "select": "{'selector': 'team in (a,b)'}"});
+    if let Some(facet) = facet {
+        rule["facet"] = json!(facet);
+    }
+    repo.unwrap()["workloads"] = rule;
+}
+
+async fn put_workload(state: &seikika_api::AppState) {
+    let record = json!({"type": "record", "kind": "kubernetes-workload",
+        "externalId": "kubernetes:prod/shop/deployment/quiet-otter",
+        "data": {"cluster": "prod", "namespace": "shop", "kind": "Deployment",
+                 "name": "quiet-otter", "status": "healthy", "labels": {"team": "a"}}});
+    let version = state.store.ingest("prod", &[record]).await.unwrap();
+    for _ in 0..200 {
+        if state.snapshot().is_some_and(|p| p.input_version >= version) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the workload was not published");
+}
+
+#[tokio::test]
+async fn workloads_are_shown_to_whoever_may_view_the_entity_and_no_one_else() {
+    let owners_only = |dsl: String| {
+        let open = "define can_view: viewer from portal";
+        assert!(dsl.contains(open));
+        dsl.replace(
+            open,
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| with_workloads(doc, None);
+    let Some(state) = build_state_with_model(None, edit, |_| {}, owners_only).await else {
+        return;
+    };
+    let url = listen(state.clone()).await;
+    put_workload(&state).await;
+    let of = |id: &str| format!("{url}/v1/entities/repository:{id}/workloads");
+
+    // alice's team owns payments-api.
+    let (status, seen) = get(&of("payments-api"), "alice").await;
+    assert_eq!(status, 200, "{seen}");
+    assert_eq!(seen["items"][0]["name"], "quiet-otter", "{seen}");
+    // erin has no team: the answer is the one for an entity that does not exist.
+    let (status, hidden) = get(&of("payments-api"), "erin").await;
+    let (missing_status, missing) = get(&of("no-such-thing"), "erin").await;
+    assert_eq!((status, missing_status), (404, 404));
+    assert_eq!(hidden["code"], missing["code"]);
+    assert!(!hidden.to_string().contains("quiet-otter"), "{hidden}");
+    // No session, no answer.
+    assert_eq!(
+        reqwest::get(of("payments-api")).await.unwrap().status(),
+        401
+    );
+    // The records are not entities, so nothing else lists them.
+    for path in ["search?q=quiet-otter", "entities?kind=Repository&limit=200"] {
+        let (_, listed) = get(&format!("{url}/v1/{path}"), "dave").await;
+        assert!(
+            !listed.to_string().contains("quiet-otter\""),
+            "{path}: {listed}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
+    let on_rule = |doc: &mut Value| with_workloads(doc, Some("owner"));
+    let reading = |doc: &mut Value, select: &str| {
+        with_workloads(doc, None);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        let repo = repo.unwrap();
+        repo["fields"]["ownership"]["facet"] = json!("owner");
+        repo["workloads"]["select"] = json!(select);
+    };
+    let on_field = |doc: &mut Value| {
+        reading(
+            doc,
+            "has(entity.ownership) ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    // The field is read without being named as `entity.<field>`.
+    let on_index = |doc: &mut Value| {
+        reading(
+            doc,
+            "'ownership' in entity ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_index];
+    for edit in edits {
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        put_workload(&state).await;
+        let of = format!("{url}/v1/entities/repository:payments-api/workloads");
+        let (status, seen) = get(&of, "alice").await;
+        assert_eq!((status, &seen["total"]), (200, &json!(1)), "{seen}");
+        let (status, withheld) = get(&of, "erin").await;
+        assert_eq!(status, 200, "{withheld}");
+        assert_eq!(withheld["items"]["redacted"], true, "{withheld}");
+        assert_eq!(withheld["items"]["requires"], "can_view_details");
+        // Neither the count nor the selector tells what was withheld.
+        assert_eq!(withheld["total"], 0);
+        assert!(withheld["selection"].is_null(), "{withheld}");
+    }
+}
