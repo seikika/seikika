@@ -1,0 +1,1305 @@
+{
+  "sindresorhus/ky": {
+    "profiles": [
+      "TypeScript"
+    ],
+    "bronze": {
+      "files": 114,
+      "sources": 99,
+      "baseline": [
+        "file-size/file-size:readme.md/within-limit",
+        "file-size/file-size:source/core/Ky.ts/within-limit",
+        "file-size/file-size:source/types/options.ts/within-limit",
+        "file-size/file-size:test/browser.ts/within-limit",
+        "file-size/file-size:test/fetch.ts/within-limit",
+        "file-size/file-size:test/headers.ts/within-limit",
+        "file-size/file-size:test/hooks.ts/within-limit",
+        "file-size/file-size:test/http-error.ts/within-limit",
+        "file-size/file-size:test/main.ts/within-limit",
+        "file-size/file-size:test/resilience.ts/within-limit",
+        "file-size/file-size:test/response-size.ts/within-limit",
+        "file-size/file-size:test/retry.ts/within-limit",
+        "file-size/file-size:test/stream.ts/within-limit",
+        "repo-adoption/portal:acme/component-coverage",
+        "repo-adoption/portal:acme/connector-gaps",
+        "repo-adoption/portal:acme/connector-reuse",
+        "repo-adoption/portal:acme/current-assessment",
+        "repo-adoption/portal:acme/regression-feedback",
+        "repo-adoption/portal:acme/shared-policy"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.ts/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "bronze",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "silver": {
+      "files": 114,
+      "sources": 99,
+      "baseline": [
+        "file-size/file-size:readme.md/within-limit",
+        "file-size/file-size:source/core/Ky.ts/within-limit",
+        "file-size/file-size:source/types/options.ts/within-limit",
+        "file-size/file-size:test/browser.ts/within-limit",
+        "file-size/file-size:test/fetch.ts/within-limit",
+        "file-size/file-size:test/headers.ts/within-limit",
+        "file-size/file-size:test/hooks.ts/within-limit",
+        "file-size/file-size:test/http-error.ts/within-limit",
+        "file-size/file-size:test/main.ts/within-limit",
+        "file-size/file-size:test/resilience.ts/within-limit",
+        "file-size/file-size:test/response-size.ts/within-limit",
+        "file-size/file-size:test/retry.ts/within-limit",
+        "file-size/file-size:test/stream.ts/within-limit",
+        "repo-adoption/portal:acme/component-coverage"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.ts/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "silver",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "gold": {
+      "files": 114,
+      "sources": 99,
+      "baseline": [
+        "file-size/file-size:readme.md/within-limit",
+        "file-size/file-size:source/core/Ky.ts/within-limit",
+        "file-size/file-size:source/types/options.ts/within-limit",
+        "file-size/file-size:test/browser.ts/within-limit",
+        "file-size/file-size:test/fetch.ts/within-limit",
+        "file-size/file-size:test/headers.ts/within-limit",
+        "file-size/file-size:test/hooks.ts/within-limit",
+        "file-size/file-size:test/http-error.ts/within-limit",
+        "file-size/file-size:test/main.ts/within-limit",
+        "file-size/file-size:test/resilience.ts/within-limit",
+        "file-size/file-size:test/response-size.ts/within-limit",
+        "file-size/file-size:test/retry.ts/within-limit",
+        "file-size/file-size:test/stream.ts/within-limit"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.ts/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.ts/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "gold",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    }
+  },
+  "dtolnay/anyhow": {
+    "profiles": [
+      "Rust"
+    ],
+    "bronze": {
+      "files": 54,
+      "sources": 37,
+      "baseline": [
+        "file-size/file-size:src/ensure.rs/within-limit",
+        "file-size/file-size:src/error.rs/within-limit",
+        "file-size/file-size:src/lib.rs/within-limit",
+        "file-size/file-size:tests/test_ensure.rs/within-limit",
+        "repo-adoption/portal:acme/component-coverage",
+        "repo-adoption/portal:acme/connector-gaps",
+        "repo-adoption/portal:acme/connector-reuse",
+        "repo-adoption/portal:acme/current-assessment",
+        "repo-adoption/portal:acme/regression-feedback",
+        "repo-adoption/portal:acme/shared-policy"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "bronze",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "silver": {
+      "files": 54,
+      "sources": 37,
+      "baseline": [
+        "file-size/file-size:src/ensure.rs/within-limit",
+        "file-size/file-size:src/error.rs/within-limit",
+        "file-size/file-size:src/lib.rs/within-limit",
+        "file-size/file-size:tests/test_ensure.rs/within-limit",
+        "repo-adoption/portal:acme/component-coverage"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "silver",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "gold": {
+      "files": 54,
+      "sources": 37,
+      "baseline": [
+        "file-size/file-size:src/ensure.rs/within-limit",
+        "file-size/file-size:src/error.rs/within-limit",
+        "file-size/file-size:src/lib.rs/within-limit",
+        "file-size/file-size:tests/test_ensure.rs/within-limit"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "gold",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    }
+  },
+  "BurntSushi/ripgrep": {
+    "profiles": [
+      "Lua",
+      "Python",
+      "Ruby",
+      "Rust",
+      "Shell",
+      "fish"
+    ],
+    "bronze": {
+      "files": 221,
+      "sources": 105,
+      "baseline": [
+        "file-size/file-size:CHANGELOG.md/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:FAQ.md/within-limit",
+        "file-size/file-size:GUIDE.md/within-limit",
+        "file-size/file-size:README.md/within-limit",
+        "file-size/file-size:benchsuite/benchsuite/within-limit",
+        "file-size/file-size:benchsuite/runs/2016-09-20-ubuntu1604-ec2/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2018-01-08-archlinux-cheetah/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2020-10-14-archlinux-frink/raw.csv/within-limit",
+        "file-size/file-size:crates/cli/src/decompress.rs/within-limit",
+        "file-size/file-size:crates/core/flags/complete/rg.zsh/within-limit",
+        "file-size/file-size:crates/core/flags/defs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/hiargs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/lowargs.rs/within-limit",
+        "file-size/file-size:crates/globset/src/glob.rs/within-limit",
+        "file-size/file-size:crates/globset/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/benches/workloads.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/dir.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/gitignore.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/incremental.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/types.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/walk.rs/within-limit",
+        "file-size/file-size:crates/matcher/src/lib.rs/within-limit",
+        "file-size/file-size:crates/pcre2/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/printer/src/hyperlink/mod.rs/within-limit",
+        "file-size/file-size:crates/printer/src/json.rs/within-limit",
+        "file-size/file-size:crates/printer/src/standard.rs/within-limit",
+        "file-size/file-size:crates/printer/src/summary.rs/within-limit",
+        "file-size/file-size:crates/printer/src/util.rs/within-limit",
+        "file-size/file-size:crates/regex/src/literal.rs/within-limit",
+        "file-size/file-size:crates/regex/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/line_buffer.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/lines.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/core.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/glue.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/mod.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/sink.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/testutil.rs/within-limit",
+        "file-size/file-size:tests/feature.rs/within-limit",
+        "file-size/file-size:tests/json.rs/within-limit",
+        "file-size/file-size:tests/misc.rs/within-limit",
+        "file-size/file-size:tests/regression.rs/within-limit",
+        "file-size/file-size:tests/util.rs/within-limit",
+        "repo-adoption/portal:acme/component-coverage",
+        "repo-adoption/portal:acme/connector-gaps",
+        "repo-adoption/portal:acme/connector-reuse",
+        "repo-adoption/portal:acme/current-assessment",
+        "repo-adoption/portal:acme/regression-feedback",
+        "repo-adoption/portal:acme/shared-policy"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "bronze",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "silver": {
+      "files": 221,
+      "sources": 105,
+      "baseline": [
+        "file-size/file-size:CHANGELOG.md/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:FAQ.md/within-limit",
+        "file-size/file-size:GUIDE.md/within-limit",
+        "file-size/file-size:README.md/within-limit",
+        "file-size/file-size:benchsuite/benchsuite/within-limit",
+        "file-size/file-size:benchsuite/runs/2016-09-20-ubuntu1604-ec2/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2018-01-08-archlinux-cheetah/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2020-10-14-archlinux-frink/raw.csv/within-limit",
+        "file-size/file-size:crates/cli/src/decompress.rs/within-limit",
+        "file-size/file-size:crates/core/flags/complete/rg.zsh/within-limit",
+        "file-size/file-size:crates/core/flags/defs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/hiargs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/lowargs.rs/within-limit",
+        "file-size/file-size:crates/globset/src/glob.rs/within-limit",
+        "file-size/file-size:crates/globset/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/benches/workloads.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/dir.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/gitignore.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/incremental.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/types.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/walk.rs/within-limit",
+        "file-size/file-size:crates/matcher/src/lib.rs/within-limit",
+        "file-size/file-size:crates/pcre2/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/printer/src/hyperlink/mod.rs/within-limit",
+        "file-size/file-size:crates/printer/src/json.rs/within-limit",
+        "file-size/file-size:crates/printer/src/standard.rs/within-limit",
+        "file-size/file-size:crates/printer/src/summary.rs/within-limit",
+        "file-size/file-size:crates/printer/src/util.rs/within-limit",
+        "file-size/file-size:crates/regex/src/literal.rs/within-limit",
+        "file-size/file-size:crates/regex/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/line_buffer.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/lines.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/core.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/glue.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/mod.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/sink.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/testutil.rs/within-limit",
+        "file-size/file-size:tests/feature.rs/within-limit",
+        "file-size/file-size:tests/json.rs/within-limit",
+        "file-size/file-size:tests/misc.rs/within-limit",
+        "file-size/file-size:tests/regression.rs/within-limit",
+        "file-size/file-size:tests/util.rs/within-limit",
+        "repo-adoption/portal:acme/component-coverage"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "silver",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "gold": {
+      "files": 221,
+      "sources": 105,
+      "baseline": [
+        "file-size/file-size:CHANGELOG.md/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:FAQ.md/within-limit",
+        "file-size/file-size:GUIDE.md/within-limit",
+        "file-size/file-size:README.md/within-limit",
+        "file-size/file-size:benchsuite/benchsuite/within-limit",
+        "file-size/file-size:benchsuite/runs/2016-09-20-ubuntu1604-ec2/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2018-01-08-archlinux-cheetah/raw.csv/within-limit",
+        "file-size/file-size:benchsuite/runs/2020-10-14-archlinux-frink/raw.csv/within-limit",
+        "file-size/file-size:crates/cli/src/decompress.rs/within-limit",
+        "file-size/file-size:crates/core/flags/complete/rg.zsh/within-limit",
+        "file-size/file-size:crates/core/flags/defs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/hiargs.rs/within-limit",
+        "file-size/file-size:crates/core/flags/lowargs.rs/within-limit",
+        "file-size/file-size:crates/globset/src/glob.rs/within-limit",
+        "file-size/file-size:crates/globset/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/benches/workloads.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/dir.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/gitignore.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/incremental.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/lib.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/types.rs/within-limit",
+        "file-size/file-size:crates/ignore/src/walk.rs/within-limit",
+        "file-size/file-size:crates/matcher/src/lib.rs/within-limit",
+        "file-size/file-size:crates/pcre2/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/printer/src/hyperlink/mod.rs/within-limit",
+        "file-size/file-size:crates/printer/src/json.rs/within-limit",
+        "file-size/file-size:crates/printer/src/standard.rs/within-limit",
+        "file-size/file-size:crates/printer/src/summary.rs/within-limit",
+        "file-size/file-size:crates/printer/src/util.rs/within-limit",
+        "file-size/file-size:crates/regex/src/literal.rs/within-limit",
+        "file-size/file-size:crates/regex/src/matcher.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/line_buffer.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/lines.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/core.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/glue.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/searcher/mod.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/sink.rs/within-limit",
+        "file-size/file-size:crates/searcher/src/testutil.rs/within-limit",
+        "file-size/file-size:tests/feature.rs/within-limit",
+        "file-size/file-size:tests/json.rs/within-limit",
+        "file-size/file-size:tests/misc.rs/within-limit",
+        "file-size/file-size:tests/regression.rs/within-limit",
+        "file-size/file-size:tests/util.rs/within-limit"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "gold",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    }
+  },
+  "napi-rs/node-rs": {
+    "profiles": [
+      "JavaScript",
+      "Rust",
+      "TypeScript"
+    ],
+    "bronze": {
+      "files": 238,
+      "sources": 28,
+      "baseline": [
+        "file-size/file-size:.github/workflows/ci.yaml/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi.cjs/within-limit",
+        "file-size/file-size:packages/argon2/index.js/within-limit",
+        "file-size/file-size:packages/argon2/src/lib.rs/within-limit",
+        "file-size/file-size:packages/bcrypt/__tests__/fixtures/historical-hash-fixtures.json/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi.cjs/within-limit",
+        "file-size/file-size:packages/bcrypt/binding.js/within-limit",
+        "file-size/file-size:packages/crc32/index.js/within-limit",
+        "file-size/file-size:packages/jieba/index.js/within-limit",
+        "file-size/file-size:packages/jsonwebtoken/index.js/within-limit",
+        "file-size/file-size:packages/xxhash/index.js/within-limit",
+        "file-size/file-size:yarn.lock/within-limit",
+        "repo-adoption/portal:acme/component-coverage",
+        "repo-adoption/portal:acme/connector-gaps",
+        "repo-adoption/portal:acme/connector-reuse",
+        "repo-adoption/portal:acme/current-assessment",
+        "repo-adoption/portal:acme/regression-feedback",
+        "repo-adoption/portal:acme/shared-policy"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "bronze",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "bronze",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "bronze",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "bronze",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "silver": {
+      "files": 238,
+      "sources": 28,
+      "baseline": [
+        "file-size/file-size:.github/workflows/ci.yaml/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi.cjs/within-limit",
+        "file-size/file-size:packages/argon2/index.js/within-limit",
+        "file-size/file-size:packages/argon2/src/lib.rs/within-limit",
+        "file-size/file-size:packages/bcrypt/__tests__/fixtures/historical-hash-fixtures.json/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi.cjs/within-limit",
+        "file-size/file-size:packages/bcrypt/binding.js/within-limit",
+        "file-size/file-size:packages/crc32/index.js/within-limit",
+        "file-size/file-size:packages/jieba/index.js/within-limit",
+        "file-size/file-size:packages/jsonwebtoken/index.js/within-limit",
+        "file-size/file-size:packages/xxhash/index.js/within-limit",
+        "file-size/file-size:yarn.lock/within-limit",
+        "repo-adoption/portal:acme/component-coverage"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "silver",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "silver",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "silver",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "silver",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    },
+    "gold": {
+      "files": 238,
+      "sources": 28,
+      "baseline": [
+        "file-size/file-size:.github/workflows/ci.yaml/within-limit",
+        "file-size/file-size:Cargo.lock/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/argon2/argon2.wasi.cjs/within-limit",
+        "file-size/file-size:packages/argon2/index.js/within-limit",
+        "file-size/file-size:packages/argon2/src/lib.rs/within-limit",
+        "file-size/file-size:packages/bcrypt/__tests__/fixtures/historical-hash-fixtures.json/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi-browser.js/within-limit",
+        "file-size/file-size:packages/bcrypt/bcrypt.wasi.cjs/within-limit",
+        "file-size/file-size:packages/bcrypt/binding.js/within-limit",
+        "file-size/file-size:packages/crc32/index.js/within-limit",
+        "file-size/file-size:packages/jieba/index.js/within-limit",
+        "file-size/file-size:packages/jsonwebtoken/index.js/within-limit",
+        "file-size/file-size:packages/xxhash/index.js/within-limit",
+        "file-size/file-size:yarn.lock/within-limit"
+      ],
+      "cases": {
+        "oversize": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:src/new.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "child": {
+          "level": "gold",
+          "new": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "targets": [
+            "file-size/file-size:components/new/src/lib.rs/within-limit"
+          ],
+          "signal": true
+        },
+        "language": {
+          "level": "bronze",
+          "new": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "targets": [
+            "repo-adoption/portal:acme/assigned-files"
+          ],
+          "signal": true
+        },
+        "blind": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "file-size/file-size:generated/maintained.rs/within-limit",
+            "repo-adoption/portal:acme/assigned-files",
+            "repo-adoption/portal:acme/component-coverage"
+          ],
+          "signal": false
+        },
+        "assertion": {
+          "level": "gold",
+          "new": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes"
+          ],
+          "targets": [
+            "meta-rule/rule:acme/file-size/within-limit/pins-both-outcomes",
+            "repo-adoption/portal:acme/tested-standard"
+          ],
+          "signal": true
+        },
+        "duplicate": {
+          "level": "gold",
+          "new": [],
+          "targets": [
+            "repo-adoption/portal:acme/shared-policy"
+          ],
+          "signal": false
+        },
+        "limit": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "small": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        },
+        "docs": {
+          "level": "gold",
+          "new": [],
+          "targets": [],
+          "signal": false
+        }
+      }
+    }
+  }
+}
