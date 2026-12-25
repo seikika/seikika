@@ -6,6 +6,7 @@
 //! noted as missing. Comparing files works on every file system, including mounts into a
 //! container, where the operating system's change events often do not arrive.
 
+use crate::documents::inside;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -40,6 +41,15 @@ impl Watch {
         let mut seen = self.seen.lock().expect("no holder panics");
         if !seen.contains_key(path) {
             seen.insert(path.to_owned(), look(path));
+        }
+    }
+
+    /// [`Self::saw`] for a path that a repository's own files may choose. One that leads out of the
+    /// repository at `base` is not noted: a log file that always grows would otherwise have the
+    /// portal read everything again and again.
+    pub fn saw_in(&self, base: &Path, path: &Path) {
+        if inside(base, path) || std::fs::symlink_metadata(path).is_err() {
+            self.saw(path);
         }
     }
 
@@ -134,6 +144,26 @@ mod tests {
         std::fs::write(&file, "three").unwrap();
         watch.saw(&file);
         assert_eq!(within(&mut watch, 5).await.map(|k| k.len()), Some(2));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_path_that_leads_out_of_the_repository_is_not_followed() {
+        let dir = scratch("outside");
+        let (repo, log) = (dir.join("web"), dir.join("busy.log"));
+        std::fs::create_dir(&repo).unwrap();
+        std::fs::write(&log, "one").unwrap();
+        std::os::unix::fs::symlink(&log, repo.join("link.yaml")).unwrap();
+        let mut watch = Watch::default();
+        watch.wants(&["component".into()]);
+        for path in ["../busy.log", "link.yaml", "missing.yaml"] {
+            watch.saw_in(&repo, &repo.join(path));
+        }
+        std::fs::write(&log, "three").unwrap();
+        assert_eq!(within(&mut watch, 3).await, None);
+        std::fs::write(repo.join("missing.yaml"), "x").unwrap();
+        assert!(within(&mut watch, 5).await.is_some());
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

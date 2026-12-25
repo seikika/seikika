@@ -213,8 +213,9 @@ impl GitFiles {
 
     async fn read(&self, repo: &str, path: &str) -> Result<Option<String>, String> {
         if let Some(root) = &self.root {
-            let file = root.join(repo).join(path);
-            self.watch.saw(&file);
+            let base = root.join(repo);
+            let file = base.join(path);
+            self.watch.saw_in(&base, &file);
             return Ok(std::fs::read_to_string(file).ok());
         }
         let mut file = self
