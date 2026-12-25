@@ -10,7 +10,7 @@ A platform team has a Semgrep rule for a restricted ORM call. A reviewer needs t
 
 ## Replay the fixture
 
-[Install Seikika 0.16.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.16.0 source](https://github.com/seikika/seikika/tree/v0.16.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.17.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.17.0 source](https://github.com/seikika/seikika/tree/v0.17.0). The first command checks the fixture assertions. The second builds a report from the same records.
 
 ```sh
 seikika test packages/semgrep/tests
@@ -25,4 +25,4 @@ Open the generated report in a browser and find `no-orm:app/a.py` in the catalog
 
 Inspect the active call and request either a repair or a justified exception. Review the two existing annotations before accepting the remaining debt.
 
-[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.16.0/packages/semgrep/tests)
+[Package overview](/packages/semgrep/) · [Parameter reference](/packages/semgrep/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.17.0/packages/semgrep/tests)

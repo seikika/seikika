@@ -1,0 +1,13 @@
+apiVersion: seikika.com/package/v0
+name: rewrite-readiness
+version: 0.1.0
+description: Replay the replacement engine against a fixed inventory.
+parameters:
+  command:
+    type: array
+    description: Trusted local command emitting one result record per inventory.
+  owner:
+    type: string
+    default: group:maintainers
+    description: Group responsible for investigating gaps.
+fragments: [fragments/rules.yaml]

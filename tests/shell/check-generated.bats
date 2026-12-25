@@ -24,6 +24,9 @@ SH
   cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
 #!/bin/sh
 case " $* " in
+  *' --ci '*) [ -z "${NEEDS_SEIKIKA:-}" ] || command -v seikika >&2 || exit 2 ;;
+esac
+case " $* " in
   *' --ci '*) printf '%s\n' "$RATCHET_DIAGNOSTIC" >&2; exit "${RATCHET_STATUS:-2}" ;;
 esac
 SH
@@ -81,4 +84,13 @@ SH
   [ "$status" -eq 1 ]
   [[ "$output" == *'a.yaml: line 1'*'FAIL    YAML formatting'* ]]
   [[ "$output" != *'wrote   YAML formatting'* ]]
+}
+
+@test "the portal's checks find the seikika binary this script uses" {
+  # As in a real checkout: the binary directory is not on the caller's PATH.
+  mkdir "$BATS_TEST_TMPDIR/stubs"
+  mv "$SEIKIKA_BIN_DIR/"{cargo,node,python3} "$BATS_TEST_TMPDIR/stubs/"
+  run env PATH="$BATS_TEST_TMPDIR/stubs:/usr/bin:/bin" NEEDS_SEIKIKA=1 RATCHET_STATUS=1 \
+    RATCHET_DIAGNOSTIC='verdict' "$checkout/scripts/check-generated.sh"
+  [[ "$output" == *"$SEIKIKA_BIN_DIR/seikika"*'verdict'* ]]
 }

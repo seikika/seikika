@@ -1,0 +1,12 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: assurance
+  title: Maintainer evidence
+  owner: group:maintainers
+  seikika: "0.17"
+tests: [standards.test.yaml]
+include:
+  - package: packages/formal-verification
+    with: {command: [python3, -B, score.py, proof]}
+  - package: packages/rewrite-readiness
+    with: {command: [python3, -B, score.py, replay]}

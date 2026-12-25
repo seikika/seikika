@@ -19,8 +19,8 @@ five packages:
 - one at bronze that tells consumers to copy its script
 - two at none: one with no example, and one that leaks its adapter
 
-[Install Seikika 0.16.0](/start/versions/#build-a-tagged-example) and run these commands from the root of
-a clone of the [v0.16.0 source](https://github.com/seikika/seikika/tree/v0.16.0).
+[Install Seikika 0.17.0](/start/versions/#build-a-tagged-example) and run these commands from the root of
+a clone of the [v0.17.0 source](https://github.com/seikika/seikika/tree/v0.17.0).
 The first command checks the fixture assertions. The second builds a report
 from the same records.
 
@@ -48,4 +48,4 @@ that script would change every consumer's include. Compare
 `package:pkg-fixture/good`, which runs its adapter from the package directory and
 reaches gold.
 
-[Package overview](/packages/package-contract/) · [Parameter reference](/packages/package-contract/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.16.0/packages/package-contract/tests)
+[Package overview](/packages/package-contract/) · [Parameter reference](/packages/package-contract/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.17.0/packages/package-contract/tests)

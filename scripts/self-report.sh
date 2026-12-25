@@ -19,7 +19,9 @@
 #                                              # Actions, later steps get them on PATH
 #        setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
 #                                              # the same, then give this shell the tools: prints
-#                                              # only `export` lines on stdout, the rest on stderr
+#                                              # only `export` lines on stdout, the rest on stderr.
+#                                              # If a tool cannot be installed it exits 1, but still
+#                                              # prints the exports: eval "$setup" uses the others
 # Environment:
 #   SEIKIKA_BIN_DIR   the seikika binary and connectors to use (default: target/debug)
 #   SEIKIKA_CI_TOOLS  where to install the pinned tools (default: $TMPDIR/seikika-ci-tools)
@@ -42,17 +44,28 @@ if [[ "${1:-}" == --setup-only && "${2:-}" == --print-env ]]; then
   print_env=true
   exec 3>&1 1>&2
 fi
-bash scripts/ci-tools.sh "$tools" actionlint vale scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr fga gofmt
+# With --print-env, a step that fails leaves the setup incomplete and the next one still runs, so
+# one blocked download does not cost the shell every other tool (#819). Otherwise it ends the run.
+incomplete=()
+step() { # DESCRIPTION COMMAND...
+  local what=$1 status=0
+  shift
+  "$@" || status=$?
+  [[ $status -eq 0 ]] && return
+  $print_env || exit "$status"
+  incomplete+=("$what")
+}
+step "pinned tools" bash scripts/ci-tools.sh "$tools" actionlint vale scorecard osv-scanner rustsec-osv shellcheck shfmt bats mise ocr fga gofmt
 tools=$(cd -- "$tools" && pwd)
 # Kept when it exists: a caller may already run this venv's python3 (stage.sh after --setup-only).
-[[ -x "$tools/python/bin/python3" ]] || python3 -m venv --system-site-packages "$tools/python"
-"$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-report.txt
+[[ -x "$tools/python/bin/python3" ]] || step "the Python environment" python3 -m venv --system-site-packages "$tools/python"
+step PyYAML "$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes -r scripts/requirements-report.txt
 if [[ "${1:-}" == --setup-only ]]; then
   # Yamark has no --version. check-yaml.py verifies the executable against the package RECORD
   # visible to this interpreter, so install a local executable even if a system wheel is visible.
   yamark_options=()
   [[ -x "$tools/python/bin/yamark" ]] || yamark_options+=(--ignore-installed)
-  "$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes \
+  step Yamark "$tools/python/bin/python3" -m pip install -q --disable-pip-version-check --require-hashes \
     "${yamark_options[@]}" -r scripts/requirements-yamark.txt
 fi
 export PATH="$bin_dir:$tools:$tools/python/bin:$PATH"
@@ -63,10 +76,10 @@ export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$tools"
 export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
 export MISE_CEILING_PATHS="${repo_dir%/*}"
 
-seikika tools install .seikika --via pip
-seikika doctor .seikika
+step "the portal's own tools" seikika tools install .seikika --via pip
+step "seikika doctor" seikika doctor .seikika
 if [[ "${1:-}" == --setup-only ]]; then
-  if [[ -n "${GITHUB_PATH:-}" ]]; then
+  if [[ -n "${GITHUB_PATH:-}" && ${#incomplete[@]} -eq 0 ]]; then
     printf '%s\n' "$tools/python/bin" "$tools" "$bin_dir" >>"$GITHUB_PATH"
     printf 'OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=%s\n' "$tools" >>"$GITHUB_ENV"
   fi
@@ -78,6 +91,12 @@ if [[ "${1:-}" == --setup-only ]]; then
       printf 'export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS=%q\n' "$repo_dir"
       printf 'export MISE_CEILING_PATHS=%q\n' "$MISE_CEILING_PATHS"
     } >&3
+    if [[ ${#incomplete[@]} -gt 0 ]]; then
+      echo "self-report: the setup is incomplete; these steps failed (see above):" >&2
+      printf '  %s\n' "${incomplete[@]}" >&2
+      echo "self-report: to use what was installed anyway, run: eval \"\$setup\"" >&2
+      exit 1
+    fi
   fi
   exit 0
 fi

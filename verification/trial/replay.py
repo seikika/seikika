@@ -46,6 +46,8 @@ def check(label, policy, roster, status, basis=None):
     if result["status"] != status or set(rows) != set(roster):
         raise AssertionError((label, result))
     for name, reason in (basis or {}).items():
+        if reason not in {"evaluated", "missing_facts"} and "facts" in rows[name]:
+            raise AssertionError((label, name, "disclosed facts from inapplicable evidence"))
         if rows[name]["basis"] != reason:
             raise AssertionError((label, rows[name]))
     print(f"{label:26} {status:8}", *(f"{name}={r['status']}" for name, r in rows.items()))
@@ -71,6 +73,7 @@ check("changed-input", "twelve", dict(default, itoa=dict(itoa, sha256=modified["
 check("additional-test", "twelve", dict(default, itoa=modified), "pass")
 for label, override, reason in [
     ("wrong-suite", {"scope": "linux/stress"}, "scope_mismatch"),
+    ("wrong-profile", {"profile_sha256": "0" * 64}, "profile_mismatch"),
     ("replayed-run", {"challenge": "different-request"}, "challenge_mismatch"),
     ("wrong-authority", {"key": itoa["key"]}, "invalid_signature"),
     ("missing-repo", {"receipt": "missing.json"}, "unavailable"),

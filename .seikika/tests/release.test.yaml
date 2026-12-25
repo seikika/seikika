@@ -35,3 +35,10 @@ assert:
       score('maintainer-ci-reliability',
       'workflow:.github/workflows/demo/steady.yml').rules['fail-rate-under-5']
       == 'fail'
+  - name: All twelve features still fall short of bronze with nine contributors
+    expect: >-
+      score('vs-backstage-capabilities', 'product:seikika').level ==
+      'workflows' && score('vs-backstage-capabilities',
+      'product:seikika').rules['templates'] == 'pass' &&
+      score('vs-backstage-capabilities', 'product:seikika').rules['community']
+      == 'fail'
