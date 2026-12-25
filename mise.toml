@@ -1161,6 +1161,7 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "lint:js",
   "check:fmt",
   "check:pins",
   "check:friction",
