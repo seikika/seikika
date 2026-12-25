@@ -52,6 +52,10 @@ first run against a published 0.18); the write-up lives here and in
    `scripts/notification-delivery-acceptance.py`. `capNotifications` flips false → true in
    `facts.yaml`, leaving `community` (4 vs 2,826 contributors) as the only capability Backstage leads.
 
+3. **A second instance adds no read speed for Seikika here.** `instances-*-10000.json` has warm gets at
+   39,361 rps on one instance and 33,651 on two, against 2,285 and 4,658 for Backstage. Everything
+   shares one 4-vCPU VM, so this does not show how either scales across hosts. It is not scored.
+
 ## Needs a published release/image (not measurable here)
 
 - Supply chain (`knownVulns`, `highVulns`, `provenancePercent`): osv.dev was blocked this session

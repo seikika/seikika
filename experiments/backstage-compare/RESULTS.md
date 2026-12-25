@@ -38,7 +38,8 @@ reads, two instances, the security and MCP probes — medians of 3 per arm at 1k
 move the scored records (methodology reserves that for the first run against a published 0.18). Raw
 JSON and the full write-up: [research log](../../docs/research-log/2026-12-25-backstage-comparison-effort-branch-build.md).
 
-**Both round-4 losses close on this build; nothing measured here is behind.**
+**Both round-4 losses close on this build. One unscored measure favours Backstage: how reads scale
+with a second instance.**
 
 - **Cold (uncached) reads — was behind, now ahead.** At 10k, getUncached 22,632 rps / 0.78 ms and
   listUncached 933 rps / 21.8 ms (round 4 on 0.17.0: ~2,009 / 13.2 and ~17 / 1123, both behind
@@ -57,7 +58,14 @@ JSON and the full write-up: [research log](../../docs/research-log/2026-12-25-ba
 
 Warm perf, footprint (rss 210 MB vs 793 MB at 10k), security (all four refusals pass; smaller MCP
 payloads) and multi-instance (both serve; survivor change 0.68 s vs 11.88 s at 10k) are all ahead, as
-in round 3. **Still needs a published release/image, not measurable on the branch here:** supply chain
+in round 3.
+
+**A second instance adds no read speed for Seikika in this test.** At 10k, warm gets go from 39,361
+rps on one instance to 33,651 on two. Backstage goes from 2,285 to 4,658. Both instances, PostgreSQL
+and the load generator share one VM with 4 vCPUs, so the machine may be the limit for Seikika. A test
+on separate hosts is needed to tell.
+
+**Still needs a published release/image, not measurable on the branch here:** supply chain
 (`knownVulns`/`highVulns`/`provenancePercent` — osv.dev is blocked this session, and the new
 `lettre`/`oci-client` deps are unverified; the round-4 high vuln was in the bundled OpenFGA binary),
 `installMb`, the connector sandbox on the image, and upgrade/rollback line counts (release-to-release).
