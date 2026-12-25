@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 125d5e245dc0
+subjectHash: be973b654c07
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -24,7 +24,8 @@ contributors:
   - Codex 0.16 operator release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-25T05:56:44Z
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -33,6 +34,10 @@ verdicts:
       the files, loads one store per named set and delegates scoring to the
       existing evaluator. Only the unnamed inventory reuses the portal state.
       This preserves the command boundary while allowing repeated fixture IDs.
+      Local schema selection and action fixtures supply an unrestricted
+      visibility predicate. The served path derives visibility from the
+      caller. Five CLI action tests passed. These local checks alone cannot
+      establish server authorization.
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/fixture_sets.rs
@@ -89,6 +94,21 @@ verdicts:
     - path: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
       line: 11
       text: single optional operator skill for decisions that span commands. Retire
+    - path: crates/seikika-cli/src/run.rs
+      line: 468
+      text: >-
+        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
+        true)
+    - path: crates/seikika-cli/src/action_tests.rs
+      line: 172
+      text: >-
+        let (off, _) = federation::resolve(all, d, &c.action,
+        c.entity.as_deref(), &|_| true)?;
+    - path: crates/seikika-api/src/actions.rs
+      line: 411
+      text: >-
+        federation::resolve(all, &p.derived, name, entity, &|id|
+        seen.contains(id)).map_err(|e| {
   - criterion: small-contract
     verdict: pass
     reason: >-
