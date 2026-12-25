@@ -170,3 +170,14 @@ argument. A compact baseline also blocks new unknowns. From the checkout root
 run `lean --run openclausespec/Ratchet.lean | diff -u crates/seikika-cli/tests/ratchet.json -`
 and `cargo test -p seikika-cli --bin seikika lean_ratchet` to check both sides
 of the count table. The model excludes local holds and policy changes.
+
+### Reuse evidence
+
+`Policy.lean` models the context checks after trust and schema validation.
+A receipt can expose facts for only one subject, digest, scope, profile,
+challenge and evidence contract. Within that context, interval containment
+characterizes which threshold changes preserve every passing observation
+in the abstract domain. A real producer may emit fewer values. Signature
+validation, receipt decoding and missing facts require separate checks.
+Run `mise run verification:replay` from the repository root to exercise
+signed examples and verify rejected receipts keep their facts private.
