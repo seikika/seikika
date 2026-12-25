@@ -561,6 +561,11 @@
           "a1817f31"
         ]
       },
+      "example:examples/create-service/template/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:examples/reference-portal/actions/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -4929,6 +4934,9 @@
       "doc:examples/connector-scaffold/README.md": {
         "level": "silver"
       },
+      "doc:examples/create-service/README.md": {
+        "level": "silver"
+      },
       "doc:examples/dx-federation/README.md": {
         "level": "silver"
       },
@@ -5233,6 +5241,15 @@
       },
       "example:examples/connector-scaffold/README.md": {
         "level": "gold"
+      },
+      "example:examples/create-service/README.md": {
+        "level": "gold"
+      },
+      "example:examples/create-service/template/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:examples/dx-federation/README.md": {
         "level": "gold"
@@ -6537,6 +6554,9 @@
       "site-page:npm/site/src/content/docs/operators/compiled-skills/playground.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/create-service.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
         "level": "gold"
       },
@@ -6991,6 +7011,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:acceptance:create-service": {
+        "level": "gold"
       },
       "task:mise:acceptance:dx": {
         "level": "gold"

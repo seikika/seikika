@@ -288,3 +288,111 @@ test('installation selectors and explicit app IDs retain their record shapes', a
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   }
 });
+
+const templates = { create: { repository: `${org}/active`, ref: 'trunk', path: 'skeleton', team: { input: 'owner' } } };
+const binaryFile = Buffer.from([0xff, 0x00, 0x89, 0x50]);
+
+/** One action command. `entity` and `identity` are what Seikika sends for any action. */
+async function act(command, inputs, extra = {}, credentials = {}) {
+  const { registration, messages } = await exchange({
+    type: 'command', command, command_id: command, action: 'create', action_version: 'v1',
+    entity: { id: 'template:create' }, identity: { mode: 'service', principal: 'user:ann' }, inputs, ...extra,
+  }, { token, inventory: false, templates, ...credentials }, github.url);
+  assert.deepEqual(registration.capabilities.actions, { create: { preview: true, cancel: false } });
+  return messages.at(-1);
+}
+
+async function writeTemplate(files) {
+  for (const [path, content] of Object.entries(files)) {
+    await api(`${activeRepo}/contents/skeleton/${path}`, 'PUT', {
+      message: `Add ${path}`, content: Buffer.from(content).toString('base64'),
+    });
+  }
+}
+
+const createdFile = async (path) =>
+  Buffer.from((await api(`/repos/${org}/ledger/contents/${path}`)).content, 'base64');
+
+test('a run creates the previewed repository, and a refresh reads its template back', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({
+    'README.md': '# ${{ values.name }}\n${{ secrets.KEPT }}\n',
+    'docs/${{ values.name }}.md': 'port ${{ values.port }}\n',
+    'logo.png': binaryFile,
+  });
+  const inputs = { name: 'ledger', owner: 'payments', port: 8080 };
+  const preview = await act('preview', inputs);
+  assert.equal(preview.blockers, undefined);
+  assert.deepEqual(preview.effects[1].after.files.toSorted(),
+    ['.seikika-template.json', 'README.md', 'docs/ledger.md', 'logo.png']);
+
+  // The template moves on after the preview: the run still creates what was confirmed.
+  await writeTemplate({ 'later.md': 'added after the preview' });
+  const run = await act('run', inputs, { run_id: 'run_1', plan: preview.plan, confirmed_effects: preview.effects });
+  assert.equal(run.status, 'succeeded', JSON.stringify(run));
+  assert.deepEqual(run.effects, preview.effects);
+  assert.equal(String(await createdFile('README.md')), '# ledger\n${{ secrets.KEPT }}\n');
+  assert.equal(String(await createdFile('docs/ledger.md')), 'port 8080\n');
+  assert.deepEqual(await createdFile('logo.png'), binaryFile);
+  await assert.rejects(createdFile('later.md'), /HTTP 404/);
+
+  const messages = await refresh('generated-repository', [run.outputs.generatedId, `github:generated/${activeId}`],
+    { token, templates });
+  const records = messages.filter((m) => m.type === 'record');
+  assert.deepEqual(records.map((r) => [r.externalId, r.data.template.commit, r.data.values.port]),
+    [[run.outputs.generatedId, preview.plan.commit, 8080]]);
+  assert.deepEqual(messages.filter((m) => m.type === 'not_found').map((m) => m.externalId),
+    [`github:generated/${activeId}`]);
+});
+
+test('a preview blocks what would fail, and a run without its preview creates nothing', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({ 'README.md': '${{ values.name }}' });
+  const blocked = async (inputs, credentials) => (await act('preview', inputs, {}, credentials)).blockers.join();
+  const good = { name: 'ledger', owner: 'payments' };
+  assert.match(await blocked({ ...good, name: 'archived' }), /archived already exists/);
+  assert.match(await blocked({ ...good, name: '../x' }), /not a repository name/);
+  assert.match(await blocked({ ...good, owner: 'nobody' }), /has no team nobody/);
+  assert.match(await blocked(good, { templates: { create: { ...templates.create, ref: 'v9' } } }), /was not found/);
+  await writeTemplate({ 'filter.md': '${{ values.name | upper }}' });
+  assert.match(await blocked(good), /filter\.md: .*is not a plain value/);
+
+  const preview = await act('preview', good, {}, { templates: { create: { ...templates.create, path: '.github' } } });
+  for (const plan of [undefined, preview.plan]) {
+    const run = await act('run', good, { run_id: 'run_2', plan, confirmed_effects: [] });
+    assert.equal(run.status, 'failed');
+  }
+  await assert.rejects(api(`/repos/${org}/ledger`), /HTTP 404/);
+});
+
+test('a run that stops halfway names the repository it left behind', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({ 'README.md': '${{ values.name }}' });
+  const server = createServer(async (req, res) => {
+    const chunks = await Array.fromAsync(req);
+    if (req.method === 'POST' && req.url.endsWith('/git/trees')) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Resource not accessible by integration' }));
+      return;
+    }
+    const upstream = await fetch(github.url + req.url, {
+      method: req.method, headers: { authorization: req.headers.authorization, 'Content-Type': 'application/json' },
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    });
+    res.writeHead(upstream.status, { 'Content-Type': 'application/json' });
+    res.end(await upstream.text());
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const inputs = { name: 'ledger', owner: 'payments' };
+    const preview = await act('preview', inputs);
+    const run = await act('run', inputs, { run_id: 'run_3', plan: preview.plan, confirmed_effects: preview.effects },
+      { apiUrl: `http://127.0.0.1:${server.address().port}` });
+    assert.equal(run.status, 'failed');
+    assert.match(run.errors[0].message, /ledger was created but is incomplete: .*HTTP 403 Resource not accessible/);
+    assert.equal(run.outputs.repository, `${org}/ledger`);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
