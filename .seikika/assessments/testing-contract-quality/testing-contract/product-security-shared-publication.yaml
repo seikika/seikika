@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: ee4fb7ddee3e
+subjectHash: 7dafb0377b67
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
-at: 2026-12-25T05:49:00Z
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -43,7 +43,10 @@ verdicts:
       block, scripts/m3-acceptance.sh requires each replica to return the old
       input version or HTTP 503. Both must redact the revoked reader’s rule
       details at the new watermark. crates/seikika-api/tests/authz.rs
-      separately exercises a protected read spanning publication.
+      separately exercises a protected read spanning publication. The new
+      route tests check hidden and visible responses in one catalog. They
+      cannot replace the two-replica checks at the interrupted publication and
+      the new watermark. The publication and replica scripts are unchanged.
     quotes:
     - path: scripts/m3-acceptance.sh
       line: 141
@@ -61,6 +64,12 @@ verdicts:
       line: 164
       text: |-
         [ "$(json 'd["scorecards"]["ownership"]["rules"]["redacted"]' <"$WORK/score.json")" = True ]
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 182
+      text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 184
+      text: assert_eq!(owner, 200, "{uri} for its owner");
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -100,3 +109,4 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Codex 0.18 release assessor
+  - Codex 0.18.1 release assessor

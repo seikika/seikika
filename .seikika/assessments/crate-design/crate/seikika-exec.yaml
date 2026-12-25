@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 4370ac9fb1e4
+subjectHash: 0b0e411f8299
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - cursor-assessor-24
   - Codex release crate and stage assessor
@@ -12,35 +12,85 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
-at: 2026-12-13
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
       crates/seikika-exec/src/lib.rs documents the action lifecycle, approval
       grants, executor selection and CI/forge drivers. Each component supports
-      previewing or executing an action.
+      previewing or executing an action. The caller decides visibility. The
+      resolver applies that decision when naming child targets and reporting
+      unavailable actions.
+    revision: 1
+    quotes:
+    - path: crates/seikika-exec/src/federation.rs
+      line: 453
+      text: >-
+        fn broken(d: &Derived, only: Option<&str>, seen: &dyn Fn(&str) -> bool)
+        -> String {
+    - path: crates/seikika-exec/src/federation.rs
+      line: 502
+      text: .filter(|(id, e)| e.kind == o.action.kind && seen(id))
   - criterion: small-contract
     verdict: fail
     reason: >-
       crates/seikika-cli/src/run.rs composes federation, prepare, run and
       observer APIs individually. crates/seikika-api/src/actions.rs also
       switches on string-valued run states, so both consumers must know
-      lifecycle details.
+      lifecycle details. Adding a predicate to resolution required edits in
+      both callers. The API still branches on run states.
     suggestion: >-
       Expose a typed transition and recovery facade, and make callers consume
       it for state-dependent operations.
     since: 2026-12-05
+    revision: 1
+    quotes:
+    - path: crates/seikika-cli/src/run.rs
+      line: 468
+      text: >-
+        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
+        true)
+    - path: crates/seikika-api/src/actions.rs
+      line: 411
+      text: >-
+        federation::resolve(all, &p.derived, name, entity, &|id|
+        seen.contains(id)).map_err(|e| {
+    - path: crates/seikika-api/src/actions.rs
+      line: 100
+      text: run.state.as_str(),
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
       crates/seikika-exec/src/executor/mod.rs defines Executor and parses
       configured implementations. The lifecycle can dispatch through that
-      interface without exposing the CI or forge client's types.
+      interface without exposing the CI or forge client's types. Resolution
+      accepts a caller function without binding the executor to the server or
+      OpenFGA.
+    revision: 1
+    quotes:
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 100
+      text: 'pub trait Executor: std::fmt::Debug + Send + Sync + Any {'
+    - path: crates/seikika-exec/src/federation.rs
+      line: 476
+      text: 'seen: &dyn Fn(&str) -> bool,'
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
       crates/seikika-exec/src/run.rs checks confirmation and self-approval.
       src/decision.rs distinguishes an unknown baseline from an observed
       change. scripts/m5-acceptance.sh exercises rejected requests, signed
-      approvals and recovery after a lost executor response.
+      approvals and recovery after a lost executor response. All 60 executor
+      unit tests passed. The hidden-child test compares refusal text with an
+      absent action and proves the visible offer resolves. It covers both
+      named and implicit targets.
+    revision: 1
+    quotes:
+    - path: crates/seikika-exec/src/federation.rs
+      line: 679
+      text: assert!(refused("deploy", None, true).is_ok());
+    - path: crates/seikika-exec/src/federation.rs
+      line: 683
+      text: assert_eq!(hidden.replace("deploy", "nothing"), missing);
