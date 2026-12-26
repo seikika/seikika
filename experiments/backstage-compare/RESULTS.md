@@ -94,6 +94,27 @@ in [integration-evidence.md](../../docs/design/integration-evidence.md): integra
 against independent software (Emulate, Postfix/Dovecot, Mattermost, k3s, Keycloak), not real services.
 Full write-up: [research log](../../docs/research-log/2026-12-26-backstage-comparison-effort-head-72b2424d.md).
 
+### Lifecycle benchmarks (lived experience, reported-not-gated)
+
+Beyond the scored factors, a growing set of operator-lifecycle runs on effort-branch builds — how it
+feels to run Seikika over time beside Backstage. These are not scored rules.
+
+- **Backup and restore** ([backup.py](./backup.py), 10k on the ada101e0 build,
+  [research log](../../docs/research-log/2026-12-26-backup-and-restore-lifecycle-benchmark.md)): both
+  products restore to a working portal (`restoredOk` true each), and a **control** — restart on empty
+  databases with the catalog source removed — fails for both, so the check is not passing on
+  leftovers. For Seikika a **runtime-ingested canary** (in no file) comes back after restore and is
+  absent in the control, proving the catalog rides in the database dump: one `pg_dump -Fc` of a single
+  database (15.7 MB on disk → **189 KB** compressed; dump 0.06 s, restore 0.27 s, ready 0.87 s). On
+  start Seikika recomputes derived state and republishes OpenFGA's tuples from the stored records
+  (`state.rs`), so the dump carries records, not tuples. Backstage spreads state across **13**
+  `backstage_plugin_*` databases (251.6 MB → 8.84 MB; dump 1.79 s, restore 2.29 s, ready 2.42 s) and
+  re-reads its catalog from the `file` location on start, so for Backstage the catalog comes from the
+  file, not the restored database. A full backup is the databases **plus** the portal/config directory
+  and secrets for both. The authorization probe is narrow (anonymous and forged refused, client token
+  reads); per-user visibility is not exercised. Still to come: real upgrade execution, failure drills,
+  and a sustained-load soak.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight
