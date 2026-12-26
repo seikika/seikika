@@ -1,0 +1,68 @@
+# Seikika and Backstage, compared by eye and hand
+
+How the two portals feel to use, on the same catalog and the same tasks. The
+[measured comparison](../backstage-compare/README.md) covers speed, security and capabilities. This one
+covers what a person sees. It is about the box: the hosted portal that Seikika serves.
+
+This is a design review with [the audit rubric](../../.agents/skills/design-audit/references/rubric.md).
+It is not a benchmark: agents judged screenshots and recorded browser sessions. No person outside the
+project took part.
+
+The tasks, states and rules below were committed before either portal was opened with this catalog.
+
+## The two portals
+
+| | Seikika | Backstage |
+|---|---|---|
+| Version | The effort branch, at the commit named in the results | `@backstage/create-app` 0.9.5 (1.58.0), its own frontend and plugins, production build |
+| Setup | `seikika init --from-catalog`, plus what the published guides add for documentation and a template | The generated app, plus its own documented settings for the same things |
+| Catalog | [catalog.py](catalog.py), 109 entities | The same files |
+
+Neither portal gets a custom page or theme. If a task needs a feature that one product does not ship, the
+result is `not offered`. That is a capability, already counted in the measured comparison, so it is
+listed and left out of the experience scores.
+
+## Tasks
+
+| Id | Who | Task | Done when |
+|---|---|---|---|
+| D1 | Developer | From the landing page, find the service that takes card payments, with the word "payment" | Its page is open |
+| D2 | Developer | On that page, find who owns it, its lifecycle, its source and its runbook | All four are named |
+| D3 | Developer | Find what would be affected if `payments-api` stopped | The dependents are named |
+| D4 | Developer | Find how to create a refund with the refunds API | The path, the body and the responses are named |
+| D5 | Developer | Find what to do when the order placement queue keeps growing | The command in the on-call page is found |
+| D6 | Developer | Create a service from a template, with one mistake on the way | The form explains the mistake and the result is shown |
+| L1 | Team lead | List everything the Payments team owns | The complete list is on screen |
+| L2 | Team lead | Find who is on the Payments team and which team it belongs to | People and parent are named |
+| L3 | Team lead | Find which Payments services are not in production | `fraud-check` and `invoice-pdf` are named |
+| O1 | Operator | Find what is wrong with `legacy-importer` | The missing owner and dependency are named |
+| O2 | Operator | Find whether the catalog is up to date | A time or a status is found |
+| O3 | Operator | Change the theme and find who is signed in | Both are done |
+
+## States
+
+An empty search, an entity that does not exist, a page still loading, a server that stops answering,
+someone who is signed out, and someone who may not see an entity.
+
+## What is recorded
+
+For each page in a task: screenshots at 1280 and 390 pixels wide, light and dark, axe-core
+violations, sideways scroll, and small targets, all from the same script. For each task: the fewest
+clicks and typed characters from the landing page, and whether it can be done with the keyboard alone.
+
+## How it is judged
+
+1. Three fresh reviewers each see both portals. They get the screenshots, the recorded steps, these
+   tasks and the rubric. They do not see the source, each other's scores or who asked.
+2. Each scores U1 to U10 and J1 to J4 for each portal, and each task as success, partial or fail. The
+   score is the median.
+3. A dimension is ahead or behind when the medians differ by one or more. Otherwise it is even.
+4. Every dimension and task where Seikika is behind is published, whatever is fixed afterwards.
+5. After the fixes, three new reviewers repeat it without the earlier scores.
+
+## Limits
+
+- The reviewers can recognize both products. Their judgment stands in for people and does not
+  replace them.
+- The people who configured Backstage maintain Seikika. Both setups are here to check.
+- The catalog is invented, and small.
