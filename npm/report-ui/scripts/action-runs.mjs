@@ -29,6 +29,8 @@ const action = { name: "restore-release", description: "Restore the requested pa
   executor: { type: "command", preview: true,
     run: `if [ "$SEIKIKA_PHASE" = preview ]; then printf '[{"resource":"payments","target":"%s"}]\\n' "$SEIKIKA_INPUT_RELEASE"; else printf 'accepted'; fi` },
 };
+/** The page names the run as a reader would say it. */
+const readable = (name) => name.replaceAll("-", " ").replace(/^./, (letter) => letter.toUpperCase());
 const manifest = { apiVersion: "seikika.com/v1alpha1",
   portal: { name: "payments", owner: "group:platform", seikika: "0.2" },
   connectors: [{ name: "records", package: "fixture", runtime: "remote", records: ["service"] }],
@@ -124,7 +126,7 @@ async function firstRequest(browser, origin, release = "v41") {
     assert.equal(await progress.locator("dd").innerText(), release);
     await ann.getByRole("link", { name: "Open run details" }).press("Enter");
     await ann.getByRole("heading", { name: "Run timeline" }).waitFor();
-    const view = ann.getByRole("region", { name: action.name });
+    const view = ann.getByRole("region", { name: readable(action.name) });
     await view.getByText("Awaiting approval", { exact: true }).first().waitFor();
     await view.locator("section").filter({ has: ann.getByRole("heading", { name: "Requested changes", exact: true }) })
       .getByText(release, { exact: true }).waitFor();

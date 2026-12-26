@@ -25,7 +25,7 @@ import { computed, ref, watch } from "vue";
 import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { targetKinds } from "../lib/scorecard-target";
 import { countsFor, listSide, setAsideFor } from "../lib/roles";
-import { catalogSide, splitCatalog, useWorkspace } from "../lib/workspace";
+import { catalogSide, modelTitle, splitCatalog, useWorkspace } from "../lib/workspace";
 import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -137,7 +137,7 @@ const kind = computed(() => {
   </nav>
   <section v-if="!kindTotal"><div class="empty">Catalog is empty in this report.</div></section>
   <section v-else-if="unused" id="kind-list" data-focus="">
-    <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a></nav>
+    <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? modelTitle(workspace()) : "Catalog" }}</a></nav>
     <div class="head"><div><h2 tabindex="-1">{{ kindTitle(data, unused) }}</h2><code v-if="kindTitle(data, unused) !== unused" class="kid">{{ unused }}</code></div><span class="sub">0 entities</span></div>
     <p v-if="kindDescription(data, unused)" class="lede"><RichText :text="kindDescription(data, unused)" /></p>
     <p class="empty">No {{ kindTitle(data, unused) }} entity is in this report yet. The kind is declared, so the list fills once a source sends one.</p>
@@ -145,7 +145,7 @@ const kind = computed(() => {
   <CatalogKinds v-else-if="!selected" :key="side ?? 'all'" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
   <div v-else :key="collectionKey">
     <section class="kchips-wrap">
-      <div class="head"><h2>{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</h2><span class="sub">{{ fmt(side ? sideEntities : summary.entityCount) + " entities in " + sideKinds + " kinds · " }}<a :href="hrefTo(catalogHome)">all kinds, with descriptions</a></span></div>
+      <div class="head"><h2>{{ side === "meta" ? modelTitle(workspace()) : "Catalog" }}</h2><span class="sub">{{ fmt(side ? sideEntities : summary.entityCount) + " entities in " + sideKinds + " kinds · " }}<a :href="hrefTo(catalogHome)">all kinds, with descriptions</a></span></div>
       <div v-for="g in groups" :key="g.name" class="kchips">
         <span class="kchips-g">{{ g.title }}</span>
         <div class="box"><a v-for="k in g.kinds" :key="k" :href="hrefTo(kindListPath(k, side, data.kinds))" :aria-current="k === selected ? 'true' : undefined">{{ kindTitle(data, k) }}<b>{{ fmt((catalog[k] || []).length) }}</b></a></div>
@@ -157,7 +157,7 @@ const kind = computed(() => {
           <option v-for="k in g.kinds" :key="k" :value="k">{{ kindTitle(data, k) + " (" + fmt((catalog[k] || []).length) + ")" }}</option>
         </optgroup>
       </select></label>
-      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? "Meta-catalog" : "Catalog" }}</a>{{ kind.crumb }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(catalogHome)">{{ side === "meta" ? modelTitle(workspace()) : "Catalog" }}</a>{{ kind.crumb }}</nav>
       <div class="head">
         <div><h2 tabindex="-1">{{ kind.title }}</h2><code v-if="kind.title !== selected" class="kid">{{ selected }}</code></div>
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>

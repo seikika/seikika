@@ -1,4 +1,5 @@
 import { defineComponent, h, type PropType, type VNodeChild } from "vue";
+import CopyButton from "./components/CopyButton.vue";
 import DocumentDiagram from "./diagrams";
 
 /**
@@ -55,7 +56,10 @@ function render(node: DocumentNode, place: Place): VNodeChild {
     }
     case "codeBlock":
       if (text(node.language) === "mermaid") return h(DocumentDiagram, { source: text(node.text) });
-      return h("pre", { tabindex: 0, "data-language": text(node.language) || undefined }, h("code", text(node.text)));
+      return h("div", { class: "doc-code" }, [
+        h("pre", { tabindex: 0, "data-language": text(node.language) || undefined }, h("code", text(node.text))),
+        h("div", { class: "doc-code-copy" }, h(CopyButton, { text: text(node.text), what: "this block" })),
+      ]);
     case "list":
       return node.ordered ? h("ol", { start: Number(node.start) || 1 }, inner()) : h("ul", inner());
     case "task":

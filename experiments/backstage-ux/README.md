@@ -50,6 +50,9 @@ For each page in a task: screenshots at 1280 and 390 pixels wide, light and dark
 violations, sideways scroll, and small targets, all from the same script. For each task: the fewest
 clicks and typed characters from the landing page, and whether it can be done with the keyboard alone.
 
+Since round 5 the script also records tables that are cut off, and how far down a phone the first
+component starts.
+
 ## How it is judged
 
 1. Three fresh reviewers each see both portals. They get the screenshots, the recorded steps, these
@@ -82,8 +85,9 @@ python3 experiments/backstage-ux/catalog.py /tmp/catalog
 
 1. Create a Backstage app with `npx @backstage/create-app@0.9.5`, add [app-config.ux.yaml](app-config.ux.yaml) and
    [template/](template/), and serve its production build on port 7007.
-2. Serve [portal/](portal/) with `seikika serve` on port 8080. A second instance without a signed-in person, on
-   port 8081, gives the signed-out screens.
+2. Start the practice GitHub with `node examples/create-service/practice-github.mjs`. Without it, the
+   template is missing and task D6 stops. Then serve [portal/](portal/) with `seikika serve` on port
+   8080. A second instance without a signed-in person, on port 8081, gives the signed-out screens.
 3. Record each one:
 
 ```bash

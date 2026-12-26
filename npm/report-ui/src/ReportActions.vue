@@ -418,7 +418,7 @@ async function checkRun() {
             <span v-if="fieldErrors[name]" :id="'action-problem-' + name" class="action-problem">{{ fieldErrors[name] }}</span>
           </label>
           <div class="report-filters">
-            <button type="submit" :disabled="busy">Preview action</button>
+            <button type="submit" class="sk-button" data-variant="primary" :disabled="busy">Preview action</button>
           </div>
           </fieldset>
           <p v-if="!request" class="sub">Preview only in this report. Open the running portal to submit a request.</p>

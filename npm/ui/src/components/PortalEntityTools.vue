@@ -3,6 +3,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import PortalPanels from "./PortalPanels.vue";
+import { holdFocus } from "../focus";
 import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
@@ -10,7 +11,7 @@ import { documentHref } from "../document-nodes";
 import { ago, type MissingReference } from "../catalog";
 import SignInLink from "./SignInLink.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
@@ -26,31 +27,56 @@ const restricted = computed(() => Object.entries(current.value?.scorecards ?? {}
 const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
 
+/** The latest time a connector read this entity. Kept when the server stops answering. */
+const read = ref<string>();
+watch(current, shown => {
+  if (shown) read.value = ((shown.freshness ?? []) as { last_read?: string | null }[]).map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop();
+}, { immediate: true });
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const offline = computed(() => "The portal cannot be reached. This page shows the catalog as it was " + (props.loaded ? "at " + clock(props.loaded) : "when it last answered")
+  + ". Documentation and live details are missing until it answers again.");
 function availability(result: ApiResult | null, label: string) {
   if (!result) return null;
   if (result.status === 200 && result.snapshot === String(props.snapshot)) return null;
-  if (result.status === 200) return { text: label + " is not available for the displayed snapshot. Update the portal data and try again.", action: "update" };
+  if (result.status === 200) return catchingUp.value ? null : { text: "The catalog changed since this page was loaded. Update it to see " + label.charAt(0).toLowerCase() + label.slice(1) + ".", action: "update" };
   if (result.status === 401) return { text: label + " requires sign-in.", action: "sign-in" };
   if (result.status === 403) return { text: label + " is restricted for your account. Contact your portal operator if you need access.", action: "none" };
-  if (result.status === 0) return { text: "The portal cannot be reached. This page shows what was read before.", action: "retry" };
+  if (result.status === 0) return { text: offline.value, action: "retry" };
   return { text: label + " could not be loaded.", action: "retry" };
 }
 const detailProblem = computed(() => availability(detail.value, "Connector freshness and action access"));
 // Many entities have no ownership claim to explain, and one lost connection needs one message.
 const ownershipProblem = computed(() => explanation.value?.status === 404 || (explanation.value?.status === 0 && detail.value?.status === 0)
   ? null : availability(explanation.value, "Ownership explanation"));
-/** The latest time a connector read this entity. */
-const read = computed(() => ((current.value?.freshness ?? []) as { last_read?: string | null }[])
-  .map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop());
 
+/** The details are read after the page and can be newer. The page then catches up once by itself, before it asks the reader to. */
+const catchingUp = ref(false);
+let caughtUp = false;
+watch(detail, result => {
+  if (result?.status !== 200 || result.snapshot === String(props.snapshot)) { catchingUp.value = false; return; }
+  if (caughtUp) return;
+  caughtUp = catchingUp.value = true;
+  emit("refreshed");
+  setTimeout(() => { catchingUp.value = false; }, 3_000);
+});
 watch(() => props.snapshot, () => { reload(); reloadExplanation(); reloadDocuments(); });
 
 const running = ref(false);
 const failed = ref(false);
 const refreshes = ref(0);
 const message = ref("");
+const tools = ref<HTMLElement>();
+const again = ref<HTMLElement>();
+let giveBack: ReturnType<typeof holdFocus> | undefined;
+// The button goes away once the details are there. The focus stays with them, not at the top of the page.
+watch(detail, (result) => {
+  if (!result) return;
+  void giveBack?.(() => again.value ?? tools.value);
+  giveBack = undefined;
+});
 /** One lost connection fails every request on the page, so one button asks them all again. */
 function retry() {
+  giveBack = holdFocus();
   reload();
   reloadExplanation();
   reloadDocuments();
@@ -112,7 +138,7 @@ onUnmounted(() => refreshController?.abort());
 </script>
 
 <template>
-  <div class="portal-entity-tools">
+  <div ref="tools" class="portal-entity-tools" tabindex="-1">
     <div v-if="missing?.length" class="portal-notice" role="note">
       <strong>This page names {{ missing.length === 1 ? "something" : missing.length + " things" }} that {{ missing.length === 1 ? "is" : "are" }} not in the catalog</strong>
       <ul><li v-for="item in missing" :key="item.label + item.id">{{ item.label }}: <code>{{ item.id }}</code></li></ul>
@@ -141,7 +167,7 @@ onUnmounted(() => refreshController?.abort());
     <div v-if="detailProblem" :class="detail?.status === 0 ? 'portal-notice' : 'sub'">
       <p role="status">{{ detailProblem.text }}</p>
       <SignInLink v-if="detailProblem.action === 'sign-in'" :result="detail">Sign in to view details</SignInLink>
-      <button v-else-if="detailProblem.action === 'retry'" type="button" class="sk-button" data-size="sm" @click="retry">{{ detail?.status === 0 ? "Try again" : "Retry connector details" }}</button>
+      <button v-else-if="detailProblem.action === 'retry'" ref="again" type="button" class="sk-button" data-size="sm" @click="retry">{{ detail?.status === 0 ? "Try again" : "Retry connector details" }}</button>
       <button v-else-if="detailProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for details</button>
     </div>
     <p v-if="ownership" class="sub">

@@ -1,5 +1,6 @@
 import type { ReportData } from "@seikika/astro-report/types";
 import { lifecycleTone, words } from "@seikika/ui/entity";
+import type { PortalApi } from "./api";
 import { fieldsOf, missingReferences, titleOf } from "./catalog";
 
 export interface Notice {
@@ -9,6 +10,24 @@ export interface Notice {
 export interface Waiting { id: string; action: string; entity: string; state: string; requested_by?: string; pending_approvers?: string[]; started?: string }
 /** One thing to do: a link to where it is done, what is the matter, and how pressing it is. */
 export interface Attention { key: string; label: string; href: string; detail: string; tag: string; tone: "danger" | "warning" | "neutral" }
+
+/** How many pages of an inbox are read before the reader is told that older messages were not. */
+const INBOX_PAGES = 5;
+/** The inbox in one answer. Newer messages can push a request that still waits off the first page. */
+export async function wholeInbox(api: PortalApi, path: string, init?: Parameters<PortalApi>[1]): ReturnType<PortalApi> {
+  const first = await api(path, init);
+  if (first.status !== 200 || first.body.next == null) return first;
+  const notifications: Notice[] = [...first.body.notifications];
+  let next: number | null = first.body.next;
+  for (let page = 1; page < INBOX_PAGES && next != null; page++) {
+    // Without its own headers: the entity tag of the first page says nothing about this one.
+    const more = await api(`${path}&before=${next}`, { signal: init?.signal });
+    if (more.status !== 200) return more;
+    notifications.push(...more.body.notifications);
+    next = more.body.next ?? null;
+  }
+  return { ...first, etag: undefined, body: { ...first.body, notifications, next } };
+}
 
 const entityHref = (id: string) => "#entity/" + encodeURIComponent(id);
 export const runLink = (run: string, entity: string) => "#actions?" + new URLSearchParams({ run, entity });
@@ -108,7 +127,7 @@ export function fromCatalog(data: ReportData, owned: string[]): Attention[] {
     const by = users.get(id) ?? [];
     const item = { ...entry, key: "leaving " + id, tag: words(lifecycle!).replace(/^./, letter => letter.toUpperCase()) };
     if (by.length) used.push({ ...item, tone: "warning", detail: `Still used by ${listed(by.map(user => titleOf(data, user)))}.` });
-    else unused.push({ ...item, tone: "neutral", detail: "Nothing you can see in the catalog uses it." });
+    else unused.push({ ...item, tone: "warning", detail: "Nothing you can see in the catalog uses it." });
   }
   return [...broken, ...used, ...unused];
 }
@@ -125,12 +144,15 @@ export function inOrder(data: ReportData, owned: { id: string; failing: string[]
   return out;
 }
 
-/** How many of a set are in each lifecycle, the usual one first: "14 production, 1 deprecated". */
+/** How many of a set are in each lifecycle, the usual one first: "14 production, 1 deprecated, 5 without a lifecycle". */
 export function lifecycleSummary(data: ReportData, ids: string[]): string {
   const counts = new Map<string, number>();
   for (const id of ids) {
     const value = lifecycleOf(data, id);
     if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
   }
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, count]) => count + " " + words(value).toLowerCase()).join(", ");
+  if (!counts.size) return "";
+  const said = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value, count]) => count + " " + words(value).toLowerCase());
+  const without = ids.length - [...counts.values()].reduce((sum, count) => sum + count, 0);
+  return [...said, ...(without ? [without + " without a lifecycle"] : [])].join(", ");
 }

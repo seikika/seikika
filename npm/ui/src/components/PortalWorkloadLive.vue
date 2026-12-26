@@ -47,21 +47,19 @@ const time = (at: string) => new Date(at).toLocaleString();
     </p>
     <template v-if="now">
       <p v-if="now.missing.usage" class="sub">CPU and memory use: {{ now.missing.usage }}</p>
-      <div v-if="containers.length" class="portal-table-wrap" tabindex="0" role="region" :aria-label="'Containers of ' + workload.name">
-        <table class="portal-table">
+      <table v-if="containers.length" class="portal-list" :aria-label="'Containers of ' + workload.name">
           <thead><tr><th scope="col">Container</th><th v-if="logs === true" scope="col">Log</th><th scope="col">State</th><th scope="col">Restarts</th><th scope="col">CPU</th><th scope="col">Memory</th></tr></thead>
           <tbody>
             <tr v-for="c in containers" :key="c.pod + '/' + c.name">
               <th scope="row">{{ c.name }}<template v-if="c.init"> (init)</template> <span class="sub">{{ c.pod }}</span></th>
               <td v-if="logs === true"><button type="button" :aria-label="'Show the log of ' + c.name + ' in ' + c.pod" @click="show(c.pod, c.name)">Show</button></td>
-              <td>{{ c.reason ?? c.state ?? "not started" }}</td>
-              <td>{{ c.restarts }}</td>
-              <td>{{ use(c.cpuMillicores, cpu) }}</td>
-              <td>{{ use(c.memoryBytes, memory) }}</td>
+              <td data-label="State">{{ c.reason ?? c.state ?? "not started" }}</td>
+              <td data-label="Restarts">{{ c.restarts }}</td>
+              <td data-label="CPU">{{ use(c.cpuMillicores, cpu) }}</td>
+              <td data-label="Memory">{{ use(c.memoryBytes, memory) }}</td>
             </tr>
           </tbody>
-        </table>
-      </div>
+      </table>
       <p v-else class="sub">It has no pods now.</p>
       <p v-if="now.podCount > now.pods.length" class="sub">Showing {{ now.pods.length }} of {{ now.podCount }} pods, those that are not ready first.</p>
       <p v-if="logs && logs !== true" class="sub">Logs: <DataValue :value="logs" /></p>

@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 1ebf818b98e4
+subjectHash: ec5186925d99
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Independent Storybook review
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.6 release evidence reviewer
@@ -12,45 +15,123 @@ contributors:
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.0 release assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+  - Independent Storybook review
+at: 2026-12-26T11:36:11Z
 verdicts:
-  - criterion: reader-navigation
-    revision: 1
-    verdict: pass
-    reason: >-
-      At c81a984d I followed the keyboard path in
-      npm/report-ui/scripts/probe.mjs at 390 × 844 and 1280 × 800. Enter on
-      Examine an assessment visibly focused review-journey-4, then Tab reached
-      Find a recent assessment in both layouts, each with 68 interactive story
-      links.
-  - criterion: task-and-state-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      The built map resolved the story IDs in
-      npm/report-ui/stories/review-map.json. On identical sources in the #717
-      rehearsal, hosted-portal--entity-ownership-restricted and
-      hosted-portal--action-dispatch-uncertain showed the expected restriction
-      and uncertain outcome messages in all four width and theme combinations
-      in npm/report-ui/scripts/probe.mjs.
-  - criterion: responsive-and-accessible
-    revision: 1
-    verdict: pass
-    reason: >-
-      npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
-      and desktop widths and found no serious or critical axe violations in
-      the comparison in either theme. At c81a984d the focused assessment
-      section in the map fit without horizontal overflow at 390 × 844 and 1280
-      × 800.
-  - criterion: evidence-honesty
-    revision: 1
-    verdict: pass
-    reason: >-
-      The coverage note in npm/report-ui/stories/review-board.stories.ts
-      identifies real approvals and reader research as open.
-      docs/design/storybook-review.md distinguishes the linked fixture and
-      probe evidence from those outstanding checks.
+- criterion: reader-navigation
+  revision: 1
+  verdict: pass
+  reason: >-
+    At 390 and 1280 px the root address opened Start here / Review Map
+    inside Storybook. With Tab alone I reached the first of ten journey
+    links in 4 stops at 390 px and 10 at 1280 px. Enter on every journey
+    moved focus to its section, and the next Tab reached its first story
+    link. From there I opened Approve or reject by keyboard, and Back
+    returned to the map. Journeys show a count and purpose, and cards name
+    the task and state, so no fixture name is needed.
+  suggestion: >-
+    Add a link back to the journey list after each section, or a filter by
+    state: the first journey has 19 cards.
+  quotes:
+  - path: npm/report-ui/stories/review-board.stories.ts
+    line: 26
+    text: 'h("a", { href: `#review-journey-${index + 1}`, target: "_self" }, ['
+  - path: npm/report-ui/stories/review-board.stories.ts
+    line: 42
+    text: 'h("p", { class: "review-card-note" }, `${item.note} · ${item.state}`),'
+- criterion: task-and-state-coverage
+  revision: 1
+  verdict: pass
+  reason: >-
+    All 94 linked stories rendered, and I compared the opening text of each,
+    and the full text of about 15, with their labels. Restricted, failed,
+    unavailable, empty, pending and uncertain states appear in the stories,
+    not only in the labels. I approved, rejected, cancelled and submitted
+    requests, filtered the run history, and recovered from failed reads. The
+    documentation search now finds the runbook and opens it. The two hosted
+    surfaces without a story, GitHub Actions and the logs and pods of a
+    workload, are named in the design document. The restricted federated
+    view differs from the full one by a single missing source line, which
+    its card does not say.
+  suggestion: >-
+    Say on the Check the visibility boundary card what to compare with the
+    parent view: the design-system source is absent. Name the whole
+    Workloads panel as a gap, because its status list has no story either.
+  quotes:
+  - path: npm/report-ui/stories/federation.stories.ts
+    line: 28
+    text: >-
+      /** Level 4: the same parent view for a viewer who may not see the
+      design-system portal. */
+  - path: npm/report-ui/stories/review-map.json
+    line: 387
+    text: '"note": "Restricted parent view",'
+  - path: docs/design/storybook-review.md
+    line: 29
+    text: >-
+      Two surfaces have no story yet: the hosted GitHub Actions page, and the
+      logs and pods of a workload.
+- criterion: responsive-and-accessible
+  revision: 1
+  verdict: pass
+  reason: >-
+    The mapped stories had no sideways page overflow and no script errors at
+    390 or 1280 px. By keyboard at both sizes I approved, rejected with a
+    note, cancelled, submitted, retried, dismissed, announced, muted, marked
+    as read, copied a command, jumped to a heading from the contents list
+    and read a tool panel again. Every control I used had a visible outline,
+    and focus moved to the result or stayed on the control. Focus still fell
+    to the page body after links that change the portal page, such as a
+    radar entry, a search result, Preview actions and the previous
+    documentation page. A reviewer can find that product defect here, so it
+    does not fail the review material. I did not use a screen reader, check
+    dark mode or rerun the probe's axe checks.
+  suggestion: >-
+    Move focus to the new page's heading or main region after a link inside
+    the portal, and add a keyboard check for it. At 390 px the Copy button
+    covers the end of a long command; give it its own space. Record a
+    screen-reader review.
+  quotes:
+  - path: npm/ui/src/components/PortalRadar.vue
+    line: 64
+    text: <a :href="href(dot.id)">{{ dot.title }}</a>
+- criterion: evidence-honesty
+  revision: 1
+  verdict: pass
+  reason: >-
+    The unsupported card note reported before is now true: at both sizes the
+    documentation story shows Owned by payments and a contents list whose
+    links work, and the probe checks both. In the text I read, no other
+    story contradicts its card note. The map says that its examples are
+    fixtures, that no approval reaches a real portal and that reader
+    research is open. The design document says what the probe cannot
+    establish and that no reader sessions took place. The standard-decisions
+    story itself says that it cannot record a decision.
+  suggestion: >-
+    Repeat the two surfaces without a story in the map's coverage note,
+    because a reviewer who opens only Storybook does not see them. List the
+    lost focus after portal links as a known defect in the design document
+    until it is fixed.
+  quotes:
+  - path: npm/report-ui/stories/review-map.json
+    line: 117
+    text: owner, contents, commands to copy and a table
+  - path: npm/report-ui/scripts/probe.mjs
+    line: 357
+    text: await page.locator(".docs-contents").waitFor();
+  - path: npm/report-ui/stories/review-board.stories.ts
+    line: 50
+    text: >-
+      The examples answer from fixtures, so no approval here reaches a real
+      portal. Representative reader research remains open.
+  - path: docs/design/storybook-review.md
+    line: 53
+    text: >-
+      No representative-reader sessions have been conducted for this
+      iteration.
 summary: >-
-  Keyboard and viewport checks cover the fixture journey. Screen-reader
-  sessions, representative reader studies and real approvals remain
-  unverified.
+  Rendered at 390 and 1280 px from the build of 2026-12-26 11:31 UTC, with
+  uncommitted source changes on d2e9b4f2. All four criteria pass, and the
+  unsupported documentation note is corrected. Focus is still lost after
+  links that change the portal page. No screen-reader or real-reader
+  evidence exists.

@@ -1,17 +1,28 @@
 <script setup lang="ts">
 import type { ApiResult } from "../api";
-import { computed } from "vue";
+import { computed, onUnmounted, ref, watch } from "vue";
+import { holdFocus } from "../focus";
 import SignInLink from "./SignInLink.vue";
 
 const props = defineProps<{ result: ApiResult | null; loading: string; missing?: string }>();
-defineEmits<{ retry: [] }>();
+const emit = defineEmits<{ retry: [] }>();
+const again = ref<HTMLElement>();
+let giveBack: ReturnType<typeof holdFocus> | undefined;
+function retry() {
+  giveBack = holdFocus();
+  emit("retry");
+}
+// The button goes away with the problem. Somebody using the keyboard continues at what replaced it, not at the top of the page.
+onUnmounted(() => giveBack?.());
+// It comes back when the retry fails too.
+watch(() => props.result, (result) => { if (result) void giveBack?.(() => again.value); });
 /** The server's own refusal names a permission. A refusal with a title of its own says it better. */
 const refused = computed(() => props.result?.status === 403 && props.result.body?.title === "forbidden");
 </script>
 
 <template>
   <p v-if="!result" class="sub" role="status" aria-busy="true">{{ loading }} <progress :aria-label="loading" /></p>
-  <div v-else class="portal-problem" role="alert">
+  <div v-else class="portal-problem" :data-status="result.status" role="alert">
     <strong v-if="result.status === 401">Sign in to continue</strong>
     <strong v-else-if="missing && result.status === 404">{{ missing }}</strong>
     <strong v-else-if="refused">You cannot open this page</strong>
@@ -19,10 +30,10 @@ const refused = computed(() => props.result?.status === 403 && props.result.body
     <p v-if="result.body?.detail && result.status !== 401 && !refused && !(missing && result.status === 404)">{{ result.body.detail }}</p>
     <p v-if="result.status === 403">Your account does not have access to this view. Contact your portal operator if you need access.</p>
     <template v-if="result.status === 401">
-      <p><SignInLink :result="result" /></p>
+      <p><SignInLink class="portal-sign-in" :result="result" /></p>
       <p>If you cannot sign in, contact your portal operator.</p>
     </template>
     <p v-if="result.status === 503">The service is temporarily unavailable. Please try again shortly.</p>
-    <button v-if="result.status !== 401 && result.status !== 403 && !(missing && result.status === 404)" type="button" class="sk-button" @click="$emit('retry')">Retry</button>
+    <button v-if="result.status !== 401 && result.status !== 403 && !(missing && result.status === 404)" ref="again" type="button" class="sk-button" @click="retry">Retry</button>
   </div>
 </template>

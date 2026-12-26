@@ -3,8 +3,9 @@
 import { computed, ref, shallowReactive, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { fromCatalog, fromInbox, fromStandards, inOrder, listed, runLink, runTitle, subjectOf, type Attention, type Notice, type Waiting } from "../attention";
+import { fromCatalog, fromInbox, fromStandards, inOrder, listed, runLink, runTitle, subjectOf, wholeInbox, type Attention, type Notice, type Waiting } from "../attention";
 import { ago, brokenEntities, titleOf } from "../catalog";
+import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
 
 const props = defineProps<{
@@ -14,18 +15,30 @@ const props = defineProps<{
   operates?: boolean;
   tick: number;
 }>();
+const api = usePortalApi();
 const keep = { retryUnavailable: false, revalidate: true, retainOnUnavailable: () => true };
 const LIMIT = 5;
-const inbox = usePortalRequest(() => "/v1/notifications?limit=100", keep);
+const inbox = usePortalRequest(() => "/v1/notifications?limit=200", { ...keep, request: (path, init) => wholeInbox(api, path, init) });
 const runs = usePortalRequest(() => props.data.actions?.length ? "/v1/runs?state=awaiting_approval" : null, keep);
 watch(() => props.tick, () => { inbox.reload(); runs.reload(); });
+
+const again = ref<HTMLElement>();
+let giveBack: ReturnType<typeof holdFocus> | undefined;
+function retry() {
+  giveBack = holdFocus();
+  inbox.reload();
+}
+watch(inbox.result, (result) => {
+  if (!result) return;
+  void giveBack?.(() => again.value);
+  giveBack = undefined;
+});
 
 const notices = computed<Notice[] | undefined>(() => inbox.result.value?.status === 200 ? inbox.result.value.body.notifications : undefined);
 const pending = computed<Waiting[]>(() => runs.result.value?.status === 200 ? runs.result.value.body.runs : []);
 const waiting = computed(() => pending.value.filter(run => run.requested_by === props.data.viewer));
 /** Two requests for the same action look alike until each says what it is about. Only the ones on screen are read. */
 const subjects = shallowReactive<Record<string, string>>({});
-const api = usePortalApi();
 const asked = new Set<string>();
 const named = computed(() => [...waiting.value.slice(0, 3).map(run => run.id),
   ...(notices.value ?? []).filter(notice => notice.event === "approval" && notice.run).slice(0, LIMIT).map(notice => notice.run!)]);
@@ -39,6 +52,8 @@ watch(named, ids => {
     }).catch(() => { asked.delete(id); });
   }
 }, { immediate: true });
+/** Older messages than were read may hold a request, so the card does not say that none waits. */
+const older = computed(() => inbox.result.value?.status === 200 && inbox.result.value.body.next != null);
 /** The inbox did not answer, which is not the same as an empty one. */
 const unread = computed(() => Boolean(inbox.result.value) && !notices.value);
 const elsewhere = computed<Attention[]>(() => {
@@ -67,11 +82,12 @@ const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ??
       </li>
     </ul>
     <button v-if="items.length > LIMIT" type="button" class="sk-button" data-size="sm" :aria-expanded="all" @click="all = !all">{{ all ? "Show fewer" : `Show all ${items.length}` }}</button>
-    <p v-if="!loading && !items.length && !unread" class="portal-attention-clear">
+    <p v-if="!loading && !items.length && !unread && !older" class="portal-attention-clear">
       <strong>Nothing right now.</strong> No request waits for your approval.
     </p>
     <p v-if="good" class="portal-attention-good"><span class="sk-badge" data-tone="success">In order</span> <span>{{ good }}.</span></p>
-    <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button type="button" class="sk-button" data-size="sm" @click="inbox.reload">Try again</button></p>
+    <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button ref="again" type="button" class="sk-button" data-size="sm" @click="retry">Try again</button></p>
+    <p v-if="older" class="sub" role="status">Only your newest {{ notices?.length }} messages were checked. An older one may still wait for you in <a href="#notifications?view=all">Notifications</a>.</p>
     <div v-if="waiting.length" class="portal-attention-waiting">
       <h3>You are waiting for</h3>
       <ul>

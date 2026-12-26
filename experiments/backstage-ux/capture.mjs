@@ -41,6 +41,10 @@ async function measure(page) {
       axe: result.violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id} x${v.nodes.length}`),
       sidewaysScroll: Math.max(0, document.documentElement.scrollWidth - innerWidth),
       pageHeight: document.documentElement.scrollHeight,
+      // What a phone's reader has to push aside to read: elements wider than the box they scroll in.
+      cutOff: [...document.querySelectorAll("main *")].filter((e) => e.clientWidth > 0 && e.scrollWidth > e.clientWidth + 1 && ["auto", "scroll"].includes(getComputedStyle(e).overflowX))
+        .map((e) => `${e.getAttribute("aria-label") ?? e.className ?? e.tagName} by ${e.scrollWidth - e.clientWidth}`).slice(0, 5),
+      firstCard: Math.round(document.querySelector("main .kind-cards > *")?.getBoundingClientRect().top ?? -1),
     };
   });
 }

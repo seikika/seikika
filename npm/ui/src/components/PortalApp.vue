@@ -47,6 +47,9 @@ const { result, reload, loading, unavailable } = usePortalRequest(() => "/v1/vie
   retainOnUnavailable: (response) => publicReport(response.body),
 });
 const report = computed<ReportData | undefined>(() => result.value?.status === 200 ? result.value.body : undefined);
+/** When the catalog on screen was loaded, for a page that has to say how old it is. */
+const loaded = ref<number>();
+watch(report, data => { if (data) loaded.value = Date.now(); }, { immediate: true });
 watch(() => report.value?.portal, name => { if (name) rememberPortal(name); });
 const guest = computed(() => publicReport(report.value));
 const guestReport = computed(() => report.value?.viewerMethod === "guest");
@@ -137,12 +140,17 @@ function syncSearchRoute() {
   // The box holds the search on screen. On another page an old search would look like a filter.
   query.value = route === "search" ? new URLSearchParams(params).get("q") ?? "" : "";
 }
+/** A reader who opens another page gets the newest catalog. One who is still reading is asked first, so nothing moves under them. */
+function refreshOnNavigation() {
+  if (newer.value && !loading.value && !guest.value) reload();
+}
 let poll: ReturnType<typeof setInterval>;
 let inboxPoll: ReturnType<typeof setInterval>;
 let lastReportPoll = Date.now();
 onMounted(() => {
   syncSearchRoute();
   window.addEventListener("hashchange", syncSearchRoute);
+  window.addEventListener("hashchange", refreshOnNavigation);
   document.addEventListener("visibilitychange", pollInbox);
   inboxPoll = setInterval(pollInbox, 30_000);
   poll = setInterval(async () => {
@@ -167,6 +175,7 @@ onUnmounted(() => {
   clearInterval(inboxPoll);
   document.removeEventListener("visibilitychange", pollInbox);
   window.removeEventListener("hashchange", syncSearchRoute);
+  window.removeEventListener("hashchange", refreshOnNavigation);
 });
 </script>
 
@@ -175,19 +184,19 @@ onUnmounted(() => {
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
-        <PortalSearch v-model="query" :data="data" :guest="guest" />
+        <PortalSearch v-if="report || !result" v-model="query" :data="data" :guest="guest" />
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="guest && hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
-        <a v-if="!working" :href="guest ? '/ops' : '#operations'" :aria-current="route.mode === 'operations' ? 'page' : undefined">Operations</a>
+        <a v-if="guest" href="/ops">Operations</a>
         <button v-if="newer || updating" type="button" class="sk-button" :disabled="updating" @click="update">
           {{ updating ? "Updating data…" : "Newer data — update" }}
         </button>
         <PortalAccount v-if="report?.viewer" :id="report.viewer" :name="titleOf(report, report.viewer)"
           :href="Object.values(report.catalog).some(ids => ids.includes(report!.viewer!)) ? '#entity/' + encodeURIComponent(report.viewer) : undefined" />
-        <SignInLink v-else-if="report || result?.status === 401 || result?.status === 0" class="portal-sign-in" :result="result" />
+        <SignInLink v-else-if="report || result?.status === 0" class="portal-sign-in" :result="result" />
       </nav>
-      <PortalBanner v-if="banner && report && !guest" :key="banner.id" :banner="banner" @dismissed="pollInbox" />
+      <PortalBanner v-if="banner && report && !guest" :key="banner.id" :banner="banner" @dismissed="async giveBack => { await pollInbox(); await giveBack(); }" />
       <p v-if="unavailable" class="sub" role="status">Report refresh temporarily unavailable. Showing the last public snapshot.</p>
       <p v-else-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>
       <div v-else-if="federation" class="portal-problem" role="alert">
@@ -201,7 +210,7 @@ onUnmounted(() => {
     </template>
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
-      <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :entity-title="route.query?.entity ? titleOf(data, route.query.entity) : undefined" :page="route.query?.page ?? ''"
+      <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :data="data" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
@@ -215,7 +224,7 @@ onUnmounted(() => {
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"
-        :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" @refreshed="reload" />
+        :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded" @refreshed="reload" />
     </template>
     <template #home="{ data, summary }">
       <PortalHome :operates="operates" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />

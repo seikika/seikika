@@ -27,6 +27,12 @@ const columns = computed(() => {
   const keys = [...new Set(rows.flatMap(row => Object.keys(row as Row)))];
   return keys.length <= 6 ? keys : [];
 });
+/** Records that hold a name and an address are links to follow, not a table of addresses to copy. */
+const links = computed(() => {
+  if (!props.field || columns.value.length !== 2 || !["title", "url"].every(key => columns.value.includes(key))) return [];
+  const found = (props.value as Row[]).map(row => ({ title: String(row.title || row.url), href: safeWebHref(row.url) }));
+  return found.every((link): link is { title: string; href: string } => Boolean(link.href)) ? found : [];
+});
 const expanded = ref(false);
 const items = computed(() => Array.isArray(props.value)
   ? (expanded.value || props.value.length <= props.limit + 2 ? props.value : props.value.slice(0, props.limit))
@@ -52,6 +58,7 @@ const date = computed(() => props.field && typeof props.value === "string" && /^
   <span v-else-if="value == null || value === ''" class="muted">—</span>
   <a v-else-if="reference" :href="reference" :title="referenceName !== value ? String(value) : undefined">{{ referenceName }}</a>
   <a v-else-if="web" :href="web">{{ value }}</a>
+  <span v-else-if="links.length" class="sk-field-links"><a v-for="link in links" :key="link.title + link.href" :href="link.href">{{ link.title }}</a></span>
   <template v-else-if="columns.length">
     <table class="sk-records" :class="{ 'sk-field-records': field }" :tabindex="field ? 0 : undefined">
       <thead><tr><th v-for="key in columns" :key="key" scope="col">{{ words(key) }}</th></tr></thead>
@@ -79,6 +86,7 @@ const date = computed(() => props.field && typeof props.value === "string" && /^
 
 <style scoped>
 .sk-field-tags { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.sk-field-links { display:inline-flex; flex-wrap:wrap; gap:4px 14px; }
 .sk-field-tag { display:inline-block; padding:0 5px; border-radius:var(--radius-sm); background:var(--color-tint); }
 .sk-field-number { font-weight:var(--font-weight-bold); font-variant-numeric:tabular-nums; }
 .sk-field-number small { font-weight:var(--font-weight-regular); }

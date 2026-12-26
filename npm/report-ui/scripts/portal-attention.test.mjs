@@ -5,7 +5,7 @@ import { createServer } from "vite";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
 after(() => vite.close());
-const { fromCatalog, fromInbox, fromStandards, inOrder, runTitle, subjectOf, lifecycleSummary, listed } = await vite.ssrLoadModule("/npm/ui/src/attention.ts");
+const { fromCatalog, fromInbox, fromStandards, inOrder, runTitle, subjectOf, lifecycleSummary, listed, wholeInbox } = await vite.ssrLoadModule("/npm/ui/src/attention.ts");
 const component = (title, lifecycle, dependsOn = []) => ({ fields: { title, lifecycle, dependsOn } });
 const data = {
   portal: "Acme", scorecards: {}, scores: {},
@@ -88,6 +88,22 @@ test("good news, read news, muted senders and announcements ask for nothing", ()
   assert.deepEqual(found.map(item => [item.key, item.detail]), [["page", "Sent by pager about Shop."]]);
 });
 
+test("an older request is found behind a page of newer messages, and what was not read is said", async () => {
+  const pages = (count) => async (path) => {
+    const page = Number(new URLSearchParams(path.split("?")[1]).get("before") ?? count);
+    return { status: 200, etag: "a", snapshot: "1", body: { notifications: [notice("page" + page, { title: "x" })], next: page > 1 ? page - 1 : null } };
+  };
+  const whole = await wholeInbox(pages(3), "/v1/notifications?limit=1");
+  assert.deepEqual(whole.body.notifications.map(item => item.id), [notice("page3", {}).id, notice("page2", {}).id, notice("page1", {}).id]);
+  assert.equal(whole.body.next, null);
+  assert.equal(whole.etag, undefined, "a tag of the first page would hide a change in a later one");
+  const long = await wholeInbox(pages(40), "/v1/notifications?limit=1");
+  assert.equal(long.body.notifications.length, 5);
+  assert.notEqual(long.body.next, null);
+  const broken = await wholeInbox(async path => path.includes("before") ? { status: 503, body: null } : pages(3)(path), "/v1/notifications?limit=1");
+  assert.equal(broken.status, 503);
+});
+
 test("an action on the template named after it is said once", () => {
   assert.equal(runTitle({ ...data, entities: { "template:service": { fields: { title: "create-service" } } } }, "create-service", "template:service"), "Create service");
   assert.equal(runTitle(data, "restart", "component:shop"), "Restart on Shop");
@@ -97,5 +113,5 @@ test("names and lifecycles read as a person would say them", () => {
   assert.equal(listed(["A"]), "A");
   assert.equal(listed(["A", "B", "C", "D"]), "A, B, C and D");
   assert.equal(listed(["A", "B", "C", "D", "E"]), "A, B, C and 2 more");
-  assert.equal(lifecycleSummary(data, ["component:old", "component:theirs", "component:shop", "template:service"]), "2 deprecated, 1 production");
+  assert.equal(lifecycleSummary(data, ["component:old", "component:theirs", "component:shop", "template:service"]), "2 deprecated, 1 production, 1 without a lifecycle");
 });

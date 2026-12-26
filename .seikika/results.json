@@ -717,16 +717,6 @@
           "38ae9a83"
         ]
       },
-      "page:actions.run": {
-        "review-journey": [
-          "d59b47ec"
-        ]
-      },
-      "page:actions.runs": {
-        "review-journey": [
-          "a18e2ac5"
-        ]
-      },
       "page:campaigns": {
         "review-journey": [
           "21a84740"
@@ -745,22 +735,9 @@
           "ec190301"
         ]
       },
-      "page:catalog.detail": {
-        "review-journey": [
-          "5ffd4cc8"
-        ]
-      },
       "page:compare.detail": {
         "review-journey": [
           "f70bf034"
-        ]
-      },
-      "page:docs": {
-        "direct-example": [
-          "28eb34d2"
-        ],
-        "review-journey": [
-          "28eb34d2"
         ]
       },
       "page:github-actions": {
@@ -821,14 +798,6 @@
       "page:scorecards": {
         "review-journey": [
           "54901e34"
-        ]
-      },
-      "page:tech-radar": {
-        "direct-example": [
-          "0016d7d0"
-        ],
-        "review-journey": [
-          "0016d7d0"
         ]
       },
       "page:track": {
@@ -6099,16 +6068,10 @@
         "level": "mapped"
       },
       "page:actions.run": {
-        "failing": {
-          "review-journey": 1
-        },
-        "level": "illustrated"
+        "level": "mapped"
       },
       "page:actions.runs": {
-        "failing": {
-          "review-journey": 1
-        },
-        "level": "illustrated"
+        "level": "mapped"
       },
       "page:assessment": {
         "level": "mapped"
@@ -6139,10 +6102,7 @@
         "level": "declared"
       },
       "page:catalog.detail": {
-        "failing": {
-          "review-journey": 1
-        },
-        "level": "illustrated"
+        "level": "mapped"
       },
       "page:catalog.map": {
         "level": "mapped"
@@ -6157,11 +6117,7 @@
         "level": "illustrated"
       },
       "page:docs": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:entity": {
         "level": "mapped"
@@ -6292,11 +6248,7 @@
         "level": "mapped"
       },
       "page:tech-radar": {
-        "failing": {
-          "direct-example": 1,
-          "review-journey": 1
-        },
-        "level": "declared"
+        "level": "mapped"
       },
       "page:track": {
         "failing": {

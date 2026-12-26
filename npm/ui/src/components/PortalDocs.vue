@@ -9,14 +9,22 @@
 import { computed, nextTick, watch } from "vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import type { ReportData } from "@seikika/astro-report/types";
+import { lifecycleTone, words } from "@seikika/ui/entity";
+import { lifecycleOf } from "../attention";
+import { ownerOf, titleOf } from "../catalog";
 import { usePortalRequest } from "../requests";
 import DocumentNodes, { anchorId, documentHref, plainText, type DocumentNode } from "../document-nodes";
 import ApiReference from "./ApiReference.vue";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ entity: string; entityTitle?: string; page: string; focus: string; snapshot?: string | number | null }>();
+const props = defineProps<{ entity: string; data: ReportData; page: string; focus: string; snapshot?: string | number | null }>();
 interface Listed { path: string; title: string; section: string[]; format: string }
 interface Documented { entity: string; title: string; kind: string; documents: number; first: string }
+
+/** Whom to ask when the page is wrong, and whether the thing it describes is still in use. */
+const owner = computed(() => ownerOf(props.data, props.entity));
+const lifecycle = computed(() => lifecycleOf(props.data, props.entity));
 
 const base = computed(() => "/v1/entities/" + encodeURIComponent(props.entity) + "/docs");
 const { result: index, reload: reloadIndex } = usePortalRequest(() => props.entity ? base.value : "/v1/docs", { retryUnavailable: true });
@@ -90,7 +98,7 @@ watch(() => props.snapshot, (_, before) => {
     <template v-else>
       <PageHeader heading="h2" :title="body?.title ?? 'Documentation'">
         <template #meta>
-          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ entityTitle ?? entity }}</a><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
+          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ titleOf(data, entity) }}</a><template v-if="lifecycle"> · <span :class="{ 'sk-badge': lifecycleTone(lifecycle) }" :data-tone="lifecycleTone(lifecycle)">{{ words(lifecycle) }}</span></template><template v-if="owner"> · Owned by <a :href="'#entity/' + encodeURIComponent(owner)">{{ titleOf(data, owner) }}</a></template><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
         </template>
       </PageHeader>
       <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" @retry="reloadIndex" />

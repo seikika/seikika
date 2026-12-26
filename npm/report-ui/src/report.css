@@ -391,6 +391,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-outcome { margin-bottom: 1rem; padding: .85rem 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
 .action-outcome p { margin: 0; }
 .action-outcome p + p { margin-top: .5rem; }
+.action-outcome:has([data-state="succeeded"]) { background: var(--color-success-bg, var(--tint)); border-color: var(--pass); }
 .action-state-pill { display: inline-block; justify-self: start; border: 1px solid var(--line); border-radius: 1rem; padding: .2rem .55rem; font-weight: 650; }
 .action-state-pill[data-state="succeeded"] { color: var(--pass); border-color: currentcolor; }
 .action-state-pill:is([data-state="failed"], [data-state="unverified"], [data-state="timed_out"]) { color: var(--fail); border-color: currentcolor; }
@@ -909,5 +910,12 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   [data-block="relations"] .related-compact :is(dd, ul) { justify-content: flex-start; text-align: start; }
   .entity-question > h3, details.entity-question > summary > h3 { letter-spacing: normal; text-transform: none; color: var(--fg); }
   .kind-card-facts dd { font-weight: 400; }
-  @media (max-width: 600px) { .kind-pick { flex: 1 1 calc(50% - 1rem); } }
+  .kind-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 600px) {
+    .kind-pick { flex: 1 1 calc(50% - 1rem); }
+    .report-explore-page { display: none; }
+    .report-main { padding-block-start: 0; }
+    .kind-pick select { min-height: 2.75rem; }
+    .picker > .sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
 }

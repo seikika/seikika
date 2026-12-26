@@ -18,8 +18,8 @@ policies:
 kinds:
   - name: Domain
     description: >-
-      A Backstage Domain: one deployment's grouping of systems for an area of
-      the business.
+      An area of the business, and the systems that serve it. The same as a
+      Backstage Domain in one deployment.
     # The facts sit in the page's header, so the page starts with what the entity is connected to.
     display:
       template: map
@@ -65,8 +65,8 @@ kinds:
         has(record.link) ? record.link : null}
   - name: System
     description: >-
-      A Backstage System: components, APIs and resources that one team runs as
-      one thing.
+      Components, APIs and resources that one team runs as one thing. The same
+      as a Backstage System.
     display:
       template: map
       hide: [what]
@@ -120,8 +120,8 @@ kinds:
         size(l) > 0 ? l[0] : null)[0]}
   - name: Component
     description: >-
-      A Backstage Component: a piece of software, such as a service, website
-      or library.
+      A piece of software, such as a service, website or library. The same as
+      a Backstage Component.
     display:
       template: map
       hide: [what]
@@ -280,7 +280,9 @@ kinds:
         has(record.position) ? record.position : null, 'source':
         has(record.source) ? record.source : null}
   - name: API
-    description: "A Backstage API: an interface components provide and consume."
+    description: >-
+      An interface that components provide and consume. The same as a
+      Backstage API.
     display:
       template: map
       hide: [what]
@@ -362,8 +364,8 @@ kinds:
         record.metadata.name}
   - name: Resource
     description: >-
-      A Backstage Resource: infrastructure a component needs at run time, such
-      as a database.
+      Infrastructure that a component needs at run time, such as a database.
+      The same as a Backstage Resource.
     display:
       template: map
       hide: [what]

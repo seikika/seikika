@@ -8,10 +8,12 @@ import { hasBothRoles } from "../lib/roles";
 import { kindListPath } from "../lib/routes";
 import { kindTitle } from "../lib/kinds";
 import { shortId } from "../lib/rings";
+import { modelTitle, useWorkspace } from "../lib/workspace";
 import type { Summary } from "../lib/summary";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; summary: Summary; id: string }>();
+const workspace = useWorkspace();
 const kind = computed<string | undefined>(() => props.summary.kindOf[props.id]);
 // An entity of the portal's own model lives in the meta-catalog.
 const meta = computed(() => hasBothRoles(props.data) && kindRole(kind.value, props.data.kinds) === "meta");
@@ -29,5 +31,5 @@ const last = computed(() => {
 
 <template>
   <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + shortId(id) }}</nav>
-  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
+  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? modelTitle(workspace()) : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
 </template>

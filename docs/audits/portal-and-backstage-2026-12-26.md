@@ -123,6 +123,18 @@ The home page now starts with what waits for the reader: approvals, requests tha
 - **Fixed after the round, not scored.** Two waiting requests looked the same, so each now has the name it asked for and its time. The page also says what was checked and found in good order. Lifecycles stand out in lists and on entity pages, not only at home. Operations lists each problem on its own line.
 - **Still open.** On a phone, the filters of the components page fill the first screen, and a table in Operations is cut off. When the server is down, the page no longer says when its data was read. Operations uses internal words, and two search results with one name are hard to tell apart.
 
+## Round 5: phones, freshness and words
+
+This round started from the list that round 4 left open. Three new reviewers got the same instructions and tasks, the same Backstage pictures, and new pictures of Seikika.
+
+- **Scores.** Seikika is ahead on all 14 dimensions. Its medians equal those of round 4, except U8 Honest states, which went from 3 to 4. U10 Density and responsiveness stayed at 3, although most of the work was done for phones.
+- **Tasks.** All three counted all 12 as success on Seikika. On Backstage O2 failed again.
+- **Phones.** The first component now starts 642 px down a screen of 844 px. Before, only filters fit on that screen. No table on the recorded pages is cut off. The story checks now fail when either comes back, except for the data grid, which scrolls sideways by design.
+- **Freshness.** A page opened while the catalog was changing lost its details and asked the reader to update. It now loads the newest catalog by itself. When the server is down, the page says when its data was loaded and what is missing.
+- **Fixed after the round, not scored.** A lifecycle has one color in every list. The count of a team's entities names those without a lifecycle. *Portal setup* is listed only for administrators. The button that continues a request is the most prominent one.
+- **The story catalog, assessed with Seikika.** Independent agents judged the [review map](../design/storybook-review.md) six times with the rubric `storybook-review-quality`, each time after the earlier findings were repaired. The first failed three of four criteria, and [the sixth](../../.seikika/assessments/storybook-review-quality/storybook-review/portal.yaml) passed all four. They found faults that the page reviewers had missed: the keyboard focus was lost after a retry, a dismissed announcement and changes in the inbox, and a timed-out request did not say that the work may still finish. No screen reader was used.
+- **Still open.** Only administrators can see how fresh the whole catalog is. *Used by* does not say that it lists direct users only. The components page has several rows of controls above its first row on a desktop. The home page is long on a phone. Commands inside a sentence have no copy button. No page celebrates a finished request with its links.
+
 ## Limits
 
 - The reviewers are agents looking at pictures and recordings. They can recognize both products.

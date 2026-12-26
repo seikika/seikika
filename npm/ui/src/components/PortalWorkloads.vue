@@ -62,20 +62,18 @@ const ready = (w: Workload) => w.replicas ? w.replicas.ready + " of " + w.replic
         </p>
         <details>
           <summary>{{ w.podCount }} {{ w.podCount === 1 ? "pod" : "pods" }}<template v-if="w.services.length">, {{ w.services.length }} {{ w.services.length === 1 ? "service" : "services" }}</template></summary>
-          <div v-if="w.pods.length" class="portal-table-wrap" tabindex="0" role="region" :aria-label="'Pods of ' + w.name">
-            <table class="portal-table">
+          <table v-if="w.pods.length" class="portal-list" :aria-label="'Pods of ' + w.name">
               <thead><tr><th scope="col">Pod</th><th scope="col">State</th><th scope="col">Ready</th><th scope="col">Restarts</th><th scope="col">Started</th></tr></thead>
               <tbody>
                 <tr v-for="p in w.pods" :key="p.name">
                   <th scope="row">{{ p.name }}</th>
-                  <td>{{ p.reason ?? p.phase }}</td>
-                  <td>{{ p.readyContainers }}/{{ p.containers }}</td>
-                  <td>{{ p.restarts }}</td>
-                  <td><time v-if="p.startedAt" :datetime="p.startedAt">{{ time(p.startedAt) }}</time></td>
+                  <td data-label="State">{{ p.reason ?? p.phase }}</td>
+                  <td data-label="Ready">{{ p.readyContainers }}/{{ p.containers }}</td>
+                  <td data-label="Restarts">{{ p.restarts }}</td>
+                  <td data-label="Started" :data-empty="p.startedAt ? undefined : ''"><time v-if="p.startedAt" :datetime="p.startedAt">{{ time(p.startedAt) }}</time></td>
                 </tr>
               </tbody>
-            </table>
-          </div>
+          </table>
           <p v-if="w.podCount > w.pods.length" class="sub">Showing {{ w.pods.length }} of {{ w.podCount }} pods, those that are not ready first.</p>
           <dl>
             <template v-if="w.images.length"><dt>Images</dt><dd v-for="image in w.images" :key="image"><code>{{ image }}</code></dd></template>

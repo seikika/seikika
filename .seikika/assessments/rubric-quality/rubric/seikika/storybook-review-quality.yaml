@@ -3,122 +3,183 @@ entity: rubric:seikika/storybook-review-quality
 rubric: rubric-quality
 subjectHash: 519ba4a0e8d6
 rubricHash: 0ee91397b65fc36bfe29ae64de7c194ad9cfbad745aa265d4a0554beae073d98
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Independent rubric review, model: claude-opus-5-6}
+contributors: [Codex internal evidence review, claude-code-rubric-assessor-5]
+at: 2026-12-26T11:40:59Z
 verdicts:
   - criterion: needs-judgement
     revision: 2
     verdict: fail
     reason: >-
-      responsive-and-accessible asks whether viewports, keyboard behaviour and
-      accessibility evidence can be inspected, and its pass example is a
-      keyboard and overflow check at 390px and 1280px. `pnpm storybook:probe`
-      already renders every story at desktop and mobile sizes in both themes
-      and checks overflow and axe, and the only assessment passed the
-      criterion by citing that probe, so the verdict is a prediction of a run
-      that is made. reader-navigation, task-and-state-coverage and
-      evidence-honesty ask about understandability, state relevance and
-      honesty of claims, which the design doc says no automated check
-      establishes.
+      responsive-and-accessible is decided largely by a run. Its pass example
+      is keyboard focus and overflow at 390px and 1280px beside axe results.
+      storybook:probe opens stories at those widths, measures page overflow,
+      runs axe and scripts keyboard paths with focus assertions for some
+      stories. Those results can be facts instead of an assessor's verdict.
+      What remains for judgement is whether the paths and views cover the
+      interactions that matter. The other three criteria ask whether
+      navigation is understandable, whether states are the meaningful ones and
+      truly shown, and whether claims are honest. The probe and map checker do
+      not settle those.
     quotes:
     - path: .seikika/standards/storybook.yaml
       line: 158
       text: The reviewer checked keyboard focus and overflow at 390px and 1280px,
-    - path: docs/design/storybook-review.md
-      line: 52
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1155
       text: >-
-        It checks script errors, severe automated axe findings and page
-        overflow.
-    - path: .seikika/assessments/storybook-review-quality/storybook-review/portal.yaml
-      line: 40
-      text: npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
+        { name: "mobile-light", viewport: { width: 390, height: 844 },
+        colorScheme: "light" },
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1230
+      text: >-
+        const overflow = await page.evaluate(() =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 253
+      text: >-
+        assert.equal(await page.evaluate(() => document.activeElement?.id),
+        "review-journey-4");
+    - path: docs/design/storybook-review.md
+      line: 58
+      text: It does not judge the meaning of a story or certify accessibility.
     suggestion: >-
-      Report the storybook:probe result (views probed per story, overflow, axe
-      findings and the scripted keyboard paths) as a StorybookReview fact
-      checked by a maintainer-storybook-review rule, and narrow
-      responsive-and-accessible to what no run settles, such as whether the
-      probed views and keyboard paths are the ones the review's readers need
-      and whether a manual screen-reader pass was recorded.
+      Report the probe's views, overflow, axe findings and scripted keyboard
+      paths as StorybookReview facts with a maintainer-storybook-review rule.
+      Narrow the criterion to whether that evidence, with the recorded manual
+      checks, covers the interactions the design document calls for.
     since: 2026-12-06
   - criterion: answerable
     revision: 2
     verdict: fail
     reason: >-
-      responsive-and-accessible joins viewports, keyboard behaviour and
-      accessibility evidence in one verdict, and scorecards-for-scorecards.md
-      lists it as joining independent questions. The guidance now states how
-      to decide an axe-only case. It still leaves one verdict for a journey
-      that works at both widths but traps keyboard focus.
+      responsive-and-accessible joins viewport, keyboard and accessibility
+      evidence in one verdict, and a story can satisfy one without another.
+      The guidance passes demonstrated interactions at each viewport and fails
+      axe-only evidence, but does not decide the cases between, such as a full
+      keyboard check with no screen-reader review. It also leaves open whether
+      a defect the reviewer can inspect, such as lost focus, fails the
+      criterion or counts as evidence found. The other criteria each ask about
+      one property and say what fails.
     quotes:
     - path: .seikika/standards/storybook.yaml
       line: 149
       text: Can the reviewer inspect relevant viewports, keyboard behavior and
+    - path: .seikika/standards/storybook.yaml
+      line: 153
+      text: interactions at each target viewport. Fail if the only evidence is an
+    - path: docs/design/storybook-review.md
+      line: 18
+      text: >-
+        Desktop and mobile, light and dark, keyboard and screen-reader review;
+        automated story probes
     suggestion: >-
-      Move repeatable viewport and keyboard checks into the probe results. Ask
-      separately whether the evidence covers the interaction risks identified
-      in docs/design/storybook-review.md.
+      Ask one question: does the recorded evidence cover the interaction risks
+      in docs/design/storybook-review.md? List the required views and manual
+      checks, and say whether a visible product defect fails the criterion.
     since: 2026-12-05
   - criterion: covers-the-risks
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/storybook-review.md identifies navigation, missing journey
-      states, keyboard and viewport failures and the risk of presenting
-      simulations as user evidence. The four questions now point reviewers to
-      that design and address each of those risks. See
-      .seikika/standards/storybook.yaml.
+      The design document's review table names finding the design,
+      representing states and transitions, holding at different sizes and for
+      different people, and stating what evidence leaves open. Each has a
+      criterion. Whether a declared state is truly depicted is also asked, by
+      the label-only guidance. The rule scope-declared covers the audience and
+      task declaration. Whether the task matters to real users needs research,
+      and evidence-honesty requires that gap to be visible. Meaningful content
+      lengths, one item in the document's list of checks, are not named in the
+      rubric.
     quotes:
+    - path: docs/design/storybook-review.md
+      line: 16
+      text: Can the reviewer find and compare the design?
+    - path: docs/design/storybook-review.md
+      line: 17
+      text: or the story truly depicts its label
+    - path: docs/design/storybook-review.md
+      line: 19
+      text: A passing build, link check or fixture is not evidence from a real user
     - path: .seikika/standards/storybook.yaml
-      line: 62
-      text: >-
-        url:
-        https://github.com/seikika/seikika/blob/main/docs/design/storybook-review.md
+      line: 134
+      text: the product behavior. A label alone cannot prove coverage.
+    suggestion: Name realistic content lengths in the task-and-state-coverage guidance.
   - criterion: fails-when-it-should
     revision: 2
     verdict: pass
     reason: >-
-      Hide the start link behind a fixture name, omit the denied state, remove
-      keyboard evidence while retaining screenshots, or call the simulation a
-      user study. Each defeats one question. The keyboard case fails even if
-      every width is shown.
+      One changed fact defeats each passing case. Without the Start here map,
+      a reader must guess from fixture names. If the restricted-access card
+      opens the populated view, only a label claims the state. If the keyboard
+      check is removed but both widths and axe remain, the required
+      interactions are not demonstrated. If the note calls the fixtures user
+      validation, the claim is unsupported. The closest call is keyboard
+      evidence at only one width: the words each target viewport reject it.
+      alwaysPass is empty, so no pass sample is due.
     quotes:
     - path: .seikika/standards/storybook.yaml
       line: 119
       text: A Start here map lists journeys with counts, and pressing Enter on a
     - path: .seikika/standards/storybook.yaml
-      line: 138
-      text: The map's journeys include restricted access, diagnostic recovery and
+      line: 143
+      text: A journey lists an error state in its map, but the linked story renders
     - path: .seikika/standards/storybook.yaml
-      line: 158
-      text: The reviewer checked keyboard focus and overflow at 390px and 1280px,
+      line: 153
+      text: interactions at each target viewport. Fail if the only evidence is an
     - path: .seikika/standards/storybook.yaml
-      line: 177
-      text: The coverage note says real approvals and reader research are still
+      line: 172
+      text: Fail if the review map makes an unsupported claim or omits a known
   - criterion: right-grain
     revision: 1
     verdict: pass
     reason: >-
-      One subject per declared review plan (the single `portal` entry in
-      .seikika/storybook/review.yaml), four verdicts per refresh. Fixes land
-      in the map or the stories it lists, so per-story subjects would add
-      assessments without a new place to act.
+      The subject is one declared review plan, currently the single portal
+      entry. One assessment reads its map, guide and stories together, and a
+      finding can name the journey or story to fix. Separate subjects per
+      story would multiply verdicts and could not judge navigation or coverage
+      across the map.
     quotes:
+    - {path: .seikika/storybook/review.yaml, line: 1, text: '- id: portal'}
     - path: .seikika/storybook/review.yaml
       line: 6
       text: 'map: npm/report-ui/stories/review-map.json'
   - criterion: stable-subject
     revision: 2
-    verdict: pass
+    verdict: fail
     reason: >-
-      The review hash covers the plan and linked stories, guide, map and
-      checker. The rubric also requires a rendered revision and a rerun for
-      component, theme or viewport changes, covering rendering inputs outside
-      those files. See .seikika/standards/storybook.yaml.
+      The key is the review hash, which covers the declaration and its listed
+      files. The map also links stories whose sources are not listed,
+      including nine federation stories, two documentation stories and two
+      catalog-map stories. An edit to federation.stories.ts could remove the
+      restricted state without changing the hash. The rubric asks for a
+      rendered revision, but its rerun trigger names only component, theme or
+      viewport changes, not story or fixture changes. The design document
+      admits that product changes outside the list can invalidate a review,
+      and that evidence has no complete trigger.
     quotes:
     - path: .seikika/standards/storybook.yaml
       line: 105
       text: accessibility risks. Record the rendered revision and rerun after
+    - path: .seikika/standards/storybook.yaml
+      line: 106
+      text: component, theme or viewport changes.
+    - path: npm/report-ui/stories/federation.stories.ts
+      line: 16
+      text: 'export default { title: "Pages/Federation" };'
+    - path: npm/report-ui/stories/review-map.json
+      line: 379
+      text: '"id": "pages-federation--'
+    - path: docs/design/storybook-review.md
+      line: 59
+      text: product changes outside that list can still invalidate a review.
+    suggestion: >-
+      List every story source the map links, and their shared fixtures, in
+      .seikika/storybook/review.yaml, and have review-map.mjs fail when one is
+      missing. Add story and fixture changes to the rubric's rerun trigger.
 summary: >-
-  The rendered revision and risk source are explicit. One verdict still
-  combines viewport and keyboard behavior.
-contributors: [Codex internal evidence review, claude-code-rubric-assessor-5]
+  Three criteria pass and three fail. responsive-and-accessible still asks
+  for results the probe produces and joins separate checks. Stories linked
+  from the map but missing from the declaration can change without making
+  a review stale.
