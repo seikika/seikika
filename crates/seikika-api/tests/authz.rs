@@ -549,12 +549,32 @@ async fn facets_actions_and_revocation() {
     eprintln!("revocation enforced after {:?}", started.elapsed());
 }
 
-/// `include=relations` (D01M96X8TGAM7WXTFXRARRX1PCQ) names only entities the caller may view, so
-/// a relation never reveals what a direct read refuses. Here repositories are visible to their
-/// owners and portal admins only.
-#[tokio::test]
-async fn listed_relations_name_only_what_the_caller_may_view() {
-    let Some(state) = build_state_with_model(
+/// The portable entity view has the same relations over REST and MCP.
+async fn entity_view_relations(url: &str, id: &str, user: &str) -> Value {
+    let (status, view) = get(&format!("{url}/v1/entities/{id}/view"), user).await;
+    assert_eq!(status, 200, "{view}");
+    let rpc: Value = reqwest::Client::new()
+        .post(format!("{url}/mcp"))
+        .header("x-seikika-user", user)
+        .json(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "entity_view", "arguments": {"id": id}}}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let relations = &view["relations"];
+    assert!(relations["in"].is_array() && relations["out"].is_array());
+    assert_eq!(
+        &rpc["result"]["structuredContent"]["relations"], relations,
+        "{user}: {rpc}"
+    );
+    relations.clone()
+}
+
+async fn owner_only_repositories() -> Option<Arc<seikika_api::AppState>> {
+    build_state_with_model(
         None,
         |_| {},
         |_| {},
@@ -568,7 +588,60 @@ async fn listed_relations_name_only_what_the_caller_may_view() {
         },
     )
     .await
-    else {
+}
+
+#[tokio::test]
+async fn hidden_destinations_do_not_consume_the_entity_page_limit() {
+    let Some(state) = owner_only_repositories().await else {
+        return;
+    };
+    // All 51 unowned repositories sort before the one Alice can read.
+    let mut names = Vec::new();
+    let mut records = Vec::new();
+    for id in 7000..7051 {
+        let name = format!("hidden-{id}");
+        records.push(json!({
+            "type":"record", "kind":"repository", "externalId":format!("github:repo/{id}"),
+            "data":{"id":id, "name":name, "archived":false, "default_branch_protected":true, "admins":[]}
+        }));
+        names.push(name);
+    }
+    names.push("payments-api".into());
+    records.push(json!({
+        "type":"record", "kind":"installation", "externalId":"github:installation/8800",
+        "data":{"id":8800, "app_slug":"wide", "repository_selection":"selected", "repositories":names}
+    }));
+    state.store.ingest("github", &records).await.unwrap();
+    let url = listen(state).await;
+    let id = "installation:8800";
+    let payments = json!({"relation":"installedOn", "to":"repository:payments-api"});
+    for user in ["dave", "alice", "erin"] {
+        let (code, page) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
+        assert_eq!(code, 200, "{page}");
+        let full = entity_view_relations(&url, id, user).await;
+        let links = full["out"].as_array().unwrap();
+        match user {
+            "dave" => {
+                assert_eq!(links.len(), 52);
+                assert_eq!(links[51], payments);
+            }
+            "alice" => assert_eq!(links, std::slice::from_ref(&payments)),
+            _ => assert!(links.is_empty()),
+        }
+        assert_eq!(
+            page["relations"]["out"].as_array().unwrap(),
+            &links[..links.len().min(50)],
+            "{user}"
+        );
+    }
+}
+
+/// `include=relations` (D01M96X8TGAM7WXTFXRARRX1PCQ) names only entities the caller may view, so
+/// a relation never reveals what a direct read refuses. Here repositories are visible to their
+/// owners and portal admins only.
+#[tokio::test]
+async fn listed_relations_name_only_what_the_caller_may_view() {
+    let Some(state) = owner_only_repositories().await else {
         return;
     };
     let url = listen(state).await;
@@ -660,8 +733,126 @@ async fn listed_relations_name_only_what_the_caller_may_view() {
         "{one}"
     );
 
+    let id = both["id"].as_str().unwrap();
+    let relations = entity_view_relations(&url, id, "alice").await;
+    assert_eq!(
+        relations["out"],
+        json!([{"relation":"installedOn","to":"repository:payments-api"}])
+    );
+    assert_eq!(
+        entity_view_relations(&url, id, "erin").await["out"],
+        json!([])
+    );
+
     let (status, bad) = get(&format!("{url}/v1/entities?include=everything"), "dave").await;
     assert_eq!((status, bad["code"].as_str()), (400, Some("bad-include")));
+}
+
+#[tokio::test]
+async fn hidden_sources_leave_declared_inbound_relations_empty() {
+    // The same repository stays visible as installation access changes.
+    let id = "repository:payments-api";
+    for restricted in [false, true] {
+        let Some(state) = build_state_with_model(
+            None,
+            |_| {},
+            |_| {},
+            |mut dsl| {
+                if restricted {
+                    dsl.push_str("\ntype installation\n  relations\n    define can_view: [user]\n");
+                }
+                dsl
+            },
+        )
+        .await
+        else {
+            return;
+        };
+        let url = listen(state).await;
+        let (status, entity) = get(&format!("{url}/v1/entities/{id}"), "alice").await;
+        assert_eq!(status, 200);
+        let incoming = entity["inbound"]["installedOn"].as_array().unwrap();
+        assert_eq!(incoming.is_empty(), restricted);
+        let view = entity_view_relations(&url, id, "alice").await;
+        let sources: Vec<_> = view["in"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["relation"] == "installedOn")
+            .map(|e| e["from"].clone())
+            .collect();
+        assert_eq!(&sources, incoming);
+    }
+}
+
+#[tokio::test]
+async fn a_ref_named_owned_by_has_its_own_facet() {
+    let Some(url) = start_with(None, |doc| {
+        let repo = doc["kinds"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|k| k["name"] == "Repository")
+            .unwrap();
+        // Two links share the wire name. Only the applied owner is public.
+        repo["fields"]["ownedBy"] = json!({"type":"ref", "to":"Group", "facet":"operator"});
+        let mapping = &mut repo["map"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|m| m["from"] == "github/repository")
+            .unwrap()["set"];
+        *mapping = json!(mapping.as_str().unwrap().replacen(
+            '{',
+            "{'ownedBy': 'group:checkout', ",
+            1
+        ));
+    })
+    .await
+    else {
+        return;
+    };
+    let id = "repository:payments-api";
+    for (user, expected) in [
+        ("erin", json!(["group:payments"])),
+        ("dave", json!(["group:checkout", "group:payments"])),
+    ] {
+        let (status, entity) = get(&format!("{url}/v1/entities/{id}"), user).await;
+        assert_eq!(status, 200);
+        assert_eq!(entity["outbound"]["ownedBy"], expected, "{user}");
+        let view = entity_view_relations(&url, id, user).await;
+        let (status, graph) = get(
+            &format!("{url}/v1/entities/{id}/graph?direction=out&relation=ownedBy"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 200);
+        let (status, incoming) = get(
+            &format!("{url}/v1/entities/group:checkout/graph?direction=in&relation=ownedBy"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            incoming["edges"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|edge| edge["from"] == id),
+            user == "dave",
+            "{user}"
+        );
+        for edges in [&view["out"], &graph["edges"]] {
+            let targets: Vec<_> = edges
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|edge| edge["relation"] == "ownedBy")
+                .map(|edge| &edge["to"])
+                .collect();
+            assert_eq!(json!(targets), expected, "{user}");
+        }
+    }
 }
 
 #[tokio::test]
@@ -729,20 +920,22 @@ async fn a_relation_read_from_a_hidden_field_is_not_listed() {
         let (status, graph) =
             get(&format!("{url}/v1/entities/{id}/graph?direction=out"), user).await;
         assert_eq!(status, 200, "{graph}");
-        let named = graph["edges"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
-        assert_eq!(named, shown, "{user}: {graph}");
-        let (status, view) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
-        assert_eq!(status, 200, "{view}");
-        let named = view["relations"]["out"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
-        assert_eq!(named, shown, "{user}: {view}");
+        let (status, page) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
+        assert_eq!(status, 200, "{page}");
+        let view = entity_view_relations(&url, id, user).await;
+        for edges in [&graph["edges"], &page["relations"]["out"], &view["out"]] {
+            for name in ["ownerClaim", "ownedBy"] {
+                let targets: Vec<_> = edges
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|e| e["relation"] == name)
+                    .map(|e| e["to"].as_str().unwrap())
+                    .collect();
+                let expected: &[&str] = if shown { &["group:payments"] } else { &[] };
+                assert_eq!(targets, expected, "{user} {name}: {edges}");
+            }
+        }
     }
 }
 
@@ -1384,6 +1577,63 @@ async fn private_trait_applicability_stays_private_across_score_and_campaign_rea
     let (_, operator) = get(&route, "dave").await;
     assert_eq!(operator["campaign"]["inScope"], 4);
     assert_eq!(operator["campaign"]["milestones"][0]["met"], true);
+}
+
+#[tokio::test]
+async fn graph_prunes_readable_edges_beyond_a_hidden_hop_in_both_directions() {
+    // payments --private--> checkout --public--> ledger --private--> platform
+    let Some(url) = start_with(None, |manifest| {
+        manifest["kindExtensions"] = json!([{
+            "kind":"Repository", "namespace":"internal",
+            "fields":{
+                "peer":{"type":"ref", "to":"Repository", "facet":"operator"},
+                "next":{"type":"ref", "to":"Repository"}
+            },
+            "map":[{"from":"github/repository", "id":"'repository:' + record.name",
+                "set":concat!(
+                    "record.name == 'payments-api' ? {'peer':'repository:checkout-web'} : ",
+                    "record.name == 'checkout-web' ? {'next':'repository:ledger'} : ",
+                    "record.name == 'ledger' ? {'peer':'repository:platform-infra'} : {}"
+                )}]
+        }]);
+    })
+    .await
+    else {
+        return;
+    };
+    let payments = "repository:payments-api";
+    let checkout = "repository:checkout-web";
+    let ledger = "repository:ledger";
+    let platform = "repository:platform-infra";
+    let all = [checkout, ledger, payments, platform];
+    let public = [checkout, ledger];
+    for (direction, root, middle) in [("out", payments, checkout), ("in", platform, ledger)] {
+        for (user, start, expected) in [
+            ("dave", root, &all[..]),
+            ("erin", root, std::slice::from_ref(&root)),
+            ("erin", middle, &public[..]),
+        ] {
+            let route = format!("{url}/v1/entities/{start}/graph?direction={direction}&depth=3");
+            let (code, graph) = get(&route, user).await;
+            assert_eq!(code, 200, "{graph}");
+            // Ignore unrelated installation and ownership edges in the reference portal.
+            let repos: Vec<_> = graph["nodes"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|node| node["kind"] == "Repository")
+                .map(|node| node["id"].as_str().unwrap())
+                .collect();
+            assert_eq!(repos, expected, "{user} {route}");
+            let edges = graph["edges"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|edge| edge["relation"].as_str().unwrap().starts_with("internal."))
+                .count();
+            assert_eq!(edges, expected.len() - 1, "{user} {route}: {graph}");
+        }
+    }
 }
 
 #[tokio::test]
