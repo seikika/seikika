@@ -989,6 +989,11 @@ description = "Tool panels acceptance: the http connector, and what each tool pa
 run = "scripts/tool-panels-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."test:jira-answers"]
+description = "Read the tool panels stand-in's Jira answers with jira.js (after npm ci in experiments/tool-panels)"
+run = "npm --prefix experiments/tool-panels test"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:create-service"]
 description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
 run = "node examples/create-service/acceptance.mjs --browser"

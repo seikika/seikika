@@ -807,7 +807,7 @@ jobs:
         working-directory: experiments/tool-panels
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Read the stand-in's Jira answers with jira.js
-        run: npm --prefix experiments/tool-panels test
+        run: mise run test:jira-answers
       - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)

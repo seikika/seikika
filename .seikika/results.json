@@ -5946,6 +5946,9 @@
       "package-json:experiments/federation-load/browser-tools/package.json": {
         "level": "gold"
       },
+      "package-json:experiments/tool-panels/package.json": {
+        "level": "gold"
+      },
       "package-json:experiments/typescript-builder/package.json": {
         "level": "gold"
       },
@@ -7876,6 +7879,9 @@
         "level": "gold"
       },
       "task:mise:test:infrastructure": {
+        "level": "gold"
+      },
+      "task:mise:test:jira-answers": {
         "level": "gold"
       },
       "task:mise:test:local-code-review": {
