@@ -39,6 +39,10 @@ const FOLLOW_EVERY: Duration = Duration::from_millis(200);
 const CALLS_EVERY: Duration = Duration::from_millis(100);
 /// How long a call waits, long enough for a new leader to take over and answer it.
 const CALL_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long the database has to confirm that an unanswered call is taken back.
+const WITHDRAW_TIMEOUT: Duration = Duration::from_secs(5);
+const UNCONFIRMED: &str =
+    "the database does not confirm changes right now; a synchronous standby may be away";
 /// How long a finished command's status can still be read.
 const KEEP_FINISHED_MS: u64 = 24 * 3600 * 1000;
 
@@ -635,28 +639,37 @@ async fn relay(s: &AppState, request: Value) -> Result<Value, String> {
     let pg = shared(s)?;
     let n = CALLS.fetch_add(1, Ordering::Relaxed);
     let id = format!("{}/{n}", s.control.holder);
-    pg.in_reach(pg.put_call(&id, &s.manifest.portal.name, &request, CALL_TIMEOUT))
+    // A request expires before this gives up, also when it first waited for a connection. One that
+    // the database confirms later has no effect.
+    let ttl = CALL_TIMEOUT - seikika_store::pg::ACQUIRE_TIMEOUT;
+    let deadline = tokio::time::Instant::now() + CALL_TIMEOUT;
+    let asking = pg.in_reach(pg.put_call(&id, &s.manifest.portal.name, &request, ttl));
+    tokio::time::timeout_at(deadline, asking)
         .await
+        .map_err(|_| UNCONFIRMED.to_owned())?
         .map_err(|e| e.to_string())?;
-    let deadline = Instant::now() + CALL_TIMEOUT;
-    while Instant::now() < deadline {
-        tokio::time::sleep(CALLS_EVERY).await;
-        if let Ok(Some(reply)) = pg.in_reach(pg.take_reply(&id)).await {
-            return Ok(reply);
+    let replying = async {
+        loop {
+            tokio::time::sleep(CALLS_EVERY).await;
+            if let Ok(Some(reply)) = pg.in_reach(pg.take_reply(&id)).await {
+                return reply;
+            }
         }
+    };
+    if let Ok(reply) = tokio::time::timeout_at(deadline, replying).await {
+        return Ok(reply);
     }
-    if pg
-        .in_reach(pg.withdraw_call(&id))
+    let withdrawing = async {
+        if pg.in_reach(pg.withdraw_call(&id)).await? {
+            return Ok(Err("no instance leads connector control right now".into()));
+        }
+        let reply = pg.in_reach(pg.take_reply(&id)).await?;
+        Ok(reply.ok_or_else(|| "the answer to a connector request was lost".into()))
+    };
+    tokio::time::timeout(WITHDRAW_TIMEOUT, withdrawing)
         .await
-        .map_err(|e| e.to_string())?
-    {
-        return Err("no instance leads connector control right now".into());
-    }
-    let reply = pg
-        .in_reach(pg.take_reply(&id))
-        .await
-        .map_err(|e| e.to_string())?;
-    reply.ok_or_else(|| "the answer to a connector request was lost".into())
+        .map_err(|_| UNCONFIRMED.to_owned())?
+        .map_err(|e: StoreError| e.to_string())?
 }
 
 fn request_document(r: &Request) -> Value {

@@ -260,7 +260,7 @@ mod postgres {
                 .await
                 .map_err(err)?;
             }
-            tx.commit().await.map_err(err)
+            crate::pg::commit(tx).await
         }
 
         /// The addresses this portal's notifications use.

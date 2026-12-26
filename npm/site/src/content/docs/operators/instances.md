@@ -26,7 +26,7 @@ More instances serve more readers. They do not make a sync faster, because one i
 2. Set the same `SEIKIKA_CONNECTORS` value on every instance, or leave it unset.
 3. Send traffic only to instances whose `/readyz` returns 200. Use `/healthz` to decide whether to restart one.
 4. Keep CPU allocated between requests, because the leader works in the background.
-5. Allow for each instance's database connections. Each one can open up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS`, which is 10 by default. Its OpenFGA can open 10 more, or the number in `OPENFGA_DATASTORE_MAX_OPEN_CONNS`. With the defaults that is 30 for each instance, and an upgrade runs one instance more. A Postgres with default settings accepts 97.
+5. Allow for each instance's database connections. Each one can open up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS`, which is 10 by default, and 2 more for reads. Its OpenFGA can open 10 more, or the number in `OPENFGA_DATASTORE_MAX_OPEN_CONNS`. With the defaults that is 32 for each instance, and an upgrade runs one instance more. A Postgres with default settings accepts 97.
 
 A connector that runs outside the portal can use the load balancer's address. Each of its requests can reach a different instance.
 

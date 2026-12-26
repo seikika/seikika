@@ -713,3 +713,65 @@ async fn work_goes_on_when_the_database_only_stalls() {
     let (ended, ()) = tokio::join!(work, stall);
     ended.expect("nothing was lost");
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn questions_are_answered_while_writes_hold_every_connection() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut held = Vec::new();
+    for _ in 0..db.pool.options().get_max_connections() {
+        held.push(db.pool.acquire().await.unwrap());
+    }
+    let begun = std::time::Instant::now();
+    for _ in 0..3 {
+        db.input_version().await.expect("a spare connection");
+    }
+    assert!(begun.elapsed() < Duration::from_secs(1));
+    // Anything else waits for one of them, so writes cannot take the spare ones.
+    let refused = db.connections_accepted().await;
+    assert!(matches!(refused, Err(StoreError::Unavailable(_))));
+}
+
+/// Postgres holds a commit like this while its synchronous standby is away.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    sqlx::raw_sql(
+        "CREATE FUNCTION hold_commit() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(12); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hold_commit AFTER INSERT ON seikika.raw_records
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.connector = 'held-commit')
+             EXECUTE FUNCTION hold_commit();",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let record = json!({"type":"record", "kind":"document", "externalId":"held","data":{}});
+    let begun = std::time::Instant::now();
+    let answer = db.ingest("held-commit", &[record]).await;
+    let took = begun.elapsed();
+    // The next writer waits for the one before, which goes on in the database.
+    let next = json!({"type":"record", "kind":"document", "externalId":"next","data":{}});
+    let after = db.ingest("after-held-commit", &[next]).await;
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM seikika.raw_records WHERE connector = 'held-commit'",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(
+        "DROP TRIGGER hold_commit ON seikika.raw_records; DROP FUNCTION hold_commit;
+         DELETE FROM seikika.raw_records WHERE connector LIKE '%held-commit'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(
+        matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
+        "{answer:?}"
+    );
+    assert!(took < Duration::from_secs(12), "{took:?}");
+    after.expect("the next change is stored");
+    assert_eq!(stored, 1, "the refused change may be stored even so");
+}
