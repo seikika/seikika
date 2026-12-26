@@ -187,3 +187,17 @@ For the additional interoperability check, run `mise run meta` with PyYAML and t
 3. In a temporary copy, remove the obligation to demonstrate uncertainty and its corresponding cases. The candidate accepts itself. The pinned rule rejects the same candidate evidence. Reusing an old receipt with the new cases yields unknown.
 
 This test exercises the separation between self-consistency and approval. The temporary signing key and local reference code are trusted for the trial. For actual governance keep the approved policy, expected inventory, trusted measuring code and signing authority under independent review. Never execute a proposed package's scripts with a trusted signing key. Review policy changes against the previous edition before updating the consumer pin. The test cannot establish that the expected cases faithfully express human intent.
+
+### Try the Rust comparison engine
+
+Run `mise run meta` here with the sibling OpenClauseSpec checkout. It builds
+[the trial comparator](examples/impact.rs) and checks the same generated
+pairs and synthetic amendments as the Lean assurance run. Run
+`mise run check` for the Rust controls. The installed verifier is unchanged.
+
+The example takes one UTF-8 JSON object per line on stdin with `previous`
+and `proposed` editions from the trusted reader. Each must supply `evidence`
+and a nonempty `require` object. The caller validates clause identity and
+syntax first. Each output line gives the pass-set relation, conflicts and
+concrete witnesses, or requests fresh evidence. Discard all output on a
+nonzero exit. Tied minimum witnesses may differ between implementations.

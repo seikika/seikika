@@ -2,7 +2,7 @@
 description = "Check the reference evaluator, clause examples and impact analysis"
 run = [
   "python3 -B reference.py",
-  "python3 -B -m unittest test_reference test_impact test_compare",
+  "python3 -B -m unittest test_reference test_impact test_compare test_differential",
 ]
 
 [tasks.independent]

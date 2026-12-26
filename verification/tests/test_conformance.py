@@ -13,6 +13,13 @@ from check import PROFILE, PINS, internal_cases, require_cases, require_report
 
 
 class Conformance(unittest.TestCase):
+    def test_names_and_statements_cannot_approve_another_model(self):
+        # A narrower History.dispatched can still satisfy the reviewed theorem.
+        with patch.object(score, "APPROVED", score.sha256(b"claims[]").hexdigest()):
+            score.require_proofs(b"claims", [], score.APPROVED_MODEL)
+            with self.assertRaisesRegex(ValueError, "definitions"):
+                score.require_proofs(b"claims", [], "0" * 64)
+
     def test_incomplete_or_substituted(self):
         cases = internal_cases()
         require_cases("internal", cases)

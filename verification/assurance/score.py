@@ -20,19 +20,24 @@ def record(name, expected, matched, problems):
 
 
 # Consumer approval binds the propositions to the complete set of checked names.
-APPROVED = "c8eb478e6e8b503503b740695e18619ca6775035536712fe6a28bf9e73eb69d5"
+APPROVED = "89cf7af374dbb560051e4a3d49a0ea8c3fdd6f091dd890ceb8bcc3775207885c"
+APPROVED_MODEL = "7f7a59b990cd2d06e7054779eefaab40194b1070a9b2cd8c808d2f1a683586cb"
 
 
-def require_proofs(statements, names):
+def require_proofs(statements, names, model):
     digest = sha256(statements + json.dumps(sorted(names)).encode()).hexdigest()
+    if model != APPROVED_MODEL:
+        raise ValueError(f"review Lean definitions behind the claims: {model}")
     if digest != APPROVED:
         raise ValueError(f"review the theorem obligations and checked names: {digest}")
 
 
 def proofs():
-    raw = subprocess.check_output([sys.executable, "-B", "proof.py"], cwd=SPEC)
+    raw = subprocess.check_output([sys.executable, "-B", "proof.py", "--standards",
+                                   ROOT / "verification/standards"], cwd=SPEC)
     result = json.loads(raw)
-    require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(), result["checked"])
+    require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(),
+                   result["checked"], result["model_sha256"])
     checked = set(result["checked"])
     for operation, contract in inventory().items():
         if not contract["claims"] or set(contract["claims"]) - checked:
