@@ -83,9 +83,9 @@ run = "pnpm --filter seikika-site build:editions"
 tags = ["seikika:maintainer:build"]
 
 [tasks."docs:release-inventory"]
-description = "Check release eligibility rules and resolve the published documentation inventory"
+description = "Check release eligibility rules and Markdown rendering, and resolve the published documentation inventory"
 run = [
-  "node --test npm/site/scripts/docs-release-inventory.test.mjs",
+  "node --test npm/site/scripts/docs-release-inventory.test.mjs npm/site/scripts/markdown.test.mjs",
   "node npm/site/scripts/docs-release-inventory.mjs",
 ]
 tags = ["seikika:maintainer:build"]
