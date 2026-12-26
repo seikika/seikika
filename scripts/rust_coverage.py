@@ -11,6 +11,9 @@ A crate is listed only when its tests need no Postgres, OpenFGA, network or
 tool on PATH, so a laptop and CI count the same lines. Pass crate names to
 measure only those: `python3 scripts/rust_coverage.py seikika-model`.
 Pass --lcov-dir NEW_DIRECTORY to keep the native traces of the full run.
+When the ratchet says a crate's `lines-covered` evidence grew, list only the
+uncovered lines your branch added, with their source:
+`python3 scripts/rust_coverage.py --new origin/main seikika-model`.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ import sys
 import tempfile
 import time
 
-from line_coverage import coverage_records, rust_sources
+from line_coverage import added_lines, coverage_records, new_uncovered, rust_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -177,7 +180,16 @@ def coverage_target_dir(env: dict[str, str]) -> Path:
 
 
 def main(names: list[str]) -> int:
-    dest = None
+    dest = added = None
+    if names[:1] == ["--new"]:
+        if len(names) < 2:
+            print("usage: rust_coverage.py --new BASE [CRATE]...", file=sys.stderr)
+            return 2
+        try:
+            added = added_lines(names[1], ROOT)
+        except subprocess.CalledProcessError:
+            return 2  # Git has said why.
+        names = names[2:]
     if names[:1] == ["--lcov-dir"]:
         if len(names) != 2:
             print("usage: rust_coverage.py --lcov-dir NEW_DIRECTORY", file=sys.stderr)
@@ -222,6 +234,10 @@ def main(names: list[str]) -> int:
                 if len(records) != 1 or records[0].get("name") != name:
                     print(f"expected one coverage record for {name}", file=sys.stderr)
                     return 1
+                if added is not None:
+                    fresh = new_uncovered(records[0]["uncoveredLines"], added, ROOT)
+                    print(f"{name}: {len(fresh)} new uncovered line(s)", *fresh, sep="\n  ", flush=True)
+                    continue
                 row = {
                     "type": "record",
                     "kind": "crate-coverage",

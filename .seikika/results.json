@@ -4824,6 +4824,9 @@
       "doc:docs/design/local-simulation.md": {
         "level": "silver"
       },
+      "doc:docs/design/maintainer-retrospectives.md": {
+        "level": "silver"
+      },
       "doc:docs/design/maintainer-sdlc.md": {
         "level": "silver"
       },
@@ -7744,6 +7747,9 @@
       "task:mise:check:yaml": {
         "level": "gold"
       },
+      "task:mise:ci:local": {
+        "level": "gold"
+      },
       "task:mise:data:read-fixture": {
         "level": "gold"
       },
@@ -7855,6 +7861,9 @@
       "task:mise:report:standard": {
         "level": "gold"
       },
+      "task:mise:retro:evidence": {
+        "level": "gold"
+      },
       "task:mise:seikika:assess": {
         "level": "gold"
       },
@@ -7916,6 +7925,9 @@
         "level": "gold"
       },
       "task:mise:test:ci-changes": {
+        "level": "gold"
+      },
+      "task:mise:test:ci-local": {
         "level": "gold"
       },
       "task:mise:test:clean-target": {
@@ -8030,6 +8042,9 @@
         "level": "gold"
       },
       "task:mise:test:report-ui": {
+        "level": "gold"
+      },
+      "task:mise:test:retro": {
         "level": "gold"
       },
       "task:mise:test:retrospectives": {

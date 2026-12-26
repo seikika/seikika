@@ -62,8 +62,10 @@ Go back only to a release whose notes do not rule it out, and keep the backup fr
 | What is away | Requests | Afterwards |
 |---|---|---|
 | Postgres does not answer | HTTP 503 with a `Retry-After` header. `/readyz` returns 503, `/healthz` 200 | The portal continues by itself. Do not restart it |
+| The host of Postgres is lost and its connections stay open without an answer | The same. Work that waits for an answer is given up after a few seconds | The portal connects again to the address in `DATABASE_URL`. Whether a change that was being stored then was kept is not known, so its sender gets an error and sends it again |
 | Postgres accepts no writes, as during a failover or with a full disk | Reads continue. A write gets HTTP 503 `store-unavailable`. Connectors send their records again | The same |
 | OpenFGA stops | The portal starts it again. Until then, a request that needs it gets HTTP 503 `authz-unavailable` | The same |
+| A synchronous standby is away, so Postgres does not confirm changes | Reads continue. A write gets HTTP 503 within about 30 seconds. Its change may still be stored later | Start the standby again, or remove it from `synchronous_standby_names`. Connectors send their records again |
 | A client stops in the middle of a request | Its connection is closed after 30 seconds. Other requests are not affected | |
 
 A 503 means that the same request can be sent again. The cause is in the portal’s log.

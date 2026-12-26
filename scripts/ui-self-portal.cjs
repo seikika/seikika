@@ -138,7 +138,7 @@ async function failuresAreNamed(context) {
 (async () => {
   const pages = JSON.parse(readFileSync(inventory, "utf8"));
   assert.ok(pages.length > 0, "no page is marked @entry");
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
   const failures = [];
   for (const [size, width, height] of [["desktop", 1280, 800], ["phone", 390, 844]]) {
     const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });

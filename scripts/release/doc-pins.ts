@@ -10,7 +10,7 @@ export function refresh(text: string, from: Pin, to: Pin) {
   const active = new RegExp(
     "(github:seikika/seikika/[\\w/-]+@v?|github\\.com/seikika/seikika/(?:tree|blob|releases/tag)/v" +
     "|ghcr\\.io/seikika/seikika:|\\bSeikika(?:\\]\\(/start/install/\\))? v?|seikika-version: \"" +
-    "|(?:checkout -q --detach|tag) v|[Tt]he |from the v|\\x60@|\\x60v|\\[v?)" +
+    "|\\bseikika-\\$app@|CLI prints |(?:checkout -q --detach|tag) v|[Tt]he |from the v|\\x60@|\\x60v|\\[(?:the )?v?)" +
     "(\\d+\\.\\d+\\.\\d+)(?![\\w+-]|\\.\\d)", "g",
   );
   const minor = (pin: Pin) => pin.version.split(".").slice(0, 2).join(".");
@@ -46,7 +46,7 @@ if (import.meta.main) {
   git("merge-base", "--is-ancestor", after.sha, "HEAD");
   const edits = new Map<string, string>();
   const docs = "npm/site/src/content/docs/";
-  for (const file of git("ls-files", "--", ...["authors", "operators", "packages", "reference"].map(d => docs + d)).split("\n")) {
+  for (const file of git("ls-files", "--", ...["authors", "operators", "packages", "reference", "start"].map(d => docs + d)).split("\n")) {
     if (!/\.mdx?$/.test(file)) continue;
     const text = readFileSync(file, "utf8");
     const next = refresh(text, before, after);

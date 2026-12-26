@@ -3,6 +3,7 @@ use seikika_store::{NativeValue, PgStore, Store, StoreError};
 use serde_json::json;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, timeout};
 
 fn database_url() -> String {
@@ -328,8 +329,8 @@ async fn publication_head_and_permissions_advance_atomically() {
     let updated_again = db.publish(&restore_updated).await.unwrap().unwrap();
     assert!(updated_again.generation > restored.generation);
 
-    // Inject a storage failure *after* the full replacement has deleted the
-    // prior tuples. The entire transaction, including that deletion, must roll back.
+    // Inject a storage failure *after* the prior tuples have been deleted. The entire
+    // transaction, including that deletion, must roll back.
     sqlx::query("ALTER TABLE seikika.derived_tuples ADD CONSTRAINT fault_gate CHECK (subject <> 'user:hold')")
         .execute(&db.pool).await.unwrap();
     let held = [tuple("user:hold")];
@@ -402,7 +403,35 @@ async fn publication_head_and_permissions_advance_atomically() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(deletes, 3, "one replacement and two delta batches");
+    assert_eq!(
+        deletes, 2,
+        "two delta batches: nothing had to go for the full one"
+    );
+
+    // Another instance published first, so this one's delta has a stale base. What is
+    // installed already stays as it is: only the transaction that wrote it is on the row.
+    let written = async || -> String {
+        sqlx::query_scalar(
+            "SELECT xmin::text FROM seikika.derived_tuples WHERE subject = 'user:hold'",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap()
+    };
+    let before = written().await;
+    let both = [tuple("user:hold"), tuple("user:late")];
+    let late = Publication {
+        snapshot_id: "16.updated",
+        input_version: 16,
+        previous_snapshot: Some(&recovered),
+        added: &[],
+        removed: &[],
+        all: &both,
+        ..delta
+    };
+    db.publish(&late).await.unwrap().unwrap();
+    assert_eq!(subjects(&db).await, ["user:hold", "user:late"]);
+    assert_eq!(written().await, before);
 }
 
 #[tokio::test]
@@ -580,4 +609,169 @@ async fn only_a_database_that_may_answer_later_is_unavailable() {
     db.pool.close().await;
     let closed = ingest().await.unwrap_err();
     assert!(matches!(closed, StoreError::Unavailable(_)), "{closed:?}");
+}
+
+/// A way to the database that can lose what is sent over it, as when a host is gone.
+struct Line {
+    url: String,
+    /// Raised to lose what is sent over the connections that are open.
+    cut: tokio::sync::watch::Sender<u32>,
+}
+
+impl Line {
+    async fn new() -> Self {
+        let database = database_url().parse::<PgConnectOptions>().unwrap();
+        let to = (database.get_host().to_owned(), database.get_port());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cut = tokio::sync::watch::Sender::new(0);
+        let (cuts, database) = (cut.clone(), to.clone());
+        tokio::spawn(async move {
+            while let Ok((mut near, _)) = listener.accept().await {
+                let (mut cut, to) = (cuts.subscribe(), database.clone());
+                tokio::spawn(async move {
+                    let mut far = tokio::net::TcpStream::connect(to).await.unwrap();
+                    tokio::select! {
+                        _ = tokio::io::copy_bidirectional(&mut near, &mut far) => return,
+                        _ = cut.changed() => {}
+                    }
+                    // Nothing says that the other side is gone.
+                    let mut lost = [0; 1024];
+                    while near.read(&mut lost).await.is_ok_and(|n| n > 0) {}
+                    let _ = far.shutdown().await;
+                });
+            }
+        });
+        let url = database_url().replace(
+            &format!("{}:{}/", to.0, to.1),
+            &format!("127.0.0.1:{port}/"),
+        );
+        assert_ne!(url, database_url());
+        Self { url, cut }
+    }
+
+    fn cut(&self) {
+        self.cut.send_modify(|n| *n += 1);
+    }
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
+    let line = Line::new().await;
+    let db = PgStore::connect(&line.url).await.unwrap();
+    // Connections that were used just now, which a question may use without a test.
+    let ask = || db.input_version();
+    tokio::try_join!(ask(), ask(), ask(), ask()).unwrap();
+    let begun = std::time::Instant::now();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(60)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let lost = async {
+        sleep(Duration::from_millis(300)).await;
+        line.cut();
+        let asked = std::time::Instant::now();
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        assert!(asked.elapsed() < Duration::from_secs(3), "it waits once");
+        db.input_version().await.expect("a new connection");
+        assert!(asked.elapsed() < Duration::from_secs(3));
+    };
+    let (ended, ()) = tokio::join!(work, lost);
+    assert!(
+        matches!(ended, Err(StoreError::Unavailable(_))),
+        "{ended:?}"
+    );
+    assert!(begun.elapsed() < Duration::from_secs(15));
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_goes_on_when_the_database_only_stalls() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut lock = db.pool.begin().await.unwrap();
+    sqlx::query("LOCK TABLE seikika.input_versions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .unwrap();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(9)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let stall = async {
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        sleep(Duration::from_secs(1)).await;
+        lock.rollback().await.unwrap();
+        db.input_version().await.expect("the stall is over");
+    };
+    let (ended, ()) = tokio::join!(work, stall);
+    ended.expect("nothing was lost");
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn questions_are_answered_while_writes_hold_every_connection() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut held = Vec::new();
+    for _ in 0..db.pool.options().get_max_connections() {
+        held.push(db.pool.acquire().await.unwrap());
+    }
+    let begun = std::time::Instant::now();
+    for _ in 0..3 {
+        db.input_version().await.expect("a spare connection");
+    }
+    assert!(begun.elapsed() < Duration::from_secs(1));
+    // Anything else waits for one of them, so writes cannot take the spare ones.
+    let refused = db.connections_accepted().await;
+    assert!(matches!(refused, Err(StoreError::Unavailable(_))));
+}
+
+/// Postgres holds a commit like this while its synchronous standby is away.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    sqlx::raw_sql(
+        "CREATE FUNCTION hold_commit() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(12); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hold_commit AFTER INSERT ON seikika.raw_records
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.connector = 'held-commit')
+             EXECUTE FUNCTION hold_commit();",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let record = json!({"type":"record", "kind":"document", "externalId":"held","data":{}});
+    let begun = std::time::Instant::now();
+    let answer = db.ingest("held-commit", &[record]).await;
+    let took = begun.elapsed();
+    // The next writer waits for the one before, which goes on in the database.
+    let next = json!({"type":"record", "kind":"document", "externalId":"next","data":{}});
+    let after = db.ingest("after-held-commit", &[next]).await;
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM seikika.raw_records WHERE connector = 'held-commit'",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(
+        "DROP TRIGGER hold_commit ON seikika.raw_records; DROP FUNCTION hold_commit;
+         DELETE FROM seikika.raw_records WHERE connector LIKE '%held-commit'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(
+        matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
+        "{answer:?}"
+    );
+    assert!(took < Duration::from_secs(12), "{took:?}");
+    after.expect("the next change is stored");
+    assert_eq!(stored, 1, "the refused change may be stored even so");
 }

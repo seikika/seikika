@@ -8,7 +8,8 @@ const check = (name, ok, seen) => {
   checks.push(ok);
   console.log(`${ok ? "ok  " : "MISS"} ${name}${ok ? "" : `: ${JSON.stringify(seen)}`}`);
 };
-const browser = await chromium.launch();
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
+const browser = await chromium.launch({ executablePath });
 
 async function person(login) {
   const context = await browser.newContext({ ignoreHTTPSErrors: true, deviceScaleFactor: 2 });

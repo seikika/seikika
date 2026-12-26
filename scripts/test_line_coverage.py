@@ -17,10 +17,26 @@ import time
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from line_coverage import coverage_records, python_source, rust_sources
+from line_coverage import added_lines, coverage_records, new_uncovered, python_source, rust_sources
 
 
 ROOT = "/repo"
+
+
+class NewLinesTest(unittest.TestCase):
+    def test_only_uncovered_lines_the_branch_added_are_listed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+            source = Path(tmp, "a.rs")
+            subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+            source.write_text("old 1\nold 2\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "base"], check=True)
+            # Line 1 pushes both old lines down, so their numbers alone look new.
+            source.write_text("new 1\nold 1\nold 2\n  new 2\n")
+            added = added_lines("main", Path(tmp))
+            self.assertEqual(added, {"a.rs": {1, 4}})
+            self.assertEqual(new_uncovered(["a.rs:2-4", "b.rs:1"], added, Path(tmp)), ["a.rs:4: new 2"])
 
 
 class LineCoverageTest(unittest.TestCase):

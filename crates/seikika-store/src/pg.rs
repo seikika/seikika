@@ -3,10 +3,12 @@
 
 use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
 use serde_json::Value;
+use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
-use sqlx::{ConnectOptions, Postgres, Row, Transaction};
+use sqlx::{ConnectOptions, Connection, Postgres, Row, Transaction};
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
+use std::time::{Duration, Instant};
 
 /// States for which a served worker can recover an abandoned run or observe its outcome.
 pub const RECONCILABLE_STATES: &[&str] = &[
@@ -23,9 +25,16 @@ pub const RECONCILABLE_STATES: &[&str] = &[
 /// How long a query waits for a pooled connection, connecting included. sqlx's default is 30 s,
 /// so while Postgres is unreachable every read waited that long before failing; with this a read
 /// answers 503 within a couple of seconds, and a saturated pool sheds load instead of queueing.
-pub const ACQUIRE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);
+pub const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
+/// How long a connection on which a question got no answer has to show that it still works.
+const LAST_CHANCE: Duration = Duration::from_secs(5);
+/// How long a commit waits for the database to confirm it. Postgres holds every commit while a
+/// synchronous standby is away.
+const CONFIRM_TIMEOUT: Duration = Duration::from_secs(10);
+/// Connections kept for questions, for when writes that wait hold all of the pool's.
+const SPARE: u32 = 2;
 /// How long `connect` waits for a database that doesn't answer yet.
-const STARTUP_WAIT: std::time::Duration = std::time::Duration::from_secs(30);
+const STARTUP_WAIT: Duration = Duration::from_secs(30);
 
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
@@ -71,7 +80,126 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
 /// PostgreSQL inputs, publication state and served action storage.
 pub struct PgStore {
     pub pool: PgPool,
+    /// Used by [`PgStore::ask`] alone, once `pool` is full. It opens no connection before.
+    spare: PgPool,
     lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
+    losses: Losses,
+}
+
+/// What a question put to a connection gives, once it does.
+type Answer<'c, T> = std::pin::Pin<Box<dyn Future<Output = Result<T, sqlx::Error>> + Send + 'c>>;
+
+tokio::task_local! {
+    /// Set while [`PgStore::ask`] takes a connection. It waits for an answer only so long, so the
+    /// connection may be one that is not known to work.
+    static BOUNDED: ();
+}
+
+/// What questions to the database found out about its connections, shared with the pool's checks.
+#[derive(Clone, Default)]
+struct Losses {
+    /// When a connection was last found broken.
+    last: std::sync::Arc<std::sync::Mutex<Option<Instant>>>,
+    /// When a question last got no answer.
+    silence: std::sync::Arc<std::sync::Mutex<Option<Instant>>>,
+    /// The last such time after which its connection stayed silent.
+    gone: std::sync::Arc<tokio::sync::watch::Sender<Option<Instant>>>,
+    /// Held while a silent connection is tested: one tells enough.
+    testing: std::sync::Arc<tokio::sync::Mutex<()>>,
+}
+
+impl Losses {
+    /// How long after a connection broke the others are suspect too.
+    const SUSPECT: Duration = Duration::from_secs(30);
+    /// A connection is tested as it returns to the pool, so one that did so just now needs no
+    /// other test. Testing costs a round trip, as much as most questions asked here.
+    const FRESH: Duration = Duration::from_secs(1);
+
+    /// `connection` gave `error`.
+    fn note(&self, error: &sqlx::Error, mut connection: sqlx::PgConnection) {
+        let now = Instant::now();
+        *self.last.lock().unwrap() = Some(now);
+        if !is_silence(error) {
+            return;
+        }
+        *self.silence.lock().unwrap() = Some(now);
+        let Ok(testing) = self.testing.clone().try_lock_owned() else {
+            return;
+        };
+        let gone = self.gone.clone();
+        // A database that only stalls answers in the end.
+        tokio::spawn(async move {
+            let answer = tokio::time::timeout(LAST_CHANCE, connection.ping()).await;
+            if answer.is_err() {
+                gone.send_replace(Some(now));
+            }
+            drop(testing);
+        });
+    }
+
+    fn suspect(&self) -> bool {
+        let last = *self.last.lock().unwrap();
+        last.is_some_and(|last| last.elapsed() < Self::SUSPECT)
+    }
+
+    /// A pool whose idle connections are tested when that is worth a round trip.
+    fn watch(&self, options: PgPoolOptions) -> PgPoolOptions {
+        let (before, after) = (self.clone(), self.clone());
+        options
+            .test_before_acquire(false)
+            .before_acquire(move |connection, meta| {
+                let bounded = BOUNDED.try_with(|()| ()).is_ok();
+                let test = !bounded || meta.idle_for >= Self::FRESH || before.suspect();
+                // One that has not been used since is as silent, and a test would only take long.
+                let lost = before
+                    .silence
+                    .lock()
+                    .unwrap()
+                    .is_some_and(|at| meta.idle_for >= at.elapsed());
+                Box::pin(async move {
+                    if lost {
+                        return Err(silent());
+                    }
+                    if test {
+                        connection.ping().await?;
+                    }
+                    Ok(true)
+                })
+            })
+            // The pool tests a connection that returns without a limit, and counts it as in use
+            // meanwhile.
+            .after_release(move |connection, _| {
+                let test = after.suspect();
+                Box::pin(async move {
+                    if test {
+                        let answer = tokio::time::timeout(ACQUIRE_TIMEOUT, connection.ping());
+                        answer.await.map_err(|_| silent())??;
+                    }
+                    Ok(true)
+                })
+            })
+    }
+}
+
+/// No answer came in time.
+fn silent() -> sqlx::Error {
+    sqlx::Error::Io(std::io::ErrorKind::TimedOut.into())
+}
+
+/// Commit `tx`, or say that the database does not confirm it. The change may be stored even so, once
+/// the database goes on. Its connection stays in use until then.
+pub(crate) async fn commit(tx: Transaction<'_, Postgres>) -> Result<(), StoreError> {
+    match tokio::time::timeout(CONFIRM_TIMEOUT, tx.commit()).await {
+        Ok(done) => done.map_err(err),
+        Err(_) => Err(StoreError::Unavailable(
+            "the database did not confirm a change in time; a synchronous standby may be away"
+                .into(),
+        )),
+    }
+}
+
+fn is_silence(error: &sqlx::Error) -> bool {
+    matches!(error, sqlx::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut)
 }
 
 pub(crate) fn err<E: std::fmt::Display + 'static>(e: E) -> StoreError {
@@ -114,10 +242,79 @@ fn no_database(e: &sqlx::Error) -> Option<String> {
 impl PgStore {
     /// Reserve bounded capacity for lease sessions independently from ordinary queries.
     pub fn from_pool(pool: PgPool) -> Self {
+        Self::with_losses(pool, Losses::default())
+    }
+
+    fn with_losses(pool: PgPool, losses: Losses) -> Self {
         let capacity = pool.options().get_max_connections() as usize;
+        let spare = PgPoolOptions::new()
+            .max_connections(SPARE)
+            .acquire_timeout(ACQUIRE_TIMEOUT);
+        let spare = losses
+            .watch(spare)
+            .connect_lazy_with((*pool.connect_options()).clone());
         Self {
             pool,
+            spare,
             lease_slots: std::sync::Arc::new(tokio::sync::Semaphore::new(capacity)),
+            losses,
+        }
+    }
+
+    /// A connection for a question. Writes can hold all of the pool's for as long as the database
+    /// makes them wait, and reads must go on meanwhile.
+    async fn for_question(&self) -> Result<PoolConnection<Postgres>, sqlx::Error> {
+        let full = self.pool.size() >= self.pool.options().get_max_connections();
+        if !full || self.pool.num_idle() > 0 {
+            return self.pool.acquire().await;
+        }
+        tokio::select! {
+            connection = self.pool.acquire() => connection,
+            connection = self.spare.acquire() => connection,
+        }
+    }
+
+    /// What `question` gives. It only reads, so it is put again when its connection broke. When no
+    /// answer came, its caller has waited long enough: a host that was lost says nothing.
+    async fn ask<T>(
+        &self,
+        question: impl for<'c> Fn(&'c mut sqlx::PgConnection) -> Answer<'c, T>,
+    ) -> Result<T, StoreError> {
+        let mut again = false;
+        loop {
+            let mut connection = BOUNDED.scope((), self.for_question()).await.map_err(err)?;
+            let answer = tokio::time::timeout(ACQUIRE_TIMEOUT, question(&mut connection))
+                .await
+                .unwrap_or_else(|_| Err(silent()));
+            match answer {
+                Err(e) if passes(&e) => {
+                    // Returned to the pool, it would first be tested, which can wait as long.
+                    self.losses.note(&e, connection.detach());
+                    if again || is_silence(&e) {
+                        return Err(err(e));
+                    }
+                    again = true;
+                }
+                answer => return answer.map_err(err),
+            }
+        }
+    }
+
+    /// What `work` gives, unless the database is lost meanwhile. When its host is, the connections
+    /// stay open and `work` would wait for many minutes. Another question finds that out, two
+    /// seconds and [`LAST_CHANCE`] after it was asked. Whether what `work` was writing is stored
+    /// is not known, as with any connection that breaks.
+    pub async fn in_reach<T>(
+        &self,
+        work: impl Future<Output = Result<T, StoreError>>,
+    ) -> Result<T, StoreError> {
+        let mut gone = self.losses.gone.subscribe();
+        let begun = Instant::now();
+        // Work that began later has a connection that was opened or tested since.
+        let lost = gone.wait_for(|at| at.is_some_and(|at| at > begun));
+        tokio::select! {
+            done = work => done,
+            _ = lost => Err(err(silent())),
         }
     }
 
@@ -144,9 +341,10 @@ impl PgStore {
         Ok(accepted.unsigned_abs())
     }
 
-    /// How many connections this store opens at most: its pool, and as many for leases.
+    /// How many connections this store opens at most: its pool, as many for leases, and the spare
+    /// ones.
     pub fn connections_used(&self) -> u32 {
-        2 * self.pool.options().get_max_connections()
+        2 * self.pool.options().get_max_connections() + SPARE
     }
 
     /// Connect and apply migrations.
@@ -161,19 +359,19 @@ impl PgStore {
     ) -> Result<Self, StoreError> {
         // At start, wait for a database that is still coming up (as sqlx's 30 s default did),
         // though each request later waits only ACQUIRE_TIMEOUT.
-        let deadline = std::time::Instant::now() + STARTUP_WAIT;
+        let deadline = Instant::now() + STARTUP_WAIT;
+        let losses = Losses::default();
         let pool = loop {
-            let attempt = PgPoolOptions::new()
+            let options = PgPoolOptions::new()
                 .max_connections(max_connections.get())
-                .acquire_timeout(ACQUIRE_TIMEOUT)
-                .connect(url)
-                .await;
+                .acquire_timeout(ACQUIRE_TIMEOUT);
+            let attempt = losses.watch(options).connect(url).await;
             match attempt {
                 Ok(pool) => break pool,
                 Err(sqlx::Error::Io(_) | sqlx::Error::PoolTimedOut)
-                    if std::time::Instant::now() < deadline =>
+                    if Instant::now() < deadline =>
                 {
-                    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                    tokio::time::sleep(Duration::from_millis(500)).await;
                 }
                 Err(e) => return Err(err(no_database(&e).unwrap_or_else(|| e.to_string()))),
             }
@@ -202,7 +400,7 @@ impl PgStore {
             sqlx::raw_sql(*sql).execute(&mut *tx).await.map_err(err)?;
         }
         tx.commit().await.map_err(err)?;
-        Ok(Self::from_pool(pool))
+        Ok(Self::with_losses(pool, losses))
     }
 
     async fn write_native(
@@ -241,7 +439,7 @@ impl PgStore {
             .await
             .map_err(err)?;
         }
-        tx.commit().await.map_err(err)?;
+        commit(tx).await?;
         Ok(version as u64)
     }
 
@@ -252,10 +450,16 @@ impl PgStore {
     ) -> Result<i64, StoreError> {
         // PostgreSQL sequences order allocations, not commits. All input writers
         // acquire this transaction lock before taking a version, including empty batches.
-        sqlx::query("SELECT pg_advisory_xact_lock(7462100002)")
-            .execute(&mut **tx)
-            .await
-            .map_err(err)?;
+        // The one before may hold it for as long as its commit is not confirmed, so this waits only
+        // so long, or as the operator has set.
+        sqlx::query(
+            "WITH patience AS MATERIALIZED (SELECT set_config('lock_timeout',
+                 coalesce(nullif(current_setting('lock_timeout'), '0'), '30s'), true))
+             SELECT pg_advisory_xact_lock(7462100002) FROM patience",
+        )
+        .execute(&mut **tx)
+        .await
+        .map_err(err)?;
         sqlx::query_scalar("INSERT INTO seikika.input_versions (connector, kind) VALUES ($1, $2) RETURNING version")
             .bind(connector)
             .bind(kind)
@@ -321,7 +525,7 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
-        tx.commit().await.map_err(err)?;
+        commit(tx).await?;
         Ok(version as u64)
     }
 }
@@ -338,19 +542,20 @@ impl Store for PgStore {
     }
 
     async fn input_version(&self) -> Result<u64, StoreError> {
-        let v: Option<i64> = sqlx::query_scalar("SELECT max(version) FROM seikika.input_versions")
-            .fetch_one(&self.pool)
-            .await
-            .map_err(err)?;
+        let v: Option<i64> = self
+            .ask(|connection| {
+                Box::pin(
+                    sqlx::query_scalar("SELECT max(version) FROM seikika.input_versions")
+                        .fetch_one(connection),
+                )
+            })
+            .await?;
         Ok(v.unwrap_or(0) as u64)
     }
 
     async fn snapshot(&self) -> Result<InputSnapshot, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
-        sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
-            .execute(&mut *tx)
-            .await
-            .map_err(err)?;
+        let begin = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY";
+        let mut tx = self.pool.begin_with(begin).await.map_err(err)?;
         let version: Option<i64> =
             sqlx::query_scalar("SELECT max(version) FROM seikika.input_versions")
                 .fetch_one(&mut *tx)
@@ -393,7 +598,8 @@ impl Store for PgStore {
                 at: r.get(6),
             })
             .collect();
-        tx.commit().await.map_err(err)?;
+        // Nothing to commit: the transaction ends as its connection returns to the pool.
+        drop(tx);
         Ok(InputSnapshot {
             version: version.unwrap_or(0) as u64,
             records,
@@ -405,11 +611,14 @@ impl Store for PgStore {
     /// from a backup of the schema keeps it, so a reader sees its lower version as a rollback; a
     /// schema created anew, on this cluster or another, starts a new epoch.
     async fn epoch(&self) -> Result<String, StoreError> {
-        let epoch: String =
-            sqlx::query_scalar("SELECT epoch FROM seikika.store_epoch WHERE singleton")
-                .fetch_one(&self.pool)
-                .await
-                .map_err(err)?;
+        let epoch: String = self
+            .ask(|connection| {
+                Box::pin(
+                    sqlx::query_scalar("SELECT epoch FROM seikika.store_epoch WHERE singleton")
+                        .fetch_one(connection),
+                )
+            })
+            .await?;
         Ok(format!("postgres-{epoch}"))
     }
 
@@ -469,7 +678,7 @@ impl PgStore {
             // runs OpenFGA migrations. CREATE INDEX CONCURRENTLY waits for that
             // snapshot to finish, so release it before waiting for the next attempt.
             tx.rollback().await.map_err(err)?;
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(Duration::from_millis(100)).await;
         }
     }
 
@@ -518,12 +727,14 @@ impl PgStore {
 
     /// Identity of the permission publication currently installed in Postgres.
     pub async fn published_snapshot(&self) -> Result<Option<PublicationHead>, StoreError> {
-        let head: Option<(String, i64)> = sqlx::query_as(
-            "SELECT snapshot_id, generation FROM seikika.publication_head WHERE singleton",
-        )
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(err)?;
+        let head: Option<(String, i64)> = self
+            .ask(|connection| {
+                Box::pin(sqlx::query_as(
+                    "SELECT snapshot_id, generation FROM seikika.publication_head WHERE singleton",
+                )
+                .fetch_optional(connection))
+            })
+            .await?;
         Ok(head.map(|(snapshot_id, generation)| PublicationHead {
             snapshot_id,
             generation,
@@ -560,6 +771,11 @@ impl PgStore {
         &self,
         p: &Publication<'_>,
     ) -> Result<Option<(PublicationHead, bool)>, StoreError> {
+        // An instance that follows another needs no lock, nor does it wait for a publisher.
+        let head = self.published_snapshot().await?;
+        if let Some(head) = head.filter(|head| head.snapshot_id == p.snapshot_id) {
+            return Ok(Some((head, false)));
+        }
         let mut tx = self.pool.begin().await.map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100001)")
             .execute(&mut *tx)
@@ -658,15 +874,24 @@ impl PgStore {
         p: &Publication<'_>,
         same_base: bool,
     ) -> Result<(), StoreError> {
-        let full = !same_base || p.full;
-        let added = if full { p.all } else { p.added };
-        if full {
-            sqlx::query("DELETE FROM seikika.derived_tuples")
-                .execute(&mut *tx)
+        // A delta from other tuples than the installed ones says nothing, as when another instance
+        // published first. Everyone waits for this transaction, so read what is there and write
+        // the difference: writing every tuple again takes a round trip for each thousand of them.
+        let rows: Vec<Tuple>;
+        let (added, removed): (Vec<&Tuple>, Vec<&Tuple>) = if same_base && !p.full {
+            (p.added.iter().collect(), p.removed.iter().collect())
+        } else {
+            rows = sqlx::query_as("SELECT object, relation, subject FROM seikika.derived_tuples")
+                .fetch_all(&mut *tx)
                 .await
                 .map_err(err)?;
-        }
-        let removed = if full { &[][..] } else { p.removed };
+            let wanted: BTreeSet<&Tuple> = p.all.iter().collect();
+            let installed: BTreeSet<&Tuple> = rows.iter().collect();
+            (
+                wanted.difference(&installed).copied().collect(),
+                installed.difference(&wanted).copied().collect(),
+            )
+        };
         for (tuples, statement) in [
             (removed, "DELETE FROM seikika.derived_tuples t USING unnest($1::text[], $2::text[], $3::text[]) AS d(object, relation, subject)
                    WHERE (t.object,t.relation,t.subject) = (d.object,d.relation,d.subject)"),
@@ -676,7 +901,7 @@ impl PgStore {
             for chunk in tuples.chunks(1000) {
                 let (objects, (relations, subjects)): (Vec<&str>, (Vec<&str>, Vec<&str>)) = chunk
                     .iter()
-                    .map(|(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
+                    .map(|&(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
                     .unzip();
                 sqlx::query(statement)
                     .bind(objects)
@@ -723,14 +948,19 @@ impl PgStore {
         &self,
         hash: &str,
     ) -> Result<Option<(String, Option<String>, Option<u64>)>, StoreError> {
-        let row: Option<(String, Option<String>, Option<i64>)> = sqlx::query_as(
-            "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint
-             FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL",
-        )
-        .bind(hash)
-        .fetch_optional(&self.pool)
-        .await
-        .map_err(err)?;
+        let hash = hash.to_owned();
+        let row: Option<(String, Option<String>, Option<i64>)> = self
+            .ask(|connection| {
+                Box::pin(
+                    sqlx::query_as(
+                        "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint
+                     FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL",
+                    )
+                    .bind(hash.clone())
+                    .fetch_optional(connection),
+                )
+            })
+            .await?;
         Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
     }
 

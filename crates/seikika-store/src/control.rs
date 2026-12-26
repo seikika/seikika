@@ -482,6 +482,6 @@ impl ControlTx<'_> {
 
     /// Make the change durable and visible to the other instances.
     pub async fn commit(self) -> Result<(), StoreError> {
-        self.tx.commit().await.map_err(err)
+        crate::pg::commit(self.tx).await
     }
 }

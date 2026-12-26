@@ -281,6 +281,11 @@ assert:
       'waiver:demo/ready/tested/service:unneeded').evidence['bounded'] ==
       ['300 days from decision D01M8Z2FXGPT86NTKBEAVKGYMW1 to expiry; the
       limit is 180']
+  - name: a waiver newer than the committed results is not called unneeded
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unrecorded').rules['still-needed'] ==
+      'pass'
   - name: without committed results, whether a waiver is needed is unknown
     expect: >-
       score('meta-waiver',

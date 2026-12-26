@@ -49,4 +49,14 @@ These come from three instances behind HAProxy with 10,000 components, on the sa
 - **`SEIKIKA_AUTHZ_CHECKS=openfga`.** With this setting almost every read failed on this machine
   under a load that the default serves. The released 0.19.0, which always works that way, failed
   the same way. Use the default unless the portal is small.
+- **A slow link to the database.** With 25 ms added in each direction and a change every 2 s, the p99
+  was 2.5 s and 3.1 s in two runs. A read then took three round trips and an instance that follows
+  another about twenty. After removing most of them the p99 was 0.37 s to 0.71 s in four runs, but
+  that does not hold in general: in nine independent runs it was below 1 s only three times, and 2.4 s
+  to 5.0 s in the others. Two instances that publish at the same time can still make one of them write
+  every permission again, and the others wait for it. No read failed.
+- **A lost database host.** Another host takes over after 5 s, while the old connections stay open
+  and silent. Changes were accepted again 1.7 s later in three of four runs. In the other run that
+  took 17.5 s, because a query that was under way waited for an answer without a limit. Such work now
+  ends once another question has found the silence. All four runs since then met the bar of 15 s.
 - **One machine.** Nothing here was measured on separate hosts or over a real network.

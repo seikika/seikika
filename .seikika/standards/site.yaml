@@ -236,10 +236,12 @@ scorecards:
       evidence: entity.staleReleases
       fix: >-
         Pin the latest published portable release in install commands and
-        availability claims. Drop the version where the reader doesn't need it:
-        link to the install page instead of writing "Seikika 0.2", and say
-        "since 0.7" rather than "after 0.6.0, not in a release yet" once the
-        release is out.
+        availability claims. For the worked examples, run `node
+        scripts/release/doc-pins.ts OLD NEW --write` with the full version the
+        page names, such as 0.17.0, and the latest published one, then review
+        the diff. Drop the version where the reader doesn't need it: link to the
+        install page instead of writing "Seikika 0.2", and say "since 0.7"
+        rather than "after 0.6.0, not in a release yet" once the release is out.
       rationale: >-
         A reader copies the version a page names. A page that pins an old
         release installs software without the commands, connectors and fixes the
