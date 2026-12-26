@@ -8,6 +8,32 @@ const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 const root = new URL('../src/data/published-releases.json', import.meta.url);
 const run = (command, args) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
 
+const LONGEST_WAIT = 600;
+
+// Every workflow shares the token's API limit, so an unrelated burst can refuse this read. Waits for
+// the reset and retries once, or says how long the reset takes when that is more than ten minutes.
+export function withinRateLimit(read, { limit, now = () => Date.now() / 1000, pause }) {
+  try {
+    return read();
+  } catch (error) {
+    if (!/rate limit exceeded/i.test(String(error.stderr ?? error.message))) throw error;
+    let remaining, reset;
+    try {
+      [remaining, reset] = limit().split('\n').map(Number);
+    } catch {
+      throw error;
+    }
+    // With calls left, either the limit has reset since or this was the secondary limit, for which
+    // GitHub asks for a minute.
+    const wait = remaining ? 60 : Math.max(0, Math.ceil(reset - now())) + 5;
+    if (wait > LONGEST_WAIT)
+      throw new Error(`GitHub's API rate limit resets in ${wait} seconds, too long to wait here. Rerun this after that.`, { cause: error });
+    console.log(`GitHub refused the release list on a rate limit. Retrying once in ${wait} seconds.`);
+    pause(wait);
+    return read();
+  }
+}
+
 export function packagesAt(revision) {
   return run('git', ['ls-tree', '-r', '--name-only', revision, '--', 'packages']).split('\n')
     .flatMap(path => /^packages\/([a-z0-9-]+)\/seikika-package\.yaml$/.exec(path)?.slice(1) ?? []);
@@ -26,7 +52,12 @@ export function releasedBinaries(assets) {
 function collect() {
   const args = ['api', '--paginate', 'repos/seikika/seikika/releases?per_page=100', '--jq',
     '.[] | {tag_name, draft, prerelease, assets: [.assets[] | select(.state == "uploaded" and .size > 0) | .name]}'];
-  const releases = run('gh', args).split('\n').filter(Boolean).map(line => JSON.parse(line)).flatMap(record => {
+  const listed = withinRateLimit(() => run('gh', args), {
+    // Reading the limit does not count against it.
+    limit: () => run('gh', ['api', 'rate_limit', '--jq', '.resources.core | .remaining, .reset']),
+    pause: seconds => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, seconds * 1000),
+  });
+  const releases = listed.split('\n').filter(Boolean).map(line => JSON.parse(line)).flatMap(record => {
     const version = record.tag_name.slice(1);
     if (record.draft || record.prerelease || !record.tag_name.startsWith('v') || !releaseVersionPattern.test(version)) return [];
     const revision = run('git', ['rev-parse', '--verify', `refs/tags/${record.tag_name}^{commit}`]);
