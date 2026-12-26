@@ -2,7 +2,7 @@
 """Write one Backstage catalog that both portals read: python3 catalog.py OUT
 
 Three repositories of catalog-info.yaml files. `org` holds teams and people, `shop` holds the
-software, its OpenAPI definitions and TechDocs folders, and `broken` holds an entity that refers to
+software, with OpenAPI definitions and TechDocs folders, and `broken` holds an entity that refers to
 things that do not exist, because real catalogs have some. The output is the same on every run.
 """
 import json
@@ -141,12 +141,12 @@ def main(out):
         shop.append(entity("Component", name, {"type": kind, "lifecycle": lifecycle, "owner": f"group:{owner}", "system": system,
                                                "providesApis": provides, "consumesApis": consumes, "dependsOn": depends},
                            title=title(name), description=what, tags=[tag], annotations=annotations,
-                           links=[{"url": f"https://grafana.acme.example/d/{name}", "title": "Dashboard", "icon": "dashboard"},
+                           links=[{"url": f"https://github.com/acme/{name}", "title": "Source", "icon": "github"},
+                                  {"url": f"https://grafana.acme.example/d/{name}", "title": "Dashboard", "icon": "dashboard"},
                                   {"url": f"https://runbooks.acme.example/{name}", "title": "Runbook", "icon": "docs"}]))
         for api in provides:
             shop.append(entity("API", api, {"type": "openapi", "lifecycle": lifecycle, "owner": f"group:{owner}", "system": system,
-                                            "definition": {"$text": f"./apis/{api}.json"}}, title=f"{title(api)} API", description=what))
-            files[f"shop/apis/{api}.json"] = json.dumps(openapi(api, what), indent=2) + "\n"
+                                            "definition": json.dumps(openapi(api, what), indent=2)}, title=f"{title(api)} API", description=what))
     files["shop/catalog-info.yaml"] = shop
     files["broken/catalog-info.yaml"] = [entity("Component", "legacy-importer", {
         "type": "service", "lifecycle": "deprecated", "owner": "group:migration", "system": "insights",
