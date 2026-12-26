@@ -803,6 +803,11 @@ jobs:
           tool package asks its tool and shows on a component's page through a
           served portal; against stand-ins, no network)
         run: mise run acceptance:tool-panels
+      - name: Install the Jira client that the stand-in's answers are tested against
+        working-directory: experiments/tool-panels
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read the stand-in's Jira answers with jira.js
+        run: npm --prefix experiments/tool-panels test
       - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)

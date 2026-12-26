@@ -32,8 +32,8 @@ echo "== the vendors' descriptions"
 python3 "$HERE/contracts.py" --cache "$WORK"
 
 echo "== jira.js"
-mkdir "$WORK/jira"
-(cd "$WORK/jira" && npm init -y >/dev/null && npm install --silent --ignore-scripts jira.js@6.6.0 && node "$HERE/jira.mjs")
+npm ci --prefix "$HERE" --ignore-scripts --no-audit --no-fund >/dev/null
+npm --prefix "$HERE" test --silent
 
 echo "== GlitchTip"
 docker network create "$NAME" >/dev/null

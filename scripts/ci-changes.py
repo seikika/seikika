@@ -154,6 +154,7 @@ JOBS = {
         "extensions/**",
         "experiments/browser-sign-in/**",
         "experiments/evidence-contract/operation.py",
+        "experiments/tool-panels/**",
         "packages/file-size/**",  # examples/package-registries publishes it
         "scripts/*acceptance*",
         "scripts/ci-tools.sh",

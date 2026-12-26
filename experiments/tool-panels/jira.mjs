@@ -1,7 +1,7 @@
 // Asks the stand-in's Jira what the package asks, with jira.js: a client that nobody here wrote,
 // which checks each field of an answer against its own model of Jira Cloud. The stand-in answers
 // only the package's exact request, so an answer also shows that both clients send the same.
-//   node jira.mjs   (in a directory where `npm install jira.js@6.6.0` ran)
+//   node jira.mjs   (here, after `npm ci --ignore-scripts`)
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
