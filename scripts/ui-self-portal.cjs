@@ -115,6 +115,24 @@ async function backFindsTheRow(context) {
     .catch(() => assert.fail(`Home: Back does not return to ${middle}`));
 }
 
+/** Links that stay on the page bring the reader to the section they name, and the focus with them. */
+async function linksWithinAPageLand(context) {
+  const page = await context.newPage();
+  await open(page, `docs?entity=${encodeURIComponent("repo:seikika/seikika")}`);
+  await page.getByText("On this page", { exact: true }).click();
+  const link = page.locator(".docs-contents a").last();
+  const title = await link.innerText();
+  await link.press("Enter");
+  await page.waitForFunction((title) => {
+    const at = document.activeElement;
+    return at?.matches("h2, h3, h4") && at.textContent.trim() === title && scrollY > 0 && at.getBoundingClientRect().top < innerHeight;
+  }, title, { timeout: PATIENCE }).catch(() => assert.fail(`Documentation: "On this page" does not lead to ${title}`));
+  await open(page, "overview");
+  await page.getByText("Results for the whole catalog").press("Enter");
+  await page.waitForFunction(() => document.activeElement?.matches(".hero, .briefing"), null, { timeout: PATIENCE })
+    .catch(() => assert.fail("Home: the link to the results does not lead to them"));
+}
+
 /** Whoever types a whole name finds that thing first, however many ids hold the same word. */
 async function searchFindsTheName(context) {
   const page = await context.newPage();
@@ -151,6 +169,7 @@ async function failuresAreNamed(context) {
       await backKeepsThePlace(context);
       await failuresAreNamed(context);
       await backFindsTheRow(context);
+      await linksWithinAPageLand(context);
     }
     await context.close();
   }

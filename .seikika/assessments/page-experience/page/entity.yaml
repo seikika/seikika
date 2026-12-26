@@ -1,15 +1,20 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: "668d45c1661d"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 668d45c1661d
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: entity-reviewer, model: claude-opus-5-6}
-at: "2026-12-26T21:03:39Z"
+at: 2026-12-26T21:36:11Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "I opened crates, a workflow, a repository, a page, a group, an action, a finding, a task, a benchmark, a document, a decision record, a command, a scorecard and a reviewed file, most of them at both widths. For the crate seikika-api the first screen at 1280 pixels names it, says 16 checks with 8 failed, gives its two levels and names its owner. At 390 pixels the checks and levels are on the first screen and the owner is just below it. No page needed sideways scrolling."
+    reason: >-
+      This is a second look at the same page, in the new build. At 1280 pixels
+      the first screen of the crate seikika-api still names it, says how many
+      of its 16 checks failed, gives its two levels and names its owner. I
+      also opened a finding and an action again at both widths, and neither
+      needed sideways scrolling at 390 pixels.
     quotes:
       - path: npm/report-ui/src/views/ItemChecks.vue
         line: 40
@@ -17,7 +22,12 @@ verdicts:
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: "While my portal was still reading, the crate and the team said \"Not read yet\" under a banner that counted the unread sources, and the team's page filled in later by itself. The settled crate page says that two checks did not run and why, that line coverage is not recorded, and that a level is unconfirmed. The team page gives 107 owned things and 9,939 without an owner, as Home does. When a newer catalog exists, the page says that the read times are missing for that reason."
+    reason: >-
+      This is a second look at the same page, in the new build. While my own
+      portal was still reading 13 sources, the crate's page said "Not read
+      yet" under a banner that counted them. The settled page still says that
+      two checks did not run and why. The team page gives 107 owned things and
+      9,944 without an owner, as Home does.
     quotes:
       - path: npm/report-ui/src/components/NotFound.vue
         line: 11
@@ -25,34 +35,77 @@ verdicts:
   - criterion: leads-somewhere
     revision: 1
     verdict: fail
-    reason: "The owner on the crate, workflow and task pages opens a team page with a link to open an issue. Two other paths stop. The action remove-app is owned by \"platform\", which has no page and no contact. The notice tells the reader to correct the entity's source file, but the page neither names nor links that file. On seikika-api, the step \"No open findings\" lists small-contract and replaceable-defaults as plain text and says to act on the suggestions in .seikika/assessments/, with no link to the findings, which have pages. On the page of the finding, the subject crate:seikika-api is plain text as well."
-    suggestion: "Link the evidence items in NextStepsBlock.vue to their findings, or to the assessment. In the missing-reference notice of PortalEntityTools.vue, link the source file, or say who runs the portal when the file is unknown."
+    reason: >-
+      This is a second look at the same page, in the new build. The owner of
+      most records opens a team page, but the two paths that stopped before
+      still stop. The action remove-app is owned by "platform", which has no
+      page and no contact. The notice tells the reader to correct the entity's
+      source file, but the page neither names nor links that file. On
+      seikika-api, the step "No open findings" lists small-contract and
+      replaceable-defaults as plain text and says to act on the suggestions in
+      .seikika/assessments/, with no link to the findings, which have pages.
+      On the page of the finding, the subject crate:seikika-api is plain text
+      as well.
+    suggestion: >-
+      Link the evidence items in NextStepsBlock.vue to their findings, or to
+      the assessment. In the missing-reference notice of
+      PortalEntityTools.vue, link the source file, or say who runs the portal
+      when the file is unknown.
     quotes:
-      - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 145
-        text: "Correct the entity’s source file if the name is out of date."
-      - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
-        line: 62
-        text: "<EvidenceList :items=\"r.evidence\" />"
+    - path: npm/ui/src/components/PortalEntityTools.vue
+      line: 153
+      text: Correct the entity’s source file if the name is out of date.
+    - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
+      line: 62
+      text: <EvidenceList :items="r.evidence" />
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: "The crate, workflow and task pages use names a developer knows. The page of a finding does not. Its heading is \"seikika-api#replaceable-defaults\", and below it stand \"Subject crate:seikika-api\" and \"Criterion replaceable-defaults\", all ids, although the assessment page calls the same criterion \"Replaceable defaults\" and the subject has a name. The list beside it holds 221 such ids. What is wrong is only told inside the folded \"Every field\". The action page answers \"Who may run it?\" with can_install_apps."
-    suggestion: "In ReportView.vue, give a finding a title made of its criterion's title and its subject's name, and resolve ids that name a catalog entity in the header facts even when the field is plain text. Show the reason below the heading."
+    reason: >-
+      This is a second look at the same page, in the new build. The page of a
+      crate uses names a developer knows. The page of a finding still does
+      not. Its heading is "seikika-api#replaceable-defaults", and below it
+      stand "Subject crate:seikika-api" and "Criterion replaceable-defaults",
+      all ids, although the assessment page calls the same criterion
+      "Replaceable defaults" and the subject has a name. The list beside it
+      holds 221 such ids. What is wrong is only told inside the folded "Every
+      field". The action page answers "Who may run it?" with can_install_apps.
+    suggestion: >-
+      In ReportView.vue, give a finding a title made of its criterion's title
+      and its subject's name, and resolve ids that name a catalog entity in
+      the header facts even when the field is plain text. Show the reason
+      below the heading.
     quotes:
-      - path: npm/report-ui/src/ReportView.vue
-        line: 124
-        text: "return overview.title === id ? { ...overview, title: shortId(id) } : overview;"
-      - path: npm/report-ui/src/ReportView.vue
-        line: 252
-        text: "const text = factText(fact, value, entityNamer(props.data));"
+    - path: npm/report-ui/src/ReportView.vue
+      line: 124
+      text: >-
+        return overview.title === id ? { ...overview, title: shortId(id) } :
+        overview;
+    - path: npm/report-ui/src/ReportView.vue
+      line: 252
+      text: const text = factText(fact, value, entityNamer(props.data));
   - criterion: keeps-place
     revision: 1
-    verdict: fail
-    reason: "The crate list kept its filter and focus after I opened a crate and went back, folding kept the focus, Refresh kept it, and Retry connector details moved it to the tools. \"Update portal data for details\" loses it. I pressed it with Enter on seikika-api after the catalog had changed. For 3 to 11 seconds nothing near the button showed that it worked, then the button went away and document.activeElement was the body, in two separate runs. In Chromium the next Tab still continued nearby, but the focus itself was gone."
-    suggestion: "In PortalEntityTools.vue, let the two update buttons take the focus with holdFocus, as retry does, and mark them busy until the newer catalog is there."
+    verdict: pass
+    reason: >-
+      This is a second look at the same page, in the new build. I let the
+      catalog change under the crate seikika-api, by holding an older report
+      back through page.route, and pressed "Update portal data for details"
+      with Enter. The button said "Updating portal data" at once and kept the
+      focus. When it went away after 3 seconds, the focus moved to the tools
+      in its place, the page did not scroll, and the next Tab reached Review
+      assigned standards. The filter of the crate list kept its text. After I
+      opened another crate and went back, the filter and the focus on its row
+      returned.
     quotes:
       - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 171
-        text: "@click=\"emit('refreshed')\">Update portal data for details</button>"
-summary: "Records show their checks, gaps and usual owner early at both widths. Findings are named by ids and are not linked from the step that asks for them, one action's owner leads nowhere, and updating the details drops the keyboard focus."
+        line: 79
+        text: function update() {
+      - path: npm/ui/src/components/PortalEntityTools.vue
+        line: 179
+        text: ":aria-busy=\"updating\" @click=\"update\">{{ updating ? \"Updating portal data…\" : \"Update portal data for details\" }}</button>"
+summary: >-
+  Records show their checks, gaps and usual owner early at both widths.
+  Second look: updating the details now keeps the keyboard focus. Findings
+  are still named by ids and are not linked from the step that asks for
+  them, and one action's owner still leads nowhere.

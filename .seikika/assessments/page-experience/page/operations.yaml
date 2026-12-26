@@ -1,47 +1,114 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: "2c781129e5a4"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 1fc3eb36d278
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: operations-reviewer, model: claude-opus-5-6}
-at: "2026-12-26T20:50:50Z"
+at: 2026-12-26T21:47:27Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "I opened the settled portal at 1280x800 and 390x844. At both widths the first screen gives the number of problems found, then the first problem: the connectors runner, rust-coverage, py-coverage and js-coverage have delivered nothing. The phone needs no sideways scrolling. With an answer from the server that I altered to hold a failed connector, that connector came first in the problems and in the table."
+    reason: >-
+      This is a second look at the same page after it changed. At 1280x800 and
+      390x844 the first screen of the settled portal gives the number of
+      problems, then the first one: runner, rust-coverage, py-coverage and
+      js-coverage have delivered nothing. The phone needs no sideways
+      scrolling. The number, 2, now matches the two entries below it.
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 298, text: "<SectionCard v-if=\"problemCount\" title=\"Problems\" heading=\"h3\">"}
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 116, text: "/** The sources that need somebody come first. */"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 299
+      text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 165
+      text: Number(silent.value.length > 0)
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: "I opened the page in the first two minutes of a new portal. It said that 16 sources were still being read, that what the catalog lacks is reported once they are done, and \"No problems found so far\". Each connector row said how many of its kinds had nothing read yet. Once settled, it named the four connectors that never delivered, and said how many items it left out, with the first 200 of 2,641 to open. One weakness: two seconds after the start the phone showed \"26 problems found\" for sources that were still being read, because the count of unread sources had not arrived. That overstates trouble and does not hide it."
-    suggestion: "Until the number of sources being read is known, say in PortalLiveView.vue that it is being checked, instead of counting every silent connector as a problem."
+    reason: >-
+      This is a second look at the same page after it changed. I started a new
+      portal and watched the page from its first second at both widths. Each
+      time it gave a verdict it also said how many sources were still being
+      read, 16 at first, and it said "No problems found so far". Settled, it
+      names the connectors that never delivered and says how many items it
+      left out. The early alarm that I saw before did not come back by itself,
+      but it can: when I made every connector unread and held back the answer
+      about sources by 2.5 seconds, the phone showed "2 problems found" for
+      about that long before it said that sources were still being read. That
+      overstates trouble and hides nothing.
+    suggestion: >-
+      In PortalLiveView.vue, wait with the silent connectors, the diagnostics
+      and the count until the number of sources being read is known, instead
+      of treating unknown as none.
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 296, text: "What the catalog lacks is reported here once they are done."}
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 131, text: "const silent = computed(() => search.value || props.reading ? []"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 297
+      text: What the catalog lacks is reported here once they are done.
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 132
+      text: const silent = computed(() => search.value || props.reading ? []
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: "I followed each kind of thing the page names. The silent connectors come with what to check and the file to look in, and .seikika/seikika.yaml has that connectors list. The dropped links open to three names, the place in the configuration, and a link to the Reviewed file kind, which opened. The button about what was left out moved me to its list. An altered answer with a failed connector showed its message, the kinds affected, and seikika doctor to run. One weakness: the Reviewed file link opens all 6,173 files, and nothing names the 13 that hold the wrong links."
-    suggestion: "In the \"Which ones, and where\" details of PortalLiveView.vue, name or link the items that hold the dropped links, not only the kind."
+    reason: >-
+      This is a second look at the same page after it changed. The silent
+      connectors still come with what to check and the file to look in. The
+      dropped links still open to three names, the place in the configuration,
+      and a link to the Reviewed file kind, which opened. The earlier weakness
+      remains: that link opens every reviewed file, and nothing names the 13
+      that hold the wrong links.
+    suggestion: >-
+      In the "Which ones, and where" details of PortalLiveView.vue, name or
+      link the items that hold the dropped links, not only the kind.
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 306, text: "something to read, under <code>connectors</code> in the portal’s <code>seikika.yaml</code>."}
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 311, text: "It concerns items of the kind"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 307
+      text: >-
+        something to read, under <code>connectors</code> in the portal’s
+        <code>seikika.yaml</code>.
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 312
+      text: It concerns items of the kind
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: "I read out the first two screens. Problems, Connectors, Last full read and the badge Nothing delivered are ordinary words, and the server's codes are put in sentences, with the code itself inside the details. Weaknesses: the line under the title gives a catalog version with a hash and a time such as \"44995 ms\", the heading says 5 problems above a list of two, and each line under way ends in a command id with no label."
-    suggestion: "In PortalLiveView.vue, give the time in seconds, make the number of problems match the entries in the list, and label or drop the command id."
+    reason: >-
+      This is a second look at the same page after it changed. The headings
+      and messages of the first two screens read as ordinary words. The time
+      under the title is now "11.2 seconds" and no longer a count of
+      milliseconds. One weakness remains further down: each line under way
+      ends in a command id with no label.
+    suggestion: >-
+      In PortalLiveView.vue, label or drop the command id in the list of reads
+      and actions under way.
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 320, text: "<thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>"}
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 263, text: "worked out in {{ body.recompute_ms }} ms"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 321
+      text: >-
+        <thead><tr><th>Connector</th><th>Last full
+        read</th><th>Runs</th><th>Registered</th></tr></thead>
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 264
+      text: "maximumFractionDigits: 1"
   - criterion: keeps-place
     revision: 1
-    verdict: fail
-    reason: "With the keyboard I opened \"Which ones, and where\", followed its Reviewed file link and pressed Back. The page returned to the same height, but the details were closed again, the link I had followed was hidden, and focus was on the Operations heading. It stayed there for the nine seconds I watched. That link is the only one in the page's content with this repository's data, so Back never returns a keyboard reader to where they were. The other controls did keep the place: Retry kept focus when it failed and moved into the page when it worked, and a newer catalog arriving kept the scroll, the open list and the focus."
-    suggestion: "Keep which details are open with the history entry in PortalLiveView.vue, with keptInPlace as npm/report-ui/src/views/ItemChecks.vue does, so that the link exists again when Back looks for it."
+    verdict: pass
+    reason: >-
+      This is a second look at the same page after it changed. I repeated what
+      failed. With the keyboard I opened "Which ones, and where", followed its
+      Reviewed file link and pressed Back. Once the page had loaded, the
+      details were open again and focus was on the link I had followed, in
+      both of two tries. Retry kept its focus when it failed and moved into
+      the page when it worked. The folds in the table of connectors do close
+      on Back, but they hold no link to come back to.
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 310, text: "<details><summary>Which ones, and where</summary>"}
-summary: "An operator learns at once how many problems there are and which come first. Back closes the details that the reader had opened and loses the keyboard focus."
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 311
+      text: <KeptDetails :name="code" summary="Which ones, and where">
+    - path: npm/ui/src/components/KeptDetails.vue
+      line: 6
+      text: const open = keptInPlace("open " + props.name, false);
+summary: >-
+  On this second look, Back returns a keyboard reader to the link they
+  followed, so the earlier failure is gone. The page can still overstate
+  problems for a moment while a new portal starts.

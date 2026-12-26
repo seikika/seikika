@@ -2569,11 +2569,6 @@
         "in-track": [
           "0302542a"
         ]
-      },
-      "scorecard:seikika/review-page": {
-        "concise-title": [
-          "aa6f2108"
-        ]
       }
     },
     "operator-cli": {
@@ -13668,10 +13663,7 @@
         "level": "gold"
       },
       "scorecard:seikika/review-page": {
-        "failing": {
-          "concise-title": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "scorecard:seikika/review-portal": {
         "level": "gold"

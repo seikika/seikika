@@ -9,5 +9,6 @@ Operations, search, Home and Documentation answer what reviewers of Seikika's ow
 - Search finds a thing by part of its name before the files below its folder. It says how many matches there are when it shows fifty, names assessments and findings after what they judged, shows the owner that the item's own page shows, and asks for a word when it has none.
 - Home says how many more things a team answers for because they name no owner. Going back finds the table scrolled to the row that was opened. `DataGrid` does this for a grid with a `place`.
 - Notifications lists the requests that wait for the reader's approval first, read or not, until they are given. It names actions and items as Home does. Older messages stay open on the way back, and an error is said where the reader is.
-- Documentation says how many items of a kind have pages. An address that nothing has is explained.
+- Links under "On this page" lead to their section again, and the list stays open on the way back. Documentation says how many items of a kind have pages. An address that nothing has is explained.
 - The connections page uses names and words where it showed ids and field names.
+- Catalog cards say how many entities at a level are not confirmed yet. A campaign without any result waits for scorecards instead of showing 0%.

@@ -1,43 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: "312ad732e631"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 3934ca534ad5
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: catalog-reviewer, model: claude-opus-5-6}
-at: "2026-12-26T20:52:31Z"
+at: 2026-12-26T21:42:18Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "I opened the settled page at 1280 and 390 pixels and did not scroll. Both show 9,939 entities in 43 kinds. At 1280 the Crate, Package JSON and Language cards name their first members. At 390 the Crate card starts at the bottom of the first screen with its count, its description and two crates. Neither width scrolls sideways."
+    reason: >-
+      Second look at the same page. At 1280 and 390 pixels, without scrolling,
+      it shows 9,944 entities in 43 kinds and the first members of the kinds.
+      At 390 the Crate card with two crates ends the first screen. Neither
+      width scrolls sideways.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 213, text: "<ul v-if=\"t.members.list.length\" class=\"kcard-m\" :aria-label=\"t.title + ' members'\">"}
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 218
+      text: >-
+        <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title +
+        ' members'">
   - criterion: honest-gaps
     revision: 1
-    verdict: fail
-    reason: "On the settled portal the Crate card and the Crate row of the Grid view say \"11 none · 30 bronze · 1 gold\". The Crate page says 11 none, 8 bronze, 22 bronze not assessed and 1 gold provisional. The line adds the unassessed crates to bronze and the provisional one to gold. The card has a striped bar, whose legend is folded, and a line about unrun checks. The Grid view has no sign of either. The gaps in reading were stated well: on my own portal the page said how many sources were unread, said \"No kind has been read yet\" while empty, and its settled total equals the 9,939 on Home."
-    suggestion: "In npm/report-ui/src/views/CatalogKinds.vue, keep the hollow and unrun parts apart when mix is built, so that the card and the Grid column say \"8 bronze · 22 bronze not assessed · 1 gold provisional\" as the kind page does."
+    verdict: pass
+    reason: >-
+      Second look at the same page. I had failed it because the Crate card and
+      Grid row counted unassessed crates as settled. Both now say "11 none ·
+      30 bronze (22 not confirmed) · 1 gold (not confirmed)", which agrees
+      with the Crate page: 11 none, 8 bronze, 22 bronze not assessed, 1 gold
+      provisional. While my own portal read its sources, a banner counted the
+      unread ones and the total grew from 0 to 9,944.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 125, text: "for (const p of parts) if (p.level !== \"unscored\") byLevel[p.level] = (byLevel[p.level] || 0) + p.n;"}
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 180, text: "{ id: \"mix\", header: \"Each entity at its weakest level\", value: t => t.scored ? t.mix.map(m => m.text).join(\" · \") : \"not scored\", groupable: false, size: 260 },"}
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 129
+      text: if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 151
+      text: '"not confirmed)" : ""), href: levelHref(l) })),'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: "I followed a member (CEL) to its page, a scorecard (Crates, reviewed by agents) to its page, \"6,163 more\" to the list of reviewed files, and \"11 none\" to the Crate list filtered to 11 of 42 rows. Each opened what it named. The page names no owner."
+    reason: >-
+      Second look at the same page. "30 bronze (22 not confirmed)" opened the
+      Crate list with 30 of 42 rows, and a crate opened its own page. The page
+      names no owner.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 221, text: "<li v-if=\"t.members.more\" class=\"kcard-more\"><a :href=\"t.href\">{{ fmt(t.members.more) + \" more →\" }}</a></li>"}
+      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 231, text: "<a v-if=\"m.href\" :href=\"m.href\">{{ m.text }}</a>"}
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: "I read the first two screens at both widths. Kinds have titles, and each card says in a sentence what the kind is, for example that a Unit is a project that owns files. Members have names and not ids. The levels are explained in the fold named \"What the levels and colors mean\"."
+    reason: >-
+      Second look at the same page. Kinds have titles, each card says in a
+      sentence what its kind is, and members have names and not ids. "Not
+      confirmed" can be understood without the fold that explains the levels.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 212, text: "<small v-if=\"t.description\" class=\"kcard-d\"><RichText :text=\"firstSentence(t.description)\" /></small>"}
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 191, text: "<summary>What the levels and colors mean</summary>"}
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 217
+      text: >-
+        <small v-if="t.description" class="kcard-d"><RichText
+        :text="firstSentence(t.description)" /></small>
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 196
+      text: <summary>What the levels and colors mean</summary>
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: "With the keyboard I filtered by \"telemetry\", opened a scorecard and went Back: the filter and the focus on that link were kept. The same held for the last \"more\" link, 6,293 pixels down. Switching to Grid kept focus on the button. While my own portal grew from 14 to 29 kinds, the typed filter and the focus stayed, and the first match moved by 18 pixels. After \"Newer data\" the focus moved to the page content."
+    reason: >-
+      Second look at the same page. With the keyboard I filtered by
+      "telemetry", opened a crate and went Back: the filter and the focus on
+      that crate were kept. Back from the bronze list returned the focus to
+      its link. I did not repeat the update of the catalog under a typed
+      filter, which kept both in my first look.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 62, text: "// The address keeps the search, so going back from an entity finds it as it was."}
-      - {path: npm/report-ui/src/ReportApp.vue, line: 512, text: "/** Remembers the link that leaves the page too: a reader who comes back goes on from there. */"}
-summary: "The catalog shows real kinds and members at once and keeps the reader's place, but its count lines present unassessed and provisional results as settled levels."
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 62
+      text: >-
+        // The address keeps the search, so going back from an entity finds it
+        as it was.
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 512
+      text: >-
+        /** Remembers the link that leaves the page too: a reader who comes back
+        goes on from there. */
+summary: >-
+  Second look: the count lines now say how many results are not confirmed,
+  so all five criteria pass.

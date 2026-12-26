@@ -1,44 +1,92 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: "51f67f097de6"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 384b7d607699
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: docs-reviewer, model: claude-opus-5-6}
-at: "2026-12-26T20:52:31Z"
+at: 2026-12-26T21:42:18Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "At 1280 and 390 pixels the list opens with the repository and its 515 pages, then the crates. Opening the repository or a crate shows the text of its page on the first screen at both widths, with the page list folded on the phone. Nothing scrolls sideways."
+    reason: >-
+      Second look at the same page. The list opens with the repository and its
+      515 pages, then the crates, at 1280 and 390 pixels. A crate's
+      documentation opens on its own text. Nothing scrolls sideways at 390.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 35, text: "/** By kind, and the most written about first, so one handbook is not lost among many short READMEs. */"}
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 36
+      text: >-
+        /** By kind, and the most written about first, so one handbook is not
+        lost among many short READMEs. */
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: "On my own portal with 16 to 8 sources unread, the list said \"No documentation has been read yet. The list fills in by itself.\" and a crate's page said \"This has not been read yet.\" The banner counted the unread sources. Settled, the list says that 41 of 42 crates have pages, and 42 is the count in the catalog. An address that does not exist says that it may have been renamed."
+    reason: >-
+      Second look at the same page. While my own portal had 16 to 2 sources
+      unread, the list said "No documentation has been read yet. The list
+      fills in by itself." Settled, it says that 41 of 42 crates have pages,
+      and 42 is the count in the catalog.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 108, text: "<p v-else-if=\"!entities.length && reading\" class=\"sub\" role=\"status\">No documentation has been read yet. The list fills in by itself.</p>"}
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 112, text: "`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`"}
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 116
+      text: >-
+        <p v-else-if="!entities.length && reading" class="sub" role="status">No
+        documentation has been read yet. The list fills in by itself.</p>
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 120
+      text: "`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`"
   - criterion: leads-somewhere
     revision: 1
-    verdict: fail
-    reason: "The owner opens Seikika maintainers and Source is the file on GitHub. The links under \"On this page\" lead nowhere. On the README I pressed Enter on \"Help and license\" and on \"Use or extend Seikika\", and on AGENTS.md I clicked \"Parallel work: independent tracks\". Each time the address changed, but the page stayed at the top with the focus on its title, also seconds later with everything loaded. The same address opened directly does go to the section. The report's own route handling moves to the title after this page has moved to the heading."
-    suggestion: "In npm/report-ui/src/ReportApp.vue, ready() should leave focus and scroll alone when only the focus of a documentation page changed, or PortalDocs.vue should move to the heading after ready() has run."
+    verdict: pass
+    reason: >-
+      Second look at the same page. I had failed it because links under "On
+      this page" stayed at the top. "Help and license" and "Use or extend
+      Seikika" on the README, with Enter, and "Parallel work: independent
+      tracks" on AGENTS.md, with a click, now bring their heading into view
+      with the focus on it. Pressing the same link twice works too. Pages name
+      their owner and link to their source.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 91, text: "heading?.scrollIntoView();"}
-      - {path: npm/report-ui/src/ReportApp.vue, line: 655, text: "heading.focus({ preventScroll: true });"}
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 92
+      text: await new Promise(resolve => requestAnimationFrame(resolve));
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 159
+      text: '@click="item.id === focus && toSection(focus)"'
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: "I read the list and the first two screens of the README. The headings are Documentation, What has documentation, Repository, Crate and Standards package. Items have their names and not ids. Pages, On this page, Owned by, Source, Previous and Next say what they do."
+    reason: >-
+      Second look at the same page. The headings are Documentation, What has
+      documentation, Repository, Crate and Standards package. Items have names
+      and not ids. Pages, On this page, Owned by, Source and Next say what
+      they do.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 112, text: "<h4>{{ shelf.title }} <small class=\"sub\">"}
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 120, text: "<h4>{{ shelf.title }} <small class=\"sub\">"}
   - criterion: keeps-place
     revision: 1
     verdict: fail
-    reason: "Back to the list kept the crate that I had opened, 1,561 pixels down, and an opened section of the page list stayed open. Next and Back do not keep the place. On AGENTS.md I opened \"On this page\", pressed Enter on Next and went Back: the fold was closed again, which made the page shorter than the remembered position. The focus stayed on the title, 9,596 pixels above the view, and the next Tab jumped to the top. With the fold closed on the README, Back put the focus on \"contribution workflow\", another link to the same page, 420 pixels above Next."
-    suggestion: "Keep the open state of the \"On this page\" fold with keptInPlace in PortalDocs.vue, as its sections are. In returnTo() of ReportApp.vue, focus the link when the page has stopped growing even if it is shorter, and remember which of several equal links was followed."
+    reason: >-
+      Second look at the same page. Part is repaired: with "On this page" open
+      on AGENTS.md, Next and Back now keep it open and keep the scroll. It
+      still fails, twice in two tries, when the reader first follows a link in
+      that fold. The fold stays open on screen but is not stored with the new
+      address. After Next and Back it is closed, the page is shorter than the
+      remembered position, the focus is on the title 9,596 pixels above the
+      view, and the next Tab jumps to the top. Also, Back from Next puts the
+      focus on another link to the same page, such as "contribution workflow"
+      on the README, 420 pixels above Next.
+    suggestion: >-
+      In npm/report-ui/src/ReportApp.vue, let returnTo() focus the link when
+      the page has stopped growing even if it is shorter, and remember which
+      of several equal links was followed. In KeptDetails.vue, store an open
+      fold again when the address changes under it.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 150, text: "<details v-if=\"contents.length > 2\" class=\"docs-contents\">"}
-      - {path: npm/report-ui/src/ReportApp.vue, line: 537, text: "if (reached) link?.focus({ preventScroll: true });"}
-summary: "Documentation starts with the handbook and names its owner and source, but the links under \"On this page\" do not reach their sections, and Back after Next can lose the reader's place."
+    - path: npm/ui/src/components/KeptDetails.vue
+      line: 6
+      text: const open = keptInPlace("open " + props.name, false);
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 537
+      text: "if (reached) link?.focus({ preventScroll: true });"
+summary: |-
+  Second look: links under "On this page" now reach their sections, but Back still loses the reader's place after one of them was used.

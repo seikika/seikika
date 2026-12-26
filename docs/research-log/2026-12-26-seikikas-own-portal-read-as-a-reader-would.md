@@ -41,14 +41,38 @@ criteria of `page-experience`, with a new set of agents in each round.
 The first round found that every page read "nothing", "none" or "not found" while its sources were still being
 read, that Operations showed failed sources as merely unread, and that Back lost the filter and the place. The
 second found that search left out the best match, and that Operations buried its own problems under 2,632 lines
-about one gap. The third found neither again. It saw the joined code, and its assessments are the ones in
-`.seikika/assessments/page-experience/`. Twelve criteria still fail and one is unsure, because the portal held no
-approval to follow. Open findings include diagnostics that alarm while sources are being read, problems on
-Operations that link nowhere, a search that does not say how many matches it left out, and Home losing the
-reader's row on Back. Two reviewers can differ on a page, so one page's change between rounds says less than the
-findings do.
+about one gap. The third found neither again.
+
+The findings of each round were fixed before the next. Two more rounds followed on later code, again with new
+agents. After the fifth, its own reviewers tried the fixes and corrected their verdicts. That last column is a
+second look by the same agents, not an independent round.
+
+| Page | Fourth round | Fifth round | Second look by the fifth round's reviewers |
+|---|---|---|---|
+| Home (`overview`) | 2 of 5 | 2 of 5 | 3 of 5 |
+| Entity | 2 of 5 | 2 of 5 | 3 of 5 |
+| Catalog | 3 of 5 | 4 of 5 | 5 of 5 |
+| Documentation | 5 of 5 | 3 of 5 | 4 of 5 |
+| Search | 2 of 5 | 2 of 5 | 4 of 5 |
+| Operations | 3 of 5 | 4 of 5 | 5 of 5 |
+| Notifications | 2 of 5 | 4 of 5 | 5 of 5 |
+| All | 19 of 35 | 21 of 35 | 29 of 35 |
+
+The fifth round found two controls that did nothing: every link under "On this page" in Documentation, which the
+fourth round had passed, and Home's link to the results. `scripts/ui-self-portal.cjs` now follows both. The
+approvals, finished runs and failures that the portal does not hold were answered in the browser with invented
+ones.
+
+Two reviewers can differ on a page, and later reviewers looked in other places, so the counts do not measure
+progress from round to round. The findings do. The last assessments are in
+`.seikika/assessments/page-experience/`. Six criteria still fail:
+
+- Home reports levels while sources are being read, and mixes "things", "entities" and "items".
+- An entity's next steps name findings without links, and a finding's page is titled with ids.
+- Search shows rows with the same name, told apart by kinds that are not explained there.
+- Back in Documentation loses the place once a link under "On this page" was used.
 
 **Limits.** The timings are single runs on a shared machine, not a benchmark. The skipped jobs would make filling
-slower. The `sdk-docs` record kind was not read, because its build fails in this container.
+slower. The `sdk-docs` job failed in some runs in this container and passed in others.
 
 **Rerun:** `mise run acceptance:self-pages`.
