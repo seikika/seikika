@@ -78,7 +78,9 @@ def oracle(env, pairs):
     return rows
 
 
-def check(output, write):
+def check(output, write, standards=None):
+    import differential
+
     env = dict(os.environ, LEAN_PATH=str(output))
     for module in (*MODULES, "Statements"):
         subprocess.run(["lean", "-DwarningAsError=true", "-o", output / (module + ".olean"),
@@ -118,12 +120,18 @@ def check(output, write):
             or sorted(stronger["counterexamples"], key=transition) != sorted(expected, key=transition)
             or changed != dict(relation="different_contract", recollect=True)):
         raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}, {conflict}")
+    cases = list(differential.generated())
+    if standards is not None:
+        cases.extend(differential.internal(standards))
+    differential.check(cases, lambda batch: oracle(env, batch))
     return model
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
+    parser.add_argument("--standards", type=Path)
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
-        digest = check(Path(folder), parser.parse_args().write)
+        digest = check(Path(folder), args.write, args.standards)
     print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest)))
