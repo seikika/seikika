@@ -1,0 +1,36 @@
+records:
+  - id: adoption-implementations
+    title: File-size onboarding with an independent roster
+    question: Does an execution reminder improve one-shot file-size configurations?
+    layers: [operator]
+    stages: [operator/verify]
+    hypotheses: [execution-reminder]
+    rival: A scope checklist with the same inventory capability reference.
+    repos:
+    - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
+    - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
+    - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Each reminder yielded three successful configurations in three attempts.
+      All six answers were identical. The two-answer gain target failed.
+    changed:
+    - >-
+      Retain the shared inventory reference. Test roster construction and
+      policy choices separately before expanding onboarding guidance.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/adoption-implementations/README.md
+    results: experiments/adoption-implementations/RESULTS.md
+    protocol: 2
+    prompts: experiments/adoption-implementations/prompts
+    runsPerArm: 3
+    measure: Configurations passing all probes on all three trees per arm.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Identical task, scaffold and capability reference. Only the reminder
+      differs. No tools or previous conversation in either arm.
+    frozenAt: 9afb037925425f7faf3cad8fc86b836b8a35317d
+    spread: Each arm passed a minimum, median and maximum of three trees per answer.
