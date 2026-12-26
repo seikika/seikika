@@ -8,7 +8,7 @@ central portal.*
 ## 1. Conclusion
 
 A component's page shows what the team's other tools know about it: builds, pull requests, who is on call,
-errors, code quality. A tool needs settings and no code. A Backstage catalog needs no change, because each
+errors, code quality. A tool needs settings and no code. Most Backstage catalogs need no change, because each
 package in [`packages/tools`](../../packages/tools/README.md) reads the annotation of the tool's Backstage plugin.
 
 ```text
@@ -109,7 +109,7 @@ the team. The packages set it for what waits for someone, and not for builds, re
 - **Permission** is checked on each owned entity, with the panel's `facet`. An entity that the reader may not
   view adds nothing.
 - **At most 30 keys are read**, three at a time, so a large team leaves turns for other readers. The panel
-  says when there are more. Two entities with the same key cost one read.
+  says when there are more. What is wrong comes first, however old it is. Two entities with the same key cost one read.
 
 ## 6. The radar
 
@@ -125,8 +125,9 @@ An entry is an entity, so it has an address, a permission and a place in search,
 | APIs that need `POST`, such as New Relic's and other GraphQL ones | `GET` cannot change a tool. A `POST` could |
 | Live panels through a remote connector | The hub does not send `read` ([live reads](./connector-control.md#10-live-reads)) |
 | Two instances of one tool | A package names its connector, so it can be included once. Copy its fragment under other names |
-| Running a build, acknowledging an incident | An [action](./action-runs.md) does it, with a preview and a check |
+| Running a build, acknowledging an incident | An [action](./action-runs.md) can, with a preview. No package has one yet |
 | Several GitHub App reads | Each live read makes an installation token of its own, which costs one more request |
+| Forms of an annotation that need a string taken apart: lists, an instance in front, Argo CD's selector, an Azure pipeline | The expression language has no `split`. The [guide](../../npm/site/src/content/docs/operators/tool-panels.md#check-the-annotations) lists what is not read |
 | Embedded dashboards | A frame shows what the reader's own session allows, a tool can refuse to be framed, and an agent cannot read it |
 
 ## Sources

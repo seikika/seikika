@@ -8,7 +8,7 @@ Only fields the packages read, and a few beside them, are kept.
 | --- | --- |
 | SonarQube | Recorded from SonarQube Community Build 26.12 after a scan of a small project, 2026-12-26 |
 | Grafana | Recorded from Grafana 13.4.1 with one tagged dashboard and one firing rule, 2026-12-26 |
-| Jenkins | Recorded from a Jenkins LTS container after three builds, 2026-12-26 |
+| Jenkins | Recorded from a Jenkins LTS container after three builds, 2026-12-26. The multibranch project is written by hand, in the form that a folder had in Jenkins 2.346.3 |
 | GitHub | Recorded from `api.github.com`, 2026-12-26 |
 | GitLab | Recorded from the public API of `gitlab.com`, 2026-12-26 |
 | Azure DevOps | The repository and the builds were recorded from a public project on `dev.azure.com`, 2026-12-26. The pull request is written by hand from the API's reference |

@@ -79,7 +79,7 @@ panels:
 | `get.unknown` | `[404]` | Statuses that mean the tool has no such thing. |
 | `items` | The whole answer | CEL over `response` giving the list of items, or one item. |
 | `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query}` for a page number, or `cursor: {query, value}` with CEL over `response`. |
-| `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`. |
+| `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`. Only the first page of an answer is read, so ask for the largest page. |
 | `id` | Required without `key` | CEL giving the record’s external ID. |
 | `record` | The item | CEL over `item` and `with` giving the record, or a list of them. |
 | `limit` | 20 with `key`, 10,000 without | The most items to read. |
