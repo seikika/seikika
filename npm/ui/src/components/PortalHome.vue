@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * Start from what the reader's teams own, or browse everything else.
- * @pageId overview
- * @audience maintainer
- * @task find-my-work
- * @alternative search - Search finds one item by name.
- */
+/** The top of the overview: what the reader's teams own, then the rest of the catalog. */
 import { computed } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";

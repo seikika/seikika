@@ -40,7 +40,7 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
 | `Group` (reserved, bound) | `backstage-group` | `group:<deployment>/<name>`, with the namespace when it is not `default` |
 | `User` (reserved, bound) | `backstage-user` | `user:<email>`, or `user:<deployment>/<name>` (with the namespace when it is not `default`) without one |
 
-- Every kind has `title`, `description`, `owner` (a group or user id, from `ownedBy`), `tags`,
+- Every kind has `title`, `description`, `links`, `owner` (a group or user id, from `ownedBy`), `tags`,
   `backstageRef` and `backstageLink`. Components and APIs add `type`, `lifecycle` and `system`;
   resources add `type`, `system` and `dependsOn`; a system adds `domain`; a component adds
   `subcomponentOf`, `dependsOn` and the

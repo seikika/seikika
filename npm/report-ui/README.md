@@ -68,6 +68,8 @@ Mount the Vue report app on the client when a host supplies the snapshot as its 
 Use `initialRoute` to initialize a route without a hash. Pass `routing: { mode: "path", base: "/report" }`
 when the host serves a page at every report address; the default keeps routes after `#`. Hosts with live APIs can pass
 `requestAction` and `filterCatalog` callbacks. Set `embedded` when the host provides the header.
+Pass `hostTabs` to add sections of your own to the navigation. The app then opens on the `home` slot and
+lists the portal's own model apart from the catalog.
 
 | Slot | Content |
 |---|---|
@@ -75,6 +77,7 @@ when the host serves a page at every report address; the default keeps routes af
 | `pending` | Loading state when the `pending` prop is true. |
 | `extra-view` | Host content for an `extraViews` route, with its route and report data. |
 | `entity-tools` | Entity controls with its ID, source, and snapshot. |
+| `home` | The landing page of an app with `hostTabs`, with the report data and summary. |
 | `overview` | Extra overview content with the report data and summary. |
 
 ### `@seikika/astro-report/types`

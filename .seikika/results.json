@@ -659,6 +659,14 @@
           "825aff0c"
         ]
       },
+      "example:experiments/backstage-ux/template/content/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/benchmark-authoring/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -4540,6 +4548,9 @@
       "doc:docs/audits/portable-ux-2026-12-13.md": {
         "level": "silver"
       },
+      "doc:docs/audits/portal-and-backstage-2026-12-26.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/portfolio-2026-12-13.md": {
         "level": "silver"
       },
@@ -5203,6 +5214,9 @@
       "doc:experiments/backstage-migration/README.md": {
         "level": "silver"
       },
+      "doc:experiments/backstage-ux/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/benchmark-authoring/README.md": {
         "level": "silver"
       },
@@ -5653,6 +5667,16 @@
       },
       "example:experiments/backstage-migration/README.md": {
         "level": "gold"
+      },
+      "example:experiments/backstage-ux/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-ux/template/content/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/benchmark-authoring/README.md": {
         "failing": {
