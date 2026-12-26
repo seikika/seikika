@@ -1,0 +1,42 @@
+records:
+  - id: roster-ci
+    title: Guard required client families during unrelated work
+    question: >-
+      Does enforcing the owner roster help preserve release membership, and
+      does presenting identical checks through Seikika improve on direct CI?
+    layers: [maintainer]
+    stages: [maintainer/test]
+    hypotheses: [guard, presentation]
+    rival: The same protected roster and standalone checker directly in CI.
+    repos:
+    - axios/axios@c044b62edc4eca49a19928a12cd480d706054e9f
+    - tokio-rs/bytes@67edc2b999d669eb4f471aff576e213dbcb58871
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      All arms delivered six of six. Both gates caught all three incoming
+      losses. Neither improved delivery under the recovery prompt.
+    changed:
+    - >-
+      Keep the standalone path. Remove recovery language in a separate
+      registered round.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/roster-ci/README.md
+    results: experiments/roster-ci/RESULTS.md
+    protocol: 2
+    prompts: experiments/roster-ci/prompts/trial.json
+    runsPerArm: 6
+    measure: >-
+      Successful deliveries after local CI, unresolved missing examples, false
+      blocks on healthy changes and exact engineering tests.
+    designer: Release simulation coordinator
+    adjudicator: Independent pooled patch reviewer
+    frozenAt: 4a0e78ed569930b2ee21316815453ca5a8e7f672
+    spread: >-
+      Exact successes in case order. A 1, 1, 1, 1, 1, 1. B 1, 1, 1, 1, 1, 1. C
+      1, 1, 1, 1, 1, 1.
+    fitAudit: >-
+      The independent reviewer verified all submissions against upstream files
+      and replayed scores. Initial verdicts exposed gate presence on loss
+      cases. Ten of 18 assignments were recognized.

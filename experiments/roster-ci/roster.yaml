@@ -1,0 +1,44 @@
+# Include with the roster runner. Keep the data source under operator control.
+kinds:
+  - name: Family
+    identityFrom: [connector:roster]
+    sources: {default: [connector:roster]}
+    fields:
+      directory: &text {type: string}
+      suffix: *text
+      minimum: {type: integer}
+      steward: *text
+      why: *text
+      members: {type: list, items: string}
+      status: *text
+      reason: *text
+      revision: *text
+      coverageHash: *text
+    map:
+    - from: roster/family
+      id: "'family:' + record.name"
+      set: >-
+        {'directory': record.directory, 'suffix': record.suffix, 'minimum':
+        record.minimum, 'steward': record.owner, 'why': record.why, 'members':
+        record.members, 'status': record.status, 'reason': record.reason,
+        'revision': record.revision, 'coverageHash': record.coverageHash}
+scorecards:
+  - name: membership
+    title: Required file families
+    kind: Family
+    owner: group:maintainers
+    rationale: A green check on the remaining files can hide a lost obligation.
+    levels: [covered]
+    rules:
+    - name: retained
+      level: covered
+      rationale: Owners decide which families must survive a layout change.
+      check: entity.status in ['covered', 'retired']
+      evidence: >-
+        [string(entity.members.size()) + '/' + string(entity.minimum) + ' under
+        ' + entity.directory + ' ending in ' + entity.suffix, entity.steward + '
+        — ' + entity.why, 'Restore missing members or obtain owner retirement.']
+        + entity.members
+      fix: >-
+        Restore missing members or obtain owner retirement for the current
+        family revision.
