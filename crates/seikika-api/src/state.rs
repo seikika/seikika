@@ -88,12 +88,16 @@ pub struct Published {
 }
 
 /// What [`AppState::compute`] makes of the store's inputs.
-type Computed = (
-    Derived,
-    Documents,
-    crate::workloads::Workloads,
-    crate::panels::Panels,
-);
+struct Computed {
+    derived: Derived,
+    documents: Documents,
+    workloads: crate::workloads::Workloads,
+    panels: crate::panels::Panels,
+    /// The tuples indexed for checks, if the authorizer's answers follow from them.
+    graph: Option<seikika_authz::graph::TupleGraph>,
+    /// The tuples as Postgres holds them, for a shared portal.
+    tuples: Option<BTreeSet<(String, String, String)>>,
+}
 
 /// How an attempt to publish the current inputs ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -108,6 +112,8 @@ enum Attempt {
 /// How long an instance may be behind the published catalog without publishing anything itself, and
 /// still count as catching up.
 const CATCH_UP: Duration = Duration::from_secs(30);
+/// The longest time between two looks for changes by an instance that shares its database.
+const NOTICE: Duration = Duration::from_millis(100);
 /// Input versions and snapshots to keep, newest first, for an operator who asks what happened.
 const KEEP_HISTORY: u32 = 500;
 /// How many input versions pass between two removals of old history.
@@ -553,13 +559,31 @@ impl AppState {
     ) -> Option<Computed> {
         let manifest = self.manifest.clone();
         let previous = self.snapshot();
+        let shared = self.pg.is_some();
+        let authz = self
+            .authz
+            .clone()
+            .filter(|_| self.config.authz_checks != crate::decisions::Checks::OpenFga);
         tokio::task::spawn_blocking(move || {
             let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
             let (derived, documents) =
                 with_documents(&manifest, &inputs, derived, previous.as_deref());
             let panels = crate::panels::Panels::index(&manifest, &inputs);
             let workloads = crate::workloads::Workloads::take(&manifest, inputs);
-            (derived, documents, workloads, panels)
+            // Indexed before anything is published, so readers don't wait for it.
+            let (graph, tuples) = std::thread::scope(|scope| {
+                let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));
+                let tuples = shared.then(|| tuple_parts(&derived, ["object", "relation", "user"]));
+                (graph.join().expect("tuple index"), tuples)
+            });
+            Computed {
+                derived,
+                documents,
+                workloads,
+                panels,
+                graph,
+                tuples,
+            }
         })
         .await
         .map_err(|error| {
@@ -580,7 +604,14 @@ impl AppState {
             return Attempt::Failed;
         };
         let as_of = seikika_store::oldest_observation(&inputs);
-        let Some((derived, documents, workloads, panels)) = self.compute(engine, inputs).await
+        let Some(Computed {
+            derived,
+            documents,
+            workloads,
+            panels,
+            mut graph,
+            tuples,
+        }) = self.compute(engine, inputs).await
         else {
             return Attempt::Failed;
         };
@@ -589,13 +620,10 @@ impl AppState {
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
         let derived = Arc::new(derived);
-        // Indexed before anything is published, so readers don't wait for it.
-        let mut graph = self.tuple_graph(&derived).await;
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
-        if let Some(pg) = &self.pg {
-            let tuples = tuple_parts(&derived, ["object", "relation", "user"]);
+        if let (Some(pg), Some(tuples)) = (&self.pg, tuples) {
             let (added, removed, full) = match previous_tuples {
                 Some(prev) => (
                     tuples.difference(prev).cloned().collect(),
@@ -704,20 +732,6 @@ impl AppState {
         // Read new pages for search now, or the first search after a large change waits for them.
         tokio::task::spawn_blocking(move || published.documents.prepare_search());
         Attempt::Published
-    }
-
-    /// The snapshot's tuples indexed for checks, if the authorizer's answers follow from them.
-    async fn tuple_graph(
-        &self,
-        derived: &Arc<Derived>,
-    ) -> Option<seikika_authz::graph::TupleGraph> {
-        if self.config.authz_checks == crate::decisions::Checks::OpenFga {
-            return None;
-        }
-        let (authz, derived) = (self.authz.clone()?, derived.clone());
-        tokio::task::spawn_blocking(move || authz.graph(&derived.tuples))
-            .await
-            .expect("tuple index task")
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {
@@ -854,9 +868,15 @@ impl AppState {
                 }
                 continue;
             }
+            // Another instance may take the change. Those that start on it together are done together,
+            // and reads wait for the time between the first and the last.
+            let idle = match self.pg {
+                Some(_) => self.config.poll.min(NOTICE),
+                None => self.config.poll,
+            };
             tokio::select! {
                 _ = self.changed.notified() => {}
-                _ = tokio::time::sleep(self.config.poll) => {}
+                _ = tokio::time::sleep(idle) => {}
             }
         }
     }
@@ -899,6 +919,44 @@ mod tests {
         assert_eq!(publish().await, Attempt::Published);
         state.set_behind(true);
         assert!(state.catching_up());
+    }
+
+    /// Nobody reads on the second instance, so nothing tells it of the change but its own look.
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn another_instance_notices_a_change_without_being_read() {
+        let url =
+            std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its PostgreSQL URL");
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "noticed", "owner": "group:cto", "seikika": "0.5"}
+        });
+        let mut instances = Vec::new();
+        for _ in 0..2 {
+            let pg = PgStore::connect(&url).await.unwrap();
+            let state = crate::app_state(
+                serde_json::from_value(document.clone()).unwrap(),
+                &document,
+                Arc::new(pg.clone()),
+                Some(pg),
+                Config {
+                    poll: Duration::from_secs(60),
+                    ..Config::default()
+                },
+            );
+            tokio::spawn(state.clone().run_snapshot_loop());
+            let first = state.wait_for(0, Duration::from_secs(10)).await;
+            first.expect("the first snapshot");
+            instances.push(state);
+        }
+        let record = json!({"type":"record", "kind":"thing", "externalId":"one", "data":{}});
+        let version = instances[0].store.ingest("things", &[record]).await;
+        instances[0].changed.notify_one();
+        let version = version.unwrap();
+        for state in &instances {
+            let seen = state.wait_for(version, Duration::from_secs(5)).await;
+            seen.expect("the change");
+        }
     }
 
     #[test]
