@@ -349,8 +349,15 @@ impl HubCore {
         }
     }
 
+    /// Make `kinds` due for a full read again, as when the process that watched their source for
+    /// changes has ended and nothing else would notice what changed since.
+    pub fn read_again(&mut self, connector: &str, kinds: impl IntoIterator<Item = String>) {
+        let unread = self.unread.entry(connector.to_owned()).or_default();
+        unread.extend(kinds);
+    }
+
     /// Whether `kind` needs a full read once `connector` registers: it was never read, or
-    /// [`Self::define`] made it due again.
+    /// [`Self::define`] or [`Self::read_again`] made it due again.
     pub fn needs_read(&self, connector: &str, kind: &str) -> bool {
         self.last_read(connector, kind).is_none()
             || self.unread.get(connector).is_some_and(|u| u.contains(kind))
@@ -669,6 +676,9 @@ mod tests {
         assert_eq!(hub.cursor("github", "repository"), Some("c1"));
         hub.define("github", "v1", &kinds, &kinds[..1]);
         assert!(hub.needs_read("github", "repository"), "asked for");
+        hub.unread.clear();
+        hub.read_again("github", ["repository".to_owned()]);
+        assert!(hub.needs_read("github", "repository"), "its watcher ended");
         assert_eq!(hub.cursor("github", "repository"), Some("c1"));
         hub.define("github", "v2", &kinds, &[]);
         assert!(hub.needs_read("github", "repository"));

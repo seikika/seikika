@@ -264,7 +264,8 @@ impl PgStore {
     where
         T: for<'r> sqlx::Decode<'r, sqlx::Postgres> + sqlx::Type<sqlx::Postgres> + Send + Unpin,
     {
-        crate::pg::confirmed(async {
+        // In a box: what awaits this is nested so deep that the compiler gives up on its layout.
+        let locking = Box::pin(async {
             let mut tx = self.pool.begin().await.map_err(err)?;
             let row = sqlx::query_scalar(question)
                 .bind(portal)
@@ -273,8 +274,8 @@ impl PgStore {
                 .await
                 .map_err(err)?;
             Ok((tx, row))
-        })
-        .await
+        });
+        crate::pg::confirmed(locking).await
     }
 
     /// Start a change to the shared state as the leader of `term`. Changes by one leader follow

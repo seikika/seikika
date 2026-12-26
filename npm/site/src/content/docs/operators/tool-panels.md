@@ -107,7 +107,7 @@ A person sees only the lines of components they may view. The page reads at most
 Whoever can view the component sees its panels. The portal reads with its own account and does not ask whether the reader has one in the tool, as Backstage’s plugins do through its proxy. The `github-security` package is the exception: it sets `facet: owner`. Three settings limit this:
 
 - Give the portal’s account access to the projects that every reader of the catalog may know about.
-- Set `facet: owner` under `with` to show a panel only to the component’s owners and portal admins. Other people read that it is withheld. This needs [permissions](/operators/access/) in the portal. Without them, everyone who can sign in counts as an owner, so set them up before you include `github-security`.
+- Set `facet: owner` under `with` to show a panel only to the component’s owners and portal admins. Other people read that it is withheld. The same applies when `select` reads a field with a `facet`, or any field of a `kindExtensions` namespace that has one. This needs [permissions](/operators/access/) in the portal. Without them, everyone who can sign in counts as an owner, so set them up before you include `github-security`.
 - Remember that whoever edits a catalog file chooses the project it names. If a tool has projects that must stay private, leave them out of the account’s access.
 
 ## Show a tech radar

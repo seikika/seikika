@@ -16,6 +16,10 @@ A portal keeps serving through stops, outages, load and upgrades.
 - When the portal cannot confirm that an action was stored, the error names its run, so you can look before you try again. So does the error for a confirm token that was already used.
 - With several instances, all of them start on a change at the same time. Reads that arrive during a change wait about half as long. Each instance asks the database for changes ten times a second instead of once.
 - `/metrics` has `seikika_connector_failed_reads` and `seikika_connector_freshness_seconds` for each source. `ops/alerts` has rules for failing and slow requests, failed publications, sources that fail or are read too seldom, a full connection pool and missing metrics. Requests whose sender gave up are counted with status 499.
+- When a built-in connector's process ends, its successor reads the kinds without a `freshness` policy again. A full read that fails is tried again until one succeeds.
+- A record that is too large for a connector's frame is left out with a warning, and the other records arrive. NUL characters in a connector's message are replaced, and a record whose id is longer than 2,000 bytes is quarantined.
+- Blocks in documentation pages take memory in proportion to the page.
+- A panel or workload rule that reads a field of a `kindExtensions` namespace is withheld from callers who may not read every field of that namespace.
 - `/v1/views/home` counts only the entities that the caller may see.
 - A search that races a catalog change starts again at once. It could take over 10 seconds.
 - An instance stays ready while the catalog keeps changing, as long as it keeps publishing.

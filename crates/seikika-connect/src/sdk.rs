@@ -126,6 +126,38 @@ pub trait Source {
     }
 }
 
+/// A record's size on the wire that still fits a frame, with room for a time and the line's end.
+const MAX_RECORD: usize = seikika_connect_core::stdio::MAX_FRAME_BYTES - 1024;
+/// How much of a diagnostic text is sent.
+const MAX_TEXT: usize = 4096;
+/// How many errors a completion lists. Seikika keeps fewer.
+const MAX_ERRORS: usize = 100;
+
+/// The bytes `value` takes as JSON. Escapes can make that several times its text.
+fn encoded_len(value: &Value) -> usize {
+    struct Count(usize);
+    impl std::io::Write for Count {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut count = Count(0);
+    serde_json::to_writer(&mut count, value).map_or(usize::MAX, |()| count.0)
+}
+
+/// The start of a diagnostic text, such as a tool's whole output.
+fn brief(text: &str) -> String {
+    let end = text.floor_char_boundary(MAX_TEXT);
+    match end < text.len() {
+        true => format!("{}…", &text[..end]),
+        false => text.to_owned(),
+    }
+}
+
 /// Buffers messages and completion counts for the current command.
 ///
 /// The transport makes this value available to [`Source::handle`] and sends the buffered
@@ -265,7 +297,7 @@ impl Out {
     /// The command still completes, as `partial` instead of `succeeded`. Return an error from
     /// [`Source::handle`] instead when nothing useful was read.
     pub fn error(&mut self, code: &str, message: &str, external_id: Option<&str>) {
-        let mut e = json!({"code": code, "message": message});
+        let mut e = json!({"code": code, "message": brief(message)});
         if let Some(id) = external_id {
             e["externalId"] = json!(id);
         }
@@ -289,13 +321,30 @@ impl Out {
     /// Use a connector-declared record kind and a stable external ID such as `example:alpha`.
     /// The ID needs a lowercase alphanumeric or hyphenated prefix, a colon, and a nonempty
     /// suffix. Supply the data object expected by the portal's mapping for that kind.
+    ///
+    /// A record whose JSON is larger than a protocol frame (8 MiB) would end the connector's
+    /// session. It is left out with a warning, so a full read removes an earlier version of it.
     pub fn record(&mut self, kind: &str, external_id: &str, data: Value) {
-        self.records += 1;
+        self.push_record(kind, external_id, data, None);
+    }
+
+    fn push_record(&mut self, kind: &str, external_id: &str, data: Value, observed: Option<u64>) {
         let mut m =
             json!({"type": "record", "kind": kind, "externalId": external_id, "data": data});
         if let Some(c) = &self.command_id {
             m["command_id"] = json!(c);
         }
+        let size = encoded_len(&m);
+        if size > MAX_RECORD {
+            let what = format!(
+                "{external_id}: the {kind} record takes {size} bytes, more than {MAX_RECORD}; skipped"
+            );
+            return self.log("warn", &what);
+        }
+        if let Some(at) = observed {
+            m["observed_at"] = json!(crate::hub::rfc3339(at));
+        }
+        self.records += 1;
         self.lines.push(m);
     }
 
@@ -305,10 +354,7 @@ impl Out {
     /// so reading an unchanged source twice yields identical data. Mappings read it as
     /// `observedAt`.
     pub fn record_observed(&mut self, kind: &str, external_id: &str, data: Value, unix_secs: u64) {
-        self.record(kind, external_id, data);
-        if let Some(m) = self.lines.last_mut() {
-            m["observed_at"] = json!(crate::hub::rfc3339(unix_secs));
-        }
+        self.push_record(kind, external_id, data, Some(unix_secs));
     }
 
     /// Reports an explicit deletion of a known record in the source.
@@ -377,7 +423,7 @@ impl Out {
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.
     pub fn log(&mut self, level: &str, message: &str) {
         self.lines
-            .push(json!({"type": "log", "level": level, "message": message}));
+            .push(json!({"type": "log", "level": level, "message": brief(message)}));
     }
 }
 
@@ -389,8 +435,8 @@ fn register(src: &impl Source, instance: &str) -> Value {
 }
 
 fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
-    let mut errors = out.errors.clone();
-    errors.extend(extra);
+    let kept = out.errors.iter().take(MAX_ERRORS);
+    let errors: Vec<Value> = kept.cloned().chain(extra).collect();
     let mut m = json!({"type": "complete", "command_id": id, "status": status,
                        "counts": {"records": out.records, "not_found": out.not_found}});
     if !errors.is_empty() {
@@ -409,7 +455,7 @@ fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
         Ok(()) if out.errors.is_empty() => complete(id, "succeeded", out, None),
         Ok(()) => complete(id, "partial", out, None),
         Err(e) => {
-            let mut err = json!({"code": "source", "message": e});
+            let mut err = json!({"code": "source", "message": brief(&e)});
             if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
                 err["retryable"] = json!(true);
                 err["retry_after"] = json!(secs);
@@ -990,6 +1036,30 @@ mod tests {
         );
         assert_eq!(a["command_id"], "cmd_1");
         assert_eq!(first.records, 1);
+    }
+
+    #[test]
+    fn nothing_a_source_reports_exceeds_a_frame() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        // Six bytes each as JSON, so neither text is near the limit by itself.
+        let long = "\u{1}".repeat(MAX_RECORD / 6);
+        out.record("item", "item:long", json!({"text": long}));
+        out.record_observed("item", "item:late", json!({"text": long}), 1);
+        out.record("item", "item:a", json!({}));
+        out.log("error", &"é".repeat(MAX_RECORD));
+        for _ in 0..2 * MAX_ERRORS {
+            out.error("lookup", &long, None);
+        }
+        let id = |m: &Value| m["externalId"].as_str().unwrap_or("log").to_owned();
+        let sent: Vec<String> = out.lines.iter().map(id).collect();
+        assert_eq!(sent, ["log", "log", "item:a", "log"]);
+        let why = out.lines[0]["message"].as_str().unwrap();
+        assert!(why.starts_with("item:long: the item record takes"), "{why}");
+        assert_eq!(out.records, 1);
+        let done = outcome("cmd_1", &out, Err(long));
+        for line in out.lines.iter().chain([&done]) {
+            assert!(encoded_len(line) <= seikika_connect_core::stdio::MAX_FRAME_BYTES);
+        }
     }
 
     #[test]

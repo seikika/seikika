@@ -1210,11 +1210,14 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
             "ingest needs a connector token",
         );
     };
-    let messages = match seikika_connect::core::check::parse_batch(&body) {
+    let mut messages = match seikika_connect::core::check::parse_batch(&body) {
         Ok(m) => m,
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     // Once accepted for processing, finish even if the connector loses the response.
+    for message in &mut messages {
+        crate::connectors::without_nul(&connector, message);
+    }
     let mut applying = tokio::spawn(route_ingest(s, connector, headers, messages));
     match tokio::time::timeout(INGEST_ANSWER, &mut applying).await {
         Err(_) => problem(

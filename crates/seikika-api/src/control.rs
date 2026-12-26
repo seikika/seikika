@@ -14,6 +14,7 @@
 
 use crate::state::AppState;
 use seikika_connect::Request;
+use seikika_connect::core::check::replace_nul;
 use seikika_connect::core::hub::HubCore;
 use seikika_connect::core::hub::shared::{CommandState, STATE_FORMAT};
 use seikika_connect::hub::now_ms;
@@ -215,6 +216,14 @@ enum Touched<'a> {
     All,
 }
 
+/// `state` as Postgres can store it. One document that it refuses would keep everything else from
+/// being stored too, so this does not rely on what checked the document's parts before.
+fn document(state: impl serde::Serialize) -> Result<Value, serde_json::Error> {
+    let mut state = serde_json::to_value(state)?;
+    replace_nul(&mut state);
+    Ok(state)
+}
+
 /// What the hub holds that `stored` does not, and the connector documents to remember once it is
 /// stored.
 fn unsaved(
@@ -244,7 +253,7 @@ fn unsaved(
             };
             let mut documents = BTreeMap::new();
             for name in names {
-                let state = serde_json::to_value(h.connector_document(&name))?;
+                let state = document(h.connector_document(&name))?;
                 let started = confinement.get(&name).map(|c| c.as_str().to_owned());
                 let text = format!("{started:?}{state}");
                 if stored.get(&name) != Some(&text) {
@@ -253,7 +262,7 @@ fn unsaved(
                 }
             }
             for c in &commands {
-                let state = serde_json::to_value(c)?;
+                let state = document(c)?;
                 changes.commands.push((c.id().to_owned(), state));
             }
             Ok((changes, documents))
@@ -322,6 +331,11 @@ async fn flush(
     }
     let storing = async { save(begin(s, term).await?, &changes, reply).await };
     if let Err(e) = s.in_reach(storing).await {
+        if matches!(e, StoreError::Io(_)) {
+            // Trying again would fail the same way, for every connector. Go on from what is stored.
+            tracing::error!(error = %e, "the database refuses the connector state; starting again from what it holds");
+            drop(Unstored(Some(&s.control)));
+        }
         return Err(e.to_string());
     }
     taken.ids.clear();
@@ -397,7 +411,11 @@ async fn change<T>(
     }
     let mut unstored = Unstored(Some(&s.control));
     let out = s.hub.update(|h| apply(h, &facts));
-    let answer = call.map(|c| (c, reply(&out)));
+    let answer = call.map(|c| {
+        let mut reply = reply(&out);
+        replace_nul(&mut reply);
+        (c, reply)
+    });
     let (changes, documents) = unsaved(s, &stored, Touched::One(connector))?;
     let saving = save(tx, &changes, answer.as_ref().map(|(c, v)| (*c, v)));
     s.in_reach(saving).await.map_err(|e| e.to_string())?;
@@ -634,7 +652,8 @@ fn refusal(reply: &Value) -> String {
 
 /// Pass a request to the leader through the database and wait for its answer. A request the
 /// leader has not answered when this gives up is taken back, so it cannot take effect later.
-async fn relay(s: &AppState, request: Value) -> Result<Value, String> {
+async fn relay(s: &AppState, mut request: Value) -> Result<Value, String> {
+    replace_nul(&mut request);
     static CALLS: AtomicUsize = AtomicUsize::new(0);
     let pg = shared(s)?;
     let n = CALLS.fetch_add(1, Ordering::Relaxed);
@@ -897,10 +916,8 @@ async fn take_over(s: &Arc<AppState>, pg: &PgStore, term: i64) -> Result<(), Sto
     load(&mut hub, &state);
     hub.take_over(now_ms());
     for c in &s.manifest.connectors {
-        // Without a freshness policy nothing else would notice what changed at the source while
-        // no instance was reading it.
-        let unscheduled = |k: &&String| !c.freshness.contains_key(*k);
-        let rescan: Vec<String> = c.records.iter().filter(unscheduled).cloned().collect();
+        // Something may have changed at the source while no instance was reading it.
+        let rescan = crate::connectors::unscheduled(c);
         hub.define(&c.name, &definition(c), &c.records, &rescan);
     }
     for (id, connector, kind, base) in hub.scan_bases() {
@@ -1159,6 +1176,62 @@ mod tests {
         let delivered = take(&s, "things", Duration::ZERO).await;
         let ids: Vec<&Value> = delivered.iter().map(|m| &m["command_id"]).collect();
         assert_eq!(ids, [&json!(kept)]);
+    }
+
+    /// Postgres can store neither NUL nor a very long id. One connector that sends them must not keep
+    /// the state of the others from being stored.
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn what_postgres_refuses_from_one_sender_stops_no_other() {
+        let (s, pg, _) = leading("refused").await;
+        let app = crate::routes::router(s.clone());
+        let send = async |messages: Vec<Value>| {
+            let request = axum::http::Request::post("/v1/ingest")
+                .header("x-seikika-connector", "things")
+                .body(axum::body::Body::from(json!(messages).to_string()))
+                .unwrap();
+            let answer = tower::ServiceExt::oneshot(app.clone(), request).await;
+            answer.unwrap().status().as_u16()
+        };
+        let register = |instance: &str| {
+            json!({"type": "register", "connector": "things", "version": "1\0", "instance": instance,
+                "capabilities": {"resync": ["thing"], "x_\0": "\0"}})
+        };
+        let open = |id: &str| {
+            json!({"type": "open", "command_id": id, "command": "resync", "kinds": ["thing"],
+                "reason": "a\0b", "deadline": seikika_connect::hub::rfc3339(now_ms() / 1000 + 60)})
+        };
+        assert_eq!(send(vec![register("a\0b")]).await, 202);
+        assert_eq!(send(vec![open("cmd_one1")]).await, 202);
+        let long: String = (0..3000)
+            .map(|n| char::from(b'a' + (n * n % 23) as u8))
+            .collect();
+        assert_eq!(send(vec![open(&format!("cmd_{long}"))]).await, 422);
+        let record = |id: &str| {
+            json!({"type": "record", "kind": "thing", "externalId": id, "command_id": "cmd_one1",
+                "data": {"name": "a\0b"}})
+        };
+        let failed = json!({"type": "complete", "command_id": "cmd_one1", "status": "failed",
+            "errors": [{"code": "source", "message": "a\0b"}]});
+        let results = vec![
+            record("thing:a\0"),
+            record(&format!("thing:{long}")),
+            failed,
+        ];
+        assert_eq!(send(results).await, 202);
+        // What a reader asks for goes through no such check.
+        enqueue(&s, refresh("thing:\0")).await.unwrap();
+
+        let lead = s.control.lead().await.unwrap();
+        flush(&s, &lead, Touched::All, vec![], None).await.unwrap();
+        assert!(!s.control.diverged.load(Ordering::SeqCst));
+        let names: Vec<String> = sqlx::query_scalar(
+            "SELECT external_id FROM seikika.raw_records WHERE connector = 'things'",
+        )
+        .fetch_all(&pg.pool)
+        .await
+        .unwrap();
+        assert!(names.contains(&"thing:a\u{fffd}".to_owned()), "{names:?}");
     }
 
     /// While Postgres holds back the renewal of the lease, batches wait for one another here.
