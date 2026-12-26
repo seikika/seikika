@@ -1430,6 +1430,133 @@ fn a_current_assessment_must_quote_what_is_there() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// A portal in a subdirectory of its Git checkout (#788): quote paths start at the Git root, from
+/// whichever directory the check runs, and the brief and the error say so. Outside Git they start at the portal.
+#[test]
+fn a_quote_in_a_nested_portal_is_found_from_the_repository_root() {
+    let checkout =
+        std::env::temp_dir().join(format!("seikika-assess-nested-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&checkout);
+    std::fs::create_dir_all(&checkout).unwrap();
+    let portal = checkout.join("billing");
+    std::fs::rename(
+        portal_with(
+            "nested-portal",
+            &MANIFEST.replace(
+                "  - name: thing-review\n    kind: Thing\n",
+                "  - name: thing-review\n    kind: Thing\n    requireQuotes: true\n",
+            ),
+        ),
+        &portal,
+    )
+    .unwrap();
+    assert!(
+        Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(&checkout)
+            .status()
+            .unwrap()
+            .success()
+    );
+    std::fs::create_dir(portal.join("src")).unwrap();
+    std::fs::write(
+        portal.join("src/receipt.py"),
+        "def total(price, tax):\n    return price - tax\n",
+    )
+    .unwrap();
+    let save = |path: &str, text: &str| {
+        let verdict = format!(
+            "verdict: fail, reason: It subtracts the tax., suggestion: Add it., \
+             quotes: [{{path: {path}, line: 2, text: {text}}}]}}"
+        );
+        std::fs::write(
+            portal.join("assessments/thing-review/thing/a.yaml"),
+            ASSESSMENT.replace(
+                "verdict: pass, reason: It does what it says on the tin.}",
+                &verdict,
+            ),
+        )
+        .unwrap();
+    };
+    // From the checkout root and from inside the portal.
+    let both = |command: &str, flags: &[&str]| {
+        [(&checkout, "billing"), (&portal, ".")].map(|(dir, at)| {
+            Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .args(["assess", command, at])
+                .arg("--fixtures")
+                .args(flags)
+                .current_dir(dir)
+                .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+                .output()
+                .expect("seikika runs")
+        })
+    };
+
+    save("billing/src/receipt.py", "return price - tax");
+    for out in both("check", &["--require-fresh"]) {
+        assert!(stdout(&out).contains("fresh `thing:a` fail (failing: useful)"));
+    }
+    for out in both("findings", &[]) {
+        let findings = stdout(&out);
+        assert!(
+            findings.contains("thing:a") && findings.contains("| open |"),
+            "{findings}"
+        );
+    }
+    for (path, text, problem) in [
+        (
+            "src/receipt.py",
+            "return price - tax",
+            "src/receipt.py is not a readable text file; quote paths start at the root of the Git checkout",
+        ),
+        (
+            "billing/src/receipt.py",
+            "return price + tax",
+            "billing/src/receipt.py does not contain the quoted text",
+        ),
+        (
+            "../receipt.py",
+            "return price - tax",
+            "../receipt.py is not a path inside the repository",
+        ),
+    ] {
+        save(path, text);
+        for out in both("check", &["--require-fresh"]) {
+            let printed = String::from_utf8_lossy(&out.stdout);
+            assert!(!out.status.success(), "{printed}");
+            assert!(printed.contains(problem), "{printed}");
+        }
+    }
+    let brief = stdout(&seikika(&[
+        "assess",
+        "brief",
+        "thing:a",
+        "--portal",
+        portal.to_str().unwrap(),
+        "--fixtures",
+    ]));
+    assert!(
+        brief.contains("its path from the root of the Git checkout"),
+        "{brief}"
+    );
+
+    std::fs::remove_dir_all(checkout.join(".git")).unwrap();
+    save("billing/src/receipt.py", "return price - tax");
+    for out in both("check", &["--require-fresh"]) {
+        assert!(!out.status.success());
+        let printed = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            printed.contains("quote paths start at `billing/`"),
+            "{printed}"
+        );
+    }
+    save("src/receipt.py", "return price - tax");
+    for out in both("check", &["--require-fresh"]) {
+        assert!(stdout(&out).contains("fresh `thing:a` fail"));
+    }
+    std::fs::remove_dir_all(checkout).unwrap();
+}
+
 #[test]
 fn a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_due() {
     let revisioned = MANIFEST.replace(
@@ -1706,4 +1833,77 @@ fn an_assessor_qualifies_on_the_calibration_cases() {
     assert_eq!(row["assessorId"], "generous");
     assert_eq!(row["qualified"], false);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// `slow` isn't installed, so a run that starts it fails and one that leaves it out succeeds.
+#[test]
+fn a_queue_leaves_out_a_connector_only_when_its_output_cannot_change() {
+    let manifest = MANIFEST.replace(
+        "\nkinds:\n",
+        "\n  - {name: slow, package: ./missing-connector, runtime: in-image, records: [test]}\ncampaigns:\n  - {name: rollout, title: Rollout, owner: group:maintainers, includes: [{scorecard: reviewed, atLeast: bronze}]}\nkinds:\n",
+    );
+    let dir = portal_with("queue-skip", &manifest);
+    let check = |args: &[&str]| {
+        let portal = dir.to_str().unwrap();
+        // The reserved connectors' programs may not be built beside this test.
+        let base = [
+            "assess",
+            "check",
+            portal,
+            "--skip",
+            "seikika,seikika-assessments",
+        ];
+        let out = seikika(&[&base, args].concat());
+        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        (!stderr.contains("cannot start"), stderr)
+    };
+    let record = dir.join("run.json");
+    let (left_out, notes) = check(&["--queue", "--run-manifest", record.to_str().unwrap()]);
+    assert!(left_out, "{notes}");
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["connectors"]["slow"]["status"], "skipped");
+    assert!(notes.contains("not running slow (no rubric"), "{notes}");
+
+    // Briefs carry its facts, so it runs, after a note that says how to go without.
+    let (left_out, notes) = check(&["--queue", "--with-briefs"]);
+    assert!(!left_out, "{notes}");
+    let note = notes.find("add --skip slow\n").expect(&notes);
+    assert!(note < notes.find("cannot start").unwrap(), "{notes}");
+    let (left_out, notes) = check(&["--queue", "--with-briefs", "--skip", "slow"]);
+    assert!(left_out && !notes.contains("slow"), "{notes}");
+
+    // Skipping it could change whether a campaign's gate passes, so no note suggests it.
+    let (left_out, notes) = check(&["--queue", "--campaign", "rollout"]);
+    assert!(!left_out && !notes.contains("no rubric"), "{notes}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `--rubric` limits the listing, but each recorded assessment is still checked against its subject,
+/// so the connector behind another rubric's subjects has to run.
+#[test]
+fn a_rubric_scope_keeps_the_connectors_behind_other_rubrics() {
+    let manifest = MANIFEST
+        .replace(
+            "\nkinds:\n",
+            "\n  - {name: slow, package: ./missing-connector, runtime: in-image, records: [other]}\nkinds:\n  - name: Other\n    identityFrom: [connector:slow]\n    fields: {hash: {type: string}}\n    sources: {default: [connector:slow]}\n    map:\n      - {from: slow/other, id: \"'other:' + record.name\", set: \"{'hash': record.hash}\"}\n",
+        )
+        .replace(
+            "\nrubrics:\n",
+            "\nrubrics:\n  - {name: other-review, kind: Other, criteria: [{name: useful, question: Is it useful?}]}\n",
+        );
+    let dir = portal_with("rubric-scope", &manifest);
+    let portal = dir.to_str().unwrap();
+    for mode in [&["--queue"][..], &[]] {
+        let scope = [
+            "--rubric",
+            "thing-review",
+            "--skip",
+            "seikika,seikika-assessments",
+        ];
+        let out = seikika(&[&["assess", "check", portal], &scope[..], mode].concat());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("cannot start"), "{mode:?} {stderr}");
+        assert!(stderr.contains("missing-connector"), "{mode:?} {stderr}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
 }

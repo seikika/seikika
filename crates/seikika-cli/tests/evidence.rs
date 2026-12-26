@@ -152,6 +152,7 @@ scorecards:
                 "check",
                 "checkout/.seikika",
                 "--queue",
+                "--with-briefs",
                 "-o",
                 "json",
             ],
@@ -168,6 +169,13 @@ scorecards:
                 );
             }
         }
+        // No rubric reads this connector, so a queue without briefs leaves its evidence unread too.
+        let queue = ["assess", "check", "checkout/.seikika", "--queue"];
+        let out = command(dir, &plan, &queue).output().unwrap();
+        let notes = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "{notes}");
+        assert!(notes.contains("not running rust-coverage"), "{notes}");
+        assert!(!notes.contains("\"reused\""), "{notes}");
         for flag in ["--fixtures", "--cache", "--update"] {
             rejected(command(dir, &plan, REPORT).arg(flag).output().unwrap());
         }
@@ -275,5 +283,11 @@ scorecards:
         }
         fs::remove_file(file).unwrap();
         rejected(command(dir, &plan, REPORT).output().unwrap());
+        // A queue rejects a missing part only when its output needs it, and never runs the connector.
+        let queue = ["assess", "check", "checkout/.seikika", "--queue"];
+        let briefs = [&queue[..], &["--with-briefs"]].concat();
+        rejected(command(dir, &plan, &briefs).output().unwrap());
+        let out = command(dir, &plan, &queue).output().unwrap();
+        assert!(out.status.success(), "{out:?}");
     }
 }

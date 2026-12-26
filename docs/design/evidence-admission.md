@@ -35,7 +35,7 @@ raw LCOV traces that can include local paths. Delete it with the job.
 Staging, federation parity, assessment and the baseline gate receive the same pin.
 A consumer checks the checkout, job, filenames, hashes, scope, attempts, timestamps
 and exact subject lists before live collection. Missing, corrupt or expired inputs
-stop evaluation. The maximum age is two hours. Plain assessment listings can omit
+stop evaluation. The maximum age is two hours. Assessment listings, and queues without briefs or a campaign, can omit
 irrelevant inputs. Child portals retain their own collectors.
 
 Only an ephemeral in-memory evaluation receives the rows. The pilot cannot publish
