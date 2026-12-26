@@ -61,6 +61,12 @@
             }
           }
         },
+        "expectedInventories": {
+          "type": "object",
+          "description": "Portal-relative expected subject files keyed by resolved scorecard name. Use only one inventory per scorecard.",
+          "propertyNames": {"$ref": "#/$defs/name"},
+          "additionalProperties": {"type": "string", "minLength": 1}
+        },
         "assessmentDirectories": {
           "type": "object",
           "description": "Per-rubric directories for shared assessment files, relative to this portal. Omitted rubrics use assessments/<rubric>.",

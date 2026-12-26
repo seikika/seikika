@@ -1,6 +1,6 @@
 //! Independent CEL suite inventories. Only score observations cross set boundaries.
 use crate::portal::Local;
-use seikika_derive::{Derived, DerivedState, FullRecompute, testing};
+use seikika_derive::{Derived, testing};
 use std::sync::Arc;
 
 /// Load one set at a time. The portal's default store never seeds a named set.
@@ -17,7 +17,7 @@ pub(crate) fn visit(
             let root = local.root.join("fixture-sets").join(&name);
             let store = seikika_store::load_fixtures(&root)
                 .map_err(|e| format!("fixture set {name}: {e}"))?;
-            FullRecompute.recompute(&local.manifest, &store.snapshot())
+            crate::portal::derive_fixtures(&local.root, &local.manifest, &store.snapshot())
         };
         evaluate(&name, &files, Arc::new(derived))?;
     }

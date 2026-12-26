@@ -41,6 +41,25 @@ impl DerivedState for FullRecompute {
 }
 
 impl FullRecompute {
+    /// Refresh report observers after independent inventory reconciliation.
+    ///
+    /// Observers are aggregate cards, excluded from their own inputs. Leave ordinary
+    /// scores, entity fields and provenance untouched. Other callers see unavailable evidence by default.
+    pub fn apply_execution_gaps(
+        &self,
+        manifest: &Manifest,
+        derived: &mut Derived,
+        gaps: &[String],
+    ) {
+        if !manifest.scorecards.iter().any(|c| c.reads_execution_gaps()) {
+            return;
+        }
+        let pipeline = Pipeline::new(manifest);
+        pipeline.score_aggregates(derived, Some(gaps));
+        pipeline.score_comparisons(derived, true);
+        pipeline.score_campaigns(derived, &OnceLock::new());
+    }
+
     fn recompute_at(
         &self,
         manifest: &Manifest,
@@ -826,8 +845,8 @@ impl<'m> Pipeline<'m> {
             }
             d.diagnostics.extend(o.diagnostics);
         }
-        self.score_aggregates(&mut d);
-        self.score_comparisons(&mut d);
+        self.score_aggregates(&mut d, None);
+        self.score_comparisons(&mut d, false);
         self.score_campaigns(&mut d, as_of);
         d.tuples = tuples.into_values().collect();
         lap("scores+tuples+options");
@@ -930,12 +949,12 @@ impl<'m> Pipeline<'m> {
     }
 
     /// Comparative scorecards: the subject against each peer (D01M857ZB468ZM2YS6GNSEG6YB9).
-    fn score_comparisons(&self, d: &mut Derived) {
+    fn score_comparisons(&self, d: &mut Derived, refresh: bool) {
         for sc in &self.m.scorecards {
             let Some(c) = &sc.compare else { continue };
             let scores = d.scores.get(&sc.name);
             for id in std::iter::once(&c.subject).chain(&c.peers) {
-                if !d.entities.contains_key(id) {
+                if !refresh && !d.entities.contains_key(id) {
                     d.diagnostics.push(Diagnostic {
                         code: "compare.missing",
                         location: format!("scorecard {}", sc.name),
@@ -1147,16 +1166,26 @@ impl<'m> Pipeline<'m> {
 
     /// Scorecards whose checks read `cards` (other scorecards' levels). They run after the first
     /// pass, so a repository level can be the lowest constituent without a cycle.
-    fn score_aggregates(&self, d: &mut Derived) {
+    fn score_aggregates(&self, d: &mut Derived, gaps: Option<&[String]>) {
         let deferred: Vec<&seikika_model::manifest::Scorecard> = self
             .m
             .scorecards
             .iter()
-            .filter(|sc| reads_cards(sc))
+            .filter(|sc| {
+                if gaps.is_some() {
+                    sc.reads_execution_gaps()
+                } else {
+                    reads_cards(sc)
+                }
+            })
             .collect();
         if deferred.is_empty() {
             return;
         }
+        let gaps = ExprValue::from_json(&gaps.map_or_else(
+            || serde_json::json!(["Execution coverage unavailable. Run the local report."]),
+            |g| serde_json::json!(g),
+        ));
         let constituents: BTreeSet<&str> = self
             .m
             .scorecards
@@ -1197,6 +1226,7 @@ impl<'m> Pipeline<'m> {
                     ("entity", &value),
                     ("policy", &self.policy),
                     ("cards", &cards),
+                    ("executionGaps", &gaps),
                 ],
                 |ctx| {
                     by_kind[entity.kind.as_str()]
@@ -1420,13 +1450,14 @@ pub fn utc_ymd_today() -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// Whether scoring reads `cards`, the list of constituent scorecards.
+/// Whether scoring depends on other scorecards and runs in the aggregate pass.
 pub fn reads_cards(sc: &seikika_model::manifest::Scorecard) -> bool {
     fn token(s: &str) -> bool {
         s.split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
             .any(|t| t == "cards")
     }
-    sc.applies_to.as_deref().is_some_and(token)
+    sc.reads_execution_gaps()
+        || sc.applies_to.as_deref().is_some_and(token)
         || sc.rules.iter().any(|r| {
             token(&r.check)
                 || r.evidence.as_deref().is_some_and(token)

@@ -7,6 +7,7 @@ apiVersion: seikika.com/v1alpha1
 portal:
   name: seikika
   title: Seikika for Seikika
+  expectedInventories: {maintainer-schema: core-schemas.json}
   owner: group:maintainers
   seikika: "0.1"
   # The core describes these with the portal, so their definitions are scored here too

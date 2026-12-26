@@ -291,6 +291,35 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
         v.push(c.code, c.path.clone(), c.message.clone());
     }
     v.cross_references(&manifest);
+    for name in manifest.portal.expected_inventories.keys() {
+        let message = match manifest.scorecards.iter().find(|c| &c.name == name) {
+            None => format!("unknown scorecard {name}"),
+            Some(c) if c.expected_inventory.is_some() => {
+                format!("scorecard {name} already declares expectedInventory")
+            }
+            Some(_) => continue,
+        };
+        v.push(
+            "xref.inventory",
+            format!("/portal/expectedInventories/{name}"),
+            message,
+        );
+    }
+    for (i, card) in manifest.scorecards.iter().enumerate() {
+        if (card.expected_inventory.is_some()
+            || manifest
+                .portal
+                .expected_inventories
+                .contains_key(&card.name))
+            && card.reads_execution_gaps()
+        {
+            v.push(
+                "xref.inventory",
+                format!("/scorecards/{i}"),
+                format!("{} cannot observe its own execution coverage", card.name),
+            );
+        }
+    }
     v.federated_display(&manifest);
     v.report_federation(&manifest);
     v.identity(&manifest);

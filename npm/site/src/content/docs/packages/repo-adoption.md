@@ -9,7 +9,11 @@ sidebar:
 Start with the first failed rule in **Repository onboarding**. Each rule
 names a repair. Bronze means you have a tested standard and a language
 inventory. Silver adds assignments, fixture evidence, checks on standards
-and a current review. Gold requires closing every review finding.
+and a current review. Gold requires closing every review finding and
+checking [execution coverage](/operators/ci/#catch-a-service-that-disappears-from-a-report).
+Enroll at least one scorecard and resolve every missing, skipped or unknown
+result for the expected subjects. A failed check counts as executed.
+The review still needs to establish which subjects belong on the list.
 
 ## Add the checklist
 

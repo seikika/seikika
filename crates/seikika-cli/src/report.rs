@@ -23,7 +23,7 @@ pub(crate) mod bundle;
 mod cache;
 mod compare;
 mod connector;
-mod coverage;
+pub(crate) mod coverage;
 pub(crate) mod evidence;
 pub(crate) mod findings;
 pub(crate) mod portable;
@@ -1627,10 +1627,10 @@ fn gate_verdict(
     d: &Derived,
     now: &Value,
     decisions: &LocalDecisions,
+    coverage: BTreeMap<String, coverage::Coverage>,
 ) -> Result<Verdict, String> {
     check_gate_language_inventory(o, root, m, d)?;
     let holds = decisions.holds(m);
-    let coverage = coverage::evaluate(root, m, d);
     let advisory = advisory(m);
     let blocked = coverage
         .iter()
@@ -1715,16 +1715,17 @@ fn execute(o: &Options) -> Result<ExitCode, String> {
     let tree::Evaluation {
         root,
         manifest: m,
-        derived: d,
+        derived: mut d,
         children,
         as_of,
         federated,
         publications,
     } = evaluate_report(o)?;
+    let coverage = coverage::evaluate(&root, &m, &mut d);
     let now = results(&m, &d, &advisory(&m))?;
     let decisions = LocalDecisions::load(&root, decision_time())
         .map_err(|e| format!("standard decisions: {e}"))?;
-    let v = gate_verdict(o, &root, &m, &d, &now, &decisions)?;
+    let v = gate_verdict(o, &root, &m, &d, &now, &decisions, coverage)?;
     if o.verdict.is_some() {
         save_verdict(o, &verdict_json(o, &v, |_| true));
     }
