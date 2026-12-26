@@ -275,7 +275,6 @@
         ],
         "no-huge-functions": [
           "0fc05491",
-          "307c1f57",
           "f1ed5fb6"
         ],
         "short-functions": [
@@ -3702,7 +3701,7 @@
       "crate:seikika-api": {
         "failing": {
           "bounded-complexity": 2,
-          "no-huge-functions": 3,
+          "no-huge-functions": 2,
           "short-functions": 6,
           "simple-functions": 2
         },
