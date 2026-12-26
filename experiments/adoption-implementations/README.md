@@ -19,10 +19,33 @@ at least twice more than A, fails otherwise. Publish per-arm minimum, median and
 trees and all receipts. An independent reviewer applies the bar. A tie at full marks leaves the
 value of the reminder in harder settings open.
 
-Use Seikika 0.18 with its local connectors. Obtain the pinned inert trees with
-`python3 experiments/gradual-discovery/fetch.py SOURCES`. Run
-`python3 -B experiments/adoption-implementations/grade.py SOURCES` for calibration and add
-`answers.json` as a second argument for trials. Calibration challenges incomplete discovery, a floating-point limit, an overbroad exclusion,
+## Replay the completed trial
+
+Use the 0.18 source build and its local connectors. The portable 0.18 release
+never shipped. Set `SOURCES` to an absolute directory containing the pinned
+trees from `python3 experiments/gradual-discovery/fetch.py SOURCES`. Use a
+checkout with the merge of #873 in its history. That merge preserves the
+package, grader, prompts, answers and receipts together. Later release
+writers change the live package manifest.
+
+From the repository root, unpack those inputs into a fresh directory.
+Compare the controls and trials separately. The grader writes to the copy.
+
+```sh
+set -eu
+rev=7d1883b21ab2969ef85ab8c6f23fdcbeb782b93d
+study=experiments/adoption-implementations
+out=$(mktemp -d)
+git archive "$rev" "$study" experiments/gradual-discovery/trees.sha256 \
+  packages/file-size > "$out/inputs.tar"
+tar -xf "$out/inputs.tar" -C "$out"
+python3 -B "$out/$study/grade.py" "$SOURCES"
+cmp "$study/controls.json" "$out/$study/controls.json"
+python3 -B "$out/$study/grade.py" "$SOURCES" "$out/$study/answers.json"
+cmp "$study/results.json" "$out/$study/results.json"
+```
+
+Calibration challenges incomplete discovery, a floating-point limit, an overbroad exclusion,
 a correct selection with silent collector loss and an inventory-backed implementation.
 The experiment supplies roster generation and the surrounding portal. It cannot measure an
 operator's ability to write those, assess intent or maintain policy over time.

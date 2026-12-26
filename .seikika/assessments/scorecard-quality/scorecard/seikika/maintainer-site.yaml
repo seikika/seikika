@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: a05e7171e813
+subjectHash: 6b06f6942484
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex 0.19 site reviewer, model: GPT-6}
+at: 2026-12-26T02:59:43Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -12,7 +12,8 @@ verdicts:
     reason: >-
       .seikika/standards/site.yaml targets the maintainers publishing a docs
       page and checks the metadata, links and navigation a reader first
-      encounters.
+      encounters. Release pins belong here because readers copy them to
+      install the tools the page describes.
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
@@ -25,7 +26,9 @@ verdicts:
       crates/seikika-maintainer-facts/src/site_text.rs also rejected valid
       historical 0.6 links when the projected site version reached 0.8.0 in
       GitHub Actions run 47996839143. The linked versions documented protocol
-      history.
+      history. The new test in site_text.rs covers an explicit gap in portable
+      releases and a later patch. It does not distinguish a link explaining
+      protocol history from an install link.
     suggestion: >-
       Resolve internal links against the published slug table and test a link
       to a renamed route.
@@ -48,7 +51,9 @@ verdicts:
       The reachable repair clears both hidden keys and draft before checking
       the sidebar. That covers the early return in
       crates/seikika-maintainer-facts/src/site.rs even when a page already has
-      a sidebar entry.
+      a sidebar entry. Pinning the latest published release now also works
+      when the previous minor never shipped. The gap test accepts 0.17 at 0.19
+      and still reports the skipped 0.18.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -66,10 +71,12 @@ verdicts:
       or files. Navigation quality and procedural accuracy are judged on the
       writing rubric.
 summary: >-
-  Title and sidebar checks improved. A one-character summary still passes
-  without describing the page.
+  The repair now points readers to an installable version. A single
+  character still passes the description check and a filename can mask a
+  broken route.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-13
   - Codex release assessor B
   - Codex v0.8.0 release assessor
+  - Codex internal standards review
