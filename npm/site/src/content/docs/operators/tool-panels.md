@@ -5,7 +5,7 @@ availability:
   requires: [connector:http]
 ---
 
-A component’s page can show what your team’s other tools know about it: its latest builds, open pull requests, who is on call, unresolved errors and code quality. The portal finds the component in each tool by the annotation that the tool’s Backstage plugin reads, so your catalog files can stay as they are.
+A component’s page can show what your team’s other tools know about it: its latest builds, open pull requests, who is on call, unresolved errors and code quality. The portal finds the component in each tool by the annotation that the tool’s Backstage plugin reads, so most catalog files can stay as they are. [Check the forms that are not read](#check-the-annotations) before you switch.
 
 ![A component page with panels for GitHub Actions, on-call people, open issues and code quality](/operators/tool-panels.png)
 
@@ -15,16 +15,16 @@ You need a portal whose components have [Backstage annotations](/packages/backst
 
 | In Backstage | Package | What a component shows | What is not there |
 |---|---|---|---|
-| GitHub Actions, GitHub pull requests, GitHub Insights | `github` | Latest runs, open pull requests, three releases | Logs, re-runs, contributors, languages and statistics |
-| Security Insights | `github-security` | Open Dependabot and code scanning alerts, for the component’s owners | Trends and dismissed alerts |
-| GitLab | `gitlab` | Latest pipelines, open merge requests | Contributors and languages |
-| Azure DevOps | `azure-devops` | Latest builds, active pull requests | Tags and the README |
-| Jenkins | `jenkins` | The job’s latest builds | Starting a build |
+| GitHub Actions, GitHub pull requests, GitHub Insights | `github` | Latest runs of any branch, open pull requests, three releases | Logs, re-runs, pull requests that wait for you, contributors, languages and statistics |
+| Security Insights | `github-security` | Open Dependabot and code scanning alerts, for the component’s owners. Critical and high ones come first, and at most the newest 100 of each severity group are read | Trends and dismissed alerts |
+| GitLab | `gitlab` | Latest pipelines, open merge requests | Issues, releases, coverage, contributors and languages |
+| Azure DevOps | `azure-devops` | Latest builds, active pull requests | Builds by pipeline name, tags and the README |
+| Jenkins | `jenkins` | The job’s latest builds. For a folder or multibranch project, the last build of each job in it, those that did not succeed first | Starting a build, jobs in folders below that |
 | Argo CD | `argocd` | Applications with health and sync status | Deployment history. [An action can sync](/connectors/argocd/) |
 | SonarQube | `sonarqube` | Quality gate, coverage, bugs and four more measures | Ratings from A to E |
 | PagerDuty | `pagerduty` | Who is on call now, open incidents | Opening an incident, the change log |
 | Datadog | `datadog` | Monitors that are not OK | The embedded dashboard |
-| GitHub Pull Requests Board | [The team’s page](#see-what-waits-for-a-team) | Every open pull request of the team | Review status |
+| GitHub Pull Requests Board | [The team’s page](#see-what-waits-for-a-team) | Every open pull request of the team | Review and check status, and members’ pull requests in other teams’ repositories |
 | Sentry | `sentry` | Unresolved issues of the last 14 days | Charts |
 | Jira | `jira` | Open issues, latest change first | The activity stream |
 | Grafana | `grafana` | Dashboards by tag, firing alerts | A dashboard inside the page |
@@ -75,14 +75,14 @@ For Argo CD, declare [its connector](/connectors/argocd/reference/) and include 
 |---|---|
 | `github.com/project-slug` | `owner/repository` |
 | `gitlab.com/project-slug` or `gitlab.com/project-id` | The project’s path, or its number |
-| `dev.azure.com/project-repo` | `project/repository` |
-| `jenkins.io/job-full-name` | One job, with its folders, such as `shop/payments`. Not a list, and without an instance’s name in front |
+| `dev.azure.com/project-repo` | `project/repository`. `dev.azure.com/project` and `dev.azure.com/build-definition` are not read |
+| `jenkins.io/job-full-name` | One job, folder or multibranch project, with the folders above it, such as `shop/payments`. Not a list, and without an instance’s name in front |
 | `argocd/app-name` | The application’s name. `argocd/app-selector` is not read |
 | `sonarqube.org/project-key` | The project’s key, without an instance’s name in front |
 | `pagerduty.com/service-id` | The service’s ID. `pagerduty.com/integration-key` is not read |
 | `datadoghq.com/monitor-tag` | A tag of the monitors, such as `service:payments`. Backstage’s plugin has no such annotation, so add it |
 | `sentry.io/project-slug` | The project’s slug, without the organization in front |
-| `jira/project-key` | The project’s key. Component and JQL annotations are not read |
+| `jira/project-key` | The project’s key. Component, label and JQL annotations are not read, so the panel shows the open issues of the whole project |
 | `grafana/dashboard-selector` | One tag. Expressions with `&&` or `@` are not read |
 | `grafana/alert-label-selector` | One label, as `name=value` |
 

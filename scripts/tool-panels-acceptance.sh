@@ -132,6 +132,10 @@ get entities/component:default%2Fshop/panels/jenkins >"$WORK/branches.json"
   "refunds Build 2 [FAILURE danger]; docs [no build of its own neutral]; main Build 9 [SUCCESS success]" ] ||
   fail "the branches: $(cat "$WORK/branches.json")"
 
+get entities/component:default%2Fshop/panels/argocd >"$WORK/starting.json"
+jq -e '.items[0].status == "health unknown, Synced"' "$WORK/starting.json" >/dev/null ||
+  fail "an application without a health status: $(cat "$WORK/starting.json")"
+
 echo "== the team's page gathers what the team owns"
 team=entities/group:default%2Fpayments
 get "$team/panels" >"$WORK/team.json"

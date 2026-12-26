@@ -11,7 +11,7 @@ Each package here shows what one tool knows about a component on the component's
 | [`github-security`](github-security/README.md) | Open Dependabot and code scanning alerts, to the owners | `github.com/project-slug` |
 | [`gitlab`](gitlab/README.md) | Pipelines and open merge requests | `gitlab.com/project-slug` or `gitlab.com/project-id` |
 | [`grafana`](grafana/README.md) | Dashboards and firing alerts | `grafana/dashboard-selector`, `grafana/alert-label-selector` |
-| [`jenkins`](jenkins/README.md) | Builds of a job | `jenkins.io/job-full-name` |
+| [`jenkins`](jenkins/README.md) | Builds of a job, or the last build of each job in a folder | `jenkins.io/job-full-name` |
 | [`jira`](jira/README.md) | Open issues | `jira/project-key` |
 | [`pagerduty`](pagerduty/README.md) | Who is on call, and open incidents | `pagerduty.com/service-id` |
 | [`sentry`](sentry/README.md) | Unresolved issues | `sentry.io/project-slug` |
