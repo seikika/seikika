@@ -338,6 +338,79 @@ sys.stdout.buffer.write(buf.getvalue())"#;
 }
 
 #[test]
+#[cfg(unix)]
+fn a_refused_actions_download_names_the_cause_without_repeating_the_response() {
+    for (body, cause) in [
+        (
+            json!({"message":"API rate limit exceeded for secret-canary","status":"403"}),
+            "download: HTTP 403, API rate limit exceeded. Try again after it resets",
+        ),
+        (
+            json!({"message":"You have exceeded a secondary rate limit secret-canary","status":"429"}),
+            "HTTP 429, API rate limit exceeded",
+        ),
+        (
+            json!({"message":"secret-canary","status":"403"}),
+            "HTTP 403. Check the token's Actions read access",
+        ),
+        (
+            json!({"message":"API rate limit exceeded for secret-canary"}),
+            "download: API rate limit exceeded. Try again",
+        ),
+        (
+            json!({"message":"secret-canary","status":"401"}),
+            "HTTP 401. Check that the token is valid",
+        ),
+        (
+            json!({"message":"secret-canary","status":"200"}),
+            "dataset adapter failed",
+        ),
+        (
+            json!({"message":"secret-canary","status":"404"}),
+            "HTTP 404. Check the repository",
+        ),
+        (
+            json!({"message":"secret-canary","status":"410"}),
+            "HTTP 410. The artifact has expired",
+        ),
+        (
+            json!({"message":"secret-canary","status":"502"}),
+            "HTTP 502\n",
+        ),
+        (
+            json!({"message":"secret-canary","status":"secret-canary"}),
+            "dataset adapter failed",
+        ),
+        (json!("secret-canary"), "dataset adapter failed"),
+    ] {
+        let d = tempfile::tempdir().unwrap();
+        let root = d.path();
+        let origin = json!({"kind":"github","repository":"team/repo","artifactId":24});
+        let pin = init(root, origin);
+        fs::write(root.join("body"), body.to_string()).unwrap();
+        let gh = "import sys\nprint(open('body').read())\nprint('secret-canary', file=sys.stderr)\nsys.exit(1)";
+        let out = fake(root, &pin, "gh", gh).output().unwrap();
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains(cause), "{stderr}");
+        refused(out);
+    }
+}
+
+#[test]
+fn a_command_adapter_that_fails_never_has_its_output_interpreted() {
+    let d = tempfile::tempdir().unwrap();
+    let root = d.path();
+    let body = r#"print('{"message":"API rate limit exceeded","status":"403"}'); exit(1)"#;
+    let origin = json!({"kind":"command","argv":["python3","-I","-c",body]});
+    let pin = init(root, origin);
+    let out = cli(root, &pin).output().unwrap();
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("dataset adapter failed"), "{stderr}");
+    assert!(!stderr.contains("403"), "{stderr}");
+    refused(out);
+}
+
+#[test]
 fn a_bad_part_leaves_only_the_verified_root_and_retries_only_missing_bytes() {
     let d = tempfile::tempdir().unwrap();
     let root = d.path();
