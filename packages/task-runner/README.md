@@ -87,8 +87,8 @@ python3 -IB packages/task-runner/discover.py .
 ```
 
 Read `routes` for each caller, its location, task chain, source files and
-terminal check. The summary intersects named terminal tasks reached from GitHub
-Actions and agent instructions. A direct call bypasses a named task. A missing
+terminal check. CI routes include the trigger and failure handling under
+`context`. A direct call bypasses a named task. A missing
 name is broken. Cycles and unsupported commands can return unknown. Look at
 unknowns even when another path reaches the tool.
 
@@ -97,6 +97,13 @@ It reads workflow run steps and inline commands in root agent guides. A mention
 can be an example. Conditions, shell state, delegated workflows, nested projects
 and generated commands require review. A shared name proves neither equal
 arguments nor execution. The reader cannot establish that CI protects a branch.
+
+The summary and `--records` compare named tasks in agent guides with tasks
+in pull request jobs. Manual-only, disabled and failure-tolerant steps remain
+visible in the routes and receive no shared routing credit. Conditions such
+as path filters still require review. TypeScript dry builds and invocations
+that disable type checking receive no credit.
+
 Use `--checks FILE` to supply a different [command vocabulary](checks.json).
 A new practice can use command prefixes and excluded arguments without a CLI change.
 
@@ -149,8 +156,8 @@ target/debug/seikika report .seikika/adoption --baseline .seikika/adoption/resul
 
 ## Review a shared task
 
-A shared task name still earns routing credit when the workflow runs only on
-request. To decide whether CI is adequate, include [review.yaml](review.yaml)
+A pull request job with a path filter can earn routing credit even if it skips
+an affected file. To judge CI coverage, include [review.yaml](review.yaml)
 in a separate advisory portal. Use the [maintainer example](../../.seikika/adequacy/seikika.yaml)
 from a Git checkout. Set the runner command and watched paths for your project.
 The consumer owns the scope, the merge policy and each judgment.

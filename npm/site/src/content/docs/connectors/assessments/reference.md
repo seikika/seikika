@@ -12,7 +12,7 @@ Seikika declares this connector in every portal as `seikika-assessments`, so mos
 
 | Key | Default | What it does |
 |---|---|---|
-| `root` | `.` | The checkout, relative to where the command runs. |
+| `root` | `.` | The directory the globs and each `path` start at, relative to where the command runs. Quotes and citations start at the root of the Git checkout that holds the portal. |
 | `exclude` | `[]` | Globs removed from the walk, whatever else matches them. |
 | `assessments` | `[]` | Globs of assessment files. Without one, the connector reports nothing. |
 | `assessmentManifest` | unset | The portal’s manifest. With it, each file is checked against the portal’s rubrics: whether the rubric exists, whether the assessment covers its current version, and which criteria are due. |
@@ -47,7 +47,7 @@ A file that is not an assessment is logged and skipped. Two files for the same e
 | A report says it cannot start `seikika-connector-assessments` | Install the connector in the same directory as `seikika`, or on the path. The [release installer](/start/install/) installs it with the CLI. |
 | An assessment shows `rubricValid: false` | The file names a rubric the portal does not declare. Correct `rubric:` or declare the rubric. |
 | An assessment shows `rubricCurrent: false` | The rubric changed after the review. Request a new brief and re-assess the criteria in `dueCriteria`. |
-| A criterion is listed in `uncited` | Its reason cites no file, id or URL that exists. Name the file that shows the verdict. |
+| A criterion is listed in `uncited` | Its reason cites no file, id or URL that exists. Name the file that shows the verdict, with its path from the root of the Git checkout. |
 
 To see what the connector reports, run `seikika connector records --portal . --name seikika-assessments` from the checkout.
 

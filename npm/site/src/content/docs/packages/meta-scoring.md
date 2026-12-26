@@ -12,7 +12,7 @@ review evidence behind its scorecards.
 
 ## Review your first standard
 
-In Seikika 0.17.0, `seikika init --yes` includes the matching package
+In Seikika 0.19.0, `seikika init --yes` includes the matching package
 and opts in to its author reviews. Inspect the pinned package and its `reviews.json` before
 using them. For a manual include, set `reviews: true` alongside `package` only when your
 CLI and package support this option. Omit it to rely on local reviews alone.
@@ -34,7 +34,7 @@ assessment files, including shared directories and stale overrides. To satisfy
 
 You need the [published Seikika CLI](/start/install/) with the Runner connector and the
 `seikika-meta-signals` binary from the same release. Set `SEIKIKA` to a clone of the Seikika source at
-`v0.17.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
+`v0.19.0`. From a repository that has a `.seikika/seikika.yaml` manifest, copy the package into your portal.
 
 ```sh
 seikika vendor "$SEIKIKA/packages/meta-scoring" --portal .seikika
@@ -126,6 +126,10 @@ A waiver needs an `expires:` day, and `seikika validate` rejects a waiver withou
 | `still-needed` | silver | The waived rule still fails in the committed results. Without `--results`, the rule is unknown |
 | `bounded` | silver | It ends at most `waiverMaxDays` (180) after its decision's `decided:` day |
 | `mitigated-is-checked` | gold | A `category: mitigated` waiver's `mitigations` all pass on the entity |
+
+A new waiver usually meets results from before the failure it accepts. If those results already score another waiver of the same portal, `still-needed` passes until you update them, then judges the new one. For a portal's first waiver, update the results twice.
+
+Keep `newEntitiesAtLeast` for **meta-waiver** below `gold`, as the package sets it. At `gold` the results leave out waivers that pass, so an unneeded one looks new each time and is never reported.
 
 ## Check that teams can contest a standard
 

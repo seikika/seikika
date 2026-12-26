@@ -6,3 +6,4 @@ node_modules/
 
 /crates/seikika-api/ui-dist/
 /crates/seikika-cli/report-dist/
+/npm/*/.embedded-sources

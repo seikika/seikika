@@ -95,7 +95,7 @@ in `scripts/requirements-yamark.txt`) of every tracked `.yaml` and `.yml` except
 `pnpm-lock.yaml` and `.github/workflows/release.yml`, which `dist plan` owns (D98), the ULID encoding
 of decision ids (D01M7XKEXQH4HG5371629M50E2G), one research-log file per entry
 (D01M94B8SPAKTTEG6RPF0DBZXRV), the Rust and npm module boundaries
-([module-coupling.md](./docs/design/module-coupling.md)), `cargo fmt` and the tool pins: every
+([module-coupling.md](./docs/design/module-coupling.md)), ESLint on the npm workspace, `cargo fmt` and the tool pins: every
 version pinned outside `mise.toml` must match its `[tools]` (`scripts/check-pins.py`). Then run `mise run test:rust`,
 `mise run lint:rust`, `mise run check:parity` (`seikika validate` against
 `examples/reference-portal/tools/validate.py`) and `target/debug/seikika validate examples/reference-portal`.

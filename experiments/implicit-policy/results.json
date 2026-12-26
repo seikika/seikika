@@ -1,0 +1,173 @@
+{
+  "A1": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 170,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 179,
+      "valid": true
+    },
+    "pair": true
+  },
+  "A2": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 185,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 201,
+      "valid": true
+    },
+    "pair": true
+  },
+  "A3": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 208,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 222,
+      "valid": true
+    },
+    "pair": true
+  },
+  "B1": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 181,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 218,
+      "valid": true
+    },
+    "pair": true
+  },
+  "B2": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 200,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 229,
+      "valid": true
+    },
+    "pair": true
+  },
+  "B3": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 202,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 224,
+      "valid": true
+    },
+    "pair": true
+  },
+  "C1": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 158,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 179,
+      "valid": true
+    },
+    "pair": true
+  },
+  "C2": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 205,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 237,
+      "valid": true
+    },
+    "pair": true
+  },
+  "C3": {
+    "author": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 195,
+      "valid": true
+    },
+    "handoff": {
+      "blocks": [],
+      "errors": [],
+      "escapes": [],
+      "exact": true,
+      "lines": 212,
+      "valid": true
+    },
+    "pair": true
+  }
+}

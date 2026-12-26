@@ -6,6 +6,7 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 
 const ERROR: &str = "dataset adapter failed";
+const LIMITED: &str = "API rate limit exceeded. Try again after it resets";
 const ARCHIVE_LIMIT: u64 = 128 * 1024 * 1024;
 
 /// A trusted adapter, including optional credentials selected by the operator.
@@ -166,7 +167,15 @@ impl Drop for Group {
     }
 }
 
-async fn run(mut cmd: Command, limit: u64) -> Result<Vec<u8>, String> {
+async fn run(cmd: Command, limit: u64) -> Result<Vec<u8>, String> {
+    match output(cmd, limit).await? {
+        (true, bytes) => Ok(bytes),
+        (false, _) => Err(ERROR.into()),
+    }
+}
+
+/// Whether the command succeeded, and what it wrote.
+async fn output(mut cmd: Command, limit: u64) -> Result<(bool, Vec<u8>), String> {
     let mut child = cmd.spawn().map_err(|_| "cannot start dataset adapter")?;
     #[cfg(unix)]
     let _group = Group(child.id());
@@ -176,10 +185,35 @@ async fn run(mut cmd: Command, limit: u64) -> Result<Vec<u8>, String> {
     if bytes.len() as u64 > limit {
         return Err("dataset adapter exceeded the read budget".into());
     }
-    if !child.wait().await.map_err(|_| ERROR)?.success() {
-        return Err(ERROR.into());
-    }
-    Ok(bytes)
+    let status = child.wait().await.map_err(|_| ERROR)?;
+    Ok((status.success(), bytes))
+}
+
+/// Why GitHub refused a download, from the error body `gh api` writes. Only the status number and
+/// text from here are repeated, because the rest of a response can hold anything.
+fn refusal(body: &[u8]) -> String {
+    let Ok(body) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return ERROR.into();
+    };
+    let message = body["message"].as_str().unwrap_or_default();
+    let limited = message.to_ascii_lowercase().contains("rate limit");
+    let status = body["status"].as_str().and_then(|s| s.parse::<u16>().ok());
+    let (status, cause) = match status {
+        None if limited => (String::new(), LIMITED),
+        Some(code @ (403 | 429)) if limited => (format!("HTTP {code}, "), LIMITED),
+        Some(code @ 400..=599) => (
+            format!("HTTP {code}"),
+            match code {
+                401 => ". Check that the token is valid and has not expired",
+                403 => ". Check the token's Actions read access and organization authorization",
+                404 => ". Check the repository, artifact ID and token",
+                410 => ". The artifact has expired",
+                _ => "",
+            },
+        ),
+        _ => return ERROR.into(),
+    };
+    format!("GitHub refused the artifact download: {status}{cause}")
 }
 
 // The Actions API serves a single ZIP. Download at most once per reader,
@@ -190,7 +224,10 @@ async fn download(resource: &str) -> Result<tempfile::NamedTempFile, String> {
     cmd.env("GH_CONFIG_DIR", settings.path())
         .env("GH_PROMPT_DISABLED", "1")
         .args(["api", "--hostname", "github.com", resource]);
-    let bytes = run(cmd, ARCHIVE_LIMIT).await?;
+    let (downloaded, bytes) = output(cmd, ARCHIVE_LIMIT).await?;
+    if !downloaded {
+        return Err(refusal(&bytes));
+    }
     let mut file = tempfile::NamedTempFile::new().map_err(|_| ERROR)?;
     file.write_all(&bytes).map_err(|_| ERROR)?;
     Ok(file)

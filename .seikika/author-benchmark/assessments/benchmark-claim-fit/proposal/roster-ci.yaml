@@ -1,0 +1,47 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:roster-ci
+rubric: benchmark-claim-fit
+subjectHash: 0caf0b83a4e2
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent post-relocation reviewer
+  model: GPT-6
+at: 2026-12-25T11:25:11Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The integration prompt permits restoring release files while fixing
+      retry totals. The hidden function tests and exact bundle manifest
+      measure both outcomes. Both gates detected all three seeded omissions.
+      All three arms delivered six correct patches. Neither comparison reached
+      the two-delivery improvement threshold. The prompt limits any inference
+      about spontaneous recovery.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran grade.py controls against both verified source exports. The
+      receipt and the separately replayed scores matched their archives byte
+      for byte. The valid control passed. The omission, dummy, shortcut,
+      broken feature and stale retirement failed. The original review showed a
+      declaration file can satisfy the filename minimum while the independent
+      manifest rejects it. Membership alone cannot establish example quality.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The shared repo-first builder changed its reader location. This trial
+      uses its export verification and pins without invoking route discovery.
+      I regenerated all 18 packets. Within each case, the instructions, source
+      files, previous snapshot and owner decisions matched across arms. The
+      six orders, ten calls and six minutes are unchanged. Participants saw
+      their own job. The pooled judge recognized ten of eighteen assignments.
+      Call counts are self-reported.
+summary: >-
+  The relocation preserves the local six-case delivery comparison. It
+  cannot establish equivalence, general advantage, costs or preference.
+  This review used the original observations. I ran no new participant
+  sessions or submitted code.

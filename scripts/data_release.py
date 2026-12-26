@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from data_compat import SKIP, check_builds, demo, exchange, produce, replay
@@ -21,6 +22,9 @@ PINNED = {
     "0.13.0": "cf71c261de2bdcf9f4d0d2c66b2ef4841d852c0783e62ad65f83e9932c08a9a7",
     "0.14.0": "cbf50243072a5a4e4feb7f62d959e64b34a3062020e74c7d1556db31e100c8f7",
 }
+
+# Longest wait, in seconds, for the API rate limit to reset. The job stops after 30 minutes.
+LONGEST_WAIT = 600
 
 
 def verify(archive, expected):
@@ -75,7 +79,45 @@ def matrix(candidate):
         )
 
 
+def rate_limit_wait():
+    # Reading the limit does not count against it.
+    result = subprocess.run(
+        ["gh", "api", "rate_limit", "--jq", ".resources.core | .remaining, .reset"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    remaining, reset = map(int, result.stdout.split())
+    # With calls left, either the limit has reset since or this was the secondary
+    # limit, for which GitHub asks for a minute.
+    return 60 if remaining else max(0, reset - int(time.time())) + 5
+
+
 def read(origin, pin):
+    # Every workflow shares the token's limit, so an unrelated burst can refuse this download.
+    try:
+        return read_once(origin, pin)
+    except ValueError as error:
+        if "rate limit exceeded" not in str(error):
+            raise
+        try:
+            wait = rate_limit_wait()
+        except subprocess.SubprocessError:
+            raise error from None
+        if wait > LONGEST_WAIT:
+            raise ValueError(
+                f"{error}\nThe limit resets in {wait} seconds, too long to wait here. Rerun this job after that."
+            ) from error
+        print(
+            f"GitHub refused the download on a rate limit. Retrying once in {wait} seconds.",
+            flush=True,
+        )
+        time.sleep(wait)
+        return read_once(origin, pin)
+
+
+def read_once(origin, pin):
     # Always use a cold cache and no local producer. Never pass the token
     # to the installer, legacy CLI, publisher or unrelated connectors.
     with tempfile.TemporaryDirectory() as work:

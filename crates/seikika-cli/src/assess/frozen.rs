@@ -2,7 +2,8 @@
 //! records used for derivation. The issuing checkout is the only place to resolve
 //! citations, package ownership and calibration files. The trusted bundle pins
 //! those checks together with the subjects that a reader evaluates.
-use super::{checkout_root, documents};
+use super::documents;
+use seikika_connect::assessment::checkout_root;
 use seikika_model::Manifest;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

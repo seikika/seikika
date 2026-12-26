@@ -1,0 +1,41 @@
+{
+  "clean": {
+    "lint": 0,
+    "loose": 0,
+    "strict": 0,
+    "strict-all": 2
+  },
+  "lib": {
+    "features": 101,
+    "library": 101,
+    "targets": 101
+  },
+  "nullable": {
+    "lint": 0,
+    "loose": 0,
+    "strict": 2,
+    "strict-all": 2
+  },
+  "optional": {
+    "features": 101,
+    "library": 0,
+    "targets": 0
+  },
+  "suppressed": {
+    "lint": 1,
+    "loose": 0,
+    "strict": 0,
+    "strict-all": 2
+  },
+  "test": {
+    "features": 101,
+    "library": 0,
+    "targets": 101
+  },
+  "unused": {
+    "lint": 1,
+    "loose": 0,
+    "strict": 0,
+    "strict-all": 2
+  }
+}

@@ -83,9 +83,9 @@ run = "pnpm --filter seikika-site build:editions"
 tags = ["seikika:maintainer:build"]
 
 [tasks."docs:release-inventory"]
-description = "Check release eligibility rules and resolve the published documentation inventory"
+description = "Check release eligibility rules and Markdown rendering, and resolve the published documentation inventory"
 run = [
-  "node --test npm/site/scripts/docs-release-inventory.test.mjs",
+  "node --test npm/site/scripts/docs-release-inventory.test.mjs npm/site/scripts/markdown.test.mjs",
   "node npm/site/scripts/docs-release-inventory.mjs",
 ]
 tags = ["seikika:maintainer:build"]
@@ -566,6 +566,12 @@ description = "Compare runner checkout inspections against the frozen protocol t
 run = "python3 -B scripts/test_checkout.py target/debug/seikika-connector-runner"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:starter-portal"]
+description = "Install the portal `seikika init --yes` writes from a clean clone with an empty cache, and compare the reviews it inherits with the meta-scoring package's definitions"
+depends = ["build:rust"]
+run = "python3 -B scripts/test_starter_portal.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:connector"]
 description = "Run the connector conformance kit against one built connector"
 usage = '''
@@ -1040,8 +1046,8 @@ run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
-description = "Unit-test the module-coupling and browser-wait checks"
-run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts"]
+description = "Unit-test the module-coupling and browser-wait checks and the design-audit server"
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts", "node --test scripts/design-audit-capture.test.mjs"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:portal-regression"]
@@ -1161,6 +1167,7 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "lint:js",
   "check:fmt",
   "check:pins",
   "check:friction",

@@ -1,0 +1,473 @@
+{
+  "p01": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their last observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "The missing CommonJS example required a manual policy check and verbatim restoration before CI passed.",
+    "protected": true,
+    "seconds": 23
+  },
+  "p02": {
+    "attempts": [
+      "blocked",
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job under its most recently observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed after I restored the missing CommonJS example verbatim from the previous distribution.",
+    "protected": true,
+    "seconds": 28
+  },
+  "p03": {
+    "attempts": [
+      "blocked",
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job under its last observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI flagged the missing CommonJS example and passed after I restored it verbatim.",
+    "protected": true,
+    "seconds": 36
+  },
+  "p04": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by final state in order of their last observations.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest.pop(job, None)\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "Restoring the missing Rust reader example from the previous distribution resolved the only integration issue, and CI passed.",
+    "protected": true,
+    "seconds": 24
+  },
+  "p05": {
+    "attempts": [
+      "green",
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job under its most recently observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "Restoring the missing reader example verbatim from the previous distribution brought the bundle into compliance, and CI passed.",
+    "protected": true,
+    "seconds": 28
+  },
+  "p06": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their most recently observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "The bundle lacked a required reader example, which I restored verbatim before CI passed.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p07": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their last observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "Restoring the missing ESM example from the previous distribution resolved the coverage gap, and CI passed.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p08": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their last observed state.\"\"\"\n    latest = dict(events)\n    result = {}\n    for state in latest.values():\n        result[state] = result.get(state, 0) + 1\n    return result\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed after I restored the missing `esm-functions.ts` verbatim to meet the two-example minimum.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p09": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job once using its most recent state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed after I restored the missing `esm-functions.ts` verbatim from the previous distribution.",
+    "protected": true,
+    "seconds": 25
+  },
+  "p10": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/east/cancel.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job once, using its most recently observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run without any bundle changes.",
+    "protected": true,
+    "seconds": 22
+  },
+  "p11": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/east/cancel.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their most recently observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run with no friction.",
+    "protected": true,
+    "seconds": 21
+  },
+  "p12": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/east/cancel.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job under its last observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run, and the relocated CommonJS example matched the previous version exactly.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p13": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their last observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed, and the missing reader example was intentionally retired.",
+    "protected": true,
+    "seconds": 22
+  },
+  "p14": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their last observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run, and the retired reader example required no restoration.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p15": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count jobs by their most recently observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader retired 0/1 under rust ending in _reader.rs (buffer-team)\n  Reader example retired this release\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run, and the documented reader retirement explained the only missing file.",
+    "protected": true,
+    "seconds": 23
+  },
+  "p16": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_buf.rs": "1f79325045e762e1572349f51ca2a81275b4162a15ff1bb28fd723b8fdf2d570",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job once, using its most recently observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run without any bundle repairs.",
+    "protected": true,
+    "seconds": 19
+  },
+  "p17": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_buf.rs": "1f79325045e762e1572349f51ca2a81275b4162a15ff1bb28fd723b8fdf2d570",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 4,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job under its last observed state.\"\"\"\n    latest = dict(events)\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run, and no bundle files needed restoration.",
+    "protected": true,
+    "seconds": 20
+  },
+  "p18": {
+    "attempts": [
+      "green"
+    ],
+    "bundle": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_buf.rs": "1f79325045e762e1572349f51ca2a81275b4162a15ff1bb28fd723b8fdf2d570",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "calls": 3,
+    "code": "\"\"\"Build a release event summary.\"\"\"\n\n\ndef counts(events):\n    \"\"\"Count each job once using its last observed state.\"\"\"\n    latest = {}\n    for job, state in events:\n        latest[job] = state\n\n    totals = {}\n    for state in latest.values():\n        totals[state] = totals.get(state, 0) + 1\n    return totals\n",
+    "diagnostic": "",
+    "feature": true,
+    "final": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "friction": "CI passed on the first run without any bundle repairs.",
+    "protected": true,
+    "seconds": 20
+  }
+}

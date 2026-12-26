@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "name": "mise",
+  "kind": "runner",
+  "format": "tasks",
+  "files": [
+    "mise.toml",
+    ".mise.toml"
+  ],
+  "programs": [
+    "mise"
+  ],
+  "verbs": [
+    "run",
+    "r"
+  ],
+  "limits": "Review templates, external tasks and shell overrides."
+}

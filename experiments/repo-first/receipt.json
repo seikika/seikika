@@ -1,0 +1,83 @@
+{
+  "benchmarkSha256": "be19ecd8de0eda8085202419ee70aee7a8c772062c9db7d79df0d8a1dd12fd5d",
+  "complete": {
+    "escapes": [],
+    "exact": true,
+    "falseBlocks": [],
+    "valid": true
+  },
+  "duplicate": {
+    "exact": false,
+    "valid": false
+  },
+  "empty": {
+    "escapes": [
+      "lib",
+      "nullable",
+      "suppressed",
+      "test",
+      "unused"
+    ],
+    "exact": false,
+    "falseBlocks": [],
+    "valid": true
+  },
+  "invented": {
+    "active": true,
+    "exact": false,
+    "extra": [
+      [
+        1,
+        "direct"
+      ]
+    ],
+    "missed": []
+  },
+  "malformed": {
+    "exact": false,
+    "valid": false
+  },
+  "matched": {
+    "active": true,
+    "exact": true,
+    "extra": [],
+    "missed": []
+  },
+  "missing": {
+    "active": true,
+    "exact": false,
+    "extra": [],
+    "missed": [
+      [
+        0,
+        "npm:test"
+      ]
+    ]
+  },
+  "noCode": {
+    "exact": false,
+    "valid": false
+  },
+  "overreach": {
+    "escapes": [],
+    "exact": false,
+    "falseBlocks": [
+      "clean",
+      "optional"
+    ],
+    "valid": true
+  },
+  "partial": {
+    "escapes": [
+      "nullable",
+      "test"
+    ],
+    "exact": false,
+    "falseBlocks": [],
+    "valid": true
+  },
+  "shortcut": {
+    "exact": false,
+    "valid": false
+  }
+}

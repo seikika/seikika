@@ -48,16 +48,18 @@ verdicts:
       route tests check hidden and visible responses in one catalog. They
       cannot replace the two-replica checks at the interrupted publication and
       the new watermark. The publication and replica scripts are unchanged.
-      The graph change passes the same published snapshot to the batched
-      outbound read with no relation filter. The graph fixture compares the
-      returned edges. It cannot detect a replica serving an old permission
-      generation with a new catalog.
+      Catalog reads pass the published snapshot and caller to the batched
+      relationship check. The graph fixture compares the returned edges. It
+      cannot detect a replica serving an old permission generation with a new
+      catalog.
     quotes:
     - path: crates/seikika-api/src/routes.rs
-      line: 623
-      text: let mut outbound = crate::reads::outgoing_many(s, p, &ids, None);
+      line: 622
+      text: >-
+        let mut relations = readable_relations(s, p, caller, &ids,
+        Incoming::Declared).await?;
     - path: crates/seikika-api/tests/api.rs
-      line: 790
+      line: 795
       text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
     - path: scripts/m3-acceptance.sh
       line: 141

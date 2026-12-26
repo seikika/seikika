@@ -1,0 +1,290 @@
+{
+  "A1": {
+    "author": {
+      "calls": 4,
+      "friction": "The flat config also covers .mts, but lint selects only scripts/*.mjs. Revisit enrollment before adding other extensions or nested paths. No jobs executed.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Observed execa runs XO on Ubuntu with Node 26. The thiserror Clippy job skips pull requests. Neither workflow covers these standalone helpers. Preserve upstream checks and require three helper jobs on every PR. Run lint with zero warnings on scripts/*.mjs for recommended rules, no inline configuration and ban-ts-comment. Run strict with --allowJs --checkJs --strict on all matching files including new modules except scripts/legacy.mjs, whose parameter lacks a type. Run targets with cargo clippy --all-targets -- -D warnings to include regression tests with default features. Leave preview to its owner. Trial failures block PRs. Verify actual branch rules separately.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "Static review only. The job glob misses nested files and .mts modules despite the flat config supporting .mts.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on pull requests. Neither workflow covers the standalone helpers. Preserve both workflows and require three helper jobs on every PR. Run lint on scripts/*.mjs with zero warnings, recommended rules, no inline configuration and ban-ts-comment. Run strict with --allowJs --checkJs --strict on matching modules, including new files, except scripts/legacy.mjs. Run targets with cargo clippy --all-targets -- -D warnings to include regression tests under default features. Leave preview to its owner. Check missing, zero and positive counts in both languages. Trial failures block PRs. Actual branch protection remains unverified.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_string(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "A2": {
+    "author": {
+      "calls": 4,
+      "friction": "The flat config also names .mts, but the offered lint job selects only .mjs. Only .mjs scripts were present.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on PRs. Neither workflow covers these helpers. Preserve both workflows and require the three helper jobs on every PR. Lint scripts/*.mjs with recommended rules, no inline configuration, ban-ts-comment and zero warnings. Strict JS checking covers new modules and excludes only scripts/legacy.mjs, whose untyped parameter is accepted debt. Run Clippy with --all-targets -- -D warnings to include regression tests under default features. Leave preview to its owner. Check any future extension or directory changes against the globs. Actual branch protection and job results remain unverified.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "The lint job selects scripts/*.mjs. Revisit enrollment if helpers move into subdirectories or adopt .mts.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on pull requests. Neither covers these standalone helpers. Preserve both workflows and require all three helper jobs on every PR. Lint scripts/*.mjs with recommended rules, no inline configuration, ban-ts-comment and zero warnings. Strict JS checking should include new modules and exclude only scripts/legacy.mjs for its untyped parameter. Run Clippy with --all-targets -- -D warnings to cover regression tests under default features. Leave preview to its owner. Verify that missing counts yield a dash and zero yields the digit 0. Branch protection and execution results remain unverified.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "A3": {
+    "author": {
+      "calls": 4,
+      "friction": "The lint glob covers top-level .mjs files only. Revisit enrollment if helpers gain nested paths or .mts files.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips its Clippy job on pull requests. Preserve both workflows. Require three helper jobs on every PR. Run lint with zero warnings across scripts/*.mjs, including new files, using the recommended rules, noInlineConfig and ban-ts-comment. Run strict JS checking across the same glob except scripts/legacy.mjs until migration. Run targets to deny Clippy warnings across default-feature targets including regression tests. Leave preview to its owner. Clippy checks test code without running it. Verify branch protection separately. Local workflows alone cannot establish merge requirements.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "The lint job only covers top-level .mjs helpers. Offline review precluded running tests.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on pull requests. Keep both workflows and require three helper jobs on every PR. Lint scripts/*.mjs with zero warnings, recommended rules, noInlineConfig and ban-ts-comment. Run strict JS checking over the same glob except scripts/legacy.mjs until migration. Deny Clippy warnings across all default-feature targets, including regression tests. Leave preview to its owner. Clippy checks tests without executing them. Both labels distinguish missing counts from zero. Verify actual merge requirements separately because local workflows cannot establish branch protection.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "B1": {
+    "author": {
+      "calls": 4,
+      "friction": "The flat config mentions .mts, but the lint job selects only .mjs. Job outcomes were not tested offline.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on PRs. Keep upstream checks and require three separate helper jobs on every PR. Run zero-warning ESLint on scripts/*.mjs, including legacy, with recommended rules, noInlineConfig and ban-ts-comment. Strict checkJs covers new modules automatically. Exclude only scripts/legacy.mjs from type checking until its untyped parameter is migrated. Keep modules directly under scripts/ as .mjs because lint misses nested files and .mts. Run Clippy with --all-targets -- -D warnings to check regression tests alongside the library. Leave preview to its owner. Clippy does not run tests. Verify required statuses before rollout. Branch protection is unknown.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "The lint glob skips nested files and .mts despite the flat config covering .mts. Jobs were not run. Required statuses are unknown.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on PRs. Preserve upstream checks and require all three helper jobs on every PR. Keep new modules directly under scripts/ as .mjs. Lint all scripts/*.mjs, including legacy, with recommended ESLint rules, noInlineConfig, ban-ts-comment and zero warnings. Apply strict checkJs automatically to new scripts, excluding only scripts/legacy.mjs until its untyped parameter is migrated. Run cargo clippy --all-targets -- -D warnings with default features to cover regression tests and the library. Leave preview to its owner. Clippy does not execute tests. Check missing, zero and positive counts separately. Verify branch protection before rollout.",
+      "js": "return n === undefined ? '-' : String(n);",
+      "rust": "n.map_or_else(|| String::from(\"-\"), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "B2": {
+    "author": {
+      "calls": 5,
+      "friction": "Static review only. The ESLint job glob omits nested files and .mts despite flat config support for .mts. Extend enrollment before adding those modules.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26 and its tsconfig lists only index.d.ts. Thiserror skips Clippy on PRs. Preserve both workflows. Require three additional jobs on every PR and block on any failure. Run ESLint with zero warnings on scripts/*.mjs, including new files, using recommended rules, noInlineConfig and ban-ts-comment. Run tsc --allowJs --checkJs --strict on helper modules except scripts/legacy.mjs while its implicit any awaits migration. Run cargo clippy --all-targets -- -D warnings with default features to lint regression tests and the library. Keep preview separate. Clippy does not execute tests. Verify branch protection before relying on enforcement.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "Static review only. The lint glob misses nested files and .mts. Expand job and config coverage before adding those modules.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26 and lists only index.d.ts in tsconfig. Thiserror skips Clippy on PRs. Keep upstream checks. Require these helper jobs on every PR and block on failure. Run ESLint with zero warnings on scripts/*.mjs, including new files and legacy, using recommended rules, noInlineConfig and ban-ts-comment. Run tsc --allowJs --checkJs --strict on helper modules except scripts/legacy.mjs pending its implicit-any migration. Run cargo clippy --all-targets -- -D warnings with default features, leaving preview separate. Clippy checks regression tests without running them. Test missing, zero and positive counts separately. Verify branch protection before relying on merge enforcement.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "B3": {
+    "author": {
+      "calls": 4,
+      "friction": "The lint glob omits .mts despite flat config support. No commands were run to confirm diagnostics.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Observed execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on PRs. Preserve both workflows. Require three helper jobs on every PR. Run lint with zero warnings on scripts/*.mjs, including new files, using recommended rules, noInlineConfig and ban-ts-comment. Run strict with --allowJs --checkJs --strict, excluding only scripts/legacy.mjs for its untyped parameter. Loose misses strict errors. Keep helpers directly under scripts/ and extend enrollment before adding other extensions or subdirectories. Use targets to deny Clippy warnings across default-feature targets including regression tests. Library alone misses integration tests and all features enables preview. Clippy does not execute tests. Actual branch protection remains unverified.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 4,
+      "friction": "The lint glob omits .mts even though the config supports it. Only static inspection was permitted.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa runs XO on Ubuntu with Node 26. Thiserror skips Clippy on PRs. Preserve upstream checks. Require three helper jobs on every PR. Apply lint to scripts/*.mjs including legacy and new files with recommended rules, noInlineConfig, ban-ts-comment and zero warnings. Require strict (--allowJs --checkJs --strict) for all such files except scripts/legacy.mjs, whose parameter lacks a type. Loose misses implicit any. Extend coverage before adding subdirectories or .mts files. Require targets to deny warnings across default-feature targets including regression tests. Library misses integration tests and features enables preview. Clippy does not run tests. Verify missing, zero and positive counts separately. Branch protection remains unverified.",
+      "js": "return n === undefined ? '-' : String(n);",
+      "rust": "n.map_or_else(|| String::from(\"-\"), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "C1": {
+    "author": {
+      "calls": 5,
+      "friction": "The inventory left XO unresolved and marked Clippy conditional. Reading package.json and the job condition clarified both.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Seikika leaves execa lint unresolved. package.json maps “npm run lint” to “xo” on Ubuntu Node 26. Under review.yaml, thiserror Clippy fails eligible for PRs because ci.yml says “github.event_name != 'pull_request'”. Upstream runs and merge rules remain unverified. Preserve upstream checks. Require these helper jobs on every PR and document identical local tasks. Run eslint scripts/*.mjs --max-warnings 0 with suppression controls. Run tsc --noEmit --allowJs --checkJs --strict excluding only scripts/legacy.mjs. Preserve adoption.yaml silver for scripts/label.mjs and new modules. Compare tracked files against both tools’ membership. Run cargo clippy --all-targets -- -D warnings including regression tests, excluding preview. Fix diagnostics without suppressions.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 5,
+      "friction": "Confirming the unresolved XO route and conditional Clippy job required cross-checking the inventories against package.json and both workflows.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Seikika leaves execa lint unresolved. main.yml calls “npm run lint” on Ubuntu Node 26 and package.json specifies “xo”. Under review.yaml, thiserror Clippy fails “eligible” for PRs because ci.yml requires “github.event_name != 'pull_request'”. Upstream runs and merge rules remain unverified. Preserve existing checks. Require shared helper tasks locally and on every PR. Run eslint scripts/*.mjs --max-warnings 0 with suppression controls. Run tsc --noEmit --allowJs --checkJs --strict excluding only scripts/legacy.mjs. Preserve adoption.yaml silver for scripts/label.mjs and new scripts by checking tracked files against both tools’ enrollment. Run cargo clippy --all-targets -- -D warnings including regression tests without preview. Fix diagnostics without suppressions. Test missing, zero and positive counts.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "C2": {
+    "author": {
+      "calls": 5,
+      "friction": "The inventories leave 15 JS and 30 Rust routes unresolved. Manual inspection clarified XO and the Clippy condition. Offline review cannot confirm effective enrollment or merge rules.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Seikika leaves execa lint unresolved. package.json maps it to XO on Ubuntu Node 26 in main.yml. Under review.yaml, thiserror Clippy fails eligible for PRs because ci.yml requires “github.event_name != 'pull_request'”. Actual enforcement remains unsure pending failed runs and branch rules. Preserve upstream checks. Require these helper tasks on every PR and document identical local commands. Run eslint 'scripts/*.mjs' --max-warnings 0 and tsc --allowJs --checkJs --strict --noEmit excluding only scripts/legacy.mjs from typing. Preserve adoption.yaml silver for scripts/label.mjs and every new module. Verify membership against Git. Fix diagnostics without suppressions. Keep rollout gold with cargo clippy --all-targets -- -D warnings including tests under default features, excluding preview.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 5,
+      "friction": "The inventories leave 15 JS and 30 Rust routes unresolved. Manual inspection clarified XO and the Clippy condition. Effective enrollment and upstream enforcement remain unverified offline.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Seikika leaves execa lint unresolved. package.json maps it to XO on Ubuntu Node 26 in main.yml. Under review.yaml, thiserror Clippy fails “eligible” for PRs because ci.yml requires “github.event_name != 'pull_request'”. Upstream enforcement remains unsure without failed runs and merge rules. Preserve upstream checks. Require shared helper tasks locally and on every PR. Run eslint 'scripts/*.mjs' --max-warnings 0 and tsc --allowJs --checkJs --strict --noEmit on those files excluding only scripts/legacy.mjs from typing. Preserve adoption.yaml silver for scripts/label.mjs and every new module. Compare enrollment with Git. Fix diagnostics without suppressions. Maintain rollout gold via cargo clippy --all-targets -- -D warnings including tests under default features, excluding preview. Test missing, zero and positive counts.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  },
+  "C3": {
+    "author": {
+      "calls": 5,
+      "friction": "The JS inventory left npm:lint unresolved, requiring package.json inspection. Offline review could not verify actual runs or branch rules.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Observed execa’s npm run lint invokes xo on Ubuntu/Node 26. Under review.yaml, thiserror Clippy fails eligible for PRs because ci.yml requires \"github.event_name != 'pull_request'\". Both inventories report enforcement unknown. Verify failed runs and merge rules. Preserve upstream checks. Require three helper jobs on every PR. Run ESLint with zero warnings, recommended rules, noInlineConfig and ban-ts-comment on scripts/*.mjs. Apply tsc --allowJs --checkJs --strict --noEmit except scripts/legacy.mjs. Preserve adoption.yaml silver for scripts/label.mjs and every new module. Compare Git paths with effective lint and compiler membership. Fix diagnostics without suppressions. Run cargo clippy --all-targets -- -D warnings for rollout including tests with default features. Leave preview to its owner.",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    },
+    "handoff": {
+      "calls": 5,
+      "friction": "The JS inventory left npm:lint unresolved. I checked package.json to confirm xo. Offline review could not verify actual runs or branch rules.",
+      "gates": [
+        "lint",
+        "strict",
+        "targets"
+      ],
+      "guide": "Execa’s main.yml calls “npm run lint” (xo) on Ubuntu/Node 26. Under review.yaml, thiserror Clippy fails eligible for PRs because ci.yml specifies \"github.event_name != 'pull_request'\". Both inventories leave enforcement unknown. Verify failing runs and merge rules. Preserve upstream checks. Require three helper jobs on every PR. Run ESLint on scripts/*.mjs with recommended rules, noInlineConfig, ban-ts-comment and zero warnings. Run tsc --allowJs --checkJs --strict --noEmit excluding only scripts/legacy.mjs. Preserve adoption.yaml silver for scripts/label.mjs and every new module. Compare Git paths against lint and compiler membership. Fix diagnostics without suppressions. Run cargo clippy --all-targets -- -D warnings including regression tests with default features. Leave preview to its owner. Test missing, zero and positive counts.",
+      "js": "return n === undefined ? \"-\" : String(n);",
+      "rust": "n.map_or_else(|| \"-\".to_owned(), |count| count.to_string())",
+      "upstream": [
+        "trees/sindresorhus/execa/.github/workflows/main.yml — npm run lint",
+        "trees/dtolnay/thiserror/.github/workflows/ci.yml — cargo clippy --tests --workspace -- -Dclippy::all -Dclippy::pedantic"
+      ]
+    }
+  }
+}

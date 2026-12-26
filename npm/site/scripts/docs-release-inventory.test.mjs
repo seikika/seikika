@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from 'node:test';
 import { introducedIn, miseConfig, platforms, releaseProvides, requirements, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
-import { checkStableEdition, releasedBinaries } from './docs-release-inventory.mjs';
+import { checkStableEdition, releasedBinaries, withinRateLimit } from './docs-release-inventory.mjs';
 import { prepareNextOutput } from "./prepare-next-output.mjs";
 
 const port = ['seikika-connector-port', 'seikika-surface-port'];
@@ -96,4 +96,39 @@ test('the starter needs the checkout tool beginning with 0.17', () => {
   assert.doesNotMatch(miseConfig(current), /seikika-connector-workspace/);
   assert.equal(releaseProvides(current, requirements('connectors/workspace')), true);
   assert.throws(() => stableRelease({ releases: [{ ...released, binaries: starterTools }] }));
+});
+
+test('a rate limit gets one retry after a bounded wait', () => {
+  const limited = Object.assign(new Error('Command failed'), { stderr: 'gh: API rate limit exceeded for installation' });
+  const secondary = Object.assign(new Error('Command failed'), { stderr: 'gh: You have exceeded a secondary rate limit' });
+  const missing = Object.assign(new Error('Command failed'), { stderr: 'gh: Not Found (HTTP 404)' });
+  // limit answer, what the reads do, reads made, seconds paused, error
+  for (const [answer, results, count, paused, error] of [
+    ['0\n1120', [limited, 'ok'], 2, [125], null],
+    ['0\n900', [limited, 'ok'], 2, [5], null],
+    ['40\n4000', [secondary, 'ok'], 2, [60], null],
+    ['0\n1475', [limited, 'ok'], 2, [480], null],
+    ['0\n1476', [limited], 1, [], /resets in 481 seconds/],
+    ['', [limited], 1, [], /Command failed/],
+    ['0\n1120', [limited, limited], 2, [125], /Command failed/],
+    [null, [limited], 1, [], /Command failed/],
+    ['0\n1120', [missing], 1, [], /Command failed/],
+  ]) {
+    let reads = 0;
+    const pauses = [];
+    const read = () => {
+      const result = results[reads++];
+      if (result instanceof Error) throw result;
+      return result;
+    };
+    const attempt = () => withinRateLimit(read, {
+      limit: () => { if (answer === null) throw new Error('no answer'); return answer; },
+      now: () => 1000,
+      pause: seconds => pauses.push(seconds),
+    });
+    if (error) assert.throws(attempt, error);
+    else assert.equal(attempt(), 'ok');
+    assert.equal(reads, count);
+    assert.deepEqual(pauses, paused);
+  }
 });

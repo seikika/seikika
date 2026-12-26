@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "name": "clippy",
+  "kind": "practice",
+  "practice": "clippy",
+  "commands": [
+    [
+      "cargo",
+      "clippy"
+    ]
+  ],
+  "exclude": ["-V"],
+  "limits": "Check target and feature selection against Cargo metadata."
+}

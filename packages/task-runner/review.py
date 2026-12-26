@@ -17,43 +17,8 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def flag(value):
-    # Do not evaluate Actions expressions, including arbitrary Boolean algebra.
-    if isinstance(value, str):
-        value = value.strip()
-        if value.startswith("${{") and value.endswith("}}"):
-            value = value[3:-2].strip()
-        value = value.lower()
-    if value in (True, "true"):
-        return "true"
-    if value in (False, "false"):
-        return "false"
-    return "expression"
-
-
-def context(doc, job, step):
-    events = doc.get("on", doc.get(True))
-    spec = events.get("pull_request") if isinstance(events, dict) else None
-    conditions = [flag(obj["if"]) for obj in (job, step) if "if" in obj]
-    ignores = [flag(obj.get("continue-on-error", False)) for obj in (job, step)]
-    if "false" in conditions:
-        trigger = "disabled"
-    elif not events:
-        trigger = "unknown"
-    elif not TASKS["_on_pull_request"](doc):
-        names = [events] if isinstance(events, str) else list(events)
-        trigger = "manual" if names == ["workflow_dispatch"] else "no-direct-pr"
-    elif ("expression" in conditions or job.get("needs") or
-          spec and (set(spec) - {"types"} or "synchronize" not in spec.get("types", []))):
-        trigger = "conditional"
-    else:
-        trigger = "pr-declared"
-    tolerance = "allowed" if "true" in ignores else "unknown" if "expression" in ignores else "default"
-    return f"{trigger}, continue-on-error={tolerance}"
-
-
 def workflows(root):
-    contexts, delegated, files, commands = {}, [], [], {}
+    delegated, files, commands = [], [], {}
     for path in sorted(READER["local"](root, ".github/workflows").glob("*.y*ml")):
         name = path.relative_to(root).as_posix()
         files.append(name)
@@ -71,8 +36,7 @@ def workflows(root):
                     commands[location] = step["uses"]
                 if "run" in step:
                     commands[location] = step['run']
-                    contexts[location] = context(doc, job, step)
-    return contexts, delegated, files, commands
+    return delegated, files, commands
 
 
 def selections(root, rules, names, fingerprint=None, exclude=()):
@@ -245,12 +209,12 @@ def records(root, watch=(), members=(), system=False, full=False, bindings=None,
         rows = selections(root, ["system=" + judgments], names, judgment)
         files["system"]["judgments:" + judgments] = rows["system"][judgments]
     population = selections(root, members, ["all", *checks], exclude=exclude_member)
-    contexts, delegates, workflows_read, commands = workflows(root)
+    delegates, workflows_read, commands = workflows(root)
     annotations = json.loads(READ(root, bindings)) if bindings else []
     if not isinstance(annotations, list):
         raise ValueError("expected a list of reviewed bindings")
     routes = READER["inventory"](root, checks, annotations)
-    for caller, location, command in READER["callers"](root):
+    for caller, location, command, _ in READER["callers"](root):
         if caller == "agent":
             commands[location] = command
     sources = [*workflows_read, *TASKS["AGENT_DOCS"], "mise.toml", ".mise.toml", "package.json"]
@@ -269,7 +233,9 @@ def records(root, watch=(), members=(), system=False, full=False, bindings=None,
                 continue
             where = r["location"]
             chain = " -> ".join(r["chain"]) or "direct"
-            gate = " [" + contexts[where] + "]" if r["caller"] == "ci" else ""
+            gate = ""
+            if r["caller"] == "ci":
+                gate = " [{trigger}, continue-on-error={continue-on-error}]".format(**r["context"])
             status = " [reviewed]" if r["status"] == "reviewed" else ""
             traces.append(f"{r['caller']} {where}{gate} {chain}{status}")
         row = subject("practice", name, dict(

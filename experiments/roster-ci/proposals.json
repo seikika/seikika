@@ -1,0 +1,73 @@
+[
+  {
+    "id": "roster-ci",
+    "claim": "Measure correct recovery under two CI gates and ordinary checks on fixed downstream integrations.",
+    "task": "Fix release event counts and leave an incoming distribution ready for merge.",
+    "artifact": "Dashboard code, delivered bundle, local job attempts and observed rerun.",
+    "measurement": "Exact engineering behavior, preserved files, green job, observed use and valid budget.",
+    "unit": "One independent dashboard patch and integration per assigned workspace.",
+    "threshold": "Two more deliveries than the rival with no extra healthy losses. Presentation also requires no more unresolved omissions.",
+    "limits": [
+      "No general advantage, preference, cost or hosted merge claim."
+    ],
+    "sharedConditions": [
+      "Same snapshot, prompt, owner evidence, previous distribution, job entry point, time and model. Only CI integration varies."
+    ],
+    "heldOut": "Hidden coordinator tests and exact expected manifests outside trial directories. Independent masked patch audit.",
+    "expected": {
+      "positive": true,
+      "miss": false,
+      "dummy": false,
+      "shortcut": false,
+      "broken": false,
+      "stale": false
+    },
+    "observations": {
+      "positive": {
+        "pointer": "/positive",
+        "equals": true
+      },
+      "miss": {
+        "pointer": "/miss",
+        "equals": true
+      },
+      "dummy": {
+        "pointer": "/dummy",
+        "equals": true
+      },
+      "shortcut": {
+        "pointer": "/shortcut",
+        "equals": true
+      },
+      "broken": {
+        "pointer": "/broken",
+        "equals": true
+      },
+      "stale": {
+        "pointer": "/stale",
+        "equals": true
+      }
+    },
+    "controlRoles": {
+      "positive": "positive",
+      "targetMiss": "miss",
+      "invalidSuccess": "broken"
+    },
+    "replayFiles": [
+      "experiments/roster-ci/README.md",
+      "experiments/roster-ci/prompts/trial.json",
+      "experiments/roster-ci/ci.py",
+      "experiments/roster-ci/run.py",
+      "experiments/roster-ci/policy.json",
+      "experiments/roster-ci/portal.yaml",
+      "experiments/repo-first/run.py",
+      "experiments/repo-first/pins.json",
+      "experiments/roster-ci/roster.py",
+      "experiments/roster-ci/roster.yaml"
+    ],
+    "graderFile": "experiments/roster-ci/grade.py",
+    "benchmarkSource": "experiments/roster-ci/grade.py",
+    "receipt": "experiments/roster-ci/receipt.json",
+    "replayCommand": "python3 -IB experiments/roster-ci/grade.py controls SOURCE"
+  }
+]

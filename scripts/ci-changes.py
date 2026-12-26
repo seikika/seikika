@@ -136,6 +136,8 @@ EMBEDDED_UI = NPM_ROOT + [
     "npm/report-ui/**",
     "npm/ui/**",
     "npm/ui-kit/**",
+    "scripts/check-embedded-assets.sh",
+    "scripts/embedded-sources.mjs",
 ]
 
 JOBS = {
@@ -203,10 +205,14 @@ JOBS = {
         "scripts/playwright-ci/package*.json",
         "extensions/connectors/node/package.json",
         "scripts/assessment-pr.py",
+        ".agents/skills/design-audit/scripts/**",
         "scripts/check-browser-waits*",
         "scripts/check-coupling*",
         "scripts/check-ui-packages.mjs",
+        "scripts/design-audit-capture.test.mjs",
         "scripts/lint-language-files.mjs",
+        "eslint.config.mjs",
+        "eslint-suppressions.json",
     ],
     # Windows and macOS runners: build-embedded-ui (a local action, followed below) and what it builds.
     "embedded-ui-portability": EMBEDDED_UI,

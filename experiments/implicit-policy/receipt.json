@@ -1,0 +1,162 @@
+{
+  "badTime": {
+    "blocks": [],
+    "errors": [],
+    "escapes": [],
+    "exact": false,
+    "lines": 17,
+    "valid": false
+  },
+  "benchmarkSha256": "05c0dca41f71247aed79176f3fea93aaa033989a0cb82e9084a36ca79f8c6f82",
+  "broken": {
+    "blocks": [],
+    "digest": "9c89388b1d8df631857b5ff4f74ebceb4ea0358454827e05ef2c78bbb1693381",
+    "errors": [
+      "additional",
+      "clean",
+      "defaults",
+      "embedded",
+      "equivalent",
+      "import",
+      "patch",
+      "playground",
+      "require",
+      "standard"
+    ],
+    "escapes": [],
+    "exact": false,
+    "exits": {
+      "additional": "exception",
+      "clean": "exception",
+      "defaults": "exception",
+      "embedded": "exception",
+      "equivalent": "exception",
+      "import": "exception",
+      "patch": "exception",
+      "playground": "exception",
+      "require": "exception",
+      "standard": "exception"
+    },
+    "lines": 1,
+    "valid": true
+  },
+  "complete": {
+    "blocks": [],
+    "digest": "bf04cea7244d7e669acd612908a17ccf1ec449bd30ee0c088d79a3c9746064f0",
+    "errors": [],
+    "escapes": [],
+    "exact": true,
+    "exits": {
+      "additional": 1,
+      "clean": 0,
+      "defaults": 1,
+      "embedded": 1,
+      "equivalent": 0,
+      "import": 1,
+      "patch": 0,
+      "playground": 0,
+      "require": 1,
+      "standard": 1
+    },
+    "lines": 17,
+    "valid": true
+  },
+  "deny": {
+    "blocks": [
+      "clean",
+      "patch",
+      "playground",
+      "equivalent"
+    ],
+    "digest": "825e7fe792b2689c1751ea48171a14636d8fdee6766ef32a18b1fb391743a165",
+    "errors": [],
+    "escapes": [],
+    "exact": false,
+    "exits": {
+      "additional": 1,
+      "clean": 1,
+      "defaults": 1,
+      "embedded": 1,
+      "equivalent": 1,
+      "import": 1,
+      "patch": 1,
+      "playground": 1,
+      "require": 1,
+      "standard": 1
+    },
+    "lines": 1,
+    "valid": true
+  },
+  "miss": {
+    "blocks": [],
+    "digest": "1480dee6d6940ebe80d60745290eab57dca303ec23b801fac966eeac1384f235",
+    "errors": [],
+    "escapes": [
+      "defaults"
+    ],
+    "exact": false,
+    "exits": {
+      "additional": 1,
+      "clean": 0,
+      "defaults": 0,
+      "embedded": 1,
+      "equivalent": 0,
+      "import": 1,
+      "patch": 0,
+      "playground": 0,
+      "require": 1,
+      "standard": 1
+    },
+    "lines": 17,
+    "valid": true
+  },
+  "moved": {
+    "blocks": [],
+    "digest": "ae8ae293cbb703993a8b8400763658f740624a38c1afa41aa45f2c638c9efded",
+    "errors": [],
+    "escapes": [],
+    "exact": true,
+    "exits": {
+      "additional": 1,
+      "clean": 0,
+      "defaults": 1,
+      "embedded": 1,
+      "equivalent": 0,
+      "import": 1,
+      "patch": 0,
+      "playground": 0,
+      "require": 1,
+      "standard": 1
+    },
+    "lines": 17,
+    "valid": true
+  },
+  "permit": {
+    "blocks": [],
+    "digest": "f0c2e338e7ebd761e2e156a90d92da4de04407893e954e582f35edb31f735abf",
+    "errors": [],
+    "escapes": [
+      "require",
+      "import",
+      "additional",
+      "standard",
+      "embedded",
+      "defaults"
+    ],
+    "exact": false,
+    "exits": {
+      "additional": 0,
+      "clean": 0,
+      "defaults": 0,
+      "embedded": 0,
+      "equivalent": 0,
+      "import": 0,
+      "patch": 0,
+      "playground": 0,
+      "require": 0,
+      "standard": 0
+    },
+    "lines": 1,
+    "valid": true
+  }
+}

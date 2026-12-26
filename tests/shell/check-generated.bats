@@ -94,3 +94,27 @@ SH
     RATCHET_DIAGNOSTIC='verdict' "$checkout/scripts/check-generated.sh"
   [[ "$output" == *"$SEIKIKA_BIN_DIR/seikika"*'verdict'* ]]
 }
+
+@test "writing the baseline updates again until its own verdict settles, once" {
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+n=$(cat "$UPDATES" 2>/dev/null || echo 0)
+case " $* " in
+  *' --update '*) echo $((n + 1)) >"$UPDATES" ;;
+  *' --ci '*) [ "$n" -ge "$SETTLES_AFTER" ] || { echo 'baseline: no regressions, but it is out of date' >&2; exit 1; } ;;
+esac
+SH
+  export UPDATES="$BATS_TEST_TMPDIR/updates"
+  mkdir "$checkout/.seikika"
+  for settles in 1 2; do
+    rm -f "$UPDATES"
+    SETTLES_AFTER=$settles run "$checkout/scripts/check-generated.sh" --write
+    [[ "$output" == *'wrote   .seikika/results.json'* ]]
+    [ "$(cat "$UPDATES")" -eq "$settles" ]
+  done
+  rm -f "$UPDATES"
+  SETTLES_AFTER=9 run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'FAIL    ratchet: baseline: no regressions, but it is out of date (after updating .seikika/results.json)'* ]]
+  [ "$(cat "$UPDATES")" -eq 2 ]
+}

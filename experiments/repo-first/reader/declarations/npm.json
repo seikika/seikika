@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "name": "npm",
+  "kind": "runner",
+  "format": "scripts",
+  "files": [
+    "package.json"
+  ],
+  "programs": [
+    "npm",
+    "pnpm",
+    "yarn",
+    "bun"
+  ],
+  "verbs": [
+    "run",
+    "run-script"
+  ],
+  "short": [
+    "pnpm",
+    "yarn",
+    "bun"
+  ],
+  "wrappers": [
+    "npx",
+    "bunx"
+  ],
+  "limits": "Explicit script calls only. Review lifecycle hooks and filters."
+}

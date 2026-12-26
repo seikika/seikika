@@ -1,0 +1,64 @@
+[
+  {
+    "repo": "sindresorhus/execa",
+    "lang": "js",
+    "sha": "6f856d55bd3ea8b3f240a7fc4502d2ac50697eec",
+    "licenses": [
+      "license"
+    ],
+    "files": 680,
+    "digest": "489552e66c7da7818daf94ff33f43aa096a2f6785a3cb86a669ce6b35440ddd5"
+  },
+  {
+    "repo": "unjs/defu",
+    "lang": "js",
+    "sha": "82632b66f5914e9946edce300e10633a3d5c0cb7",
+    "licenses": [
+      "LICENSE"
+    ],
+    "files": 23,
+    "digest": "7b28cce4e56575cf8cbb83f780d31f199c8a0c9af92a1470c8d491906e0a21da"
+  },
+  {
+    "repo": "axios/axios",
+    "lang": "js",
+    "sha": "c044b62edc4eca49a19928a12cd480d706054e9f",
+    "licenses": [
+      "LICENSE"
+    ],
+    "files": 523,
+    "digest": "a733b69f11ccd5dde1de7d227dbbffd966bbd84d56ccd17c5fe1cafa9808e34b"
+  },
+  {
+    "repo": "dtolnay/thiserror",
+    "lang": "rust",
+    "sha": "6e9c3187672d4500180e58ccf1944c0a40ca7d3e",
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "files": 118,
+    "digest": "7f724745af13588e12b82a068057de0dd06412a4747b2dd2a0e0cfbb5094aa9a"
+  },
+  {
+    "repo": "tokio-rs/bytes",
+    "lang": "rust",
+    "sha": "67edc2b999d669eb4f471aff576e213dbcb58871",
+    "licenses": [
+      "LICENSE"
+    ],
+    "files": 47,
+    "digest": "6892718b8954ceb6785d7a9924e8a5d1779f62c0ff559974ac9e6596ffbf9c17"
+  },
+  {
+    "repo": "rust-lang/log",
+    "lang": "rust",
+    "sha": "38d4dd42bac93ebca745e1d5e935205275ae8861",
+    "licenses": [
+      "LICENSE-APACHE",
+      "LICENSE-MIT"
+    ],
+    "files": 25,
+    "digest": "3017aeebf7009275d6ef04a3b1c5303e5399a40d9879c4318825907c8b6538ea"
+  }
+]

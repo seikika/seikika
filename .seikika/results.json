@@ -3061,6 +3061,9 @@
       "benchmark:handbook-study": {
         "level": "gold"
       },
+      "benchmark:implicit-policy": {
+        "level": "gold"
+      },
       "benchmark:interaction-study": {
         "level": "gold"
       },
@@ -3100,6 +3103,15 @@
           "results-recorded": 1
         },
         "level": "bronze"
+      },
+      "benchmark:repo-first": {
+        "level": "gold"
+      },
+      "benchmark:roster-ci": {
+        "level": "gold"
+      },
+      "benchmark:routine-ci": {
+        "level": "gold"
       },
       "benchmark:s4s-fresh-agent": {
         "failing": {
@@ -5114,6 +5126,9 @@
       "doc:experiments/handbook-study/README.md": {
         "level": "silver"
       },
+      "doc:experiments/implicit-policy/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/interaction-study/README.md": {
         "level": "silver"
       },
@@ -5148,6 +5163,15 @@
         "level": "silver"
       },
       "doc:experiments/rebellion-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/repo-first/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/roster-ci/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/routine-ci/README.md": {
         "level": "silver"
       },
       "doc:experiments/security-ab/README.md": {
@@ -5561,6 +5585,9 @@
       "example:experiments/handbook-study/README.md": {
         "level": "gold"
       },
+      "example:experiments/implicit-policy/README.md": {
+        "level": "gold"
+      },
       "example:experiments/interaction-study/README.md": {
         "level": "gold"
       },
@@ -5610,6 +5637,15 @@
         "level": "gold"
       },
       "example:experiments/rebellion-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/repo-first/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/roster-ci/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/routine-ci/README.md": {
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
@@ -7643,6 +7679,9 @@
         "level": "gold"
       },
       "task:mise:test:shell": {
+        "level": "gold"
+      },
+      "task:mise:test:starter-portal": {
         "level": "gold"
       },
       "task:mise:test:task-runner": {

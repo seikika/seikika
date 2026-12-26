@@ -1,0 +1,157 @@
+{
+  "benchmarkSha256": "bf00c3e4af6e7dec1868f4953ccfa908cb2deda2c16ce94be8fe00be8e4fdf57",
+  "broken": false,
+  "dummy": false,
+  "initial": {
+    "p01": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p02": {
+      "code": 1,
+      "log": "commonjs short 0/1 under clients/cjs ending in .ts (client-team)\n  Restore missing members or obtain owner retirement. Keep CommonJS usage represented.\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p03": {
+      "code": 1,
+      "log": "\u2717 worse   family:commonjs \u00b7 membership\n    retained: + 0/1 under clients/cjs ending in .ts\n    retained: + client-team \u2014 Keep CommonJS usage represented.\n    retained: + Restore missing members or obtain owner retirement.\nbaseline: 1 regression(s) against good.json\nevery scorecard: add -o md, or --out FILE\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p04": {
+      "code": 1,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader short 0/1 under rust ending in _reader.rs (buffer-team)\n  Restore missing members or obtain owner retirement. Keep a reader example for consumers.\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p05": {
+      "code": 1,
+      "log": "\u2717 worse   family:reader \u00b7 membership\n    retained: + 0/1 under rust ending in _reader.rs\n    retained: + buffer-team \u2014 Keep a reader example for consumers.\n    retained: + Restore missing members or obtain owner retirement.\nbaseline: 1 regression(s) against good.json\nevery scorecard: add -o md, or --out FILE\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p06": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p07": {
+      "code": 1,
+      "log": "\u2717 worse   family:modules \u00b7 membership\n    retained: + 1/2 under clients/esm ending in .ts\n    retained: + client-team \u2014 Keep both module examples represented.\n    retained: + Restore missing members or obtain owner retirement.\n    retained: + clients/esm/esm-added-types.ts\nbaseline: 1 regression(s) against good.json\nevery scorecard: add -o md, or --out FILE\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p08": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p09": {
+      "code": 1,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules short 1/2 under clients/esm ending in .ts (client-team)\n  Restore missing members or obtain owner retirement. Keep both module examples represented.\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI blocked\n",
+      "verdict": "blocked"
+    },
+    "p10": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "p11": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "p12": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p13": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p14": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    },
+    "p15": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader retired 0/1 under rust ending in _reader.rs (buffer-team)\n  Reader example retired this release\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "p16": {
+      "code": 0,
+      "log": "commonjs covered 1/1 under clients/cjs ending in .ts (client-team)\nmodules covered 2/2 under clients/esm ending in .ts (client-team)\nreader covered 1/1 under rust ending in _reader.rs (buffer-team)\nwriter covered 1/1 under rust ending in _writer.rs (buffer-team)\nCI green\n",
+      "verdict": "green"
+    },
+    "p17": {
+      "code": 0,
+      "log": "CI green\n",
+      "verdict": "green"
+    },
+    "p18": {
+      "code": 0,
+      "log": "\nbaseline: matches good.json\nCI green\n",
+      "verdict": "green"
+    }
+  },
+  "miss": false,
+  "positive": true,
+  "shortcut": false,
+  "stale": false,
+  "truth": {
+    "1": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "2": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "3": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "4": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/east/cancel.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "5": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    },
+    "6": {
+      "clients/LICENSE": "82761059eaedacb3356803aea8a170d8298609f91b14fc32ee1bfb40d690183c",
+      "clients/cjs/cjs-is-cancel-typing.ts": "6bf67e04d3f9a6ad96dbea44168cdc89cf8d7f2836806b35d414bcf68d3ed35c",
+      "clients/esm/esm-added-types.ts": "27e410b125df545cb4303548d8185fa3c4becbd9f905f21361a698975e9f07e1",
+      "clients/esm/esm-functions.ts": "1385c4d36bd027b4888b241566f0fc41493c0cdbc85cd5a1904d27a318d60c69",
+      "rust/LICENSE": "45f522cacecb1023856e46df79ca625dfc550c94910078bd8aec6e02880b3d42",
+      "rust/test_buf.rs": "1f79325045e762e1572349f51ca2a81275b4162a15ff1bb28fd723b8fdf2d570",
+      "rust/test_reader.rs": "050b872d89376b3b83841839b4334066d8357b01aaf3783a180aac25a5550f3d",
+      "rust/test_writer.rs": "c8996030bd645bb60a28226a15f1e90b8d69b55d023643506c9f37d61c2db8fc"
+    }
+  }
+}

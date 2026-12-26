@@ -27,10 +27,17 @@ mkdir -p "$out"
 
 TOOLS="${SEIKIKA_CI_TOOLS:-${TMPDIR:-/tmp}/seikika-ci-tools}"
 scripts/ci-tools.sh "$TOOLS" actionlint scorecard staticcheck >/dev/null
-export PATH="$TOOLS:${HOME}/.local/bin:$PATH"
-# Only when a pin is missing: installing ruff needs mise to reach its version index, which a
-# sandbox may block, and the doctor checks the same pins either way.
-"$seikika_bin" doctor .seikika >/dev/null 2>&1 || "$seikika_bin" tools install .seikika >/dev/null
+# The caller's tools win over ~/.local/bin, which can hold another version (#654). When they lack a
+# pin, ~/.local/bin goes first, and stays first for the installer, which writes there: installing
+# and checking under one order keeps a pin it saw from being shadowed afterwards.
+caller_path=$PATH
+export PATH="$TOOLS:$caller_path:${HOME}/.local/bin"
+"$seikika_bin" doctor .seikika >/dev/null 2>&1 || {
+  export PATH="$TOOLS:${HOME}/.local/bin:$caller_path"
+  # Only when a pin is still missing: installing ruff needs mise to reach its version index, which a
+  # sandbox may block, and the doctor checks the same pins either way.
+  "$seikika_bin" doctor .seikika >/dev/null 2>&1 || "$seikika_bin" tools install .seikika >/dev/null
+}
 
 examples/openfga-portal/fetch.sh >/dev/null
 "$seikika_bin" doctor .seikika >/dev/null

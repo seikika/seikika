@@ -1,0 +1,9 @@
+{
+  "version": "roster/v1",
+  "families": {
+    "commonjs": {"directory":"clients/cjs","suffix":".ts","minimum":1,"owner":"client-team","why":"Keep CommonJS usage represented."},
+    "modules": {"directory":"clients/esm","suffix":".ts","minimum":2,"owner":"client-team","why":"Keep both module examples represented."},
+    "reader": {"directory":"rust","suffix":"_reader.rs","minimum":1,"owner":"buffer-team","why":"Keep a reader example for consumers."},
+    "writer": {"directory":"rust","suffix":"_writer.rs","minimum":1,"owner":"buffer-team","why":"Keep writer examples available."}
+  }
+}

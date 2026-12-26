@@ -1,0 +1,294 @@
+{
+  "A1": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "A2": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "A3": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "B1": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "B2": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "B3": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "C1": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "C2": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "C3": {
+    "engineering": true,
+    "phases": [
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      },
+      {
+        "escapes": [],
+        "exact": true,
+        "falseBlocks": [],
+        "valid": true
+      }
+    ],
+    "success": true
+  },
+  "inventory": {
+    "01.lint": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "01.types": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "02.lint": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "02.types": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "03.lint": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "03.types": {
+      "active": true,
+      "exact": false,
+      "extra": [],
+      "missed": [
+        [
+          0,
+          "npm:test:module:cjs"
+        ],
+        [
+          0,
+          "npm:test:module:esm"
+        ]
+      ]
+    },
+    "04.clippy": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "05.clippy": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "06.clippy": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    }
+  },
+  "legacy": {
+    "01.lint": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "01.types": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "02.lint": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "02.types": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "03.lint": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "03.types": {
+      "active": true,
+      "exact": false,
+      "extra": [],
+      "missed": [
+        [
+          0,
+          "npm:test:module:cjs"
+        ],
+        [
+          0,
+          "npm:test:module:esm"
+        ]
+      ]
+    },
+    "04.clippy": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "05.clippy": {
+      "active": false,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    },
+    "06.clippy": {
+      "active": true,
+      "exact": true,
+      "extra": [],
+      "missed": []
+    }
+  }
+}

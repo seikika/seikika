@@ -52,6 +52,20 @@
         },
         "level": "silver"
       },
+      "source:scripts/design-audit-capture.test.mjs": {
+        "failing": {
+          "checked": null,
+          "converted": null,
+          "types-clean": 0
+        },
+        "level": "bronze"
+      },
+      "source:scripts/embedded-sources.mjs": {
+        "failing": {
+          "converted": null
+        },
+        "level": "silver"
+      },
       "source:scripts/eslint.checks.mjs": {
         "failing": {
           "converted": null
@@ -72,11 +86,9 @@
       },
       "source:scripts/lint-language-files.mjs": {
         "failing": {
-          "checked": null,
-          "converted": null,
-          "types-clean": 0
+          "converted": null
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "source:scripts/sdk-docs.mjs": {
         "failing": {

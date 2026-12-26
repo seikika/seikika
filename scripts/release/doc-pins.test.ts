@@ -14,6 +14,8 @@ other: "1.0"
       version: "1.0.0"
 github:seikika/seikika/packages/shell@v${version}
 ghcr.io/seikika/seikika:${version}
+cargo install --locked "seikika-$app@${version}" # the CLI prints ${version}
+[the v${version} source](https://github.com/seikika/seikika/tree/v${version})
 Version 1.0.0 added support for Ruff 1.0.0. Use ruff==1.0.0.
 Seikika 1.0.01 and Seikika 1.0.0-rc1.`;
   const updated = refresh(example(before), before, after);

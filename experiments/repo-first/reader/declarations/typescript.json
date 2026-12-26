@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "name": "typescript",
+  "kind": "practice",
+  "practice": "types",
+  "commands": [
+    [
+      "tsc"
+    ],
+    [
+      "vue-tsc"
+    ],
+    [
+      "deno",
+      "check"
+    ]
+  ],
+  "exclude": [
+    "-v",
+    "--showConfig",
+    "--noCheck",
+    "--init",
+    "--listFilesOnly"
+  ],
+  "limits": "Confirm strictness and project membership with the compiler."
+}

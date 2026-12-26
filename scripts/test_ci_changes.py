@@ -474,6 +474,8 @@ class ThisRepository(unittest.TestCase):
 
     def test_connector_manifest_runs_the_ui_package_checks(self):
         self.assertIn("ui", self.select("extensions/connectors/node/package.json"))
+        for path in ("eslint.config.mjs", "eslint-suppressions.json"):
+            self.assertIn("ui", self.select(path), path)
 
     def test_the_embedded_ui_action_runs_on_windows_and_macos(self):
         self.assertIn(
