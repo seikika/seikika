@@ -1,8 +1,8 @@
 # The portal beside Backstage, 26 December 2026
 
-*Status:* two rounds of review by agents, on the same catalog and tasks for both portals. No person outside the project took part.
+*Status:* three rounds of review by agents, on the same catalog and tasks for both portals. No person outside the project took part.
 
-**Result.** Before this change the portal lost to Backstage on 12 of 14 dimensions. It led on accessibility and tied on voice. After the fixes, three new reviewers scored it ahead on 13 and level on one, and all three would use it every day. The [tasks and rules](../../experiments/backstage-ux/README.md) were committed before either portal was opened with this catalog.
+**Result.** Before this change the portal lost to Backstage on 12 of 14 dimensions. It led on accessibility and tied on voice. After the fixes, three new reviewers scored it ahead on 13 and level on one. We then closed the four gaps they named, and three more reviewers scored it ahead on all 14. All six would use it every day. The [tasks and rules](../../experiments/backstage-ux/README.md) were committed before either portal was opened with this catalog.
 
 This is about the box: the hosted portal of an operator, as developers, team leads and operators use it.
 
@@ -28,6 +28,20 @@ Medians of three, from 0 to 4. A 2 means the reader succeeds with effort, a 3 me
 | J4 Voice | 2 | 2 | 1 | 3 |
 
 **Backstage did not change between the rounds, and its scores still fell.** Reviewers in round 2 saw the same Backstage pictures and gave 13 dimensions one point less. A score depends on what stands next to it, so read each round as a comparison of two portals. Do not subtract one round from the other. [All scores](evidence/portal-and-backstage-2026-12-26/panel.json)
+
+### Round 3
+
+Three new reviewers got the same instructions, tasks, rubric and Backstage pictures, and new pictures of Seikika. They were not told what had changed. The medians equal those of round 2 except on two rows:
+
+| Dimension | Backstage, round 3 | Seikika, round 3 |
+|---|---:|---:|
+| U1 Answer first | 2 | 4 |
+| J3 Progress and pride | 1 | 2 |
+
+- **Tasks.** All three counted all 12 as success on Seikika. On Backstage O2 failed again, and two of them counted L1 as partial.
+- **States.** All three preferred Seikika’s loading screen. In round 2 all three had preferred Backstage’s.
+- **One serious finding.** Two of three noted that Operations counted one problem where an entity had two, because it missed the owner that is not in the catalog. It was fixed after the round.
+- J3 is still the lowest score. No page shows a team what is already in good order.
 
 ## Tasks
 
@@ -80,15 +94,23 @@ The offline report is unchanged. The new layout applies only where a portal host
 
 The browser suites of the compiled portal ran only after round 2, and found four losses in this change that the reviewers had not seen. A kind that names no key facts had its only content folded away. Home no longer linked the software guide. The snapshot of an entity page and the exact check of an action were no longer shown. All four are back, and none of them is scored here.
 
-## Where Seikika is still behind
+## The four gaps of round 2, closed before round 3
 
-- **API examples.** Backstage shows an example request body. Seikika lists the fields and types.
-- **A team's purpose and contact.** Backstage shows both. The portal does not read them, because the reserved Group kind has no field for them.
-- **After a request.** Backstage marks finished steps. Seikika shows plain text under the form, and the service exists only after approval.
-- **Loading.** All three reviewers preferred Backstage. The portal now names what it opens and shows progress, but it still says Seikika until the portal's own name arrives.
-- **Health on the home page.** Neither portal shows progress there. Deprecated and experimental services look like the others in Seikika.
-- **Phone header.** Its rows take about a third of the first screen.
-- **Words.** *Entities*, *kinds* and *portal model* are still visible to developers.
+| Gap | Now |
+|---|---|
+| API examples | Each JSON body has an example that can be copied. It is the author's own, or one made from the schema and labelled so |
+| A team's purpose and contact | The [Group kind](../decisions/D01MAREVH5MTEBPXNMQQKYZGRV9.md) has a description, a shared email and links, and `packages/backstage` fills them |
+| After a request | The page lists the steps from request to checked result, says who must approve, and follows the run by itself |
+| Loading | The first screen names the portal and the page, and shows the shape of what follows. The name comes from the reader's last visit, because the server tells it to nobody who is signed out |
+
+## What the reviewers of round 3 still found
+
+- **Nothing stands out on the home page.** Deprecated and experimental services look like the others, and nothing says what needs attention or is in good order.
+- **Same names.** Two search results called *Payments API* differ only by their kind.
+- **Words.** *Entities*, *meta-catalog* and *portal model* are still visible to developers.
+- **Lists.** The components page has many filters, and the list of siblings gives no sign that it goes on.
+- **Documentation pages** do not show the owner or the lifecycle.
+- **Fixed after the round, not scored:** missing owners in Operations, the heading above a team's members, and the phone header, where search and the account menu now share a row.
 
 Some problems from round 2 were fixed after it: old text in the search box, the team heading, the form's suggestion, the notice when the server is down, the operations summary, and the loading line. The recordings and checks ran again afterwards. The scores did not, so they describe the version before these last fixes.
 

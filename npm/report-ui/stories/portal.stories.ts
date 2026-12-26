@@ -36,7 +36,7 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; inboxUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; inboxUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
@@ -49,6 +49,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
       const url = new URL(path, "https://portal.example.com");
       if (url.pathname === "/v1/views/report") {
+        if (options.neverAnswers) return new Promise(() => {});
         if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
         return json(data, status);
       }
@@ -124,6 +125,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         email = body.email ?? email;
         return json({ muted, email });
       }
+      if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }] });
+      if (url.pathname === docsBase + "/openapi.yaml") return json({ title: "Refunds API", operation: refundOperation });
       if (url.pathname === "/v1/me") return json({ user: "user:alex", admin: !options.opsForbidden });
       if (url.pathname === "/v1/snapshot") return json({ snapshot });
       return json(null, 404);
@@ -139,6 +142,20 @@ function story(route: string, data: unknown = report, status = 200, options: { p
   };
 }
 
+const docsBase = "/v1/entities/" + encodeURIComponent(id) + "/docs";
+const refundOperation = {
+  method: "POST", path: "/payments/{id}/refunds", summary: "Refund a payment", deprecated: false, security: ["bearer"], description: [],
+  parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }],
+  requestBody: { required: true, content: [{ type: "application/json", schema: { name: "Refund", type: "object", properties: [
+    { name: "amount", required: true, schema: { type: "integer", minimum: "1", example: "1250" } },
+    { name: "reason", required: false, schema: { type: "string", enum: ["duplicate", "requested"] } },
+    { name: "id", required: false, schema: { type: "string", readOnly: true } },
+  ] } }] },
+  responses: [
+    { status: "201", description: [], content: [{ type: "application/json", schema: { type: "object", properties: [] }, example: "{\n  \"id\": \"re_1\"\n}" }] },
+    { status: "404", description: [], content: [] },
+  ],
+};
 const entityRoute = "entity/" + encodeURIComponent(id);
 export const Home = story("overview");
 const refunds = "service:refunds";
@@ -230,6 +247,16 @@ const inbox = [
   { id: "ntf_1", revision: 1, entity: id, at: "2026-11-24T09:00:00Z", read: true, source: { type: "portal" }, severity: "normal",
     title: "request-review on service:checkout succeeded", event: "run-finished", state: "succeeded", run: "run:verified" },
 ];
+export const ApiOperation = {
+  ...story("docs?" + new URLSearchParams({ entity: id, page: "openapi.yaml", focus: "POST /payments/{id}/refunds" })),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("button", { name: "Copy example request" });
+    canvas.getByText(/"amount": 1250/);
+    canvas.getByText("Made from the schema, so the values are placeholders.");
+    canvas.getByText(/"id": "re_1"/);
+  },
+};
 export const Notifications = story("notifications", report, 200, { inbox });
 export const NotificationsAll = story("notifications?view=all", report, 200, { inbox });
 export const NotificationsSettings = story("notifications?view=settings", report, 200, { inbox });
@@ -307,7 +334,7 @@ export const ActionAwaitingApproval = {
     await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
     await canvas.findByText("Approval required");
     await userEvent.click(canvas.getByRole("button", { name: "Submit for approval" }));
-    await canvas.findByText(/Awaiting approval from payments/);
+    await canvas.findByText("Waiting for payments. Nothing has changed yet.");
   },
 };
 export const ActionDispatchUncertain = story("actions", actionReport, 200, { dispatchUncertain: true });
@@ -338,6 +365,7 @@ export const Assessments = story("assessments", assessments);
 export const AssessmentRun = story("assessment/" + encodeURIComponent("assessment:crate-design/crate:seikika-expr"), assessments);
 export const AssessmentRubric = story("rubric/" + encodeURIComponent("rubric:seikika/assessment-quality"), assessments);
 export const Loading = story(entityRoute, null, 503);
+export const Opening = story(entityRoute, report, 200, { neverAnswers: true });
 export const SignIn = story("overview", { title: "Authentication required" }, 401);
 export const Missing = story("entity/service%3Amissing");
 

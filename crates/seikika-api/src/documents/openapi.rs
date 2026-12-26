@@ -331,6 +331,12 @@ fn facts(schema: &Value, out: &mut Map<String, Value>) {
             out.insert(key.into(), value.to_string().into());
         }
     }
+    // JSON Schema, which OpenAPI 3.1 follows, lists its examples.
+    if !out.contains_key("example")
+        && let Some(value) = schema["examples"].get(0).filter(|v| !v.is_null())
+    {
+        out.insert("example".into(), value.to_string().into());
+    }
     if let Some(values) = schema["enum"].as_array() {
         let shown: Vec<String> = values
             .iter()
@@ -501,6 +507,28 @@ mod tests {
 
     fn doc(yaml: &str) -> Value {
         parse(yaml).unwrap()
+    }
+
+    #[test]
+    fn a_schema_shows_the_first_of_its_examples() {
+        let doc = doc("\
+openapi: 3.1.0
+info: {title: Pets, version: '1'}
+paths:
+  /pets:
+    get:
+      parameters:
+        - {name: a, in: query, schema: {type: string, examples: [cat, dog]}}
+        - {name: b, in: query, schema: {type: string, example: owl, examples: [cat]}}
+        - {name: c, in: query, schema: {type: string, examples: []}}
+      responses: {}
+");
+        let shown = operation(&doc, "GET /pets").unwrap();
+        let example = |at: usize| &shown["parameters"][at]["schema"]["example"];
+        assert_eq!(
+            [example(0), example(1), example(2)],
+            [&json!("\"cat\""), &json!("\"owl\""), &Value::Null]
+        );
     }
 
     #[test]

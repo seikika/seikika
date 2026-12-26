@@ -3,6 +3,7 @@ import { computed } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import DocumentNodes, { documentHref } from "../document-nodes";
 import type { Json } from "../api";
+import ApiExample from "./ApiExample.vue";
 import SchemaView from "./SchemaView.vue";
 
 /** An API definition: its operations by tag, or one operation in full. */
@@ -41,8 +42,8 @@ const groups = computed(() => {
       <DocumentNodes :nodes="operation.requestBody.description" />
       <template v-for="body in operation.requestBody.content" :key="body.type">
         <p class="sub">{{ body.type }}</p>
+        <ApiExample :body="body" direction="request" />
         <SchemaView :schema="body.schema" />
-        <pre v-if="body.example" tabindex="0"><code>{{ body.example }}</code></pre>
       </template>
     </SectionCard>
     <SectionCard title="Responses" heading="h4">
@@ -51,8 +52,8 @@ const groups = computed(() => {
         <DocumentNodes :nodes="response.description" />
         <template v-for="body in response.content" :key="body.type">
           <p class="sub">{{ body.type }}</p>
+          <ApiExample :body="body" direction="response" />
           <SchemaView v-if="body.schema" :schema="body.schema" />
-          <pre v-if="body.example" tabindex="0"><code>{{ body.example }}</code></pre>
         </template>
       </div>
     </SectionCard>

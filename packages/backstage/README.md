@@ -49,7 +49,7 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
   Open the target to see its dependents. The existing `dependsOn` field still contains the source
   IDs after alias resolution, including unresolved references. The graph includes resolved targets
   of the declared kinds. Check derive diagnostics for dangling or wrong-kind references.
-- Groups have `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
+- Groups have `description`, `email`, `links`, `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
   `externalIds`. The same person in two deployments is one user, a member of each team.
 - `githubIds` names the one connector entry whose `github.com/user-id` annotations become `github-node-id:`
   entries of a user's `externalIds`, which [sign-in with GitHub](../../docs/design/browser-sign-in.md)
@@ -79,7 +79,7 @@ The rules all repeat one CEL idiom for a reference:
 table. Keep them alike when you change one.
 
 The [test portal](tests/seikika.yaml) reads what the connector read from three catalogs a real
-`@backstage/plugin-catalog-backend` 4.0.6 served, plus one hand-written user with an empty email
+`@backstage/plugin-catalog-backend` 4.0.6 served, plus one hand-written user with an empty email, a hand-written description and links on one group
 and three hand-written components with Kubernetes annotations;
 run `seikika test packages/backstage/tests`.
 The [three-company example](../../examples/backstage-federation/README.md) and

@@ -20,6 +20,8 @@ import PortalSearch from "./PortalSearch.vue";
 import PortalAccount from "./PortalAccount.vue";
 import { missingReferences, titleOf } from "../catalog";
 import { theme } from "../theme";
+import { openingTitle, rememberedPortal, rememberPortal } from "../opening";
+import PortalLoading from "./PortalLoading.vue";
 import PortalGitHubActions from "./PortalGitHubActions.vue";
 
 const props = defineProps<{ initialRoute?: string; extensions?: CatalogExtensionSource }>();
@@ -27,7 +29,7 @@ const publicEntry = !/^\/(report|ops)(\/|$)/.test(location.pathname);
 if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href));
 const api = usePortalApi();
 provide(portalApi, api);
-const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
+const empty: ReportData = { portal: rememberedPortal() ?? "Developer portal", catalog: {}, scorecards: {}, scores: {} };
 const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications", "tech-radar"];
 function publicReport(data: ReportData | undefined) {
   return data?.publicCatalog === true || data?.viewerMethod === "guest";
@@ -45,6 +47,7 @@ const { result, reload, loading, unavailable } = usePortalRequest(() => "/v1/vie
   retainOnUnavailable: (response) => publicReport(response.body),
 });
 const report = computed<ReportData | undefined>(() => result.value?.status === 200 ? result.value.body : undefined);
+watch(() => report.value?.portal, name => { if (name) rememberPortal(name); });
 const guest = computed(() => publicReport(report.value));
 const guestReport = computed(() => report.value?.viewerMethod === "guest");
 const hasPublicScorecards = computed(() => guestReport.value && Object.keys(report.value?.scorecards ?? {}).length > 0);
@@ -101,11 +104,6 @@ const tabs = computed<HostTab[] | undefined>(() => {
 });
 const federation = computed(() => report.value?.federationStatus);
 const query = ref("");
-/** What the reader asked for, named while the first answer is on its way. */
-const opening = computed(() => {
-  const [, id] = /^#entity\/([^?]+)/.exec(location.hash) ?? [];
-  try { return id ? "Opening " + decodeURIComponent(id) + "…" : "Loading the portal…"; } catch { return "Loading the portal…"; }
-});
 const newer = ref(false);
 const updating = ref(false);
 watch(result, () => { newer.value = false; });
@@ -197,8 +195,9 @@ onUnmounted(() => {
         <button type="button" :disabled="updating" @click="update">Reload portal data</button>
       </div>
     </template>
-    <template #pending>
-      <PortalStatus :result="result" :loading="opening" @retry="reload" />
+    <template #pending="{ hash }">
+      <PortalLoading v-if="!result" :title="openingTitle(hash)" />
+      <PortalStatus v-else :result="result" loading="" @retry="reload" />
     </template>
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
@@ -207,7 +206,10 @@ onUnmounted(() => {
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
         :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :tick="inboxTick" @changed="countUnread" />
-      <PortalStatus v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report" :result="result" :loading="opening" @retry="reload" />
+      <template v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report">
+        <PortalLoading v-if="!result" :title="openingTitle('#' + route.mode)" />
+        <PortalStatus v-else :result="result" loading="" @retry="reload" />
+      </template>
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
     </template>

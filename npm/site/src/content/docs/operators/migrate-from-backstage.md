@@ -21,7 +21,7 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 |---|---|---|
 | Components, APIs, resources | Yes | Each becomes an entity with its title, description, owner, tags, type, system and relations. Components and APIs keep their lifecycle. |
 | Systems and domains | Yes, without `spec.type` | Title, description, owner and tags arrive, and a system keeps its domain. |
-| Groups and users | Yes | Names, hierarchy and membership arrive. A group's description, email and links do not, and neither does a profile picture. |
+| Groups and users | Yes | Names, hierarchy and membership arrive, and so do a group's description, email and links. A profile picture does not. |
 | Annotations, links, labels, API definitions, other `spec` fields | If you ask for them | The package skips them. [Step 4](#4-keep-the-fields-your-teams-use) adds them as fields of your own. |
 | Entity references in the `default` namespace | Yes | `component:default/checkout` keeps that ID. Users change, because Seikika identifies a person by email. |
 | Entity references in other namespaces | Changed | `component:payments/ledger` becomes `component:default/payments/ledger`. The Backstage-compatible API serves it as `component:default-payments/ledger`. |

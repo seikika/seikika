@@ -438,7 +438,7 @@ kinds:
   # are two groups until the alias table says otherwise.
   - name: Group
     identityFrom: [connector:*]
-    display: {facts: [type, parent]}
+    display: {facts: [type, parent, email]}
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-group'
@@ -449,8 +449,13 @@ kinds:
         {'title': has(record.spec.profile) &&
         has(record.spec.profile.displayName) ? record.spec.profile.displayName :
         has(record.metadata.title) ? record.metadata.title :
-        record.metadata.name, 'type': has(record.spec.type) ? record.spec.type :
-        null, 'parent': [record.relations.filter(r, r.type == 'childOf').map(r,
+        record.metadata.name, 'description': has(record.metadata.description) ?
+        record.metadata.description : null, 'email': has(record.spec.profile) &&
+        has(record.spec.profile.email) ? record.spec.profile.email : null,
+        'links': has(record.metadata.links) ? record.metadata.links.filter(l,
+        has(l.url)).map(l, {'title': has(l.title) ? l.title : l.url, 'url':
+        l.url}) : [], 'type': has(record.spec.type) ? record.spec.type : null,
+        'parent': [record.relations.filter(r, r.type == 'childOf').map(r,
         (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
         ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],

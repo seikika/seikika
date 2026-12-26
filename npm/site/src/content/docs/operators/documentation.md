@@ -17,7 +17,7 @@ The connector looks at three places in each catalog file.
 |---|---|
 | The annotation `backstage.io/techdocs-ref: dir:.` | Every Markdown page and image in `docs`, in the order `nav` gives in `mkdocs.yml` |
 | The annotation `backstage.io/adr-location: docs/adr` | Every Markdown file in that folder, under **Decisions**. The value can also be the folder's address on GitHub, if it is in the same repository |
-| An API's `spec.definition`, written inline or as `$text: ./openapi.yaml` | Each operation with its parameters, bodies and responses, for OpenAPI 3 and Swagger 2 |
+| An API's `spec.definition`, written inline or as `$text: ./openapi.yaml` | Each operation with its parameters, bodies and responses, for OpenAPI 3 and Swagger 2. A JSON body has an example to copy, made from the schema where the author gave none |
 
 A Mermaid block in a page shows as a diagram, with its source below it. AsyncAPI, GraphQL and gRPC definitions show as text. A `url:` TechDocs reference is skipped with a warning in the connector's log.
 

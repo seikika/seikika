@@ -11,7 +11,6 @@ body { margin: 0; }
   gap: 8px 16px;
   margin-block: 12px;
 }
-@media (max-width: 480px) { .portal-tools-pending { min-block-size: 5.7rem; align-content: start; } }
 .portal-search { position: relative; display: flex; align-items: center; gap: 8px; flex: 1 1 16rem; max-width: 40rem; }
 .portal-search [role="listbox"] {
   position: absolute; z-index: 30; inset: calc(100% + 4px) 0 auto; margin: 0; padding: 4px; list-style: none;
@@ -28,8 +27,15 @@ body { margin: 0; }
 .portal-account-menu legend { padding: 0; font-weight: 650; }
 .portal-account-menu label { display: flex; align-items: center; gap: 8px; min-block-size: 32px; }
 .portal-account-menu input { width: auto; min-height: 0; }
-@media (max-width: 600px) { .portal-search { flex-basis: 100%; } }
+/* A phone's keyboard has its own search key, so the box and the account share one row. */
+@media (max-width: 600px) {
+  .portal-tools { gap: 8px; }
+  .portal-search { flex: 1 1 9rem; }
+  .portal-search > button { display: none; }
+  .portal-search [role="listbox"] { inline-size: calc(100vw - 2.5rem); inset-inline-end: auto; }
+}
 .portal-search input {
+  text-overflow: ellipsis;
   box-sizing: border-box;
   min-width: 0;
   width: 100%;
@@ -210,6 +216,10 @@ body { margin: 0; }
 .doc-note > summary, .doc-note-title { font-weight: 650; }
 .doc-footnote > p { display: inline; }
 .api-method { font-weight: 650; }
+.api-example { margin: .5rem 0 .75rem; }
+.api-example figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-block-end: .35rem; }
+.api-example figcaption > :first-child { flex: 1 1 14rem; }
+.api-example pre { margin: 0; max-height: 24rem; overflow: auto; }
 .schema > p { margin-block: .25rem; }
 .schema ul { margin-block: .25rem; padding-inline-start: 1rem; border-inline-start: 1px solid var(--line); list-style: none; }
 @media (max-width: 760px) { .docs-layout { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }

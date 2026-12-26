@@ -115,9 +115,13 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
     await submit.press("Enter");
-    const receipt = ann.getByRole("heading", { name: "Action submitted." });
+    const progress = ann.locator(".run-progress");
+    const receipt = progress.getByText("Waiting for approval", { exact: true });
     await receipt.waitFor();
     assert.ok(await receipt.evaluate(element => document.activeElement === element));
+    await progress.getByText("Waiting for bob. Nothing has changed yet.").waitFor();
+    assert.equal(await ann.getByRole("button", { name: "Preview action" }).count(), 0, "the sent form is out of reach");
+    assert.equal(await progress.locator("dd").innerText(), release);
     await ann.getByRole("link", { name: "Open run details" }).press("Enter");
     await ann.getByRole("heading", { name: "Run timeline" }).waitFor();
     const view = ann.getByRole("region", { name: action.name });

@@ -346,7 +346,9 @@ const contracts = {
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
-    await page.getByText("Awaiting approval from payments.").waitFor();
+    await page.getByText("Waiting for payments. Nothing has changed yet.").waitFor();
+    await page.getByRole("button", { name: "Request something else" }).click();
+    await page.getByLabel("Reason").fill("Review again");
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
