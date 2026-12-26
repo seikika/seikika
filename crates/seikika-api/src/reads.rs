@@ -3,7 +3,7 @@
 //! action input options, and the composite page views.
 
 use crate::access::{Caller, Visibility, score_facet};
-use crate::routes::problem;
+use crate::routes::{missing_entity, problem, read_entity};
 use crate::state::{AppState, Published};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -287,30 +287,10 @@ pub async fn graph(
     Path(id): Path<String>,
     Query(q): Query<GraphQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let (caller, p) = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => (read.caller, read.snapshot),
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    if !p.derived.entities.contains_key(&id)
-        || !s
-            .visibility(&caller, &[id.as_str()])
-            .await
-            .map(|v| v[0].view)
-            .unwrap_or(false)
-    {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    }
     let dir = q.direction.as_deref().unwrap_or("both");
     let depth = q.depth.unwrap_or(1).clamp(1, 3);
     let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth, q.relation.as_deref());
@@ -453,31 +433,14 @@ pub async fn explain(
     Path(id): Path<String>,
     Query(q): Query<ExplainQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let read = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(shaped) = read.shaped(None) else {
+        return missing_entity(&id);
     };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(shaped) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
+    let p = &read.snapshot;
     let e = &p.derived.entities[&id];
     let kind = s.manifest.kinds.iter().find(|k| k.name == e.kind).unwrap();
     if let Some(field) = &q.field {
@@ -566,7 +529,7 @@ pub async fn explain(
                 format!("{card} has no rule {rname}"),
             );
         };
-        let scores = s.shape_scores(&p, &caller, &id, vis);
+        let scores = read.scores();
         let outcome = &scores
             .get(card)
             .map(|c| c["rules"].clone())
@@ -687,32 +650,16 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
     if crate::public_catalog::guest(&s, &headers) {
         return crate::public_catalog::entity(&s, &id, false);
     }
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let read = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(entity) = read.shaped(None) else {
+        return missing_entity(&id);
     };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
-    let scores = s.shape_scores(&p, &caller, &id, vis);
+    let scores = read.scores();
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let fixes: BTreeMap<String, BTreeMap<String, Option<String>>> = s
         .manifest
         .scorecards
@@ -728,7 +675,7 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         })
         .collect();
     let (mut out_rel, in_rel) =
-        match relation_arrays(&s, &p, &caller, &id, Incoming::WithFields, Some(50)).await {
+        match relation_arrays(&s, p, caller, &id, Incoming::WithFields, Some(50)).await {
             Ok(r) => r,
             Err(r) => return r,
         };
@@ -740,16 +687,13 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         .iter()
         .filter(|a| a.kind == p.derived.entities[&id].kind)
     {
-        let allowed = s
-            .allowed(&caller, &a.permission, &id)
-            .await
-            .unwrap_or(false);
+        let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
         actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
     }
     Json(
         json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
                 "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
-                "freshness": connector_freshness(&s, &p, &id), "viewer": viewer(&caller)}),
+                "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
     )
     .into_response()
 }

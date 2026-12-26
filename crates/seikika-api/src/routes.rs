@@ -824,6 +824,62 @@ async fn with_relations(
     Ok(())
 }
 
+/// One authenticated entity read. Keep the visibility decision with the snapshot
+/// it describes. The router retries the whole read if publication races it.
+pub(crate) struct EntityRead<'a> {
+    state: &'a AppState,
+    id: &'a str,
+    pub(crate) caller: Caller,
+    pub(crate) snapshot: Arc<Published>,
+    visibility: Visibility,
+}
+
+impl EntityRead<'_> {
+    pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
+        self.state.shape_entity(
+            &self.snapshot,
+            &self.caller,
+            self.id,
+            self.visibility,
+            fields,
+        )
+    }
+
+    pub(crate) fn scores(&self) -> Map<String, Value> {
+        self.state
+            .shape_scores(&self.snapshot, &self.caller, self.id, self.visibility)
+    }
+}
+
+pub(crate) fn missing_entity(id: &str) -> Response {
+    problem(
+        StatusCode::NOT_FOUND,
+        "not-found",
+        format!("no entity {id}"),
+    )
+}
+
+pub(crate) async fn read_entity<'a>(
+    state: &'a AppState,
+    headers: &HeaderMap,
+    id: &'a str,
+    min: Option<&str>,
+) -> Result<EntityRead<'a>, Response> {
+    let caller = state.caller(headers).await?;
+    let snapshot = snapshot_for(state, min).await?;
+    let visibility = state.visibility(&caller, &[id]).await?[0];
+    if !visibility.view || !snapshot.derived.entities.contains_key(id) {
+        return Err(missing_entity(id));
+    }
+    Ok(EntityRead {
+        state,
+        id,
+        caller,
+        snapshot,
+        visibility,
+    })
+}
+
 #[derive(Deserialize)]
 struct GetQuery {
     min_snapshot: Option<String>,
@@ -836,40 +892,24 @@ async fn get_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<GetQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
     let fields: Option<Vec<&str>> = q
         .fields
         .as_deref()
         .map(|f| f.split(',').map(str::trim).collect());
-    match s
-        .shape_entity(&p, &caller, &id, vis, fields.as_deref())
-        .filter(|_| vis.view)
-    {
-        Some(mut body) => {
-            if let Err(r) = with_relations(&s, &p, &caller, std::slice::from_mut(&mut body)).await {
-                return r;
-            }
-            body["snapshot"] = json!(p.snapshot_id);
-            with_snapshot(&p, body)
-        }
-        None => problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        ),
-    }
+    let mut body = read
+        .shaped(fields.as_deref())
+        .ok_or_else(|| missing_entity(&id))?;
+    with_relations(
+        &s,
+        &read.snapshot,
+        &read.caller,
+        std::slice::from_mut(&mut body),
+    )
+    .await?;
+    body["snapshot"] = json!(read.snapshot.snapshot_id);
+    Ok(with_snapshot(&read.snapshot, body))
 }
 
 #[derive(Deserialize)]
@@ -894,8 +934,9 @@ async fn entity_page(
     {
         headers.insert("x-seikika-user", value);
     }
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let entity = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read.shaped(None),
+        Err(r) if r.status() == StatusCode::NOT_FOUND => None,
         // The page asks the reader to sign in. A link from another site lands here signed out even
         // with a live session, whose cookie is `SameSite=Strict`; the page's own requests carry it.
         Err(r) if r.status() == StatusCode::UNAUTHORIZED && s.authn.sign_in().is_some() => {
@@ -903,21 +944,7 @@ async fn entity_page(
         }
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
+    let Some(entity) = entity else {
         return problem(StatusCode::NOT_FOUND, "not-found", "no entity");
     };
     let fields = &entity["fields"];
@@ -937,31 +964,12 @@ async fn entity_scorecards(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    if !p.derived.entities.contains_key(&id) || !vis.view {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    }
-    let cards = s.shape_scores(&p, &caller, &id, vis);
-    with_snapshot(
-        &p,
-        json!({"entity": id, "snapshot": p.snapshot_id, "scorecards": cards}),
-    )
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
+    Ok(with_snapshot(
+        &read.snapshot,
+        json!({"entity": id, "snapshot": read.snapshot.snapshot_id, "scorecards": read.scores()}),
+    ))
 }
 
 /// The entity view (`seikika.com/view/v1`) as the caller may see it.
@@ -970,39 +978,22 @@ async fn entity_view(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
-    let scores = s.shape_scores(&p, &caller, &id, vis);
-    let (outbound, inbound) =
-        match relation_arrays(&s, &p, &caller, &id, Incoming::Declared, None).await {
-            Ok(r) => r,
-            Err(r) => return r,
-        };
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
+    let entity = read.shaped(None).ok_or_else(|| missing_entity(&id))?;
+    let (outbound, inbound) = relation_arrays(
+        &s,
+        &read.snapshot,
+        &read.caller,
+        &id,
+        Incoming::Declared,
+        None,
+    )
+    .await?;
     let relations = json!({"in": inbound, "out": outbound});
-    let mut body = crate::view::entity_view(&s.manifest, &entity, &scores, relations);
-    body["snapshot"] = json!(p.snapshot_id);
-    with_snapshot(&p, body)
+    let mut body = crate::view::entity_view(&s.manifest, &entity, &read.scores(), relations);
+    body["snapshot"] = json!(read.snapshot.snapshot_id);
+    Ok(with_snapshot(&read.snapshot, body))
 }
 
 #[derive(Deserialize)]
