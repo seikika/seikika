@@ -24,9 +24,11 @@ use std::collections::{BTreeMap, BTreeSet};
 /// The view contract's `apiVersion`.
 pub const API_VERSION: &str = "seikika.com/view/v1";
 
-/// Who owns the entity, and where the answer came from: its `ownership` field, the kind's owner,
-/// or the portal's owner. A free-form `owner` field is not used: it often names something else,
-/// such as the organization that publishes a GitHub Action.
+/// Who owns the entity, and where the answer came from: its `ownership` field, an `owner` field
+/// that holds a group or user id, the kind's owner, or the portal's owner. Any other `owner` text
+/// is not used: it often names something else, such as the organization that publishes a GitHub
+/// Action. A catalog imported from Backstage has its owners in `owner`
+/// (D01MAR9PRQCEN49DJ3R5G8EBKBF).
 pub fn owner(m: &Manifest, kind: Option<&Kind>, fields: &Map<String, Value>) -> Value {
     if let Some(o) = fields.get("ownership") {
         if o.get("redacted").is_some() {
@@ -36,10 +38,26 @@ pub fn owner(m: &Manifest, kind: Option<&Kind>, fields: &Map<String, Value>) -> 
             return json!({"owner": name, "status": o.get("status"), "source": "ownership"});
         }
     }
+    if let Some(o) = fields.get("owner") {
+        if o.get("redacted").is_some() {
+            return json!({"source": "owner", "hidden": o});
+        }
+        if let Some(id) = o.as_str().filter(|id| principal(id)) {
+            return json!({"owner": id, "source": "owner"});
+        }
+    }
     match kind.and_then(|k| k.owner.as_deref()) {
         Some(name) => json!({"owner": name, "source": "kind"}),
         None => json!({"owner": m.portal.owner, "source": "portal"}),
     }
+}
+
+/// Whether text is the id of a group or a user, whether or not the catalog has one by that id.
+fn principal(id: &str) -> bool {
+    let name = id
+        .strip_prefix("group:")
+        .or_else(|| id.strip_prefix("user:"));
+    name.is_some_and(|name| !name.is_empty())
 }
 
 /// An absolute web address, or nothing: a view never carries a script or relative link.

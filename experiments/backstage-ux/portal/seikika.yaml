@@ -5,7 +5,7 @@ apiVersion: seikika.com/v1alpha1
 portal:
   name: acme
   title: Acme developer portal # its capital
-  owner: "group:default/platform"
+  owner: group:default/platform
   seikika: "0.18"
 
 include: [{package: ../../../packages/backstage, with: {techdocs: default}}] # added: this checkout's package, and TechDocs
@@ -19,11 +19,11 @@ connectors:
     config:
       org: acme
       root: ${env:UX_CATALOG}
-      paths: ["catalog-info.yaml"]
+      paths: [catalog-info.yaml]
       backstage:
         deployment: default
         # Only these repositories may define groups and users: membership decides access.
-        orgFrom: ["org"]
+        orgFrom: [org]
     records:
     - backstage-api
     - backstage-component
@@ -36,7 +36,12 @@ connectors:
   - name: pages
     package: builtin:git-files
     runtime: in-image
-    config: {org: acme, root: "${env:UX_CATALOG}", paths: [catalog-info.yaml], splitKinds: true, documents: true}
+    config:
+      org: acme
+      root: ${env:UX_CATALOG}
+      paths: [catalog-info.yaml]
+      splitKinds: true
+      documents: true
     records: [document]
   # added, with the kinds and the action below: https://seikika.com/operators/create-service/
   - name: github
@@ -47,9 +52,15 @@ connectors:
       token: ${secret:github-token}
       inventory: false
       templates:
-        create-service: {repository: acme/service-template, ref: v1.0.0, visibility: private, team: {input: owner, permission: maintain}}
+        create-service:
+          repository: acme/service-template
+          ref: v1.0.0
+          visibility: private
+          team: {input: owner, permission: maintain}
     records: [repository-template, generated-repository]
-    refresh: {repository-template: [external_ids], generated-repository: [external_ids]}
+    refresh:
+      repository-template: [external_ids]
+      generated-repository: [external_ids]
     freshness: {repository-template: 15m, generated-repository: 15m}
 
 authz:
@@ -58,7 +69,7 @@ authz:
     - static:
         # Every signed-in person reads the catalog. Administrators also see restricted fields.
       - {user: user:*, relation: viewer, object: portal:acme}
-      - {user: "user:grace@acme.example", relation: admin, object: portal:acme}
+      - {user: user:grace@acme.example, relation: admin, object: portal:acme}
     - kind: Component
       emit: &owned >-
         [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +

@@ -69,3 +69,10 @@ assert:
     expect: >-
       !has(entity('component:acme/runs-nowhere').kubernetes) &&
       !has(entity('component:acme/design-system').kubernetes)
+  - name: Links keep their address, and one without a title shows it
+    expect: >-
+      entity('component:acme/runs-by-id').links == [{'title': 'Runbook',
+      'url': 'https://runbooks.acme.example/runs'}, {'title':
+      'https://dash.acme.example/runs', 'url':
+      'https://dash.acme.example/runs'}] &&
+      entity('component:acme/runs-nowhere').links == []

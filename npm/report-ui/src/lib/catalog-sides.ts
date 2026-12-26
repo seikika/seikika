@@ -1,7 +1,7 @@
 import { targetKinds } from "./scorecard-target";
 import { computed, type ComputedRef } from "vue";
-import { kindRole } from "@seikika/ui/standard-role";
-import { idsOnSide, sideOf } from "./roles";
+import { idsOnSide } from "./roles";
+import { catalogSide, useWorkspace } from "./workspace";
 import { kindGroupsOf, unusedMetaKinds } from "./kinds";
 import { scoredKinds } from "./summary";
 import type { CatalogReport } from "../types";
@@ -13,8 +13,9 @@ type Side = "standard" | "meta" | undefined;
  * kind cards need: which kinds a scorecard rates or compares, and how many kinds sit on the other side.
  */
 export function useCatalogSide(data: () => CatalogReport, side: () => Side) {
+  const workspace = useWorkspace();
   const allGroups = computed(() => kindGroupsOf(data()));
-  const onSide = (k: string) => !side() || sideOf(kindRole(k, data().kinds)) === side();
+  const onSide = (k: string) => !side() || catalogSide(k, data().kinds, workspace()) === side();
   const groups = computed(() => {
     const listed = allGroups.value.map(g => {
       const kinds = g.kinds.filter(onSide);

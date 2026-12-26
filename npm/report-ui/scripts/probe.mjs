@@ -275,21 +275,53 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  "hosted-portal--home-without-scorecards": async (page) => {
+    const body = page.locator("#report-body");
+    await body.getByRole("heading", { name: "Your teams’ entities" }).waitFor();
+    assert.deepEqual(await body.locator("tbody a").allTextContents(), ["Importer", "Ledger"]);
+    assert.equal(await body.getByText("No campaigns or scorecards", { exact: false }).count(), 0, "no verdict where nothing is rated");
+    // The reader finds an entity by typing its name, with the keyboard alone.
+    const search = page.getByRole("combobox", { name: "Search", exact: true });
+    await search.fill("ledg");
+    await page.getByRole("option", { name: /^Ledger Component/ }).waitFor();
+    await search.press("ArrowDown");
+    assert.equal(await search.getAttribute("aria-activedescendant"), "portal-suggestion-0");
+    await search.press("Escape");
+    assert.equal(await search.getAttribute("aria-expanded"), "false");
+    const account = page.getByRole("button", { name: /^Account:/ });
+    await account.click();
+    await page.getByRole("radio", { name: "Dark" }).check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+    await page.getByRole("radio", { name: "Same as device" }).check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), undefined);
+    await page.keyboard.press("Escape");
+    assert.equal(await account.getAttribute("aria-expanded"), "false");
+  },
+  "hosted-portal--entity-with-missing-references": async (page) => {
+    const notice = page.getByRole("note").filter({ hasText: "not in the catalog" });
+    await notice.waitFor();
+    assert.deepEqual(await notice.locator("li").allTextContents(), ["Owner: group:gone", "Depends on: resource:mainframe"]);
+  },
+  "hosted-portal--component-list": async (page) => {
+    await page.getByRole("combobox", { name: "Lifecycle" }).selectOption("deprecated");
+    await page.getByRole("link", { name: "Importer" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Ledger" }).count(), 0);
+  },
   "hosted-portal--entity-details-different-snapshot": async (page) => {
     await page.getByText("Connector freshness and action access is not available for the displayed snapshot. Update the portal data and try again.").waitFor();
     await page.getByRole("button", { name: "Update portal data for details" }).waitFor();
-    assert.equal(await page.getByText("Connector freshness and action access", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("Where this was read from, and what you can request", { exact: true }).count(), 0);
   },
   "hosted-portal--entity-details-unavailable": async (page) => {
     await page.getByText("Connector freshness and action access could not be loaded.").waitFor();
     await page.getByRole("button", { name: "Retry connector details" }).click();
-    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+    await page.getByText("Where this was read from, and what you can request", { exact: true }).waitFor();
     assert.equal(await page.getByText("Connector freshness and action access could not be loaded.").count(), 0);
   },
   "hosted-portal--entity-ownership-restricted": async (page) => {
     await page.getByText("Ownership explanation is restricted for your account. Contact your portal operator if you need access.").waitFor();
     assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
-    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+    await page.getByText("Where this was read from, and what you can request", { exact: true }).waitFor();
   },
   "hosted-portal--action-run-verified": async (page) => {
     await page.getByText("Target condition observed", { exact: true }).waitFor();
@@ -314,7 +346,7 @@ const contracts = {
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
-    await page.getByText("Awaiting approval from group:payments.").waitFor();
+    await page.getByText("Awaiting approval from payments.").waitFor();
     await page.getByRole("button", { name: "Preview action" }).click();
     await page.getByText("Approval required", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Submit for approval" }).click();
@@ -468,7 +500,7 @@ const contracts = {
   },
   "hosted-portal--meta-scorecard": async (page) => {
     const body = page.locator("#report-body");
-    await body.getByText("CEL filter over", { exact: false }).waitFor();
+    await body.getByText("Filter with an expression", { exact: true }).waitFor();
     await body.locator('#kind-list a[href="#scorecard/readiness"]').click();
     await body.getByRole("heading", { name: "Production readiness", exact: true }).waitFor();
     await body.getByRole("button", { name: "Refresh", exact: true }).waitFor();
@@ -480,7 +512,7 @@ const contracts = {
     await body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ }).click();
     await page.waitForURL(url => url.hash.startsWith("#campaigns"));
     await body.locator('a[href="#campaign/production"]').first().waitFor();
-    assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
+    assert.equal(await body.getByText("Filter with an expression", { exact: true }).count(), 0);
   },
   "states-no-data-yet--overview": async page => {
     const body = page.locator("#report-body");
@@ -1024,7 +1056,7 @@ const contracts = {
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
     assert.equal(await page.getByRole("link", { name: "Operations" }).getAttribute("href"), "/ops");
-    const search = page.getByRole("searchbox", { name: "Search", exact: true });
+    const search = page.getByRole("combobox", { name: "Search", exact: true });
     await search.fill("checkout");
     await search.press("Enter");
     await page.getByRole("row").filter({ hasText: "Checkout" }).first().waitFor();

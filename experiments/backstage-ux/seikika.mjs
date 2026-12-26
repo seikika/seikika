@@ -9,7 +9,7 @@ const entity = (id) => at("#entity/" + encodeURIComponent(id));
 export const pages = {
   landing: at(""), catalog: at("#catalog"), components: at("#catalog/Component"), search: at("#search?q=payment"),
   component: entity("component:default/payments-api"), team: entity("group:default/payments"),
-  api: at("#docs?entity=api:default/refunds"), docs: at("#docs?entity=component:default/order-placement&page=docs/on-call.md"),
+  api: at("#docs?entity=api:default/refunds"), docs: at("#docs?entity=component:default/order-placement&page=on-call.md"),
   create: at("#actions"), broken: entity("component:default/legacy-importer"), notifications: at("#notifications"),
   operations: (page) => page.goto(base + "/?as=grace@acme.example#operations"),
 };
@@ -39,18 +39,18 @@ export const tasks = {
   D3: async (h) => { await openPayments(h); return main(h.page).getByRole("link", { name: "Order placement", exact: true }).last().isVisible(); },
   D4: async (h) => {
     await h.type("search", box(h.page), "refund");
-    if (after) await h.click("the suggestion Create a refund", h.page.getByRole("option", { name: /Create a refund/ }).first());
+    if (after) await h.click("the suggestion POST /refunds, Create a refund", h.page.getByRole("option", { name: /Create a refund/ }).first());
     else { await h.key("Enter"); await h.click("the result Create a refund", h.page.getByRole("link", { name: /POST \/refunds/ }).first()); }
-    return h.page.getByText("It was created.").first().isVisible();
+    return h.page.getByText("It was created.").first().isVisible(); // settled: each step waits until the page stops changing
   },
   D5: async (h) => {
     await h.type("search", box(h.page), "queue keeps growing");
     if (after) await h.click("the suggestion for Order placement", h.page.getByRole("option", { name: /Order placement/ }).first());
     else { await h.key("Enter"); await h.click("the result for Order placement", h.page.locator("main li, main tr, main article").filter({ hasText: /Order placement|order-placement/ }).getByRole("link").first()); }
-    return h.page.getByText("deploy scale order-placement").first().isVisible();
+    return h.page.getByText("deploy scale order-placement").first().isVisible(); // settled: each step waits until the page stops changing
   },
   D6: async (h) => {
-    await h.click(after ? "Create" : "Actions", after ? h.page.getByRole("navigation").getByRole("link", { name: /^Create/ }).first() : h.page.getByRole("tab", { name: /^Actions/ }));
+    await h.click(after ? "Create and request" : "Actions", h.page.getByRole("tab", { name: after ? /^Create and request/ : /^Actions/ }));
     await h.type("Service name", h.page.getByLabel(/^Service name/), "Gift Cards");
     await h.type("Description", h.page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.choose("Owning team", h.page.getByLabel(/^Owning team/), "checkout");
@@ -63,13 +63,13 @@ export const tasks = {
   },
   L1: async (h) => {
     if (after) { await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first()); return true; }
-    await main(h.page).getByText(/owned entities/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText("17 owned entities").isVisible();
+    await main(h.page).getByText(/owned entities/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText("17 owned entities").isVisible(); // settled: each step waits until the page stops changing
   },
   L2: async (h) => {
     if (after) await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first());
     else await h.click("group:default/payments", main(h.page).getByRole("link", { name: "group:default/payments" }).first());
     const person = main(h.page).getByText("Marek Nowak").first();
-    await person.scrollIntoViewIfNeeded(); return person.isVisible();
+    await person.scrollIntoViewIfNeeded(); return person.isVisible(); // settled: each step waits until the page stops changing
   },
   L3: async (h) => {
     const seen = async () => await main(h.page).getByText("experimental").first().isVisible() && await main(h.page).getByText("deprecated").first().isVisible();
@@ -84,6 +84,6 @@ export const tasks = {
     if (!after) return "there is no theme control; the portal follows the system";
     await h.click("the account menu", h.page.getByRole("button", { name: /Ada Okafor/ }));
     await h.click("Dark", h.page.getByRole("radio", { name: "Dark" }).or(h.page.getByRole("button", { name: "Dark" })).first());
-    return h.page.getByText("Ada Okafor").first().isVisible();
+    return h.page.getByText("Ada Okafor").first().isVisible(); // settled: each step waits until the page stops changing
   },
 };

@@ -40,13 +40,13 @@ export const tasks = {
     await h.click("APIs", side(h.page, "APIs"));
     await h.click("Refunds API", h.page.getByRole("link", { name: "Refunds API" }).first());
     await h.click("POST /refunds", h.page.getByText("Create a refund"));
-    return h.page.getByText("It was created.").isVisible();
+    return h.page.getByText("It was created.").isVisible(); // settled: each step waits until the page stops changing
   },
   D5: async (h) => {
     await h.click("Search", side(h.page, "Search"));
     await h.type("search", h.page.getByRole("dialog").getByRole("textbox"), "queue keeps growing");
     await h.click("the result for order placement", h.page.getByRole("dialog").locator('a[href*="/order-placement/on-call"]').first());
-    return h.page.getByText("deploy scale order-placement").isVisible();
+    return h.page.getByText("deploy scale order-placement").isVisible(); // settled: each step waits until the page stops changing
   },
   D6: async (h) => {
     await h.click("Create", side(h.page, "Create"));

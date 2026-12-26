@@ -1,0 +1,1680 @@
+{
+ "backstage": {
+  "pages": {
+   "landing": {
+    "desktop-dark": {
+     "axe": [
+      "nested-interactive x7",
+      "target-size x14"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1172
+    },
+    "desktop-light": {
+     "axe": [
+      "nested-interactive x7",
+      "target-size x14"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1172
+    },
+    "phone-dark": {
+     "axe": [
+      "nested-interactive x7",
+      "target-size x14"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 939
+    },
+    "phone-light": {
+     "axe": [
+      "nested-interactive x7",
+      "target-size x14"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 939
+    }
+   },
+   "home": {
+    "desktop-dark": {
+     "axe": [
+      "color-contrast x5",
+      "link-in-text-block x2",
+      "list x1",
+      "scrollable-region-focusable x1",
+      "target-size x4"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1785
+    },
+    "phone-dark": {
+     "axe": [
+      "color-contrast x5",
+      "link-in-text-block x2",
+      "list x1",
+      "scrollable-region-focusable x1",
+      "target-size x4"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2611
+    },
+    "phone-light": {
+     "axe": [
+      "color-contrast x1",
+      "list x1",
+      "scrollable-region-focusable x1",
+      "target-size x4"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2611
+    },
+    "desktop-light": {
+     "axe": [
+      "color-contrast x1",
+      "list x1",
+      "scrollable-region-focusable x1",
+      "target-size x4"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1785
+    }
+   },
+   "search": {
+    "phone-dark": {
+     "axe": [
+      "listitem x18"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 3547
+    },
+    "desktop-dark": {
+     "axe": [
+      "listitem x18"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2463
+    },
+    "phone-light": {
+     "axe": [
+      "color-contrast x14",
+      "listitem x18"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 3547
+    },
+    "desktop-light": {
+     "axe": [
+      "color-contrast x14",
+      "listitem x18"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2463
+    }
+   },
+   "component": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2457
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1655
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2457
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1655
+    }
+   },
+   "team": {
+    "phone-dark": {
+     "axe": [
+      "color-contrast x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2794
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2794
+    },
+    "desktop-dark": {
+     "axe": [
+      "color-contrast x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2470
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2470
+    }
+   },
+   "api": {
+    "phone-light": {
+     "axe": [
+      "color-contrast x5",
+      "nested-interactive x3",
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1134
+    },
+    "phone-dark": {
+     "axe": [
+      "color-contrast x5",
+      "nested-interactive x3",
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1134
+    },
+    "desktop-dark": {
+     "axe": [
+      "color-contrast x5",
+      "nested-interactive x3",
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1032
+    },
+    "desktop-light": {
+     "axe": [
+      "color-contrast x5",
+      "nested-interactive x3",
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1032
+    }
+   },
+   "docs": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1091
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1091
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 809
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "create": {
+    "phone-light": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 859
+    },
+    "phone-dark": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 859
+    },
+    "desktop-dark": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "broken": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2278
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2278
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1510
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1510
+    }
+   },
+   "notifications": {
+    "phone-light": {
+     "axe": [
+      "aria-command-name x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-dark": {
+     "axe": [
+      "aria-command-name x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [
+      "aria-command-name x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [
+      "aria-command-name x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "settings": {
+    "phone-light": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1014
+    },
+    "phone-dark": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1014
+    },
+    "desktop-dark": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [
+      "aria-valid-attr-value x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   }
+  },
+  "states": {},
+  "tasks": {
+   "D1": {
+    "clicks": 2,
+    "typed": 8,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments\" in search",
+     "click the result Payments API (component)"
+    ],
+    "done": true
+   },
+   "D2": {
+    "clicks": 2,
+    "typed": 8,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments\" in search",
+     "click the result Payments API (component)"
+    ],
+    "done": true
+   },
+   "D3": {
+    "clicks": 2,
+    "typed": 8,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments\" in search",
+     "click the result Payments API (component)"
+    ],
+    "done": true
+   },
+   "D4": {
+    "clicks": 3,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click APIs",
+     "click Refunds API",
+     "click POST /refunds"
+    ],
+    "done": true
+   },
+   "D5": {
+    "clicks": 2,
+    "typed": 19,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"queue keeps growing\" in search",
+     "click the result for order placement"
+    ],
+    "done": true
+   },
+   "D6": {
+    "clicks": 7,
+    "typed": 48,
+    "keys": 0,
+    "steps": [
+     "click Create",
+     "click Choose",
+     "type \"Gift Cards\" in Service name",
+     "type \"Sells and checks gift cards.\" in Description",
+     "click Owning team",
+     "click Checkout",
+     "click Review",
+     "type \"gift-cards\" in Service name",
+     "click Review",
+     "click Create"
+    ],
+    "done": true
+   },
+   "L1": {
+    "clicks": 2,
+    "typed": 13,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments team\" in search",
+     "click the result /^Payments$/"
+    ],
+    "done": true
+   },
+   "L2": {
+    "clicks": 2,
+    "typed": 13,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments team\" in search",
+     "click the result /^Payments$/"
+    ],
+    "done": true
+   },
+   "L3": {
+    "clicks": 0,
+    "typed": 0,
+    "keys": 0,
+    "steps": [],
+    "done": true
+   },
+   "O1": {
+    "clicks": 2,
+    "typed": 6,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"legacy\" in search",
+     "click the result /Legacy importer/"
+    ],
+    "done": true
+   },
+   "O2": {
+    "clicks": 2,
+    "typed": 8,
+    "keys": 0,
+    "steps": [
+     "click Search",
+     "type \"payments\" in search",
+     "click the result Payments API (component)"
+    ],
+    "done": "no time or status is shown; only a refresh button"
+   },
+   "O3": {
+    "clicks": 2,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Settings",
+     "click Dark"
+    ],
+    "done": true
+   }
+  }
+ },
+ "before": {
+  "pages": {
+   "landing": {
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3237
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 6156
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3237
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 6156
+    }
+   },
+   "catalog": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 4393
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1869
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 4393
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1869
+    }
+   },
+   "components": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 5967
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2293
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 5967
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2293
+    }
+   },
+   "search": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1954
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1503
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1954
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1503
+    }
+   },
+   "component": {
+    "phone-dark": {
+     "axe": [
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 3164
+    },
+    "desktop-dark": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2216
+    },
+    "phone-light": {
+     "axe": [
+      "target-size x3"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 3164
+    },
+    "desktop-light": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2216
+    }
+   },
+   "team": {
+    "phone-dark": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2750
+    },
+    "desktop-dark": {
+     "axe": [
+      "color-contrast x4",
+      "target-size x1"
+     ],
+     "sidewaysScroll": 627,
+     "pageHeight": 1848
+    },
+    "phone-light": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2750
+    },
+    "desktop-light": {
+     "axe": [
+      "target-size x1"
+     ],
+     "sidewaysScroll": 627,
+     "pageHeight": 1848
+    }
+   },
+   "api": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 927
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 927
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    }
+   },
+   "docs": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    }
+   },
+   "create": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2215
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2215
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1768
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1768
+    }
+   },
+   "broken": {
+    "phone-dark": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2176
+    },
+    "phone-light": {
+     "axe": [
+      "target-size x2"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 2176
+    },
+    "desktop-dark": {
+     "axe": [
+      "target-size x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1469
+    },
+    "desktop-light": {
+     "axe": [
+      "target-size x1"
+     ],
+     "sidewaysScroll": 0,
+     "pageHeight": 1469
+    }
+   },
+   "notifications": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 900
+    }
+   },
+   "operations": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2172
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2172
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1359
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1359
+    }
+   }
+  },
+  "states": {},
+  "tasks": {
+   "D1": {
+    "clicks": 1,
+    "typed": 7,
+    "keys": 1,
+    "steps": [
+     "type \"payment\" in search",
+     "press Enter",
+     "click the result component:default/payments-api"
+    ],
+    "done": true
+   },
+   "D2": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 1,
+    "steps": [
+     "type \"payments-api\" in search",
+     "press Enter",
+     "click the result component:default/payments-api"
+    ],
+    "done": "the runbook, dashboard and source links are not shown"
+   },
+   "D3": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 1,
+    "steps": [
+     "type \"payments-api\" in search",
+     "press Enter",
+     "click the result component:default/payments-api"
+    ],
+    "done": true
+   },
+   "D4": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 1,
+    "steps": [
+     "type \"refund\" in search",
+     "press Enter",
+     "click the result Create a refund"
+    ],
+    "done": true
+   },
+   "D5": {
+    "clicks": 1,
+    "typed": 19,
+    "keys": 1,
+    "steps": [
+     "type \"queue keeps growing\" in search",
+     "press Enter",
+     "click the result for Order placement"
+    ],
+    "done": true
+   },
+   "D6": {
+    "clicks": 6,
+    "typed": 48,
+    "keys": 0,
+    "steps": [
+     "click Actions",
+     "type \"Gift Cards\" in Service name",
+     "type \"Sells and checks gift cards.\" in Description",
+     "choose checkout in Owning team",
+     "click Preview",
+     "type \"gift-44248\" in Service name",
+     "click Preview",
+     "click Submit"
+    ],
+    "done": true
+   },
+   "L1": {
+    "clicks": 0,
+    "typed": 0,
+    "keys": 0,
+    "steps": [],
+    "done": true
+   },
+   "L2": {
+    "clicks": 1,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click group:default/payments"
+    ],
+    "done": true
+   },
+   "L3": {
+    "clicks": 2,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Component",
+     "click Grid"
+    ],
+    "done": "the list does not show lifecycle until a filter or a column is added"
+   },
+   "O1": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 1,
+    "steps": [
+     "type \"legacy\" in search",
+     "press Enter",
+     "click the result component:default/legacy-importer"
+    ],
+    "done": "nothing says that the owner or the dependency is missing"
+   },
+   "O2": {
+    "clicks": 2,
+    "typed": 12,
+    "keys": 1,
+    "steps": [
+     "type \"payments-api\" in search",
+     "press Enter",
+     "click the result component:default/payments-api",
+     "click Connector freshness"
+    ],
+    "done": true
+   },
+   "O3": {
+    "clicks": 0,
+    "typed": 0,
+    "keys": 0,
+    "steps": [],
+    "done": "there is no theme control; the portal follows the system"
+   }
+  }
+ },
+ "reviewed": {
+  "pages": {
+   "landing": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2683
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1558
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1558
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2683
+    }
+   },
+   "catalog": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2998
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1401
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2998
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1401
+    }
+   },
+   "components": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3826
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3826
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2831
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2831
+    }
+   },
+   "search": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2133
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2133
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1656
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1656
+    }
+   },
+   "component": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1604
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1604
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1130
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1130
+    }
+   },
+   "team": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1752
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1752
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1179
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1179
+    }
+   },
+   "api": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "docs": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 853
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 853
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "create": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1255
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1255
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 992
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 992
+    }
+   },
+   "broken": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1261
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1261
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1007
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1007
+    }
+   },
+   "notifications": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "operations": {
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2011
+    },
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2011
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1331
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1331
+    }
+   }
+  },
+  "states": {},
+  "tasks": {
+   "D1": {
+    "clicks": 1,
+    "typed": 7,
+    "keys": 0,
+    "steps": [
+     "type \"payment\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D2": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D3": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D4": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 0,
+    "steps": [
+     "type \"refund\" in search",
+     "click the suggestion POST /refunds, Create a refund"
+    ],
+    "done": true
+   },
+   "D5": {
+    "clicks": 1,
+    "typed": 19,
+    "keys": 0,
+    "steps": [
+     "type \"queue keeps growing\" in search",
+     "click the suggestion for Order placement"
+    ],
+    "done": true
+   },
+   "D6": {
+    "clicks": 6,
+    "typed": 46,
+    "keys": 0,
+    "steps": [
+     "click Create and request",
+     "type \"Gift Cards\" in Service name",
+     "type \"Sells and checks gift cards.\" in Description",
+     "choose checkout in Owning team",
+     "click Preview",
+     "type \"gift-956\" in Service name",
+     "click Preview",
+     "click Submit"
+    ],
+    "done": true
+   },
+   "L1": {
+    "clicks": 1,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Payments"
+    ],
+    "done": true
+   },
+   "L2": {
+    "clicks": 1,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Payments"
+    ],
+    "done": true
+   },
+   "L3": {
+    "clicks": 0,
+    "typed": 0,
+    "keys": 0,
+    "steps": [],
+    "done": true
+   },
+   "O1": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 0,
+    "steps": [
+     "type \"legacy\" in search",
+     "click the suggestion /Legacy importer/"
+    ],
+    "done": true
+   },
+   "O2": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "O3": {
+    "clicks": 2,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click the account menu",
+     "click Dark"
+    ],
+    "done": true
+   }
+  }
+ },
+ "final": {
+  "pages": {
+   "landing": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2683
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1558
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2683
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1558
+    }
+   },
+   "catalog": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2998
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2998
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1401
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1401
+    }
+   },
+   "components": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3826
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 3826
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2831
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2831
+    }
+   },
+   "search": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2133
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 2133
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1656
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1656
+    }
+   },
+   "component": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1604
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1604
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1130
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1130
+    }
+   },
+   "team": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1729
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1729
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1179
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1179
+    }
+   },
+   "api": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "docs": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 853
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 853
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "create": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1255
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1255
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 992
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 992
+    }
+   },
+   "broken": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1261
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1261
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1007
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1007
+    }
+   },
+   "notifications": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 844
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 800
+    }
+   },
+   "operations": {
+    "phone-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1375
+    },
+    "phone-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 1375
+    },
+    "desktop-dark": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 955
+    },
+    "desktop-light": {
+     "axe": [],
+     "sidewaysScroll": 0,
+     "pageHeight": 955
+    }
+   }
+  },
+  "states": {},
+  "tasks": {
+   "D1": {
+    "clicks": 1,
+    "typed": 7,
+    "keys": 0,
+    "steps": [
+     "type \"payment\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D2": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D3": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "D4": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 0,
+    "steps": [
+     "type \"refund\" in search",
+     "click the suggestion POST /refunds, Create a refund"
+    ],
+    "done": true
+   },
+   "D5": {
+    "clicks": 1,
+    "typed": 19,
+    "keys": 0,
+    "steps": [
+     "type \"queue keeps growing\" in search",
+     "click the suggestion for Order placement"
+    ],
+    "done": true
+   },
+   "D6": {
+    "clicks": 6,
+    "typed": 48,
+    "keys": 0,
+    "steps": [
+     "click Create and request",
+     "type \"Gift Cards\" in Service name",
+     "type \"Sells and checks gift cards.\" in Description",
+     "choose checkout in Owning team",
+     "click Preview",
+     "type \"gift-64815\" in Service name",
+     "click Preview",
+     "click Submit"
+    ],
+    "done": true
+   },
+   "L1": {
+    "clicks": 1,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Payments"
+    ],
+    "done": true
+   },
+   "L2": {
+    "clicks": 1,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click Payments"
+    ],
+    "done": true
+   },
+   "L3": {
+    "clicks": 0,
+    "typed": 0,
+    "keys": 0,
+    "steps": [],
+    "done": true
+   },
+   "O1": {
+    "clicks": 1,
+    "typed": 6,
+    "keys": 0,
+    "steps": [
+     "type \"legacy\" in search",
+     "click the suggestion /Legacy importer/"
+    ],
+    "done": true
+   },
+   "O2": {
+    "clicks": 1,
+    "typed": 12,
+    "keys": 0,
+    "steps": [
+     "type \"payments-api\" in search",
+     "click the suggestion /^Payments API.*Component/"
+    ],
+    "done": true
+   },
+   "O3": {
+    "clicks": 2,
+    "typed": 0,
+    "keys": 0,
+    "steps": [
+     "click the account menu",
+     "click Dark"
+    ],
+    "done": true
+   }
+  }
+ }
+}

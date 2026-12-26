@@ -66,3 +66,28 @@ clicks and typed characters from the landing page, and whether it can be done wi
   replace them.
 - The people who configured Backstage maintain Seikika. Both setups are here to check.
 - The catalog is invented, and small.
+
+## Results
+
+[The audit of 26 December 2026](../../docs/audits/portal-and-backstage-2026-12-26.md) has both rounds, every
+dimension where Seikika is behind, and what was fixed.
+
+## Run it
+
+Both portals need Node 24 and Postgres. Seikika also needs OpenFGA.
+
+```bash
+python3 experiments/backstage-ux/catalog.py /tmp/catalog
+```
+
+1. Create a Backstage app with `npx @backstage/create-app@0.9.5`, add [app-config.ux.yaml](app-config.ux.yaml) and
+   [template/](template/), and serve its production build on port 7007.
+2. Serve [portal/](portal/) with `seikika serve` on port 8080. A second instance without a signed-in person, on
+   port 8081, gives the signed-out screens.
+3. Record each one:
+
+```bash
+export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium
+node experiments/backstage-ux/capture.mjs backstage /tmp/evidence/portal-a
+node experiments/backstage-ux/capture.mjs seikika /tmp/evidence/portal-b
+```

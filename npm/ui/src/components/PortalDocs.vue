@@ -14,7 +14,7 @@ import DocumentNodes, { anchorId, documentHref, plainText, type DocumentNode } f
 import ApiReference from "./ApiReference.vue";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ entity: string; page: string; focus: string; snapshot?: string | number | null }>();
+const props = defineProps<{ entity: string; entityTitle?: string; page: string; focus: string; snapshot?: string | number | null }>();
 interface Listed { path: string; title: string; section: string[]; format: string }
 interface Documented { entity: string; title: string; kind: string; documents: number; first: string }
 
@@ -90,7 +90,7 @@ watch(() => props.snapshot, (_, before) => {
     <template v-else>
       <PageHeader heading="h2" :title="body?.title ?? 'Documentation'">
         <template #meta>
-          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ entity }}</a><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
+          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ entityTitle ?? entity }}</a><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
         </template>
       </PageHeader>
       <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" @retry="reloadIndex" />
@@ -109,7 +109,7 @@ watch(() => props.snapshot, (_, before) => {
             </component>
           </details>
         </nav>
-        <PortalStatus v-if="!body" :result="page" loading="Loading page…" @retry="reload" />
+        <PortalStatus v-if="!body" :result="page" loading="Loading page…" missing="This page is not in the documentation. It may have been renamed. Choose another page from the list." @retry="reload" />
         <article v-else class="doc-page" :aria-label="body.title">
           <p v-if="body.error" class="portal-problem" role="status">This definition could not be read as OpenAPI: {{ body.error }}. Its text is below.</p>
           <ApiReference v-if="body.api || body.operation" :entity="entity" :page="path" :api="body.api" :operation="body.operation" />

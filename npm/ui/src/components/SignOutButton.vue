@@ -16,6 +16,6 @@ async function signOut() {
 </script>
 
 <template>
-  <button v-if="session" type="button" @click="signOut">Sign out</button>
+  <button v-if="session" type="button" class="sk-button" @click="signOut">Sign out</button>
   <span v-if="problem" class="portal-failure" role="alert">{{ problem }}</span>
 </template>
