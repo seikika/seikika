@@ -70,3 +70,18 @@ findings. Reject invalid reports, broken inventories and unexpected exit
 codes. Keep failed attempts and rerun the whole panel after harness changes.
 Use one deterministic replay per cell. Report counts by repository and
 case, with no independence or statistical significance claim.
+
+## Verify the published run
+
+This section was added after scoring. The protocol above is frozen at
+`0615f9ef`. See the [benchmark design](../../docs/design/dx-benchmarks.md)
+and [authoring checks](../../docs/design/benchmark-authoring.md).
+From the repository root with Python 3.11 or later, run the following.
+
+```sh
+python3 -B experiments/adoption-execution/summary.py
+```
+
+Expect six configurations and 28 planted faults per configuration.
+See the [results and replay instructions](RESULTS.md) and the
+[independent audit](ADJUDICATION.md) for the detection counts and limits.
