@@ -1,0 +1,45 @@
+apiVersion: seikika.com/package/v0
+name: tool-datadog
+version: 0.18.0
+description: >-
+  Shows the Datadog monitors with a component's tag that are not OK.
+  Backstage's plugin embeds a dashboard instead, so this has an annotation
+  of its own.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://api.datadoghq.com
+    description: The API of your Datadog site, such as https://api.datadoghq.eu.
+  web:
+    type: string
+    default: https://app.datadoghq.com
+    description: Where links to Datadog lead.
+  auth:
+    type: object
+    default:
+      headers:
+        DD-API-KEY: ${secret:datadog-api-key}
+        DD-APPLICATION-KEY: ${secret:datadog-application-key}
+    description: >-
+      How the portal signs in: an API key and an application key with the
+      monitors_read scope.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'datadoghq.com/monitor-tag' in
+      entity.annotations ? entity.annotations['datadoghq.com/monitor-tag'] :
+      null
+    description: >-
+      CEL over the entity giving a tag that its monitors have, such as
+      service:payments.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

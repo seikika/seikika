@@ -71,4 +71,5 @@ panels:
       'draft' : 'active', 'tone': record.draft ? 'neutral' : 'accent', 'at':
       record.at, 'facts': [['By', record.by], ['Into', record.base]]}
     empty: No active pull requests
+    team: true
     facet: ${param:facet}

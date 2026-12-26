@@ -348,7 +348,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
 | `GET /v1/search?q=&type=&kind=&entity=&limit=` | Entities, documentation pages and API operations the caller may read, best first |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
-| `GET /v1/entities/{id}/panels` | The panels an entity has, by name and title ([tool-panels.md](./design/tool-panels.md)) |
+| `GET /v1/entities/{id}/panels` | The panels an entity has, by name and title. For a Group or User also those of what it owns, with `team: true` ([tool-panels.md](./design/tool-panels.md)) |
 | `GET /v1/entities/{id}/panels/{panel}?fresh=` | What a tool knows about the entity: lines, and the state of each connector and key (D01MAR2918JH5W2SB8DNP1JS1DK) |
 | `GET /v1/entities/{id}/workloads` | What the entity runs in Kubernetes, with when each cluster was read ([kubernetes-workloads.md](./design/kubernetes-workloads.md)) |
 | `GET /v1/entities/{id}/workloads/activity?workload=` | One workload's containers with CPU and memory use, and its events, read from the cluster now and not stored (D01MAQJ18FJ068B95VXAW1ER76V) |
@@ -364,7 +364,8 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `POST /v1/actions/{name}/runs` | Start a run with `confirm_token` |
 | `GET /v1/runs/{id}` · `GET /v1/runs/{id}/events` (SSE) · `POST /v1/runs/{id}/cancel` · `GET /v1/runs?mine=true` | Run status, events, the caller's runs |
 | `GET /v1/approvals?mine=true` · `POST /v1/approvals/{id}/decision` | Approvals for the caller; decisions need a human session (D57) |
-| `GET /v1/notifications?unread=&before=&limit=` · `GET /v1/notifications/unread` | The caller's inbox, newest first, and its unread count (`more` says it stopped at 100). Only what they may view |
+| `GET /v1/notifications?unread=&before=&limit=` · `GET /v1/notifications/unread` | The caller's inbox, newest first, and its unread count (`more` says it stopped at 100). Only what they may view. The count also has `announcement`, the banner to show or null, and `announces`, whether the caller may write one |
+| `POST /v1/announcements` · `DELETE /v1/announcements/{id}` | A portal administrator tells everyone something: `title`, `body`, `link` and `until`. Answers 201 with `id` (D01MAR58W2J9DMQ1Y4KE8GQ3B1B) |
 | `POST /v1/notifications/read` | Marks `notifications: [{id, revision}]` read, or unread with `read: false`; `through: <revision>` marks everything the caller sees up to it |
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |

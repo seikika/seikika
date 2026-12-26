@@ -99,6 +99,7 @@ A `panels` rule puts records on a page. The connector does not need one: a kind 
 | `tone` in `show` | `success`, `accent`, `warning`, `danger` or `neutral`. |
 | `link`, `empty` | CEL over `key` giving the page in the tool, and what to say when there is nothing. |
 | `facet` | `public`, `owner` or `operator`. The default is `public`: everyone who can view the entity. |
+| `team` | With `true`, the page of the group or user that owns the entity shows it too. |
 | `key` | For stored records only: CEL over `record` giving the key it belongs to. |
 
 ## Limits

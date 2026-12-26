@@ -28,13 +28,18 @@ use seikika_model::manifest::{Connector, PanelRule};
 use seikika_store::{InputSnapshot, Record};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
+use tokio::sync::Semaphore;
 
 /// Lines in one answer; `total` counts the rest.
 const MAX_SHOWN: usize = 50;
 /// Keys of one entity that a panel reads.
 const MAX_KEYS: usize = 10;
+/// Keys of what a team owns that a panel reads.
+const MAX_TEAM_KEYS: usize = 30;
+/// Keys of one panel that are read at once, so a large team leaves turns for other readers.
+const AT_ONCE: usize = 3;
 
 const PANELS: &str = "/v1/entities/{id}/panels";
 /// It waits on a tool, and checks permission against one snapshot itself.
@@ -200,7 +205,105 @@ enum Found {
     Withheld(String),
     /// The rule's `select` cannot be read for this entity.
     Unreadable(String),
-    Keys(BTreeSet<String>),
+    /// The entity's keys, or for a `team` those of what it owns.
+    Keys {
+        keys: BTreeSet<String>,
+        team: bool,
+    },
+}
+
+/// Finds the keys of entities for one caller.
+struct Finder<'a, 'b> {
+    s: &'a AppState,
+    p: &'b Published,
+    caller: &'b Caller,
+    policy: ExprValue,
+}
+
+impl<'a, 'b> Finder<'a, 'b> {
+    fn new(s: &'a AppState, p: &'b Published, caller: &'b Caller) -> Self {
+        let policy = ExprValue::from_json(&Value::Object(s.manifest.policies.clone()));
+        Finder {
+            s,
+            p,
+            caller,
+            policy,
+        }
+    }
+
+    /// What the caller gets of `rules`, those that can appear on the entity's kind.
+    fn on(
+        &self,
+        rules: impl Iterator<Item = &'a PanelRule>,
+        id: &str,
+        vis: Visibility,
+    ) -> Vec<(&'a PanelRule, Found)> {
+        let Some(entity) = self.p.derived.entities.get(id).filter(|_| vis.view) else {
+            return Vec::new();
+        };
+        let mut kinds = self.s.manifest.kinds.iter();
+        let Some(kind) = kinds.find(|k| k.name == entity.kind) else {
+            return Vec::new();
+        };
+        let mut rules = rules
+            .filter(|r| r.kinds.contains(&kind.name) && sources(self.s, r).next().is_some())
+            .peekable();
+        if rules.peek().is_none() {
+            return Vec::new();
+        }
+        let mut fields = entity.fields.clone();
+        fields.insert("id".into(), json!(id));
+        let entity = ExprValue::from_json(&Value::Object(fields));
+        rules
+            .map(|rule| {
+                let facet = rule.facet.as_deref();
+                let found = match withheld(kind, &rule.select, facet, self.caller.admin, vis) {
+                    Some(facet) => Found::Withheld(facet.to_owned()),
+                    None => match self.select(rule, &entity) {
+                        Ok(keys) if keys.is_empty() => Found::None,
+                        Ok(keys) => Found::Keys { keys, team: false },
+                        Err(why) => Found::Unreadable(why),
+                    },
+                };
+                (rule, found)
+            })
+            .collect()
+    }
+
+    fn select(&self, rule: &PanelRule, entity: &ExprValue) -> Result<BTreeSet<String>, String> {
+        let given = Expr::compile(&rule.select)?
+            .eval_discreet(&[("entity", entity), ("policy", &self.policy)])?
+            .to_json()?;
+        keys(&given)
+    }
+
+    /// The panels of what `owner` owns, with the keys of the entities whose panel the caller may
+    /// see. What is withheld is left out without a word: that it exists is not for this reader.
+    async fn of_team(&self, owner: &str) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+        let team = || self.s.manifest.panels.iter().filter(|r| r.team);
+        let owned = self.p.by_field.owned_by(&self.p.derived, owner);
+        let shown = |id: &&str| {
+            let kind = &self.p.derived.entities[*id].kind;
+            team().any(|r| r.kinds.contains(kind))
+        };
+        let ids: Vec<&str> = owned.iter().map(String::as_str).filter(shown).collect();
+        let mut found: BTreeMap<&str, (&'a PanelRule, BTreeSet<String>)> = BTreeMap::new();
+        for ids in ids.chunks(500) {
+            let vis = self.s.visibility(self.caller, ids).await?;
+            for (id, vis) in ids.iter().zip(vis) {
+                for (rule, one) in self.on(team(), id, vis) {
+                    if let Found::Keys { keys, .. } = one {
+                        let all = found.entry(&rule.name).or_insert((rule, BTreeSet::new()));
+                        all.1.extend(keys);
+                    }
+                }
+            }
+        }
+        let found = found.into_values();
+        Ok(found
+            .map(|(r, keys)| (r, Found::Keys { keys, team: true }))
+            .collect())
+    }
 }
 
 /// The panels that can appear on an entity's kind, each with what the caller gets of it.
@@ -211,43 +314,27 @@ fn find<'a>(
     id: &str,
     vis: Visibility,
 ) -> Vec<(&'a PanelRule, Found)> {
-    let Some(entity) = p.derived.entities.get(id).filter(|_| vis.view) else {
-        return Vec::new();
-    };
-    let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == entity.kind) else {
-        return Vec::new();
-    };
-    let rules = s.manifest.panels.iter();
-    let mut rules = rules
-        .filter(|r| r.kinds.contains(&kind.name) && sources(s, r).next().is_some())
-        .peekable();
-    if rules.peek().is_none() {
-        return Vec::new();
+    Finder::new(s, p, caller).on(s.manifest.panels.iter(), id, vis)
+}
+
+/// The panels of an entity, then those of what it owns.
+async fn find_all<'a>(
+    s: &'a AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+    let finder = Finder::new(s, p, caller);
+    let mut found = finder.on(s.manifest.panels.iter(), id, vis);
+    found.retain(|(_, f)| !matches!(f, Found::None));
+    for (rule, team) in finder.of_team(id).await? {
+        // An entity with a key of its own shows that.
+        if !found.iter().any(|(r, _)| r.name == rule.name) {
+            found.push((rule, team));
+        }
     }
-    let mut fields = entity.fields.clone();
-    fields.insert("id".into(), json!(id));
-    let entity = ExprValue::from_json(&Value::Object(fields));
-    let policy = ExprValue::from_json(&Value::Object(s.manifest.policies.clone()));
-    let select = |rule: &PanelRule| {
-        let given = Expr::compile(&rule.select)?
-            .eval_discreet(&[("entity", &entity), ("policy", &policy)])?
-            .to_json()?;
-        keys(&given)
-    };
-    rules
-        .map(|rule| {
-            let facet = rule.facet.as_deref();
-            let found = match withheld(kind, &rule.select, facet, caller.admin, vis) {
-                Some(facet) => Found::Withheld(facet.to_owned()),
-                None => match select(rule) {
-                    Ok(keys) if keys.is_empty() => Found::None,
-                    Ok(keys) => Found::Keys(keys),
-                    Err(why) => Found::Unreadable(why),
-                },
-            };
-            (rule, found)
-        })
-        .collect()
+    Ok(found)
 }
 
 /// The connector entries that send what the panel shows.
@@ -266,7 +353,9 @@ pub(crate) fn records(
 ) -> Vec<RecordId> {
     let mut out = Vec::new();
     for (rule, found) in find(s, p, caller, id, vis) {
-        let Found::Keys(keys) = found else { continue };
+        let Found::Keys { keys, .. } = found else {
+            continue;
+        };
         for key in keys.iter().take(MAX_KEYS) {
             let records = p.panels.of(rule, key).iter().take(MAX_SHOWN);
             out.extend(
@@ -320,12 +409,16 @@ async fn panels(
         Ok(v) => v,
         Err(r) => return unkept(r),
     };
-    let items: Vec<Value> = find(&s, &p, &caller, &id, vis)
+    let found = match find_all(&s, &p, &caller, &id, vis).await {
+        Ok(found) => found,
+        Err(r) => return unkept(r),
+    };
+    let items: Vec<Value> = found
         .into_iter()
-        .filter(|(_, found)| !matches!(found, Found::None))
-        .map(
-            |(rule, _)| json!({"name": rule.name, "title": rule.title, "live": rule.key.is_none()}),
-        )
+        .map(|(rule, found)| {
+            json!({"name": rule.name, "title": rule.title, "live": rule.key.is_none(),
+                   "team": matches!(found, Found::Keys { team: true, .. })})
+        })
         .collect();
     let body = json!({"snapshot": p.snapshot_id, "entity": id, "items": items});
     unkept(with_snapshot(&p, body))
@@ -342,6 +435,7 @@ struct Asked {
 struct Allowed<'a> {
     rule: &'a PanelRule,
     keys: BTreeSet<String>,
+    team: bool,
     stored: HashMap<String, Vec<Arc<Record>>>,
 }
 
@@ -353,7 +447,7 @@ async fn allowed<'a>(
     panel: &str,
 ) -> Result<Allowed<'a>, Response> {
     let (caller, p, vis) = viewed(s, headers, None, id).await?;
-    let found = find(s, &p, &caller, id, vis);
+    let found = find_all(s, &p, &caller, id, vis).await?;
     let found = found.into_iter().find(|(rule, _)| rule.name == panel);
     match found {
         None | Some((_, Found::None)) => Err(missing(format!("{id} has no panel {panel}"))),
@@ -368,17 +462,22 @@ async fn allowed<'a>(
             body["problem"] = json!(format!("the panel's `select` failed: {why}"));
             Err(Json(body).into_response())
         }
-        Some((rule, Found::Keys(keys))) => {
+        Some((rule, Found::Keys { keys, team })) => {
             let of = |key: &String| (key.clone(), p.panels.of(rule, key).to_vec());
             let stored = keys.iter().map(of).collect();
-            Ok(Allowed { rule, keys, stored })
+            Ok(Allowed {
+                rule,
+                keys,
+                team,
+                stored,
+            })
         }
     }
 }
 
 fn empty(id: &str, rule: &PanelRule) -> Value {
     json!({"entity": id, "name": rule.name, "title": rule.title, "live": rule.key.is_none(),
-           "empty": rule.empty, "links": [], "sources": [], "items": [], "total": 0})
+           "empty": rule.empty, "team": false, "links": [], "sources": [], "items": [], "total": 0})
 }
 
 /// `GET /v1/entities/{id}/panels/{panel}`: what the tool knows about the entity.
@@ -401,16 +500,15 @@ async fn panel(
             return unkept(Json(body).into_response());
         }
     };
-    let keys: Vec<&String> = to.keys.iter().take(MAX_KEYS).collect();
+    let most = if to.team { MAX_TEAM_KEYS } else { MAX_KEYS };
+    let keys: Vec<&String> = to.keys.iter().take(most).collect();
     if keys.len() < to.keys.len() {
-        body["problem"] = json!(format!(
-            "showing {MAX_KEYS} of the entity's {} keys",
-            to.keys.len()
-        ));
+        body["problem"] = json!(format!("showing {most} of {} keys", to.keys.len()));
     }
-    let links = keys
-        .iter()
-        .filter_map(|k| Some(json!({"key": k, "url": display.link(k)?})));
+    body["team"] = json!(to.team);
+    // A team's page would have a link for each thing it owns, and every line has its own.
+    let linked = keys.iter().filter(|_| !to.team);
+    let links = linked.filter_map(|k| Some(json!({"key": k, "url": display.link(k)?})));
     body["links"] = links.collect();
     let (sources, records) = if to.rule.key.is_none() {
         live(&s, to.rule, &keys, q.fresh).await
@@ -432,8 +530,8 @@ async fn panel(
             records.len()
         ));
     }
-    if to.rule.key.is_some() {
-        // Stored records have no order of their own: newest first, then by title.
+    if to.rule.key.is_some() || to.team {
+        // Stored records and several tools' lists have no order: newest first, then by title.
         let text = |v: &Value, field: &str| v[field].as_str().unwrap_or_default().to_owned();
         items.sort_by_key(|v| (std::cmp::Reverse(text(v, "at")), text(v, "title")));
     }
@@ -467,9 +565,11 @@ async fn live(s: &AppState, rule: &PanelRule, keys: &[&String], fresh: bool) -> 
     let kind = rule.record_kind();
     let asks = sources(s, rule).flat_map(|c| keys.iter().map(move |k| (c, k.as_str())));
     let asks: Vec<_> = asks.collect();
-    let answers = asks
-        .iter()
-        .map(|(c, key)| s.panel_answers.get(s, c, kind, key, fresh));
+    let turns = Semaphore::new(AT_ONCE);
+    let answers = asks.iter().map(async |(c, key)| {
+        let _turn = turns.acquire().await;
+        s.panel_answers.get(s, c, kind, key, fresh).await
+    });
     let answers = join_all(answers).await;
     let mut sources = Vec::new();
     let mut records = Vec::new();

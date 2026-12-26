@@ -174,6 +174,7 @@ to say ([D01MAP58HX5Q514SG6C4QXXJR30](../decisions/D01MAP58HX5Q514SG6C4QXXJR30.m
 |---|---|---|
 | An action run that waits for approval | "`restart` on `service:web` needs your approval" | Whoever can still approve: the pending approvers, without the requester and those who approved. It goes when the run moves on |
 | An action run that ended | Succeeded, failed, timed out, rejected, cancelled, or finished without verification | The requester, unless they cancelled it themselves |
+| A portal administrator | An announcement (§8.6) | `everyone` |
 | A connector with `notify: true` in the manifest | Its own title, text, severity, topic and link, in a [`notification` message](../../extensions/connectors/v1.md#notifications) | `user:<id>`, `group:<id>`, `owner` (the default) or `everyone` |
 
 An external system sends as a remote connector: it posts the message to `/v1/ingest` with its
@@ -230,7 +231,21 @@ the approval request in place. Its link opens the run, which shows the decision.
 | Push to the open page | Yes, with the signals plugin | No, it polls |
 | Per-person settings | Yes | Mute a sender, turn email off (§9) |
 | Saved notifications | Yes | No |
+| Announcements with a banner | Through the community's Announcements plugin | Yes (§8.6), without categories, a schedule or a page of their own |
 | Email and Slack | Yes, as processors | Email, a Slack incoming webhook and a signed webhook (§9). No Slack app |
+
+### 8.6 Announcements
+
+A portal administrator writes one on the notifications page or with `POST /v1/announcements`
+([D01MAR58W2J9DMQ1Y4KE8GQ3B1B](../decisions/D01MAR58W2J9DMQ1Y4KE8GQ3B1B.md)). It is a notification to `everyone` with a title, and optionally a text, a
+link and an end.
+
+- Everyone who can sign in sees it. It is about no entity, so no entity's permission applies.
+- The newest one that a reader has not read is a banner on each page. Dismissing it marks it as read.
+- After its end the banner goes, and the announcement stays in the inbox.
+- `DELETE /v1/announcements/{id}` takes it back from every inbox. The id leads only to
+  announcements, so an administrator cannot remove an approval request with it.
+- It is not emailed, as nothing to `everyone` is. A webhook with the right severity carries it.
 
 ## 9. Outside the portal
 

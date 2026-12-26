@@ -5,6 +5,8 @@ export interface Listed {
   title: string;
   /** The tool is asked when someone looks. Otherwise the connector sent the records before. */
   live: boolean;
+  /** It gathers the lines of everything the entity owns. */
+  team: boolean;
 }
 
 export interface Item {

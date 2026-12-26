@@ -1,4 +1,4 @@
-# Every annotation here is one that a Backstage plugin reads.
+# Every annotation here but datadoghq.com/monitor-tag is one that a Backstage plugin reads.
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
@@ -10,6 +10,7 @@ metadata:
     backstage.io/adr-location: adr
     backstage.io/techdocs-ref: dir:.
     dev.azure.com/project-repo: Shop/payments
+    datadoghq.com/monitor-tag: service:payments
     github.com/project-slug: acme/payments
     gitlab.com/project-slug: acme/shop/payments
     grafana/alert-label-selector: service=payments

@@ -10,7 +10,7 @@ pub(super) const APPROVAL: &str = "approval";
 /// `event` of the reader's own run, once it ended.
 pub(super) const RUN_FINISHED: &str = "run-finished";
 /// Where this portal's own notifications come from.
-const PORTAL: &str = "portal";
+pub(super) const PORTAL: &str = "portal";
 
 /// The notifications an action run's record calls for. A pure function of the record, so writing
 /// them again with the same record changes nothing:
@@ -180,7 +180,7 @@ fn from_message(connector: &str, m: &Value) -> Result<Change, String> {
 }
 
 /// A link a reader can judge by its host: http or https, and no name or password in front of it.
-fn web_link(link: &str) -> Result<String, String> {
+pub(super) fn web_link(link: &str) -> Result<String, String> {
     Url::parse(link)
         .ok()
         .filter(|u| {
@@ -195,7 +195,7 @@ fn web_link(link: &str) -> Result<String, String> {
 
 /// Text as a person should see it: no control characters, nothing that reorders the characters
 /// around it, at most `max` characters. Line breaks stay.
-fn text(raw: &str, max: usize) -> String {
+pub(super) fn text(raw: &str, max: usize) -> String {
     let clean: String = raw
         .chars()
         .filter_map(|c| match c {

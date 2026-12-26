@@ -1,6 +1,6 @@
 ---
 title: Show builds, incidents and code quality
-description: Show what GitHub, GitLab, Jenkins, Argo CD, PagerDuty, Jira, Sentry, SonarQube and Grafana know about each component, from the annotations your Backstage catalog already has.
+description: Show what GitHub, GitLab, Jenkins, Argo CD, PagerDuty, Datadog, Jira, Sentry, SonarQube and Grafana know about each component, from the annotations your Backstage catalog already has.
 availability:
   requires: [connector:http]
 ---
@@ -16,12 +16,15 @@ You need a portal whose components have [Backstage annotations](/packages/backst
 | In Backstage | Package | What a component shows | What is not there |
 |---|---|---|---|
 | GitHub Actions, GitHub pull requests, GitHub Insights | `github` | Latest runs, open pull requests, three releases | Logs, re-runs, contributors, languages and statistics |
+| Security Insights | `github-security` | Open Dependabot and code scanning alerts, for the component’s owners | Trends and dismissed alerts |
 | GitLab | `gitlab` | Latest pipelines, open merge requests | Contributors and languages |
 | Azure DevOps | `azure-devops` | Latest builds, active pull requests | Tags and the README |
 | Jenkins | `jenkins` | The job’s latest builds | Starting a build |
 | Argo CD | `argocd` | Applications with health and sync status | Deployment history. [An action can sync](/connectors/argocd/) |
 | SonarQube | `sonarqube` | Quality gate, coverage, bugs and four more measures | Ratings from A to E |
 | PagerDuty | `pagerduty` | Who is on call now, open incidents | Opening an incident, the change log |
+| Datadog | `datadog` | Monitors that are not OK | The embedded dashboard |
+| GitHub Pull Requests Board | [The team’s page](#see-what-waits-for-a-team) | Every open pull request of the team | Review status |
 | Sentry | `sentry` | Unresolved issues of the last 14 days | Charts |
 | Jira | `jira` | Open issues, latest change first | The activity stream |
 | Grafana | `grafana` | Dashboards by tag, firing alerts | A dashboard inside the page |
@@ -51,11 +54,13 @@ include:
 | Package | Set under `with` | Secret | What the account needs |
 |---|---|---|---|
 | `github` | `url` and `web` for Enterprise Server only | `github-token` | Read access to Actions, contents and pull requests. A GitHub App works too |
+| `github-security` | `url` for Enterprise Server only | `github-security-token` | Read access to Dependabot alerts and code scanning alerts |
 | `gitlab` | `url`, unless it is gitlab.com | `gitlab-token` | The `read_api` scope |
 | `azure-devops` | `url`, as `https://dev.azure.com/ORGANIZATION` | `azure-devops-token` | Read access to code and builds |
 | `jenkins` | `url` | `jenkins-user`, `jenkins-token` | Read access to jobs |
 | `sonarqube` | `url` | `sonarqube-token` | Browse on each project |
 | `pagerduty` | Nothing | `pagerduty-token` | A read-only REST API key |
+| `datadog` | `url` and `web`, unless your site is datadoghq.com | `datadog-api-key`, `datadog-application-key` | An application key with the `monitors_read` scope |
 | `sentry` | `organization`, and `url` if you host it | `sentry-token` | The `event:read` scope |
 | `jira` | `url`. On Data Center also `search: /rest/api/2/search` | `jira-user`, `jira-token` | Browse on each project |
 | `grafana` | `url` | `grafana-token` | A service account with the Viewer role |
@@ -75,6 +80,7 @@ For Argo CD, declare [its connector](/connectors/argocd/reference/) and include 
 | `argocd/app-name` | The application’s name. `argocd/app-selector` is not read |
 | `sonarqube.org/project-key` | The project’s key, without an instance’s name in front |
 | `pagerduty.com/service-id` | The service’s ID. `pagerduty.com/integration-key` is not read |
+| `datadoghq.com/monitor-tag` | A tag of the monitors, such as `service:payments`. Backstage’s plugin has no such annotation, so add it |
 | `sentry.io/project-slug` | The project’s slug, without the organization in front |
 | `jira/project-key` | The project’s key. Component and JQL annotations are not read |
 | `grafana/dashboard-selector` | One tag. Expressions with `&&` or `@` are not read |
@@ -90,12 +96,18 @@ with:
 
 Set `kinds` if entities other than components should show the panel.
 
+## See what waits for a team
+
+Open the page of a group. It gathers the open pull requests, firing alerts, incidents, issues, errors and security alerts of every component the group owns, so that nobody has to open each component. Your own groups are linked from the portal’s home page.
+
+A person sees only the lines of components they may view. The page reads at most 30 projects of each tool and says when the group has more. In a panel that you write yourself, `team: true` adds it to this page.
+
 ## Decide who can see a panel
 
-Whoever can view the component sees its panels. The portal reads with its own account and does not ask whether the reader has one in the tool, as Backstage’s plugins do through its proxy. Three settings limit this:
+Whoever can view the component sees its panels. The portal reads with its own account and does not ask whether the reader has one in the tool, as Backstage’s plugins do through its proxy. The `github-security` package is the exception: it sets `facet: owner`. Three settings limit this:
 
 - Give the portal’s account access to the projects that every reader of the catalog may know about.
-- Set `facet: owner` under `with` to show a panel only to the component’s owners and portal admins. Other people read that it is withheld.
+- Set `facet: owner` under `with` to show a panel only to the component’s owners and portal admins. Other people read that it is withheld. This needs [permissions](/operators/access/) in the portal. Without them, everyone who can sign in counts as an owner, so set them up before you include `github-security`.
 - Remember that whoever edits a catalog file chooses the project it names. If a tool has projects that must stay private, leave them out of the account’s access.
 
 ## Show a tech radar
@@ -119,7 +131,7 @@ Each entry is a catalog entity of kind `Technology`, with the ring it is in now 
 
 ## Tell everyone something
 
-Backstage’s Announcements plugin has a page for writing news. Here, a job or a person with a connector token sends a notification to `everyone`, and it arrives in each inbox. [Send a message](/operators/notifications/#send-a-message) There is no page to write one, and no banner on the home page.
+In place of Backstage’s Announcements plugin, a portal administrator [writes an announcement](/operators/notifications/#announce-something-to-everyone) in the portal. Everyone sees it as a banner until they dismiss it.
 
 ## When a panel shows no data
 
@@ -141,7 +153,7 @@ Agents get the same lines from the `panels` tool of the portal’s [MCP server](
 - For a tool that is not in the list, [write the settings yourself](/connectors/http/reference/). It needs a JSON API that answers `GET` requests.
 
 :::caution
-The packages for GitHub, GitLab, SonarQube, Grafana and Jenkins were tested against real servers. Those for PagerDuty, Sentry and Jira were tested against stand-ins built from each tool’s published reference, and Azure DevOps mostly so. Compare the first answer with the tool before you rely on it.
+The packages for GitHub, GitLab, SonarQube, Grafana and Jenkins were tested against real servers. Sentry’s showed errors from GlitchTip, a separate product that copies Sentry’s API, and Azure DevOps’s read a public project that had no open pull requests. PagerDuty’s, Jira’s, Datadog’s and the one for GitHub’s security alerts have only read stand-ins. Their requests were checked against each vendor’s published API description, and Jira’s against a widely used client. Compare the first answer with the tool before you rely on it.
 :::
 
 [How panels work](https://github.com/seikika/seikika/blob/main/docs/design/tool-panels.md) · [Example portal](https://github.com/seikika/seikika/tree/main/examples/tool-panels)

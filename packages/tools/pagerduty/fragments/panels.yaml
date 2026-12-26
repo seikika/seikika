@@ -17,14 +17,13 @@ connectors:
               path: /oncalls
               query:
                 escalation_policy_ids[]: '{{ item.escalation_policy.id }}'
-                include[]: users
                 earliest: 'true'
                 limit: '100'
           record: >-
             with.policy.oncalls.map(o, {'level': o.escalation_level, 'name':
-            has(o.user.name) ? o.user.name : o.user.summary, 'url': o.user.html_url,
-            'until': o.end, 'schedule': o.schedule == null ? null :
-            o.schedule.summary, 'policy': o.escalation_policy.summary})
+            o.user.summary, 'url': o.user.html_url, 'until': o.end, 'schedule':
+            o.schedule == null ? null : o.schedule.summary, 'policy':
+            o.escalation_policy.summary})
         pagerduty-incident:
           key: *service
           get:
@@ -68,4 +67,5 @@ panels:
       [['Urgency', record.urgency], ['Assigned to', size(record.assigned) == 0
       ? null : record.assigned[0]]]}
     empty: No open incidents
+    team: true
     facet: ${param:facet}

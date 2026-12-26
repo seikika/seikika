@@ -20,6 +20,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::time::Duration;
 
+mod announce;
 mod compose;
 mod email;
 mod message;
@@ -43,7 +44,7 @@ const SCANS: usize = 10;
 
 /// The routes of the inbox: list, unread count, and what the caller has read.
 pub fn routes() -> axum::Router<Arc<AppState>> {
-    use axum::routing::{get, post};
+    use axum::routing::{delete, get, post};
     axum::Router::new()
         .route("/v1/notifications", get(list))
         .route("/v1/notifications/unread", get(unread))
@@ -52,6 +53,8 @@ pub fn routes() -> axum::Router<Arc<AppState>> {
             "/v1/notifications/settings",
             get(settings::show).post(settings::change),
         )
+        .route("/v1/announcements", post(announce::announce))
+        .route("/v1/announcements/{id}", delete(announce::withdraw))
 }
 
 fn files(s: &AppState) -> FileInbox {
@@ -232,7 +235,8 @@ async fn visible(
     Ok(entries
         .into_iter()
         .filter(|e| match e.message["event"].as_str() {
-            Some(compose::RUN_FINISHED) => true,
+            // Everyone who can sign in hears an announcement. It is about no entity.
+            Some(compose::RUN_FINISHED | announce::ANNOUNCEMENT) => true,
             // Without an authorization model nobody is known to be in a group, so a group
             // approver is nobody (`actions::memberships`) and only a named one is waited on.
             Some(compose::APPROVAL) if s.authz.is_none() => {
@@ -362,7 +366,8 @@ pub async fn list(
 }
 
 /// `GET /v1/notifications/unread` — how many the caller has not read, up to a limit; `more` says
-/// the count stopped there.
+/// the count stopped there. `announcement` is the banner to show, if any, and `announces` whether
+/// the caller may write one.
 pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     let read = async {
         let (caller, p) = context(&s, &headers).await?;
@@ -371,10 +376,23 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
             muted: muted(&s, &caller).await?,
             ..addressed_to(&s, &caller, &p).await?
         };
-        page(&s, &caller, &p, select, COUNT_LIMIT).await
+        Ok((
+            page(&s, &caller, &p, select, COUNT_LIMIT).await?,
+            caller.admin,
+        ))
     };
     match read.await {
-        Ok(page) => private(json!({"unread": page.entries.len(), "more": page.next.is_some()})),
+        Ok((page, admin)) => {
+            let (unread, more) = (page.entries.len(), page.next.is_some());
+            let now = seikika_connect::hub::now();
+            let mut entries = page.entries.into_iter();
+            let banner = entries.find(|e| announce::current(e, now));
+            let banner = banner.map(|e| document(e, &[]));
+            private(
+                json!({"unread": unread, "more": more, "announcement": banner,
+                           "announces": admin}),
+            )
+        }
         Err(r) => r,
     }
 }

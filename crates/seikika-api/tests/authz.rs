@@ -1797,6 +1797,55 @@ async fn a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
     }
 }
 
+/// A team's page gathers what it owns, for each reader from the entities they may see.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_team_page_gathers_the_panels_of_what_the_team_owns() {
+    let edit = |facet: Option<&'static str>| {
+        move |doc: &mut Value| {
+            with_panels(
+                doc,
+                facet,
+                "entity.id == 'repository:payments-api' ? 'payments' : 'elsewhere'",
+            );
+            for panel in doc["panels"].as_array_mut().unwrap() {
+                panel["team"] = json!(true);
+            }
+        }
+    };
+    let Some((url, state)) = start_with_state(None, edit(None)).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let snapshot = state.snapshot().unwrap();
+    let ownership = |id: &str| &snapshot.derived.entities[id].fields["ownership"]["owner"];
+    let team = ownership("repository:payments-api").as_str().unwrap();
+    let owned = snapshot.by_field.owned_by(&snapshot.derived, team).len();
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+
+    let (status, list) = get(&of(""), "alice").await;
+    assert_eq!(status, 200, "{list}");
+    assert_eq!(list["items"][0]["team"], true, "{list}");
+    let (_, runs) = get(&of("/runs"), "alice").await;
+    assert_eq!(runs["team"], true);
+    assert!(owned > 1 || runs["total"] == 2, "{owned}: {runs}");
+    let (_, builds) = get(&of("/builds"), "alice").await;
+    assert_eq!(builds["sources"][0]["state"], "read", "{builds}");
+
+    // A panel for owners only gives a reader without a team nothing, not even that it exists.
+    let Some((url, state)) = start_with_state(None, edit(Some("owner"))).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+    let (_, seen) = get(&of("/runs"), "alice").await;
+    assert!(seen["total"].as_u64() > Some(0), "{seen}");
+    let (status, list) = get(&of(""), "erin").await;
+    assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
+    let (status, _) = get(&of("/runs"), "erin").await;
+    assert_eq!(status, 404);
+}
+
 #[cfg(unix)]
 #[tokio::test]
 async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
@@ -1823,6 +1872,81 @@ async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
     );
     assert_eq!(sources[2]["problem"], "the tool may not");
     assert_eq!(seen["total"], 1, "one key's failure hides no other: {seen}");
+}
+
+/// An administrator's announcement reaches everyone who can sign in, also those who may view
+/// nothing, until each has read it or it is taken back.
+#[tokio::test]
+async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() {
+    let portal = seikika_exec::run::new_id("announce").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let rename = |doc: &mut Value| {
+        let tuples = doc["authz"]["tuples"]
+            .to_string()
+            .replace("portal:acme", &format!("portal:{portal}"));
+        doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+        doc["portal"]["name"] = json!(portal);
+    };
+    let Some((url, _state)) = start_with_state(None, rename).await else {
+        return;
+    };
+    let call = |method: reqwest::Method, path: String, user: &'static str, body: Value| {
+        let request = reqwest::Client::new()
+            .request(method, format!("{url}{path}"))
+            .header("x-seikika-user", user)
+            .json(&body);
+        async move {
+            let r = request.send().await.unwrap();
+            let status = r.status().as_u16();
+            (status, r.json::<Value>().await.unwrap_or_default())
+        }
+    };
+    let unread = format!("{url}/v1/notifications/unread");
+    let mut admins = Vec::new();
+    for user in ["alice", "bob", "dave", "erin"] {
+        if get(&unread, user).await.1["announces"] == true {
+            admins.push(user);
+        }
+    }
+    let [admin] = admins[..] else {
+        panic!("one administrator expected: {admins:?}")
+    };
+    let post = |user, body| {
+        call(
+            reqwest::Method::POST,
+            "/v1/announcements".into(),
+            user,
+            body,
+        )
+    };
+
+    let (status, refused) = post("erin", json!({"title": "Mine"})).await;
+    assert_eq!(status, 403, "{refused}");
+    let (status, bad) = post(admin, json!({"title": "t", "link": "javascript:1"})).await;
+    assert_eq!(status, 422, "{bad}");
+    let (status, made) = post(admin, json!({"title": "Releases stop on Friday"})).await;
+    assert_eq!(status, 201, "{made}");
+
+    let (_, seen) = get(&unread, "erin").await;
+    let banner = &seen["announcement"];
+    assert_eq!(banner["title"], "Releases stop on Friday", "{seen}");
+    let marks = json!({"notifications": [{"id": banner["id"], "revision": banner["revision"]}]});
+    let read = "/v1/notifications/read".to_owned();
+    call(reqwest::Method::POST, read, "erin", marks).await;
+    assert_eq!(get(&unread, "erin").await.1["announcement"], Value::Null);
+    assert_ne!(get(&unread, "bob").await.1["announcement"], Value::Null);
+
+    let path = format!("/v1/announcements/{}", made["id"].as_str().unwrap());
+    let withdraw = |user| call(reqwest::Method::DELETE, path.clone(), user, json!({}));
+    assert_eq!(withdraw("erin").await.0, 403);
+    assert_eq!(withdraw(admin).await.0, 204);
+    assert_eq!(get(&unread, "bob").await.1["announcement"], Value::Null);
 }
 
 /// The inbox under authorization: an address never widens what a person may see, ownership is
@@ -1932,7 +2056,7 @@ async fn notifications_reach_only_people_who_may_view_the_entity() {
     let (_, count) = get(&format!("{url}/v1/notifications/unread"), "erin").await;
     assert_eq!(
         count,
-        json!({"unread": 0, "more": false}),
+        json!({"unread": 0, "more": false, "announcement": null, "announces": false}),
         "the count says nothing more than the list"
     );
     assert_eq!(

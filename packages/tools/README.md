@@ -1,12 +1,14 @@
 # Tool packages
 
-Each package here shows what one tool knows about a component on the component's page. It finds the component in the tool by the annotation that the tool's Backstage plugin reads. [Set them up](https://seikika.com/next/operators/tool-panels/)
+Each package here shows what one tool knows about a component on the component's page. It finds the component in the tool by the annotation that the tool's Backstage plugin reads. Datadog's plugin has none for this, so that package has its own. [Set them up](https://seikika.com/next/operators/tool-panels/)
 
 | Package | Shows | Annotation |
 | --- | --- | --- |
 | [`argocd`](argocd/seikika-package.yaml) | Applications with health and sync status, from a connector you declare | `argocd/app-name` |
 | [`azure-devops`](azure-devops/seikika-package.yaml) | Builds and active pull requests | `dev.azure.com/project-repo` |
+| [`datadog`](datadog/seikika-package.yaml) | Monitors that are not OK | `datadoghq.com/monitor-tag` |
 | [`github`](github/seikika-package.yaml) | Actions runs, open pull requests and releases | `github.com/project-slug` |
+| [`github-security`](github-security/seikika-package.yaml) | Open Dependabot and code scanning alerts, to the owners | `github.com/project-slug` |
 | [`gitlab`](gitlab/seikika-package.yaml) | Pipelines and open merge requests | `gitlab.com/project-slug` or `gitlab.com/project-id` |
 | [`grafana`](grafana/seikika-package.yaml) | Dashboards and firing alerts | `grafana/dashboard-selector`, `grafana/alert-label-selector` |
 | [`jenkins`](jenkins/seikika-package.yaml) | Builds of a job | `jenkins.io/job-full-name` |

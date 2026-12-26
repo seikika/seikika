@@ -30,4 +30,5 @@ panels:
       'warning' ? 'warning' : 'neutral', 'at': record.at, 'facts': [['Events',
       record.events], ['Users', record.users], ['Issue', record.id]]}
     empty: No unresolved issues
+    team: true
     facet: ${param:facet}

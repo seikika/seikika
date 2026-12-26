@@ -13,6 +13,7 @@ import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalDocs from "./PortalDocs.vue";
+import PortalBanner, { type Banner } from "./PortalBanner.vue";
 import PortalNotifications from "./PortalNotifications.vue";
 import PortalRadar from "./PortalRadar.vue";
 import PortalTeams from "./PortalTeams.vue";
@@ -53,6 +54,8 @@ function hasRadar(data: ReportData) {
   return Boolean(fields?.ringOrder && fields?.quadrantOrder);
 }
 const unread = ref({ count: 0, more: false });
+const banner = ref<Banner | null>(null);
+const announces = ref(false);
 const inboxTick = ref(0);
 /** Ask for the unread count; an answer that is not one leaves the last count in place. */
 async function countUnread() {
@@ -60,6 +63,8 @@ async function countUnread() {
   const response = await api("/v1/notifications/unread").catch(() => null);
   if (response?.status !== 200) return;
   unread.value = { count: response.body.unread, more: response.body.more };
+  banner.value = response.body.announcement ?? null;
+  announces.value = response.body.announces === true;
 }
 async function pollInbox() {
   const before = JSON.stringify(unread.value);
@@ -166,6 +171,7 @@ onUnmounted(() => {
         </template>
         <SignInLink v-else-if="report || result?.status === 401 || result?.status === 0" class="portal-sign-in" :result="result" />
       </nav>
+      <PortalBanner v-if="banner && report && !guest" :key="banner.id" :banner="banner" @dismissed="pollInbox" />
       <p v-if="unavailable" class="sub" role="status">Report refresh temporarily unavailable. Showing the last public snapshot.</p>
       <p v-else-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>
       <div v-else-if="federation" class="portal-problem" role="alert">
@@ -182,7 +188,7 @@ onUnmounted(() => {
         :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
-        :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :tick="inboxTick" @changed="countUnread" />
+        :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :tick="inboxTick" @changed="countUnread" />
       <PortalStatus v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
       <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
