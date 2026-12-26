@@ -7229,6 +7229,9 @@
       "task:mise://verification:replay": {
         "level": "gold"
       },
+      "task:mise://verification:shadow": {
+        "level": "gold"
+      },
       "task:mise:acceptance:argocd": {
         "failing": {
           "portable": 1
