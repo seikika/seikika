@@ -626,7 +626,7 @@ async fn with_relations(
         };
         let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (rel, target) in relations.outbound.remove(id).unwrap_or_default() {
-            out.entry(rel).or_default().push(target);
+            out.entry(rel.into_name()).or_default().push(target);
         }
         let mut into: BTreeMap<String, Vec<String>> = p
             .derived
@@ -637,7 +637,7 @@ async fn with_relations(
             .map(|rel| (rel.clone(), Vec::new()))
             .collect();
         for (rel, source) in relations.inbound.remove(id).unwrap_or_default() {
-            into.entry(rel).or_default().push(source);
+            into.entry(rel.into_name()).or_default().push(source);
         }
         item["inbound"] = json!(into);
         item["outbound"] = json!(out);

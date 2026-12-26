@@ -18,7 +18,41 @@ mod eligibility;
 
 type S = State<Arc<AppState>>;
 
-type Neighbors = BTreeMap<String, Vec<(String, String)>>;
+/// A reference called `ownedBy` and the applied owner have the same wire
+/// name. Keep their origins distinct until each has passed authorization.
+#[derive(Eq, Ord, PartialEq, PartialOrd)]
+pub(crate) enum Relation {
+    Declared(String),
+    Field(String),
+    AppliedOwner,
+}
+
+impl Relation {
+    pub(crate) fn name(&self) -> &str {
+        match self {
+            Self::Declared(name) | Self::Field(name) => name,
+            Self::AppliedOwner => "ownedBy",
+        }
+    }
+
+    pub(crate) fn into_name(self) -> String {
+        match self {
+            Self::Declared(name) | Self::Field(name) => name,
+            Self::AppliedOwner => "ownedBy".into(),
+        }
+    }
+
+    fn source_field(&self) -> &str {
+        match self {
+            Self::AppliedOwner => "ownership",
+            // Preserve the catalog's existing guard for mapped ownership.
+            Self::Declared(name) if name == "ownedBy" => "ownership",
+            _ => self.name(),
+        }
+    }
+}
+
+type Neighbors = BTreeMap<String, Vec<(Relation, String)>>;
 
 /// Invert declared inbound relations once per page or graph frontier, then append
 /// each source's implicit references and applied owner.
@@ -36,7 +70,7 @@ fn outgoing_many(
             }
             for src in srcs {
                 if let Some(links) = out.get_mut(src) {
-                    links.push((rel.clone(), tid.clone()));
+                    links.push((Relation::Declared(rel.clone()), tid.clone()));
                 }
             }
         }
@@ -66,26 +100,24 @@ pub(crate) async fn visibilities(
 }
 
 /// Both endpoints and the source field must be visible, in either traversal direction.
-/// `ownedBy` comes from `ownership`, a ref field from itself, and a mapped relation from no field.
 fn readable_edge(
     s: &AppState,
     p: &Published,
     caller: &Caller,
     vis: &BTreeMap<String, Visibility>,
     source: &str,
-    rel: &str,
+    rel: &Relation,
     target: &str,
 ) -> bool {
     if !vis.get(target).is_some_and(|v| v.view) {
         return false;
     }
-    let field = if rel == "ownedBy" { "ownership" } else { rel };
     let facet = p
         .derived
         .entities
         .get(source)
         .and_then(|e| s.manifest.kinds.iter().find(|k| k.name == e.kind))
-        .and_then(|k| k.fields.get(field))
+        .and_then(|k| k.fields.get(rel.source_field()))
         .and_then(|f| f.facet.as_deref());
     vis.get(source)
         .is_some_and(|v| v.allows_facet(caller.admin, facet))
@@ -148,14 +180,14 @@ pub(crate) async fn relation_arrays(
         .into_values()
         .flatten()
         .take(limit)
-        .map(|(r, t)| json!({"relation": r, "to": t}))
+        .map(|(r, t)| json!({"relation": r.name(), "to": t}))
         .collect();
     let into = relations
         .inbound
         .into_values()
         .flatten()
         .take(limit)
-        .map(|(r, f)| json!({"relation": r, "from": f}))
+        .map(|(r, f)| json!({"relation": r.name(), "from": f}))
         .collect();
     Ok((out, into))
 }
@@ -183,14 +215,14 @@ fn field_edges(
     p: &Published,
     e: &seikika_derive::Entity,
     relation: Option<&str>,
-) -> Vec<(String, String)> {
+) -> Vec<(Relation, String)> {
     let mut out = Vec::new();
     if let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind) {
         for (name, f) in &kind.fields {
             if relation.is_none_or(|r| r == name)
                 && let Some(target) = field_ref(&p.derived, kind, e, name, f)
             {
-                out.push((name.clone(), target.to_owned()));
+                out.push((Relation::Field(name.clone()), target.to_owned()));
             }
         }
         if relation.is_none_or(|r| r == "ownedBy")
@@ -201,7 +233,7 @@ fn field_edges(
                 .and_then(Value::as_str)
             && !kind.relations.contains_key("ownedBy")
         {
-            out.push(("ownedBy".into(), owner.to_owned()));
+            out.push((Relation::AppliedOwner, owner.to_owned()));
         }
     }
     out
@@ -224,7 +256,11 @@ fn incoming_many(
                 if relation.is_some_and(|r| r != rel) {
                     continue;
                 }
-                links.extend(sources.iter().map(|src| (rel.clone(), src.clone())));
+                links.extend(
+                    sources
+                        .iter()
+                        .map(|src| (Relation::Declared(rel.clone()), src.clone())),
+                );
             }
         }
     }
@@ -314,7 +350,8 @@ pub async fn graph(
         .into_response()
 }
 
-type GraphEdge = (String, String, String);
+type GraphEdge = (String, Relation, String);
+type VisibleEdge<'a> = (&'a str, &'a str, &'a str);
 
 /// Expand one depth at a time so each requested direction scans the snapshot
 /// once per nonempty frontier, before the caller's visibility is applied.
@@ -335,7 +372,7 @@ fn graph_candidates(
         }
         let ids = frontier.iter().map(String::as_str).collect();
         let mut next = Vec::new();
-        let mut add = |from: &str, rel: String, to: &str, other: &str| {
+        let mut add = |from: &str, rel: Relation, to: &str, other: &str| {
             edges.insert((from.to_owned(), rel, to.to_owned()));
             if seen.insert(other.to_owned()) {
                 next.push(other.to_owned());
@@ -366,13 +403,13 @@ fn reachable_graph<'a>(
     direction: &str,
     depth: usize,
     edges: &'a BTreeSet<GraphEdge>,
-) -> (BTreeSet<&'a str>, BTreeSet<&'a GraphEdge>) {
+) -> (BTreeSet<&'a str>, BTreeSet<VisibleEdge<'a>>) {
     let mut reached = BTreeSet::from([root]);
     let mut frontier = reached.clone();
     let mut readable = BTreeSet::new();
     for _ in 0..depth {
         let mut next = BTreeSet::new();
-        for edge @ (from, _, to) in edges {
+        for (from, relation, to) in edges {
             let neighbor = match (
                 direction != "in" && frontier.contains(from.as_str()),
                 direction != "out" && frontier.contains(to.as_str()),
@@ -381,7 +418,7 @@ fn reachable_graph<'a>(
                 (_, true) => from.as_str(),
                 _ => continue,
             };
-            readable.insert(edge);
+            readable.insert((from.as_str(), relation.name(), to.as_str()));
             if reached.insert(neighbor) {
                 next.insert(neighbor);
             }

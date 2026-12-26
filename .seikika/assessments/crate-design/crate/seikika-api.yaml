@@ -54,18 +54,18 @@ verdicts:
       line: 902
       text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
     - path: crates/seikika-api/src/reads.rs
-      line: 287
+      line: 323
       text: >-
         let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth,
         q.relation.as_deref());
     - path: crates/seikika-api/src/reads.rs
-      line: 79
+      line: 112
       text: if !vis.get(target).is_some_and(|v| v.view) {
     - path: crates/seikika-api/src/reads.rs
-      line: 294
+      line: 330
       text: "&& readable_edge(&s, &p, &caller, &vis, from, relation, to)"
     - path: crates/seikika-api/src/reads.rs
-      line: 296
+      line: 332
       text: >-
         let (reachable, readable_edges) = reachable_graph(&id, dir, depth,
         &edges);

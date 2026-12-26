@@ -786,6 +786,76 @@ async fn hidden_sources_leave_declared_inbound_relations_empty() {
 }
 
 #[tokio::test]
+async fn a_ref_named_owned_by_has_its_own_facet() {
+    let Some(url) = start_with(None, |doc| {
+        let repo = doc["kinds"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|k| k["name"] == "Repository")
+            .unwrap();
+        // Two links share the wire name. Only the applied owner is public.
+        repo["fields"]["ownedBy"] = json!({"type":"ref", "to":"Group", "facet":"operator"});
+        let mapping = &mut repo["map"]
+            .as_array_mut()
+            .unwrap()
+            .iter_mut()
+            .find(|m| m["from"] == "github/repository")
+            .unwrap()["set"];
+        *mapping = json!(mapping.as_str().unwrap().replacen(
+            '{',
+            "{'ownedBy': 'group:checkout', ",
+            1
+        ));
+    })
+    .await
+    else {
+        return;
+    };
+    let id = "repository:payments-api";
+    for (user, expected) in [
+        ("erin", json!(["group:payments"])),
+        ("dave", json!(["group:checkout", "group:payments"])),
+    ] {
+        let (status, entity) = get(&format!("{url}/v1/entities/{id}"), user).await;
+        assert_eq!(status, 200);
+        assert_eq!(entity["outbound"]["ownedBy"], expected, "{user}");
+        let view = entity_view_relations(&url, id, user).await;
+        let (status, graph) = get(
+            &format!("{url}/v1/entities/{id}/graph?direction=out&relation=ownedBy"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 200);
+        let (status, incoming) = get(
+            &format!("{url}/v1/entities/group:checkout/graph?direction=in&relation=ownedBy"),
+            user,
+        )
+        .await;
+        assert_eq!(status, 200);
+        assert_eq!(
+            incoming["edges"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|edge| edge["from"] == id),
+            user == "dave",
+            "{user}"
+        );
+        for edges in [&view["out"], &graph["edges"]] {
+            let targets: Vec<_> = edges
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|edge| edge["relation"] == "ownedBy")
+                .map(|edge| &edge["to"])
+                .collect();
+            assert_eq!(json!(targets), expected, "{user}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn a_relation_read_from_a_hidden_field_is_not_listed() {
     // Repository.ownerClaim and ownership become owner-only: their relations must hide too.
     let Some(state) = build_state_with_model(
