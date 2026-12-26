@@ -8,6 +8,7 @@ Usage: rehearse.py [--seikika BINARY] [--previous BINARY] [--components N] [--ba
 Needs Postgres 16 server programs, `openfga` on PATH or in SEIKIKA_OPENFGA_BIN, and Linux. It starts
 its own Postgres in a temporary directory. As root, it runs Postgres as the `postgres` user."""
 import argparse
+import contextlib
 import http.client
 import json
 import os
@@ -84,7 +85,8 @@ class Postgres:
     def signal(self, number):
         """Freeze or thaw every Postgres process: a host that stops answering without closing."""
         for pid in descendants(int((self.data / "postmaster.pid").read_text().split()[0])):
-            os.kill(pid, number)
+            with contextlib.suppress(ProcessLookupError):  # a connection may end meanwhile
+                os.kill(pid, number)
 
     def sql(self, database, statement):
         return subprocess.run(["psql", f"{self.url}/{database}", "-qAt", "-c", statement], check=True,

@@ -645,12 +645,12 @@ async fn work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
     let lost = async {
         sleep(Duration::from_millis(300)).await;
         line.cut();
-        let answered = db.input_version().await;
-        assert!(
-            answered.is_ok(),
-            "put again on a new connection: {answered:?}"
-        );
-        assert!(begun.elapsed() < Duration::from_secs(5));
+        let asked = std::time::Instant::now();
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        assert!(asked.elapsed() < Duration::from_secs(3), "it waits once");
+        db.input_version().await.expect("a new connection");
+        assert!(asked.elapsed() < Duration::from_secs(3));
     };
     let (ended, ()) = tokio::join!(work, lost);
     assert!(
@@ -658,4 +658,30 @@ async fn work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
         "{ended:?}"
     );
     assert!(begun.elapsed() < Duration::from_secs(15));
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_goes_on_when_the_database_only_stalls() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut lock = db.pool.begin().await.unwrap();
+    sqlx::query("LOCK TABLE seikika.input_versions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .unwrap();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(9)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let stall = async {
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        sleep(Duration::from_secs(1)).await;
+        lock.rollback().await.unwrap();
+        db.input_version().await.expect("the stall is over");
+    };
+    let (ended, ()) = tokio::join!(work, stall);
+    ended.expect("nothing was lost");
 }

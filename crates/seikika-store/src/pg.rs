@@ -25,7 +25,7 @@ pub const RECONCILABLE_STATES: &[&str] = &[
 /// so while Postgres is unreachable every read waited that long before failing; with this a read
 /// answers 503 within a couple of seconds, and a saturated pool sheds load instead of queueing.
 pub const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
-/// How long work that has begun may go on once a question got no answer.
+/// How long a connection on which a question got no answer has to show that it still works.
 const LAST_CHANCE: Duration = Duration::from_secs(5);
 /// How long `connect` waits for a database that doesn't answer yet.
 const STARTUP_WAIT: Duration = Duration::from_secs(30);
@@ -93,7 +93,11 @@ struct Losses {
     /// When a connection was last found broken.
     last: std::sync::Arc<std::sync::Mutex<Option<Instant>>>,
     /// When a question last got no answer.
-    silence: std::sync::Arc<tokio::sync::watch::Sender<Option<Instant>>>,
+    silence: std::sync::Arc<std::sync::Mutex<Option<Instant>>>,
+    /// The last such time after which its connection stayed silent.
+    gone: std::sync::Arc<tokio::sync::watch::Sender<Option<Instant>>>,
+    /// Held while a silent connection is tested: one tells enough.
+    testing: std::sync::Arc<tokio::sync::Mutex<()>>,
 }
 
 impl Losses {
@@ -103,11 +107,26 @@ impl Losses {
     /// other test. Testing costs a round trip, as much as most questions asked here.
     const FRESH: Duration = Duration::from_secs(1);
 
-    fn note(&self, error: &sqlx::Error) {
-        *self.last.lock().unwrap() = Some(Instant::now());
-        if matches!(error, sqlx::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut) {
-            self.silence.send_replace(Some(Instant::now()));
+    /// `connection` gave `error`.
+    fn note(&self, error: &sqlx::Error, mut connection: sqlx::PgConnection) {
+        let now = Instant::now();
+        *self.last.lock().unwrap() = Some(now);
+        if !is_silence(error) {
+            return;
         }
+        *self.silence.lock().unwrap() = Some(now);
+        let Ok(testing) = self.testing.clone().try_lock_owned() else {
+            return;
+        };
+        let gone = self.gone.clone();
+        // A database that only stalls answers in the end.
+        tokio::spawn(async move {
+            let answer = tokio::time::timeout(LAST_CHANCE, connection.ping()).await;
+            if answer.is_err() {
+                gone.send_replace(Some(now));
+            }
+            drop(testing);
+        });
     }
 
     fn suspect(&self) -> bool {
@@ -126,7 +145,8 @@ impl Losses {
                 // One that has not been used since is as silent, and a test would only take long.
                 let lost = before
                     .silence
-                    .borrow()
+                    .lock()
+                    .unwrap()
                     .is_some_and(|at| meta.idle_for >= at.elapsed());
                 Box::pin(async move {
                     if lost {
@@ -156,6 +176,10 @@ impl Losses {
 /// No answer came in time.
 fn silent() -> sqlx::Error {
     sqlx::Error::Io(std::io::ErrorKind::TimedOut.into())
+}
+
+fn is_silence(error: &sqlx::Error) -> bool {
+    matches!(error, sqlx::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut)
 }
 
 pub(crate) fn err<E: std::fmt::Display + 'static>(e: E) -> StoreError {
@@ -206,8 +230,8 @@ impl PgStore {
         }
     }
 
-    /// What `question` gives. It only reads, so it is put again when its connection broke or no
-    /// answer came: a database host that was lost says nothing.
+    /// What `question` gives. It only reads, so it is put again when its connection broke. When no
+    /// answer came, its caller has waited long enough: a host that was lost says nothing.
     async fn ask<T>(
         &self,
         question: impl for<'c> Fn(&'c mut sqlx::PgConnection) -> Answer<'c, T>,
@@ -220,10 +244,9 @@ impl PgStore {
                 .unwrap_or_else(|_| Err(silent()));
             match answer {
                 Err(e) if passes(&e) => {
-                    self.losses.note(&e);
                     // Returned to the pool, it would first be tested, which can wait as long.
-                    drop(connection.detach());
-                    if again {
+                    self.losses.note(&e, connection.detach());
+                    if again || is_silence(&e) {
                         return Err(err(e));
                     }
                     again = true;
@@ -233,23 +256,22 @@ impl PgStore {
         }
     }
 
-    /// What `work` gives, unless the database falls silent meanwhile, as when its host is lost.
-    /// Its connections then stay open and `work` would wait for many minutes. Another question
-    /// finds that out, and `work` has [`LAST_CHANCE`] from then on. Whether what it was writing
-    /// is stored is not known, as with any connection that breaks.
+    /// What `work` gives, unless the database is lost meanwhile. When its host is, the connections
+    /// stay open and `work` would wait for many minutes. Another question finds that out, two
+    /// seconds and [`LAST_CHANCE`] after it was asked. Whether what `work` was writing is stored
+    /// is not known, as with any connection that breaks.
     pub async fn in_reach<T>(
         &self,
         work: impl Future<Output = Result<T, StoreError>>,
     ) -> Result<T, StoreError> {
-        let mut silence = self.losses.silence.subscribe();
-        let mut work = std::pin::pin!(work);
+        let mut gone = self.losses.gone.subscribe();
+        let begun = Instant::now();
+        // Work that began later has a connection that was opened or tested since.
+        let lost = gone.wait_for(|at| at.is_some_and(|at| at > begun));
         tokio::select! {
-            done = &mut work => return done,
-            _ = silence.changed() => {}
+            done = work => done,
+            _ = lost => Err(err(silent())),
         }
-        tokio::time::timeout(LAST_CHANCE, work)
-            .await
-            .unwrap_or_else(|_| Err(err(silent())))
     }
 
     async fn lease_session(
