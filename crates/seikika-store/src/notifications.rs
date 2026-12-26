@@ -141,11 +141,8 @@ impl Query {
 mod postgres {
     use super::*;
     use crate::PgStore;
+    use crate::pg::err;
     use sqlx::Row;
-
-    fn err(e: impl std::fmt::Display) -> StoreError {
-        StoreError::Io(e.to_string())
-    }
 
     /// Write `changes` on the caller's transaction, so they commit with what they report.
     ///

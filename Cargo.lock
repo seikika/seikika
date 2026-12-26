@@ -3421,6 +3421,8 @@ dependencies = [
  "axum",
  "base64 0.23.1",
  "futures-util",
+ "hyper",
+ "hyper-util",
  "jsonwebtoken",
  "landlock",
  "lettre",
@@ -3449,6 +3451,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "tower",
+ "tower-http",
  "tracing",
  "tracing-opentelemetry",
  "tracing-subscriber",
@@ -3470,6 +3473,7 @@ dependencies = [
  "sqlx",
  "tempfile",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -4983,6 +4987,7 @@ dependencies = [
  "http",
  "http-body",
  "pin-project-lite",
+ "tokio",
  "tower",
  "tower-layer",
  "tower-service",

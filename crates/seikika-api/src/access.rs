@@ -1,7 +1,7 @@
 //! The one policy enforcement point (docs/v1-spec.md §6.5, §9): who the caller is, what they may
 //! see, and facet shaping with redaction markers. Every read path goes through here.
 
-use crate::routes::problem;
+use crate::routes::{problem, unanswered};
 use crate::state::{AppState, Published};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
@@ -220,6 +220,13 @@ impl AppState {
     /// ([`FENCE`]): its permissions can move on under it, and only the fence proves they had not.
     /// Any other read there asks OpenFGA, which reads the permissions as they are now.
     async fn decide(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+        let answers = self.answer(checks).await?;
+        let allowed = answers.iter().filter(|allowed| **allowed).count();
+        seikika_telemetry::catalog::record_authz(allowed as u64, (answers.len() - allowed) as u64);
+        Ok(answers)
+    }
+
+    async fn answer(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
         let Some(authz) = &self.authz else {
             return Ok(vec![true; checks.len()]);
         };
@@ -267,10 +274,7 @@ impl AppState {
                 )
             })
             .collect();
-        let answers = self
-            .decide(&checks)
-            .await
-            .map_err(|e| problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e))?;
+        let answers = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
         Ok(groups
             .iter()
             .zip(answers)
@@ -313,10 +317,7 @@ impl AppState {
             let details = slot("can_view_details", caller.admin);
             plan.push((view, details));
         }
-        let results = self
-            .decide(&checks)
-            .await
-            .map_err(|e| problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e))?;
+        let results = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
         let pick = |s: &Result<usize, bool>| match s {
             Ok(i) => results[*i],
             Err(f) => *f,
@@ -346,11 +347,8 @@ impl AppState {
         }
         let check = (caller.user.clone(), relation.to_owned(), object.to_owned());
         match self.decide(&[check]).await.map(|r| r[0]) {
-            Ok(ok) => {
-                seikika_telemetry::catalog::record_authz(if ok { "allow" } else { "deny" });
-                Ok(ok)
-            }
-            Err(e) => Err(problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e)),
+            Ok(ok) => Ok(ok),
+            Err(e) => Err(unanswered(&e)),
         }
     }
 }

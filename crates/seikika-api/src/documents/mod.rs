@@ -20,6 +20,7 @@ use serde::Deserialize;
 use serde_json::Value;
 use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
 /// How a document's content is read.
@@ -162,6 +163,8 @@ pub struct Documents {
     by_entity: BTreeMap<String, Vec<Arc<Document>>>,
     /// The snapshot's entities as search entries, in id order, made by the first search.
     entities: OnceLock<Vec<(String, search::Entry)>>,
+    /// Whether every document has been split into search entries.
+    searchable: AtomicBool,
 }
 
 impl Documents {
@@ -178,6 +181,12 @@ impl Documents {
         for document in self.by_entity.values().flatten() {
             document.entries();
         }
+        self.searchable.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether [`Documents::prepare_search`] is done.
+    pub(crate) fn searchable(&self) -> bool {
+        self.searchable.load(Ordering::Relaxed)
     }
 
     /// Place each record's document on its entity. Documents that have not changed since
@@ -219,6 +228,7 @@ impl Documents {
         let documents = Documents {
             by_entity,
             entities: OnceLock::new(),
+            searchable: AtomicBool::new(false),
         };
         (documents, diagnostics)
     }

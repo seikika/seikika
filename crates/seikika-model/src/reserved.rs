@@ -69,6 +69,9 @@ pub fn is_reserved(name: &str) -> bool {
 /// The reserved kinds a portal binds its own connectors to; the core feeds the rest.
 pub const BINDABLE: [&str; 2] = ["Group", "User"];
 
+/// What a binding gets from the core's declaration.
+const FILLED: [&str; 4] = ["fields", "title", "description", "relations"];
+
 /// Whether `name` is a connector the core declares.
 pub fn is_core_connector(name: &str) -> bool {
     name == CONNECTOR || name == ASSESSMENTS || name == LANGUAGES
@@ -222,6 +225,62 @@ pub(crate) fn remove_connectors(root: &Path, manifest_file: &str, doc: &mut Valu
     doc["connectors"] = kept.into();
 }
 
+/// The core's kinds as this portal gets them. Without a `languages` section no connector feeds the
+/// language kinds, so they keep only native values, as an unbound Group or User does.
+fn own_kinds(fed_languages: bool) -> impl Iterator<Item = Value> {
+    declarations().iter().map(move |k| {
+        let mut k = k.clone();
+        if !fed_languages && LANGUAGE_KINDS.contains(&k["name"].as_str().unwrap_or("")) {
+            k["identityFrom"] = json!(["native"]);
+            k["sources"] = json!({"default": ["native"]});
+            k.as_object_mut().map(|o| o.remove("map"));
+        }
+        k
+    })
+}
+
+/// Take the core's own kinds out of `doc`, and out of a kind that binds one what the core filled
+/// in. A release may word or extend its kinds without the portal having changed.
+pub(crate) fn remove_kinds(doc: &mut Value) {
+    let core: Vec<Value> = own_kinds(doc.get("languages").is_some()).collect();
+    let Some(Value::Array(kinds)) = doc.get_mut("kinds") else {
+        return;
+    };
+    kinds.retain(|k| !core.contains(k));
+    for kind in kinds.iter_mut().filter(|k| k["reserved"] == true) {
+        let decl = declarations().iter().find(|d| d["name"] == kind["name"]);
+        let (Some(decl), Some(entry)) = (decl, kind.as_object_mut()) else {
+            continue;
+        };
+        entry.retain(|key, v| !FILLED.contains(&key.as_str()) || decl.get(key) != Some(v));
+        entry.remove("reserved");
+    }
+}
+
+/// Undo in `doc` what this release changed in the core's kinds since 0.19, whose policy digest
+/// covered them. Remove this with the digest it serves, once no upgrade starts from 0.19.
+pub(crate) fn as_in_0_19(doc: &mut Value) {
+    let kinds = doc.get_mut("kinds").and_then(Value::as_array_mut);
+    for kind in kinds.into_iter().flatten() {
+        if kind["reserved"] != true {
+            continue;
+        }
+        if kind["name"] == "Group"
+            && let Some(fields) = kind["fields"].as_object_mut()
+        {
+            for added in ["description", "email", "links"] {
+                fields.remove(added);
+            }
+        }
+        if kind["name"] == "User"
+            && let Some(ids) = kind.pointer_mut("/fields/externalIds/description")
+        {
+            *ids =
+                json!("Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.");
+        }
+    }
+}
+
 /// Append the reserved kinds and their connectors to `doc`, the document loaded from `root` and
 /// `manifest_file`. Paths are written as `root` was given, so the connectors resolve them from the
 /// working directory the portal is loaded from, as `seikika report` and `serve` run them. The one
@@ -248,22 +307,10 @@ pub fn inject(root: &Path, manifest_file: &str, doc: &mut Value) -> Vec<(String,
         }
     };
     append("connectors", core);
-    let unbound: Vec<Value> = declarations()
-        .iter()
+    let unbound = own_kinds(fed_languages)
         .enumerate()
         .filter(|(j, _)| !bound.iter().any(|(_, b)| b == j))
-        .map(|(_, k)| {
-            if fed_languages || !LANGUAGE_KINDS.contains(&k["name"].as_str().unwrap_or("")) {
-                return k.clone();
-            }
-            // No `languages` section, so no connector feeds them: they keep only native values,
-            // as an unbound Group or User does.
-            let mut k = k.clone();
-            k["identityFrom"] = json!(["native"]);
-            k["sources"] = json!({"default": ["native"]});
-            k.as_object_mut().map(|o| o.remove("map"));
-            k
-        })
+        .map(|(_, k)| k)
         .collect();
     append("kinds", unbound);
     if !core_tuples.is_empty()
@@ -310,7 +357,7 @@ fn bind(o: &mut serde_json::Map<String, Value>) -> Vec<(usize, usize)> {
         else {
             continue;
         };
-        for key in ["fields", "title", "description", "relations"] {
+        for key in FILLED {
             if let Some(v) = decl.get(key) {
                 entry.entry(key).or_insert_with(|| v.clone());
             }

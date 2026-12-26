@@ -362,7 +362,7 @@ impl Shared {
             let fga = OpenFga::start(datastore, "locked", model.clone())
                 .await
                 .unwrap();
-            seikika_authz::openfga::install_tuple_view(&pg.pool, &fga.store)
+            seikika_authz::openfga::install_tuple_view(&pg.pool, &fga.place().unwrap().store)
                 .await
                 .unwrap();
             Portal::start(Checks::Snapshot, Arc::new(pg.clone()), Some(pg), fga).await

@@ -131,18 +131,18 @@ async fn ingest(
     let version = if changes_inputs {
         crate::control::store_batch(s, lead, connector, &messages)
             .await
-            .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
+            .map_err(|e| crate::routes::store_problem(&e))?
     } else {
         s.store
             .input_version()
             .await
-            .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
+            .map_err(|e| crate::routes::store_problem(&e))?
     };
     // After the records they may be about, and before a completion says the batch is done. If this
     // fails the connector sends the batch again, which stores the same records and notifications.
     crate::control::store_notifications(s, lead, notifications)
         .await
-        .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?;
+        .map_err(|e| crate::routes::store_problem(&e))?;
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
     for m in messages.iter().filter(|m| m["type"] == "register") {
@@ -376,9 +376,6 @@ fn parse_duration(s: &str) -> Option<Duration> {
 pub async fn freshness_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
-        if let Some(lag) = s.snapshot_lag_seconds() {
-            seikika_telemetry::catalog::set_snapshot_lag(lag);
-        }
         for c in &s.manifest.connectors {
             for kind in &c.records {
                 let policy = c.freshness.get(kind);
@@ -824,9 +821,15 @@ pub async fn poll_commands(
             );
         }
     }
-    let wait = Duration::from_secs(q.wait.unwrap_or(25).min(60));
-    let cmds = crate::control::take(&s, &name, wait).await;
-    Json(json!({"commands": cmds})).into_response()
+    let until = tokio::time::Instant::now() + Duration::from_secs(q.wait.unwrap_or(25).min(60));
+    loop {
+        // An instance that is stopping does not keep a connector waiting: another one answers it.
+        let left = until.saturating_duration_since(tokio::time::Instant::now());
+        let commands = crate::control::take(&s, &name, left.min(Duration::from_secs(1))).await;
+        if !commands.is_empty() || left <= Duration::from_secs(1) || s.control.draining() {
+            return Json(json!({"commands": commands})).into_response();
+        }
+    }
 }
 
 /// `GET /v1/connectors` — registrations and pending commands (operators).

@@ -1,12 +1,33 @@
 //! HTTP request spans for OTLP (design §4.1 / testbed rubric).
 
 use axum::extract::Request;
+use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 use tracing::Instrument;
 
-/// Axum middleware: one `http.server.request` span per request, with a correlated log line.
+/// The method as a metric label: a client can invent others without end.
+fn known(method: &Method) -> &str {
+    const KNOWN: [Method; 7] = [
+        Method::GET,
+        Method::HEAD,
+        Method::POST,
+        Method::PUT,
+        Method::PATCH,
+        Method::DELETE,
+        Method::OPTIONS,
+    ];
+    if KNOWN.contains(method) {
+        method.as_str()
+    } else {
+        "other"
+    }
+}
+
+/// Axum middleware: one `http.server.request` span per request, with a correlated log line and
+/// a measurement in `/metrics`.
 pub async fn layer(req: Request, next: Next) -> Response {
+    let began = std::time::Instant::now();
     let method = req.method().clone();
     let path = req
         .extensions()
@@ -25,6 +46,8 @@ pub async fn layer(req: Request, next: Next) -> Response {
     async move {
         let response = next.run(req).await;
         let status = response.status();
+        let took = began.elapsed().as_secs_f64();
+        seikika_telemetry::catalog::record_http(known(&method), &path, status.as_u16(), took);
         let span = tracing::Span::current();
         span.record("http.response.status_code", i64::from(status.as_u16()));
         if status.is_server_error() {

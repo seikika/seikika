@@ -359,8 +359,9 @@ async fn start_authz(
     )
     .await?;
     if let Some(mut tx) = bootstrap {
-        seikika_authz::openfga::install_tuple_view_on(&mut tx, &fga.store).await?;
-        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &fga.store)
+        let store = fga.place()?.store;
+        seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
+        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &store)
             .await
             .map_err(|e| e.to_string())?;
         tx.commit().await.map_err(|e| e.to_string())?;
@@ -625,12 +626,11 @@ pub fn serve(
             return ExitCode::from(2);
         };
         let authz_label = if authz.is_some() { "OpenFGA" } else { "none" };
-        // Up to 0.18 the policy digest covered the whole document, paths included. A database that
-        // serves this same policy under that digest may go on under the new one.
-        if config.replaces_policy.is_none() {
-            let model = authz.as_ref().map(|a| a.model());
-            config.replaces_policy = Some(seikika_api::state::policy_hash(&src.document, model));
-        }
+        // Up to 0.19 the policy digest covered the whole document, with the paths and the kinds that
+        // Seikika adds. A database that serves this same policy under that digest may go on under
+        // the new one.
+        let model = authz.as_ref().map(|a| a.model());
+        config.earlier_digests = vec![seikika_api::state::policy_hash(&src.as_loaded_by_0_19(), model)];
         let state = seikika_api::app_state_with(manifest, &src.declared(), store, pg, config, authn, authz);
         let listener = match tokio::net::TcpListener::bind(listen).await {
             Ok(l) => l,
@@ -654,24 +654,44 @@ pub fn serve(
     })
 }
 
-/// Serve requests until the server is told to stop and the work in progress has ended or `grace`
-/// has passed. A second signal stops it at once.
+/// Clients that keep a connection open learn to open another within this time.
+const LEAVE: std::time::Duration = std::time::Duration::from_millis(500);
+/// Requests get at least this long to be answered, however long the work before them took.
+const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Serve requests until the server is told to stop, the work in progress has ended and the requests
+/// that arrived are answered, or `grace` has passed. A second signal stops it at once.
 async fn serve_until_stopped(
     state: Arc<seikika_api::AppState>,
     listener: tokio::net::TcpListener,
     grace: std::time::Duration,
 ) -> ExitCode {
-    // Requests are still served while the work in progress ends.
+    let (stopped, stop) = tokio::sync::oneshot::channel::<()>();
     let stopping = async {
         shutdown_signal().await;
         tracing::info!("shutting down");
+        let deadline = tokio::time::Instant::now() + grace;
+        let answer_the_rest = async {
+            // Requests are still taken while the work in progress ends.
+            tokio::join!(
+                seikika_api::control::drain(&state, grace),
+                tokio::time::sleep(LEAVE.min(grace))
+            );
+            let _ = stopped.send(());
+            tokio::time::sleep_until(deadline.max(tokio::time::Instant::now() + LAST_ANSWERS))
+                .await;
+            tracing::warn!("stopping before every request was answered");
+        };
         tokio::select! {
-            () = seikika_api::control::drain(&state, grace) => {}
+            () = answer_the_rest => {}
             () = shutdown_signal() => {}
         }
     };
+    let served = seikika_api::serve_until(state.clone(), listener, async {
+        let _ = stop.await;
+    });
     tokio::select! {
-        r = seikika_api::serve(state.clone(), listener) => {
+        r = served => {
             if let Err(e) = r {
                 eprintln!("error: {e}");
                 return ExitCode::from(1);

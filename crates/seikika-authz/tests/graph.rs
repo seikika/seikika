@@ -357,7 +357,7 @@ async fn tuples_openfga_would_not_admit_are_read_as_it_reads_them() {
     let mut fga = OpenFga::start(datastore, "graph-view", first)
         .await
         .unwrap();
-    seikika_authz::openfga::install_tuple_view(&pool, &fga.store)
+    seikika_authz::openfga::install_tuple_view(&pool, &fga.place().unwrap().store)
         .await
         .unwrap();
     let mut tally = Tally::default();
@@ -365,7 +365,8 @@ async fn tuples_openfga_would_not_admit_are_read_as_it_reads_them() {
         let mut r = Random(seed);
         let dsl = model(&mut r);
         fga.model = fga_dsl::to_json(&dsl).unwrap();
-        fga.model_id = fga.write_model(&fga.model).await.unwrap();
+        let model_id = fga.write_model(&fga.model).await.unwrap();
+        fga.move_to(|place| place.model_id = model_id);
         let count = 4 + r.below(16);
         let mut tuples = tuples(&mut r, &fga.model, count);
         let relations = defined(&fga.model);

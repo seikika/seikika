@@ -16,15 +16,18 @@ counter.
 | `seikika_ingest_batches_total` | counter | 1 | — | |
 | `seikika_recomputes_total` | counter | 1 | — | |
 | `seikika_recompute_seconds` | gauge | s | — | Last duration; histogram migration next minor |
-| `seikika_snapshot_lag_seconds` | gauge | s | — | Canonical (v1-spec §10.5) |
-| `seikika_snapshot_age_seconds` | gauge | s | — | Deprecated alias while `TELEMETRY_PROM_ALIASES` ≠ `0` |
-| `seikika_command_duration_seconds` | histogram | s | `status` | |
-| `seikika_run_transitions_total` | counter | 1 | `state` | Stub until M5 |
+| `seikika_snapshot_lag_seconds` | gauge | s | — | How long an input has waited to be published; 0 when none waits (v1-spec §10.5) |
+| `seikika_snapshot_age_seconds` | gauge | s | — | Time since the last publication, which grows while nothing changes. Exported while `TELEMETRY_PROM_ALIASES` ≠ `0` |
+| `seikika_command_duration_seconds` | histogram | s | `status` | Not recorded yet |
+| `seikika_run_transitions_total` | counter | 1 | `state` | States that action runs reached |
 | `seikika_authz_checks_total` | counter | 1 | `decision` | `allow` \| `deny` |
 | `seikika_mcp_tool_calls_total` | counter | 1 | `tool`,`outcome` | |
-| `seikika_connector_lag_seconds` | gauge | s | `connector`,`kind` | |
-| `seikika_scoring_backlog` | gauge | 1 | — | |
-| `seikika_action_runs_total` | counter | 1 | `action`,`state` | Stub until M5 |
-| `seikika_index_freshness_seconds` | gauge | s | `index` | |
+| `seikika_connector_lag_seconds` | gauge | s | `connector`,`kind` | Time since the connector last read every record of the kind |
+| `seikika_scoring_backlog` | gauge | 1 | — | Not recorded yet; always 0 |
+| `seikika_action_runs_total` | counter | 1 | `action`,`state` | The same transitions by action |
+| `seikika_index_freshness_seconds` | gauge | s | `index` | How long the index has been behind the published snapshot; `documents` is the only one |
+| `seikika_http_request_seconds` | histogram | s | `method`,`route`,`status` | `route` is the matched pattern, never the path |
+| `seikika_postgres_connections` | gauge | 1 | `state` | `busy` \| `idle` \| `limit` |
+| `seikika_publication_failures_total` | counter | 1 | — | Snapshots that could not be computed or stored |
 
 `SEIKIKA_MCP_TRACE` NDJSON is **not** part of this catalog (contract coverage, F9).

@@ -58,3 +58,8 @@ migrations:
     description: each person's notification settings and what was sent outside the portal
     minWriter: 1
     minReader: 1
+  - id: 11
+    file: migrations/0011_history.sql
+    description: input versions may be trimmed while the records of a version stay
+    minWriter: 1
+    minReader: 1

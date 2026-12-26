@@ -87,6 +87,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             coherent_read,
         ))
         .layer(axum::middleware::from_fn(crate::scope::layer))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::http_server::layer,
+        ))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
 }
@@ -328,7 +332,7 @@ async fn readyz(State(s): S) -> Response {
 }
 
 async fn metrics(State(s): S) -> impl IntoResponse {
-    seikika_telemetry::catalog::set_snapshot_lag(s.snapshot_lag_seconds().unwrap_or_default());
+    s.measure();
     let text = seikika_telemetry::metrics_text();
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text)
 }
@@ -981,7 +985,41 @@ async fn put_native(
         Err(seikika_store::StoreError::Conflict(m)) => {
             problem(StatusCode::PRECONDITION_FAILED, "revision-conflict", m)
         }
-        Err(e) => problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()),
+        Err(e) => store_problem(&e),
+    }
+}
+
+/// The answer to a read whose permission checks got no answer. OpenFGA is started again when it
+/// stops, so this passes.
+pub(crate) fn unanswered(cause: &str) -> Response {
+    tracing::warn!(cause, "a permission check got no answer");
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "authz-unavailable",
+        "permissions cannot be checked right now; try again",
+    )
+}
+
+/// The answer to a write that was not stored. One that may work later is a 503, so the caller
+/// sends it again; the database's own words are for the log.
+pub(crate) fn store_problem(error: &seikika_store::StoreError) -> Response {
+    use seikika_store::StoreError;
+    match error {
+        StoreError::Unavailable(cause) => {
+            tracing::warn!(cause, "the database refused a write for now");
+            problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "store-unavailable",
+                "the portal's database cannot store this now; send it again",
+            )
+        }
+        // Another instance took over while this one was writing.
+        StoreError::Conflict(_) => crate::connectors::not_leading(),
+        _ => problem(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "store",
+            error.to_string(),
+        ),
     }
 }
 
