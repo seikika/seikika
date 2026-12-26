@@ -105,7 +105,7 @@ def check_ci_tools(pins):
         # A release download or tag (`/download/v1.2.3/`), or an npm tarball (`/-/name-1.2.3.tgz`).
         found = re.search(r"/(?:download|tags)/v?(\d+(?:\.\d+)+)(?=[/\s]|$)", body, re.M) or re.search(
             r"/-/[\w.-]+?-(\d+(?:\.\d+)+)\.tgz", body
-        ) or re.search(r"/dl/go(\d+(?:\.\d+)+)\.linux-", body)
+        ) or re.search(r"-go(\d+(?:\.\d+)+)\.linux-", body)
         if not found:
             pins.problems.append(f"{path}: no release version in the {name} case")
             continue

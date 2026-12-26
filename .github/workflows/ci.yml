@@ -73,6 +73,10 @@ jobs:
         run: mise run test:coverage-records
       - name: clean-target.py removes only replaced build outputs
         run: mise run test:clean-target
+      - name: ci-local.py can read this workflow, and retro.py counts its cost
+        run: |
+          mise run test:ci-local
+          mise run test:retro
       - name: ci-changes.py selects the jobs a pull request's files can affect
         run: mise run test:ci-changes
       - name: >-
@@ -890,7 +894,7 @@ jobs:
           repository and its catalog entry, against Emulate and in a browser)
         run: |
           npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
-          PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(node -p 'require("playwright").chromium.executablePath()')
+          : "${PLAYWRIGHT_CHROMIUM_EXECUTABLE:=$(node -p 'require("playwright").chromium.executablePath()')}"
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE
           mise run acceptance:create-service
       - name: >-

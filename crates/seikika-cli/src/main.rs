@@ -431,27 +431,7 @@ enum Command {
 enum AssessWhat {
     /// What to judge an entity on: the rubric's criteria, the entity's facts, its subject hash, and
     /// a template and file path for the assessment.
-    Brief {
-        #[command(flatten)]
-        replay: report::portable::Replay,
-        /// Entity id, e.g. rule:portal/user-mcp/contract-tested.
-        entity: String,
-        /// Rubric name (default: the only rubric for the entity's kind).
-        #[arg(long)]
-        rubric: Option<String>,
-        /// A portal directory (containing seikika.yaml) or a manifest file.
-        #[arg(long, default_value = ".")]
-        portal: PathBuf,
-        /// Use the portal's fixtures instead of running its connectors.
-        #[arg(long)]
-        fixtures: bool,
-        /// Connectors not to run (comma-separated), e.g. a slow runner.
-        #[arg(long, value_delimiter = ',')]
-        skip: Vec<String>,
-        /// Output: md (instructions for an agent, default) or json.
-        #[arg(short = 'o', long, default_value = "md")]
-        output: String,
-    },
+    Brief(assess::Brief),
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
@@ -1499,23 +1479,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
 /// Dispatch `seikika assess …`.
 fn assess_command(what: AssessWhat) -> ExitCode {
     match what {
-        AssessWhat::Brief {
-            replay,
-            entity,
-            rubric,
-            portal,
-            fixtures,
-            skip,
-            output,
-        } => assess::brief(
-            &replay,
-            &portal,
-            &entity,
-            rubric.as_deref(),
-            fixtures,
-            &skip,
-            &output,
-        ),
+        AssessWhat::Brief(options) => assess::brief(&options),
         AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Impact(options) => assess::impact(&options),
         AssessWhat::Findings(options) => assess::findings(&options),

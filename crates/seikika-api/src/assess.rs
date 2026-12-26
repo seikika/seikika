@@ -170,9 +170,9 @@ fn verdict_rows(
     input_for: &dyn Fn(&seikika_model::manifest::Criterion) -> Option<String>,
 ) -> String {
     let quotes = if r.require_quotes {
-        "    quotes:\n      - {path: \"\", line: 1, text: \"\"}   # copied verbatim from the file\n"
+        "    quotes:\n      - {path: \"\", text: \"\"}   # copied verbatim from the file; add line to say where\n"
     } else {
-        "    # quotes: [{path: \"\", line: 1, text: \"\"}]   # optional: text copied verbatim\n"
+        "    # quotes: [{path: \"\", text: \"\"}]   # optional: text copied verbatim\n"
     };
     r.criteria
         .iter()
@@ -217,8 +217,8 @@ pub fn markdown(b: &Value) -> String {
         s,
         "{instruction} from the facts below and the sources they point to. Say `unsure` rather \
          than guess, give a reason that cites what you read, and a suggestion for anything that fails. \
-         {quotes} the text it rests on into `quotes` with its line and its path from \
-         the root of the Git checkout, even when the portal is in a subdirectory (outside Git, from the \
+         {quotes} the text it rests on into `quotes` with its path from the root of the Git checkout, \
+         even when the portal is in a subdirectory (outside Git, from the \
          portal directory): `seikika assess check` looks for each quote there.\n\n## Criteria\n"
     );
     for c in r["criteria"].as_array().into_iter().flatten() {

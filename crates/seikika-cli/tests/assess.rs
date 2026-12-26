@@ -269,6 +269,65 @@ fn describe_brief_check_and_submit() {
     let _ = std::fs::remove_dir_all(Path::new(&dir));
 }
 
+/// A brief runs only the connectors that supply its entities, through relations too, and several
+/// entities share that run. A kind that `--skip` leaves without a supplier is named as the cause.
+#[test]
+fn a_brief_runs_only_what_supplies_its_entities() {
+    let source = std::env::temp_dir().join(format!("seikika-assess-things-{}", std::process::id()));
+    let live = MANIFEST
+        .replace(
+            "  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}\n",
+            r#"  - name: things
+    package: builtin:runner
+    runtime: in-image
+    records: [thing]
+    config:
+      jobs: [{name: list, command: [cat, THINGS], parse: ndjson, kinds: [thing]}]
+  - name: slow
+    package: builtin:runner
+    runtime: in-image
+    records: [thing]
+    config:
+      jobs: [{name: suite, command: [sh, -c, "touch THINGS.ran"], parse: ndjson, kinds: [thing]}]
+"#,
+        )
+        .replace("tests: [tests/t.test.yaml]\n", "")
+        .replace("THINGS", source.to_str().unwrap());
+    let dir = portal_with("brief-scope", &live);
+    let record = |name: &str| {
+        format!(
+            r#"{{"type": "record", "kind": "thing", "externalId": "thing:{name}", "data": {{"name": "{name}", "hash": "0123456789ab"}}}}"#
+        )
+    };
+    std::fs::write(&source, format!("{}\n{}\n", record("a"), record("b"))).unwrap();
+    let p = dir.to_str().unwrap();
+    let brief = |args: &[&str]| {
+        seikika(&[&["assess", "brief", "--portal", p, "-o", "json"], args].concat())
+    };
+
+    let two = brief(&["thing:a", "thing:b"]);
+    let briefs: Value = serde_json::from_str(&stdout(&two)).unwrap();
+    assert_eq!(briefs[0]["entity"], "thing:a");
+    assert_eq!(briefs[1]["file"], "assessments/thing-review/thing/b.yaml");
+    assert_eq!(briefs[0]["facts"]["reviewState"], "missing");
+    let said = String::from_utf8_lossy(&two.stderr);
+    assert!(said.contains("not running slow, "), "{said}");
+    assert!(!source.with_extension("ran").exists());
+
+    let one: Value = serde_json::from_str(&stdout(&brief(&["thing:a"]))).unwrap();
+    assert_eq!(one, briefs[0]);
+
+    let skipped = brief(&["thing:a", "--skip", "things"]);
+    assert_eq!(skipped.status.code(), Some(2));
+    let said = String::from_utf8_lossy(&skipped.stderr);
+    assert!(
+        said.contains("no entity thing:a: --skip leaves out things, which supplies its kind"),
+        "{said}"
+    );
+    let _ = std::fs::remove_file(&source);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// A rubric for assessments reviews each first-level assessment once, and never its own reviews,
 /// so `assess check` can reach zero missing (docs/design/scorecards-for-scorecards.md §6.1).
 #[test]
