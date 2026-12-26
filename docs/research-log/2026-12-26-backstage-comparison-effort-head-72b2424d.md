@@ -31,7 +31,7 @@ slowing reads. Security probes unchanged (all four refusals pass). MCP surface g
 read-only), adding `panels` (#879 tool panels), `workload_activity` and `workload_logs` (#870);
 `mcpToolsListBytes` 14,743, under the 32 KB bar.
 
-## Why a second instance lowered cached reads — it does not, once the host is out of the way
+## Why a second instance lowered cached reads
 
 The harness (`instances.py`) holds the **total** offered load fixed at 16 connections and splits it
 across both instances, and all processes — two servers, OpenFGA, Postgres and the load generator —
@@ -57,14 +57,13 @@ Two findings:
 2. **Two instances scale up, not down**, once each has a core: 42,246 rps at the same 16-connection
    total that gives one instance 30,350, and 61,434 at 48 connections.
 
-So the harness dip is the shared VM plus the fixed-total-connection method: an unpinned, multi-threaded
-(tokio) Seikika instance already spreads across all four cores, so a second unpinned process only adds
-scheduler contention without adding capacity. There is **no shared Postgres/OpenFGA/lock bottleneck**
-inside Seikika — if there were, pinning could not let two instances reach 61k rps. **No Seikika code
-fix is warranted.** The fix belongs in the harness: pin the instances and the load generator to
-separate cores, or add a scaling measure (offered load per instance held constant) alongside the
-existing interference measure. The scored write-up should state this measured cause rather than the
-earlier contention guess.
+So competition for the shared cores explains the dip in the harness: an unpinned, multi-threaded
+(tokio) Seikika instance already spreads across all four cores, and a second process adds none. No limit
+in PostgreSQL, OpenFGA or a lock showed up to 61,434 rps, so nothing here calls for a change in Seikika.
+Doubling the cores added 39% at 16 connections and 47% at 32, which is less than double, and the reason
+was not measured. Neither were more than two instances or separate hosts. The harness should pin the
+instances and the load generator to separate cores, or add a scaling measure (offered load per instance
+held constant) beside the existing one.
 
 Raw numbers: `backstage-effort/two-instance-pinning.json` in the project Library.
 

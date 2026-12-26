@@ -65,18 +65,14 @@ Warm perf, footprint (rss 210 MB vs 793 MB at 10k), security (all four refusals 
 payloads) and multi-instance (both serve; survivor change 0.68 s vs 11.88 s at 10k) are all ahead, as
 in round 3.
 
-**A second instance: the dip is the host, not Seikika — measured by pinning CPUs.** In the harness
-(fixed 16-connection total, all processes sharing one 4-vCPU VM) warm 10k gets fall from ~43k rps on
-one instance to ~39k on two (round-4 figures 39,361 → 33,651; Backstage 2,285 → 4,658). Pinning each
-instance to its own core and the load generator to the other two reverses it: two instances serve
-**more** than one at the same total load (30,350 → 42,246 rps at 16 connections) and scale to 61,434
-rps at 48 connections, and a single instance itself speeds up from 30,350 to 36,630 rps when offered
-32 rather than 16 connections. So an unpinned, multi-threaded (tokio) Seikika instance already spreads
-across all four shared cores; a second unpinned process only adds scheduler contention at the fixed
-total load. The dip is the shared VM plus the fixed-connection method — **not** a Seikika bottleneck:
-there is no shared Postgres/OpenFGA/lock limit, or pinning could not let it scale. The harness should
-pin CPUs or add a scaling (not just interference) measure; the scored write-up will state this as the
-measured cause rather than a guess.
+**A second instance adds read speed when it gets a processor core of its own.** In the harness, all
+processes share one 4-vCPU VM and 16 connections in total, and warm 10k gets fall from about 43,000 rps
+on one instance to about 39,000 on two (39,361 to 33,651 in the earlier run). Backstage rose from 2,285
+to 4,658 in that run. With each instance pinned to one core and the load generator to the other two, one
+instance serves 30,350 rps and two serve 42,246 at the same 16 connections, and 61,434 at 48. So
+competition for the shared cores explains the dip, and no limit inside Seikika showed up to that rate.
+Doubling the cores added 39% at 16 connections and 47% at 32, less than double. More than two instances
+and separate hosts were not measured. The scored round should pin the processes or add this measure.
 
 **Still needs a published release/image, not measurable on the branch here:** supply chain
 (`knownVulns`/`highVulns`/`provenancePercent` — osv.dev is blocked this session, and the new
@@ -88,8 +84,8 @@ The scored run against the first published 0.18.x then only confirms these.
 
 Reran the binary-based factors on the current head (PRs #865, #870, #878, #879 and newer main).
 **No regressions; several improvements.** At 10k, warm list rose +25% (2,777 → 3,465 rps, p95 9.29 →
-7.39 ms) and cold get +23% (22,632 → 27,871 rps) — #874 batches graph traversal and filters relations,
-and #878/#879 landed more without slowing reads. Warm get, cold list, memory, security and the two
+7.39 ms) and cold get +23% (22,632 → 27,871 rps). #874, which batches graph traversal, is the likely
+cause, but it was not measured on its own. Warm get, cold list, memory, security and the two
 instances held their round-4 standing. The MCP surface grew to 27 tools (24 read-only), adding
 `panels` (#879's tool panels — what a team's other tools know about a component, Backstage's
 plugin-card analogue) and `workload_activity`/`workload_logs` (#870 — a workload's events, CPU, memory
