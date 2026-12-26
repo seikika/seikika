@@ -336,6 +336,22 @@ impl RunLease {
         Ok(())
     }
 
+    /// Store what a run did, waiting for the database as long as it takes.
+    pub(super) async fn save_outcome(&mut self, run: &Run) -> Result<(), String> {
+        if let Self::Postgres(pg) = self {
+            let doc = serde_json::to_string(run).map_err(error)?;
+            let changes = run_changes(run);
+            let inbox = Inbox {
+                portal: &run.portal,
+                changes: &changes,
+            };
+            pg.save_outcome(&run.id, &doc, inbox).await.map_err(error)?;
+            record_run(run);
+            return Ok(());
+        }
+        self.save(run).await
+    }
+
     /// Store a run whose state has not changed since it was stored last.
     pub(super) async fn save_again(&mut self, run: &Run) -> Result<(), String> {
         let changes = run_changes(run);

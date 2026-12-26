@@ -137,6 +137,21 @@ impl Losses {
         });
     }
 
+    /// See [`PgStore::in_reach`].
+    async fn in_reach<T>(
+        &self,
+        work: impl Future<Output = Result<T, StoreError>>,
+    ) -> Result<T, StoreError> {
+        let mut gone = self.gone.subscribe();
+        let begun = Instant::now();
+        // Work that began later has a connection that was opened or tested since.
+        let lost = gone.wait_for(|at| at.is_some_and(|at| at > begun));
+        tokio::select! {
+            done = work => done,
+            _ = lost => Err(err(silent())),
+        }
+    }
+
     fn suspect(&self) -> bool {
         let last = *self.last.lock().unwrap();
         last.is_some_and(|last| last.elapsed() < Self::SUSPECT)
@@ -189,13 +204,18 @@ fn silent() -> sqlx::Error {
 /// Commit `tx`, or say that the database does not confirm it. The change may be stored even so, once
 /// the database goes on. Its connection stays in use until then.
 pub(crate) async fn commit(tx: Transaction<'_, Postgres>) -> Result<(), StoreError> {
-    match tokio::time::timeout(CONFIRM_TIMEOUT, tx.commit()).await {
-        Ok(done) => done.map_err(err),
-        Err(_) => Err(StoreError::Unavailable(
+    confirmed(async { tx.commit().await.map_err(err) }).await
+}
+
+/// What `work` gives, or that the database did not confirm it in time.
+async fn confirmed<T>(work: impl Future<Output = Result<T, StoreError>>) -> Result<T, StoreError> {
+    let answer = tokio::time::timeout(CONFIRM_TIMEOUT, work).await;
+    answer.unwrap_or_else(|_| {
+        Err(StoreError::Unavailable(
             "the database did not confirm a change in time; a synchronous standby may be away"
                 .into(),
-        )),
-    }
+        ))
+    })
 }
 
 fn is_silence(error: &sqlx::Error) -> bool {
@@ -308,25 +328,20 @@ impl PgStore {
         &self,
         work: impl Future<Output = Result<T, StoreError>>,
     ) -> Result<T, StoreError> {
-        let mut gone = self.losses.gone.subscribe();
-        let begun = Instant::now();
-        // Work that began later has a connection that was opened or tested since.
-        let lost = gone.wait_for(|at| at.is_some_and(|at| at > begun));
-        tokio::select! {
-            done = work => done,
-            _ = lost => Err(err(silent())),
-        }
+        self.losses.in_reach(work).await
     }
 
-    async fn lease_session(
-        &self,
-    ) -> Result<(sqlx::PgConnection, tokio::sync::OwnedSemaphorePermit), StoreError> {
+    async fn lease_session(&self) -> Result<LeaseSession, StoreError> {
         let slot =
             self.lease_slots.clone().try_acquire_owned().map_err(|_| {
                 StoreError::Unavailable("all database lease sessions are busy".into())
             })?;
         let connection = self.pool.connect_options().connect().await.map_err(err)?;
-        Ok((connection, slot))
+        Ok(LeaseSession {
+            open: Some((connection, slot)),
+            unanswered: false,
+            losses: self.losses.clone(),
+        })
     }
 
     /// How many connections the database accepts from ordinary users, all clients together.
@@ -1071,18 +1086,68 @@ impl PgStore {
     }
 }
 
+/// A connection outside the pool, and its share of how many there may be.
+struct LeaseSession {
+    /// Taken when dropped.
+    open: Option<(sqlx::PgConnection, tokio::sync::OwnedSemaphorePermit)>,
+    /// A change was begun and is not known to have ended.
+    unanswered: bool,
+    losses: Losses,
+}
+
+impl LeaseSession {
+    fn connection(&mut self) -> &mut sqlx::PgConnection {
+        &mut self.open.as_mut().expect("open until dropped").0
+    }
+
+    /// The connection, for a change. Call [`LeaseSession::answered`] once it has ended.
+    fn change(&mut self) -> &mut sqlx::PgConnection {
+        self.unanswered = true;
+        self.connection()
+    }
+
+    fn answered(&mut self) {
+        self.unanswered = false;
+    }
+}
+
+impl Drop for LeaseSession {
+    /// The database keeps the session of a change it has not answered, and its locks, however the
+    /// connection is closed. The share is given back only when that ends, or changes that nobody
+    /// waits for any more would use up the connections the database accepts.
+    fn drop(&mut self) {
+        let Some((mut connection, slot)) = self.open.take() else {
+            return;
+        };
+        if !self.unanswered {
+            return;
+        }
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let losses = self.losses.clone();
+        runtime.spawn(async move {
+            let _ = losses
+                .in_reach(async { connection.ping().await.map_err(err) })
+                .await;
+            drop((connection, slot));
+        });
+    }
+}
+
 /// A dedicated session holds a shared publication lock until the guarded effect completes.
 /// Closing the connection releases the lock, including when the request is cancelled.
 pub struct PublicationGuard {
-    connection: sqlx::PgConnection,
-    _slot: tokio::sync::OwnedSemaphorePermit,
+    session: LeaseSession,
 }
 
 impl PublicationGuard {
     /// Commit on the same connection that admitted the permission check.
     pub async fn put_native(&mut self, values: Vec<NativeValue>) -> Result<u64, StoreError> {
-        use sqlx::Connection;
-        PgStore::write_native(self.connection.begin().await.map_err(err)?, values).await
+        let tx = self.session.change().begin().await.map_err(err)?;
+        let written = PgStore::write_native(tx, values).await?;
+        self.session.answered();
+        Ok(written)
     }
 }
 
@@ -1093,44 +1158,37 @@ impl PgStore {
         expected: &str,
         generation: i64,
     ) -> Result<Option<PublicationGuard>, StoreError> {
-        let (mut connection, slot) = self.lease_session().await?;
+        let mut session = self.lease_session().await?;
         let locked: bool = sqlx::query_scalar("SELECT pg_try_advisory_lock_shared(7462100001)")
-            .fetch_one(&mut connection)
+            .fetch_one(session.connection())
             .await
             .map_err(err)?;
         if !locked {
             return Ok(None);
         }
         let current: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM seikika.publication_head WHERE singleton AND snapshot_id = $1 AND generation = $2)")
-            .bind(expected).bind(generation).fetch_one(&mut connection).await.map_err(err)?;
-        Ok(current.then_some(PublicationGuard {
-            connection,
-            _slot: slot,
-        }))
+            .bind(expected).bind(generation).fetch_one(session.connection()).await.map_err(err)?;
+        Ok(current.then_some(PublicationGuard { session }))
     }
 }
 
 /// An exclusive session for transitions of one run. Closing the connection releases
 /// the advisory lock. Writes use this same connection so losing it fences the owner.
 pub struct PgRunLease {
-    connection: sqlx::PgConnection,
-    _slot: tokio::sync::OwnedSemaphorePermit,
+    session: LeaseSession,
 }
 
 impl PgStore {
     /// Acquire exclusive ownership of a run transition or return None if another worker owns it.
     pub async fn try_run_lease(&self, id: &str) -> Result<Option<PgRunLease>, StoreError> {
-        let (mut conn, slot) = self.lease_session().await?;
+        let mut session = self.lease_session().await?;
         let locked: bool =
             sqlx::query_scalar("SELECT pg_try_advisory_lock(hashtextextended($1,7462100003))")
                 .bind(id)
-                .fetch_one(&mut conn)
+                .fetch_one(session.connection())
                 .await
                 .map_err(err)?;
-        Ok(locked.then_some(PgRunLease {
-            connection: conn,
-            _slot: slot,
-        }))
+        Ok(locked.then_some(PgRunLease { session }))
     }
 
     /// Read the persisted document for one run in the requested portal.
@@ -1182,48 +1240,77 @@ impl PgRunLease {
         (snapshot, generation): (&str, i64),
         inbox: Inbox<'_>,
     ) -> Result<bool, StoreError> {
-        use sqlx::Connection;
-        let mut tx = self.connection.begin().await.map_err(err)?;
-        require_publication(&mut tx, snapshot, generation).await?;
-        let claimed = sqlx::query("INSERT INTO seikika.spent_tokens (token, issued) VALUES ($1,$2) ON CONFLICT DO NOTHING")
-            .bind(token).bind(issued).execute(&mut *tx).await.map_err(err)?.rows_affected();
-        if claimed == 0 {
-            return Ok(false);
-        }
-        sqlx::query("INSERT INTO seikika.runs(id,doc) VALUES ($1,$2::jsonb)")
-            .bind(id)
-            .bind(doc)
-            .execute(&mut *tx)
-            .await
-            .map_err(err)?;
-        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
-        tx.commit().await.map_err(err)?;
-        Ok(true)
+        let connection = self.session.change();
+        let admitted = confirmed(async {
+            let mut tx = connection.begin().await.map_err(err)?;
+            require_publication(&mut tx, snapshot, generation).await?;
+            let claimed = sqlx::query("INSERT INTO seikika.spent_tokens (token, issued) VALUES ($1,$2) ON CONFLICT DO NOTHING")
+                .bind(token).bind(issued).execute(&mut *tx).await.map_err(err)?.rows_affected();
+            if claimed == 0 {
+                tx.rollback().await.map_err(err)?;
+                return Ok(false);
+            }
+            sqlx::query("INSERT INTO seikika.runs(id,doc) VALUES ($1,$2::jsonb)")
+                .bind(id)
+                .bind(doc)
+                .execute(&mut *tx)
+                .await
+                .map_err(err)?;
+            crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
+            tx.commit().await.map_err(err)?;
+            Ok(true)
+        })
+        .await?;
+        self.session.answered();
+        Ok(admitted)
     }
 
     /// Commit an authorized run transition only while the expected publication is installed.
+    /// When the database doesn't confirm it in time, it may be stored even so.
     pub async fn save_authorized(
         &mut self,
         id: &str,
         doc: &str,
-        (snapshot, generation): (&str, i64),
+        publication: (&str, i64),
         inbox: Inbox<'_>,
     ) -> Result<(), StoreError> {
-        use sqlx::Connection;
-        let mut tx = self.connection.begin().await.map_err(err)?;
-        require_publication(&mut tx, snapshot, generation).await?;
-        Self::write_doc(&mut tx, id, doc).await?;
-        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
-        tx.commit().await.map_err(err)
+        confirmed(self.store(id, doc, Some(publication), inbox)).await
     }
 
-    /// Persist worker progress on the connection that owns this run.
+    /// Persist worker progress on the connection that owns this run. When the database doesn't
+    /// confirm it in time, it may be stored even so.
     pub async fn save(&mut self, id: &str, doc: &str, inbox: Inbox<'_>) -> Result<(), StoreError> {
-        use sqlx::Connection;
-        let mut tx = self.connection.begin().await.map_err(err)?;
+        confirmed(self.store(id, doc, None, inbox)).await
+    }
+
+    /// Persist what a run did, however long the database takes. Nobody waits for the answer, and
+    /// the run could not be looked at again to find out.
+    pub async fn save_outcome(
+        &mut self,
+        id: &str,
+        doc: &str,
+        inbox: Inbox<'_>,
+    ) -> Result<(), StoreError> {
+        let losses = self.session.losses.clone();
+        losses.in_reach(self.store(id, doc, None, inbox)).await
+    }
+
+    async fn store(
+        &mut self,
+        id: &str,
+        doc: &str,
+        publication: Option<(&str, i64)>,
+        inbox: Inbox<'_>,
+    ) -> Result<(), StoreError> {
+        let mut tx = self.session.change().begin().await.map_err(err)?;
+        if let Some((snapshot, generation)) = publication {
+            require_publication(&mut tx, snapshot, generation).await?;
+        }
         Self::write_doc(&mut tx, id, doc).await?;
         crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
-        tx.commit().await.map_err(err)
+        tx.commit().await.map_err(err)?;
+        self.session.answered();
+        Ok(())
     }
 
     async fn write_doc(

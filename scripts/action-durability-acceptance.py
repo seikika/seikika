@@ -245,6 +245,40 @@ def check_failed_preparation(url, work, inputs, peers):
         failure.unlink(missing_ok=True)
 
 
+def check_lost_confirmation(url, work, sql):
+    """A confirmation is stored, but its connection breaks before the server learns of it."""
+    action, inputs = "/v1/actions/mark", {"entity": "repo:sample", "inputs": {}}
+    effects = (work / "effects").read_text()
+    known = set(sql("SELECT id FROM seikika.runs").split())
+    body = {**inputs, "confirm_token": expect(url, action + "/previews", 200, inputs)["confirm_token"]}
+    # Postgres stores a change here and holds its answer, because this standby never confirms it.
+    sql("ALTER SYSTEM SET synchronous_standby_names = 'absent'")
+    sql("SELECT pg_reload_conf()")
+    held = "FROM pg_stat_activity WHERE wait_event = 'SyncRep' AND query = 'COMMIT'"
+    try:
+        with ThreadPoolExecutor(1) as executor:
+            confirmation = executor.submit(request, url, action + "/runs", body)
+            wait(lambda: sql(f"SELECT count(*) {held}") != "0", "no confirmation is held")
+            assert (work / "effects").read_text() == effects, "it ran before it was stored"
+            # Another change of the portal may be held as well.
+            wait(lambda: confirmation.done() or sql(f"SELECT pg_terminate_backend(pid) {held}") and False,
+                 "the confirmation got no answer")
+            status, answer = confirmation.result()
+    finally:
+        sql("ALTER SYSTEM RESET synchronous_standby_names")
+        sql("SELECT pg_reload_conf()")
+    assert status == 503, (status, answer)
+    [run] = set(sql("SELECT id FROM seikika.runs").split()) - known
+
+    def ended():
+        doc = request(url, "/v1/runs/" + run)[1]
+        return doc if doc.get("state") == "failed" else None
+
+    assert "unknown" in wait(ended, "the stored run was not settled")["error"].lower()
+    assert request(url, action + "/runs", body)[0] == 409, "its token is spent"
+    assert (work / "effects").read_text() == effects, "a run that was not accepted took effect"
+
+
 def exercise(binary, database, work):
     def sql(statement):
         return subprocess.check_output(["psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
@@ -356,6 +390,7 @@ def exercise(binary, database, work):
         assert result.get("state") == "failed" and "stale" in result["error"], result
         assert effects.read_text().splitlines() == expected_effects
         check_revision_fences(reader, work, peers=(recovered,))
+        check_lost_confirmation(reader, work, sql)
     print("PASS PostgreSQL durable admission, concurrent approvals, recovery, and revision fences")
 
 
