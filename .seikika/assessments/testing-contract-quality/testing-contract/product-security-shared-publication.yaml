@@ -30,10 +30,12 @@ verdicts:
         sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
         CHECK (input_version <= $V) NOT VALID"
     - path: crates/seikika-authz/src/openfga.rs
-      line: 216
-      text: fga.wait_healthy(Duration::from_secs(20)).await?;
+      line: 301
+      text: >-
+        let (base, child) = run_server(&fga.http, &config, &bin, &args,
+        ports).await?;
     - path: crates/seikika-authz/src/openfga.rs
-      line: 217
+      line: 303
       text: drop(config);
   - criterion: meaningful-oracles
     revision: 2
