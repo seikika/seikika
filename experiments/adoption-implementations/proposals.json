@@ -51,15 +51,14 @@
     "graderFile": "experiments/adoption-implementations/grade.py",
     "benchmarkSource": "experiments/adoption-implementations/grade.py",
     "receipt": "experiments/adoption-implementations/controls.json",
-    "replayCommand": "python3 -B experiments/adoption-implementations/grade.py SOURCES",
+    "replayCommand": "Follow README.md in experiments/adoption-implementations to unpack 7d1883b21ab2969ef85ab8c6f23fdcbeb782b93d and run python3 -B \"$out/$study/grade.py\" \"$SOURCES\" with and without \"$out/$study/answers.json\".",
     "replayFiles": [
       "experiments/adoption-implementations/README.md",
       "experiments/adoption-implementations/prompts/A1.md",
       "experiments/adoption-implementations/prompts/B.md",
       "experiments/gradual-discovery/trees.sha256",
-      "packages/file-size/inventory.py",
-      "packages/file-size/seikika-package.yaml",
-      "packages/file-size/fragments/file-size.yaml"
+      "experiments/adoption-implementations/answers.json",
+      "experiments/adoption-implementations/results.json"
     ]
   }
 ]

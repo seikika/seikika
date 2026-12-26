@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 814f75994884
+subjectHash: bd24d8bdb294
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -21,7 +21,7 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-25T05:56:44Z
+at: 2026-12-26T03:10:41Z
 verdicts:
 - criterion: risk-coverage
   revision: 1
@@ -43,9 +43,9 @@ verdicts:
     text: >-
       await assert.rejects(waitForInstallers("102", sha, read(resume,
       restored, { head_sha: "e".repeat(40) }), pause));
-  - path: scripts/test-publication-integrity.py
-    line: 38
-    text: return response.decode(encoding or "cp1252")
+  - path: scripts/retrospectives/pilot.test.mts
+    line: 523
+    text: await waitForInstallers("102", sha, read(resume, restored), pause);
   - path: scripts/release/dist-host.test.ts
     line: 123
     text: refused(producer, /release tag changed/);
@@ -92,13 +92,12 @@ verdicts:
   revision: 2
   verdict: pass
   reason: >-
-    The workflow and retrospective suites passed on the projected tree. A
-    fake clock exercises inventory delay and timeout, and the fixtures
-    reject missing jobs. Replaying seven offsets against run 51531817297
-    kept inventory behind all three successful checks. Only the linked Pages
-    run can establish a deployed result. The assurance changes move both
-    release commands in CI. The planning and workflow checks still run
-    together.
+    On the 0.19 projection, all ten publication integrity tests and ten
+    retrospective simulations passed. The interrupted host test observes a
+    single publication after retries. The installer simulation accepts the
+    resumed job and refuses a different revision. The new guide notice
+    records a closed partial release. It cannot authorize a retry or prove a
+    live deployment. Both release test commands remain in the same CI job.
   quotes:
   - path: scripts/retrospectives/pilot.test.mts
     line: 529

@@ -88,8 +88,8 @@ kinds:
         type: list
         items: string
         description: >-
-          Lines that pin, install or call latest a Seikika release more than one
-          minor release older than the workspace version.
+          Lines that pin, install or call latest a skipped Seikika minor or a
+          release older than the previous installable minor.
       longCommandLines:
         type: list
         items: string
@@ -235,11 +235,11 @@ scorecards:
       check: entity.staleReleases.size() == 0
       evidence: entity.staleReleases
       fix: >-
-        Name the current release in pins, install commands and availability
-        claims (the version in the root `Cargo.toml`). Drop the version where
-        the reader doesn't need it: link to the install page instead of writing
-        "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a
-        release yet" once the release is out.
+        Pin the latest published portable release in install commands and
+        availability claims. Drop the version where the reader doesn't need it:
+        link to the install page instead of writing "Seikika 0.2", and say
+        "since 0.7" rather than "after 0.6.0, not in a release yet" once the
+        release is out.
       rationale: >-
         A reader copies the version a page names. A page that pins an old
         release installs software without the commands, connectors and fixes the

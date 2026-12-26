@@ -1043,6 +1043,10 @@ fn independently_reviewed_inventory_guards_subject_removal() {
     assert_eq!(code, 1, "{v}");
     assert_eq!(v["result"], "unknown");
     assert_eq!(v["coverage"]["quality"]["status"], "complete");
+    assert_eq!(
+        v["coverage"]["quality"]["unknown"],
+        serde_json::json!(["thing:a"])
+    );
     assert_eq!(v["unknownRules"], 1);
 }
 
@@ -1359,4 +1363,93 @@ fn against_a_commit_reports_what_this_change_made_worse() {
     assert!(messages.contains(&"tested now fails"), "{v}");
     assert!(!dir.join("results.json").exists());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn portal_inventory_binds_an_included_card_and_feeds_the_same_report() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    portal(dir, &[("a", false, &[]), ("extra", true, &[])]);
+    let (base, cards) = MANIFEST.split_once("scorecards:").unwrap();
+    let manifest = base.replace(
+        "name: demo,",
+        "name: demo, expectedInventories: {quality: roster.json},",
+    ) + r#"include: [quality.yaml]
+scorecards:
+  - name: checklist
+    kind: Thing
+    owner: group:maintainers
+    levels: [gold]
+    ratchet: {advisory: true}
+    rules:
+      - {name: executed, level: gold, check: "executionGaps.size() == 0", evidence: executionGaps, fix: "Restore coverage."}
+"#;
+    let write = |s: &str| std::fs::write(dir.join("seikika.yaml"), s).unwrap();
+    write(&manifest);
+    let configure =
+        |s: &str| std::fs::write(dir.join("quality.yaml"), format!("scorecards:{s}")).unwrap();
+    configure(cards);
+    let run = |roster: &str| {
+        std::fs::write(dir.join("roster.json"), roster).unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("report")
+            .arg(dir)
+            .args(["--fixtures", "-o", "json"])
+            .output()
+            .unwrap();
+        let json: Value = serde_json::from_slice(&output.stdout)
+            .unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&output.stderr)));
+        json["scores"]["checklist"]["thing:a"].clone()
+    };
+    let a = r#"{"subjects":["thing:a"]}"#;
+    assert_eq!(run(a)["level"], "gold", "a failing check still ran");
+    let gap = |roster: &str, expected: &str| {
+        let score = run(roster);
+        assert_eq!(score["rules"]["executed"], "fail", "{score}");
+        assert!(
+            score["evidence"]["executed"][0]
+                .as_str()
+                .unwrap()
+                .contains(expected),
+            "{score}"
+        );
+    };
+    gap(
+        r#"{"subjects":["thing:a","thing:b"]}"#,
+        "quality: 1 missing",
+    );
+    gap("{}", "quality: inventory unavailable");
+    configure(&cards.replace("    rules:", "    appliesTo: entity.tested\n    rules:"));
+    gap(a, "1 skipped");
+    configure(&cards.replace(
+        "check: \"entity.tested\"",
+        "check: \"entity.undocumented[0] == 'x'\"",
+    ));
+    gap(a, "1 unknown");
+    configure(cards);
+    write(&manifest.replace("expectedInventories: {quality: roster.json},", ""));
+    gap(a, "No expected inventory");
+    for (binding, message) in [
+        ("missing", "unknown scorecard"),
+        ("checklist", "cannot observe its own"),
+        ("quality", "already declares"),
+    ] {
+        write(&manifest.replace("quality: roster.json", &format!("{binding}: roster.json")));
+        configure(&cards.replace(
+            "    kind: Thing",
+            "    expectedInventory: roster.json\n    kind: Thing",
+        ));
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("validate")
+            .arg(dir)
+            .output()
+            .unwrap();
+        assert!(!output.status.success());
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stderr),
+            String::from_utf8_lossy(&output.stdout)
+        );
+        assert!(text.contains(message), "{text}");
+    }
 }

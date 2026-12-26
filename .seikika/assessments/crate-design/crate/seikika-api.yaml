@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 3d53e5e79ee1
+subjectHash: e6a74bf3c8f8
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
@@ -21,7 +21,7 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-25T21:37:09Z
+at: 2026-12-26T00:43:14Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
@@ -34,6 +34,9 @@ verdicts:
       boundaries identified below. The host now projects action offers,
       command replies and related preview fields for the caller. It supplies
       visibility to the resolver and keeps the underlying executor separate.
+      In reads.rs the host batches graph candidates by depth, then checks
+      target visibility and source field access. It computes reachability
+      again on the permitted edges before rendering the response.
     revision: 1
     quotes:
     - path: crates/seikika-api/src/report.rs
@@ -50,6 +53,22 @@ verdicts:
     - path: crates/seikika-api/src/connectors.rs
       line: 902
       text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
+    - path: crates/seikika-api/src/reads.rs
+      line: 287
+      text: >-
+        let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth,
+        q.relation.as_deref());
+    - path: crates/seikika-api/src/reads.rs
+      line: 79
+      text: if !vis.get(target).is_some_and(|v| v.view) {
+    - path: crates/seikika-api/src/reads.rs
+      line: 294
+      text: "&& readable_edge(&s, &p, &caller, &vis, from, relation, to)"
+    - path: crates/seikika-api/src/reads.rs
+      line: 296
+      text: >-
+        let (reachable, readable_edges) = reachable_graph(&id, dir, depth,
+        &edges);
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -103,7 +122,13 @@ verdicts:
       establish permission checks at every hop. Three restricted-catalog tests
       passed with OpenFGA required. Comparing a hidden target with a missing
       one detects disclosure in the body even when status codes agree. The
-      owner check rules out suppressing every response.
+      owner check rules out suppressing every response. On the 0.18.1 graph
+      patch, 7 API tests passed. With OpenFGA required, 18 authorization tests
+      and 3 restricted catalog tests also passed. The API graph fixture
+      compares exact nodes and edges through three hops and with a relation
+      filter. A separate test checks a protected reference in both directions.
+      Of the two viewers, only the operator sees the edge. A protected
+      mid-path hop with a readable descendant remains unproven by those cases.
     revision: 1
     quotes:
     - path: crates/seikika-api/tests/mcp.rs
@@ -145,3 +170,34 @@ verdicts:
     - path: crates/seikika-api/tests/restricted_catalog.rs
       line: 233
       text: assert_eq!(answer["related"]["siblings"].as_array().unwrap().len(), 3);
+    - path: crates/seikika-api/tests/api.rs
+      line: 753
+      text: '"direction=out&depth=3",'
+    - path: crates/seikika-api/tests/api.rs
+      line: 759
+      text: ("direction=in&depth=3", "abcde", vec![aa, bd, cd, de, ea]),
+    - path: crates/seikika-api/tests/api.rs
+      line: 766
+      text: ("relation=peer&depth=3", "ae", vec![self_ref, ea]),
+    - path: crates/seikika-api/tests/api.rs
+      line: 789
+      text: assert_eq!(graph["nodes"], serde_json::json!(expected), "{query}");
+    - path: crates/seikika-api/tests/api.rs
+      line: 790
+      text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1398
+      text: >-
+        for (root, direction) in [("payments-api", "out"), ("checkout-web",
+        "in")] {
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1400
+      text: '"{url}/v1/entities/repository:{root}/graph?relation=internal.peer&direction={direction}&depth=3"'
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1405
+      text: assert_eq!(limited["edges"], json!([]));
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1409
+      text: >-
+        assert_eq!(operator["edges"].as_array().unwrap().len(), 1,
+        "{operator}");

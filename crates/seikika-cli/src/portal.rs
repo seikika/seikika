@@ -15,6 +15,19 @@ pub struct Local {
     pub packages: Vec<PathBuf>,
 }
 
+/// Use the same independent expectations for each isolated fixture population.
+pub(crate) fn derive_fixtures(
+    root: &Path,
+    manifest: &Manifest,
+    inputs: &seikika_store::InputSnapshot,
+) -> Derived {
+    let mut derived = FullRecompute.recompute(manifest, inputs);
+    if manifest.scorecards.iter().any(|c| c.reads_execution_gaps()) {
+        crate::report::coverage::evaluate(root, manifest, &mut derived);
+    }
+    derived
+}
+
 /// Validate the manifest at `path`, load its fixtures and recompute. Errors are printed as text.
 pub fn load(path: &Path) -> Result<Local, String> {
     let report = seikika_model::validate_portal(path).map_err(|e| e.to_string())?;
@@ -41,7 +54,7 @@ pub fn load(path: &Path) -> Result<Local, String> {
                 .or_default() += 1;
         }
     }
-    let derived = FullRecompute.recompute(&manifest, &snapshot);
+    let derived = derive_fixtures(&src.root, &manifest, &snapshot);
     Ok(Local {
         root: src.root,
         manifest,
