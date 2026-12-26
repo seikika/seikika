@@ -5,6 +5,7 @@ use super::outside::Attempt;
 use lettre::message::header::{ContentType, Header, HeaderName, HeaderValue};
 use lettre::message::{Mailbox, MessageBuilder};
 use lettre::transport::smtp::authentication::Credentials;
+use lettre::transport::smtp::extension::ClientId;
 use lettre::{Address, AsyncSmtpTransport, AsyncTransport, Tokio1Executor};
 use sha2::{Digest, Sha256};
 use std::time::Duration;
@@ -43,7 +44,7 @@ impl Email {
         server: &str,
         account: Option<(String, String)>,
     ) -> Result<Self, String> {
-        let from = from
+        let from: Mailbox = from
             .parse()
             .map_err(|_| "its from is not an email address")?;
         let url = reqwest::Url::parse(server).map_err(|_| "its server is not an address")?;
@@ -63,7 +64,9 @@ impl Email {
             _ => return Err("its server must start with smtps:// or smtp://".into()),
         }
         .map_err(|_| "its server's name cannot be used for TLS")?
-        .timeout(Some(TIMEOUT));
+        .timeout(Some(TIMEOUT))
+        // Without a name, the client greets as [127.0.0.1]. Google recommends a domain name.
+        .hello_name(ClientId::Domain(from.email.domain().to_owned()));
         if let Some(port) = url.port() {
             transport = transport.port(port);
         }

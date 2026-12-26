@@ -313,6 +313,9 @@ people, addresses or secrets.
 
 ### 9.5 Limits
 
+Email went through Postfix and the `slack` format through Mattermost, not through a hosted mail provider
+or Slack ([integration evidence](./integration-evidence.md)).
+
 Who a group or an owner is gets decided when the notification is queued. A portal that takes longer
 than 15 seconds to publish a new entity can miss its owners outside the portal, not in the inbox.
 Adding a recipient to an unchanged message shows it in their inbox and sends nothing. Email finds

@@ -375,6 +375,20 @@ impl GitHub {
         }
     }
 
+    /// The commit a branch, tag or commit names, or `None` when the repository or the ref is
+    /// missing. GitHub answers 404 for the first and 422 for the second.
+    async fn commit(&self, repository: &str, reference: &str) -> Result<Option<String>, String> {
+        let path = format!("/repos/{repository}/commits/{reference}");
+        match self.api(Method::GET, &path, None).await? {
+            (200, found) => match found["sha"].as_str() {
+                Some(sha) => Ok(Some(sha.to_owned())),
+                None => Err(format!("GET {path}: the answer has no commit")),
+            },
+            (404 | 422, _) => Ok(None),
+            (status, _) => Err(format!("GET {path}: HTTP {status}")),
+        }
+    }
+
     /// The template at `commit`, or at its configured ref, rendered with the action's inputs.
     async fn planned(
         &self,
@@ -403,17 +417,14 @@ impl GitHub {
             },
         };
         let wanted = commit.unwrap_or(&t.reference);
-        let found = self
-            .get(&format!("/repos/{}/commits/{wanted}", t.repository))
-            .await?;
-        let Some(sha) = found.as_ref().and_then(|c| c["sha"].as_str()) else {
+        let Some(sha) = self.commit(&t.repository, wanted).await? else {
             return Err(Stop::Blocked(vec![format!(
                 "the template {}@{wanted} was not found, or the connector cannot read it",
                 t.repository
             )]));
         };
-        let mut files = self.rendered(t, sha, &values).await?;
-        files.push(marker(action, t, sha, &values));
+        let mut files = self.rendered(t, &sha, &values).await?;
+        files.push(marker(action, t, &sha, &values));
         let twice = collisions(&files);
         if !twice.is_empty() {
             return Err(Stop::Blocked(twice));
@@ -426,7 +437,7 @@ impl GitHub {
                 .unwrap_or("")
                 .to_owned(),
             team,
-            commit: sha.to_owned(),
+            commit: sha,
             files,
         })
     }
@@ -695,7 +706,7 @@ impl GitHub {
                 continue;
             }
             let commit = self
-                .get(&format!("/repos/{}/commits/{}", t.repository, t.reference))
+                .commit(&t.repository, &t.reference)
                 .await?
                 .ok_or_else(|| {
                     format!(
@@ -707,7 +718,7 @@ impl GitHub {
                 TEMPLATE,
                 &id,
                 json!({"name": action, "repository": t.repository, "ref": t.reference,
-                       "path": t.path, "commit": commit["sha"], "visibility": t.visibility}),
+                       "path": t.path, "commit": commit, "visibility": t.visibility}),
             );
             seen.push(id);
         }

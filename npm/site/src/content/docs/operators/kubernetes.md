@@ -96,7 +96,7 @@ The clouds set these variables in the portal’s pod. `clusterName` and `region`
 If a read fails with HTTP 403, the connector’s error quotes the user name that the cluster saw. Compare it with the binding.
 
 :::caution
-These sign-ins were tested against stand-ins built from each cloud’s documentation, and the EKS token against AWS’s own signing library. They have not yet been tried on a real EKS, GKE or AKS cluster. Check the first read before you rely on it.
+These sign-ins have not yet been tried on a real EKS, GKE or AKS cluster, so check the first read before you rely on it. The EKS and AKS sign-ins were tested on a Kubernetes API server on our own machine. It checked EKS tokens with AWS’s `aws-iam-authenticator` and AKS tokens with OpenID Connect. The GKE request was compared with the one that Google’s own library sends.
 :::
 
 ## Add the connector

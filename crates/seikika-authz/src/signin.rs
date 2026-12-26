@@ -726,10 +726,7 @@ impl SignIn {
         if let Some(token) = bearer {
             request = request.bearer_auth(token);
         }
-        let response = request
-            .send()
-            .await
-            .map_err(|e| unavailable(e.without_url().to_string()))?;
+        let response = request.send().await.map_err(|e| unavailable(cause(e)))?;
         let status = response.status();
         if !status.is_success() {
             return Err(unavailable(format!("the provider answered {status}")));
@@ -740,9 +737,26 @@ impl SignIn {
     }
 }
 
+/// Why a request failed, down to what an operator can fix, such as a name that does not resolve
+/// or a certificate from an unknown authority. `reqwest` itself says only "error sending request".
+fn cause(e: reqwest::Error) -> String {
+    let e = e.without_url();
+    let mut root: &dyn std::error::Error = &e;
+    while let Some(source) = root.source() {
+        root = source;
+    }
+    let root = root.to_string();
+    let said = e.to_string();
+    if root == said {
+        said
+    } else {
+        format!("{said}: {root}")
+    }
+}
+
 /// Carry one of `oauth2`'s requests, without redirects and with a bounded answer.
 async fn send(http: reqwest::Client, request: HttpRequest) -> Result<HttpResponse, ExchangeFailed> {
-    let failed = |e: reqwest::Error| ExchangeFailed(e.without_url().to_string());
+    let failed = |e: reqwest::Error| ExchangeFailed(cause(e));
     let request = reqwest::Request::try_from(request).map_err(failed)?;
     let mut response = http.execute(request).await.map_err(failed)?;
     let mut answer = oauth2::http::Response::new(Vec::new());
@@ -783,11 +797,7 @@ fn signing_key<'a>(keys: &'a JwkSet, kid: Option<&str>) -> Option<&'a jsonwebtok
 /// A response's body, up to a size no honest answer reaches.
 async fn body(mut response: reqwest::Response) -> Result<Vec<u8>, String> {
     let mut bytes = Vec::new();
-    while let Some(chunk) = response
-        .chunk()
-        .await
-        .map_err(|e| e.without_url().to_string())?
-    {
+    while let Some(chunk) = response.chunk().await.map_err(cause)? {
         if chunk.len() > MAX_RESPONSE - bytes.len() {
             return Err("the provider's answer is too large".into());
         }

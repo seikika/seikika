@@ -1,0 +1,53 @@
+# Integration evidence
+
+*Status: current on 2026-12-26. About the box: what its connections to hosted services were tested
+against.*
+
+Nobody working on these integrations had an account at GitHub.com for the purpose, at Slack, at a mail
+provider or at a cloud. They were tested against other people's software and published contracts
+instead. **No integration below has run against the real service**, except for the few public answers
+that the table names. Guides and comparisons must claim no more than this table.
+
+| Integration | Shown | How | Needs the real service |
+|---|---|---|---|
+| Service templates and the GitHub connector | Each request is one GitHub documents, with known parameters and body fields. GitHub's published example answers become records. A repository is created, filled and read back | The connector's tests against Emulate, through a check against GitHub's API description ([scripts/github-emulate](../../scripts/github-emulate/README.md)). GitHub.com answered reads of this repository, such as 422 for a missing tag | Creating a repository with the documented permissions, an app that is installed on selected repositories, rate limits, and `GET /repositories/{id}`, which GitHub's description leaves out |
+| GitHub sign-in | The unchanged portal calls `https://github.com` and `https://api.github.com`, sends PKCE and every documented field, signs in the account with the catalog's id and refuses another | Chromium and Emulate behind a proxy that stands for both names ([github-sign-in](../../experiments/real-integrations/github-sign-in/run.sh)). Emulate has no PKCE, so the proxy checks it | An app registered on GitHub.com, and its consent page |
+| Email | STARTTLS and TLS, login, UTF-8 subjects, delivery, a wrong password, and a sender the account may not use | Postfix and Dovecot in [messages](../../experiments/real-integrations/messages/run.py) | A hosted provider: its limits, spam filtering, and SPF and DKIM for the sender's domain |
+| Slack format | The title cannot mention a channel or disguise a link, and the portal's link works | Mattermost, which reads Slack's format, in the same run. It shows both when they are not escaped. Method, content type, `text`, escapes and error statuses agree with Slack's documentation and `@slack/webhook` | A Slack workspace: how it looks there, and rate limits |
+| EKS sign-in | The cluster accepts the token as the mapped role. A token for another cluster name, and another service account, are refused | A k3s API server that asks AWS's `aws-iam-authenticator`. A local STS checks the pod's token against the cluster's keys, and the signature with botocore ([cloud-clusters](../../experiments/real-integrations/cloud-clusters/run.py)) | IAM trust policies, access entries, and Pod Identity's agent |
+| AKS sign-in | The cluster accepts the token and its group. Another service account is refused | The same API server through OpenID Connect, with Keycloak in Entra's place. The form equals the one `azure-identity` sends. Entra itself refused an unregistered tenant with a reason that the connector passed on | Entra's federated credential, its token's claims, and an AKS cluster |
+| GKE sign-in | The request equals the one `google-auth` sends for the scopes of `gke-gcloud-auth-plugin` | The same run, which compares both requests | Everything after the request: no part of this run can judge a Google token |
+
+## What the tests found
+
+| Fault | Effect on the real service | Now |
+|---|---|---|
+| A missing template tag was expected to answer 404 | GitHub.com answers 422, so the preview failed with an HTTP error | The preview says that the tag was not found |
+| A 404 for the organization's repositories was read as an empty list, in the `github` and `git-files` connectors | A credential that lost access would have deleted every repository in the catalog | The read fails and nothing is deleted |
+| The GKE request named no scopes | The token could name its account by number, so a role bound to its email would not match | The connector asks for the scopes Google's plugin asks for |
+| The portal greeted mail servers as `[127.0.0.1]` | Google recommends that a client greets its mail relay with a domain name | It greets with the domain of `from` |
+| A failed GitHub or OIDC request was logged without its cause | An operator could not tell a certificate from a name that does not resolve | The log ends with the cause |
+| Entra puts its trace ids on the same line as the reason | The error ended in ids | The reason alone is shown |
+
+## Keep it current
+
+Run [the experiments](../../experiments/real-integrations/README.md) after a change to one of these
+integrations. The GitHub contract check runs in CI, and the others do not. When someone tries a real
+service, record it in the [research log](../research-log/README.md) and change the row here and the
+limits in the guide.
+
+## Sources
+
+Pages were read through a web reader that summarizes. The [research log](../research-log/2026-12-26-prove-integrations-without-real-accounts.md)
+says which.
+
+- GitHub: [REST description](https://github.com/github/rest-api-description) through
+  [`@octokit/openapi`](https://www.npmjs.com/package/@octokit/openapi),
+  [authorizing OAuth apps](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps),
+  [permissions for GitHub Apps](https://docs.github.com/en/rest/reference/permissions-required-for-github-apps)
+- Slack: [incoming webhooks](https://docs.slack.dev/messaging/sending-messages-using-incoming-webhooks/),
+  [formatting text](https://docs.slack.dev/messaging/formatting-message-text/)
+- Google: [SMTP relay](https://support.google.com/a/answer/2956491),
+  [gke-gcloud-auth-plugin](https://github.com/kubernetes/cloud-provider-gcp/tree/master/cmd/gke-gcloud-auth-plugin)
+- AWS: [aws-iam-authenticator](https://github.com/kubernetes-sigs/aws-iam-authenticator)
+- Microsoft: [kubelogin](https://github.com/Azure/kubelogin)

@@ -47,6 +47,8 @@ plain-HTTP public URL is refused at startup.
 
 ## 4. GitHub.com
 
+Nobody has signed in through GitHub.com itself yet ([integration evidence](./integration-evidence.md)).
+
 GitHub's OAuth flow sends no ID token. `SEIKIKA_AUTH_MODE=github` keeps the routes, the cookies and
 the sessions above and changes how the portal learns who signed in.
 

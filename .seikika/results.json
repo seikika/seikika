@@ -4739,6 +4739,9 @@
       "doc:docs/design/inspection-programs.md": {
         "level": "silver"
       },
+      "doc:docs/design/integration-evidence.md": {
+        "level": "silver"
+      },
       "doc:docs/design/kind-display.md": {
         "level": "silver"
       },
@@ -5223,6 +5226,9 @@
         "level": "silver"
       },
       "doc:experiments/professional-use/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/real-integrations/README.md": {
         "level": "silver"
       },
       "doc:experiments/rebellion-ab/README.md": {
@@ -5715,6 +5721,9 @@
         "level": "gold"
       },
       "example:experiments/professional-use/reversal/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/real-integrations/README.md": {
         "level": "gold"
       },
       "example:experiments/rebellion-ab/README.md": {

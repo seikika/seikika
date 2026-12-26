@@ -85,6 +85,10 @@ notifications:
 
 Run `seikika validate .` and deploy. For a server that uses STARTTLS, write `smtp://` instead of `smtps://`.
 
+The portal signs in to the mail server with the user name and password. It cannot use OAuth. Google Workspace accepts an [app password](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app). Microsoft has announced the [end of password sign-in for SMTP](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) in Exchange Online, so with Microsoft 365 use a mail relay that accepts a password.
+
+The account must be allowed to send as the `from` address. **Operations** counts an email as sent when the mail server accepts it. If the address does not exist, the server may accept the email and then return it to the `from` address, so use one whose mail someone reads.
+
 People receive messages of `high` and `critical` severity. Set `severity: normal` to send more. An email leaves about 15 to 20 seconds after the message arrives. The portal does not email a message addressed to `everyone`, and it sends one person about 20 emails an hour at most.
 
 ## Send notifications to Slack or another system
@@ -106,6 +110,7 @@ notifications:
 ```
 
 - `format: slack` posts text to a Slack incoming webhook. The webhook's address works like a password, so keep it in your secret store.
+- Mattermost accepts the same format at the address of its own incoming webhooks.
 - Without `format`, the portal posts a signed JSON event. Check its signature with a [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) library. An event can arrive again after a failure, with the same `webhook-id`.
 
 Create a signing key and store it for both sides:

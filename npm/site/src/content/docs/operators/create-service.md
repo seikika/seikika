@@ -53,10 +53,12 @@ Use a GitHub App installed on the organization, or a token, with these permissio
 
 | Permission | Why |
 |---|---|
-| Repository administration: write | Create the repository and give the team access |
+| Repository administration: write | Create the repository and give the team access. GitHub also has a narrower permission to create repositories, which does not cover the team’s access. |
 | Repository contents: write | Read the template and commit the files |
 | Repository workflows: write | Commit files under `.github/workflows` |
 | Organization members: read | Check that the team exists |
+
+The connector’s requests were checked against GitHub’s published API description. No repository has been created on GitHub.com with these permissions yet, so make the first one a disposable service.
 
 A GitHub App installed on selected repositories may be unable to write to a repository that did not exist when you chose them. Install it on all repositories, or test this first. This credential can change every repository it reaches, so keep it in your [secret store](/operators/secrets/).
 

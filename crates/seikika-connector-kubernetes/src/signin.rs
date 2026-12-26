@@ -19,6 +19,10 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 const AKS_SERVER: &str = "6dae42f8-4368-4678-94ff-3960e28e3630";
 /// Where Google's machines, GKE pods and Cloud Run get their own account's tokens.
 const GOOGLE_METADATA: &str = "http://metadata.google.internal";
+/// What gke-gcloud-auth-plugin asks for. Without the second, a token can name its account by number,
+/// and a role bound to the account's email does not match.
+const GOOGLE_SCOPES: &str =
+    "https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/userinfo.email";
 /// The addresses that hand AWS credentials to a container: ECS, and EKS Pod Identity.
 const AWS_CONTAINER: [&str; 3] = ["169.254.170.2", "169.254.170.23", "[fd00:ec2::23]"];
 /// Longest answer read from an identity service, in characters, when it refuses.
@@ -237,9 +241,10 @@ impl Identity {
     async fn google(&self, gke: &Gke) -> Result<String, String> {
         let base = gke.metadata_url.as_deref().unwrap_or(GOOGLE_METADATA);
         let path = "/computeMetadata/v1/instance/service-accounts/default/token";
-        let url = Url::parse(base)
+        let mut url = Url::parse(base)
             .and_then(|u| u.join(path))
             .map_err(|_| "gke.metadataUrl is not a valid URL")?;
+        url.query_pairs_mut().append_pair("scopes", GOOGLE_SCOPES);
         let request = self.near.get(url).header("metadata-flavor", "Google");
         access_token(
             &answer(request, "Google metadata server", "").await?,
@@ -325,6 +330,8 @@ async fn answer(request: RequestBuilder, who: &str, sent: &str) -> Result<String
     ];
     let said = said.into_iter().find(|s| !s.is_empty()).unwrap_or_default();
     let line = said.lines().next().unwrap_or_default();
+    // Entra's reason ends with ids that differ each time, on the same line.
+    let line = line.split(" Trace ID: ").next().unwrap_or_default();
     let mut message = format!("sign-in: {who} returned HTTP {}", status.as_u16());
     if !line.is_empty() && (sent.is_empty() || !line.contains(sent)) {
         message.push_str(": ");
