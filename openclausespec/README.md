@@ -200,3 +200,24 @@ From the root with the `wasm32-unknown-unknown` target installed, run
 and `cargo test --locked -p seikika-org --lib peers::`. The verification
 portal checks the theorem names cited for every operation in the contract
 inventory. Review the statements when changing the implementations.
+
+### Check semantic comparisons with Lean
+
+Run `python3 -B proof.py` here with Lean 4.19.0. The proof check runs a
+batch through [OracleMain.lean](OracleMain.lean). For each pair of validated
+editions with matching evidence, the oracle returns the pass-set relation,
+conflicting keys and the minimum fact count for each reachable decision
+change. A different evidence contract requires recollection.
+
+[Oracle.lean](Oracle.lean) proves coverage of omitted, boolean and unsigned
+values, both directions of pass-set difference and the conflict test. It
+also proves that collapsing tied paths preserves the mathematical minima
+in [Decisions.lean](Decisions.lean). The proofs assume one layer per key.
+They exclude parsing, grouping, relation labels and serialization.
+
+The same command runs [differential.py](differential.py) on boundary pairs,
+fixed regressions and seeded multi-key comparisons. Each concrete witness
+must reproduce both decisions under the reference evaluator. A mismatch
+prints a smaller replay pair where possible. Copy both `require` objects
+into `REGRESSIONS` when fixing a failure. The consumer also passes
+`--standards` to challenge every adopted clause with a synthetic type change.
