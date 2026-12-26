@@ -100,12 +100,20 @@ def compare(base, candidate, ref):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
+    shadow = sys.argv[1:2] == ["--shadow"]
+    args = sys.argv[2:] if shadow else sys.argv[1:]
+    if len(args) != 3:
         raise SystemExit(
-            "usage: amendment.py TRUSTED_BASE CANDIDATE TRUSTED_REFERENCE.py"
+            "usage: amendment.py [--shadow] TRUSTED_BASE CANDIDATE TRUSTED_REFERENCE.py"
         )
-    result = compare(Path(sys.argv[1]), Path(sys.argv[2]), runpy.run_path(sys.argv[3]))
-    print(json.dumps(result, indent=2))
+    result = compare(Path(args[0]), Path(args[1]), runpy.run_path(args[2]))
+    try:
+        if shadow:
+            script = Path(__file__).resolve().parents[1] / "assurance/shadow.py"
+            result["shadow"] = runpy.run_path(str(script))["trial"](result)
+    finally:
+        # Preserve the original policy evidence even if the trial fails.
+        print(json.dumps(result, indent=2))
     if result["prior_policy_rejections"]:
         raise SystemExit("Candidate fails the previous behavior policy")
     if result["changes"]:
