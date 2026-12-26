@@ -1098,3 +1098,5 @@ tests:
   - tests/review-scope.test.yaml
   - tests/handoff.test.yaml
   - tests/release.test.yaml
+  - tests/decisions.test.yaml
+  - tests/boundaries.test.yaml

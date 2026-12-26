@@ -1,0 +1,71 @@
+connectors:
+  - name: mutations
+    package: builtin:runner
+    runtime: in-image
+    config:
+      localOnly: true
+      jobs:
+        - name: replay
+          command: ${param:evidenceCommand}
+          parse: ndjson
+          kinds: [mutation]
+    records: [mutation]
+    refresh: {mutation: [external_ids]}
+    freshness: {mutation: 5m}
+kinds:
+  - name: Mutation
+    description: One replacement of one rule check in the target portal.
+    identityFrom: [connector:mutations]
+    sources: {default: [connector:mutations]}
+    fields:
+      target: {type: string}
+      witness: {type: string}
+      rejection: {type: string}
+      error: {type: string}
+    map:
+    - from: mutations/mutation
+      id: "'mutation:' + record.target"
+      set: >-
+        {'target': record.target, 'witness': record.witness, 'rejection':
+        record.rejection, 'error': record.error}
+scorecards:
+  - name: fixture-sensitivity
+    title: Fixture sensitivity
+    kind: Mutation
+    owner: ${param:owner}
+    description: Can the fixture suite distinguish this edit from the original check?
+    rationale: >-
+      A suite can reach every level without detecting changes to individual
+      decisions.
+    links:
+    - title: Fixture mutation protocol
+      url: https://github.com/seikika/seikika/blob/main/experiments/adoption-validity/README.md
+    ratchet: {advisory: '${param:advisory}', newEntitiesAtLeast: gold}
+    levels: [bronze, silver, gold]
+    rules:
+    - name: witnessed
+      title: A subject changes decision
+      level: bronze
+      check: entity.witness != ''
+      evidence: "[entity.target]"
+      rationale: Equivalent edits and untested inputs both need review.
+      fix: >-
+        Add a subject on the missing side or at the exact cutoff. Review
+        equivalent edits separately.
+    - name: detected
+      title: A witnessing suite reports a failure
+      level: silver
+      check: entity.rejection != '' || entity.error != ''
+      evidence: "[entity.target, entity.witness]"
+      rationale: A changed decision can pass unnoticed by level assertions.
+      fix: Assert the rule status on the named subject in its own fixture set.
+    - name: rejected
+      title: A witnessing suite returns an explicit false assertion
+      level: gold
+      check: entity.rejection != ''
+      evidence: "[entity.target, entity.witness, entity.error]"
+      rationale: An evaluation error can obscure which expectation changed.
+      fix: >-
+        Guard missing keys and compare the observed rule result with the
+        intended decision.
+    facets: {summary: public, details: public}
