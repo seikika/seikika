@@ -186,10 +186,10 @@ const COLUMNS: DataGridColumn<Tile>[] = [
   <section :class="{ 'meta-catalog': meta }">
     <div class="head"><h2>{{ heading ?? (meta ? modelTitle(workspace()) : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
     <p v-if="preview" class="lede">Search the whole inventory and its standards. <a :href="catalogLink">Open the full catalog →</a></p>
-    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : workspace() && !anyScored ? "Everything in this portal, by kind. Pick a kind to list and filter it." : "Everything the portal derived from this repository, grouped by what it is about." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : workspace() ? "See how this portal is set up →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
+    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : workspace() && !anyScored ? "Everything in this portal, by kind. Pick a kind to list and filter it." : "What this portal lists about the repository, grouped by what it is about." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : workspace() ? "See how this portal is set up →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
     <details v-if="!data.publicCatalog && !preview && (anyScored || !workspace())" class="kinds-legend">
       <summary>What the levels and colors mean</summary>
-      <p>The bar under a kind shows each entity's lowest level across the scorecards that rate it. Some kinds name their levels themselves.</p>
+      <p>A scorecard has levels, from bronze through silver to gold, which is the best. None means that not even the first is reached. The bar under a kind shows each entity's lowest level across the scorecards that rate it. Some kinds name their levels themselves.</p>
       <div class="legend">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: waits for a review</span>
@@ -201,7 +201,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
         <ReportSearch v-if="query.trim()" :data="data" :query="query" />
         <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
       </template>
-      <template v-if="reading() && !query.trim() && !view.total" #empty><p class="sk-collection-empty">No kind has been read yet. The list fills in by itself.</p></template>
+      <template #empty><p class="sk-collection-empty">{{ reading() && !query.trim() && !view.total ? "No kind has been read yet. The list fills in by itself." : "No kind or entity matches." }}</p></template>
       <template #cards>
         <div v-for="g in visible" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span v-if="!preview" class="sub kgs">{{ groupSub(g) }}</span></div>
@@ -221,7 +221,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>
               </ul>
               <small v-if="t.why" class="kwhy"><RichText :text="t.why" /></small>
-              <template v-if="t.scored">
+              <template v-if="t.scored && t.members.matched === t.ids">
                 <LevelBar v-if="t.parts.length" :parts="t.parts" cls="xs" :href-for="t.levelHref" />
                 <small v-if="t.mix.length" class="kmix" title="Each entity counted at its weakest level"><template v-for="(m, i) in t.mix" :key="i">{{ i ? " · " : "" }}<a v-if="m.href" :href="m.href">{{ m.text }}</a><template v-else>{{ m.text }}</template></template></small>
               </template>

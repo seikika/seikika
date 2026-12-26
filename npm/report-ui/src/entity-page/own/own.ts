@@ -3,6 +3,7 @@
  * that have a dedicated view of their own (scorecards, rules, tracks, campaigns, rubrics and
  * assessments) show that view's body; the rest are worked out here from the report.
  */
+import { kindRole } from "@seikika/ui/standard-role";
 import { hrefTo } from "../../lib/nav";
 import { catalogEntityPath, metaRoute, type Route } from "../../lib/routes";
 import { rankLevel } from "../../lib/rules";
@@ -68,7 +69,7 @@ export function groupOwn(c: BlockContext) {
   const members = list(f.members).map(login => "user:" + login).map(id => c.summary.kindOf[id] ? row(c, id) : { id, label: id.slice(5) });
   const memberGroups = list(f.memberGroups).filter(id => c.summary.kindOf[id]).map(id => row(c, id));
   // Things that name no owner of their own fall to their kind's or the portal's.
-  const byDefault = Object.entries(c.data.views ?? {}).filter(([id, { owner }]) => !c.data.metaDetails[id] && owner?.owner === c.id && (owner.source === "kind" || owner.source === "portal")).length;
+  const byDefault = Object.entries(c.data.views ?? {}).filter(([id, { owner }]) => (["Group", "User"].includes(c.summary.kindOf[id]) || kindRole(c.summary.kindOf[id], c.data.kinds) !== "meta") && owner?.owner === c.id && (owner.source === "kind" || owner.source === "portal")).length;
   return { byDefault, owned: ownedBy(c, new Set([c.id])), subgroups: weakestFirst(subgroups), members, memberGroups };
 }
 

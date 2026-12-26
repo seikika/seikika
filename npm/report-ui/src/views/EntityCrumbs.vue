@@ -34,6 +34,6 @@ const last = computed(() => {
 </script>
 
 <template>
-  <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + shortId(id) }}</nav>
+  <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + last }}</nav>
   <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? modelTitle(workspace()) : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
 </template>

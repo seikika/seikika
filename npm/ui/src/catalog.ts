@@ -23,7 +23,8 @@ export function titleOf(data: ReportData, id: string): string {
 
 /** A kind as the portal titles it, or its name in words while the report has not arrived. */
 export function kindTitle(data: ReportData | null | undefined, kind: string): string {
-  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase());
+  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase())
+    .replace(/\b(api|cli|json|mcp|sdlc|ui|url)\b/gi, word => word.toUpperCase());
 }
 
 /** Whoever owns an entity by its own fields. The core names a kind's or the portal's owner when nobody is named. */
@@ -50,7 +51,8 @@ export function rank(term: string, title: string, id: string, description: strin
   const slug = id.toLowerCase();
   if (name === term || slug.split(/[:/]/).pop() === term) return 0;
   if (name.startsWith(term)) return 1;
-  if (name.split(/[\s/_-]+/).some(word => word.startsWith(term))) return 2;
+  // A file below `crates/api/` is not what somebody means who types "api", but `src/api.rs` may be.
+  if ((name.includes(" ") ? name : name.split("/").pop()!).split(/[\s/_-]+/).some(word => word.startsWith(term))) return 2;
   if (name.includes(term) || slug.includes(term)) return 3;
   const words = term.split(/\s+/);
   const all = name + " " + slug + " " + description.toLowerCase();
@@ -79,7 +81,7 @@ export function allMatches(data: ReportData, query: string, within?: ReadonlySet
       found.push({ id, title, kind: kindTitle(data, kind), detail: owner ? "owned by " + titleOf(data, owner) : text(fields.description) ?? "", rank: at + last });
     }
   }
-  return found.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
+  return found.sort((a, b) => a.rank - b.rank || a.title.length - b.title.length || a.title.localeCompare(b.title));
 }
 
 export interface MissingReference { id: string; label: string }

@@ -115,3 +115,12 @@ test("names and lifecycles read as a person would say them", () => {
   assert.equal(listed(["A", "B", "C", "D", "E"]), "A, B, C and 2 more");
   assert.equal(lifecycleSummary(data, ["component:old", "component:theirs", "component:shop", "template:service"]), "2 deprecated, 1 production, 1 without a lifecycle");
 });
+
+test("part of a name finds the thing before the files below its folder", async () => {
+  const { findEntities } = await import("../../ui/src/catalog.ts");
+  const files = ["crates/shop-authz/src/lib.rs", "crates/shop-authz/README.md"];
+  const report = { catalog: { File: files.map(path => "file:" + path), Crate: ["crate:shop-api", "crate:shop-authz"] }, kinds: {}, scorecards: {} };
+  const found = findEntities(report, "authz", 10).map(match => match.title);
+  assert.deepEqual(found, ["shop-authz", "crates/shop-authz/README.md", "crates/shop-authz/src/lib.rs"]);
+  assert.deepEqual(findEntities(report, "lib", 10).map(match => match.title), ["crates/shop-authz/src/lib.rs"]);
+});

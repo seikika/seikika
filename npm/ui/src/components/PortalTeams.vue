@@ -72,7 +72,7 @@ const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
   href: "#entity/" + encodeURIComponent(entity.id),
   kind: kindTitle(props.data, props.visibleEntities[entity.id] ?? ""),
   worst: worstLevel(entity.levels),
-  failing: entity.failing.length ? entity.failing.map(ruleTitle).join(", ") : "Meets every rule",
+  failing: entity.failing.length ? entity.failing.map(name => "“" + ruleTitle(name) + "”").join(", ") : "Meets every rule",
   levels: Object.fromEntries(Object.entries(entity.levels).flatMap(([name, level]) => typeof level === "string" ? [[name, level]] : [])),
 })).sort((a, b) => levelRank(a.worst) - levelRank(b.worst) || kindOrder(a.id) - kindOrder(b.id) || a.title.localeCompare(b.title)));
 function cardLabel(name: string) {
@@ -160,7 +160,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"
         :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
-        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" place="teams" />
+        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
     </template>
   </SectionCard>
 </template>

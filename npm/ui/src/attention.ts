@@ -39,6 +39,11 @@ export function runTitle(data: ReportData, action: string, entity: string): stri
   const on = words(title).toLowerCase() === said.toLowerCase() ? "" : " on " + title;
   return said.charAt(0).toUpperCase() + said.slice(1) + on;
 }
+/** The server names an action and an entity by id. This is how a reader knows them, and what the title says after them. */
+export function noticeName(data: ReportData, notice: { title: string; entity: string }): { label: string; rest: string } {
+  const [action, rest] = notice.title.split(" on " + notice.entity, 2);
+  return rest === undefined ? { label: notice.title, rest: "" } : { label: runTitle(data, action, notice.entity), rest: rest.trim() };
+}
 /** What a request is about: the first thing its form asks for, which is usually a name. The form puts required fields first, in order. */
 export function subjectOf(data: ReportData, action: string, inputs: Record<string, unknown> | undefined): string | undefined {
   const asked = data.actions?.find(one => one.name === action)?.inputs;
@@ -55,13 +60,9 @@ export function listed(names: string[], limit = 3): string {
 /** What waits for this reader in their inbox: approvals until they are given, and bad news until it is read. */
 export function fromInbox(data: ReportData, inbox: Notice[], waiting: Waiting[] = [], subjects: Record<string, string> = {}): Attention[] {
   const out: Attention[] = [];
-  const named = (notice: Notice) => {
-    const [action, rest] = notice.title.split(" on " + notice.entity, 2);
-    return rest === undefined ? { label: notice.title, rest: "" } : { label: runTitle(data, action, notice.entity), rest: rest.trim() };
-  };
   for (const notice of inbox) {
     if (notice.source.type === "portal" && notice.run) {
-      const { label: action, rest } = named(notice);
+      const { label: action, rest } = noticeName(data, notice);
       const label = action + (subjects[notice.run] ? ": " + subjects[notice.run] : "");
       const href = runLink(notice.run, notice.entity);
       if (notice.event === "approval") {

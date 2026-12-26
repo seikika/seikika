@@ -147,9 +147,22 @@ const diagnostics = computed<{ code: string; location: string; message: string }
   const named = broken.value.some(entity => entity.missing.some(item => item.label !== "Owner"));
   return named ? all.filter((item: { code: string }) => item.code !== "relation.dropped") : all;
 });
+/** The server's message in a reader's words, and the kind whose items it is about. */
+function said({ code, location, message }: { code: string; location: string; message: string }) {
+  const kind = /^relation (\w+)\./.exec(location)?.[1] ?? /^kinds\[(\w+)\]/.exec(location)?.[1];
+  const dropped = code === "relation.dropped" && /^(\d+) of (\d+) edges .*?e\.g\. (.*)$/.exec(message);
+  const text = dropped ? `${Number(dropped[1]).toLocaleString()} of ${Number(dropped[2]).toLocaleString()} links lead to nothing in the catalog, for example ${dropped[3]}.` : message;
+  return { text, location, kind: kind && catalog.value?.catalog[kind] ? kind : undefined };
+}
+/** One cause can be found in many places, so each is said once. */
+const diagnosed = computed(() => {
+  const codes = new Map<string, ReturnType<typeof said>[]>();
+  for (const diagnostic of diagnostics.value) codes.set(diagnostic.code, [...codes.get(diagnostic.code) ?? [], said(diagnostic)]);
+  return [...codes];
+});
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
-    + [body.value.unverified_ownership, diagnostics.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
+  ? failing.value.length + silent.value.length + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+    + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
@@ -283,18 +296,21 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       <p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>
       <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : reading ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
-        <p v-if="failing.length" class="sub">Correct a source that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
+        <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
             <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id"><a :href="entityLink(id)">{{ projected ? titleOf(projected, id) : id }}</a> has an owner that nobody has confirmed. Its page says what is missing.</li>
-          <li v-if="silent.length"><strong>{{ listed(silent.map(source => source.name), 5) }}</strong> {{ silent.length === 1 ? "has" : "have" }} delivered nothing so far, so what {{ silent.length === 1 ? "it adds" : "they add" }} is missing. A long job may still be running. Otherwise check in the portal’s configuration that {{ silent.length === 1 ? "it has" : "each has" }} something to read.</li>
+          <li v-if="silent.length"><strong>{{ listed(silent.map(source => source.name), 5) }}</strong> {{ silent.length === 1 ? "has" : "have" }} delivered nothing so far, so what {{ silent.length === 1 ? "it adds" : "they add" }} is missing. A long job may still be running. Otherwise check that {{ silent.length === 1 ? "it has" : "each has" }} something to read, under <code>connectors</code> in the portal’s <code>seikika.yaml</code>.</li>
           <li v-for="source in warned" :key="'warned ' + source.name"><strong>{{ source.name }}</strong> gave a warning, so something of it may be missing.
             <div v-for="item in source.warnings" :key="item.message"><code>{{ item.message }}</code><span class="sub">Said {{ ago(item.at) }}.</span></div></li>
-          <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ explain(diagnostic.code).what }} <span class="sub">{{ explain(diagnostic.code).next }}</span>
-            <details><summary>Which ones, and where</summary><p>{{ diagnostic.message }}</p><p class="sub">Set in <code>{{ diagnostic.location }}</code> of the portal’s configuration · <code>{{ diagnostic.code }}</code></p></details></li>
+          <li v-for="[code, found] in diagnosed" :key="code">{{ explain(code).what }} <span class="sub">{{ explain(code).next }}</span>
+            <details><summary>Which ones, and where</summary>
+              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns items of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
+              <p v-if="code === 'relation.dropped' && unlisted.length" class="sub">Some of these names may be among those left out of the catalog, below.</p>
+              <p class="sub">To search its documentation: <code>{{ code }}</code></p></details></li>
         </ul>
       </SectionCard>
       <SectionCard title="Connectors" heading="h3">
@@ -313,7 +329,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         </template>
       </SectionCard>
       <SectionCard v-if="unlisted.length" title="Left out of the catalog" heading="h3">
-        <p ref="leftOut" tabindex="-1" class="sub">One source decides which items of a kind exist. Another reported facts about these, which that source does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
+        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which items of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
         <ul class="ops-list">
           <li v-for="group in unlisted" :key="group.prefix"><strong>{{ group.title }}</strong>: {{ group.ids.length.toLocaleString() }}<template v-if="group.listed_by.length">. <strong>{{ listed(group.listed_by) }}</strong> {{ group.listed_by.length === 1 ? "lists" : "list" }} this kind<template v-if="group.facts_from.length">; facts also come from {{ listed(group.facts_from, 5) }}</template></template>.
             <details><summary>Show {{ group.ids.length > LISTED ? "the first " + LISTED : group.ids.length === 1 ? "it" : "all " + group.ids.length }}</summary><ul class="ops-ids"><li v-for="id in group.ids.slice(0, LISTED)" :key="id"><code>{{ id.slice(id.indexOf(":") + 1) }}</code></li></ul></details></li>

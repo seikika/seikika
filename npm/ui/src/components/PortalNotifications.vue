@@ -12,6 +12,7 @@ import type { ReportData } from "@seikika/astro-report/types";
 import { safeWebHref } from "@seikika/ui/entity";
 import { keptInPlace } from "@seikika/ui/place";
 import type { ApiResult } from "../api";
+import { noticeName, wholeInbox } from "../attention";
 import { titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
@@ -32,6 +33,7 @@ interface Notification {
   severity?: string;
   link?: string;
   run?: string;
+  event?: string;
   /** The id of an announcement, and who made it. */
   announcement?: string;
   by?: string;
@@ -62,6 +64,18 @@ function refresh() {
 const depth = keptInPlace("notifications", 0);
 watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
 watch(() => props.tick, reload);
+/** Requests that wait for this reader's approval, read or not: somebody is stuck until one is given, and then it goes. */
+const approvals = usePortalRequest(() => props.settings || props.announce ? null : "/v1/notifications?limit=200",
+  { retryUnavailable: false, revalidate: true, retainOnUnavailable: () => true, request: (path, init) => wholeInbox(api, path, init) });
+watch(() => props.tick, approvals.reload);
+const waiting = computed<Notification[]>(() => approvals.result.value?.status === 200 ? approvals.result.value.body.notifications.filter((n: Notification) => n.event === "approval") : []);
+const unchecked = computed(() => approvals.unavailable.value || Boolean(approvals.result.value && approvals.result.value.status !== 200));
+const others = computed(() => items.value.filter(n => !waiting.value.some(one => one.id === n.id)));
+const titled = (n: Notification) => {
+  if (!n.run) return n.title;
+  const { label, rest } = noticeName(props.data, n);
+  return [label, rest].filter(Boolean).join(" ");
+};
 watch(result, (response) => {
   if (response?.status !== 200) return;
   const fresh: Notification[] = response.body.notifications;
@@ -95,7 +109,7 @@ function append(response: ApiResult) {
   next.value = response.body.next;
 }
 
-const unread = computed(() => items.value.filter((n) => !n.read && !n.muted));
+const unread = computed(() => others.value.filter((n) => !n.read && !n.muted));
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const known = (id: string) => Object.values(props.data.catalog).some(ids => ids.includes(id));
 const list = ref<HTMLElement>();
@@ -122,7 +136,7 @@ async function send(body: unknown, done: () => void, route = "/v1/notifications/
   if (response.status === 204 || response.status === 200) {
     done();
     emit("changed");
-  } else problem.value = response.body?.detail ?? "Your change was not saved. Try again.";
+  } else problem.value = ["Your change was not saved.", response.body?.detail ?? "Try again."].join(" ");
   void giveBack(() => heading.value);
 }
 function mark(n: Notification, read: boolean) {
@@ -144,7 +158,7 @@ async function withdraw(n: Notification) {
     return;
   }
   asking.value = "";
-  const at = items.value.indexOf(n);
+  const at = others.value.indexOf(n);
   const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
@@ -176,7 +190,7 @@ async function older() {
     void giveBack();
     return;
   }
-  const from = items.value.length;
+  const from = others.value.length;
   append(response);
   depth.value = items.value.length;
   // The new ones follow the last one that was read.
@@ -196,18 +210,31 @@ async function older() {
       </nav>
       <button v-if="unread.length && !settings && !announce" type="button" :disabled="busy" @click="markAll">Mark all as read</button>
     </div>
-    <p v-if="problem" class="portal-failure" role="alert">{{ problem }}</p>
+    <p v-if="problem" class="portal-failure portal-inbox-problem" role="alert">{{ problem }}</p>
     <PortalNotificationSettings v-if="settings" @changed="emit('changed')" />
     <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
     <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
     <template v-else>
       <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button ref="again" type="button" @click="refresh">Try again</button></p>
-      <ul v-if="items.length" ref="list" class="portal-inbox-list">
-        <li v-for="n in items" :key="n.id" :class="{ unread: !n.read && !n.muted }">
+      <p v-if="unchecked" class="portal-failure" role="alert">Requests that wait for your approval could not be checked. <button type="button" @click="approvals.reload">Check again</button></p>
+      <template v-if="waiting.length">
+        <h3 class="portal-inbox-group">Waiting for your approval</h3>
+        <ul class="portal-inbox-list">
+          <li v-for="n in waiting" :key="n.id" class="unread">
+            <div>
+              <h4><a :href="runHref(n)">{{ titled(n) }}</a></h4>
+              <p class="sub">Nothing happens until it is approved or rejected. <a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a> · <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time></p>
+            </div>
+          </li>
+        </ul>
+        <h3 v-if="others.length" class="portal-inbox-group">Everything else</h3>
+      </template>
+      <ul v-if="others.length" ref="list" class="portal-inbox-list">
+        <li v-for="n in others" :key="n.id" :class="{ unread: !n.read && !n.muted }">
           <div>
             <h3>
               <span v-if="urgent(n)" class="portal-inbox-severity">{{ urgent(n) }}</span>
-              <a v-if="n.run" :href="runHref(n)" @click="mark(n, true)">{{ n.title }}</a>
+              <a v-if="n.run" :href="runHref(n)" @click="mark(n, true)">{{ titled(n) }}</a>
               <span v-else>{{ n.title }}</span>
             </h3>
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
@@ -219,15 +246,15 @@ async function older() {
             </p>
           </div>
           <div class="portal-inbox-actions">
-            <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + n.title"
+            <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + titled(n)"
               @click="mark(n, !n.read)">{{ n.read ? "Mark as unread" : "Mark as read" }}</button>
             <button v-if="n.announcement && announces" type="button" :disabled="busy" :aria-label="(asking === n.id ? 'Take back for everyone: ' : 'Take back: ') + n.title" @click="withdraw(n)" @blur="asking = ''">{{ asking === n.id ? "Take back for everyone?" : "Take back" }}</button>
             <button v-if="n.source.name" type="button" :disabled="busy" @click="mute(n.source.name, !n.muted)">{{ n.muted ? "Unmute" : "Mute" }} {{ n.source.name }}</button>
           </div>
         </li>
       </ul>
-      <p v-else-if="all">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
-      <p v-else>Nothing unread. <a href="#notifications?view=all">Show all notifications</a></p>
+      <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
+      <p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a href="#notifications?view=all">Show all notifications</a></p>
       <p v-if="stuck" class="portal-failure" role="alert">Older notifications could not be loaded. Try again.</p>
       <button v-if="next != null" type="button" :disabled="busy" @click="older">Show older</button>
     </template>
@@ -249,10 +276,12 @@ async function older() {
 .portal-inbox-list li.unread { border-inline-start-color: var(--accent); background: var(--card); }
 .portal-inbox-list li > div:first-child { flex: 1 1 18rem; min-width: 0; }
 .portal-inbox-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.portal-inbox-list h3 {
+.portal-inbox-problem { position: sticky; inset-block-start: 8px; z-index: 2; }
+.portal-inbox-group { margin: 16px 0 6px; font-size: 1rem; }
+.portal-inbox-list h3, .portal-inbox-list h4 {
   margin: 0 0 4px; font-size: 1rem; font-weight: 400; color: inherit; letter-spacing: normal; text-transform: none;
 }
-.portal-inbox-list li.unread h3 { font-weight: 650; }
+.portal-inbox-list li.unread :is(h3, h4) { font-weight: 650; }
 .portal-inbox-list p { margin-block: 0 4px; }
 .portal-inbox-body { white-space: pre-line; }
 .portal-inbox-severity {

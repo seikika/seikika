@@ -103,7 +103,7 @@ async function journey(url, browser, screenshots) {
 
   await inbox(bob).getByRole("button", { name: "Mark as read: " + markup }).click();
   await bob.getByRole("tab", { name: "Notifications 1 unread" }).waitFor();
-  await inbox(bob).getByRole("link", { name: "restart on repo:sample needs your approval" }).click();
+  await inbox(bob).getByRole("link", { name: /^Restart on .+ needs your approval$/ }).click();
   await bob.getByRole("button", { name: "Approve", exact: true }).click();
   await bob.locator("form button[type=submit]").filter({ hasText: /approv/i }).click();
   await bob.getByText(/unverified/i).first().waitFor();
