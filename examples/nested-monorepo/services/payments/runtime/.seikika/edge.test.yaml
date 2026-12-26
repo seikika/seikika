@@ -1,0 +1,7 @@
+name: Runtime cutoff
+fixtureSet: edge
+assert:
+  - name: Exactly five lines pass the runtime limit
+    expect: >-
+      score('file-size', 'file-size:src/edge.rs').rules['within-limit'] ==
+      'pass'
