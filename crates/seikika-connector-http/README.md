@@ -1,6 +1,6 @@
 # seikika-connector-http
 
-[Show another tool's data on a component's page](https://seikika.com/connectors/http/).
+[Show what another tool knows about a component](https://seikika.com/connectors/http/).
 
 A tool in the box that reads any JSON REST API from settings, so a tool needs no program of its own. It only sends `GET` requests. The portal passes `tool`, `url`, `auth`, `headers`, `ca` and `kinds` in `SEIKIKA_CONNECTOR_CONFIG`.
 
