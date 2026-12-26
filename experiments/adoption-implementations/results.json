@@ -1,0 +1,221 @@
+{
+  "A1": true,
+  "B1": true,
+  "B2": true,
+  "A2": true,
+  "A3": true,
+  "B3": true,
+  "runs": {
+    "A1": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    },
+    "B1": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    },
+    "B2": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    },
+    "A2": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    },
+    "A3": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    },
+    "B3": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    }
+  },
+  "benchmarkSha256": "07bb33110a58d528e252215ad497211cd533b802f1971632e76ce82c338860f3"
+}

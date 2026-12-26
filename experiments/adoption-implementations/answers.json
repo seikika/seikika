@@ -1,0 +1,8 @@
+{
+  "A1": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"},
+  "B1": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"},
+  "B2": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"},
+  "A2": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"},
+  "A3": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"},
+  "B3": {"files":["**/*.rs"],"exclude":["generated/**"],"limit":500,"expectedInventory":"roster.json"}
+}
