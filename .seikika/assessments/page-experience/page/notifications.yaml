@@ -1,115 +1,99 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: b6bc455d4391
+subjectHash: 8c447789ae6c
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:31:18Z
+assessor: {kind: agent, name: notifications-reviewer, model: claude-opus-5-6}
+at: 2026-12-26T21:47:27Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      On the settled portal the first screen at both widths says 'Nothing
-      unread' with a link to all notifications, and the All view says 'Nothing
-      yet' and what will arrive there. That was true for this reader, so there
-      was no real item to judge. On my own portal I made 59 announcements. The
-      newest unread ones started on the first screen at 1280, and at 390 the
-      All view showed two whole rows and part of a third without sideways
-      scrolling.
+      This is a second look at the same page after it changed. The settled
+      portal still has no notification and says "Nothing unread" on the first
+      screen, with a link to all of them. This portal has no action to run, so
+      I answered the inbox request with a realistic body: the request for
+      approval came first under its own heading, and the phone needed no
+      sideways scrolling.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 196
-      text: >-
-        <p v-else>Nothing unread. <a href="#notifications?view=all">Show all
-        notifications</a></p>
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 195
-      text: >-
-        <p v-else-if="all">Nothing yet. You will see approvals that wait on you,
-        how your own runs ended, and messages from connected systems.</p>
+      line: 237
+      text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      I opened the page while my own portal was still reading. It said
-      'Loading notifications' until the list had answered. After that it said
-      'Nothing unread', under a line that said that 8 sources were still being
-      read and that lists were incomplete. With 59 unread notifications the
-      menu showed 59 and the list held 50 with a Show older button. When I
-      made a refresh fail, the page said that newer notifications may be
-      missing and kept the list.
+      This is a second look at the same page after it changed. On a new portal
+      the page said "Nothing unread" below a notice that 13 sources were still
+      being read and that lists and counts were incomplete. With answers I
+      made fail, the check for approvals and the older messages each said that
+      they had not been read. The list now waits until the approvals have
+      answered too, so a request is not shown as an ordinary message first.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 170
-      text: >-
-        <p v-if="unavailable" class="portal-failure" role="alert">The list could
-        not be updated, so newer notifications may be missing. <button
-        type="button" @click="reload">Try again</button></p>
+      line: 235
+      text: Requests that wait for your approval could not be checked.
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 197
+      line: 86
       text: >-
-        <button v-if="next != null" type="button" :disabled="busy"
-        @click="older">Show older</button>
+        const settled = computed(() => Boolean(approvals.result.value) ||
+        approvals.unavailable.value);
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 231
+      text: so lists and counts are incomplete.
   - criterion: leads-somewhere
     revision: 1
-    verdict: unsure
+    verdict: pass
     reason: >-
-      I followed the team in 'Announced by maintainer of Seikika maintainers'.
-      It opens the team's page, which links to where an issue is opened. The
-      page exists mostly for approvals that wait on the reader and for runs
-      that ended. Neither portal held one, so I could not follow a run's title
-      or see whether an approval can be decided where it leads.
+      This is a second look at the same page after it changed. With a
+      realistic inbox, the title of a request opened its run with the
+      keyboard, and the entity link opened the page of seikika-api. The
+      earlier weakness remains: a request does not say who asked or what for,
+      so two requests for one action look alike until each is opened.
     suggestion: >-
-      Judge this again on a portal that holds a waiting approval and a
-      finished run.
+      In the waiting list of PortalNotifications.vue, add who asked and the
+      subject of the request, as PortalAttention.vue does on Home.
     quotes:
-      - {path: npm/ui/src/components/PortalNotifications.vue, line: 182, text: "<a :href=\"entityHref(n.entity)\">{{ titleOf(data, n.entity) }}</a>"}
-      - {path: npm/ui/src/components/PortalNotifications.vue, line: 176, text: "<a v-if=\"n.run\" :href=\"runHref(n)\" @click=\"mark(n, true)\">{{ n.title }}</a>"}
+      - path: npm/ui/src/components/PortalNotifications.vue
+        line: 136
+        text: 'const runHref = (n: Notification) => "#actions?"'
+      - {path: npm/ui/src/components/PortalNotifications.vue, line: 241, text: "<h4><a :href=\"runHref(n)\">{{ titled(n) }}</a></h4>"}
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      I read out the views Unread, All, Settings and Announce and the buttons
-      Mark as read, Mark all as read, Take back, Take back for everyone and
-      Show older. Each says what it does. Settings explains muting in two
-      sentences. No id or code stood in a row that I saw. I saw announcements
-      only, not a run or a connector's message.
+      This is a second look at the same page after it changed. I read the page
+      again with its realistic messages. Unread, All, Settings, Announce, Mark
+      all as read and Mute say what they do, and a run reads as "Release on
+      seikika-api failed" and not with its ids.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 163
-      text: >-
-        <button v-if="unread.length && !settings && !announce" type="button"
-        :disabled="busy" @click="markAll">Mark all as read</button>
+      line: 242
+      text: Nothing happens until it is approved or rejected.
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 190
-      text: 'asking === n.id ? "Take back for everyone?" : "Take back"'
+      line: 92
+      text: return [label, rest].filter(Boolean).join(" ");
   - criterion: keeps-place
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Several controls keep the place by keyboard: marking a row read keeps
-      focus on its button, taking an announcement back moves to the next row,
-      Show older moves to the first new row, and Back returned focus to the
-      link I had followed. Two retries do not. When Show older failed, focus
-      fell to the document and Tab went on to 'Skip to content' at the top of
-      the page. The message appeared above the list, more than 5,000 pixels
-      above the button, so nothing changed on screen. Pressing Try again after
-      a failed refresh removed that button and left focus on the document. The
-      next Tab then landed in a row of the list. I caused both failures by
-      answering the request with 503.
-    suggestion: >-
-      In older() in PortalNotifications.vue, call giveBack before the early
-      return on failure and show the message beside Show older. Give the Try
-      again button the same holdFocus treatment as PortalStatus.
+      This is a second look at the same page after it changed. I repeated each
+      path that lost the focus, with the keyboard alone and realistic answers.
+      Check again keeps focus on its button when the check fails, where a
+      second Enter works, and moves it to the heading when the check succeeds.
+      Back from a request for approval returns to that request under its own
+      heading. Show older moves focus to the first new row, on the screen.
+      Marking, a failed save, muting, a new message arriving underneath and
+      Back from an entity after Show older kept their place too.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 141
-      text: problem.value = "Older notifications could not be loaded. Try again.";
+      line: 82
+      text: void checked?.(() => recheck.value ?? heading.value);
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 170
-      text: <button type="button" @click="reload">Try again</button>
+      line: 213
+      text: (rowAt(from) ?? heading.value)?.focus();
 summary: >-
-  The inbox is clear and its ordinary controls keep the reader's place,
-  but a failed Show older sends a keyboard reader to the top without a
-  visible message. Approvals and runs could not be seen.
+  On this second look, the three paths that lost the keyboard focus or its
+  place keep it. A request for approval still does not say who asked or
+  what for.

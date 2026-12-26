@@ -37,7 +37,7 @@ const view = computed(() => {
     drawn = standing;
     drawnEach = [];
   }
-  const status =
+  let status =
     drawn === "empty"
       ? toGo
         ? { cls: "pill bad", text: plural(toGo, "entity", "entities") + " to go" }
@@ -45,6 +45,11 @@ const view = computed(() => {
       : drawn === "on"
         ? { cls: "pill good", text: "on target" }
         : { cls: "pill bad", text: plural(state === "empty" ? toGo : (c.inScope || 0) - (c.meeting || 0), "entity", "entities") + " to go" };
+  // Nothing in scope has a result yet, so there is no share to state and nothing to count down.
+  if (drawn !== "on" && drawn !== "empty" && !c.inScope && !rated) {
+    drawn = "empty";
+    status = { cls: "pill", text: "waiting for scorecards" };
+  }
   return {
     drawn, drawnPct, drawnEach, target, status,
     plan: finish(c),

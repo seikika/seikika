@@ -88,9 +88,7 @@ function listConnections() {
   ledger.value.querySelector("summary")?.focus();
 }
 function sentence(edge: Connection) {
-  const from = edge.direction === "incoming" ? edge.name : props.name;
-  const to = edge.direction === "incoming" ? props.name : edge.name;
-  return [from, edge.relation, to].join(" → ");
+  return props.name + ": " + edge.label + " " + edge.name;
 }
 </script>
 
@@ -130,7 +128,7 @@ function sentence(edge: Connection) {
           <p v-if="!lane.count" class="empty">{{ query ? "No matches" : "None visible" }}</p>
           <ul v-else>
             <li v-for="edge in lane.rows" :key="edge.key">
-              <div class="edge" aria-hidden="true"><span>{{ edge.relation }}</span></div>
+              <div class="edge" aria-hidden="true"><span>{{ edge.label }}</span></div>
               <a class="peer" :href="entityMapHref(edge.peer, scope)">
                 <strong>{{ edge.name }} <span aria-hidden="true">›</span></strong>
                 <small v-if="edge.peer === origin">Selected connection</small>
@@ -148,12 +146,9 @@ function sentence(edge: Connection) {
         <summary>List {{ plural(filtered.length, "connection") }}</summary>
         <ul>
           <li v-for="edge in filtered.slice(0, limit)" :key="edge.key">
-            <span class="sub">{{ edge.direction }} · {{ edge.label }} · {{ edge.source }}</span>
+            <span class="sub">{{ edge.kind }} · {{ edge.source }}</span>
             <small v-if="ambiguousNames.has(edge.name)">{{ edge.peer }}</small>
-            <div><span v-if="edge.direction === 'outgoing'">{{ name }}</span><a v-else :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a>
-              <code> → {{ edge.relation }} → </code>
-              <span v-if="edge.direction === 'incoming'">{{ name }}</span><a v-else :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a>
-            </div>
+            <div>{{ name }}: {{ edge.label }} <a :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a></div>
           </li>
         </ul>
         <button v-if="filtered.length > limit" class="sk-button" type="button" @click="limit += 30">Show {{ Math.min(30, filtered.length - limit) }} more connections</button>
@@ -189,7 +184,7 @@ function sentence(edge: Connection) {
 .lane .edge, .lane .peer { grid-row:1; }
 .incoming .peer, .outgoing .edge { grid-column:1; }
 .incoming .edge, .outgoing .peer { grid-column:2; }
-.edge { padding:0 4px; text-align:center; transform:translateY(calc(-50% - 5px)); font:var(--font-size-xs) / 1.2 var(--font-family-mono); color:var(--accent); }
+.edge { padding:0 4px; text-align:center; transform:translateY(calc(-50% - 5px)); font-size:var(--font-size-xs); line-height:1.2; color:var(--accent); }
 .peer,.focus-card { display:grid; gap:3px; padding:var(--space-3); border:1px solid var(--line); background:var(--card); border-radius:var(--radius-md); min-width:0; }
 .peer { text-decoration:none; }
 .peer:hover,.peer:focus-visible { border-color:var(--accent); background:var(--accent-bg); }

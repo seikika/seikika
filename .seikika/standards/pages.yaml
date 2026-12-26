@@ -167,7 +167,7 @@ scorecards:
     facets: {summary: public, details: public}
 
   - name: review-page
-    title: Page experience, reviewed by agents
+    title: Page use, judged by reviewers
     kind: UiPage
     owner: group:maintainers
     track: maintainer

@@ -44,7 +44,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
     let reportAttempts = 0;
     let banner: unknown = options.announces ? { id: "ntf_9", revision: 1, title: "Payments moves to the new cluster on Sunday", body: "Expect two short interruptions between 08:00 and 09:00 UTC.", link: "https://status.example.com/payments" } : null;
     let panelReads = 0;
-    let inboxReads = 0;
+    /** Each list of the inbox fails on its own. */
+    const inboxReads: Record<string, number> = {};
     let decided: Record<string, unknown> | undefined;
     let withdrawn: Record<string, unknown> | undefined;
     let dispatchAttempts = 0;
@@ -150,7 +151,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
           ? { ...n, read: body.read ?? true } : n);
         return json(null, 204);
       }
-      if (url.pathname === "/v1/notifications" && inboxReads++ < (options.inboxUnavailable ?? 0)) return json({ title: "Notifications unavailable", detail: "The inbox is unavailable; try again." }, 502);
+      if (url.pathname === "/v1/notifications" && (inboxReads[url.search] = (inboxReads[url.search] ?? 0) + 1) <= (options.inboxUnavailable ?? 0)) return json({ title: "Notifications unavailable", detail: "The inbox is unavailable; try again." }, 502);
       if (url.pathname === "/v1/notifications") return json({
         notifications: inbox.filter((n) => url.searchParams.get("unread") !== "true" || !n.read), next: null,
       });
