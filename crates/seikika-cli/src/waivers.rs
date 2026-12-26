@@ -35,7 +35,8 @@ pub(crate) fn outcome(
 /// The committed outcome of the rule `w` waives. When the committed results score this portal's
 /// waivers but not this one, they were recorded before it. A pass there, or no row for the entity,
 /// says nothing about the failure it was written for, so it is `unrecorded` until the results are
-/// updated (#843).
+/// updated (#843). A waiver card whose baseline leaves out passing rows would look the same every
+/// time, so the package keeps its floor below the top level.
 fn waived_outcome(results: &Value, portal: &str, w: &Waiver) -> Option<&'static str> {
     let found = outcome(results, &w.scorecard, &w.entity, &w.rule);
     let ids = || {

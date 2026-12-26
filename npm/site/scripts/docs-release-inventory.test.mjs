@@ -100,14 +100,17 @@ test('the starter needs the checkout tool beginning with 0.17', () => {
 
 test('a rate limit gets one retry after a bounded wait', () => {
   const limited = Object.assign(new Error('Command failed'), { stderr: 'gh: API rate limit exceeded for installation' });
+  const secondary = Object.assign(new Error('Command failed'), { stderr: 'gh: You have exceeded a secondary rate limit' });
   const missing = Object.assign(new Error('Command failed'), { stderr: 'gh: Not Found (HTTP 404)' });
   // limit answer, what the reads do, reads made, seconds paused, error
   for (const [answer, results, count, paused, error] of [
     ['0\n1120', [limited, 'ok'], 2, [125], null],
     ['0\n900', [limited, 'ok'], 2, [5], null],
-    ['40\n4000', [limited, 'ok'], 2, [60], null],
+    ['40\n4000', [secondary, 'ok'], 2, [60], null],
+    ['0\n1475', [limited, 'ok'], 2, [480], null],
+    ['0\n1476', [limited], 1, [], /resets in 481 seconds/],
+    ['', [limited], 1, [], /Command failed/],
     ['0\n1120', [limited, limited], 2, [125], /Command failed/],
-    ['0\n1700', [limited], 1, [], /resets in 705 seconds/],
     [null, [limited], 1, [], /Command failed/],
     ['0\n1120', [missing], 1, [], /Command failed/],
   ]) {

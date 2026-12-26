@@ -8,18 +8,20 @@ const cwd = fileURLToPath(new URL('../../../', import.meta.url));
 const root = new URL('../src/data/published-releases.json', import.meta.url);
 const run = (command, args) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
 
-const LONGEST_WAIT = 600;
+// Seconds. The Pages build takes about 19 of its 30 minutes, so a longer wait could cost it the job.
+const LONGEST_WAIT = 480;
 
 // Every workflow shares the token's API limit, so an unrelated burst can refuse this read. Waits for
-// the reset and retries once, or says how long the reset takes when that is more than ten minutes.
+// the reset and retries once, or says how long the reset takes when that is longer than LONGEST_WAIT.
 export function withinRateLimit(read, { limit, now = () => Date.now() / 1000, pause }) {
   try {
     return read();
   } catch (error) {
-    if (!/rate limit exceeded/i.test(String(error.stderr ?? error.message))) throw error;
+    if (!/rate limit/i.test(String(error.stderr ?? error.message))) throw error;
     let remaining, reset;
     try {
       [remaining, reset] = limit().split('\n').map(Number);
+      if (!Number.isFinite(reset)) throw error;
     } catch {
       throw error;
     }
