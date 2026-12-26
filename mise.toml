@@ -903,8 +903,8 @@ run = "seikika assess brief scorecard:seikika/meta-rule --portal .seikika --fixt
 tags = ["seikika:operator:monitor"]
 
 [tasks."check:amendments"]
-description = "Compare adopted clauses and replay examples (pass base, candidate and trusted reference)"
-run = "python3 -B verification/tools/amendment.py"
+description = "Compare adopted clauses and shadow with Rust (pass base, candidate and trusted reference)"
+run = "python3 -B verification/tools/amendment.py --shadow"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:claims"]

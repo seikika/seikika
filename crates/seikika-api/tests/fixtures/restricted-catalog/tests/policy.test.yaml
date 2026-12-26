@@ -1,0 +1,9 @@
+name: moved-policy
+assert:
+  - name: The restricted tag and the owners arrive from Backstage's catalog
+    expect: >-
+      'restricted' in entity('component:acme/fraud-rules').tags &&
+      entity('component:acme/sandbox').owner == 'user:sam@acme.example' &&
+      entity('component:acme/payments').owner == 'group:acme/payments'
+  - name: Payments is a team inside engineering
+    expect: entity('group:acme/payments').parent == 'group:acme/engineering'

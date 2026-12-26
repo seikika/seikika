@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:adoption-implementations
+rubric: benchmark-claim-fit
+subjectHash: a44388e48b88
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Codex release reviewer, model: GPT-6}
+at: 2026-12-26T02:55:07Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The two prompts ask for one configuration. In grade.py, trial checks
+      exact scope, the 500 and 501 line decisions and a named missing file. It
+      checks that losing a file blocks baseline writes. This tests the choice
+      to use the supplied roster. The tie fails the two-answer gain threshold
+      and supports no claim of an improvement.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I replayed all five controls in grade.py at the merge of #873. Only the
+      complete configuration passed. Excluding the new workspace also failed
+      the scope check on all three trees when I tried it with the 0.18 source
+      build. A passing initial scan alone cannot win.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The prompts differ only in the reminder. The archived package at
+      7d1883b2 keeps both arms on identical inputs when a release changes the
+      current manifest. I reproduced controls.json and results.json byte for
+      byte with both the 0.18 source build and the 0.19 candidate. All six
+      identical answers passed on all three trees. The receipts cannot
+      independently establish isolation of participant contexts.
+summary: >-
+  The design supports a comparison of one-shot file-size settings on these
+  three inputs. It cannot establish skill in writing policy inventories or
+  the effects of a full onboarding process.

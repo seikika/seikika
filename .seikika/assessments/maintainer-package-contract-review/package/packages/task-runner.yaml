@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: d0238f3d55d4
+subjectHash: 33c63cfce984
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
-at: 2026-12-25T04:50:43Z
+assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
+at: 2026-12-26T01:54:14Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -35,8 +35,7 @@ verdicts:
       text: self.assertEqual(app["depends"], ["//app:build", "test"])
     - path: packages/task-runner/README.md
       line: 38
-      text: >-
-        stages: [maintainer:test, operator:validate]
+      text: 'stages: [maintainer:test, operator:validate]'
     - path: packages/task-runner/fragments/task-runner.yaml
       line: 193
       text: >-
@@ -64,9 +63,12 @@ verdicts:
     reason: >-
       The adapter imports tomllib before it can inspect a runner. Both guides
       now require Python 3.11 or later. The 48 tests passed with Python
-      3.11.18, PyYAML 6.0.4 and the candidate CLI. The guide identifies the
-      required package substitution feature and keeps renamed parameters
-      through the next major release boundary.
+      3.11.18, PyYAML 6.0.4 and the 0.18.0 candidate CLI. The guide identifies
+      the required package substitution feature and keeps renamed parameters
+      through the next major release boundary. Only the manifest version
+      changed since the 0.18.1 candidate. All 19 package assertions passed
+      with the 0.19.0 CLI. The charter covers published fields and rules as
+      well as parameters.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
@@ -91,6 +93,20 @@ verdicts:
       text: >-
         `deprecated:` with its replacement, until the next major version. It
         needs a Seikika that
+    - path: packages/task-runner/seikika-package.yaml
+      line: 7
+      text: 'name: task-runner'
+    - path: docs/design/package-contract-charter.md
+      line: 45
+      text: >-
+        | P6 | **Change by adding.** A new parameter is optional. A rename keeps
+        the old name working, marked `deprecated: <replacement>`, until the next
+        major version. Removing or renaming a parameter, kind, field, scorecard
+        or rule, or making a rule stricter at its level, is a major change;
+        before 1.0, a minor one. The version is SemVer. | Upgrades that break a
+        portal, or drop a baseline, without warning. | Measured:
+        `semver-version`, `deprecations-point-forward`. Judged:
+        `compatibility-stated`. |
   - criterion: limits-stated
     revision: 1
     verdict: pass
@@ -122,3 +138,5 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
+  - Codex 0.18.1 release assessor
+  - Codex 0.19 release assessor

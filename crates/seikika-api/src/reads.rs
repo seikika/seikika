@@ -18,46 +18,41 @@ mod eligibility;
 
 type S = State<Arc<AppState>>;
 
-/// Outgoing references of an entity: declared relations (inverse of inbound), `ref` fields and the
-/// applied owner.
-/// [`outgoing`] for many entities in one pass over the snapshot's edges, so a page of a list
-/// costs the edges once instead of once per entity.
+type Neighbors = BTreeMap<String, Vec<(String, String)>>;
+
+/// Invert declared inbound relations once per page or graph frontier, then append
+/// each source's implicit references and applied owner.
 pub(crate) fn outgoing_many(
     s: &AppState,
     p: &Published,
-    ids: &std::collections::BTreeSet<&str>,
-) -> BTreeMap<String, Vec<(String, String)>> {
-    let mut out: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
+    ids: &BTreeSet<&str>,
+    relation: Option<&str>,
+) -> Neighbors {
+    let mut out: Neighbors = ids.iter().map(|&id| (id.to_owned(), Vec::new())).collect();
     for (tid, t) in &p.derived.entities {
         for (rel, srcs) in &t.inbound {
+            if relation.is_some_and(|r| r != rel) {
+                continue;
+            }
             for src in srcs {
-                if ids.contains(src.as_str()) {
-                    out.entry(src.clone())
-                        .or_default()
-                        .push((rel.clone(), tid.clone()));
+                if let Some(links) = out.get_mut(src) {
+                    links.push((rel.clone(), tid.clone()));
                 }
             }
         }
     }
-    for id in ids {
-        out.entry((*id).to_owned())
-            .or_default()
-            .extend(field_edges(s, p, id));
+    for (id, links) in &mut out {
+        if let Some(entity) = p.derived.entities.get(id) {
+            links.extend(field_edges(s, p, entity, relation));
+        }
     }
     out
 }
 
 pub(crate) fn outgoing(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
-    let mut out = Vec::new();
-    for (tid, t) in &p.derived.entities {
-        for (rel, srcs) in &t.inbound {
-            if srcs.iter().any(|x| x == id) {
-                out.push((rel.clone(), tid.clone()));
-            }
-        }
-    }
-    out.extend(field_edges(s, p, id));
-    out
+    outgoing_many(s, p, &BTreeSet::from([id]), None)
+        .remove(id)
+        .unwrap_or_default()
 }
 
 /// The caller's visibility of each id, asked in batches.
@@ -106,7 +101,9 @@ async fn readable_relations(
     id: &str,
 ) -> Result<(Vec<Value>, Vec<Value>), Response> {
     let out = outgoing(s, p, id);
-    let into = incoming(s, p, id);
+    let into = incoming_many(s, p, &BTreeSet::from([id]), None)
+        .remove(id)
+        .unwrap_or_default();
     let ends: BTreeSet<String> = out
         .iter()
         .map(|(_, t)| t.clone())
@@ -149,21 +146,27 @@ pub(crate) fn field_ref<'a>(
 }
 
 /// References stored on the source, including its applied owner.
-fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
+fn field_edges(
+    s: &AppState,
+    p: &Published,
+    e: &seikika_derive::Entity,
+    relation: Option<&str>,
+) -> Vec<(String, String)> {
     let mut out = Vec::new();
-    if let Some(e) = p.derived.entities.get(id)
-        && let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind)
-    {
+    if let Some(kind) = s.manifest.kinds.iter().find(|k| k.name == e.kind) {
         for (name, f) in &kind.fields {
-            if let Some(target) = field_ref(&p.derived, kind, e, name, f) {
+            if relation.is_none_or(|r| r == name)
+                && let Some(target) = field_ref(&p.derived, kind, e, name, f)
+            {
                 out.push((name.clone(), target.to_owned()));
             }
         }
-        if let Some(owner) = e
-            .fields
-            .get("ownership")
-            .and_then(|o| o.get("owner"))
-            .and_then(Value::as_str)
+        if relation.is_none_or(|r| r == "ownedBy")
+            && let Some(owner) = e
+                .fields
+                .get("ownership")
+                .and_then(|o| o.get("owner"))
+                .and_then(Value::as_str)
             && !kind.relations.contains_key("ownedBy")
         {
             out.push(("ownedBy".into(), owner.to_owned()));
@@ -172,30 +175,36 @@ fn field_edges(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
     out
 }
 
-fn incoming(s: &AppState, p: &Published, id: &str) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = p
-        .derived
-        .entities
-        .get(id)
-        .map(|e| {
-            e.inbound
-                .iter()
-                .flat_map(|(rel, srcs)| srcs.iter().map(move |x| (rel.clone(), x.clone())))
-                .collect()
-        })
-        .unwrap_or_default();
-    for other in p.derived.entities.keys() {
-        if other != id {
-            out.extend(
-                // Each source’s implicit field edges are disjoint from its declared relations.
-                field_edges(s, p, other)
-                    .into_iter()
-                    .filter(|(_, t)| t == id)
-                    .map(|(rel, _)| (rel, other.clone())),
-            );
+/// Keep declared sources first for the capped entity view. Scan implicit references
+/// once across all sources, excluding implicit self-links only on the incoming side.
+fn incoming_many(
+    s: &AppState,
+    p: &Published,
+    ids: &BTreeSet<&str>,
+    relation: Option<&str>,
+) -> Neighbors {
+    let mut incoming = Neighbors::new();
+    for &id in ids {
+        let links = incoming.entry(id.to_owned()).or_default();
+        if let Some(entity) = p.derived.entities.get(id) {
+            for (rel, sources) in &entity.inbound {
+                if relation.is_some_and(|r| r != rel) {
+                    continue;
+                }
+                links.extend(sources.iter().map(|src| (rel.clone(), src.clone())));
+            }
         }
     }
-    out
+    for (source, entity) in &p.derived.entities {
+        for (rel, target) in field_edges(s, p, entity, relation) {
+            if source != &target
+                && let Some(links) = incoming.get_mut(&target)
+            {
+                links.push((rel, source.clone()));
+            }
+        }
+    }
+    incoming
 }
 
 /// Query of `GET /v1/entities/{id}/graph`.
@@ -239,33 +248,7 @@ pub async fn graph(
     }
     let dir = q.direction.as_deref().unwrap_or("both");
     let depth = q.depth.unwrap_or(1).clamp(1, 3);
-    let mut edges: BTreeSet<(String, String, String)> = BTreeSet::new(); // (from, relation, to)
-    let mut frontier = vec![id.clone()];
-    let mut seen: BTreeSet<String> = BTreeSet::from([id.clone()]);
-    for _ in 0..depth {
-        let mut next = Vec::new();
-        for node in &frontier {
-            let mut add = |from: &str, rel: &str, to: &str, other: &str| {
-                if q.relation.as_deref().is_none_or(|r| r == rel) {
-                    edges.insert((from.to_owned(), rel.to_owned(), to.to_owned()));
-                    if seen.insert(other.to_owned()) {
-                        next.push(other.to_owned());
-                    }
-                }
-            };
-            if dir != "in" {
-                for (rel, t) in outgoing(&s, &p, node) {
-                    add(node, &rel, &t, &t);
-                }
-            }
-            if dir != "out" {
-                for (rel, src) in incoming(&s, &p, node) {
-                    add(&src, &rel, node, &src);
-                }
-            }
-        }
-        frontier = next;
-    }
+    let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth, q.relation.as_deref());
     let vis = match visibilities(&s, &caller, &seen).await {
         Ok(v) => v,
         Err(r) => return r,
@@ -297,6 +280,50 @@ pub async fn graph(
 }
 
 type GraphEdge = (String, String, String);
+
+/// Expand one depth at a time so each requested direction scans the snapshot
+/// once per nonempty frontier, before the caller's visibility is applied.
+fn graph_candidates(
+    s: &AppState,
+    p: &Published,
+    root: &str,
+    direction: &str,
+    depth: usize,
+    relation: Option<&str>,
+) -> (BTreeSet<String>, BTreeSet<GraphEdge>) {
+    let mut edges = BTreeSet::new();
+    let mut seen = BTreeSet::from([root.to_owned()]);
+    let mut frontier = vec![root.to_owned()];
+    for _ in 0..depth {
+        if frontier.is_empty() {
+            break;
+        }
+        let ids = frontier.iter().map(String::as_str).collect();
+        let mut next = Vec::new();
+        let mut add = |from: &str, rel: String, to: &str, other: &str| {
+            edges.insert((from.to_owned(), rel, to.to_owned()));
+            if seen.insert(other.to_owned()) {
+                next.push(other.to_owned());
+            }
+        };
+        if direction != "in" {
+            for (source, links) in outgoing_many(s, p, &ids, relation) {
+                for (rel, target) in links {
+                    add(&source, rel, &target, &target);
+                }
+            }
+        }
+        if direction != "out" {
+            for (target, links) in incoming_many(s, p, &ids, relation) {
+                for (rel, source) in links {
+                    add(&source, rel, &target, &source);
+                }
+            }
+        }
+        frontier = next;
+    }
+    (seen, edges)
+}
 
 /// A visible endpoint reached only through a protected edge must stay off the graph.
 fn reachable_graph<'a>(

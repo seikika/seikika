@@ -279,7 +279,6 @@
           "f1ed5fb6"
         ],
         "short-functions": [
-          "04b5ea5e",
           "0fc05491",
           "1b87e5fa",
           "2f5e6208",
@@ -2958,6 +2957,12 @@
         },
         "level": "silver"
       },
+      "benchmark:adoption-implementations": {
+        "level": "gold"
+      },
+      "benchmark:adoption-replay": {
+        "level": "gold"
+      },
       "benchmark:assessment-improvement-ab": {
         "failing": {
           "method-registered": 5,
@@ -3025,6 +3030,9 @@
           "sound-method": 1
         },
         "level": "silver"
+      },
+      "benchmark:fixture-sensitivity": {
+        "level": "gold"
       },
       "benchmark:gate-repair-ab": {
         "level": "gold"
@@ -3674,7 +3682,7 @@
         "failing": {
           "bounded-complexity": 2,
           "no-huge-functions": 3,
-          "short-functions": 7,
+          "short-functions": 6,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4944,6 +4952,9 @@
       "doc:examples/federated-storage/README.md": {
         "level": "silver"
       },
+      "doc:examples/fixture-sensitivity/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -5002,6 +5013,12 @@
         "level": "silver"
       },
       "doc:experiments/actions-gitlab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/adoption-implementations/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/adoption-validity/README.md": {
         "level": "silver"
       },
       "doc:experiments/assessment-improvement-ab/README.md": {
@@ -5249,6 +5266,9 @@
       "example:examples/federated-storage/README.md": {
         "level": "gold"
       },
+      "example:examples/fixture-sensitivity/README.md": {
+        "level": "gold"
+      },
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
@@ -5386,6 +5406,12 @@
         "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/adoption-implementations/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/adoption-validity/README.md": {
         "level": "gold"
       },
       "example:experiments/assessment-improvement-ab/README.md": {
@@ -6978,6 +7004,9 @@
         "level": "gold"
       },
       "task:mise://verification:replay": {
+        "level": "gold"
+      },
+      "task:mise://verification:shadow": {
         "level": "gold"
       },
       "task:mise:acceptance:argocd": {

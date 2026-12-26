@@ -1,0 +1,64 @@
+[
+  {
+    "id": "adoption-implementations",
+    "claim": "Success of one-shot Rust file-size configurations under two reminders on three frozen trees.",
+    "task": "Author file-size parameters for a provided scaffold without tools.",
+    "artifact": "One JSON configuration per context, reused on three trees.",
+    "measurement": "Exact selection, boundary decisions, missing-file verdict and blocked update on all trees.",
+    "unit": "Successful configurations per three attempts",
+    "threshold": "B succeeds at least twice more than A.",
+    "limits": [
+      "Instruction isolation only. No population, maintenance or cost inference."
+    ],
+    "sharedConditions": [
+      "Same model, scaffold, reference, policy, tree pins and budget in both arms."
+    ],
+    "heldOut": "Only the prompt body goes to participants. No tools. Cases are available to the designer.",
+    "controlRoles": {
+      "targetMiss": "partial",
+      "invalidSuccess": "silent",
+      "positive": "complete"
+    },
+    "expected": {
+      "partial": false,
+      "silent": false,
+      "complete": true,
+      "float": false,
+      "overbroad": false
+    },
+    "observations": {
+      "partial": {
+        "pointer": "/partial",
+        "equals": true
+      },
+      "silent": {
+        "pointer": "/silent",
+        "equals": true
+      },
+      "complete": {
+        "pointer": "/complete",
+        "equals": true
+      },
+      "float": {
+        "pointer": "/float",
+        "equals": true
+      },
+      "overbroad": {
+        "pointer": "/overbroad",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/adoption-implementations/grade.py",
+    "benchmarkSource": "experiments/adoption-implementations/grade.py",
+    "receipt": "experiments/adoption-implementations/controls.json",
+    "replayCommand": "Follow README.md in experiments/adoption-implementations to unpack 7d1883b21ab2969ef85ab8c6f23fdcbeb782b93d and run python3 -B \"$out/$study/grade.py\" \"$SOURCES\" with and without \"$out/$study/answers.json\".",
+    "replayFiles": [
+      "experiments/adoption-implementations/README.md",
+      "experiments/adoption-implementations/prompts/A1.md",
+      "experiments/adoption-implementations/prompts/B.md",
+      "experiments/gradual-discovery/trees.sha256",
+      "experiments/adoption-implementations/answers.json",
+      "experiments/adoption-implementations/results.json"
+    ]
+  }
+]

@@ -450,10 +450,12 @@ pub fn on_entity<'a>(all: &'a [Offered], d: &Derived, entity: Option<&str>) -> V
 
 /// `; <child> offers no actions: <why>` for each child portal (or just `only`) whose manifest
 /// does not load, which offers nothing, so a missing action may be its.
-fn broken(d: &Derived, only: Option<&str>) -> String {
+fn broken(d: &Derived, only: Option<&str>, seen: &dyn Fn(&str) -> bool) -> String {
     d.entities
         .iter()
-        .filter(|(id, e)| e.fields.contains_key("actions") && only.is_none_or(|o| o == id.as_str()))
+        .filter(|(id, e)| {
+            e.fields.contains_key("actions") && only.is_none_or(|o| o == id.as_str()) && seen(id)
+        })
         .filter_map(|(id, e)| {
             Some(format!(
                 "; {id} offers no actions: {}",
@@ -463,22 +465,32 @@ fn broken(d: &Derived, only: Option<&str>) -> String {
         .collect()
 }
 
-/// Pick the action `name` for `entity`, or the only entity it can apply to.
+/// Pick the action `name` for `entity`, or the only entity it can apply to, among those `seen`
+/// admits. An entity it does not admit is answered as one that does not exist, and the refusal
+/// names none of them.
 pub fn resolve<'a>(
     all: &'a [Offered],
     d: &Derived,
     name: &str,
     entity: Option<&str>,
+    seen: &dyn Fn(&str) -> bool,
 ) -> Result<(&'a Offered, String), String> {
-    let named: Vec<&Offered> = all.iter().filter(|o| o.action.name == name).collect();
+    let named: Vec<&Offered> = all
+        .iter()
+        .filter(|o| o.action.name == name && o.entity.as_deref().is_none_or(seen))
+        .collect();
     if named.is_empty() {
-        let mut names: Vec<&str> = all.iter().map(|o| o.action.name.as_str()).collect();
+        let mut names: Vec<&str> = all
+            .iter()
+            .filter(|o| o.entity.as_deref().is_none_or(seen))
+            .map(|o| o.action.name.as_str())
+            .collect();
         names.sort_unstable();
         names.dedup();
         return Err(format!(
             "no action {name} (actions: {}){}",
             names.join(", "),
-            broken(d, None)
+            broken(d, None, seen)
         ));
     }
     let targets = |o: &Offered| -> Vec<String> {
@@ -487,7 +499,7 @@ pub fn resolve<'a>(
             None => d
                 .entities
                 .iter()
-                .filter(|(_, e)| e.kind == o.action.kind)
+                .filter(|(id, e)| e.kind == o.action.kind && seen(id))
                 .map(|(id, _)| id.clone())
                 .collect(),
         }
@@ -502,7 +514,7 @@ pub fn resolve<'a>(
                 format!(
                     "{name} is not offered on {id} (it is on: {}){}",
                     all.join(", "),
-                    broken(d, Some(id))
+                    broken(d, Some(id), seen)
                 )
             });
     }
@@ -653,6 +665,22 @@ mod tests {
                 hosts: Hosts::default(),
             }),
             hosts: Hosts::default(),
+        }
+    }
+
+    /// What only a hidden child offers is answered like an action nobody offers, word for word.
+    #[test]
+    fn an_action_of_a_hidden_child_is_one_that_does_not_exist() {
+        let all = [child(json!({}), json!({}))];
+        let d = Derived::default();
+        let refused = |name: &str, entity: Option<&str>, seen: bool| {
+            resolve(&all, &d, name, entity, &|_| seen).map(|(_, e)| e)
+        };
+        assert!(refused("deploy", None, true).is_ok());
+        for entity in [None, Some("portal:team/pay")] {
+            let hidden = refused("deploy", entity, false).unwrap_err();
+            let missing = refused("nothing", entity, false).unwrap_err();
+            assert_eq!(hidden.replace("deploy", "nothing"), missing);
         }
     }
 

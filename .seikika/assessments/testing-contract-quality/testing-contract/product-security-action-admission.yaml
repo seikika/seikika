@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: ee4d07c97fec
+subjectHash: ece637184568
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -15,7 +15,8 @@ contributors:
   - Codex execution evidence review
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+  - Codex 0.18.1 release assessor
+at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -25,7 +26,11 @@ verdicts:
       stops the dispatch owner after a marker appears.
       crates/seikika-api/src/actions/storage.rs also exercises a cancelled
       file write and reacquisition of its locks, and that a released run lease
-      is free while child processes are being spawned.
+      is free while child processes are being spawned. Before admission the
+      server now limits target resolution to visible entities. The
+      restricted-catalog case checks refusal for a hidden target and compares
+      the policy decision with the offered action. Those checks complement the
+      separate durability tests.
     revision: 1
     quotes:
     - path: scripts/action-durability-acceptance.py
@@ -45,6 +50,17 @@ verdicts:
     - path: crates/seikika-api/src/actions/storage.rs
       line: 473
       text: fn a_released_lease_is_free_while_children_are_spawned() {
+    - path: crates/seikika-api/src/actions.rs
+      line: 411
+      text: >-
+        federation::resolve(all, &p.derived, name, entity, &|id|
+        seen.contains(id)).map_err(|e| {
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 158
+      text: assert_eq!(offer["allowed"], !refused, "{user} {action}");
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 206
+      text: (status, answer.replace(hidden, &missing)),
   - criterion: meaningful-oracles
     verdict: pass
     reason: >-
