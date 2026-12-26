@@ -203,6 +203,11 @@ fn emit(
     let mut relations = relations(&catalog.entities);
     let docs: Vec<Value> = catalog.entities.iter().map(|e| e.doc.clone()).collect();
     let logins = model::logins(&docs);
+    if kinds.contains("user")
+        && let Some(shared) = model::shared_logins(&logins)
+    {
+        out.log("warn", &shared);
+    }
     let mut records = Vec::new();
     for (entity, mut doc) in catalog.entities.iter().zip(docs) {
         let kind = entity.reference.kind.to_lowercase();

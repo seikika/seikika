@@ -5196,6 +5196,9 @@
       "doc:experiments/assessment-replay/README.md": {
         "level": "silver"
       },
+      "doc:experiments/backstage-answer-key/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/backstage-compare/README.md": {
         "level": "silver"
       },
@@ -5663,6 +5666,9 @@
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-answer-key/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {

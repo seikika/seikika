@@ -5,6 +5,7 @@ export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', '
 export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
+  'backstage-takeover': ['cli:0.20.0', 'connector:backstage', 'surface:backstage', 'package:backstage'],
   'catalog-files': ['cli:0.20.0', 'connector:git-files'],
   'entity-documents': ['cli:0.20.0', 'connector:git-files'],
   'repository-templates': ['cli:0.20.0', 'connector:github'],

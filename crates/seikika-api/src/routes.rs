@@ -226,7 +226,7 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
 }
 
 /// Why this instance has no snapshot that a read could use now.
-fn not_ready(s: &AppState) -> Response {
+pub(crate) fn not_ready(s: &AppState) -> Response {
     if s.refused() {
         // Waiting does not end this, so say what does. The digests are in the log: `/readyz` needs
         // no authentication.

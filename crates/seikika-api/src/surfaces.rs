@@ -386,6 +386,11 @@ async fn proxy(
             format!("this portal declares no surface {name}"),
         );
     };
+    // As on `/v1`: before the first snapshot nobody can be matched to a catalog user, and that is
+    // no fault of the caller's.
+    if s.snapshot().is_none() {
+        return crate::routes::not_ready(&s);
+    }
     let prefix = format!("/x/{name}");
     let exchange = s
         .surfaces
@@ -480,7 +485,16 @@ async fn surface_caller(
     headers: &HeaderMap,
 ) -> Result<crate::access::Caller, Response> {
     let Some(token) = exchange::surface_bearer(headers) else {
-        return s.caller(headers).await;
+        let caller = s.caller(headers).await?;
+        // A surface answers a caller, never another surface or itself.
+        if caller.method == "surface" {
+            return Err(problem(
+                StatusCode::FORBIDDEN,
+                "insufficient-scope",
+                "a surface credential reads /v1 only",
+            ));
+        }
+        return Ok(caller);
     };
     let id = exchange
         .and_then(|exchange| exchange.identity(token))

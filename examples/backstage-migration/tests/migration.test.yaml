@@ -17,7 +17,8 @@ assert:
       entity('group:default/team-a').parent == 'group:default/backstage' &&
       entity('group:default/backstage').parent ==
       'group:default/infrastructure'
-  - name: The extension keeps annotations and API definitions
+  - name: Annotations stay with the entity, and the extension names one of them
     expect: >-
-      entity('component:default/www-artist').source.annotations['backstage.io/managed-by-location'].startsWith('file:')
-      && entity('api:default/spotify').source.definition.size() > 0
+      entity('component:default/www-artist').annotations['backstage.io/managed-by-location'].startsWith('file:')
+      && entity('component:default/www-artist').source.template ==
+      'template:default/react-ssr-template'

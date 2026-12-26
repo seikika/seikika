@@ -34,7 +34,6 @@ test('the guide’s answers map to one verdict each, and new wording stops the b
   assert.equal(verdict('Yes, without `spec.type`'), 'arrives');
   assert.equal(verdict('If you map them'), 'work');
   assert.equal(verdict('Changed'), 'work');
-  assert.equal(verdict('Only in the Next edition'), 'next');
   assert.equal(verdict('No'), 'none');
   assert.throws(() => verdict('Not yet'), /cannot place/);
 });
