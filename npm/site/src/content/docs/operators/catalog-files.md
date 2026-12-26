@@ -152,7 +152,8 @@ Tokens work in both modes. Create one for a program that reads the catalog. The 
 ```sh
 seikika token create --user catalog-reader --scope read > token
 curl -s -H "Authorization: Bearer $(cat token)" \
-  "http://127.0.0.1:8080/v1/entities?kind=Component&limit=200" | jq -r '.items[] | .id, .fields.owner'
+  "http://127.0.0.1:8080/v1/entities?kind=Component&limit=200" |
+  jq -r '.items[] | .id, .fields.owner'
 ```
 
 You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401. In the browser, the components are at `http://127.0.0.1:8080/#catalog/Component`.

@@ -10,7 +10,7 @@ product and a bar fixed beforehand. [Four earlier rounds](../../experiments/setu
 Each agent got a new Linux container, an empty PostgreSQL 16 server, an OpenID Connect provider written for the test, its product's source and guides, and one
 of two starting points:
 
-- **Files:** the real `catalog-info.yaml` files of 20 Elastic repositories (21 components, 112 resources), and a made-up file of 15 groups and 12 people.
+- **Files:** the real `catalog-info.yaml` files of 20 repositories of one organization (21 components, 112 resources), and a made-up file of 15 groups and 12 people.
 - **No files:** 13 of those repositories with only a README and CODEOWNERS, and a JSON list of teams.
 
 The portal had to hold the catalog in PostgreSQL, let a person in the catalog sign in from the browser, refuse everyone else, and answer its API with a token. A script
