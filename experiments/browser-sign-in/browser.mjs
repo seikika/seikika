@@ -29,8 +29,14 @@ const me = (page) => page.evaluate(async () => {
   return { status: response.status, ...(await response.json()) };
 });
 
+/** Open the account menu, which says who is signed in and holds the way out. */
+async function account(page, user) {
+  await page.getByRole("button", { name: /^Account: / }).click();
+  await page.getByText("Signed in as " + user, { exact: true }).waitFor();
+}
+
 const { context, page } = await person("alice");
-await page.getByText("Signed in as user:alice").waitFor();
+await account(page, "user:alice");
 check("sign-in returns to the page it began on", page.url() === `${portal}/#entity/repository:payments-api`, page.url());
 const seen = [];
 for (let i = 0; i < 6; i++) seen.push((await me(page)).user);
@@ -60,9 +66,10 @@ await other.waitForLoadState();
 check("another site cannot sign the browser out", (await me(page)).user === "user:alice", await me(page));
 await other.goto(`${issuer}/another-site`);
 await other.getByRole("link").click();
-await other.getByText("Signed in as user:alice").waitFor();
+await account(other, "user:alice");
 check("a link from another site opens signed in", true);
 
+await account(page, "user:alice");
 await page.getByRole("button", { name: "Sign out" }).click();
 await page.waitForURL(`${portal}/auth/signed-out`);
 await page.screenshot({ path: `${shots}/signed-out-page.png` });
