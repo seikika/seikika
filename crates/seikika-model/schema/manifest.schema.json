@@ -2246,7 +2246,7 @@
         },
         "inputs": {
           "type": "object",
-          "description": "JSON Schema for inputs; string properties may add enumFrom (CEL returning a list)."
+          "description": "JSON Schema for inputs, within the subset that every form can show (docs/design/minimal-ui.md §4). String properties may add enumFrom (CEL returning a list). allOf with if, then and else makes inputs conditional. x-seikika-sections groups them, and x-seikika-entities on a string suggests entities of the kinds it lists."
         },
         "permission": {
           "type": "string",

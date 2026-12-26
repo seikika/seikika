@@ -25,7 +25,10 @@ import RunProgress from "./RunProgress.vue";
 import type { FollowedRun } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
 import { entityLabel } from "./lib/explore";
-import type { ActionInput, ReportAction, ReportData } from "./types";
+import type { ReportAction, ReportData } from "./types";
+import ActionField from "./ActionField.vue";
+import { collect, fieldsFor, problems, sectionsFor, titles, type EnteredValues } from "./lib/action-form";
+import { entitySuggestions } from "./lib/entity-suggestions";
 import { sourceLabel } from "./lib/federation";
 
 const props = defineProps<{ data: ReportData; id?: string; entity?: string; request?: ActionRequest }>();
@@ -34,7 +37,8 @@ const workspace = useWorkspace();
 const chosen = ref<number>(0);
 const actionSearch = ref("");
 const target = ref("");
-const inputs = ref<Record<string, string | boolean>>(Object.create(null));
+/** What the reader changed. Everything else shows its default. */
+const inputs = ref<EnteredValues>({});
 interface ActionPreview {
   effects?: unknown; warnings?: string[]; blockers?: string[];
   approval?: unknown; confirm_token?: string; executor_preview?: boolean;
@@ -63,7 +67,7 @@ const sent = ref<Record<string, unknown>>({});
 /** In a workspace a sent request takes the form's place, so that nobody sends it twice while they follow it. */
 const following = computed(() => workspace() ? run.value : undefined);
 const error = ref("");
-/** What is wrong with each value the reader entered, by input name. */
+/** What is wrong with each value the reader entered, by the key of its field. */
 const fieldErrors = ref<Record<string, string>>({});
 const form = ref<HTMLFormElement>();
 const uncertainSubmission = ref(false);
@@ -81,12 +85,15 @@ const matchedActions = computed(() => {
 const chosenInResults = computed(() => matchedActions.value.some(({ index }) => index === chosen.value));
 const live = computed(() => Boolean(props.request && action.value && !action.value.previewOnly));
 const historyTarget = computed(() => props.entity && live.value ? action.value?.target ?? props.entity : props.entity);
-// JSON keeps no order for the properties, so the required ones follow the order their author listed them in.
-const properties = computed(() => {
-  const required = action.value?.inputs?.required ?? [];
-  const at = (name: string) => required.includes(name) ? required.indexOf(name) : required.length;
-  return Object.entries(action.value?.inputs?.properties ?? {}).sort(([a], [b]) => at(a) - at(b));
-});
+const fields = computed(() => fieldsFor(action.value?.inputs, inputs.value,
+  Object.fromEntries(Object.entries(action.value?.choices ?? {}).map(([name, targets]) => [name, targets[target.value]]))));
+const sections = computed(() => sectionsFor(action.value?.inputs, fields.value));
+const suggest = (kinds: string[], text: string) => entitySuggestions(props.data, kinds, text, action.value?.source);
+/** The values of a request by the names its form gives them. */
+function named(values: Record<string, unknown>) {
+  const called = titles(action.value?.inputs, values);
+  return Object.entries(values).map(([name, entered]) => ({ name, called: called[name] ?? name, entered }));
+}
 /** What will change, in the executor's own sentences, when it gave one for every change. */
 const changes = computed(() => {
   const effects = preview.value?.effects;
@@ -101,12 +108,7 @@ watch([actions, () => props.id], () => {
 }, { immediate: true });
 function startOver() {
   target.value = props.entity ?? action.value?.entities[0] ?? "";
-  inputs.value = Object.assign(Object.create(null), Object.fromEntries(properties.value.map(([name, item]) => {
-    const value = item.default;
-    const optionalBoolean = item.type === "boolean" && value == null && !action.value?.inputs?.required?.includes(name);
-    return [name, optionalBoolean ? "" : item.type === "boolean" && !item.enum?.length ? value === true : value == null
-      ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)];
-  })));
+  inputs.value = {};
 }
 watch([action, () => props.entity], startOver, { immediate: true });
 watch([action, target, inputs], () => {
@@ -161,78 +163,6 @@ function label(id: string) {
   return name === original ? original : name + " · " + original;
 }
 
-function options(name: string, input: ActionInput) {
-  return action.value?.choices?.[name]?.[target.value] ?? input.enum;
-}
-
-function described(name: string, input: ActionInput) {
-  return [input.description && "action-hint-" + name, fieldErrors.value[name] && "action-problem-" + name].filter(Boolean).join(" ") || undefined;
-}
-
-function value(input: ActionInput, raw: string | boolean) {
-  if (input.type === "boolean") return raw === true || raw === "true";
-  if (input.type === "integer" || input.type === "number") {
-    const n = Number(raw);
-    if (!Number.isFinite(n) || input.type === "integer" && !Number.isInteger(n)) throw new Error("Enter a valid number.");
-    return n;
-  }
-  if (input.type === "array" || input.type === "object") {
-    let parsed: unknown;
-    try { parsed = JSON.parse(String(raw)); } catch { throw new Error("Enter valid JSON for " + (input.title ?? "this field") + "."); }
-    if (input.type === "array" ? !Array.isArray(parsed) : !parsed || Array.isArray(parsed) || typeof parsed !== "object") {
-      throw new Error("Enter a JSON " + input.type + ".");
-    }
-    return parsed;
-  }
-  return raw;
-}
-
-/** Whether text meets an input's pattern. One this browser cannot read is left to the server. */
-function fits(pattern: string | undefined, text: string) {
-  if (!pattern) return true;
-  try { return new RegExp(pattern, "u").test(text); } catch { return true; }
-}
-
-/** What to change: a value close to the reader's own that is accepted, when there is one. */
-function correction(pattern: string | undefined, raw: string) {
-  const close = raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return close && close !== raw && fits(pattern, close) ? "Try “" + close + "”." : "Check it for spaces, capitals and special characters.";
-}
-
-/** Each value the action would refuse, in words, before anything is sent. */
-function problems(item: ReportAction) {
-  const found: Record<string, string> = {};
-  for (const [name, input] of properties.value) {
-    const raw = inputs.value[name];
-    const called = input.title ?? name;
-    if (raw === "" || raw === undefined) {
-      if (item.inputs?.required?.includes(name)) found[name] = options(name, input) ? "Choose a value for " + called + "." : "Enter a value for " + called + ".";
-    } else if (typeof raw === "string" && (input.type ?? "string") === "string" && !options(name, input)) {
-      if (input.maxLength != null && [...raw].length > input.maxLength) found[name] = called + " can have at most " + input.maxLength + " characters. This has " + [...raw].length + ".";
-      else if (!fits(input.pattern, raw)) found[name] = "“" + raw + "” does not work as the " + called.toLowerCase() + ". " + correction(input.pattern, raw);
-    }
-  }
-  return found;
-}
-
-function inputsFor(item: ReportAction) {
-  const values: Record<string, unknown> = Object.create(null);
-  for (const [name, input] of properties.value) {
-    const raw = inputs.value[name];
-    if (raw === "" || raw === undefined) {
-      if (item.inputs?.required?.includes(name)) throw new Error((input.title ?? name) + " is required.");
-    } else {
-      const parsed = value(input, raw);
-      const allowed = options(name, input);
-      if (allowed && !allowed.some(option => option === parsed)) {
-        throw new Error("Choose an allowed value for " + (input.title ?? name) + ".");
-      }
-      values[name] = parsed;
-    }
-  }
-  return values;
-}
-
 function show(v: unknown) {
   return typeof v === "string" ? v : JSON.stringify(v, null, 2);
 }
@@ -260,7 +190,7 @@ async function submit(dispatch: boolean) {
     previewInvalidated.value = false;
   }
   if (!dispatch) {
-    fieldErrors.value = problems(item);
+    fieldErrors.value = problems(fields.value, inputs.value);
     const [first] = Object.keys(fieldErrors.value);
     if (first !== undefined) {
       busy.value = false;
@@ -273,7 +203,7 @@ async function submit(dispatch: boolean) {
   let requestSent = false;
   let responseStatus: number | undefined;
   try {
-    const parameters = inputsFor(item);
+    const parameters = collect(fields.value, inputs.value);
     if (!live.value || !props.request) {
       preview.value = { effects: { action: item.name, target: target.value && label(target.value), inputs: parameters, executor: item.executor },
         approval: item.approval, executor_preview: false };
@@ -390,7 +320,7 @@ async function checkRun() {
           :run-href="actionRunHref(following.id, entity, historyTarget)" @again="requestAnother">
           <details v-if="Object.keys(sent).length" :open="Object.keys(sent).length <= 5">
             <summary>What you asked for</summary>
-            <dl class="action-facts"><template v-for="(entered, name) in sent" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
+            <dl class="action-facts"><template v-for="{ name, called, entered } in named(sent)" :key="name"><dt>{{ called }}</dt><dd>{{ show(entered) }}</dd></template></dl>
           </details>
         </RunProgress>
         <form v-else ref="form" novalidate @submit.prevent="submit(false)">
@@ -400,23 +330,14 @@ async function checkRun() {
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
             </select>
           </label>
-          <label v-for="[name, input] in properties" :key="name" class="report-field">
-            {{ input.title ?? name }}<template v-if="action.inputs?.required?.includes(name)"> (required)</template>
-            <small v-if="input.description" :id="'action-hint-' + name" class="sub">{{ input.description }}</small>
-            <select v-if="options(name, input)" v-model="inputs[name]" :aria-invalid="fieldErrors[name] ? true : undefined" :aria-describedby="described(name, input)" :aria-required="action.inputs?.required?.includes(name) || undefined">
-              <option value="">Select a value</option>
-              <option v-for="option in options(name, input)" :key="String(option)" :value="String(option)">{{ option }}</option>
-            </select>
-            <select v-else-if="input.type === 'boolean' && input.default == null && !action.inputs?.required?.includes(name)" v-model="inputs[name]">
-              <option value="">Not specified</option><option value="true">Yes</option><option value="false">No</option>
-            </select>
-            <input v-else-if="input.type === 'boolean'" v-model="inputs[name]" type="checkbox" />
-            <textarea v-else-if="input.type === 'array' || input.type === 'object'" v-model="inputs[name] as string" :aria-invalid="fieldErrors[name] ? true : undefined" :aria-describedby="described(name, input)" :aria-required="action.inputs?.required?.includes(name) || undefined"
-              :placeholder="input.type === 'array' ? '[]' : '{}'" rows="3"></textarea>
-            <input v-else v-model="inputs[name]" :aria-invalid="fieldErrors[name] ? true : undefined" :aria-describedby="described(name, input)" :aria-required="action.inputs?.required?.includes(name) || undefined" :type="input.type === 'integer' || input.type === 'number' ? 'number' : 'text'"
-              :step="input.type === 'integer' ? '1' : 'any'" />
-            <span v-if="fieldErrors[name]" :id="'action-problem-' + name" class="action-problem">{{ fieldErrors[name] }}</span>
-          </label>
+          <template v-for="(section, at) in sections" :key="at">
+            <fieldset v-if="section.title" class="action-section" :aria-describedby="section.description ? 'action-section-' + at : undefined">
+              <legend>{{ section.title }}</legend>
+              <p v-if="section.description" :id="'action-section-' + at" class="sub">{{ section.description }}</p>
+              <ActionField v-for="field in section.fields" :key="field.key" v-model="inputs" :field="field" :problems="fieldErrors" :suggest="suggest" />
+            </fieldset>
+            <div v-else :class="{ 'action-section': at > 0 }"><ActionField v-for="field in section.fields" :key="field.key" v-model="inputs" :field="field" :problems="fieldErrors" :suggest="suggest" /></div>
+          </template>
           <div class="report-filters">
             <button type="submit" class="sk-button" data-variant="primary" :disabled="busy">Preview action</button>
           </div>
@@ -449,7 +370,7 @@ async function checkRun() {
           </dl>
           <details v-if="live && preview.entered && Object.keys(preview.entered).length" :open="Object.keys(preview.entered).length <= 3">
             <summary>Values for this request</summary>
-            <dl v-if="workspace()" class="action-facts"><template v-for="(entered, name) in preview.entered" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
+            <dl v-if="workspace()" class="action-facts"><template v-for="{ name, called, entered } in named(preview.entered)" :key="name"><dt>{{ called }}</dt><dd>{{ show(entered) }}</dd></template></dl>
             <ActionValues v-else :value="preview.entered" />
           </details>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>

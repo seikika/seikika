@@ -1264,6 +1264,11 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     x["name"].as_str().unwrap_or(""),
                     x["description"].as_str().unwrap_or("")
                 );
+                let _ = writeln!(
+                    s,
+                    "  inputs: {}",
+                    seikika_exec::federation::schema_line(&x["inputs"])
+                );
             }
         }
         "action_options" => {

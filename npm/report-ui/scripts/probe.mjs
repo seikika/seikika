@@ -288,6 +288,26 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  // The probe does not see a play function fail, so these check where each play ends.
+  "hosted-portal--create-service-conditions": async (page) => {
+    const where = page.getByRole("group", { name: "Where it runs" });
+    await page.waitForFunction(() => [...document.querySelectorAll("input")].some(input => input.value === "acme-ledger"));
+    assert.equal(await where.getByLabel("AWS account").count(), 0, "a field of the other cloud is hidden");
+    assert.equal(await where.getByLabel("Region").inputValue(), "europe-west1");
+    await where.getByLabel("Cloud (required)").selectOption({ label: "Amazon Web Services" });
+    assert.equal(await where.getByLabel("AWS account").inputValue(), "123456789012", "the typed value comes back");
+    assert.equal(await page.getByRole("group", { name: "Resilience" }).count(), 1);
+  },
+  "hosted-portal--create-service-problems": async (page) => {
+    const invalid = page.locator('[aria-invalid="true"]');
+    await invalid.nth(2).waitFor();
+    assert.deepEqual(await invalid.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-describedby").split(" ")
+      .every(id => document.getElementById(id)))), [true, true, true], "each problem is connected to its field");
+  },
+  "hosted-portal--create-service-done": async (page) => {
+    await page.getByRole("link", { name: "Open the repository" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /git@/ }).count(), 0, "only a web address is a link");
+  },
   "hosted-portal--home-without-scorecards": async (page) => {
     const body = page.locator("#report-body");
     await body.getByRole("heading", { name: "Your teams’ entities" }).waitFor();
