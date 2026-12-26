@@ -23,7 +23,7 @@ that the table names. Guides and comparisons must claim no more than this table.
 | Fault | Effect on the real service | Now |
 |---|---|---|
 | A missing template tag was expected to answer 404 | GitHub.com answers 422, so the preview failed with an HTTP error | The preview says that the tag was not found |
-| A 404 for the organization's repositories was read as an empty list, in the `github` and `git-files` connectors | A credential that lost access would have deleted every repository in the catalog | The read fails and nothing is deleted |
+| A 404 for the organization's repositories was read as an empty list, in the `github` and `git-files` connectors | After a credential lost access, the read counted as fresh, and a catalog with a single repository lost it. A catalog with more kept them, because the portal holds a read that would remove 90% or more of a kind | The read fails, and its time stays that of the last good one |
 | The GKE request named no scopes | The token could name its account by number, so a role bound to its email would not match | The connector asks for the scopes Google's plugin asks for |
 | The portal greeted mail servers as `[127.0.0.1]` | Google recommends that a client greets its mail relay with a domain name | It greets with the domain of `from` |
 | A failed GitHub or OIDC request was logged without its cause | An operator could not tell a certificate from a name that does not resolve | The log ends with the cause |
