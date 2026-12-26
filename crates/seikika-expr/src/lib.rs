@@ -69,7 +69,7 @@ impl Site {
             Site::Computed => Some(&["entity", "inbound", "policy"]),
             // `cards` is bound only for scorecards that read other scorecards' levels (a second
             // pass). Other sites never see it.
-            Site::Scorecard => Some(&["entity", "policy", "cards"]),
+            Site::Scorecard => Some(&["entity", "policy", "cards", "executionGaps"]),
             Site::Tuples | Site::Options => Some(&["entity", "policy"]),
             Site::Action => Some(&["entity", "inputs", "policy"]),
             Site::Postcondition => Some(&["entity", "inputs", "policy", "outputs"]),
@@ -194,7 +194,12 @@ mod tests {
             err,
             CelIssue::UnknownVariables {
                 found: vec!["inputs".into()],
-                allowed: vec!["entity".into(), "policy".into(), "cards".into()]
+                allowed: vec![
+                    "entity".into(),
+                    "policy".into(),
+                    "cards".into(),
+                    "executionGaps".into()
+                ]
             }
         );
     }

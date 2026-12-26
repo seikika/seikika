@@ -1,5 +1,11 @@
 name: Repository adoption
 assert:
+  - name: Only the local portal can use the execution evidence
+    expect: >-
+      score('repo-adoption','portal:healthy').rules['execution-coverage'] ==
+      'pass' &&
+      score('repo-adoption','portal:starter').rules['execution-coverage'] ==
+      'fail'
   - name: Verified checkout reaches gold
     expect: score('repo-adoption','portal:healthy').level == 'gold'
   - name: Incomplete checkout remains open

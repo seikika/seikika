@@ -13,11 +13,11 @@ points to cancel an unchecked worker.
 | None | Inventory or a tested repository standard is missing | Run from the checkout root. Give a real concern a scorecard and an asserted fixture. |
 | Bronze | At least one detected language and a tested non-model scorecard with fixture results | Address the programming file gaps, inspect connector fixtures, check the standards themselves and record a review. |
 | Silver | The measured checks pass and a named reviewer has supplied current, quoted findings | Resolve each open review criterion. A recorded failure or uncertainty earns no credit for that decision. |
-| Gold | The review explicitly passes all five decisions and all earlier checks pass | Recheck whenever the evidence changes. |
+| Gold | All five review decisions pass and every enrolled subject has a known result on each assigned check | Recheck whenever the evidence changes. |
 
 ## Try it in a trusted repository
 
-Use the Seikika 0.17 CLI and its runner and assessments connectors from the
+Use the Seikika CLI and its runner and assessments connectors from the
 same source revision as this package. Keep the tools required by your
 existing portal on PATH. Run from the root of a checkout with an existing
 `.seikika/seikika.yaml`. The report runs the portal's configured jobs.
@@ -74,6 +74,15 @@ in the brief command if your portal has another name.
   and missing examples. Retain a representative record for each declared
   kind. This checks declarations outside the injected core. It cannot
   establish that a remote job ran or that a mapping preserves meaning.
+- **Execution coverage.** Enroll at least one scorecard. For example, add
+  `expectedInventories: {hygiene: languages.json}` under `portal` for a
+  scorecard named `hygiene`. In `languages.json` beside the manifest, list
+  the IDs you expect, such as `{"subjects":["language:rust"]}`. Derive
+  membership independently of the connector. Inspect `coverage` in the JSON
+  report for missing and skipped subjects, unknown results or an unreadable
+  inventory. A failing check ran. A waiver cannot replace an absent row.
+  This step covers only the enrolled subjects. Keep reviewing scope across
+  every component. Each test fixture set uses its own observed scores.
 - **Current assessment.** The subject is the portal graph. The check reads
   the subject hash, rubric validation, attribution, quote and citation
   checks and suggestions. Another rubric's approval cannot substitute.
@@ -129,6 +138,7 @@ seikika describe scorecards packages/repo-adoption/tests
 
 Look for one bronze, one silver and one gold result in `fixtureLevels`.
 All three use `portal:healthy`. The default inventory has a passing review.
-The bronze set omits the assessment. The silver set records uncertainty about
+The bronze set omits the assessment and reports Go instead of the expected Rust subject.
+The silver set records uncertainty about
 shared policy. Each has its own language records. The test suite selects its
 directory with `fixtureSet: silver` or `fixtureSet: bronze`.

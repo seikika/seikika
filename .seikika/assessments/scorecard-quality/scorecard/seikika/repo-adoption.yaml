@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/repo-adoption
 rubric: scorecard-quality
-subjectHash: a835f895290b
+subjectHash: 701161ce7771
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
-at: 2026-12-25T00:35:21Z
+at: 2026-12-26T05:27:09Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,10 +15,10 @@ verdicts:
       this operator decision.
     quotes:
     - path: packages/repo-adoption/fragments/adoption.yaml
-      line: 157
+      line: 161
       text: 'appliesTo: entity.adoption.inScope'
     - path: .seikika/seikika.yaml
-      line: 866
+      line: 1067
       text: "reviewScope: entity.portal == 'seikika'"
   - criterion: rules-measure-intent
     revision: 1
@@ -26,13 +26,17 @@ verdicts:
     reason: >-
       The non-model card needs asserted fixture results. Model coverage comes
       from the same rule passing and failing, and the language rule uses
-      eligible files rather than a profile count. Actual evaluation remains a
-      separate judgment. Connector mapping and per-kind fixtures establish
-      replay inputs, leaving semantic coverage for the review.
+      eligible files. I checked that execution uses independently enrolled IDs
+      and keeps undecided checks visible. Choosing the right population
+      remains a review decision. Connector mapping and per-kind fixtures
+      establish replay inputs, leaving semantic coverage for the review.
     quotes:
     - path: packages/repo-adoption/fragments/adoption.yaml
-      line: 94
+      line: 98
       text: c.fixtureLevels.size() > 0).map(c, c.name)
+    - path: packages/repo-adoption/fragments/adoption.yaml
+      line: 242
+      text: entity.adoption.local && executionGaps.size() == 0
     - path: crates/seikika-cli/src/standards_graph.rs
       line: 322
       text: // Require both outcomes on the same rule. Merely mentioning entity in a
@@ -47,14 +51,22 @@ verdicts:
       stopped at bronze even with different reasons. With distinct supporting
       excerpts it reached gold. An unassigned Python file reopened coverage
       even though the graph hash still matched. Distinct but irrelevant
-      excerpts still require human scrutiny.
+      excerpts still require human scrutiny. Removing the web selector
+      preserved both assignments but dropped the result to silver. Restoring
+      the selector recovered the original gold result.
     quotes:
     - path: scripts/repo-adoption-trial.py
-      line: 156
+      line: 175
       text: assert copied["rules"]["current-assessment"] == "fail", copied
     - path: scripts/repo-adoption-trial.py
-      line: 168
+      line: 205
       text: assert changed["rules"]["current-assessment"] == "pass"
+    - path: scripts/repo-adoption-trial.py
+      line: 194
+      text: assert card["rules"]["execution-coverage"] == "fail", card
+    - path: scripts/repo-adoption-trial.py
+      line: 197
+      text: assert report(root, "repeat", "acme") == healthy
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -66,10 +78,10 @@ verdicts:
       decision.
     quotes:
     - path: scripts/repo-adoption-trial.py
-      line: 110
+      line: 111
       text: assert second["rules"]["standards-for-standards"] == "pass"
     - path: scripts/repo-adoption-trial.py
-      line: 152
+      line: 171
       text: >-
         "scope: Run the missing web check." in
         partial["evidence"]["component-coverage"]
@@ -102,7 +114,7 @@ verdicts:
       decision.
     quotes:
     - path: packages/repo-adoption/README.md
-      line: 100
+      line: 109
       text: Reopen on changes to membership, files, tooling, connector behavior,
     - path: packages/repo-adoption/fragments/review.yaml
       line: 95
