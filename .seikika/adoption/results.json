@@ -72,11 +72,9 @@
       },
       "source:scripts/lint-language-files.mjs": {
         "failing": {
-          "checked": null,
-          "converted": null,
-          "types-clean": 0
+          "converted": null
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "source:scripts/sdk-docs.mjs": {
         "failing": {
