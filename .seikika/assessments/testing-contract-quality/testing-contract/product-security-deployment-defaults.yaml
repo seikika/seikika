@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 9f937e53dd2b
+subjectHash: 8425ac26accc
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+  - Codex 0.18.1 release assessor
+at: 2026-12-26T00:43:14Z
 verdicts:
   - criterion: risk-coverage
     verdict: pass
@@ -77,9 +78,15 @@ verdicts:
       address and token mode and makes loopback requests. External
       reachability still depends on the deployment network. The operator field
       test supplies its own identity and cannot prove the default
-      authentication mode.
+      authentication mode. The 0.18.1 graph fixture sets its own user header,
+      so it supplies no evidence of anonymous denial. The separate listener
+      smoke test passed on the rebuilt CLI, including the unrestricted access
+      check.
     revision: 2
     quotes:
+    - path: crates/seikika-api/tests/api.rs
+      line: 771
+      text: .header("x-seikika-user", "dave")
     - path: scripts/security-smoke.py
       line: 102
       text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"

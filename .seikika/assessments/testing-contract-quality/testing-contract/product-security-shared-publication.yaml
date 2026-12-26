@@ -1,21 +1,22 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 7dafb0377b67
+subjectHash: 03f38f214bd3
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
-at: 2026-12-25T21:37:09Z
+at: 2026-12-26T00:43:14Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs tests concurrent publication
-      and input watermarks against PostgreSQL. scripts/m3-acceptance.sh blocks
-      publication of the membership change and exercises both replicas during
-      the failure and after recovery. The private directory change affects
-      OpenFGA startup. The healthy instance still enters the same replica
-      exercise after dropping its temporary configuration.
+      crates/seikika-store/tests/publication.rs tests concurrent input
+      writers, watermarks and competing publications against PostgreSQL.
+      scripts/m3-acceptance.sh blocks publication of the membership change and
+      exercises both replicas during the failure and after recovery. The
+      private directory change affects OpenFGA startup. The healthy instance
+      still enters the same replica exercise after dropping its temporary
+      configuration.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 32
@@ -47,7 +48,17 @@ verdicts:
       route tests check hidden and visible responses in one catalog. They
       cannot replace the two-replica checks at the interrupted publication and
       the new watermark. The publication and replica scripts are unchanged.
+      The graph change passes the same published snapshot to the batched
+      outbound read with no relation filter. The graph fixture compares the
+      returned edges. It cannot detect a replica serving an old permission
+      generation with a new catalog.
     quotes:
+    - path: crates/seikika-api/src/routes.rs
+      line: 623
+      text: let mut outbound = crate::reads::outgoing_many(s, p, &ids, None);
+    - path: crates/seikika-api/tests/api.rs
+      line: 790
+      text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
     - path: scripts/m3-acceptance.sh
       line: 141
       text: for endpoint in "$URL" "$REPLICA_URL"; do
