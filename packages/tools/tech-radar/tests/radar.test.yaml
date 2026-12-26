@@ -1,0 +1,16 @@
+name: tech-radar
+assert:
+  - name: An entry has the ring as the file spells it, its area, reason and owner
+    expect: >-
+      entity('technology:kotlin').ring == 'ADOPT' &&
+      entity('technology:kotlin').quadrant == 'Languages' &&
+      entity('technology:kotlin').reason == 'Every team knows it.' &&
+      entity('technology:kotlin').owner == 'group:default/platform'
+  - name: A move says which way it went
+    expect: >-
+      entity('technology:kotlin').moved == 'stayed' &&
+      entity('technology:mongodb').moved == 'out'
+  - name: An entry without a dated step is on no ring
+    expect: >-
+      !has(entity('technology:zig').ring) && !has(entity('technology:zig').moved)
+      && entity('technology:zig').quadrant == 'other'

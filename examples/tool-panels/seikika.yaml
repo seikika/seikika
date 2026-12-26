@@ -81,7 +81,10 @@ scorecards:
     - name: says-why
       title: Says why
       level: bronze
-      check: entity.ring != 'Hold' || (has(entity.reason) && entity.reason != '')
+      # A radar's file spells its own rings: Backstage's sample writes HOLD.
+      check: >-
+        !(has(entity.ring) && entity.ring.matches('(?i)^hold$')) ||
+        (has(entity.reason) && entity.reason != '')
       evidence: "has(entity.ring) ? 'On ' + entity.ring + ' without a reason' : ''"
       fix: >-
         Add a description to the newest step of the entry's timeline: why, and
