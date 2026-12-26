@@ -1,93 +1,58 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: 39a3c548b179
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:52Z
+subjectHash: "668d45c1661d"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: entity-reviewer, model: claude-opus-5-6}
+at: "2026-12-26T21:03:39Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      I opened crate seikika-api at 1280 by 800 and 390 by 844 without
-      scrolling. Both widths show the name, what the crate is, '16 checks on
-      this record · 8 failed · 2 not run · 6 passed' and its standing on two
-      scorecards. The desktop also shows the owner, the source link and
-      Refresh. On the phone the owner comes just below the first screen, after
-      the languages and the tool names. Nothing needed sideways scrolling.
+    reason: "I opened crates, a workflow, a repository, a page, a group, an action, a finding, a task, a benchmark, a document, a decision record, a command, a scorecard and a reviewed file, most of them at both widths. For the crate seikika-api the first screen at 1280 pixels names it, says 16 checks with 8 failed, gives its two levels and names its owner. At 390 pixels the checks and levels are on the first screen and the owner is just below it. No page needed sideways scrolling."
     quotes:
-    - path: npm/report-ui/src/views/EntityView.vue
-      line: 42
-      text: <EntityLevelChips :data="data" :summary="summary" :id="id" />
+      - path: npm/report-ui/src/views/ItemChecks.vue
+        line: 40
+        text: "on this record · {{ outcomes.join(' · ') }}"
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: >-
-      I restarted my own portal and opened the crate while it was reading. The
-      page said 'Not read yet', explained that the crate may still come and
-      how many sources were left, and opened the crate by itself after about a
-      minute. Settled, it says that two checks were not run in this build and
-      why, that line coverage is not recorded, that the design review is
-      stale, and '5 of 1031' under the list of functions. The checks counted
-      in the heading match the two scorecards, 4 and 12.
+    reason: "While my portal was still reading, the crate and the team said \"Not read yet\" under a banner that counted the unread sources, and the team's page filled in later by itself. The settled crate page says that two checks did not run and why, that line coverage is not recorded, and that a level is unconfirmed. The team page gives 107 owned things and 9,939 without an owner, as Home does. When a newer catalog exists, the page says that the read times are missing for that reason."
     quotes:
-    - path: npm/report-ui/src/components/NotFound.vue
-      line: 12
-      text: >-
-        The portal is still reading its sources, so it may come. This page then
-        opens by itself.
+      - path: npm/report-ui/src/components/NotFound.vue
+        line: 11
+        text: "{{ reading() ? \"Not read yet\" : \"Not found\" }}"
   - criterion: leads-somewhere
     revision: 1
-    verdict: pass
-    reason: >-
-      I followed the owner to the team's page, which links to where an issue
-      is opened. The source link names the crate's folder on GitHub; I read
-      its address and did not open it. The section 'How do I get it to good?'
-      gives a command or a next step for each check that blocks the next
-      level. An MCP tool and a dependency also named an owner with a page.
+    verdict: fail
+    reason: "The owner on the crate, workflow and task pages opens a team page with a link to open an issue. Two other paths stop. The action remove-app is owned by \"platform\", which has no page and no contact. The notice tells the reader to correct the entity's source file, but the page neither names nor links that file. On seikika-api, the step \"No open findings\" lists small-contract and replaceable-defaults as plain text and says to act on the suggestions in .seikika/assessments/, with no link to the findings, which have pages. On the page of the finding, the subject crate:seikika-api is plain text as well."
+    suggestion: "Link the evidence items in NextStepsBlock.vue to their findings, or to the assessment. In the missing-reference notice of PortalEntityTools.vue, link the source file, or say who runs the portal when the file is unknown."
     quotes:
-    - path: npm/report-ui/src/lib/view.ts
-      line: 5
-      text: 'portal: "portal owner"'
+      - path: npm/ui/src/components/PortalEntityTools.vue
+        line: 145
+        text: "Correct the entity’s source file if the name is out of date."
+      - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
+        line: 62
+        text: "<EvidenceList :items=\"r.evidence\" />"
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: >-
-      The first two screens of the crate itself use names a developer knows,
-      apart from 'its unit'. View connections, which is the same page one step
-      on, does not. Its first screen lists 'crate:seikika-authz',
-      'crate:seikika-cli' and 'assessment:crate-design/crate:seikika-api' as
-      the names of its entries, and labels the arrows 'dependsOn',
-      'assessesCrate' and 'mentionsCrate'. The crate's own list 'Builds on'
-      also shows ten names such as 'crate:seikika-authz', while the heading
-      and the list of crates call the same thing 'seikika-authz'.
-    suggestion: >-
-      In relationshipPeerName in npm/report-ui/src/lib/entity-relations.ts,
-      fall back to the short name that the page heading uses instead of the
-      id. In npm/report-ui/src/EntityConnections.vue, print the edge's label,
-      such as 'Builds on', on the arrow instead of the relation's code name.
+    reason: "The crate, workflow and task pages use names a developer knows. The page of a finding does not. Its heading is \"seikika-api#replaceable-defaults\", and below it stand \"Subject crate:seikika-api\" and \"Criterion replaceable-defaults\", all ids, although the assessment page calls the same criterion \"Replaceable defaults\" and the subject has a name. The list beside it holds 221 such ids. What is wrong is only told inside the folded \"Every field\". The action page answers \"Who may run it?\" with can_install_apps."
+    suggestion: "In ReportView.vue, give a finding a title made of its criterion's title and its subject's name, and resolve ids that name a catalog entity in the header facts even when the field is plain text. Show the reason below the heading."
     quotes:
-      - path: npm/report-ui/src/lib/entity-relations.ts
-        line: 22
-        text: observation?.original ?? data.entitySources?.[id]?.original ?? id;
-      - {path: npm/report-ui/src/EntityConnections.vue, line: 133, text: "<div class=\"edge\" aria-hidden=\"true\"><span>{{ edge.relation }}</span></div>"}
+      - path: npm/report-ui/src/ReportView.vue
+        line: 124
+        text: "return overview.title === id ? { ...overview, title: shortId(id) } : overview;"
+      - path: npm/report-ui/src/ReportView.vue
+        line: 252
+        text: "const text = factText(fact, value, entityNamer(props.data));"
   - criterion: keeps-place
     revision: 1
-    verdict: pass
-    reason: >-
-      With the keyboard alone I filtered the list of crates, opened a result
-      and went Back: the filter stayed and focus returned to the link. I
-      searched the related entities, opened one and went Back: the text stayed
-      and focus returned to the row. Refresh kept focus while it ran. I did
-      not see a refresh finish within 18 seconds on a heavily loaded machine.
+    verdict: fail
+    reason: "The crate list kept its filter and focus after I opened a crate and went back, folding kept the focus, Refresh kept it, and Retry connector details moved it to the tools. \"Update portal data for details\" loses it. I pressed it with Enter on seikika-api after the catalog had changed. For 3 to 11 seconds nothing near the button showed that it worked, then the button went away and document.activeElement was the body, in two separate runs. In Chromium the next Tab still continued nearby, but the focus itself was gone."
+    suggestion: "In PortalEntityTools.vue, let the two update buttons take the focus with holdFocus, as retry does, and mark them busy until the newer catalog is there."
     quotes:
-    - path: npm/report-ui/src/RelatedEntityGrid.vue
-      line: 17
-      text: const query = keptInPlace("related:" + props.label, "");
-    - path: npm/report-ui/src/views/KindRoster.vue
-      line: 106
-      text: <input v-model="query" type="search"
-summary: >-
-  The record answers who owns it, what failed and what to do. Its
-  relationships are named by catalog ids and code names.
+      - path: npm/ui/src/components/PortalEntityTools.vue
+        line: 171
+        text: "@click=\"emit('refreshed')\">Update portal data for details</button>"
+summary: "Records show their checks, gaps and usual owner early at both widths. Findings are named by ids and are not linked from the step that asks for them, one action's owner leads nowhere, and updating the details drops the keyboard focus."

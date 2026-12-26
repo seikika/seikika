@@ -18,6 +18,7 @@ import { kindTitle, ownerOf, titleOf } from "../catalog";
 import { usePortalRequest } from "../requests";
 import DocumentNodes, { anchorId, documentHref, plainText, type DocumentNode } from "../document-nodes";
 import ApiReference from "./ApiReference.vue";
+import KeptDetails from "./KeptDetails.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ entity: string; data: ReportData; page: string; focus: string; reading?: number; snapshot?: string | number | null }>();
@@ -87,10 +88,17 @@ const next = computed(() => at.value >= 0 ? items.value[at.value + 1] : null);
 watch([body, () => props.focus], async ([shown, focus]) => {
   if (!shown || !focus || isApi.value) return;
   await nextTick();
+  // A change of address first brings the reader to the page's title.
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  // Back returns to where the reader was, which can be far from the section.
+  if (typeof history.state?.y === "number" && scrollY > 0) return;
+  toSection(focus);
+});
+function toSection(focus: string) {
   const heading = document.getElementById(anchorId(focus));
   heading?.scrollIntoView();
   heading?.focus({ preventScroll: true });
-});
+}
 watch(() => props.snapshot, (_, before) => {
   if (before == null) return;
   reloadIndex();
@@ -147,10 +155,9 @@ watch(() => props.snapshot, (_, before) => {
           <ApiReference v-if="body.api || body.operation" :entity="entity" :page="path" :api="body.api" :operation="body.operation" />
           <pre v-else-if="body.text !== undefined" tabindex="0"><code>{{ body.text }}</code></pre>
           <template v-else>
-            <details v-if="contents.length > 2" class="docs-contents">
-              <summary>On this page</summary>
-              <ul><li v-for="item in contents" :key="item.id" :data-level="item.level"><a :href="documentHref(entity, path, item.id)">{{ item.title }}</a></li></ul>
-            </details>
+            <KeptDetails v-if="contents.length > 2" :key="entity + ' ' + path" name="contents" summary="On this page" class="docs-contents">
+              <ul><li v-for="item in contents" :key="item.id" :data-level="item.level"><a :href="documentHref(entity, path, item.id)" @click="item.id === focus && toSection(focus)">{{ item.title }}</a></li></ul>
+            </KeptDetails>
             <DocumentNodes :nodes="nodes" :entity="entity" :page="path" />
           </template>
           <nav v-if="previous || next" class="docs-turn" aria-label="Next and previous pages">

@@ -122,7 +122,12 @@ function tile(k: string, group: Group, q = "") {
   const description = kindDescription(D.value, k);
   const parts = scored ? kindParts(props.summary, ids) : [];
   const byLevel: Record<string, number> = {};
-  for (const p of parts) if (p.level !== "unscored") byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
+  /** How many at a level still wait for a review or a check, so that the level may not hold. */
+  const open: Record<string, number> = {};
+  for (const p of parts) if (p.level !== "unscored") {
+    byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
+    if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+  }
   const weakest = Object.keys(byLevel).sort((a, b) => LADDER.indexOf(a) - LADDER.indexOf(b))[0];
   const title = kindTitle(D.value, k);
   const list = kindListPath(k, props.side, props.data.kinds);
@@ -143,7 +148,7 @@ function tile(k: string, group: Group, q = "") {
     quiet: !scored && !props.compared[k],
     count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : workspace() && !anyScored.value ? "" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,
-    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l), href: levelHref(l) })),
+    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l) + (open[l] ? " (" + (open[l] === byLevel[l] ? "" : fmt(open[l]) + " ") + "not confirmed)" : ""), href: levelHref(l) })),
     weakest: weakest ?? "",
     weakestSort: weakest ? LADDER.indexOf(weakest) : 99,
   };

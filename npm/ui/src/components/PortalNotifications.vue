@@ -7,7 +7,7 @@
  * @task act-on-notifications
  * @alternative actions.run - A run's own page shows its full record, whoever it notified.
  */
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import { safeWebHref } from "@seikika/ui/entity";
 import { keptInPlace } from "@seikika/ui/place";
@@ -70,6 +70,20 @@ const approvals = usePortalRequest(() => props.settings || props.announce ? null
   { retryUnavailable: false, revalidate: true, retainOnUnavailable: () => true, request: (path, init) => wholeInbox(api, path, init) });
 watch(() => props.tick, approvals.reload);
 const waiting = computed<Notification[]>(() => approvals.result.value?.status === 200 ? approvals.result.value.body.notifications.filter((n: Notification) => n.event === "approval") : []);
+const more = ref<HTMLElement>();
+const recheck = ref<HTMLElement>();
+let checked: ReturnType<typeof holdFocus> | undefined;
+function check() {
+  checked = holdFocus();
+  approvals.reload();
+}
+watch(approvals.loading, (busy) => {
+  if (busy) return;
+  void checked?.(() => recheck.value ?? heading.value);
+  checked = undefined;
+});
+/** Both lists are shown at once. A request that moved from one to the other would lose the reader's place. */
+const settled = computed(() => Boolean(approvals.result.value) || approvals.unavailable.value);
 const unchecked = computed(() => approvals.unavailable.value || Boolean(approvals.result.value && approvals.result.value.status !== 200));
 const others = computed(() => items.value.filter(n => !waiting.value.some(one => one.id === n.id)));
 const titled = (n: Notification) => {
@@ -194,8 +208,9 @@ async function older() {
   const from = others.value.length;
   append(response);
   depth.value = items.value.length;
-  // The new ones follow the last one that was read.
-  void giveBack(() => rowAt(from) ?? heading.value);
+  // The new ones follow the last one that was read. The button is still there, but below them all.
+  await nextTick();
+  if ([document.body, more.value].includes(document.activeElement as HTMLElement)) (rowAt(from) ?? heading.value)?.focus();
 }
 </script>
 
@@ -214,10 +229,10 @@ async function older() {
     <p v-if="problem" class="portal-failure portal-inbox-problem" role="alert">{{ problem }}</p>
     <PortalNotificationSettings v-if="settings" @changed="emit('changed')" />
     <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
-    <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload(); approvals.reload()" />
+    <PortalStatus v-else-if="!result || result.status !== 200 || !settled" :result="result?.status === 200 ? null : result" loading="Loading notifications…" @retry="reload(); approvals.reload()" />
     <template v-else>
       <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button ref="again" type="button" @click="refresh">Try again</button></p>
-      <p v-if="unchecked" class="portal-failure" role="alert">Requests that wait for your approval could not be checked. <button type="button" @click="approvals.reload">Check again</button></p>
+      <p v-if="unchecked" class="portal-failure" role="alert">Requests that wait for your approval could not be checked. <button ref="recheck" type="button" @click="check">Check again</button></p>
       <template v-if="waiting.length">
         <h3 class="portal-inbox-group">Waiting for your approval</h3>
         <ul class="portal-inbox-list">
@@ -257,7 +272,7 @@ async function older() {
       <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
       <p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a href="#notifications?view=all">Show all notifications</a></p>
       <p v-if="stuck" class="portal-failure" role="alert">Older notifications could not be loaded. Try again.</p>
-      <button v-if="next != null" type="button" :disabled="busy" @click="older">Show older</button>
+      <button v-if="next != null" ref="more" type="button" :disabled="busy" @click="older">Show older</button>
     </template>
   </section>
 </template>

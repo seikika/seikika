@@ -1,127 +1,64 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 5e65a4c0588c
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:52Z
+subjectHash: "632ad3b31722"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
+at: "2026-12-26T21:03:39Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      I opened the settled page at 1280 by 800 and 390 by 844 and did not
-      scroll. Both widths open with 'Needs your attention', '60 of 107
-      entities fail a rule' and the age of the last read, without sideways
-      scrolling. The desktop also shows the first row of the table. The wider
-      answer, 636 failed and 145 not run, starts below the first screen at
-      both widths, under the grid of 107 rows.
+    reason: "At 1280 and at 390 pixels the first card, once settled, says that 60 of 107 things the reader's teams own by name fail a rule, and when they were last read. At 390 pixels nothing needs sideways scrolling to read it. The share of checks passed for the whole catalog follows on the second screen at 1280, about 1,200 pixels down."
     quotes:
-    - path: npm/ui/src/components/PortalAttention.vue
-      line: 94
-      text: >-
-        <SectionCard title="Needs your attention" heading="h2"
-        class="portal-attention">
-    - path: npm/ui/src/attention.ts
-      line: 88
-      text: 'detail: "The table below starts with them and names the rules."'
+      - path: npm/ui/src/components/PortalHome.vue
+        line: 40
+        text: "<PortalAttention :data=\"data\" :owned=\"known\""
   - criterion: honest-gaps
     revision: 1
     verdict: fail
-    reason: >-
-      While the portal was reading, the page said how many sources were left
-      and that counts were incomplete, and the attention card did not claim
-      that all was well. Once settled, the page lists 107 entities as what the
-      reader's teams own: 85 scorecards, 11 campaigns, 9 tracks and 2 portals.
-      The page of crate seikika-api names the same team as its owner and shows
-      8 failed checks, but no crate is in the 107 and the page does not say
-      so. The team's own page adds that it also answers for 11,532 things that
-      name no owner. This page never gives that number, so '60 of 107' reads
-      as everything that fails for the team.
-    suggestion: >-
-      In npm/ui/src/components/PortalTeams.vue, beside 'You are in', say how
-      many more things the team answers for because they name no owner, as the
-      team's page does, and link to them. Say the same in the attention card
-      when some of those fail.
+    reason: "I opened my own portal while 15 sources were unread. The banner said that lists and counts are incomplete, and the attention card said that it was still reading. The cards below did not follow. With no source for them read, the campaign cards said \"0 entities to go\" and \"ended\" beside 0%, which reads as nothing left to do. A few seconds later the brief said \"Repository none\" and \"13 standards below bronze, including Design and reference docs\", although the documents had not been read. Once settled, the page says bronze, with 10 of 13 standards at silver or above. The settled counts agree: Home and the team page both give 107 owned and 9,939 without an owner."
+    suggestion: "In ReportBriefing.vue and CampaignCard.vue, use useReading as OverviewHero.vue does. While sources are unread, say that a standard or campaign without results has not been read yet, instead of below bronze or 0 to go."
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 135
-      text: A team’s page lists its members and everything it owns.
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 162
-      text: "' owned entities')"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 82
+        text: "{{ plural(repo.holding.length,\"standard\") }} below {{ repo.next }}, including"
+      - path: npm/report-ui/src/views/CampaignCard.vue
+        line: 47
+        text: "plural(state === \"empty\" ? toGo : (c.inScope || 0) - (c.meeting || 0), \"entity\", \"entities\") + \" to go\""
   - criterion: leads-somewhere
     revision: 1
-    verdict: pass
-    reason: >-
-      I followed the owner 'Seikika maintainers' to a page with links to open
-      an issue and report a vulnerability. I followed the row 'Agent
-      instruction files' to its scorecard, whose Quality tab names the two
-      failed rules, says how to improve them and links to the assessment. That
-      page opens on a Results tab that says 2 of 2 gold, so the reader has to
-      find the failure one tab further. The failed count and the card 'Most
-      failures' lead to lists of the failing items.
+    verdict: fail
+    reason: "The link about the 60 failing things moves to the table, its rows open their pages, the owner's name opens a team page with a link to open an issue, and the failed count opens the check map. The button \"Results for the whole catalog\" does nothing. I pressed it with the keyboard and with the mouse: the page did not scroll and the focus stayed on it. It looks for an element with the class hero, and the settled page has none because it shows the brief instead."
+    suggestion: "In toResults in PortalAttention.vue, look for the brief (.briefing) as well as .hero, and test it in a portal that has results."
     quotes:
-      - {path: npm/ui/src/components/PortalTeams.vue, line: 135, text: ":href=\"'#entity/' + encodeURIComponent(id)\">{{ titleOf(data, id) }}</a>"}
-      - path: npm/ui/src/components/PortalTeams.vue
-        line: 72
-        text: 'href: "#entity/" + encodeURIComponent(entity.id),'
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 90
+        text: "const results = document.querySelector<HTMLElement>(\".hero\");"
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 114
+        text: "<button type=\"button\" class=\"link\" @click=\"toResults\">Results for the whole catalog</button> are further down."
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: >-
-      I read the first two screens aloud. Under the heading 'Rules it fails'
-      the rows say 'No open findings, Passes review', which reads as good news
-      and means the opposite, because a rule's title states what should hold.
-      'Weakest level' then says 'None', which can be read as no weakness, and
-      nothing near the table says that levels run from none to gold. The
-      columns are marked 'meta-standard' without an explanation, and the
-      snapshot is shown as '#115.3b7887f22e35'.
-    suggestion: >-
-      In ruleTitle and the 'failing' column of
-      npm/ui/src/components/PortalTeams.vue, word a failure as a failure, for
-      example 'Fails: No open findings', or give each rule a title for when it
-      fails. Show 'No level yet' instead of 'None', and always explain
-      'meta-standard' above the table, not only when both roles are present.
+    reason: "I read the first two screens aloud. One thing has several names there: \"60 of 107 things your teams own\", \"Your teams' entities\", \"107 owned entities\", and then \"one result per rule and item\". Nothing on those screens says what an entity is. The brief's heading ends in \"Snapshot #107.6ed2f7013a4c\", an internal code with no date or explanation. The levels and the meta-standard columns are explained in place."
+    suggestion: "Choose one word for a thing in the catalog and use it in PortalAttention.vue, PortalTeams.vue and ReportBriefing.vue. In the heading of ReportBriefing.vue, give the time of the snapshot and keep its id for a tooltip or the print brief."
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 110
-      text: >-
-        id: "failing", header: "Rules it fails", group: "Standing", size: 220,
-        groupable: false,
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 75
-      text: >-
-        failing: entity.failing.length ? entity.failing.map(ruleTitle).join(",
-        ") : "No failing rules",
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 134
+        text: "<SectionCard title=\"Your teams’ entities\" heading=\"h2\" class=\"portal-teams\">"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 56
+        text: "· Snapshot #{{ data.snapshot }}</span>"
   - criterion: keeps-place
     revision: 1
-    verdict: fail
-    reason: >-
-      On the settled portal I scrolled the table of 107 rows to 'Rust crates',
-      focused that link, pressed Enter and went Back. The table returned at
-      its first row and stayed there for more than 30 seconds. Focus was on
-      the heading 'Needs your attention', above the visible part of the page,
-      not on the row I had opened. With a row near the top, focus did return
-      to its link. On my own portal the catalog also changed underneath: after
-      Back the table was missing until the newer catalog arrived, and what was
-      below it moved up into view. The machine was heavily loaded, so that
-      wait may be the machine. The table keeps its filter, but not its scroll
-      position.
-    suggestion: >-
-      Keep the scroll position of .grid-scroll in npm/ui-kit/src/DataGrid.vue
-      with the history entry, as keptInPlace does for filters, and restore it
-      before focus is given back, so that the row that was opened is mounted.
-      Keep the last fitting rows in npm/ui/src/components/PortalHome.vue
-      across navigation.
+    verdict: pass
+    reason: "With the keyboard I filtered the table to 8 of 107 rows, opened CI security and went back: the filter, the scroll position and the focus on that row returned. The inventory search kept its text and focus too. While a newer catalog waited, I pressed the update button: the filter stayed and the focus moved to the page's content. With the message request answered by an error through page.route, Try again kept the focus while it failed and moved it to the page's content once it worked."
     quotes:
-    - path: npm/ui-kit/src/DataGrid.vue
-      line: 553
-      text: <div ref="scroller" class="grid-scroll" tabindex="0"
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 24
-      text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
-summary: >-
-  The first screen names what waits and says how old it is. It leaves out
-  the things a team answers for by default, words failures as good news,
-  and loses the reader's row in the table on Back.
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 24
+        text: "const filters = keptInPlace<DataGridFilter[]>(\"teams\", []);"
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 33
+        text: "giveBack = holdFocus();"
+summary: "The first screen starts with what fails for the reader's teams, and the page keeps the reader's place. The button to the whole catalog's results is dead, unread standards and campaigns are given results, and one thing has several names."

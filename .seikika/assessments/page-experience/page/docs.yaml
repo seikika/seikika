@@ -1,106 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: 999e8be0c238
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:14Z
+subjectHash: "51f67f097de6"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: docs-reviewer, model: claude-opus-5-6}
+at: "2026-12-26T20:52:31Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      At 1280 by 800 and at 390 by 844 the first screen starts with the
-      repository and its 498 documents, then the crates with one README each.
-      Nothing scrolls sideways. Opening the repository shows its README, and
-      on a phone the list of pages is folded so that the text starts on the
-      first screen.
+    reason: "At 1280 and 390 pixels the list opens with the repository and its 515 pages, then the crates. Opening the repository or a crate shows the text of its page on the first screen at both widths, with the page list folded on the phone. Nothing scrolls sideways."
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 42
-      text: >-
-        return kinds.sort((a, b) => b.most - a.most ||
-        a.title.localeCompare(b.title));
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 75
-      text: 'const wide = matchMedia("(min-width: 761px)").matches;'
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 35, text: "/** By kind, and the most written about first, so one handbook is not lost among many short READMEs. */"}
   - criterion: honest-gaps
     revision: 1
-    verdict: fail
-    reason: >-
-      While my own portal was reading its sources the page said 'No
-      documentation has been read yet. The list fills in by itself.', which is
-      honest. Once settled it says that seikika/seikika has 498 documents,
-      while the catalog counts 1,081 under Doc for the same repository, and
-      neither page explains the difference. The portal's configuration leaves
-      out folders such as docs/research-log, so a reader who looks for one of
-      those logs finds nothing and is not told why. The page also lists 41
-      crates where the catalog has 42. The one without a README,
-      seikika-standards-wasm, is missing without a word.
-    suggestion: >-
-      In the template of PortalDocs.vue say which documents the list covers
-      and link to the catalog's Doc list for the rest. Beside each kind's
-      count show how many of its items have no documentation, such as '41 of
-      42'.
+    verdict: pass
+    reason: "On my own portal with 16 to 8 sources unread, the list said \"No documentation has been read yet. The list fills in by itself.\" and a crate's page said \"This has not been read yet.\" The banner counted the unread sources. Settled, the list says that 41 of 42 crates have pages, and 42 is the count in the catalog. An address that does not exist says that it may have been renamed."
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 111, text: "<h4>{{ shelf.title }} <small class=\"sub\">{{ shelf.items.length }}</small></h4>"}
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 115, text: "{{ \" \" }}<span class=\"sub\">{{ item.documents }} {{ item.documents === 1 ? \"document\" : \"documents\" }}</span>"}
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 108, text: "<p v-else-if=\"!entities.length && reading\" class=\"sub\" role=\"status\">No documentation has been read yet. The list fills in by itself.</p>"}
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 112, text: "`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`"}
   - criterion: leads-somewhere
     revision: 1
-    verdict: pass
-    reason: >-
-      I followed the repository, a design page, the owner and the source of a
-      README. The owner opens the page of Seikika maintainers, which has links
-      to open an issue, and Source points at the file on GitHub. An address of
-      a page that does not exist says that it may have been renamed and to
-      choose another from the list beside it.
+    verdict: fail
+    reason: "The owner opens Seikika maintainers and Source is the file on GitHub. The links under \"On this page\" lead nowhere. On the README I pressed Enter on \"Help and license\" and on \"Use or extend Seikika\", and on AGENTS.md I clicked \"Parallel work: independent tracks\". Each time the address changed, but the page stayed at the top with the focus on its title, also seconds later with everything loaded. The same address opened directly does go to the section. The report's own route handling moves to the title after this page has moved to the heading."
+    suggestion: "In npm/report-ui/src/ReportApp.vue, ready() should leave focus and scroll alone when only the focus of a documentation page changed, or PortalDocs.vue should move to the heading after ready() has run."
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 124, text: "<p class=\"sub\"><a href=\"#docs\">Documentation</a> · <a :href=\"'#entity/' + encodeURIComponent(entity)\">{{ titleOf(data, entity) }}</a><template v-if=\"lifecycle\"> · <span :class=\"{ 'sk-badge': lifecycleTone(lifecycle) }\" :data-tone=\"lifecycleTone(lifecycle)\">{{ words(lifecycle) }}</span></template><template v-if=\"owner\"> · Owned by <a :href=\"'#entity/' + encodeURIComponent(owner)\">{{ titleOf(data, owner) }}</a></template><template v-if=\"body?.source\"> · <a :href=\"body.source\" rel=\"noopener noreferrer\">Source</a></template></p>"}
-      - path: npm/ui/src/components/PortalDocs.vue
-        line: 143
-        text: >-
-          <PortalStatus v-if="!body" :result="page" loading="Loading page…"
-          missing="This page is not in the documentation. It may have been
-          renamed. Choose another page from the list." @retry="reload" />
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 91, text: "heading?.scrollIntoView();"}
+      - {path: npm/report-ui/src/ReportApp.vue, line: 655, text: "heading.focus({ preventScroll: true });"}
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: >-
-      I read out the index and the first two screens of the handbook. Headings
-      are Repository, Crate and Standards package, and pages go by their
-      titles. 'Documented entities' uses the catalog's own word for its items,
-      and what the index counts as documents is called Pages one step later.
-      Both can be followed from what stands beside them.
-    suggestion: >-
-      Use one of 'documents' and 'pages' in both places in PortalDocs.vue, and
-      replace 'Documented entities' with words such as 'What has
-      documentation'.
+    reason: "I read the list and the first two screens of the README. The headings are Documentation, What has documentation, Repository, Crate and Standards package. Items have their names and not ids. Pages, On this page, Owned by, Source, Previous and Next say what they do."
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 106
-      text: <SectionCard v-else title="Documented entities" heading="h3">
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 132
-      text: <summary>Pages</summary>
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 112, text: "<h4>{{ shelf.title }} <small class=\"sub\">"}
   - criterion: keeps-place
     revision: 1
-    verdict: pass
-    reason: >-
-      With the keyboard I opened the Design section of the handbook, chose a
-      page in it and went Back. The section was still open and focus was on
-      the same link, at the same height. Pressing 'Newer data' on the index
-      moved focus to the content, and the next Tab reached the first entry of
-      the list.
+    verdict: fail
+    reason: "Back to the list kept the crate that I had opened, 1,561 pixels down, and an opened section of the page list stayed open. Next and Back do not keep the place. On AGENTS.md I opened \"On this page\", pressed Enter on Next and went Back: the fold was closed again, which made the page shorter than the remembered position. The focus stayed on the title, 9,596 pixels above the view, and the next Tab jumped to the top. With the fold closed on the README, Back put the focus on \"contribution workflow\", another link to the same page, 420 pixels above Next."
+    suggestion: "Keep the open state of the \"On this page\" fold with keptInPlace in PortalDocs.vue, as its sections are. In returnTo() of ReportApp.vue, focus the link when the page has stopped growing even if it is shorter, and remember which of several equal links was followed."
     quotes:
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 67
-      text: const toggled = keptInPlace<Record<string, boolean>>("sections", {});
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 72
-      text: >-
-        const startsOpen = (section: { title: string; items: Listed[] }) =>
-        toggled.value[section.title] ??
-summary: >-
-  The handbook comes first and reading keeps the reader's place. The index
-  does not say what it leaves out, and its count of documents differs from
-  the catalog's.
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 150, text: "<details v-if=\"contents.length > 2\" class=\"docs-contents\">"}
+      - {path: npm/report-ui/src/ReportApp.vue, line: 537, text: "if (reached) link?.focus({ preventScroll: true });"}
+summary: "Documentation starts with the handbook and names its owner and source, but the links under \"On this page\" do not reach their sections, and Back after Next can lose the reader's place."

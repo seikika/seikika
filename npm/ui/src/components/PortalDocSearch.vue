@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { usePortalRequest } from "../requests";
 import { documentHref } from "../document-nodes";
@@ -9,6 +9,8 @@ import PortalStatus from "./PortalStatus.vue";
 const props = defineProps<{ query: string; within?: Set<string> | null; /** Sources not read yet. */ reading?: number }>();
 interface Found { type: string; entity: string; entityTitle: string; path: string; pageTitle: string; focus?: string; title: string; excerpt: { text: string; match: boolean }[] }
 const LIMIT = 50;
+/** Where the reader continues once a second try answers. */
+const answer = ref<HTMLElement>();
 const { result, reload } = usePortalRequest(() => props.query.trim()
   ? "/v1/search?" + new URLSearchParams({ q: props.query, type: "page,operation", limit: String(LIMIT) }) : null, { retryUnavailable: true });
 const items = computed<Found[]>(() => {
@@ -21,12 +23,12 @@ const place = (item: Found) => [...new Set([item.pageTitle, item.entityTitle])].
 
 <template>
   <SectionCard v-if="query.trim()" title="Documentation and APIs" heading="h3">
-    <PortalStatus v-if="result?.status !== 200" :result="result" loading="Searching documentation…" @retry="reload" />
-    <p v-else-if="!items.length && reading" class="sub" role="status">No documentation read so far matches “{{ query }}”.</p>
-    <p v-else-if="!items.length" class="sub" role="status">No documentation or API operations match “{{ query }}”.</p>
+    <PortalStatus v-if="result?.status !== 200" :result="result" loading="Searching documentation…" :next="() => answer" @retry="reload" />
+    <p v-else-if="!items.length && reading" ref="answer" tabindex="-1" class="sub" role="status">No documentation read so far matches “{{ query }}”.</p>
+    <p v-else-if="!items.length" ref="answer" tabindex="-1" class="sub" role="status">No documentation or API operations match “{{ query }}”.</p>
     <template v-else>
       <p v-if="result.body.total > LIMIT" class="sub" role="status">The best {{ LIMIT }} of {{ result.body.total }} matches. Add a word to narrow them.</p>
-      <ul class="docs-results" aria-label="Documentation results">
+      <ul ref="answer" tabindex="-1" class="docs-results" aria-label="Documentation results">
         <li v-for="item in items" :key="item.entity + ' ' + item.path + ' ' + (item.focus ?? '')">
           <a :href="documentHref(item.entity, item.path, item.focus)">{{ item.title }}</a>
 {{ " " }}<span class="sub">{{ place(item) }}</span>

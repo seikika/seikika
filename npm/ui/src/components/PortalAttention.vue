@@ -69,7 +69,7 @@ const elsewhere = computed<Attention[]>(() => {
     detail: `${listed(broken.map(entity => entity.title))} ${broken.length === 1 ? "names" : "name"} what is not in the catalog.` }] : [];
 });
 const sources = computed<Attention[]>(() => props.operates && props.unreadable ? [{ key: "sources", label: props.unreadable === 1 ? "One source could not be read" : `${props.unreadable} sources could not be read`,
-  href: "#operations", tag: "Portal", tone: "danger", detail: "What they would add is missing from every page. Operations names each one and what went wrong." }] : []);
+  href: "#operations", tag: "Portal", tone: "danger", detail: props.unreadable === 1 ? "What it would add is missing from every page. Operations names it and says what went wrong." : "What they would add is missing from every page. Operations names each one and what went wrong." }] : []);
 const items = computed(() => [...sources.value, ...fromInbox(props.data, notices.value ?? [], pending.value, subjects), ...fromStandards(props.data, props.owned ?? []),
   ...fromCatalog(props.data, (props.owned ?? []).map(entity => entity.id)), ...elsewhere.value]);
 const all = ref(false);
@@ -87,7 +87,7 @@ function open(item: Attention, event: MouseEvent) {
   heading.focus({ preventScroll: true });
 }
 function toResults() {
-  const results = document.querySelector<HTMLElement>(".hero");
+  const results = document.querySelector<HTMLElement>(".hero, .briefing");
   if (!results) return;
   results.tabIndex = -1;
   results.scrollIntoView({ block: "start" });

@@ -74,6 +74,14 @@ watch(detail, (result) => {
   void giveBack?.(() => again.value ?? tools.value);
   giveBack = undefined;
 });
+/** The page is read again with everything on it, so this says so until the newer one is there. */
+const updating = ref(false);
+function update() {
+  giveBack = holdFocus();
+  updating.value = true;
+  emit("refreshed");
+}
+watch(detail, () => { updating.value = false; });
 /** One lost connection fails every request on the page, so one button asks them all again. */
 function retry() {
   giveBack = holdFocus();
@@ -162,13 +170,13 @@ onUnmounted(() => refreshController?.abort());
       <p role="status">{{ ownershipProblem.text }}</p>
       <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>
       <button v-else-if="ownershipProblem.action === 'retry'" type="button" class="sk-button" data-size="sm" @click="reloadExplanation">Retry ownership explanation</button>
-      <button v-else-if="ownershipProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for ownership</button>
+      <button v-else-if="ownershipProblem.action === 'update'" type="button" class="sk-button" data-size="sm" :aria-busy="updating" @click="update">{{ updating ? "Updating portal data…" : "Update portal data for ownership" }}</button>
     </div>
     <div v-if="detailProblem" :class="detail?.status === 0 ? 'portal-notice' : 'sub'">
       <p role="status">{{ detailProblem.text }}</p>
       <SignInLink v-if="detailProblem.action === 'sign-in'" :result="detail">Sign in to view details</SignInLink>
       <button v-else-if="detailProblem.action === 'retry'" ref="again" type="button" class="sk-button" data-size="sm" @click="retry">{{ detail?.status === 0 ? "Try again" : "Retry connector details" }}</button>
-      <button v-else-if="detailProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for details</button>
+      <button v-else-if="detailProblem.action === 'update'" type="button" class="sk-button" data-size="sm" :aria-busy="updating" @click="update">{{ updating ? "Updating portal data…" : "Update portal data for details" }}</button>
     </div>
     <p v-if="ownership" class="sub">
       <strong>Ownership · {{ ownership.status }}</strong> {{ ownership.explanation }}

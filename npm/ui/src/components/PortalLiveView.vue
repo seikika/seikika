@@ -30,6 +30,7 @@ import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests"
 import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindTitle, rank, titleOf } from "../catalog";
 import { explain } from "../diagnostics";
 import PortalDocSearch from "./PortalDocSearch.vue";
+import KeptDetails from "./KeptDetails.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean; reading?: number; /** The catalog itself is still on its way. */ pending?: boolean }>();
@@ -161,7 +162,7 @@ const diagnosed = computed(() => {
   return [...codes];
 });
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + silent.value.length + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
@@ -260,7 +261,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   <div class="view">
     <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
       <template v-if="result?.status === 200 && !search" #meta>
-        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ body.recompute_ms }} ms</p>
+        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) }} seconds</p>
       </template>
     </PageHeader>
     <p v-if="search && !query.trim()">Type a name, or a word from a description, in the search box at the top. The <a href="#catalog">catalog</a> lists everything by kind.</p>
@@ -269,7 +270,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length && reading" class="sub" role="status">Nothing that has been read so far matches{{ query ? ` “${query}”` : "" }}.</p>
       <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
-      <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && !projected ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
+      <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
       <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
       <button v-if="items.length && showSource" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
@@ -307,10 +308,10 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <li v-for="source in warned" :key="'warned ' + source.name"><strong>{{ source.name }}</strong> gave a warning, so something of it may be missing.
             <div v-for="item in source.warnings" :key="item.message"><code>{{ item.message }}</code><span class="sub">Said {{ ago(item.at) }}.</span></div></li>
           <li v-for="[code, found] in diagnosed" :key="code">{{ explain(code).what }} <span class="sub">{{ explain(code).next }}</span>
-            <details><summary>Which ones, and where</summary>
+            <KeptDetails :name="code" summary="Which ones, and where">
               <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns items of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
               <p v-if="code === 'relation.dropped' && unlisted.length" class="sub">Some of these names may be among those left out of the catalog, below.</p>
-              <p class="sub">To search its documentation: <code>{{ code }}</code></p></details></li>
+              <p class="sub">To search its documentation: <code>{{ code }}</code></p></KeptDetails></li>
         </ul>
       </SectionCard>
       <SectionCard title="Connectors" heading="h3">

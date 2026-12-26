@@ -1,129 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: 1032175e3a0e
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:14Z
+subjectHash: "2c781129e5a4"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: search-reviewer, model: claude-opus-5-6}
+at: "2026-12-26T20:52:31Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      I searched for seikika-api at both widths. The crate of that name is the
-      first result at 1280 by 800 and at 390 by 844, with its description,
-      kind and owner, and nothing scrolls sideways. Opened from the menu
-      without a term, the page lists fifty items that start with third-party
-      GitHub Actions, and that list answers nothing.
-    suggestion: >-
-      When there is no term, ask for one or show recent items. Do not list the
-      first fifty entities in id order.
+    reason: "I searched for \"seikika-api\" at 1280 and 390 pixels. The first result at both widths is the crate of that name with its description, kind and owner, above the module and the unit. Nothing scrolls sideways at 390. \"maintainers\" gives the team first. Without a query the page asks for one and links to the catalog."
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 211
-      text: >-
-        .map((row: SearchRow) => ({ row, at: standing(row) })).sort((a: { at:
-        number }, b: { at: number }) => a.at - b.at).map(({ row }: { row:
-        SearchRow }) => row));
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 184
-      text: >-
-        return row.label.toLowerCase() === term ? 0 : at + 1 + (data && kind &&
-        !browsable(data, kind) ? 10 : 0);
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 201, text: "/** Best matches first, and the portal's own model after what people work on. */"}
   - criterion: honest-gaps
     revision: 1
     verdict: fail
-    reason: >-
-      A search for postgres says '50 results. There may be more matches, so
-      refine your search.' It does not say how many were left out, although
-      the part below it says 'The best 50 of 76 matches'. While my own portal
-      was still reading 14 sources and had read no documents, the
-      documentation part said 'No documentation or API operations match
-      seikika-api' as a plain answer. The part above it correctly said that
-      nothing read so far matched. Once settled, the documentation part gives
-      457 matches for the same term. A line at the top of the page says that
-      lists are incomplete, but the sentence itself is false.
-    suggestion: >-
-      In PortalLiveView.vue count all matches before cutting the list to fifty
-      and print 'The best 50 of N'. Pass the reading count to
-      PortalDocSearch.vue and say 'Nothing that has been read so far matches'
-      there too.
+    reason: "On my own portal, 73 seconds in and with 8 sources unread, \"seikika-api\" gave \"50 results.\" The list was cut at 50: it stopped in alphabetical order at src/report/publications/tests.rs, and 113 match once settled. The sentence about more matches is suppressed as soon as a catalog is on screen, although the server filled the list to its limit. The banner says that lists are incomplete because of unread sources, not that this one was cut. Settled, the page does say \"The best 50 of 113 matches\", and with nothing read it says \"Nothing that has been read so far matches\"."
+    suggestion: "In npm/ui/src/components/PortalLiveView.vue, say that there may be more matches whenever the list has 50 rows and the catalog on screen counts no more than that. Remove the !projected condition."
     quotes:
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 239, text: "<p v-else class=\"sub\" role=\"status\">{{ items.length }} {{ items.length === 1 ? \"result\" : \"results\" }}{{ items.length === 50 ? \". There may be more matches, so refine your search\" : \"\" }}.<template v-if=\"showSource\"> {{ searchHint }}</template></p>"}
-      - {path: npm/ui/src/components/PortalDocSearch.vue, line: 25, text: "<p v-else-if=\"!items.length\" class=\"sub\" role=\"status\">No documentation or API operations match “{{ query }}”.</p>"}
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 82
-        text: >-
-          const best = findEntities(shown, props.query, 50, visible.value).map(({
-          id, kind }) => ({ id, kind, fields: fieldsOf(shown, id) }));
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 272, text: "items.length === LIMIT && !projected ? \". There may be more matches, so refine your search\" : \"\""}
   - criterion: leads-somewhere
     revision: 1
-    verdict: fail
-    reason: >-
-      Seikika maintainers in the owner column opens a page with links to open
-      an issue. The action rows, which fill the first screen of a search
-      without a term, name 'actions' or 'Swatinem' as the owner in plain text
-      that leads nowhere. The page of actions/cache gives its owner as Seikika
-      maintainers, who can be reached, so the search names someone else and
-      offers no way to them. Results themselves open, and a documentation
-      result opens at its heading.
-    suggestion: >-
-      In searchRows in PortalLiveView.vue use the owner that the entity's own
-      page resolves, before the raw owner field, so the cell links to Seikika
-      maintainers. Show the publisher of an action under another name.
+    verdict: pass
+    reason: "I opened a result with Enter and reached its page. The owner link opened Seikika maintainers, which offers \"Open an issue\" and \"Report a vulnerability\". A documentation result opened its page at the matching section, \"6. Limits\". A search without matches says to try another term."
     quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 189
-        text: >-
-          const ownerValue = ownership?.owner ?? fields.owner ??
-          catalog.value?.views?.[entity.id]?.owner?.owner;
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 250, text: "<a v-if=\"typeof row.ownerValue === 'string' && known(row.ownerValue)\" :href=\"entityLink(row.ownerValue)\">{{ row.owner }}</a><template v-else>{{ row.owner }}</template>"}
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 283, text: "<a v-if=\"typeof row.ownerValue === 'string' && known(row.ownerValue)\" :href=\"entityLink(row.ownerValue)\">{{ row.owner }}</a>"}
+      - {path: npm/ui/src/components/PortalDocSearch.vue, line: 31, text: "<a :href=\"documentHref(item.entity, item.path, item.focus)\">{{ item.title }}</a>"}
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: >-
-      Every row prints a catalog id under its name, such as
-      module-coupling:crates/seikika-api/Cargo.toml. A search for crate-design
-      lists entries whose names are themselves ids, such as
-      crate-design/crate:seikika-api and
-      crate-design/crate:seikika-api#small-contract. A search for seikika-api
-      gives three rows named seikika-api, as Crate, Module and Unit, and lists
-      crates/seikika-api/README.md twice, as Prose file and as Reviewed file.
-      Nothing on the page says how these differ.
-    suggestion: >-
-      Give assessments and findings a title made of the rubric's and the
-      item's names in searchRows in PortalLiveView.vue. Leave the id out of
-      the row or show the path alone, and add the kind's description or group
-      rows about the same file.
+    reason: "\"seikika-api\" gives three rows with that same name, whose only difference is Crate, Module or Unit, and crates/seikika-api/README.md twice, as Prose file and as Reviewed file. \"CLAUDE.md\" gives four rows: Agent doc, Doc, Prose file and Reviewed file. Unit, Prose file and Reviewed file have a sense that this portal gives them. The catalog explains each in a sentence, but this page shows the bare word, so a reader who does not know the type cannot choose. The suggestions under the box do the same."
+    suggestion: "In the Kind cell of npm/ui/src/components/PortalLiveView.vue, show the first sentence of the kind's description for rows whose name occurs more than once, or join rows of one file into one result that lists its records."
     quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 193
-        text: >-
-          const name = label === entity.id && kind ?
-          label.slice(label.indexOf(":") + 1) : label;
-      - {path: npm/ui/src/components/PortalLiveView.vue, line: 247, text: "<td><a :href=\"row.href\">{{ row.label }}</a><span v-if=\"row.description\" class=\"sub\">{{ row.description }}</span><code v-if=\"row.label !== row.id\" class=\"sub\">{{ row.id }}</code></td>"}
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 281, text: "<td data-label=\"Kind\">{{ row.kind }}<span v-if=\"row.role\" class=\"sub\">{{ ROLE[row.role].label }}</span></td>"}
   - criterion: keeps-place
     revision: 1
-    verdict: pass
-    reason: >-
-      With the keyboard I typed a term and pressed Enter, and focus went to
-      the heading of the results. I opened the seventh stop and went Back, and
-      focus and position were kept. The same held for a documentation result
-      far down the page. I then changed the text in the box without submitting
-      it and pressed 'Newer data'. The text stayed, the results stayed, and
-      the next Tab reached the first result.
+    verdict: fail
+    reason: "Back from a result 651 pixels down kept the scroll, the focus on that link and the text in the box. Escape closed the suggestions and kept the text. The retry of the documentation half loses the place. I answered its request with an error through page.route, focused Retry at scroll 2,330 and pressed Enter. The results came, but focus went to the start of the page content, and the next Tab went to the first result at the top. 72 links have to be passed to reach the documentation results again."
+    suggestion: "PortalStatus.vue gives the focus back without a place of its own when it unmounts. Let PortalDocSearch.vue hand it a target, such as its first result or its status line."
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 72
-      text: >-
-        watch(() => props.projected?.snapshot, (now, before) => { if (before !=
-        null && now !== before) reload(); });
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 234
-      text: >-
-        <PortalStatus v-if="!guestSearch && (result?.status !== 200 || (search
-        && pending))" :result="result?.status === 200 ? null : result"
-summary: >-
-  The best match comes first and the reader's place is kept. The list
-  hides how many matches it cut, names owners that lead nowhere, and shows
-  catalog ids as names.
+      - {path: npm/ui/src/components/PortalStatus.vue, line: 16, text: "onUnmounted(() => giveBack?.());"}
+      - {path: npm/ui/src/components/PortalDocSearch.vue, line: 24, text: "<PortalStatus v-if=\"result?.status !== 200\" :result=\"result\" loading=\"Searching documentation…\" @retry=\"reload\" />"}
+summary: "Search puts the named item first with its owner, but tells same-named results apart by unexplained kinds, hides a cut list while sources are read, and loses the reader's place after a documentation retry."
