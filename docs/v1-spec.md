@@ -501,6 +501,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `include: [{package: <dir or github:owner/repo[/subdir]@ref>, with: {...}}]` | A package (D89): fragments merged with typed parameters (`${param:name}`; parameters with `tighten` may only move that way); git packages are cloned by `seikika install` (semver tag `v…`, branch, or commit SHA) and pinned in `seikika.lock` by content hash, checked on every load |
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
+| `seikika token list`, `seikika token revoke ID...\|--user U` | List stored tokens by ID, and revoke them from the next request on |
 | `seikika get|query|search|graph|owner|explain|score|refresh|actions` | Read commands, each calling the MCP tool of the same purpose (`-o md|json|yaml`) |
 | `seikika notifications [--all] [--limit N]` | The caller's inbox (MCP `list_notifications`) |
 | `seikika collection [NAME]` | List named collections or read a collection's members from the served portal. Use `--limit`, `--after` and `--snapshot` for pagination. |

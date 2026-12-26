@@ -2619,6 +2619,16 @@
           "cab2ae71"
         ]
       },
+      "command:token-list": {
+        "exercised": [
+          "7d8c5b6b"
+        ]
+      },
+      "command:token-revoke": {
+        "exercised": [
+          "cf765dc9"
+        ]
+      },
       "command:vendor": {
         "exercised": [
           "8590fba2"
@@ -13921,6 +13931,18 @@
       },
       "command:token-create": {
         "level": "silver"
+      },
+      "command:token-list": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
+      "command:token-revoke": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
       },
       "command:tools-config": {
         "level": "silver"

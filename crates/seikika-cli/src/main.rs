@@ -663,6 +663,28 @@ enum TokenCommand {
         #[arg(long, env = "DATABASE_URL")]
         database_url: String,
     },
+    /// List the tokens in the database: whose they are, and whether they still work.
+    List {
+        /// Only this subject's tokens.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL")]
+        database_url: String,
+    },
+    /// Revoke tokens, from the next request on: some by id, or all of one user's.
+    Revoke {
+        /// Ids that `seikika token list` prints.
+        #[arg(required_unless_present = "user", conflicts_with = "user")]
+        ids: Vec<String>,
+        /// Revoke every token of this subject. A person can hold one under a login and another
+        /// under an email.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL")]
+        database_url: String,
+    },
 }
 
 #[derive(Clone, Copy, ValueEnum)]
@@ -993,6 +1015,14 @@ fn token_command(command: TokenCommand) -> ExitCode {
             expires_in.as_deref(),
             &database_url,
         ),
+        TokenCommand::List { user, database_url } => {
+            server::list_tokens(user.as_deref(), &database_url)
+        }
+        TokenCommand::Revoke {
+            ids,
+            user,
+            database_url,
+        } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
     }
 }
 

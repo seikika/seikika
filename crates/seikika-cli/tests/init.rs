@@ -654,10 +654,12 @@ fn init_writes_a_valid_shared_portal_from_catalog_files() {
     assert_eq!(model, example, "the example's tests cover this policy");
 
     // The published package, from the checkout, so that the test needs no network.
-    let local = written.replace(
-        "package: github:seikika/seikika/packages/backstage@v0.17.0",
-        "package: ./packages/backstage",
+    let pinned = concat!(
+        "package: github:seikika/seikika/packages/backstage@v",
+        env!("CARGO_PKG_VERSION")
     );
+    assert!(written.contains(pinned), "{written}");
+    let local = written.replace(pinned, "package: ./packages/backstage");
     let package = example_catalog().join("../../packages/backstage");
     copy_package(&package, &portal.join("packages/backstage"));
     fs::write(portal.join("seikika.yaml"), local).unwrap();

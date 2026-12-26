@@ -170,8 +170,17 @@ fn unavailable(e: StoreError) -> Response {
     )
 }
 
+/// The group or user that hears about an entity: its `ownership`, or an `owner` field that holds
+/// the id of a group or user, which is where a catalog imported from Backstage keeps it.
 fn owner_of<'a>(p: &'a Published, entity: &str) -> Option<&'a str> {
-    p.derived.entities.get(entity)?.fields.get("ownership")?["owner"].as_str()
+    let fields = &p.derived.entities.get(entity)?.fields;
+    match fields.get("ownership") {
+        Some(ownership) => ownership["owner"].as_str(),
+        None => fields
+            .get("owner")?
+            .as_str()
+            .filter(|id| crate::view::principal(id)),
+    }
 }
 
 /// The part of the inbox addressed to the caller: their own id, everyone, the groups they belong

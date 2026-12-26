@@ -53,7 +53,7 @@ pub fn owner(m: &Manifest, kind: Option<&Kind>, fields: &Map<String, Value>) -> 
 }
 
 /// Whether text is the id of a group or a user, whether or not the catalog has one by that id.
-fn principal(id: &str) -> bool {
+pub(crate) fn principal(id: &str) -> bool {
     let name = id
         .strip_prefix("group:")
         .or_else(|| id.strip_prefix("user:"));
