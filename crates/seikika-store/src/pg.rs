@@ -3,6 +3,7 @@
 
 use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
 use serde_json::Value;
+use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::{ConnectOptions, Connection, Postgres, Row, Transaction};
 use std::collections::BTreeSet;
@@ -27,6 +28,11 @@ pub const RECONCILABLE_STATES: &[&str] = &[
 pub const ACQUIRE_TIMEOUT: Duration = Duration::from_secs(2);
 /// How long a connection on which a question got no answer has to show that it still works.
 const LAST_CHANCE: Duration = Duration::from_secs(5);
+/// How long a commit waits for the database to confirm it. Postgres holds every commit while a
+/// synchronous standby is away.
+const CONFIRM_TIMEOUT: Duration = Duration::from_secs(10);
+/// Connections kept for questions, for when writes that wait hold all of the pool's.
+const SPARE: u32 = 2;
 /// How long `connect` waits for a database that doesn't answer yet.
 const STARTUP_WAIT: Duration = Duration::from_secs(30);
 
@@ -74,6 +80,8 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
 /// PostgreSQL inputs, publication state and served action storage.
 pub struct PgStore {
     pub pool: PgPool,
+    /// Used by [`PgStore::ask`] alone, once `pool` is full. It opens no connection before.
+    spare: PgPool,
     lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
     losses: Losses,
 }
@@ -178,6 +186,18 @@ fn silent() -> sqlx::Error {
     sqlx::Error::Io(std::io::ErrorKind::TimedOut.into())
 }
 
+/// Commit `tx`, or say that the database does not confirm it. The change may be stored even so, once
+/// the database goes on. Its connection stays in use until then.
+pub(crate) async fn commit(tx: Transaction<'_, Postgres>) -> Result<(), StoreError> {
+    match tokio::time::timeout(CONFIRM_TIMEOUT, tx.commit()).await {
+        Ok(done) => done.map_err(err),
+        Err(_) => Err(StoreError::Unavailable(
+            "the database did not confirm a change in time; a synchronous standby may be away"
+                .into(),
+        )),
+    }
+}
+
 fn is_silence(error: &sqlx::Error) -> bool {
     matches!(error, sqlx::Error::Io(e) if e.kind() == std::io::ErrorKind::TimedOut)
 }
@@ -222,11 +242,35 @@ fn no_database(e: &sqlx::Error) -> Option<String> {
 impl PgStore {
     /// Reserve bounded capacity for lease sessions independently from ordinary queries.
     pub fn from_pool(pool: PgPool) -> Self {
+        Self::with_losses(pool, Losses::default())
+    }
+
+    fn with_losses(pool: PgPool, losses: Losses) -> Self {
         let capacity = pool.options().get_max_connections() as usize;
+        let spare = PgPoolOptions::new()
+            .max_connections(SPARE)
+            .acquire_timeout(ACQUIRE_TIMEOUT);
+        let spare = losses
+            .watch(spare)
+            .connect_lazy_with((*pool.connect_options()).clone());
         Self {
             pool,
+            spare,
             lease_slots: std::sync::Arc::new(tokio::sync::Semaphore::new(capacity)),
-            losses: Losses::default(),
+            losses,
+        }
+    }
+
+    /// A connection for a question. Writes can hold all of the pool's for as long as the database
+    /// makes them wait, and reads must go on meanwhile.
+    async fn for_question(&self) -> Result<PoolConnection<Postgres>, sqlx::Error> {
+        let full = self.pool.size() >= self.pool.options().get_max_connections();
+        if !full || self.pool.num_idle() > 0 {
+            return self.pool.acquire().await;
+        }
+        tokio::select! {
+            connection = self.pool.acquire() => connection,
+            connection = self.spare.acquire() => connection,
         }
     }
 
@@ -238,7 +282,7 @@ impl PgStore {
     ) -> Result<T, StoreError> {
         let mut again = false;
         loop {
-            let mut connection = BOUNDED.scope((), self.pool.acquire()).await.map_err(err)?;
+            let mut connection = BOUNDED.scope((), self.for_question()).await.map_err(err)?;
             let answer = tokio::time::timeout(ACQUIRE_TIMEOUT, question(&mut connection))
                 .await
                 .unwrap_or_else(|_| Err(silent()));
@@ -297,9 +341,10 @@ impl PgStore {
         Ok(accepted.unsigned_abs())
     }
 
-    /// How many connections this store opens at most: its pool, and as many for leases.
+    /// How many connections this store opens at most: its pool, as many for leases, and the spare
+    /// ones.
     pub fn connections_used(&self) -> u32 {
-        2 * self.pool.options().get_max_connections()
+        2 * self.pool.options().get_max_connections() + SPARE
     }
 
     /// Connect and apply migrations.
@@ -355,10 +400,7 @@ impl PgStore {
             sqlx::raw_sql(*sql).execute(&mut *tx).await.map_err(err)?;
         }
         tx.commit().await.map_err(err)?;
-        Ok(Self {
-            losses,
-            ..Self::from_pool(pool)
-        })
+        Ok(Self::with_losses(pool, losses))
     }
 
     async fn write_native(
@@ -397,7 +439,7 @@ impl PgStore {
             .await
             .map_err(err)?;
         }
-        tx.commit().await.map_err(err)?;
+        commit(tx).await?;
         Ok(version as u64)
     }
 
@@ -408,10 +450,16 @@ impl PgStore {
     ) -> Result<i64, StoreError> {
         // PostgreSQL sequences order allocations, not commits. All input writers
         // acquire this transaction lock before taking a version, including empty batches.
-        sqlx::query("SELECT pg_advisory_xact_lock(7462100002)")
-            .execute(&mut **tx)
-            .await
-            .map_err(err)?;
+        // The one before may hold it for as long as its commit is not confirmed, so this waits only
+        // so long, or as the operator has set.
+        sqlx::query(
+            "WITH patience AS MATERIALIZED (SELECT set_config('lock_timeout',
+                 coalesce(nullif(current_setting('lock_timeout'), '0'), '30s'), true))
+             SELECT pg_advisory_xact_lock(7462100002) FROM patience",
+        )
+        .execute(&mut **tx)
+        .await
+        .map_err(err)?;
         sqlx::query_scalar("INSERT INTO seikika.input_versions (connector, kind) VALUES ($1, $2) RETURNING version")
             .bind(connector)
             .bind(kind)
@@ -477,7 +525,7 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
-        tx.commit().await.map_err(err)?;
+        commit(tx).await?;
         Ok(version as u64)
     }
 }

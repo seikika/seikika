@@ -12,6 +12,7 @@ A portal keeps serving through stops, outages, load and upgrades.
 - With several instances, a read waits for a change that another instance has published. It used to get a 503.
 - A read that reaches an instance before its first catalog is loaded waits up to 5 seconds for it.
 - When the database host is lost, work that waits for an answer from it ends within seconds, so the portal goes on as soon as another host takes over. A database that only stalls for a few seconds interrupts nothing. Reads and catalog changes need fewer round trips to the database, also when two instances publish at the same time.
+- When Postgres does not confirm changes because its synchronous standby is away, reads go on and a change gets HTTP 503 within about 30 seconds. Changes that waited could take all database connections of an instance, and its reads failed with them. Each instance keeps 2 more connections for reads.
 - `/v1/views/home` counts only the entities that the caller may see.
 - A search that races a catalog change starts again at once. It could take over 10 seconds.
 - An instance stays ready while the catalog keeps changing, as long as it keeps publishing.

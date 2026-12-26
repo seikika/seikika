@@ -89,7 +89,8 @@ brief. The product-security campaign tracks CI coverage and review freshness.
 > discovers a missing boundary.
 
 Budget up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS` per serving process for the
-Seikika store. Ordinary database queries and lease sessions each have that cap.
+Seikika store, and 2 more. Ordinary database queries and lease sessions each have that cap.
+The 2 answer reads while changes that wait hold all of the ordinary ones.
 OpenFGA opens up to 10 of its own, or `OPENFGA_DATASTORE_MAX_OPEN_CONNS`. Exhausted lease capacity temporarily
 refuses new work.
 
