@@ -122,7 +122,7 @@ async function refresh() {
     }
     if (signal.aborted) return;
     emit("refreshed");
-    message.value = awaitingSnapshot ? "Refresh completed, but the updated snapshot is not available yet. Update the portal data shortly."
+    message.value = awaitingSnapshot ? "Read again. The page shows it once the portal has worked it in."
       : snapshot ? "Refreshed at snapshot " + snapshot : "Refresh completed. Portal data is updating.";
   } catch (error) {
     if (!signal.aborted) {
@@ -147,7 +147,7 @@ onUnmounted(() => refreshController?.abort());
     <div class="portal-tools">
       <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
       <a v-if="rated" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button type="button" class="sk-button" data-size="sm" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <button type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
     <SectionCard v-if="pages.length" title="Documentation" heading="h3">

@@ -36,7 +36,7 @@
 .sk-button[data-variant="quiet"] { --_bg: transparent; --_bd: transparent; --_fg: var(--color-accent); padding-inline: var(--space-1); min-height: 24px; }
 .sk-button[data-variant="quiet"]:hover { --_bg: var(--color-accent-bg); }
 .sk-button[data-size="sm"] { min-height: 28px; padding-inline: var(--space-3); font-size: var(--font-size-xs); }
-.sk-button:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+.sk-button:is(:disabled, [aria-disabled="true"]) { opacity: .55; cursor: not-allowed; transform: none; }
 .sk-button[aria-expanded="true"], .sk-button[aria-pressed="true"] { --_bg: var(--color-accent-bg); --_fg: var(--color-accent); --_bd: var(--color-accent); }
 
 /* ---------- Inputs ---------- */

@@ -180,7 +180,8 @@ fn entity_entries(manifest: &Manifest, p: &Published) -> Vec<(String, Entry)> {
             let title = field("title")
                 .or_else(|| field("displayName"))
                 .or_else(|| field("name"))
-                .unwrap_or(id);
+                // Without one, the name inside the id: the reader sees the kind beside it.
+                .unwrap_or_else(|| id.split_once(':').map_or(id, |(_, name)| name));
             let text = field("description").unwrap_or_default().to_owned();
             (id.clone(), Entry::new(title, id, "", text))
         })

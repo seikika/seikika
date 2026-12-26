@@ -1009,6 +1009,11 @@ description = "Backstage acceptance: the backstage connector and package over th
 run = "scripts/backstage-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:self-pages"]
+description = "Seikika's own portal in a browser: the pages readers start from load, fit a phone and lead somewhere (no network)"
+run = "scripts/self-portal-pages.sh"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:docs"]
 description = "Documentation acceptance: a TechDocs folder, OpenAPI files, search, permissions and a hostile page in a browser (no network)"
 run = "scripts/docs-acceptance.sh"

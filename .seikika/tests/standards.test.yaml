@@ -2778,6 +2778,32 @@ assert:
       && score('maintainer-page-intent', 'page:no-example').level ==
       'declared' && score('maintainer-page-intent', 'page:missing').level ==
       'none'
+  - name: review-page distinguishes no-open-findings on paired controls
+    expect: >-
+      score('review-page', 'page:ready').rules['no-open-findings'] == 'pass'
+      && score('review-page', 'page:unlinked').rules['no-open-findings'] ==
+      'fail'
+  - name: review-page distinguishes assessed on paired controls
+    expect: >-
+      score('review-page', 'page:ready').rules['assessed'] == 'pass' &&
+      score('review-page', 'page:no-example').rules['assessed'] == 'fail'
+  - name: review-page distinguishes passes-review on paired controls
+    expect: >-
+      score('review-page', 'page:ready').rules['passes-review'] == 'pass' &&
+      score('review-page', 'page:doubtful').rules['passes-review'] == 'fail'
+  - name: >-
+      a page review counts only while the page is the one reviewed, and only
+      pages readers start from are asked for one
+    expect: >-
+      score('review-page', 'page:ready').level == 'gold' &&
+      score('review-page', 'page:doubtful').level == 'silver' &&
+      score('review-page', 'page:doubtful').evidence['passes-review'] ==
+      ['keeps-place (unsure)'] && score('review-page', 'page:outdated').level
+      == 'bronze' && score('review-page',
+      'page:outdated').evidence['assessed'] == ['the page or the rubric
+      changed since the review'] && score('review-page',
+      'page:unlinked').level == 'none' && score('review-page',
+      'page:missing').level == 'skipped'
   - name: A one-character punctuation placeholder or an auth header blocks bronze
     expect: >-
       score('maintainer-plugin','plugin:plugins/demo/placeholder').level ==

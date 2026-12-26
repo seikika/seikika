@@ -112,6 +112,12 @@
         "state": "populated"
       },
       {
+        "id": "hosted-portal--documentation-list",
+        "name": "Find the documentation",
+        "note": "Documentation · a handbook of 480 pages ahead of short READMEs",
+        "state": "populated"
+      },
+      {
         "id": "hosted-portal--documentation-page",
         "name": "Read a page of documentation",
         "note": "Documentation \u00b7 owner, contents, commands to copy and a table",

@@ -46,13 +46,18 @@ export function ownerOf(c: BlockContext, id: string): string | undefined {
   return str(authority?.owner) ?? str(f.owner);
 }
 
-/** Every entity whose owner is one of `owners`, weakest first. */
+/**
+ * Every entity whose owner is one of `owners`, weakest first, as Home counts them. The portal's own
+ * standards and campaigns come after the work, which is what most readers look for.
+ */
 export function ownedBy(c: BlockContext, owners: ReadonlySet<string>): OwnRow[] {
   const ids = Object.keys(c.summary.kindOf).filter(id => {
     const owner = ownerOf(c, id);
-    return owner !== undefined && owners.has(owner) && !c.data.metaDetails[id];
+    return owner !== undefined && owners.has(owner);
   });
-  return weakestFirst(ids.map(id => row(c, id, c.summary.kindOf[id])));
+  const rows = (model: boolean) =>
+    weakestFirst(ids.filter(id => Boolean(c.data.metaDetails[id]) === model).map(id => row(c, id, c.summary.kindOf[id])));
+  return [...rows(false), ...rows(true)];
 }
 
 /** A group: what it owns, its subgroups, and its members. */
@@ -62,7 +67,9 @@ export function groupOwn(c: BlockContext) {
   const subgroups = groups.filter(id => fieldsOf(c, id).parent === c.id).map(id => row(c, id));
   const members = list(f.members).map(login => "user:" + login).map(id => c.summary.kindOf[id] ? row(c, id) : { id, label: id.slice(5) });
   const memberGroups = list(f.memberGroups).filter(id => c.summary.kindOf[id]).map(id => row(c, id));
-  return { owned: ownedBy(c, new Set([c.id])), subgroups: weakestFirst(subgroups), members, memberGroups };
+  // Things that name no owner of their own fall to their kind's or the portal's.
+  const byDefault = Object.values(c.data.views ?? {}).filter(({ owner }) => owner?.owner === c.id && (owner.source === "kind" || owner.source === "portal")).length;
+  return { byDefault, owned: ownedBy(c, new Set([c.id])), subgroups: weakestFirst(subgroups), members, memberGroups };
 }
 
 /** A user: the groups that list them, and what those groups own. */

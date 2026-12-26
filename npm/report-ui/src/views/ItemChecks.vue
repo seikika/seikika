@@ -2,6 +2,7 @@
 import { computed } from "vue";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import { buckets, classify, labels, mapHref } from "../lib/briefing";
+import { evidenceItems, noReviewYet } from "../lib/entity-scores";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
 import { plural } from "../lib/words";
@@ -13,9 +14,10 @@ const props = defineProps<{ data: ReportData; id: string; scope?: string; compac
 const checks = computed(() => Object.entries(props.data.scorecards).flatMap(([name,card]) => {
   const score = props.data.scores?.[name]?.[props.id];
   if (!score || score.level === "skipped") return [];
-  const pending = props.data.unassessed?.[name]?.includes(props.id) ?? false;
+  const listed = props.data.unassessed?.[name]?.includes(props.id) ?? false;
   const role = scorecardRole(card) ?? undefined;
   return Object.entries(score.rules ?? {}).flatMap(([rule,result]) => {
+    const pending = listed || noReviewYet(card.rules?.[rule], evidenceItems(score, rule));
     const state = classify(result,pending,card.rules?.[rule]);
     if (!state) return [];
     const href = mapHref({scope:props.scope,role},name,state,rule,1,props.id);

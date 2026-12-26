@@ -45,7 +45,7 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
 import FederalStandards from "./views/FederalStandards.vue";
 import type { ActionRequest } from "./action-request";
-import { catalogSide, hasStandards, modelTitle, splitCatalog, workspaceKey, type HostTab } from "./lib/workspace";
+import { catalogSide, hasStandards, modelTitle, splitCatalog, readingKey, workspaceKey, type HostTab } from "./lib/workspace";
 import { readBranding, useBrandingColors } from "./lib/branding";
 
 /** Inputs for mounting a static report or a host-backed live view. */
@@ -71,6 +71,8 @@ interface Props {
    * `home` slot, and lists the portal's own model apart from the catalog.
    */
   hostTabs?: readonly HostTab[];
+  /** How many of the host's sources have not been read yet. Pages then say so instead of "not found". */
+  reading?: number;
   /** Hash routes (the default) or path routes under a base, for hosts that serve a page at each route. */
   routing?: Routing;
 }
@@ -80,6 +82,7 @@ provideIdentity(() => props.pending || props.requestAction || props.filterCatalo
   props.data.viewer || props.data.publicCatalog ? undefined : props.data);
 const workspace = computed(() => Boolean(props.hostTabs));
 provide(workspaceKey, workspace);
+provide(readingKey, computed(() => props.reading ?? 0));
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));
 const brandingColors = useBrandingColors(root, branding);
@@ -501,6 +504,47 @@ function rememberScroll() {
   clearTimeout(scrollTimer);
   if (props.initialRoute === undefined) history.replaceState({ ...history.state, y: scrollY }, "");
 }
+/** Remembers the link that leaves the page too: a reader who comes back goes on from there. */
+function rememberPlace(event: Event) {
+  const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
+  if (props.initialRoute === undefined && link && content.value?.contains(link)) {
+    history.replaceState({ ...history.state, from: link.getAttribute("href") }, "");
+  }
+  rememberScroll();
+}
+const LEAVES = ["wheel", "touchstart", "pointerdown", "keydown"];
+let stopReturning: (() => void) | undefined;
+/**
+ * Back to where the reader was on this page. A list may still be loading, so this tries again as the
+ * page grows, until it is there, the reader moves on their own, or it has taken too long.
+ */
+function returnTo(y: number, from: unknown) {
+  stopReturning?.();
+  const view = content.value;
+  if (!view) return;
+  const place = () => {
+    const reached = document.documentElement.scrollHeight - innerHeight >= y;
+    scrollTo(0, y);
+    if (typeof from !== "string") return reached;
+    const links = Array.from(view.querySelectorAll<HTMLElement>("a[href]")).filter(link => link.getAttribute("href") === from);
+    const distance = (link: HTMLElement) => Math.abs(link.getBoundingClientRect().top - innerHeight / 2);
+    const link = links.sort((a, b) => distance(a) - distance(b))[0];
+    if (reached) link?.focus({ preventScroll: true });
+    return reached && Boolean(link);
+  };
+  if (place()) return;
+  const observer = new ResizeObserver(() => { if (place()) stop(); });
+  const timer = setTimeout(stop, 30_000);
+  function stop() {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const name of LEAVES) window.removeEventListener(name, stop, true);
+    stopReturning = undefined;
+  }
+  stopReturning = stop;
+  observer.observe(view);
+  for (const name of LEAVES) window.addEventListener(name, stop, { capture: true, passive: true });
+}
 function hideTip() {
   clearTimeout(tipTimer);
   tipTrigger = undefined;
@@ -604,7 +648,8 @@ async function ready() {
       // The link that was followed is gone, and a page without a heading has nothing better to continue at.
       view.focus({ preventScroll: true });
     }
-    if (!section && lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
+    stopReturning?.();
+    if (!section && lastHash !== undefined && typeof history.state?.y === "number") returnTo(history.state.y, history.state.from);
   }
   tabFocus = false;
   lastHash = hash.value;
@@ -649,7 +694,7 @@ onMounted(() => {
   if (props.initialRoute !== undefined) replaceRoute(props.initialRoute);
   syncHash();
   stopRoutes = onRouteChange(() => syncHash());
-  window.addEventListener("click", rememberScroll, true);
+  window.addEventListener("click", rememberPlace, true);
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
   if (typeof matchMedia === "function") { wideQuery = matchMedia("(min-width: 1100px)"); wide.value = wideQuery.matches; wideQuery.addEventListener("change", onWide); }
@@ -659,7 +704,8 @@ onUnmounted(() => {
   clearTimeout(scrollTimer);
   clearTimeout(tipTimer);
   stopRoutes?.();
-  window.removeEventListener("click", rememberScroll, true);
+  stopReturning?.();
+  window.removeEventListener("click", rememberPlace, true);
   window.removeEventListener("scroll", onScroll, true);
   window.removeEventListener("keydown", escapeTip);
   wideQuery?.removeEventListener("change", onWide);

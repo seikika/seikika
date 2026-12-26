@@ -470,7 +470,7 @@ const contracts = {
   "hosted-portal--operations-unavailable": async (page) => {
     await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).click();
-    await page.getByText("No diagnostics to show.").waitFor();
+    await page.getByText("No problems found").waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.id), "report-body", "focus continues at the content that replaced the button");
     await page.reload();
     await page.getByText("Operations unavailable", { exact: true }).waitFor();

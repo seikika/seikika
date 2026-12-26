@@ -1,17 +1,27 @@
+<script lang="ts">
+import { reactive } from "vue";
+
+const blank = { title: "", body: "", link: "", until: "" };
+/** An unsent draft outlives the page, so that looking something up does not lose it. */
+const form = reactive({ ...blank });
+</script>
+
 <script setup lang="ts">
-import { reactive, ref } from "vue";
+import { ref } from "vue";
 import type { ApiResult } from "../api";
 import { holdFocus } from "../focus";
 import { usePortalApi } from "../requests";
 
 const emit = defineEmits<{ sent: [] }>();
 const api = usePortalApi();
-const blank = { title: "", body: "", link: "", until: "" };
-const form = reactive({ ...blank });
 const problem = ref("");
 const busy = ref(false);
 
 async function announce() {
+  if (form.until && !(new Date(form.until).getTime() > Date.now())) {
+    problem.value = "Choose a time under Show until that is still to come.";
+    return;
+  }
   const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";

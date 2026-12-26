@@ -2,13 +2,16 @@
 /**
  * Read what waits on you and what happened to what you asked for.
  * @pageId notifications
+ * @entry
  * @audience contributor
  * @task act-on-notifications
  * @alternative actions.run - A run's own page shows its full record, whoever it notified.
  */
 import { computed, ref, watch } from "vue";
+import type { ReportData } from "@seikika/astro-report/types";
 import { safeWebHref } from "@seikika/ui/entity";
 import type { ApiResult } from "../api";
+import { titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalAnnounce from "./PortalAnnounce.vue";
@@ -33,13 +36,13 @@ interface Notification {
   by?: string;
 }
 
-const props = defineProps<{ all?: boolean; settings?: boolean; announce?: boolean; announces?: boolean; tick: number }>();
+const props = defineProps<{ all?: boolean; settings?: boolean; announce?: boolean; announces?: boolean; data: ReportData; tick: number }>();
 const emit = defineEmits<{ changed: [] }>();
 const api = usePortalApi();
 const path = (before?: number) => "/v1/notifications?" + new URLSearchParams({
   unread: String(!props.all), ...(before ? { before: String(before) } : {}),
 });
-const { result, reload } = usePortalRequest(() => props.settings || props.announce ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
+const { result, reload, unavailable } = usePortalRequest(() => props.settings || props.announce ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
 const items = ref<Notification[]>([]);
 const next = ref<number | null>(null);
 const problem = ref("");
@@ -61,6 +64,12 @@ watch(result, (response) => {
 
 const unread = computed(() => items.value.filter((n) => !n.read && !n.muted));
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const known = (id: string) => Object.values(props.data.catalog).some(ids => ids.includes(id));
+const list = ref<HTMLElement>();
+/** Taking an announcement back removes it for everyone, and rows can move under the pointer, so it takes two presses. */
+const asking = ref("");
+/** The control beside the one that goes away: the same place in the list, or the last one in it. */
+const rowAt = (at: number) => list.value?.children[Math.min(at, list.value.children.length - 1)]?.querySelector<HTMLElement>("button");
 const entityHref = (id: string) => "#entity/" + encodeURIComponent(id);
 const runHref = (n: Notification) => "#actions?" + new URLSearchParams({ run: n.run ?? "", entity: n.entity });
 const host = (link?: string) => {
@@ -97,6 +106,12 @@ function mute(name: string, muted: boolean) {
   }, "/v1/notifications/settings");
 }
 async function withdraw(n: Notification) {
+  if (asking.value !== n.id) {
+    asking.value = n.id;
+    return;
+  }
+  asking.value = "";
+  const at = items.value.indexOf(n);
   const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
@@ -107,7 +122,7 @@ async function withdraw(n: Notification) {
     items.value = items.value.filter((i) => i.id !== n.id);
     emit("changed");
   } else problem.value = response.body?.detail ?? "The announcement was not taken back. Try again.";
-  void giveBack(() => heading.value);
+  void giveBack(() => rowAt(at) ?? heading.value);
 }
 function announced() {
   location.hash = "notifications?view=all";
@@ -126,11 +141,12 @@ async function older() {
     problem.value = "Older notifications could not be loaded. Try again.";
     return;
   }
-  const known = new Set(items.value.map((n) => n.id));
-  items.value.push(...response.body.notifications.filter((n: Notification) => !known.has(n.id)));
+  const held = new Set(items.value.map((n) => n.id));
+  const from = items.value.length;
+  items.value.push(...response.body.notifications.filter((n: Notification) => !held.has(n.id)));
   next.value = response.body.next;
   // The new ones follow the last one that was read.
-  void giveBack(() => heading.value);
+  void giveBack(() => rowAt(from) ?? heading.value);
 }
 </script>
 
@@ -151,7 +167,8 @@ async function older() {
     <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
     <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
     <template v-else>
-      <ul v-if="items.length" class="portal-inbox-list">
+      <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button type="button" @click="reload">Try again</button></p>
+      <ul v-if="items.length" ref="list" class="portal-inbox-list">
         <li v-for="n in items" :key="n.id" :class="{ unread: !n.read && !n.muted }">
           <div>
             <h3>
@@ -162,21 +179,21 @@ async function older() {
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
             <p v-if="host(n.link)"><a :href="host(n.link)?.href" target="_blank" rel="noopener noreferrer" @click="mark(n, true)">Open on {{ host(n.link)?.name }}</a></p>
             <p class="sub">
-              {{ n.source.type === "connector" ? "Sent by " + n.source.name + (n.muted ? " (muted)" : "") : n.announcement ? "Announced by " + n.by : "This portal" }} ·
-              <template v-if="!n.announcement"><a :href="entityHref(n.entity)">{{ n.entity }}</a> · </template>
+              {{ n.source.type === "connector" ? "Sent by " + n.source.name + (n.muted ? " (muted)" : "") : n.announcement ? "Announced by " : "This portal" }}<template v-if="n.announcement && n.by"><a v-if="known(n.by)" :href="entityHref(n.by)">{{ titleOf(data, n.by) }}</a><template v-else>{{ titleOf(data, n.by) }}</template><template v-if="known(n.entity)"> of <a :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a></template></template> ·
+              <template v-if="!n.announcement"><a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a><template v-else>{{ titleOf(data, n.entity) }}</template> · </template>
               <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time>
             </p>
           </div>
           <div class="portal-inbox-actions">
             <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + n.title"
               @click="mark(n, !n.read)">{{ n.read ? "Mark as unread" : "Mark as read" }}</button>
-            <button v-if="n.announcement && announces" type="button" :disabled="busy" :aria-label="'Take back: ' + n.title" @click="withdraw(n)">Take back</button>
+            <button v-if="n.announcement && announces" type="button" :disabled="busy" :aria-label="(asking === n.id ? 'Take back for everyone: ' : 'Take back: ') + n.title" @click="withdraw(n)" @blur="asking = ''">{{ asking === n.id ? "Take back for everyone?" : "Take back" }}</button>
             <button v-if="n.source.name" type="button" :disabled="busy" @click="mute(n.source.name, !n.muted)">{{ n.muted ? "Unmute" : "Mute" }} {{ n.source.name }}</button>
           </div>
         </li>
       </ul>
       <p v-else-if="all">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
-      <p v-else>You have read everything. <a href="#notifications?view=all">Show all notifications</a></p>
+      <p v-else>Nothing unread. <a href="#notifications?view=all">Show all notifications</a></p>
       <button v-if="next != null" type="button" :disabled="busy" @click="older">Show older</button>
     </template>
   </section>

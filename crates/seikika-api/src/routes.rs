@@ -389,8 +389,10 @@ async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuer
         Err(r) => return r,
     };
     let mut body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
-        "manifest_hash": s.manifest_hash});
+        "manifest_hash": s.manifest_hash,
+        "reading": crate::connectors::reading(&s, p.input_version)});
     if caller.admin {
+        body["unreadable"] = json!(crate::connectors::unreadable(&s));
         body["recompute_ms"] = json!(p.recompute.as_millis() as u64);
         body["entities"] = json!(p.derived.entities.len());
         body["tuples"] = json!(p.derived.tuples.len());

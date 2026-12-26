@@ -2,6 +2,7 @@
 /**
  * Decide which results deserve investigation and what the snapshot covers.
  * @pageId overview
+ * @entry
  * @audience newcomer
  * @task understand-health
  * @alternative overview.guide - The guide follows a specific question into the code.

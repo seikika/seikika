@@ -1,0 +1,138 @@
+// Seikika's own portal in a real browser, on a desktop and a phone: each page readers start from
+// shows its content in time, fits the screen and leads somewhere, and pages that count the same
+// thing agree. Usage: node scripts/ui-self-portal.cjs <seikika url> <pages.json from the inventory>
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { chromium } = require("playwright");
+
+const [base, inventory] = process.argv.slice(2);
+/** Generous for an unoptimized build on a shared machine. The fault this guards against took 105 s. */
+const PATIENCE = 20_000;
+/** A page about one thing is opened on the thing with the longest names and the most to show. */
+const EXAMPLES = { "entity/:id": "entity/crate%3Aseikika-api", search: "search?q=ratchet" };
+const OWNER = "group:maintainers";
+
+async function open(page, hash) {
+  await page.goto("about:blank");
+  await page.goto(`${base}/?as=maintainer#${hash}`);
+  // The shell shows at once, so wait for the page's own content instead.
+  await page.waitForFunction(() => {
+    const main = document.querySelector("main");
+    return main && !main.querySelector("[aria-busy=true]") && !/Loading/.test(main.innerText) && main.innerText.length > 80;
+  }, null, { timeout: PATIENCE });
+}
+
+async function entryPages(context, size, pages) {
+  const failures = [];
+  for (const { id, route } of pages) {
+    const page = await context.newPage();
+    page.on("pageerror", (error) => failures.push(`${id} (${size}): ${error.message}`));
+    const hash = EXAMPLES[route] ?? route;
+    assert.ok(!hash.includes(":"), `give ${id} an example address in EXAMPLES`);
+    try {
+      await open(page, hash);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (sideways > 0) failures.push(`${id} (${size}): ${sideways} px wider than the screen`);
+      const text = await page.locator("main").innerText();
+      if (/No entity has the id|Not found|Not read yet/.test(text)) failures.push(`${id} (${size}): says that its subject was not found`);
+    } catch (error) {
+      failures.push(`${id} (${size}): no content after ${PATIENCE / 1000} s: ${error.message.split("\n")[0]}`);
+    }
+    if (process.env.SCREENSHOTS) await page.screenshot({ path: `${process.env.SCREENSHOTS}/${id}-${size}.png` });
+    await page.close();
+  }
+  return failures;
+}
+
+/** The owner that pages name has a page that says how to reach them, and Home counts what it counts. */
+async function ownerLeadsSomewhere(context) {
+  const page = await context.newPage();
+  await open(page, EXAMPLES["entity/:id"]);
+  await page.locator("main").getByRole("link", { name: "Seikika maintainers" }).first().click();
+  await page.getByRole("link", { name: "Open an issue" }).first().waitFor({ timeout: PATIENCE });
+  const owns = await page.locator(".own-rows h3", { hasText: /^Owns/ }).innerText();
+  const home = await (await fetch(`${base}/v1/views/home`, { headers: { "x-seikika-user": "maintainer" } })).json();
+  assert.deepEqual(home.teams, [OWNER]);
+  assert.equal(Number(owns.replace(/\D/g, "")), home.owned.length, "the team's page and Home count the same things");
+}
+
+/** The handbook leads the list, and a word from it finds a page that opens. */
+async function documentationIsFound(context) {
+  const page = await context.newPage();
+  await open(page, "docs");
+  assert.equal(await page.locator(".docs-entities a").first().innerText(), "seikika/seikika");
+  await open(page, EXAMPLES.search);
+  await page.locator(".docs-results a").first().click();
+  await page.locator("article.doc-page").waitFor({ timeout: PATIENCE });
+}
+
+/** Going back from what a list led to finds the search, the place and the link the reader left. */
+async function backKeepsThePlace(context) {
+  const page = await context.newPage();
+  await open(page, "catalog");
+  const box = page.getByRole("searchbox", { name: "Search kinds or entities" });
+  await box.fill("seikika-");
+  await page.locator(".kcard-more a").first().waitFor();
+  for (const [from, links] of [["catalog", ".kcard-m a"], ["search?q=ratchet", ".portal-list a, .docs-results a"]]) {
+    if (from !== "catalog") await open(page, from);
+    // Results can arrive before the catalog that the next page needs.
+    await page.getByText("Account:").first().waitFor({ state: "attached", timeout: PATIENCE });
+    const link = page.locator(links).last();
+    await link.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => scrollY);
+    const href = await link.getAttribute("href");
+    await link.press("Enter");
+    await page.waitForFunction((hash) => location.hash === hash, href);
+    // The page that was opened has to be there before the reader leaves it.
+    await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });
+    await page.goBack();
+    await page.waitForFunction((href) => document.activeElement?.getAttribute("href") === href, href, { timeout: PATIENCE })
+      .catch(() => assert.fail(`${from}: Back does not return to ${href}`));
+    const now = await page.evaluate(() => scrollY);
+    assert.ok(Math.abs(now - left) < 40, `${from}: left at ${left} px and came back at ${now} px`);
+    if (from === "catalog") assert.equal(await box.inputValue(), "seikika-");
+  }
+}
+
+/** Whoever types a whole name finds that thing first, however many ids hold the same word. */
+async function searchFindsTheName(context) {
+  const page = await context.newPage();
+  for (const name of ["seikika-api", "seikika/seikika"]) {
+    await open(page, `search?q=${encodeURIComponent(name)}`);
+    await page.locator(".portal-list a").first().waitFor({ timeout: PATIENCE });
+    assert.equal(await page.locator(".portal-list a").first().innerText(), name);
+  }
+}
+
+/** Operations names every source that could not be read, before the long list of all of them. */
+async function failuresAreNamed(context) {
+  const { connectors } = await (await fetch(`${base}/v1/views/ops`, { headers: { "x-seikika-user": "maintainer" } })).json();
+  const page = await context.newPage();
+  await open(page, "operations");
+  const problems = await page.locator(".ops-list").innerText().catch(() => "");
+  for (const { name, failed_reads: failed } of connectors) {
+    if (Object.keys(failed).length) assert.ok(problems.includes(`${name} could not be read`), `Operations does not say that ${name} failed`);
+  }
+}
+
+(async () => {
+  const pages = JSON.parse(readFileSync(inventory, "utf8"));
+  assert.ok(pages.length > 0, "no page is marked @entry");
+  const browser = await chromium.launch();
+  const failures = [];
+  for (const [size, width, height] of [["desktop", 1280, 800], ["phone", 390, 844]]) {
+    const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+    failures.push(...await entryPages(context, size, pages));
+    if (size === "desktop") {
+      await ownerLeadsSomewhere(context);
+      await documentationIsFound(context);
+      await searchFindsTheName(context);
+      await backKeepsThePlace(context);
+      await failuresAreNamed(context);
+    }
+    await context.close();
+  }
+  await browser.close();
+  assert.deepEqual(failures, []);
+  console.log(`${pages.length} pages at two sizes: ${pages.map(({ id }) => id).join(", ")}`);
+})().catch((error) => { console.error(error); process.exit(1); });

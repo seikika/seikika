@@ -6,6 +6,7 @@ import { computed } from "vue";
 import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { hasBothRoles } from "../lib/roles";
 import { kindListPath } from "../lib/routes";
+import { entityLabel } from "../lib/explore";
 import { kindTitle } from "../lib/kinds";
 import { shortId } from "../lib/rings";
 import { modelTitle, useWorkspace } from "../lib/workspace";
@@ -25,7 +26,10 @@ const last = computed(() => {
   const decision = !props.data.publicCatalog && readDecision(props.data.entities?.[props.id]?.fields);
   if (decision) return decision.subject;
   const name = kind.value === "Language" ? props.data.entities?.[props.id]?.fields?.name : undefined;
-  return typeof name === "string" && name.trim() ? name : shortId(props.id);
+  if (typeof name === "string" && name.trim()) return name;
+  // The same name as the page's heading, when it has one.
+  const label = entityLabel(props.data, props.id);
+  return label === props.id ? shortId(props.id) : label;
 });
 </script>
 
