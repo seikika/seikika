@@ -470,7 +470,7 @@ const contracts = {
   "hosted-portal--operations-unavailable": async (page) => {
     await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).click();
-    await page.getByText("No diagnostics to show.").waitFor();
+    await page.getByText("No problems found").waitFor();
     assert.equal(await page.evaluate(() => document.activeElement?.id), "report-body", "focus continues at the content that replaced the button");
     await page.reload();
     await page.getByText("Operations unavailable", { exact: true }).waitFor();
@@ -904,6 +904,8 @@ const contracts = {
       ["scorecard:seikika/maintainer-skill", "maintainer-skill", "scorecard/maintainer-skill", "Agent skills", "scorecards"],
       ["rule:seikika/maintainer-skill/has-example", "has-example", "rule/maintainer-skill/has-example", "has-example", "catalog/Rule"],
       ["campaign:seikika/cli-skill-coverage", "cli skills", "campaign/cli-skill-coverage", "CLI skills present", "campaigns"],
+      ["campaign:seikika/sharpen-rubrics", "rubric", "campaign/sharpen-rubrics", "Rubrics that let assessors agree", "campaigns?role=meta"],
+      ["track:seikika/standards", "check themselves", "track/standards-that-check-themselves", "Standards that check themselves", "tracks?role=meta"],
       ["track:seikika/delivery", "supply chain", "track/ci-and-supply-chain", "CI and supply chain", "tracks"],
       ["scorecard:seikika/vs-backstage-capabilities", "scorecard:seikika/vs-backstage-capabilities", "compare/vs-backstage-capabilities", "Every factor", "catalog/Scorecard"],
       ["rubric:seikika/testing-contract-quality", "testing contract", "rubric/rubric%3Aseikika%2Ftesting-contract-quality", "Testing contract quality", "rubrics"],
@@ -921,16 +923,19 @@ const contracts = {
       }
       await navigate(path);
       await body.getByRole("heading", { name: heading, exact: true }).first().waitFor();
-      // The breadcrumb leads to the kind's list; a campaign, track or rubric's leads to the meta-standard
-      // one, which leaves out standard ones, so the search below starts from the whole list.
-      const kindList = list.split("?")[0];
-      const crumb = `:is(a.crumb, .crumb a, .report-catalog-details a)`;
-      const backToKind = body.locator(`${crumb}[href="#${list}"]:visible, ${crumb}[href^="#${kindList}?role="]:visible`).first();
+      // The breadcrumb leads to the list that holds the entity, which its search then finds.
+      const backToKind = body.locator(`:is(a.crumb, .crumb a, .report-catalog-details a)[href="#${list}"]:visible`).first();
       await backToKind.waitFor();
+      // Neither the entity's page nor the menu points at the other side's list, which leaves it out.
+      if (/^(track|campaign|rubric):/.test(id)) {
+        const other = list.includes("?") ? list.split("?")[0] : list + "?role=meta";
+        assert.equal(await body.locator(`.entity-shell a[href="#${other}"]`).count(), 0, `${id} links to #${other}, which leaves it out`);
+        const tab = (list.includes("?") ? "meta-" : "") + list.split("?")[0];
+        assert.equal(await page.locator('[role="tab"][aria-selected="true"]').first().getAttribute("id"), "tab-" + tab, `${id}: the menu item`);
+      }
       const detail = await settled();
       await backToKind.click();
-      await page.waitForURL(url => url.hash.startsWith("#" + kindList));
-      if (new URL(page.url()).hash !== "#" + list) await navigate(list);
+      await page.waitForURL(url => url.hash === "#" + list);
       // The hash changes before the view does, and an entity page's roster has a search box of its own
       // that links to the page itself: wait for the list to replace it.
       await body.locator(".entity-shell").first().waitFor({ state: "detached" });

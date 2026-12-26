@@ -22,6 +22,7 @@ import { scorecardRole } from "@seikika/ui/standard-role";
 import { nextMedal, ringMovers } from "../lib/campaigns";
 import { enc } from "../lib/href";
 import { capsRepo, isTop, tallyShort, title } from "../lib/rings";
+import { hasBothRoles, trackRole } from "../lib/roles";
 import { ringWhy, shortWhy } from "../lib/status";
 import type { Summary } from "../lib/summary";
 import { trackColor, trackStats, tracksSorted } from "../lib/tracks";
@@ -57,12 +58,14 @@ const view = computed(() => {
     others: tracksSorted(D, props.summary).filter(o => o.name !== props.name),
   };
 });
+// The list that holds this track, on its own side.
+const listHref = computed(() => hrefTo("tracks" + (hasBothRoles(props.data) && trackRole(props.data, props.name) === "meta" ? "?role=meta" : "")));
 </script>
 
 <template>
   <div>
     <section data-focus="">
-      <nav class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('tracks')">Tracks</a>{{ " / " + view.heading }}</nav>
+      <nav class="crumb" aria-label="Breadcrumb"><a :href="listHref">Tracks</a>{{ " / " + view.heading }}</nav>
       <div class="ehead">
         <div><h2 tabindex="-1">{{ view.heading }}</h2><div class="sub">{{ view.sub }}</div></div>
         <TallyRing v-if="t.compare" :v="tally" :n="t.rows.length" :size="88" />

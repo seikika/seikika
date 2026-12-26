@@ -60,10 +60,10 @@ verdicts:
       line: 1
       text: //! The `seikika` binary (docs/v1-spec.md §7.7).
     - path: crates/seikika-cli/src/assess.rs
-      line: 118
+      line: 139
       text: >-
-        let (root, m, d) = match replay.load(portal, skip, fixtures, &mut trace)
-        {
+        let loaded = match o.replay.load(&o.portal, &o.skip, o.fixtures, &mut
+        trace) {
     - path: crates/seikika-cli/src/assess.rs
       line: 688
       text: .load(&options.portal, &options.skip, options.fixtures, trace)

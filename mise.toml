@@ -83,9 +83,9 @@ run = "pnpm --filter seikika-site build:editions"
 tags = ["seikika:maintainer:build"]
 
 [tasks."docs:release-inventory"]
-description = "Check release eligibility rules and resolve the published documentation inventory"
+description = "Check release eligibility rules and Markdown rendering, and resolve the published documentation inventory"
 run = [
-  "node --test npm/site/scripts/docs-release-inventory.test.mjs",
+  "node --test npm/site/scripts/docs-release-inventory.test.mjs npm/site/scripts/markdown.test.mjs",
   "node npm/site/scripts/docs-release-inventory.mjs",
 ]
 tags = ["seikika:maintainer:build"]
@@ -525,6 +525,26 @@ description = "Unit-test that clean-target.py removes only replaced build output
 run = "python3 scripts/test_clean_target.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."ci:local"]
+description = "Run ci.yml's jobs on this machine against HEAD merged into the base: start, wait, stop or list (--help)"
+run = "python3 scripts/ci-local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:ci-local"]
+description = "Unit-test that ci-local.py reads ci.yml's steps, conditions and results as GitHub does"
+run = "python3 scripts/test_ci_local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."retro:evidence"]
+description = "Count what GitHub Actions cost the maintainer loop: failures by step and cause, reruns, open friction (-- --days N)"
+run = "python3 scripts/retro.py"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."test:retro"]
+description = "Unit-test the causes and counts of retro.py"
+run = "python3 scripts/test_retro.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:ci-changes"]
 description = "List the gated ci.yml jobs this branch's changes would run, and why (default base: origin/main)"
 usage = 'arg "[base]" default="origin/main" help="The revision to compare with, through its merge base"'
@@ -677,7 +697,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."check:writing"]
 description = "Lint a prose draft or all writing profiles with Vale (errors fail, warnings ratchet in the portal)"
 usage = 'arg "[path]" default="." help="Checkout-relative file or directory"'
-run = "vale --no-global --config=.vale.ini {{usage.path | quote}}"
+run = "python3 scripts/check-writing.py {{usage.path | quote}}"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:writing"]
@@ -959,7 +979,7 @@ run = "python3 scripts/check-crates-release.py sdk target/package"
 tags = ["seikika:maintainer:release"]
 
 [tasks."test:otel"]
-description = "Score the OTel testbed against a local Collector (needs Docker)"
+description = "Score the OTel testbed against a local Collector, which it downloads"
 run = "experiments/otel-testbed/scripts/score.sh"
 tags = ["seikika:maintainer:verify"]
 
@@ -1007,6 +1027,11 @@ tags = ["seikika:maintainer:verify"]
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:self-pages"]
+description = "Seikika's own portal in a browser: the pages readers start from load, fit a phone and lead somewhere (no network)"
+run = "scripts/self-portal-pages.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:docs"]
@@ -1070,8 +1095,8 @@ run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
-description = "Unit-test the module-coupling and browser-wait checks"
-run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts"]
+description = "Unit-test the module-coupling and browser-wait checks and the design-audit server"
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts", "node --test scripts/design-audit-capture.test.mjs"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:portal-regression"]

@@ -4,19 +4,26 @@ import { kindRole } from "@seikika/ui/standard-role";
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : undefined;
 
+/** `crate:api` as `api`. Pages show the kind beside the name. */
+function withoutKind(id: string): string {
+  const said = principalLabel(id);
+  return said === id ? id.slice(id.indexOf(":") + 1) || id : said;
+}
+
 /** An entity's fields as the displayed snapshot has them. */
 export function fieldsOf(data: ReportData, id: string): Record<string, unknown> {
   return { ...data.entities?.[id]?.fields, ...data.entityOverview?.[id] };
 }
 
-/** An entity as readers know it: its title or name, else its id without the kind of a group or user. */
+/** An entity as readers know it: its title or name, else its id without the kind. */
 export function titleOf(data: ReportData, id: string): string {
   const fields = fieldsOf(data, id);
-  return text(fields.title) ?? text(fields.displayName) ?? text(fields.name) ?? principalLabel(data.entitySources?.[id]?.original ?? id);
+  return text(fields.title) ?? text(fields.displayName) ?? text(fields.name) ?? withoutKind(data.entitySources?.[id]?.original ?? id);
 }
 
-export function kindTitle(data: ReportData, kind: string): string {
-  return data.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase());
+/** A kind as the portal titles it, or its name in words while the report has not arrived. */
+export function kindTitle(data: ReportData | null | undefined, kind: string): string {
+  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase());
 }
 
 /** Whoever owns an entity by its own fields. The core names a kind's or the portal's owner when nobody is named. */

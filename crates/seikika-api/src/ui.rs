@@ -3,7 +3,8 @@
 use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 
-const INDEX: &str = include_str!("../ui-dist/index.html");
+// rustc prints the first missing file's line, so the line itself says what makes it.
+const INDEX: &str = include_str!("../ui-dist/index.html"); // Missing? Run `mise run build:ui` (or `pnpm install && pnpm build`)
 const DIAGRAM: &str = include_str!("../ui-dist/diagram.html");
 include!("../ui-dist/assets.rs");
 

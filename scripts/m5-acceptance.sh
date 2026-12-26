@@ -238,7 +238,9 @@ def rest(who, method, path, body=None):
 body = {"entity": "portal:gamma", "inputs": {"team": "@acme/gamma"}}
 bad = []
 for mode in ["bob twice"] * 4 + ["bob and a cancel"] * 4:
-    token = rest("ann", "POST", "/v1/actions/set-owners/previews", body)["confirm_token"]
+    preview = rest("ann", "POST", "/v1/actions/set-owners/previews", body)
+    token = preview.get("confirm_token")
+    if not token: sys.exit(f"set-owners cannot be previewed: {preview}")
     run = rest("ann", "POST", "/v1/actions/set-owners/runs", dict(body, confirm_token=token))
     if "id" not in run: sys.exit(f"set-owners: {run}")
     rid = run["id"]

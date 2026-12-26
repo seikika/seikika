@@ -868,10 +868,12 @@ distribution and linked Stable docs within 45 minutes. Never skip a check to
 meet the clock. [The 0.15 audit](research-log/2026-12-19-release-checks.md)
 lists the checks, the job timings and the limits of that comparison.
 
-Before a minor release, run `node scripts/release/doc-pins.ts OLD NEW` with
-the previous and current **published** versions, such as `0.14.0 0.15.0`.
-Review the list, rerun with `--write`, inspect every diff and test the
-examples. Preserve history, minimum versions and other projects' pins.
+Once a minor release is published, run `node scripts/release/doc-pins.ts OLD NEW`
+with the version the examples name and the **published** one, such as
+`0.14.0 0.15.0`. Until then, the Version Packages pull request for the next
+minor fails its Pages check. Review the list, rerun with `--write`, inspect
+every diff and test the examples with the published binaries, including any
+test count a page quotes. Preserve history, minimum versions and other projects' pins.
 The release writer never rewrites the examples.
 
 If a portable version never ships and recovery is closed, replace its install

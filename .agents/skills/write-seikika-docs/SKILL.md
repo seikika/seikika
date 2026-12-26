@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:6b06f69424846cb22cbfb92a4cd6197a9996b65de311ea3240e0f37eac8206f2`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:8640a950d0127531b938ccefd871c580860e5d923623c5a4535a27fb87fffbd3`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
@@ -61,7 +61,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 - **current-release** (bronze)
   Passes when `entity.staleReleases.size() == 0`.
   Why: A reader copies the version a page names. A page that pins an old release installs software without the commands, connectors and fixes the rest of the site describes, and a "not in a release yet" claim is false from the next release on. The previous release is allowed so the release that bumps the version does not fail every page at once.
-  On failure: Pin the latest published portable release in install commands and availability claims. Drop the version where the reader doesn't need it: link to the install page instead of writing "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a release yet" once the release is out.
+  On failure: Pin the latest published portable release in install commands and availability claims. For the worked examples, run `node scripts/release/doc-pins.ts OLD NEW --write` with the full version the page names, such as 0.17.0, and the latest published one, then review the diff. Drop the version where the reader doesn't need it: link to the install page instead of writing "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a release yet" once the release is out.
 
 - **short-commands** (silver)
   Passes when `entity.longCommandLines.size() == 0`.
@@ -141,6 +141,7 @@ The [connector publishing standard](https://github.com/seikika/seikika/blob/main
 3. Show what success looks like and what to do if the most likely step fails. Teach in fixtures or a disposable checkout. Explain data changes and add cleanup steps when needed.
 4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/tree/main/docs/research-log).
 5. Set `availability.requires` for a guide that depends on a release capability. Connector and package guides inherit their corresponding requirement from the route. For a section on a shared page, use `AvailableDocs` with the same requirement. A Stable build includes the material once the public release contains its required artifacts. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits. [Documentation publishing](https://github.com/seikika/seikika/blob/main/docs/RELEASING.md#publish-stable-and-next-documentation)
+6. Put a command in a Markdown code span or block. In a card written as HTML in an MDX page, write `<code>{'seikika report --title "Weekly"'}</code>`. Without the braces its straight quotes turn into curly ones, and the command a reader copies fails.
 
 ## Write for accessibility
 

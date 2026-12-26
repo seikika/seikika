@@ -2,6 +2,7 @@
 /**
  * Identify one record’s owner, evidence, checks and available actions.
  * @pageId entity
+ * @entry
  * @audience owner
  * @task inspect-record
  * @alternative overview.guide - The guide helps locate records by topic.
@@ -15,12 +16,12 @@ import { shortId } from "../lib/rings";
 import type { Route } from "../lib/routes";
 import type { Summary } from "../lib/summary";
 import { plural } from "../lib/words";
-import type { ReportData } from "../types";
+import type { CatalogReport } from "../types";
 import EntityCrumbs from "./EntityCrumbs.vue";
 import EntityLevelChips from "./EntityLevelChips.vue";
 import EntityScores from "./EntityScores.vue";
 
-const props = defineProps<{ data: ReportData; summary: Summary; route: Route }>();
+const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route }>();
 const id = computed(() => props.route.id as string);
 const kind = computed<string | undefined>(() => props.summary.kindOf[id.value]);
 const short = computed(() => shortId(id.value));

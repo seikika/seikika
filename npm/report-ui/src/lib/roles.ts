@@ -115,6 +115,15 @@ export function listedSide(D: CatalogReport, id: string): StandardRole | null {
 }
 
 /**
+ * The side of the catalog an entity's page links back to: its own item's side for a track, campaign,
+ * rubric or assessment, else its kind's. Undefined for a report with one side.
+ */
+export function entitySide(D: CatalogReport, id: string, kind: string | undefined): StandardRole | undefined {
+  if (!hasBothRoles(D)) return undefined;
+  return (kind && kindList(kind, D.kinds) ? listedSide(D, id) : null) ?? sideOf(kindRole(kind, D.kinds));
+}
+
+/**
  * The entities of one kind that belong on one side of the catalog. Tracks, campaigns, rubrics and
  * assessments take their own item's side, so the meta-catalog counts only the meta ones, the same
  * items its link to their list shows; other kinds are on one side whole.

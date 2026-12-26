@@ -939,6 +939,11 @@
           "0bacdc7c"
         ]
       },
+      "task:mise:acceptance:self-pages": {
+        "portable": [
+          "beecfc04"
+        ]
+      },
       "task:mise:acceptance:service-catalog": {
         "portable": [
           "0e146907"
@@ -2563,6 +2568,11 @@
         ],
         "in-track": [
           "0302542a"
+        ]
+      },
+      "scorecard:seikika/review-page": {
+        "concise-title": [
+          "aa6f2108"
         ]
       }
     },
@@ -4812,6 +4822,9 @@
         "level": "silver"
       },
       "doc:docs/design/local-simulation.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/maintainer-retrospectives.md": {
         "level": "silver"
       },
       "doc:docs/design/maintainer-sdlc.md": {
@@ -7476,6 +7489,12 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:self-pages": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:acceptance:service-catalog": {
         "failing": {
           "portable": 1
@@ -7728,6 +7747,9 @@
       "task:mise:check:yaml": {
         "level": "gold"
       },
+      "task:mise:ci:local": {
+        "level": "gold"
+      },
       "task:mise:data:read-fixture": {
         "level": "gold"
       },
@@ -7839,6 +7861,9 @@
       "task:mise:report:standard": {
         "level": "gold"
       },
+      "task:mise:retro:evidence": {
+        "level": "gold"
+      },
       "task:mise:seikika:assess": {
         "level": "gold"
       },
@@ -7900,6 +7925,9 @@
         "level": "gold"
       },
       "task:mise:test:ci-changes": {
+        "level": "gold"
+      },
+      "task:mise:test:ci-local": {
         "level": "gold"
       },
       "task:mise:test:clean-target": {
@@ -8014,6 +8042,9 @@
         "level": "gold"
       },
       "task:mise:test:report-ui": {
+        "level": "gold"
+      },
+      "task:mise:test:retro": {
         "level": "gold"
       },
       "task:mise:test:retrospectives": {
@@ -8482,6 +8513,27 @@
         "level": "gold"
       },
       "assessment:maintainer-shell-review/maintainer-shell:scripts/sync-main.sh": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:catalog": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:docs": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:entity": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:notifications": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:operations": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:overview": {
+        "level": "gold"
+      },
+      "assessment:page-experience/page:search": {
         "level": "gold"
       },
       "assessment:portal-quality/portal:seikika": {
@@ -11611,6 +11663,12 @@
       "field:seikika/UiPage.audience": {
         "level": "gold"
       },
+      "field:seikika/UiPage.entry": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.hash": {
+        "level": "gold"
+      },
       "field:seikika/UiPage.line": {
         "level": "gold"
       },
@@ -11630,6 +11688,18 @@
         "level": "gold"
       },
       "field:seikika/UiPage.reason": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.reviewFailing": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.reviewState": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.reviewUncited": {
+        "level": "gold"
+      },
+      "field:seikika/UiPage.reviewUnsure": {
         "level": "gold"
       },
       "field:seikika/UiPage.route": {
@@ -12055,6 +12125,9 @@
         "level": "gold"
       },
       "rubric:seikika/maintainer-shell-review": {
+        "level": "gold"
+      },
+      "rubric:seikika/page-experience": {
         "level": "gold"
       },
       "rubric:seikika/portal-quality": {
@@ -13097,6 +13170,15 @@
       "rule:seikika/review-crate/passes-review": {
         "level": "gold"
       },
+      "rule:seikika/review-page/assessed": {
+        "level": "gold"
+      },
+      "rule:seikika/review-page/no-open-findings": {
+        "level": "gold"
+      },
+      "rule:seikika/review-page/passes-review": {
+        "level": "gold"
+      },
       "rule:seikika/review-portal/assessed": {
         "level": "gold"
       },
@@ -13581,6 +13663,12 @@
       },
       "scorecard:seikika/review-crate": {
         "level": "gold"
+      },
+      "scorecard:seikika/review-page": {
+        "failing": {
+          "concise-title": 1
+        },
+        "level": "bronze"
       },
       "scorecard:seikika/review-portal": {
         "level": "gold"

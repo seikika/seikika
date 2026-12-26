@@ -30,7 +30,8 @@ jobs the same attention as the executive decision about quality.
 7. Confirm filters cover level and outcome, empty states offer Clear, and search matches short or full entity id or any rule name.
 8. Confirm labels read as words: scorecard titles before code names, one level badge everywhere, rule lists labelled with the outcome they contain, each level's rules shown with what they ask for, and row failures led by the next level's blocker.
 9. Reject a layout that is only scorecard pills plus fail-only rows, an Overview that leads with Catalog-by-kind, a row that nests a link inside a clickable row, a 0% shown for a campaign with nothing in scope, or a bar that leaves unscored entities out.
-10. Judge the change with the `design-audit` skill: a blind auditor scores before and after, and the change is done when no usability score falls.
+10. Open the page in Seikika's own portal with `scripts/self-portal.sh serve --quick`, then run `mise run acceptance:self-pages`. Real names, sizes and unread sources show what a fixture hides (`docs/design/page-inventory.md` says how to review a page there).
+11. Judge the change with the `design-audit` skill: a blind auditor scores before and after, and the change is done when no usability score falls.
 
 ```
 seikika report .seikika --skip runner,github-actions -o web --out npm/site/.generated

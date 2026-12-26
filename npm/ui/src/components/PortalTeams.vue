@@ -6,19 +6,22 @@ export interface Owned { id: string; levels: Record<string, unknown>; failing: s
 import { computed } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
+import type { DataGridFilter } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
+import { keptInPlace } from "@seikika/ui/place";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { ROLE, roleFromId, scorecardRole } from "@seikika/ui/standard-role";
 import type { ReportData } from "@seikika/astro-report/types";
-import { lifecycleTone } from "@seikika/ui/entity";
+import { lifecycleTone, words } from "@seikika/ui/entity";
 import { fieldsOf, kindTitle, titleOf } from "../catalog";
 import type { ApiResult } from "../api";
 import { lifecycleSummary } from "../attention";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ data: ReportData; visibleEntities: Record<string, string>; result: ApiResult | null; owned?: Owned[] }>();
+const props = defineProps<{ data: ReportData; visibleEntities: Record<string, string>; result: ApiResult | null; owned?: Owned[]; reading?: number }>();
 const scorecardTitles = computed(() => Object.fromEntries(Object.entries(props.data.scorecards).map(([name, card]) => [name, card.title || name])));
-const emit = defineEmits<{ update: []; retry: [] }>();
+const emit = defineEmits<{ retry: [] }>();
+const filters = keptInPlace<DataGridFilter[]>("teams", []);
 
 const levelOrder = ["none", "bronze", "silver", "gold"];
 function levelRank(level: string) {
@@ -54,6 +57,11 @@ function factsOf(id: string) {
     return [[field, { text: known ? titleOf(props.data, value) : value, href: known ? "#entity/" + encodeURIComponent(value) : undefined }]];
   }));
 }
+/** `card/rule` as the scorecard titles the rule, else its name in words. */
+function ruleTitle(name: string) {
+  const at = name.indexOf("/");
+  return props.data.scorecards[name.slice(0, at)]?.rules?.[name.slice(at + 1)]?.title ?? words(name.slice(at + 1)).replace(/^./, letter => letter.toUpperCase());
+}
 /** The kinds a portal holds most of are the ones its teams work on. */
 const kindOrder = (id: string) => -(props.data.catalog[props.visibleEntities[id]]?.length ?? 0);
 const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
@@ -64,7 +72,7 @@ const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
   href: "#entity/" + encodeURIComponent(entity.id),
   kind: kindTitle(props.data, props.visibleEntities[entity.id] ?? ""),
   worst: worstLevel(entity.levels),
-  failing: entity.failing.length ? entity.failing.join(", ") : "No failing rules",
+  failing: entity.failing.length ? entity.failing.map(ruleTitle).join(", ") : "No failing rules",
   levels: Object.fromEntries(Object.entries(entity.levels).flatMap(([name, level]) => typeof level === "string" ? [[name, level]] : [])),
 })).sort((a, b) => levelRank(a.worst) - levelRank(b.worst) || kindOrder(a.id) - kindOrder(b.id) || a.title.localeCompare(b.title)));
 function cardLabel(name: string) {
@@ -72,10 +80,6 @@ function cardLabel(name: string) {
   const role = scorecardRole(props.data.scorecards[name]);
   return role ? title + " (" + ROLE[role].label.toLowerCase() + ")" : title;
 }
-const weakestLine = computed(() => rows.value.filter(row => row.worst === "none").slice(0, 3).map(row => {
-  const cards = Object.entries(row.levels).filter(([, level]) => level === "none").map(([name]) => cardLabel(name));
-  return row.title + (cards.length ? " is none on " + cards.join(" and ") : " has no level");
-}).join(". "));
 const teams = computed<string[]>(() => props.result?.status === 200 ? ((props.result.body.teams ?? []) as string[]).filter(id => Object.hasOwn(props.visibleEntities, id)) : []);
 const scorecards = computed(() => {
   const names = new Set<string>();
@@ -103,7 +107,7 @@ const columns = computed<DataGridColumn<TeamRow>[]>(() => {
       value: row => row.worst, sortValue: row => levelRank(row.worst), presentation: "level",
     },
     {
-      id: "failing", header: "Failing rules", group: "Standing", size: 220, groupable: false,
+      id: "failing", header: "Rules it fails", group: "Standing", size: 220, groupable: false,
       value: row => row.failing,
     },
   ];
@@ -127,13 +131,11 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
 </script>
 
 <template>
-  <SectionCard title="Your teams’ entities" heading="h2">
+  <SectionCard title="Your teams’ entities" heading="h2" class="portal-teams">
     <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.</p>
-    <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
-    <div v-else-if="!owned" role="status">
-      <p class="sub">The catalog changed since this page was loaded. Update it to see what your teams own.</p>
-      <button type="button" @click="emit('retry'); emit('update')">Update portal data</button>
-    </div>
+    <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
+    <p v-else-if="!owned" class="sub" role="status">The catalog changed while this page loaded. Loading the newer one…</p>
+    <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
     <p v-else-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
     <template v-else-if="!scorecards.length">
       <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "entity" : "entities" }}<template v-if="summary">: {{ summary }}</template></p>
@@ -151,15 +153,14 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
       </table>
     </template>
     <template v-else>
-      <p v-if="weakestLine" class="sub">{{ weakestLine }}.</p>
       <p class="sub">Weakest level first. Hide scorecards you are not working on; this browser keeps that layout.</p>
       <p v-if="mixedScorecards" class="sub">A column marked meta-standard scores a standard. Gold there means well-formed, not that the work passed. A column marked standard scores the work.</p>
       <button type="button" class="portal-reset" @click="reset">Reset columns</button>
-      <DataGrid :columns="columns" :rows="rows" :row-key="row => row.id"
+      <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
+        v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
+        :columns="columns" :rows="rows" :row-key="row => row.id"
         :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
-        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]"
-        v-model:grouping="grouping" v-model:column-order="columnOrder"
-        v-model:column-visibility="columnVisibility" v-model:pinned="pinned" />
+        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" />
     </template>
   </SectionCard>
 </template>

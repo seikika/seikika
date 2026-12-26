@@ -98,7 +98,9 @@ scorecards:
       fix: >-
         Add a failing test for a path in the evidence, under that crate, run it,
         then make that test pass. python3 scripts/rust_coverage.py CRATE reruns
-        the crate's job with the cargo test arguments in its CRATES entry.
+        the crate's job with the cargo test arguments in its CRATES entry. With
+        --new origin/main before CRATE it lists only the uncovered lines the
+        branch added.
       rationale: >-
         Silver is every counted line in the crate, not a lower target. On
         2026-12-02 decode("T===") returned Ok. After the fix the crate still had

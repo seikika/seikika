@@ -70,6 +70,62 @@ class ReleaseTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gate.rehearse({}, "a" * 64)
 
+    def test_a_rate_limit_gets_one_retry_after_a_bounded_wait(self):
+        limited = ValueError(
+            "HTTP 403, API rate limit exceeded. Try again after it resets"
+        )
+        # limit answer, what the reads do, reads made, seconds slept, error
+        for limit, reads, count, slept, error in [
+            ("0\n1120\n", [limited, gate.EXPECTED], 2, 125, None),
+            ("40\n4000\n", [limited, gate.EXPECTED], 2, 60, None),
+            ("0\n1120\n", [limited, limited], 2, 125, "rate limit"),
+            ("0\n900\n", [limited, gate.EXPECTED], 2, 5, None),
+            ("0\n1700\n", [limited], 1, None, "resets in 705 seconds"),
+            ("", [ValueError("HTTP 404")], 1, None, "404"),
+        ]:
+            with (
+                self.subTest(limit=limit, reads=reads),
+                patch.object(gate, "read_once", side_effect=reads) as read_once,
+                patch.object(gate.subprocess, "run") as run,
+                patch.object(gate.time, "time", return_value=1000),
+                patch.object(gate.time, "sleep") as sleep,
+            ):
+                run.return_value.stdout = limit
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        gate.read({}, "a" * 64)
+                else:
+                    self.assertEqual(gate.read({}, "a" * 64), gate.EXPECTED)
+                self.assertEqual(read_once.call_count, count)
+                if limit:
+                    self.assertEqual(
+                        run.call_args.args[0],
+                        [
+                            "gh",
+                            "api",
+                            "rate_limit",
+                            "--jq",
+                            ".resources.core | .remaining, .reset",
+                        ],
+                    )
+                self.assertEqual(
+                    [c.args[0] for c in sleep.call_args_list], [slept] if slept else []
+                )
+
+    def test_a_failed_limit_lookup_keeps_the_download_error(self):
+        with (
+            patch.object(
+                gate, "read_once", side_effect=ValueError("API rate limit exceeded")
+            ),
+            patch.object(
+                gate.subprocess,
+                "run",
+                side_effect=gate.subprocess.CalledProcessError(1, "gh"),
+            ),
+            self.assertRaisesRegex(ValueError, "API rate limit exceeded"),
+        ):
+            gate.read({}, "a" * 64)
+
 
 if __name__ == "__main__":
     unittest.main()

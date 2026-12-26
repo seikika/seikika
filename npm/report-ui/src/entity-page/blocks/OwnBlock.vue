@@ -110,6 +110,7 @@ const assessmentMode = computed(() => view.value?.mode === "rubric" || view.valu
 
     <template v-else-if="group">
       <OwnRows :rows="group.owned" title="Owns" empty="Nothing in this snapshot names this group as its owner." />
+      <p v-if="group.byDefault" class="sub">It also answers for {{ fmt(group.byDefault) }} {{ group.byDefault === 1 ? "thing" : "things" }} in the catalog that {{ group.byDefault === 1 ? "names" : "name" }} no owner of {{ group.byDefault === 1 ? "its" : "their" }} own.</p>
       <OwnRows v-if="group.subgroups.length" :rows="group.subgroups" title="Groups within it" />
       <OwnRows v-if="group.memberGroups.length" :rows="group.memberGroups" title="Member groups" />
       <OwnRows :rows="group.members" title="Members" empty="No members listed." />

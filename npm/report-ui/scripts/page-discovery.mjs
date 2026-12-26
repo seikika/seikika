@@ -19,13 +19,13 @@ function declaration(doc, path, line) {
   const problems = [];
   for (const tag of doc.tags) {
     const key = tag.tagName.text;
-    if (!["pageId","audience","task","alternative"].includes(key)) continue;
+    if (!["pageId","audience","task","alternative","entry"].includes(key)) continue;
     if (Object.hasOwn(fields,key)) problems.push("Repeated @" + key);
     fields[key] = typeof tag.comment === "string" ? tag.comment.trim() : "";
   }
   const [alternative, ...reason] = (fields.alternative ?? "").split(" - ");
   return { path, line, problems, id: fields.pageId, audience: fields.audience ?? "",
-    task: fields.task ?? "", purpose: typeof doc.comment === "string" ? doc.comment.trim() : "",
+    task: fields.task ?? "", entry: Object.hasOwn(fields,"entry"), purpose: typeof doc.comment === "string" ? doc.comment.trim() : "",
     alternative, reason: reason.join(" - ").trim() };
 }
 

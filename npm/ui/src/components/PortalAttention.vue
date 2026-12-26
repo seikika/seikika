@@ -15,6 +15,9 @@ const props = defineProps<{
   /** The oldest time a connector read what the teams own. */
   readAt?: string;
   operates?: boolean;
+  /** Sources not read yet, and those that could not be read. */
+  reading?: number;
+  unreadable?: number;
   tick: number;
 }>();
 const api = usePortalApi();
@@ -65,22 +68,35 @@ const elsewhere = computed<Attention[]>(() => {
   return broken.length ? [{ key: "elsewhere", label: "Broken references in the catalog", href: "#operations", tag: "Portal", tone: "warning",
     detail: `${listed(broken.map(entity => entity.title))} ${broken.length === 1 ? "names" : "name"} what is not in the catalog.` }] : [];
 });
-const items = computed(() => [...fromInbox(props.data, notices.value ?? [], pending.value, subjects), ...fromStandards(props.data, props.owned ?? []),
+const sources = computed<Attention[]>(() => props.operates && props.unreadable ? [{ key: "sources", label: props.unreadable === 1 ? "One source could not be read" : `${props.unreadable} sources could not be read`,
+  href: "#operations", tag: "Portal", tone: "danger", detail: "What they would add is missing from every page. Operations names each one and what went wrong." }] : []);
+const items = computed(() => [...sources.value, ...fromInbox(props.data, notices.value ?? [], pending.value, subjects), ...fromStandards(props.data, props.owned ?? []),
   ...fromCatalog(props.data, (props.owned ?? []).map(entity => entity.id)), ...elsewhere.value]);
 const all = ref(false);
 const shown = computed(() => all.value ? items.value : items.value.slice(0, LIMIT));
-const loading = computed(() => !inbox.result.value || !props.owned);
+/** "Nothing right now" is only true once everything has been read. */
+const loading = computed(() => !inbox.result.value || !props.owned || Boolean(props.reading));
+function open(item: Attention, event: MouseEvent) {
+  // This one leads to the table further down the same page.
+  if (item.key !== "standards") return;
+  const heading = document.querySelector<HTMLElement>(".portal-teams h2");
+  if (!heading) return;
+  event.preventDefault();
+  heading.tabIndex = -1;
+  heading.scrollIntoView({ block: "start" });
+  heading.focus({ preventScroll: true });
+}
 const good = computed(() => loading.value ? "" : listed(inOrder(props.data, props.owned ?? [])).replace(/^./, letter => letter.toUpperCase()));
 const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).flatMap(one => one.split("|")).map(one => titleOf(props.data, one.trim())))]);
 </script>
 
 <template>
   <SectionCard title="Needs your attention" heading="h2" class="portal-attention">
-    <p v-if="loading && !items.length" class="sub" role="status">Checking your requests and what your teams own…</p>
+    <p v-if="loading && !items.length" class="sub" role="status">{{ reading ? "Reading the sources of what your teams own…" : "Checking your requests and what your teams own…" }}</p>
     <ul v-if="items.length" class="portal-attention-list">
       <li v-for="item in shown" :key="item.key">
         <span class="sk-badge" :data-tone="item.tone">{{ item.tag }}</span>
-        <div><a :href="item.href">{{ item.label }}</a><p class="sub">{{ item.detail }}</p></div>
+        <div><a :href="item.href" @click="open(item, $event)">{{ item.label }}</a><p class="sub">{{ item.detail }}</p></div>
       </li>
     </ul>
     <button v-if="items.length > LIMIT" type="button" class="sk-button" data-size="sm" :aria-expanded="all" @click="all = !all">{{ all ? "Show fewer" : `Show all ${items.length}` }}</button>

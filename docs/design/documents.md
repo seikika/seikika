@@ -36,6 +36,7 @@ problem. The other documents are still served.
 | Source | Reads | Leaves out |
 |---|---|---|
 | git-files with `documents: true` | The folder a `backstage.io/techdocs-ref: dir:…` names: `mkdocs.yml` with its `nav` and `docs_dir`, every Markdown page and image. An API's `spec.definition`, inline or as `$text`. The Markdown in the folder a `backstage.io/adr-location` names, as the section Decisions. With `readmes: true`, the `README.md` beside a file that declares one component | `url:` references, `techdocs-entity`, MkDocs plugins, snippets, macros and themes |
+| [`builtin:workspace`](../reference/workspace-connector.md) with `documents: true` on a files job | The text of each Markdown file the job lists, with its folder, for a portal over one repository. Seikika's own portal reads its handbook this way | Images, a `mkdocs.yml` and its `nav` |
 | The Backstage package | Each API's definition as Backstage's catalog serves it. TechDocs from git-files, for the deployment the `techdocs` parameter names | Pages TechDocs built and stored |
 
 No existing tool covers the first row: `techdocs-cli` builds HTML with MkDocs, and its output is

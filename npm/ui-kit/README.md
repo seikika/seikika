@@ -197,6 +197,10 @@ One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass
 
 The cards-or-grid switch that `CollectionView` shows, for a page that lays out its own list. `v-model` is the layout. Pass `label`, the accessible name of the group, such as "Show tracks as". It is a `.sk-segmented` row of buttons with icons, the current one marked `aria-pressed`.
 
+### `@seikika/ui/place`
+
+`keptInPlace(key, initial)` is a `ref` for something that belongs to the reader's place, such as the text in a search box or a grid's filters. The browser's history entry keeps it, so going back finds it as it was, and a new visit starts from `initial`. `key` names the value among those of one page. Values must survive `JSON.stringify`.
+
 ### `@seikika/ui/collection-view`
 
 `CollectionLayout` is `cards` or `grid`. `COLLECTION_LAYOUTS` lists them with the words the switch shows. `isCollectionLayout(value)` says whether a value, such as a `view` query parameter, names one. `useCollectionLayout(key, fallback, requested)` keeps one list's layout in local storage under `key`; a `requested` layout wins, so a shared link opens as it was sent. Storage failures keep the choice in memory.

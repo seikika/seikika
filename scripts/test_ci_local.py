@@ -1,0 +1,249 @@
+#!/usr/bin/env python3
+"""Tests for ci-local.py: expressions, conditions, step files and verdicts, and that it can read
+every step of this repository's ci.yml.
+
+    python3 scripts/test_ci_local.py      (mise run test:ci-local)
+"""
+
+import contextlib
+import importlib.util
+import io
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+from unittest import mock
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("ci_local", ROOT / "scripts/ci-local.py")
+ci = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ci)
+
+CONTEXTS = {
+    "github": {
+        "event_name": "pull_request", "repository": "seikika/seikika", "head_ref": "topic",
+        "event": {"pull_request": {"base": {"sha": "abc"}, "labels": [{"name": "x"}], "body": ""}},
+    },
+    "runner": {"temp": "/t"}, "env": {}, "needs": {}, "matrix": {},
+    "steps": {"a": {"outputs": {"ok": "true"}, "outcome": "success"}},
+}
+
+
+def value(text, failed=False):
+    return ci.Expression(text, CONTEXTS, failed).value()
+
+
+class Expressions(unittest.TestCase):
+    def test_operators_follow_githubs_precedence(self):
+        self.assertTrue(value("github.event_name == 'pull_request' && steps.a.outputs.ok == 'true'"))
+        self.assertTrue(value("steps.b.outputs.x == 'true' || github.head_ref != 'main'"))
+        self.assertTrue(value("steps.a.outputs.ok == 'true' && (github.event_name == 'push' || steps.a.outcome == 'success')"))
+        self.assertFalse(value("!cancelled() && steps.a.outcome != 'success'"))
+        self.assertEqual(value("steps.none.outputs.x != '' && 'a' || 'b'"), "b")
+
+    def test_a_missing_value_is_empty(self):
+        self.assertEqual(ci.fill("[${{ steps.none.outputs.sha }}]", CONTEXTS), "[]")
+
+    def test_functions(self):
+        self.assertEqual(value("format('{0}/bin', runner.temp)"), "/t/bin")
+        self.assertEqual(value("toJSON(github.event.pull_request.labels.*.name)"), '["x"]')
+        self.assertTrue(value("failure()", failed=True))
+        self.assertFalse(value("failure()"))
+
+    def test_what_it_cannot_evaluate_is_never_true(self):
+        for text in ("hashFiles('x')", "secrets.TOKEN", "github.event_name ==", "a ? b", "(github.ref"):
+            with self.assertRaises(ci.Unsupported, msg=text):
+                value(text)
+
+
+class StepFiles(unittest.TestCase):
+    def test_values_and_blocks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "out"
+            path.write_text("a=1=2\nb<<END\nline 1\nx=y\nEND\nc=\n")
+            self.assertEqual(ci.outputs_of(path), {"a": "1=2", "b": "line 1\nx=y", "c": ""})
+
+    def test_only_the_line_that_downloads_a_browser_is_replaced(self):
+        script = 'npm ci\n"$T/.bin/playwright" install --with-deps chromium\nmise run storybook:probe\n'
+        got = ci.PLAYWRIGHT_INSTALL.sub(":", script)
+        self.assertEqual(got, "npm ci\n:\nmise run storybook:probe\n")
+
+    def test_the_first_error_is_found_under_later_ones(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log"
+            log.write_text("ok 5 a wrong flag is a usage error\n[t] ERROR task failed\nOSError: [Errno 28] No space left on device\nx\ny\nFinished\ntask failed\n")
+            first, last = ci.first_error(log)
+        self.assertIn("No space left", first)
+        self.assertEqual(last, ["y", "Finished", "task failed"])
+
+    def test_a_ratchet_regression_is_the_first_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log"
+            log.write_text("· same    a\n✗ worse   ui · gradual-rust\n    clean: + clippy::redundant_closure\n"
+                           "every scorecard: add -o md\nFinished in 74.96s\n")
+            first, _ = ci.first_error(log)
+        self.assertEqual(first, "✗ worse   ui · gradual-rust clean: + clippy::redundant_closure")
+
+
+class Jobs(unittest.TestCase):
+    """Whole jobs, run for real in a temporary checkout."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        home = Path(self.tmp.name)
+        for name, path in {"HOME": home, "TREE": home / "tree", "STATE": home / "s.json",
+                           "TOOLS": home / "tools"}.items():
+            patch = mock.patch.object(ci, name, path)
+            patch.start()
+            self.addCleanup(patch.stop)
+        (home / "tree/act").mkdir(parents=True)
+
+    def run_job(self, steps, only=(), failed=False):
+        plan = {"merge": "m", "base": "b", "head": "h", "branch": "topic", "steps": list(only), "failed": failed}
+        round_ = ci.Round(plan)
+        job = ci.Job("j", {"steps": steps}, round_)
+        job.run()
+        return {r["step"]: r["verdict"] for r in round_.results}, round_
+
+    def test_a_job_goes_on_after_a_failure_and_shares_env_path_and_outputs(self):
+        got, _ = self.run_job([
+            {"name": "set", "id": "s", "run": 'echo A=1 >> "$GITHUB_ENV"; echo o=2 >> "$GITHUB_OUTPUT"'},
+            {"name": "bad", "run": "false"},
+            {"name": "read", "run": 'test "$A" = 1 && test "${{ steps.s.outputs.o }}" = 2'},
+            {"name": "after a failure", "if": "failure()", "run": "true"},
+            {"name": "never", "if": "github.event_name == 'push'", "run": "false"},
+        ])
+        self.assertEqual(got, {"set": "passed", "bad": "failed", "read": "passed", "after a failure": "passed"})
+
+    def test_an_unknown_action_is_not_run_rather_than_passed(self):
+        got, _ = self.run_job([{"name": "x", "uses": "someone/else@v1"}])
+        self.assertEqual(got, {"x": "not run"})
+
+    def test_a_step_that_reads_an_artifact_back_is_not_run(self):
+        got, _ = self.run_job([
+            {"name": "keep", "id": "kept", "uses": "actions/upload-artifact@v1"},
+            {"name": "read", "env": {"ID": "${{ steps.kept.outputs.artifact-id }}"}, "run": "false"},
+            {"name": "next", "run": "true"},
+        ])
+        self.assertEqual(got, {"read": "not run", "next": "passed"})
+
+    def test_a_full_disk_ends_the_round_with_one_reason(self):
+        with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=1e9)):
+            got, round_ = self.run_job([{"name": "x", "run": "true"}, {"name": "y", "run": "true"}])
+        self.assertEqual(got, {"free disk": "failed"})
+        self.assertIn("1.0 GB left", round_.results[0]["note"])
+
+    def test_wait_shows_each_result_once(self):
+        _, round_ = self.run_job([{"name": "x", "run": "true"}])
+        round_.plan |= {"began": 0, "left": {}, "failed": False}
+        round_.save(done=True)
+        args = mock.Mock(minutes=0)
+        for expected in ("passed   0:00  j: x\n1 steps passed", "1 steps passed"):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(ci.wait(args), 0)
+            self.assertTrue(out.getvalue().startswith(expected), out.getvalue())
+
+    def test_a_failure_the_workflow_allows_is_named(self):
+        got, _ = self.run_job([
+            {"name": "x", "id": "x", "continue-on-error": True, "run": "false"},
+            {"name": "y", "run": 'test "${{ steps.x.outcome }}" = failure'},
+        ])
+        self.assertEqual(got, {"x": "failed as allowed", "y": "passed"})
+
+    def test_a_local_action_gets_inputs_and_gives_outputs(self):
+        (ci.TREE / "act/action.yml").write_text(yaml.safe_dump({
+            "inputs": {"who": {"default": "nobody"}, "how": {"default": "well"}},
+            "outputs": {"said": {"value": "${{ steps.say.outputs.said }}"}},
+            "runs": {"using": "composite", "steps": [
+                {"id": "say", "shell": "bash", "run": 'echo "said=${{ inputs.who }} ${{ inputs.how }}" >> "$GITHUB_OUTPUT"'},
+            ]},
+        }))
+        got, _ = self.run_job([
+            {"name": "act", "id": "a", "uses": "./act", "with": {"who": "Ada"}},
+            {"name": "check", "run": 'test "${{ steps.a.outputs.said }}" = "Ada well"'},
+        ])
+        self.assertEqual(got["check"], "passed")
+
+    def test_a_failure_inside_an_action_that_may_fail_is_allowed_too(self):
+        (ci.TREE / "act/action.yml").write_text(yaml.safe_dump({
+            "runs": {"using": "composite", "steps": [{"name": "gate", "shell": "bash", "run": "false"}]},
+        }))
+        got, _ = self.run_job([
+            {"name": "act", "id": "a", "uses": "./act", "continue-on-error": True},
+            {"name": "check", "run": 'test "${{ steps.a.outcome }}" = failure'},
+        ])
+        self.assertEqual(got, {"act / gate": "failed as allowed", "check": "passed"})
+
+    def test_failed_steps_run_again_with_what_earlier_steps_set(self):
+        steps = [
+            {"name": "set", "run": 'mkdir "$RUNNER_TEMP/once"; echo A=1 >> "$GITHUB_ENV"'},
+            {"name": "use", "run": 'test "$A" = 1 && test -d "$RUNNER_TEMP/once"'},
+        ]
+        self.run_job(steps)
+        got, _ = self.run_job(steps, only=[["j", "use"]], failed=True)
+        self.assertEqual(got, {"use": "passed"})
+        # A new commit runs what prepared the job again, and nothing else.
+        self.assertEqual(ci.givers("j"), ["set"])
+        got, _ = self.run_job(steps, only=[["j", "set"], ["j", "use"]], failed=True)
+        self.assertEqual(got, {"set": "passed", "use": "passed"})
+
+
+class ThisRepository(unittest.TestCase):
+    """ci.yml may gain a construct that ci-local.py cannot read; this fails with that change."""
+
+    def setUp(self):
+        self.jobs = yaml.safe_load((ROOT / ci.WORKFLOW).read_text())["jobs"]
+
+    def test_every_action_is_prepared_or_local(self):
+        for name, job in self.jobs.items():
+            if name in ci.ELSEWHERE:
+                continue
+            for step in job["steps"]:
+                uses = (step.get("uses") or "").split("@")[0]
+                self.assertTrue(
+                    not uses or uses in ci.PREPARED or uses.startswith("./"),
+                    f"{name} uses {uses}: add it to PREPARED if it only sets up a runner",
+                )
+
+    def test_every_expression_can_be_evaluated(self):
+        contexts = {k: {} for k in ("github", "runner", "steps", "needs", "env", "matrix", "inputs")}
+        for name, job in self.jobs.items():
+            for step in job["steps"] if name not in ci.ELSEWHERE else []:
+                ci.holds(step.get("if"), contexts, False)
+                for text in re.findall(r"\$\{\{.*?\}\}", yaml.safe_dump(step), re.S):
+                    ci.fill(text, contexts)
+
+    def test_jobs_that_cannot_run_here_still_exist(self):
+        self.assertLessEqual(ci.ELSEWHERE.keys(), self.jobs.keys())
+
+
+class Merge(unittest.TestCase):
+    def test_a_conflict_with_the_base_stops_the_round(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            def git(*args):
+                command = ["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args]
+                return subprocess.run(command, cwd=tmp, check=True, capture_output=True, text=True).stdout.strip()
+
+            def commit(text):
+                (Path(tmp) / "f").write_text(text)
+                git("add", "f")
+                git("commit", "-qm", text)
+                return git("rev-parse", "HEAD")
+
+            git("init", "-q")
+            start = commit("one")
+            ours = commit("two")
+            git("checkout", "-q", start)
+            theirs = commit("three")
+            plain = ci.git
+            with mock.patch.object(ci, "git", lambda *a, **k: plain(*a, **{"cwd": tmp} | k)):
+                with self.assertRaisesRegex(SystemExit, "conflicts with the base.*Conflicts: f"):
+                    ci.merge_commit(ours, theirs)
+
+
+if __name__ == "__main__":
+    unittest.main()

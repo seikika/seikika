@@ -203,6 +203,11 @@ The full loop, check pyramid and measured timings are in
   confirm and record that the intended use complies with applicable terms, licenses, and agreements.
   Pause unresolved uses and reject uses that would violate those obligations. Recheck material
   changes. [Tool review procedure](docs/design/seikika-and-tools.md#review-third-party-permissions)
+- **Before each push**, run CI's own jobs here: `python3 scripts/ci-local.py start`, then `wait` until
+  it ends, and `start --failed` after a committed fix. It reads ci.yml, tests HEAD merged into the
+  base (`--base REF`) in a checkout of its own, and names the first error of each failed step. Run
+  one command with CI's pinned tools as `python3 scripts/ci-local.py exec -- mise run check`. Keep no
+  private list of checks. Fix the script when it falls short.
 - **Before each commit**, stage the intended hunks and run Open Code Review on the staged candidate.
   Inspect the findings, review again after restaging, and record the matching Git trailer.
   Follow the [local commit review workflow](packages/local-code-review/README.md).
@@ -234,6 +239,9 @@ The full loop, check pyramid and measured timings are in
   ([friction-reports.md](./docs/design/friction-reports.md)). A review's finding that no check
   catches goes in a `health` issue the same way: add `--kind health` to `report`
   (D01M974GY521ZQJ5WYY5BY2P3E1, §6).
+  A workaround you use twice, such as a private script or a repeated `export` line, is friction even
+  if it works. A daily [retrospective](./docs/design/maintainer-retrospectives.md) looks for these and
+  fixes the costliest (D01MASA671JDC82786A8VK650PK).
 - **Stale assessments:** leave them stale in a feature change unless it falsifies a verdict (a cited
   file removed or renamed, or the described behavior changed). PR CI reports staleness without
   failing, and release preflight re-assesses stale entities in one batch

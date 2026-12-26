@@ -25,6 +25,11 @@ export const Track = page(s4s, r.track);
 export const Catalog = page(s4s, r.catalog);
 export const CatalogKind = page(s4s, r.catalogKind);
 export const Entity = page(s4s, r.entity);
+// The measured page has no name long enough to push a phone's edge; this portal's own API crate does.
+const longNames = structuredClone(s4s);
+const hotspots = longNames.views!["crate:seikika-cli"].blocks!["hotspots/1"] as { params: { rows: { text: string }[][] } };
+hotspots.params.rows[0][0].text = "AppState::recompute_and_publish_without_waiting";
+export const EntityLongNames = page(longNames, r.entity);
 // The measured catalog stays intact. The synthetic OTLP scope exercises late-page access at scale.
 const scope = "scope-spans:telemetry";
 const spans = Array.from({ length: 2048 }, (_, index) => `span:${String(index + 1).padStart(4, "0")}`);
