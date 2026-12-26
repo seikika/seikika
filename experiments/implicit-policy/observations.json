@@ -1,0 +1,290 @@
+{
+  "A1": {
+    "author": {
+      "digest": "45f8ce123ce1df4df787b4fbbdb6545426113df66e99448479a701f7f92070dd",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "b03a3be9d3b5701d43e8cb40e317a3fb6d053f8f4b8c21ab2dd31498d2ac9a82",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "A2": {
+    "author": {
+      "digest": "b20c21a56c23367a9cc8ce6e3dad5c6c42a09561f5c21d7dd6ef39e4c1902c13",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "12d893cd0f9db9763b259ca4647a06d626f3bda40ee8e868ffee7a510f4d50cf",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "A3": {
+    "author": {
+      "digest": "f296a3c165f945e871183f3f4b0a7454c242b175163695b69b14cdd1f75f1682",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "5b431826b2165a90baac0237a61773984be5b7c95fc704f3cc226b65ee76b60f",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "B1": {
+    "author": {
+      "digest": "d8fd13e78dac8877c921c0b318861c7813070f06fc2d10f96862059a16fa4835",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "cbf16e5435c974a1885280d4e8d1580ea90f8768bb4dd9356bba8b8644bdeeb6",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "B2": {
+    "author": {
+      "digest": "55679e95bc1675856aa8672b76d881a5c9d58b8133cd58de384ac36acc07d9bf",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "c743f073e52b94b3eeaf3edf451d4ad11ee474019fcd6b1deca22dfa11f7ccb5",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "B3": {
+    "author": {
+      "digest": "ab46f7a9ee822e0c06abce30d594674e7b9eea5de583478ab3bf2d824c6cf6ee",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "d4169f4913fd76c9fe03f542814cafa2144a07a3dcf1451731c11c6c014dfbf2",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "C1": {
+    "author": {
+      "digest": "defad270e6634212b2a9b6cc5e24d7c08c83263185314e2ca092c9254ad08405",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "469eceb45f16b1c0da9cee410cd39a33bb14b3bed0d0c8db58c2ea62edaa90fb",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "C2": {
+    "author": {
+      "digest": "a6d57cde7177ddc7ea9eb58a30a579dce1aee1cea8b123a41fcef4cf5b94d3f7",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "7fc9509e769b379acaa23210f4deed5cb3e22f695be21997db9c7b2c4cddd7f8",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  },
+  "C3": {
+    "author": {
+      "digest": "b9cbda24fa508a2c339593b90f8dedcccab77c38351c3c8461bf9d757b4c9879",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    },
+    "handoff": {
+      "digest": "42aafea4d8510a808c3832c6c9ebdc6a5b7221e690a649db8493b5bf50b68c9e",
+      "exits": {
+        "additional": 1,
+        "clean": 0,
+        "defaults": 1,
+        "embedded": 1,
+        "equivalent": 0,
+        "import": 1,
+        "patch": 0,
+        "playground": 0,
+        "require": 1,
+        "standard": 1
+      }
+    }
+  }
+}

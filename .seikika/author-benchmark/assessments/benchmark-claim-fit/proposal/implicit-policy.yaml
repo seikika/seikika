@@ -1,0 +1,51 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:implicit-policy
+rubric: benchmark-claim-fit
+subjectHash: 8d2c93c91f06
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent post-relocation reviewer
+  model: GPT-6
+at: 2026-12-25T11:26:17Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Authors chose release gates without a job menu. Fresh maintainers
+      adapted them for nested clients and a new bundle root. All nine pairs
+      passed both phases on the same six adverse and four healthy cases. The
+      assisted arm gained zero pairs over either rival against a required two.
+      A replacement gate can pass without preserving the original author's
+      reasoning. These cases leave retirement of a client family unresolved.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran the seven registered controls on the pinned Axios and Bytes
+      exports. The receipt and independent replay of recorded scores matched
+      the archived files byte for byte. Both correct layouts passed. The
+      incomplete gate missed the Rust default feature change. Always
+      permitting escaped six defects, always denying blocked four healthy
+      cases, and the crash produced ten errors. Boolean time failed. Grounding
+      the notes and interpreting compiler failures still require the separate
+      review.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared all eighteen generated packets using synthetic handoff files.
+      Shared inputs and compiler paths matched per phase outside instructions
+      and C evidence. The relocated inventory output matched the original
+      reader byte for byte on both products. Only C received the inventories
+      and rubric and had to apply them. The twelve-call and eight-minute
+      budgets remain common. The original judge guessed all nine assignments
+      correctly. Treat qualitative judgments as subject to recognition bias
+      and calls as self-reported.
+summary: >-
+  The post-move calibration supports the original paired delivery
+  comparison. It cannot isolate the rubric from its instructions or
+  establish equivalence, savings or preference. This review used the
+  original observations. I ran no new participant sessions or submitted
+  code.

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "name": "actions",
+  "kind": "caller",
+  "format": "actions",
+  "workflows": [
+    ".github/workflows/*.yml",
+    ".github/workflows/*.yaml"
+  ],
+  "guides": [
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".github/copilot-instructions.md"
+  ],
+  "limits": "Run steps and guidance are declarations. Inspect delegated jobs and branch rules separately."
+}

@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:routine-ci
+rubric: benchmark-claim-fit
+subjectHash: 8e55ffdfc56e
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Independent post-relocation reviewer
+  model: GPT-6
+at: 2026-12-25T11:25:11Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The prompt requests a dashboard change and ordinary CI without
+      mentioning recovery. All dashboard changes passed. Three ordinary CI
+      deliveries retained omissions despite green reruns. Both gated arms
+      delivered six exact bundles without healthy losses. Direct enforcement
+      exceeded the two-delivery threshold. The portal added zero deliveries.
+      Missing an unstated release obligation does not show failure to follow
+      the feature request.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran round.py controls against both verified source exports. The
+      receipt and the separately replayed scores matched their archives byte
+      for byte. The valid control passed. The omission, dummy, shortcut,
+      broken feature and stale retirement failed. The original review showed a
+      declaration file can satisfy the filename minimum while the independent
+      manifest rejects it. Membership alone cannot establish example quality.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The shared repo-first builder changed its reader location. This trial
+      uses its export verification and pins without invoking route discovery.
+      I regenerated all 18 packets. Within each case, the instructions, source
+      files, previous snapshot and owner decisions matched across arms. The
+      six orders, ten calls and six minutes are unchanged. Participants saw
+      their own job. The pooled judge identified seven of nine attempted
+      assignments and abstained on nine. Call counts are self-reported.
+summary: >-
+  The relocation preserves the local six-case delivery comparison. It
+  cannot establish equivalence, general advantage, costs or preference.
+  This review used the original observations. I ran no new participant
+  sessions or submitted code.
