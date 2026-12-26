@@ -29,3 +29,14 @@ pushed with one of them failing.
 
 ## What was checked
 
+A local round tested commit 083630df merged into 8506d765 with two lanes: 155 steps passed, 1 failed
+and 2 needed Docker.
+
+- The archive check passed in a checkout that still held copies from an earlier round.
+- The UI and acceptance jobs ran side by side, and M2 acceptance passed.
+- Both tests that skip for root passed as `nobody`.
+- The report-states evidence took 334 seconds, which the old limit would have stopped.
+- The failure was the self-portal pages check, which the effort branch had already corrected in 762276a7.
+
+A second `pnpm build` with the same sources left every embedded file untouched. That includes the
+source record that #923 added on main, which the build used to rewrite each time.

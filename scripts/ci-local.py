@@ -820,7 +820,8 @@ def start(args):
         steps += [[job, title] for job in args.job for title in givers(job) if [job, title] not in steps]
     jobs = yaml.safe_load(git("show", f"{merge}:{WORKFLOW}"))["jobs"]
     # A round that was stopped may not have built its own commit.
-    build = not args.failed or merge != last["merge"] or bool(last.get("stopped"))
+    built = (TREE / "target/debug/seikika").exists()
+    build = not args.failed or merge != last["merge"] or bool(last.get("stopped")) or not built
     if args.failed and build:
         steps += [step for step in builds(jobs, steps) if step not in steps]
     run, left = selected(jobs, args.job, args.all, base)
