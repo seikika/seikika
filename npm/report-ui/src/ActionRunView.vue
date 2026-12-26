@@ -324,7 +324,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
           </div>
         </form>
       </section>
-      <details v-if="run.outputs && Object.keys(run.outputs).length"><summary>Executor output</summary><ActionValues :value="run.outputs" /></details>
+      <details v-if="run.outputs && Object.keys(run.outputs).length" :open="run.state === 'succeeded'"><summary>{{ run.state === 'succeeded' ? 'What it made' : 'Executor output' }}</summary><ActionValues :value="run.outputs" /></details>
       <details>
         <summary>Run metadata</summary>
         <dl class="action-facts">

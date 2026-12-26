@@ -911,6 +911,15 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .entity-question > h3, details.entity-question > summary > h3 { letter-spacing: normal; text-transform: none; color: var(--fg); }
   .kind-card-facts dd { font-weight: 400; }
   .kind-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* The table says how many rows it shows, so its search, filters and switch fit on one line. */
+  .sk-collection[data-layout="grid"] .sk-collection-status { display: none; }
+  .sk-collection[data-layout="grid"] .sk-view-switch { margin-inline-start: auto; }
+  @media (min-width: 901px) {
+    .sk-collection-bar .kind-pick { flex: 1 1 7.25rem; }
+    .sk-collection-bar .sk-collection-search { flex: 1 1 12rem; }
+    .sk-collection-bar .sk-collection-search input { inline-size: 100%; }
+    .sk-collection-bar :is(.kind-pick select, .sk-collection-search input) { padding-inline: 8px; font-size: .8125rem; }
+  }
   @media (max-width: 600px) {
     .kind-pick { flex: 1 1 calc(50% - 1rem); }
     .report-explore-page { display: none; }

@@ -67,7 +67,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
           const report = data as ReportData | null;
           return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
         }
-        return json({ teams: ["group:payments"], owned: options.owned ?? [{ id, levels: { readiness: "silver" }, failing: [] }] });
+        return json({ teams: ["group:payments"], read_at: "2026-11-25T12:00:00Z", owned: options.owned ?? [{ id, levels: { readiness: "silver" }, failing: [] }] });
       }
       if (url.pathname === "/v1/views/ops" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
       if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);

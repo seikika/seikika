@@ -746,7 +746,16 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         Err(r) => return r,
     };
     let mut items = Vec::new();
+    // The oldest last full read behind what the caller's teams own: how current the page is.
+    let mut read_at: Option<String> = None;
     for (id, v) in ids.iter().zip(vis) {
+        if v.view {
+            read_at = connector_freshness(&s, &p, id)
+                .iter()
+                .filter_map(|f| f["last_read"].as_str().map(String::from))
+                .chain(read_at)
+                .min();
+        }
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
             .iter()
@@ -768,7 +777,7 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         *kinds.entry(&e.kind).or_default() += 1;
     }
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
-                "teams": teams, "owned": items, "kinds": kinds,
+                "teams": teams, "owned": items, "read_at": read_at, "kinds": kinds,
                 "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()

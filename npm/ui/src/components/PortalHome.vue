@@ -26,7 +26,7 @@ const kinds = computed(() => Object.entries(props.data.catalog).filter(([kind, i
 
 <template>
   <div class="view portal-home">
-    <PortalAttention :data="data" :owned="known" :operates="operates" :tick="tick" />
+    <PortalAttention :data="data" :owned="known" :read-at="result?.body?.read_at ?? undefined" :operates="operates" :tick="tick" />
     <PortalTeams :data="data" :visible-entities="visibleEntities" :result="result" :owned="owned" @retry="reload" @update="$emit('update')" />
     <SectionCard v-if="!rated && kinds.length" title="Browse the catalog" heading="h2">
       <ul class="portal-kinds">

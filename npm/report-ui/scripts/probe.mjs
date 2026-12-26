@@ -315,6 +315,9 @@ const contracts = {
     await notice.waitFor();
     assert.deepEqual(await notice.locator("li").allTextContents(), ["Owner: group:gone", "Depends on: resource:mainframe"]);
   },
+  "hosted-portal--home-in-good-order": async (page) => {
+    await page.getByText("What your teams own was last read from its sources").waitFor();
+  },
   "hosted-portal--component-cards": async (page) => {
     const first = page.locator(".kind-cards > *").first();
     await first.waitFor();

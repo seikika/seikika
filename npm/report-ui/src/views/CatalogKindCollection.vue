@@ -317,7 +317,7 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
     <template #grid>
       <DataGrid v-model:grouping="grouping" v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         v-model:filters="filters" v-model:match="match" v-model:sorting="sorting"
-        :columns="columns" :rows="searched" :row-key="row => row.id" :caption="kindTitle(data, kind)" :leaf-noun="kindNoun(data, kind)" :height="workspace() && searched.length <= 100 ? 'none' : 'min(75vh, 44rem)'" />
+        :columns="columns" :rows="searched" :row-key="row => row.id" :caption="kindTitle(data, kind)" :compact="workspace()" :leaf-noun="kindNoun(data, kind)" :height="workspace() && searched.length <= 100 ? 'none' : 'min(75vh, 44rem)'" />
     </template>
   </CollectionView>
 </template>

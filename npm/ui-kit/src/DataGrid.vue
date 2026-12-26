@@ -53,6 +53,8 @@ interface Props {
   rowKey: (row: T) => string;
   /** Accessible name shown above the table. */
   caption: string;
+  /** Leaves out the visible caption and the band of column groups, for a page that names the table itself. */
+  compact?: boolean;
   /** Ordered column ids to group by. */
   grouping?: string[];
   /** Leaf column order. An empty list keeps the declared order. */
@@ -324,7 +326,7 @@ watch([filteredRows, sorting, grouping, pageSize], () => {
   if (pageSize.value) goToPage(1);
 });
 watch(pageCount, count => { if (page.value > count) goToPage(count); });
-const headerGroups = computed(() => table.getHeaderGroups());
+const headerGroups = computed(() => props.compact ? table.getHeaderGroups().slice(-1) : table.getHeaderGroups());
 const leafColumns = computed(() => table.getVisibleLeafColumns());
 const virtualizer = useVirtualizer(computed(() => ({
   count: visibleRows.value.length,
@@ -550,7 +552,7 @@ const columnsOpen = ref(false);
     <GridFilterBuilder v-if="filtersOpen" :id="filterId" ref="builder" :columns="filterableColumns" :rows="rows" :filters="filterState" :match="matchState" @update:filters="setFilters" @update:match="setMatch" />
     <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }">
       <table :style="{ width: table.getTotalSize() + 'px' }">
-        <caption>{{ caption }}</caption>
+        <caption :class="{ 'sk-sr': compact }">{{ caption }}</caption>
         <thead>
           <tr v-for="headerGroup in headerGroups" :key="headerGroup.id">
             <th v-for="header in headerGroup.headers" :key="header.id" :colspan="header.colSpan" :aria-sort="header.column.getCanSort() && !header.isPlaceholder ? sortLabel(header.column.id) : undefined" :class="{ pin: header.column.getIsPinned() }" :style="{ width: header.getSize() + 'px', ...pinStyle(header.column) }">

@@ -128,7 +128,7 @@ kinds:
       facts: [owner, type, lifecycle, system]
       relations:
         dependsOn: Depends on
-        ^dependsOn: Used by
+        ^dependsOn: Used directly by
         providesApi: Provides APIs
         consumesApi: Uses APIs
         ^subcomponentOf: Subcomponents
@@ -287,7 +287,7 @@ kinds:
       template: map
       hide: [what]
       facts: [owner, type, lifecycle, system]
-      relations: {^providesApi: Provided by, ^consumesApi: Used by}
+      relations: {^providesApi: Provided by, ^consumesApi: Used directly by}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
@@ -370,7 +370,7 @@ kinds:
       template: map
       hide: [what]
       facts: [owner, type, system]
-      relations: {dependsOn: Depends on, ^dependsOn: Used by}
+      relations: {dependsOn: Depends on, ^dependsOn: Used directly by}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}

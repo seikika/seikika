@@ -12,6 +12,8 @@ const props = defineProps<{
   data: ReportData;
   /** What the reader's teams own; undefined until it is known. */
   owned?: { id: string; failing: string[]; levels: Record<string, unknown> }[];
+  /** The oldest time a connector read what the teams own. */
+  readAt?: string;
   operates?: boolean;
   tick: number;
 }>();
@@ -86,6 +88,7 @@ const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ??
       <strong>Nothing right now.</strong> No request waits for your approval.
     </p>
     <p v-if="good" class="portal-attention-good"><span class="sk-badge" data-tone="success">In order</span> <span>{{ good }}.</span></p>
+    <p v-if="readAt" class="sub">What your teams own was last read from its sources <time :datetime="readAt" :title="readAt">{{ ago(readAt) }}</time>.</p>
     <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button ref="again" type="button" class="sk-button" data-size="sm" @click="retry">Try again</button></p>
     <p v-if="older" class="sub" role="status">Only your newest {{ notices?.length }} messages were checked. An older one may still wait for you in <a href="#notifications?view=all">Notifications</a>.</p>
     <div v-if="waiting.length" class="portal-attention-waiting">
