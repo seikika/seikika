@@ -854,15 +854,36 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
             scores.iter().map(|(k, v)| (k, &v["level"])).collect();
         items.push(json!({"id": id, "kind": p.derived.entities[*id].kind, "levels": levels, "failing": failing}));
     }
-    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
-    for e in p.derived.entities.values() {
-        *kinds.entry(&e.kind).or_default() += 1;
-    }
+    let kinds = match visible_kinds(&s, &p, &caller).await {
+        Ok(kinds) => kinds,
+        Err(r) => return r,
+    };
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
                 "teams": teams, "owned": items, "read_at": oldest_read(reads), "kinds": kinds,
                 "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()
+}
+
+/// How many entities of each kind `caller` may see.
+async fn visible_kinds<'a>(
+    s: &AppState,
+    p: &'a Published,
+    caller: &Caller,
+) -> Result<BTreeMap<&'a str, usize>, Response> {
+    let ids: Vec<&str> = p.derived.entities.keys().map(String::as_str).collect();
+    let seen = s.visibility(caller, &ids).await?;
+    let mut kinds = BTreeMap::new();
+    for (e, _) in p
+        .derived
+        .entities
+        .values()
+        .zip(seen)
+        .filter(|(_, v)| v.view)
+    {
+        *kinds.entry(e.kind.as_str()).or_default() += 1;
+    }
+    Ok(kinds)
 }
 
 fn home_campaigns(s: &AppState, p: &Published) -> Vec<Value> {
