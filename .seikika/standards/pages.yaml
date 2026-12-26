@@ -297,8 +297,8 @@ rubrics:
         where they can act on it?
       guidance: >-
         Follow one of each. Accept a page, a contact, a source file or a command
-        to copy. Fail on a link to "not found", an owner with no way to reach
-        them, or a problem that does not say what to do next.
+        to copy. Fail when a link ends at "not found", when an owner cannot be
+        reached, or when a problem does not say what to do next.
       examples:
       - verdict: pass
         case: >-
@@ -316,9 +316,10 @@ rubrics:
         Would someone who never read Seikika's source understand each heading,
         label and message on the first two screens?
       guidance: >-
-        Read them out. Fail on an internal code or id where a name exists, a
-        word used in a sense only its author knows, or two names for one thing.
-        Names of the repository's own files and crates are its data, not labels.
+        Read them out. Fail when an internal code or id stands where a name
+        exists, when a word has a sense only its author knows, or when one thing
+        has two names. Names of the repository's own files and crates are its
+        data, not labels.
       examples:
       - verdict: pass
         case: A crate is listed as seikika-api under the heading Crate.
