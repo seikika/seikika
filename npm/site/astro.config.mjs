@@ -100,7 +100,7 @@ export default defineConfig({
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
-              'operators/migrate-from-backstage',
+              'operators/how-it-works', 'operators/migrate-from-backstage',
             ] },
             { label: 'Package authors', collapsed: true, items: [
               'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',

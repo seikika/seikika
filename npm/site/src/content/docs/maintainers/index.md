@@ -9,6 +9,8 @@ Use this guide when you change Seikika's source code, first-party connectors, or
 
 Test whether a change helps a team make better software. For a new rule, try both a passing and a failing case and check that a contributor can act on the finding. [Project charter](/philosophy/)
 
+To decide whether a change belongs in the core, a connector or a package, read [What belongs in the core](/maintainers/architecture/).
+
 ## Build and test a change
 
 Follow [Run Seikika locally](/start/run/) to build and validate the reference portal. It contains fixtures and expected results for entities, scorecards, permissions, and action options. If a behavior change alters those results, review the difference before updating them.

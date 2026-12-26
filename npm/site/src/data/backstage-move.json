@@ -1,0 +1,35 @@
+{
+  "nodes": [
+    { "id": "people", "label": "People", "col": 0, "row": 0 },
+    { "id": "clients", "label": "Scripts and apps", "col": 0, "row": 1 },
+    { "id": "seikika", "label": "Seikika", "col": 1, "row": 0 },
+    { "id": "backstage", "label": "Backstage", "col": 1, "row": 1 },
+    { "id": "files", "label": "Catalog files", "col": 2, "row": 1 }
+  ],
+  "stages": [
+    { "title": "Today", "guide": [], "text": "Backstage reads your catalog files. People use its pages, and scripts and apps call its catalog API.",
+      "back": "Nothing has changed.",
+      "details": { "seikika": "not installed", "backstage": "serves everyone" }, "off": ["seikika"],
+      "edges": [{ "from": "people", "to": "backstage", "label": "browse" }, { "from": "clients", "to": "backstage", "label": "call API" }, { "from": "backstage", "to": "files", "label": "reads" }] },
+    { "title": "Import", "guide": [1, 2, 3], "text": "You add a read-only token to Backstage and restart its backend. Seikika imports the catalog, and you compare the two lists. Your readers see nothing new.",
+      "back": "Stop Seikika and remove the token.",
+      "details": { "seikika": "on your machine", "backstage": "serves everyone" },
+      "edges": [{ "from": "people", "to": "backstage", "label": "browse" }, { "from": "clients", "to": "backstage", "label": "call API" }, { "from": "seikika", "to": "backstage", "label": "imports" }, { "from": "backstage", "to": "files", "label": "reads" }] },
+    { "title": "Rebuild", "guide": [4, 5, 6], "text": "You add the fields your teams use, rewrite the permission policy with tests, and set up sign-in and Postgres. This is where most of the work is.",
+      "back": "Stop Seikika. People never left Backstage.",
+      "details": { "seikika": "policy and sign-in", "backstage": "serves everyone" },
+      "edges": [{ "from": "people", "to": "backstage", "label": "browse" }, { "from": "clients", "to": "backstage", "label": "call API" }, { "from": "seikika", "to": "backstage", "label": "imports" }, { "from": "backstage", "to": "files", "label": "reads" }] },
+    { "title": "Move readers", "guide": [7], "text": "Scripts and apps get a new address and token for the same catalog API, and some need a changed filter. People go to the new portal. Backstage keeps running.",
+      "back": "Point the clients at Backstage again. Seikika never wrote to it.",
+      "details": { "seikika": "serves everyone", "backstage": "still running" },
+      "edges": [{ "from": "people", "to": "seikika", "label": "browse" }, { "from": "clients", "to": "seikika", "label": "call API" }, { "from": "seikika", "to": "backstage", "label": "imports" }, { "from": "backstage", "to": "files", "label": "reads" }] },
+    { "title": "Trim Backstage", "guide": [8], "text": "You remove Backstage’s frontend, templates and other plugins, and keep its catalog backend as a private service. This is the lower-risk place to stop today.",
+      "back": "Deploy the full Backstage app again.",
+      "details": { "seikika": "serves everyone", "backstage": "catalog backend only" },
+      "edges": [{ "from": "people", "to": "seikika", "label": "browse" }, { "from": "clients", "to": "seikika", "label": "call API" }, { "from": "seikika", "to": "backstage", "label": "imports" }, { "from": "backstage", "to": "files", "label": "reads" }] },
+    { "title": "Turn it off", "guide": [8], "text": "In the Next edition, Seikika reads the catalog files itself. Run that in a second portal and compare it with the first. Turn the backend off when they match.",
+      "back": "Start the backend and use the earlier portal settings again.",
+      "details": { "seikika": "serves everyone", "backstage": "off" }, "off": ["backstage"],
+      "edges": [{ "from": "people", "to": "seikika", "label": "browse" }, { "from": "clients", "to": "seikika", "label": "call API" }, { "from": "seikika", "to": "files", "label": "reads" }] }
+  ]
+}
