@@ -35,6 +35,8 @@ Import `entityOverview` to prepare `EntityOverview` data from catalog fields. Th
 
 Import `entityHref` to map an entity ID to the hosted portal's `/e/` route. For example, `entityHref('service:checkout')` returns `/e/service%3Acheckout`. Supply your own resolver for a different route or base path.
 
+`lifecycleTone(value)` returns the badge tone for a `lifecycle` value: `warning` for something on its way out, such as `deprecated`, `accent` for something unfinished, such as `experimental`, and `undefined` for the rest.
+
 ### `@seikika/ui/components/EntityPage.vue`
 
 Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, an `ownerLabel` to show a name instead of the ID, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.

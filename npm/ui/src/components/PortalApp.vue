@@ -218,7 +218,7 @@ onUnmounted(() => {
         :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" @refreshed="reload" />
     </template>
     <template #home="{ data, summary }">
-      <PortalHome :data="data" :visible-entities="summary.kindOf" @update="update" />
+      <PortalHome :operates="operates" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />
     </template>
   </ReportApp>
 </template>

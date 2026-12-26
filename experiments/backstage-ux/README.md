@@ -69,7 +69,7 @@ clicks and typed characters from the landing page, and whether it can be done wi
 
 ## Results
 
-[The audit of 26 December 2026](../../docs/audits/portal-and-backstage-2026-12-26.md) has both rounds, every
+[The audit of 26 December 2026](../../docs/audits/portal-and-backstage-2026-12-26.md) has all rounds, every
 dimension where Seikika is behind, and what was fixed.
 
 ## Run it

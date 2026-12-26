@@ -36,7 +36,7 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { entitySourceKeys, sourceLabel } from "./lib/federation";
 import EntityPage from "@seikika/ui/components/EntityPage.vue";
 import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
-import { entityOverview } from "@seikika/ui/entity";
+import { entityOverview, lifecycleTone } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
 import ItemChecks from "./views/ItemChecks.vue";
@@ -249,7 +249,7 @@ const headerFacts = computed(() => {
     if (shown === undefined || shown === "") return [];
     const peer = names(fact, value) && props.summary.kindOf[value] ? hrefTo(catalogEntityPath(props.data, value)) : undefined;
     const text = factText(fact, value, entityNamer(props.data));
-    return [{ label: fact.label, text, href: peer ?? (MAILBOX.test(text) ? "mailto:" + text : undefined) }];
+    return [{ label: fact.label, text, tone: fact.field === "lifecycle" ? lifecycleTone(value) : undefined, href: peer ?? (MAILBOX.test(text) ? "mailto:" + text : undefined) }];
   });
 });
 const MAILBOX = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/;
@@ -303,7 +303,7 @@ const scoredBy = computed(() => {
   <EntityPage :entity="entity" heading="h2" class="view report-entity" :owner-label="ownerLabel"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
     <template v-if="headerFacts.length" #facts>
-      <p v-for="fact in headerFacts" :key="fact.label"><strong>{{ fact.label }}</strong>{{ " " }}<a v-if="fact.href" :href="fact.href">{{ fact.text }}</a><template v-else>{{ fact.text }}</template></p>
+      <p v-for="fact in headerFacts" :key="fact.label"><strong>{{ fact.label }}</strong>{{ " " }}<a v-if="fact.href" :href="fact.href">{{ fact.text }}</a><span v-else-if="fact.tone" class="sk-badge" :data-tone="fact.tone">{{ fact.text }}</span><template v-else>{{ fact.text }}</template></p>
     </template>
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :id="entity.id" :data="data" :summary="summary" /></template>

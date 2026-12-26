@@ -212,6 +212,22 @@ const plainReport: ReportData = {
 export const HomeWithoutScorecards = story("overview", plainReport, 200, {
   owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+/** A reader with nothing to do is told what was checked. */
+export const HomeInGoodOrder = {
+  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByText("Nothing right now.");
+  },
+};
+/** The inbox cannot be read, which must not look like an empty one. */
+export const HomeWithoutInbox = {
+  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }], inboxUnavailable: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(/could not be read/);
+    if (canvas.queryByText("Nothing right now.")) throw new Error("an unread inbox looks empty");
+  },
+};
 /** Its owner and a dependency are not in the catalog, and the page says so. */
 export const EntityWithMissingReferences = story("entity/" + encodeURIComponent("component:importer"), plainReport);
 export const ComponentList = story("catalog/Component?view=grid", plainReport);
@@ -247,6 +263,10 @@ const inbox = [
   { id: "ntf_1", revision: 1, entity: id, at: "2026-11-24T09:00:00Z", read: true, source: { type: "portal" }, severity: "normal",
     title: "request-review on service:checkout succeeded", event: "run-finished", state: "succeeded", run: "run:verified" },
 ];
+/** Approvals and incidents lead the page, and the catalog's own problems follow. */
+export const HomeNeedsAttention = story("overview", plainReport, 200, {
+  inbox, owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
+});
 export const ApiOperation = {
   ...story("docs?" + new URLSearchParams({ entity: id, page: "openapi.yaml", focus: "POST /payments/{id}/refunds" })),
   play: async ({ canvasElement }) => {

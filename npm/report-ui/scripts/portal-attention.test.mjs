@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createServer } from "vite";
+const root = fileURLToPath(new URL("../../../", import.meta.url));
+const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
+after(() => vite.close());
+const { fromCatalog, fromInbox, fromStandards, inOrder, runTitle, subjectOf, lifecycleSummary, listed } = await vite.ssrLoadModule("/npm/ui/src/attention.ts");
+const component = (title, lifecycle, dependsOn = []) => ({ fields: { title, lifecycle, dependsOn } });
+const data = {
+  portal: "Acme", scorecards: {}, scores: {},
+  catalog: { Group: ["group:payments"], Component: ["component:shop", "component:old", "component:pdf", "component:theirs", "component:lost"], Template: ["template:service"] },
+  kinds: { Component: { fields: { dependsOn: { type: "ref" } } } },
+  entities: {
+    "component:shop": component("Shop", "production", ["component:theirs", "component:old"]),
+    "component:old": component("Old", "deprecated"),
+    "component:pdf": component("Pdf", "Retired"),
+    "component:theirs": component("Theirs", "deprecated"),
+    "component:lost": component("Lost", "experimental", ["component:gone"]),
+    "template:service": { fields: { title: "Service template" } },
+  },
+};
+const portal = { type: "portal" };
+const notice = (id, more) => ({ id, entity: "template:service", read: false, source: portal, run: "run_" + id, ...more });
+
+test("broken references come first, then what is still used, then what can go", () => {
+  const found = fromCatalog(data, ["component:pdf", "component:old", "component:shop", "component:lost"]);
+  assert.deepEqual(found.map(item => [item.label, item.tag]), [
+    ["Lost", "Not in the catalog"], ["Old", "Deprecated"], ["Shop", "Uses deprecated"], ["Pdf", "Retired"],
+  ]);
+  assert.match(found[0].detail, /component:gone/);
+  assert.equal(found[1].detail, "Still used by Shop.");
+  // Old belongs to the same team and has its own line.
+  assert.equal(found[2].detail, "It uses Theirs, which is on the way out.");
+});
+
+test("a team whose things are all in order has nothing listed", () => {
+  assert.deepEqual(fromCatalog({ ...data, entities: { ...data.entities, "component:shop": component("Shop", "production") } }, ["component:shop"]), []);
+  assert.deepEqual(fromCatalog(data, []), []);
+});
+
+test("failing rules are one line, and none when every rule passes", () => {
+  const owned = [{ id: "component:shop", failing: ["ready:runbook"] }, { id: "component:old", failing: [] }];
+  const [line] = fromStandards(data, owned);
+  assert.equal(line.label, "1 of 2 entities fail a rule");
+  assert.match(line.detail, /^Shop\./);
+  assert.deepEqual(fromStandards(data, owned.slice(1)), []);
+});
+
+test("what was checked and found in order is said, and only that", () => {
+  const entity = (id, more) => ({ id, failing: [], levels: {}, ...more });
+  assert.deepEqual(inOrder(data, []), []);
+  assert.deepEqual(inOrder(data, [entity("component:pdf")]), ["everything your teams refer to is in the catalog"]);
+  assert.deepEqual(inOrder(data, [entity("component:lost")]), ["nothing they depend on is deprecated"]);
+  assert.deepEqual(inOrder(data, [entity("component:shop", { levels: { ready: "gold" } })]), ["everything your teams refer to is in the catalog", "every rule passes"]);
+  assert.deepEqual(inOrder(data, [entity("component:shop", { levels: { ready: "none" }, failing: ["ready:runbook"] })]), ["everything your teams refer to is in the catalog"]);
+});
+
+test("a request is told apart by the first thing its form asks for", () => {
+  const actions = [{ name: "create-service", inputs: { required: ["name"], properties: { about: { type: "string" }, name: { type: "string" }, owner: { type: "string" } } } }];
+  assert.equal(subjectOf({ ...data, actions }, "create-service", { about: "Sells cards.", name: "gift-cards" }), "gift-cards");
+  assert.equal(subjectOf({ ...data, actions }, "create-service", { owner: "x" }), undefined);
+  assert.equal(subjectOf(data, "create-service", undefined), undefined);
+});
+
+test("an approval stays until it is given, and comes before everything else", () => {
+  const found = fromInbox(data, [
+    notice("bad", { title: "create-service on template:service failed", event: "run-finished", state: "failed", body: "No access." }),
+    notice("ask", { title: "create-service on template:service needs your approval", event: "approval", read: true }),
+  ], [{ id: "run_ask", action: "create-service", entity: "template:service", state: "awaiting_approval", requested_by: "user:ann" }]);
+  assert.deepEqual(found.map(item => item.label), ["Create service on Service template", "Create service on Service template"]);
+  assert.equal(found[0].tag, "Approve");
+  assert.match(found[0].href, /run=run_ask/);
+  assert.match(found[0].detail, /^ann asked for this/);
+  assert.equal(found[1].detail, "Your request failed. No access.");
+});
+
+test("good news, read news, muted senders and announcements ask for nothing", () => {
+  const pager = { type: "connector", name: "pager" };
+  const found = fromInbox(data, [
+    notice("good", { title: "create-service on template:service succeeded", event: "run-finished", state: "succeeded" }),
+    notice("seen", { title: "create-service on template:service failed", event: "run-finished", state: "failed", read: true }),
+    { id: "muted", entity: "component:shop", title: "Down", read: false, muted: true, severity: "critical", source: pager },
+    { id: "calm", entity: "component:shop", title: "Fine", read: false, severity: "normal", source: pager },
+    { id: "news", entity: "portal:acme", title: "Outage on Sunday", read: false, source: portal, announcement: "a" },
+    { id: "page", entity: "component:shop", title: "Down", read: false, severity: "critical", source: pager },
+  ]);
+  assert.deepEqual(found.map(item => [item.key, item.detail]), [["page", "Sent by pager about Shop."]]);
+});
+
+test("an action on the template named after it is said once", () => {
+  assert.equal(runTitle({ ...data, entities: { "template:service": { fields: { title: "create-service" } } } }, "create-service", "template:service"), "Create service");
+  assert.equal(runTitle(data, "restart", "component:shop"), "Restart on Shop");
+});
+
+test("names and lifecycles read as a person would say them", () => {
+  assert.equal(listed(["A"]), "A");
+  assert.equal(listed(["A", "B", "C", "D"]), "A, B, C and D");
+  assert.equal(listed(["A", "B", "C", "D", "E"]), "A, B, C and 2 more");
+  assert.equal(lifecycleSummary(data, ["component:old", "component:theirs", "component:shop", "template:service"]), "2 deprecated, 1 production");
+});

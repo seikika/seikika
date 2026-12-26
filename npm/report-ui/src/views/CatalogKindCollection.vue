@@ -12,7 +12,7 @@ import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import GridFilterBuilder from "@seikika/ui/components/GridFilterBuilder.vue";
 import { filterNeedsValue, filterRows, sortRows, type DataGridColumn } from "@seikika/ui/data-grid";
-import { principalLabel } from "@seikika/ui/entity";
+import { lifecycleTone, principalLabel } from "@seikika/ui/entity";
 import { useGridView } from "@seikika/ui/grid-view";
 import { readDecision } from "../lib/verification";
 import { unrunIn } from "../lib/bars";
@@ -113,6 +113,7 @@ const shownValue = (field: ShownField, row: KindRow) => {
 };
 const decisions = computed(() => !props.data.publicCatalog && rows.value.length > 0 &&
   rows.value.every(row => readDecision(row.fields)));
+const workspace = useWorkspace();
 const columns = computed<DataGridColumn<KindRow>[]>(() => [
   { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: workspace() ? 300 : 220, groupable: false, value: row => row.name, href: row => row.href, context: row => workspace() && row.summary ? row.summary : decisions.value || row.name === shortId(row.id) ? undefined : row.id },
   ...(sources.value.length > 1 ? [{
@@ -150,6 +151,7 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     visible: field.featured,
     type: numericField(field) ? "number" : field.type === "boolean" ? "boolean" : "text",
     value: row => factText(field, fieldValue(row.fields, field.field), entityNamer(props.data)),
+    ...(field.field === "lifecycle" && workspace() ? { presentation: "status" as const, status: (row: KindRow) => lifecycleTone(fieldValue(row.fields, field.field)) ? "unsure" : "recorded" } : {}),
     // A reference filters and sorts by the name it shows, not the id behind it.
     filterValue: row => shownValue(field, row),
     sortValue: row => {
@@ -162,7 +164,6 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
 ]);
 
 // A workspace compares its entities by the facts their kind features, which a table shows best. A phone has no room for one.
-const workspace = useWorkspace();
 const roomy = typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
 const layout = useListLayout(() => props.route, () => "catalog:" + props.kind, workspace() && roomy ? "grid" : "cards");
 const view = useGridView(() => "seikika.grid.v1:kind:" + props.kind, () => ({
