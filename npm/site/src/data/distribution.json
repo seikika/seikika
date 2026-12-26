@@ -199,6 +199,11 @@
     "task": "Set a file size limit and record the first baseline",
     "url": "https://github.com/seikika/seikika/tree/main/packages/file-size"
   },
+  "packages/fixture-sensitivity": {
+    "guide": "/packages/fixture-sensitivity/",
+    "task": "Check whether fixtures reject a rule change",
+    "url": "https://github.com/seikika/seikika/tree/main/packages/fixture-sensitivity"
+  },
   "packages/github-actions": {
     "guide": "/packages/github-actions/",
     "task": "Check a workflow for security findings",

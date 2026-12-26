@@ -5744,6 +5744,9 @@
       "package:packages/file-size": {
         "level": "gold"
       },
+      "package:packages/fixture-sensitivity": {
+        "level": "gold"
+      },
       "package:packages/github-actions": {
         "level": "gold"
       },
@@ -6627,6 +6630,15 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/file-size/reference.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/fixture-sensitivity.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/fixture-sensitivity/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/packages/fixture-sensitivity/reference.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/github-actions.md": {
