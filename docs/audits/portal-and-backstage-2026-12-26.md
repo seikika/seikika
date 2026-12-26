@@ -78,6 +78,8 @@ In round 2 all three reviewers counted all 12 tasks as success on Seikika. On Ba
 
 The offline report is unchanged. The new layout applies only where a portal hosts the report.
 
+The browser suites of the compiled portal ran only after round 2, and found four losses in this change that the reviewers had not seen. A kind that names no key facts had its only content folded away. Home no longer linked the software guide. The snapshot of an entity page and the exact check of an action were no longer shown. All four are back, and none of them is scored here.
+
 ## Where Seikika is still behind
 
 - **API examples.** Backstage shows an example request body. Seikika lists the fields and types.

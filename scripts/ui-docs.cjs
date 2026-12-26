@@ -43,8 +43,8 @@ async function owner(browser) {
   await page.getByRole("navigation", { name: "Pages", exact: true }).getByRole("link", { name: "Rotate the signing key" }).click();
   await article.getByText("Add the new key beside the old one.").waitFor();
 
-  await page.getByRole("searchbox").first().fill("refund part");
-  await page.getByRole("searchbox").first().press("Enter");
+  await page.getByRole("combobox", { name: "Search", exact: true }).fill("refund part");
+  await page.getByRole("combobox", { name: "Search", exact: true }).press("Enter");
   const results = page.getByRole("list", { name: "Documentation results" });
   await results.getByRole("link", { name: "POST /payments/{id}/refunds" }).waitFor();
   await shot("search");

@@ -90,7 +90,7 @@ const tabs = computed<HostTab[] | undefined>(() => {
   const out: HostTab[] = [
     { id: "docs", label: "Documentation", group: "portal" },
     ...(!data || data.actions?.length ? [{ id: "actions", label: "Create and request", group: "portal" as const }] : []),
-    { id: "notifications", label: "Notifications", group: "portal", count: unread.value.count || undefined },
+    { id: "notifications", label: "Notifications", group: "portal", count: unread.value.more ? unread.value.count + "+" : unread.value.count || undefined, counts: "unread" },
   ];
   if (!data) return out;
   if (hasRadar(data)) out.push({ id: "tech-radar", label: "Tech radar", group: "portal" });

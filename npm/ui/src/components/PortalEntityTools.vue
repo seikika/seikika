@@ -155,6 +155,7 @@ onUnmounted(() => refreshController?.abort());
     </ul>
     <details v-if="current?.actions?.length || current?.freshness?.length">
       <summary>Where this was read from, and what you can request</summary>
+      <p v-if="snapshot != null" class="sub portal-snapshot">This page shows snapshot <code>{{ snapshot }}</code> of the catalog.</p>
       <SectionCard v-if="current.freshness?.length" title="Freshness" heading="h3">
         <ul>
           <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ? "read " + ago(source.last_read) : "never read by a connector" }}</li>

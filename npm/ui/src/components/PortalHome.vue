@@ -21,6 +21,7 @@ const kinds = computed(() => Object.entries(props.data.catalog).filter(([kind, i
       <ul class="portal-kinds">
         <li v-for="item in kinds" :key="item.kind"><a :href="item.href">{{ item.title }}</a> <span class="sub">{{ item.count }}</span></li>
       </ul>
+      <p class="sub"><a href="#overview?view=guide">Software guide</a> explains each kind and lists what belongs to it.</p>
     </SectionCard>
   </div>
 </template>

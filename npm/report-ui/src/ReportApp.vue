@@ -254,6 +254,8 @@ const active = computed(() => {
   const current = route.value;
   const hosted = props.hostTabs?.find(tab => tab.id === current.mode);
   if (hosted) return hosted.id;
+  // The menu is there before the data, and says at once where the reader is going.
+  if (props.pending && workspace.value && current.mode === "overview") return "overview";
   if (extra.value || props.pending) return null;
   const s = sides.value;
   const side = listSide(current);
@@ -292,7 +294,7 @@ const barCounts = computed(() => {
   const work = summarize(sideReport(located.value, "standard"));
   return { entities: work.entityCount, scored: Object.keys(work.worst).length, scorecards: roleCounts(located.value).standard };
 });
-interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
+interface Tab { id: string; label: string; count?: number | string; counts?: string; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
 // The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
 // owners work in the standards, operators in the meta-standards, and anyone can act or compare.
 const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
@@ -331,7 +333,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
     ...(comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []),
   ];
   const hosted = (group: HostTab["group"]): Tab[] => (props.hostTabs ?? []).filter(tab => tab.group === group)
-    .map(({ id, label, count }) => ({ id, label, count }));
+    .map(({ id, label, count, counts }) => ({ id, label, count, counts }));
   if (workspace.value) {
     const standards = side("standard");
     const rated = hasStandards(full) || s.runs.length > 0 || standards.some(tab => tab.id === active.value);
@@ -755,7 +757,7 @@ onUnmounted(() => {
                   :data-kinds="tab.kinds && railKinds[tab.kinds].length ? '' : undefined"
                   :aria-selected="active === tab.id" aria-controls="report-body"
                   :tabindex="tab.id === rovingTab ? 0 : -1" @click="selectTab($event, tab)">
-                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
+                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ typeof tab.count === "number" ? fmt(tab.count) : tab.count }}</span><span v-if="tab.counts && tab.count != null" class="sr">{{ tab.counts }}</span>
                 </button>
               </div>
               <RailKinds v-if="segment.kinds && !pending" :groups="railKinds[segment.kinds]" :current="railKind"

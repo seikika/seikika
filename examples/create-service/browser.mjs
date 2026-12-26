@@ -20,7 +20,7 @@ export async function createInBrowser(origin, name, shots) {
     await ann.getByLabel('Description (required)').fill('Prices a basket.');
     await ann.getByLabel('Owning team (required)').selectOption('platform');
     await ann.getByRole('button', { name: 'Preview action' }).click();
-    await ann.getByText(`Create the private repository acme/${name}`).waitFor();
+    await ann.getByText(`Create the private repository acme/${name}`).first().waitFor();
     await shot(ann, 'preview');
     await ann.getByRole('button', { name: 'Submit for approval' }).click();
     await ann.getByRole('link', { name: 'Open run details' }).click();

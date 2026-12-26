@@ -256,8 +256,10 @@ const visibleSpec = computed(() => {
   const full = pageSpec.value;
   // Everybody knows what a team and a person are, and the field list repeats the page, except a person's.
   const person = workspace() && ["Group", "User"].includes(entity.value?.kind ?? "");
+  // A kind that names no facts to lead with has only its field list to show.
+  const leads = Boolean(props.data.kinds?.[entity.value?.kind ?? ""]?.display?.facts?.length);
   const spec = full && workspace() ? { ...full, sections: full.sections.map(section => ({
-    ...section, collapsed: section.collapsed || section.id === "fields" && sources.value.length < 2 && entity.value?.kind !== "User",
+    ...section, collapsed: section.collapsed || section.id === "fields" && leads && sources.value.length < 2 && entity.value?.kind !== "User",
     // Nothing answers the second half in a portal that rates nothing.
     question: Object.keys(props.data.scorecards).length ? section.question : section.question?.replace(", and how is it doing?", "?"),
     blocks: section.blocks?.filter(block => !("facts" in block && headerFacts.value.length) && !("about" in block && person)),

@@ -11,8 +11,10 @@ export interface HostTab {
   label: string;
   /** Where it goes: with the catalog, with the standards, or with what operators run. */
   group: "portal" | "standards" | "admin";
-  /** A number beside the label, such as unread notifications. */
-  count?: number;
+  /** A number beside the label, such as unread notifications. `100+` says there are more. */
+  count?: number | string;
+  /** What the number counts, for a reader who hears it: `unread`. */
+  counts?: string;
 }
 
 /**

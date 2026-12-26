@@ -463,7 +463,10 @@ async function checkRun() {
           <p v-else-if="preview.approval">Approval <code>{{ show(preview.approval) }}</code></p>
           <template v-if="executionPreview?.postcondition">
             <h4>What the portal will verify</h4>
-            <p v-if="workspace()">The portal checks the result within {{ executionPreview.postcondition.within }} and tells you if it does not hold.</p>
+            <template v-if="workspace()">
+              <p>The portal checks the result within {{ executionPreview.postcondition.within }} and tells you if it does not hold.</p>
+              <details><summary>The exact check</summary><code>{{ executionPreview.postcondition.check }}</code></details>
+            </template>
             <p v-else><code>{{ executionPreview.postcondition.check }}</code> · within {{ executionPreview.postcondition.within }}</p>
           </template>
           <p v-else-if="live && executionPreview?.postcondition === null && !['change', 'seikika'].includes(executionPreview.executor ?? action.executor)" class="sub">This action defines no target condition to verify.</p>
