@@ -89,6 +89,13 @@ generated() {
 generated .seikika/STANDARD.md "$seikika" report .seikika -o standard
 generated .seikika/maintained-python.json python3 .seikika/maintained-python-inventory.py
 
+# The first-party schema contracts live at the top level. Vendored schemas are nested.
+core_schemas() {
+  git ls-files -z -- ':(glob)crates/seikika-model/schema/*.schema.json' |
+    jq -Rs '{subjects: split("\u0000") | map(select(length > 0) | "json-schema:" + .)}'
+}
+generated .seikika/core-schemas.json core_schemas
+
 # Compiled skills and review rules: `--check` compares bytes; `--out-dir` rewrites the installed
 # copy. A skill installs as DIR/NAME/SKILL.md, a review rule as DIR/NAME.md.
 skill() {

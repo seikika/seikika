@@ -1,5 +1,19 @@
 apiVersion: seikika.com/v1alpha1
-portal: {name: healthy, owner: group:maintainers, seikika: "0.17"}
+portal:
+  name: healthy
+  owner: group:maintainers
+  seikika: "0.17"
+  expectedInventories: {hygiene: languages.json}
+scorecards:
+  - name: hygiene
+    kind: Language
+    owner: group:maintainers
+    levels: [bronze]
+    rules:
+    - name: assigned
+      level: bronze
+      check: "!entity.adoption.missingAssignment"
+      fix: Assign the maintained files to a standard.
 languages: {}
 include: [{package: .., with: {portalName: healthy}}]
 tests: [tests/adoption.yaml, tests/bronze.yaml, tests/silver.yaml]
