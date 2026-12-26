@@ -88,8 +88,15 @@ def case(name):
 
 
 def free(port):
+    """Whether a server can bind it. A closed connection holds its port for a minute, and answers
+    nobody, so binding is the only test."""
     with socket.socket() as s:
-        return s.connect_ex(("127.0.0.1", port)) != 0
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
 
 
 def b64url(data):
@@ -105,7 +112,8 @@ class DX:
 
     def __init__(self, work):
         self.dir = work / "pg"
-        self.port = next(p for p in range(55460, 55520) if free(p))
+        # Below the ports Linux gives to outgoing connections.
+        self.port = next(p for p in range(25460, 25520) if free(p))
 
     def start(self):
         self.dir.mkdir()

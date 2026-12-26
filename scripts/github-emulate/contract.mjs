@@ -30,7 +30,7 @@ const coercing = new Ajv({ strict: false, validateFormats: false, coerceTypes: t
 const operations = Object.entries(api.paths).flatMap(([path, methods]) => {
   const names = [];
   // `ref` and `path` can hold slashes.
-  const pattern = path.replace(/[.]/g, '\\.').replace(/\{(\w+)\}/g, (_, name) => {
+  const pattern = path.replace(/[\\^$.*+?()[\]|]/g, '\\$&').replace(/\{(\w+)\}/g, (_, name) => {
     names.push(name);
     return ['ref', 'path'].includes(name) ? '(.+)' : '([^/]+)';
   });
@@ -98,8 +98,9 @@ export async function serve(answer) {
       response.writeHead(reply.status, { 'content-type': 'application/json' });
       response.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
     } catch (error) {
+      wrong.push(`${request.method} ${request.url}: no answer: ${error}`);
       response.writeHead(502);
-      response.end(String(error));
+      response.end();
     }
   });
   await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
