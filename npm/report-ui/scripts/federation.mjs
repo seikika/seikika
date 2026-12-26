@@ -267,16 +267,14 @@ try {
       await page.route("**/v1/actions/*/runs", route => route.fulfill({ status: 202, json: { id: "run-example", state: "awaiting_approval", pending_approvers: ["group:security"] } }));
       await page.route("**/v1/runs/run-example", route => route.fulfill({ json: { id: "run-example", state: "failed", error: "Executor could not connect" } }));
       await send.click();
-      await page.getByText("Waiting for approval. Nothing has changed yet.").waitFor();
-      await page.getByText("Awaiting approval from security.").waitFor();
-      await page.getByRole("button", { name: "Check run status" }).click();
-      await page.getByText("It failed.").waitFor();
-      await page.getByText("Run detail: Executor could not connect").waitFor();
+      // The page follows the run without being asked.
+      await page.locator(".run-progress").getByText("It failed", { exact: true }).waitFor();
+      await page.getByText("Executor could not connect", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Request something else" }).click();
       await page.getByLabel("Reviewer notes", { exact: false }).fill("A new review.");
-      await page.getByText("It failed.").waitFor();
+      await page.getByRole("combobox", { name: /Review team/ }).selectOption("security");
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByText("Preparing preview…").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Check run status" }).isDisabled(), true);
       await page.getByText("Ready", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();

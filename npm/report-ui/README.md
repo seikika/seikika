@@ -74,7 +74,7 @@ lists the portal's own model apart from the catalog.
 | Slot | Content |
 |---|---|
 | `tools` | Host controls with the current report route. |
-| `pending` | Loading state when the `pending` prop is true. |
+| `pending` | Loading state when the `pending` prop is true, with the address being opened as `hash`. |
 | `extra-view` | Host content for an `extraViews` route, with its route and report data. |
 | `entity-tools` | Entity controls with its ID, source, and snapshot. |
 | `home` | The landing page of an app with `hostTabs`, with the report data and summary. |

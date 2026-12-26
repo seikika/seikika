@@ -248,9 +248,11 @@ const headerFacts = computed(() => {
     const shown = factValue(fact, value);
     if (shown === undefined || shown === "") return [];
     const peer = names(fact, value) && props.summary.kindOf[value] ? hrefTo(catalogEntityPath(props.data, value)) : undefined;
-    return [{ label: fact.label, text: factText(fact, value, entityNamer(props.data)), href: peer }];
+    const text = factText(fact, value, entityNamer(props.data));
+    return [{ label: fact.label, text, href: peer ?? (MAILBOX.test(text) ? "mailto:" + text : undefined) }];
   });
 });
+const MAILBOX = /^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/;
 const ownerLabel = computed(() => entity.value?.owner ? entityNamer(props.data)(entity.value.owner) : undefined);
 const visibleSpec = computed(() => {
   const full = pageSpec.value;
@@ -261,7 +263,8 @@ const visibleSpec = computed(() => {
   const spec = full && workspace() ? { ...full, sections: full.sections.map(section => ({
     ...section, collapsed: section.collapsed || section.id === "fields" && leads && sources.value.length < 2 && entity.value?.kind !== "User",
     // Nothing answers the second half in a portal that rates nothing.
-    question: Object.keys(props.data.scorecards).length ? section.question : section.question?.replace(", and how is it doing?", "?"),
+    question: Object.keys(props.data.scorecards).length ? section.question
+      : section.question?.replace(", and how is it doing?", entity.value?.kind === "Group" ? ", and who is on it?" : "?"),
     blocks: section.blocks?.filter(block => !("facts" in block && headerFacts.value.length) && !("about" in block && person)),
   })) } : full;
   return spec && definition.value ? modelSections(spec,panel.value) : spec;

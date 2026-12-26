@@ -73,8 +73,19 @@ export interface MissingReference { id: string; label: string }
  */
 export function missingReferences(data: ReportData, id: string): MissingReference[] {
   const kind = Object.entries(data.catalog).find(([, ids]) => ids.includes(id))?.[0];
-  if (!kind || data.sources) return [];
+  return kind && !data.sources ? missingFrom(data, kind, id, new Set(Object.values(data.catalog).flat())) : [];
+}
+
+/** Every entity that names something the catalog does not hold. */
+export function brokenEntities(data: ReportData): { id: string; title: string; missing: MissingReference[] }[] {
+  if (data.sources) return [];
   const known = new Set(Object.values(data.catalog).flat());
+  return Object.entries(data.catalog).filter(([kind]) => browsable(data, kind))
+    .flatMap(([kind, ids]) => ids.map(id => ({ id, title: titleOf(data, id), missing: missingFrom(data, kind, id, known) })))
+    .filter(entity => entity.missing.length);
+}
+
+function missingFrom(data: ReportData, kind: string, id: string, known: ReadonlySet<string>): MissingReference[] {
   const fields = data.entities?.[id]?.fields ?? {};
   const definition = data.kinds?.[kind];
   const missing: MissingReference[] = [];

@@ -28,6 +28,12 @@ assert:
     expect: >-
       entity('group:initech/tps').externalIds ==
       ['backstage:initech:group:default/tps']
+  - name: A team says what it is for and how to reach it
+    expect: >-
+      entity('group:acme/platform').description == 'Runs the paved road that
+      product teams build on.' && entity('group:acme/platform').email ==
+      'platform@acme.example' && entity('group:acme/platform').links ==
+      [{'title': 'Ask in chat', 'url': 'https://chat.acme.example/platform'}]
   - name: Only the chosen connector says whose GitHub account is whose
     expect: >-
       entity('user:ada@acme.example').externalIds ==

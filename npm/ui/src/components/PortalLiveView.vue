@@ -23,7 +23,7 @@ import type { ReportData } from "@seikika/astro-report/types";
 import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-role";
 import type { Json, PortalApi } from "../api";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
-import { ago, browsable, kindTitle, rank, titleOf } from "../catalog";
+import { brokenEntities, ago, browsable, kindTitle, rank, titleOf } from "../catalog";
 import PortalDocSearch from "./PortalDocSearch.vue";
 import PortalStatus from "./PortalStatus.vue";
 
@@ -86,10 +86,18 @@ function reads(record: Record<string, Json>) {
   const times = Object.values(record);
   const never = times.filter(time => !time).length;
   const oldest = times.filter(Boolean).map(String).sort()[0];
-  return [times.length + (times.length === 1 ? " kind" : " kinds"), oldest && "oldest read " + ago(oldest), never && never + " never read"].filter(Boolean).join(" · ");
+  return [times.length + (times.length === 1 ? " kind" : " kinds"), oldest && "oldest read " + ago(oldest), never && never + " with nothing read yet"].filter(Boolean).join(" · ");
 }
+/** Entities that name something the catalog lacks, which the catalog on screen shows more plainly than a dropped relation. */
+const broken = computed(() => !search.value && props.projected ? brokenEntities(props.projected) : []);
+const diagnostics = computed<{ code: string; location: string; message: string }[]>(() => {
+  const all = body.value?.diagnostics ?? [];
+  const named = broken.value.some(entity => entity.missing.some(item => item.label !== "Owner"));
+  return named ? all.filter((item: { code: string }) => item.code !== "relation.dropped") : all;
+});
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? [body.value.unverified_ownership, body.value.orphans, body.value.diagnostics].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
+  ? broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+    + [body.value.unverified_ownership, body.value.orphans, diagnostics.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
@@ -242,11 +250,13 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         <p v-else class="sub">No commands are pending.</p>
       </SectionCard>
       <SectionCard title="Diagnostics" heading="h3">
-        <p v-if="!body.unverified_ownership.length && !body.orphans.length && !body.diagnostics.length" class="sub">No diagnostics to show.</p>
+        <p v-if="!problemCount" class="sub">No diagnostics to show.</p>
         <ul v-else>
+          <li v-for="entity in broken" :key="'broken ' + entity.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
+            <template v-for="(item, at) in entity.missing" :key="item.label + item.id">{{ at ? ", " : "" }}{{ item.label.toLowerCase() }} <code>{{ item.id }}</code></template>. Correct its source file, or add what is missing.</li>
           <li v-for="id in body.unverified_ownership" :key="id">Unverified ownership claim · <a :href="entityLink(id)">{{ id }}</a></li>
           <li v-for="id in body.orphans" :key="id">Orphan (no identity source) · <code>{{ id }}</code></li>
-          <li v-for="(diagnostic, index) in body.diagnostics" :key="index">{{ diagnostic.code }} · {{ diagnostic.location }} — {{ diagnostic.message }}</li>
+          <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic.code }} · {{ diagnostic.location }} — {{ diagnostic.message }}</li>
         </ul>
       </SectionCard>
     </template>

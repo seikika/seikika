@@ -14,27 +14,21 @@
  * @alternative actions.runs - The history lists requests across operations.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { safeWebHref } from "@seikika/ui/entity";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import { hrefTo } from "./lib/nav";
+import { activeStates, externalLinks, type Execution, type RunEvent } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
 
-interface Entry { at: string; state: string; by?: string; note?: string }
 interface Verification {
   held?: boolean; held_before?: boolean | null; postcondition?: string; snapshot?: string;
   child?: Verification | null;
   [key: string]: unknown;
 }
-interface Execution {
-  id?: unknown;
-  outputs?: Record<string, unknown> & { review?: { url?: unknown } | null; external?: { url?: unknown } | null };
-  child?: Execution | null;
-}
 interface Run extends Execution {
   id: string; action: string; entity: string; state: string; started?: string;
   can_review?: boolean; can_cancel?: boolean;
   requested_by?: string; pending_approvers?: string[]; error?: string;
-  events?: Entry[]; inputs?: Record<string, unknown>; effects?: unknown[];
+  events?: RunEvent[]; inputs?: Record<string, unknown>; effects?: unknown[];
   verification?: Verification;
   executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string;
 }
@@ -51,7 +45,6 @@ const liveUpdateError = ref("");
 const linkStatus = ref("");
 const shareUrl = ref("");
 const shareField = ref<HTMLInputElement>();
-const activeStates = new Set(["confirmed", "awaiting_approval", "approved", "dispatched", "running", "proposed", "verifying"]);
 const needsAttention = new Set(["failed", "unverified", "timed_out"]);
 const filteredRuns = computed(() => {
   const query = search.value.trim().toLowerCase();
@@ -91,26 +84,7 @@ const stateNotes: Record<string, string> = {
 };
 const waitingForFirstDispatch = computed(() => run.value?.state === "awaiting_approval"
   && !run.value.child && !run.value.events?.some(event => event.state === "dispatched" || event.state === "running"));
-const externalLinks = computed(() => {
-  const seen = new Set<string>();
-  const links: { label: string; href: string }[] = [];
-  for (let execution: Execution | null | undefined = run.value; execution; execution = execution.child) {
-    const outputs = execution.outputs;
-    for (const [label, value] of [
-      ["Open change proposal", outputs?.review?.url],
-      ["Open workflow run", outputs?.workflow_run],
-      ["Open pipeline", outputs?.pipeline],
-      ["Open result in source system", outputs?.external?.url],
-    ] as const) {
-      const href = safeWebHref(value);
-      if (href && !seen.has(href)) {
-        links.push({ label, href });
-        seen.add(href);
-      }
-    }
-  }
-  return links;
-});
+const links = computed(() => externalLinks(run.value));
 const verification = computed(() => {
   let evidence = run.value?.verification;
   while (evidence?.child) evidence = evidence.child;
@@ -290,8 +264,8 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <p v-if="stateNotes[run.state]">{{ stateNotes[run.state] }}</p>
       </div>
       <p v-if="run.error" role="status">{{ run.error }}</p>
-      <ul v-if="externalLinks.length" class="report-filters action-external-links" aria-label="External run evidence">
-        <li v-for="link in externalLinks" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
+      <ul v-if="links.length" class="report-filters action-external-links" aria-label="External run evidence">
+        <li v-for="link in links" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
       </ul>
       <dl class="action-facts">
         <dt>Target</dt><dd><a :href="hrefTo('entity/' + encodeURIComponent(run.entity))">{{ run.entity }}</a></dd>

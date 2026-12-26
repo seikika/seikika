@@ -21,6 +21,8 @@ import { actionRunHref, type ActionRequest } from "./action-request";
 import ActionDefinitions from "./views/ActionDefinitions.vue";
 import { useWorkspace } from "./lib/workspace";
 import { principalLabel, words } from "@seikika/ui/entity";
+import RunProgress from "./RunProgress.vue";
+import type { FollowedRun } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
 import { entityLabel } from "./lib/explore";
 import type { ActionInput, ReportAction, ReportData } from "./types";
@@ -56,8 +58,10 @@ const approval = computed(() => {
   return value as { required: boolean; approvers?: unknown[]; by_review?: boolean };
 });
 const result = ref("");
-interface RunStatus { id: string; state: string; error?: string; pending_approvers?: string[] }
-const run = ref<RunStatus>();
+const run = ref<FollowedRun>();
+const sent = ref<Record<string, unknown>>({});
+/** In a workspace a sent request takes the form's place, so that nobody sends it twice while they follow it. */
+const following = computed(() => workspace() ? run.value : undefined);
 const error = ref("");
 /** What is wrong with each value the reader entered, by input name. */
 const fieldErrors = ref<Record<string, string>>({});
@@ -95,7 +99,7 @@ watch(() => props.entity, () => { actionSearch.value = ""; });
 watch([actions, () => props.id], () => {
   chosen.value = props.id ? actions.value.findIndex(action => action.catalogId === props.id) : 0;
 }, { immediate: true });
-watch([action, () => props.entity], () => {
+function startOver() {
   target.value = props.entity ?? action.value?.entities[0] ?? "";
   inputs.value = Object.assign(Object.create(null), Object.fromEntries(properties.value.map(([name, item]) => {
     const value = item.default;
@@ -103,7 +107,8 @@ watch([action, () => props.entity], () => {
     return [name, optionalBoolean ? "" : item.type === "boolean" && !item.enum?.length ? value === true : value == null
       ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)];
   })));
-}, { immediate: true });
+}
+watch([action, () => props.entity], startOver, { immediate: true });
 watch([action, target, inputs], () => {
   revision++;
   if (preview.value) previewInvalidated.value = true;
@@ -114,7 +119,8 @@ watch([action, target, inputs], () => {
   busy.value = false;
   pending.value = null;
 }, { deep: true });
-watch([action, target], () => {
+// New portal data brings new objects for the same action, which is no reason to stop following a request.
+watch([() => action.value?.catalogId ?? action.value?.name, target], () => {
   run.value = undefined;
   uncertainSubmission.value = false;
 });
@@ -123,6 +129,14 @@ const submitLabel = computed(() => {
   if (approval.value?.required) return "Submit for approval";
   return "Run action";
 });
+
+async function requestAnother() {
+  run.value = undefined;
+  startOver();
+  await nextTick();
+  previewInvalidated.value = false;
+  form.value?.querySelector<HTMLElement>("select, input, textarea, button")?.focus();
+}
 
 /** `create-service` as a reader says it: "Create service". */
 function heading(name: string) {
@@ -227,13 +241,6 @@ function show(v: unknown) {
 function approvers(ids: unknown[]) {
   return ids.map(id => typeof id === "string" && workspace() ? (entityLabel(props.data, id) === id ? principalLabel(id) : entityLabel(props.data, id)) : show(id)).join(", ");
 }
-const STATES: Record<string, string> = {
-  awaiting_approval: "Waiting for approval. Nothing has changed yet.", dispatched: "Approved and running.",
-  executor_succeeded: "Done. The portal is checking the result.", succeeded: "Done, and the result was checked.",
-  proposed: "Proposed as a change for review.", unverified: "It ran, but the portal could not confirm the result.",
-  failed: "It failed.", rejected: "It was not approved.", cancelled: "It was cancelled.",
-};
-const stateWords = (state: string) => STATES[state] ?? "Status: " + words(state);
 
 function reviewPreview() {
   previewHeading.value?.focus({ preventScroll:true });
@@ -292,7 +299,8 @@ async function submit(dispatch: boolean) {
         throw new Error("The portal did not return a run ID.");
       }
       uncertainSubmission.value = false;
-      run.value = { id: body.id, state: body.state ?? "unknown", error: body.error, pending_approvers: body.pending_approvers };
+      run.value = { ...body as object, id: body.id, state: body.state ?? "unknown" };
+      sent.value = parameters;
       result.value = "Action submitted.";
       preview.value = undefined;
       await nextTick();
@@ -365,8 +373,8 @@ async function checkRun() {
       <p v-if="!action" class="empty">This action is unavailable in this snapshot.</p>
       <SectionCard v-else :title="workspace() ? heading(action.name) : action.name" heading="h3">
         <p v-if="action.description" class="action-description">{{ action.description }}</p>
-        <p v-if="live && workspace()" class="sub">You see what will change, and who approves it, before anything is sent.</p>
-        <p v-else-if="live" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
+        <p v-if="live && workspace() && !following" class="sub">You see what will change, and who approves it, before anything is sent.</p>
+        <p v-else-if="live && !workspace()" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
         <details class="action-config">
           <summary>Action configuration</summary>
           <dl class="action-facts">
@@ -378,7 +386,14 @@ async function checkRun() {
           </dl>
           <p><a href="https://seikika.com/operators/actions/">Define and test an action</a></p>
         </details>
-        <form ref="form" novalidate @submit.prevent="submit(false)">
+        <RunProgress v-if="following && request" :key="following.id" :request="request" :initial="following" :people="approvers"
+          :run-href="actionRunHref(following.id, entity, historyTarget)" @again="requestAnother">
+          <details v-if="Object.keys(sent).length" :open="Object.keys(sent).length <= 5">
+            <summary>What you asked for</summary>
+            <dl class="action-facts"><template v-for="(entered, name) in sent" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
+          </details>
+        </RunProgress>
+        <form v-else ref="form" novalidate @submit.prevent="submit(false)">
           <fieldset :disabled="busy" class="report-action-fields">
           <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace())" class="report-field">Target
             <select v-model="target">
@@ -415,14 +430,14 @@ async function checkRun() {
         <p v-if="uncertainSubmission">
           <a :href="actionRunHref(undefined, entity || target, action.target || target)">Check recent runs for this target</a>
         </p>
-        <div v-if="result || run" role="status">
+        <div v-if="!following && (result || run)" role="status">
           <h4 v-if="result" ref="receiptHeading" tabindex="-1">{{ result }}</h4>
-          <p v-if="run"><template v-if="workspace()">{{ stateWords(run.state) }}</template><template v-else>Run <code>{{ run.id }}</code> · Status: {{ run.state }}</template></p>
+          <p v-if="run">Run <code>{{ run.id }}</code> · Status: {{ run.state }}</p>
           <p v-if="run?.pending_approvers?.length">Awaiting approval from {{ approvers(run.pending_approvers) }}.</p>
           <p v-if="run"><a :href="actionRunHref(run.id, entity, historyTarget)">Open run details</a></p>
           <p v-if="run?.error">Run detail: {{ run.error }}</p>
         </div>
-        <button v-if="run" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
+        <button v-if="run && !following" type="button" :disabled="busy" @click="checkRun">{{ pending === "status" ? "Checking status…" : "Check run status" }}</button>
         <div v-if="preview" class="action-preview" role="region" aria-labelledby="action-preview-heading">
           <h3 id="action-preview-heading" ref="previewHeading" tabindex="-1">Review request</h3>
           <p v-if="live && !busy && !run && !uncertainSubmission">Preview only. No request has been submitted yet.</p>
