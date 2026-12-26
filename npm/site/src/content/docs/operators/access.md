@@ -19,7 +19,7 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 |---|---|---|
 | `dev` | A development identity, such as CLI `--as alice` | A private loopback listener for fixture work |
 | `token` | A personal access token in an HTTP Bearer header or `SEIKIKA_TOKEN` for the CLI | A token tied to a user and a secure way to give it to that user |
-| `oidc` | An OpenID Connect (OIDC) token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL`, and optionally `SEIKIKA_SUBJECT_CLAIM` |
+| `oidc` | An OpenID Connect (OIDC) token, or a personal access token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL`, and optionally `SEIKIKA_SUBJECT_CLAIM`. Browser sign-in needs other settings |
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN` and `SEIKIKA_AUDIENCE` |
 

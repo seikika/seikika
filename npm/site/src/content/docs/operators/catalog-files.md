@@ -2,7 +2,7 @@
 availability:
   requires: [catalog-files]
 title: Build a portal from Backstage catalog files
-description: Run a shared portal over the catalog-info.yaml files in your repositories, including groups and users, with tokens and Postgres.
+description: Run a shared portal over the catalog-info.yaml files in your repositories, including groups and users, with sign-in, tokens and Postgres.
 sidebar:
   order: 13
 ---
@@ -17,14 +17,38 @@ You need:
 
 - a directory with one checkout per repository, or a GitHub organization and a token that can read its files
 - the `seikika` command on your `PATH` ([installation](/start/install/)). It fetches the other programs in step 2
-- a PostgreSQL server with an empty database, or where you can create one
+- a PostgreSQL server
+- to let people sign in, an application registered with your OpenID Connect provider
+
+**If your repositories have no such files yet,** write one `catalog-info.yaml` per repository, and one file with your groups and users in a repository of its own:
+
+```yaml
+# payments/catalog-info.yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: payments}
+spec: {type: service, lifecycle: production, owner: platform}
+```
+
+```yaml
+# org/org.yaml
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: platform}
+spec: {type: team, children: []}
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: grace}
+spec: {profile: {displayName: Grace, email: grace@acme.example}, memberOf: [platform]}
+```
 
 ## 1. Create the portal
 
 Name the directory of checkouts and the repository that defines your groups and users.
 
 ```sh
-seikika init portal --name acme --from-catalog /srv/catalog --org-from org
+seikika init portal --name acme --from-catalog /srv/catalog --org-from org --owner platform
 ```
 
 | Option | What to give it |
@@ -32,6 +56,7 @@ seikika init portal --name acme --from-catalog /srv/catalog --org-from org
 | `--from-catalog` | The directory with one checkout per repository |
 | `--org-from` | The repository whose files may define groups and users. Repeat it for more |
 | `--name` | A short name for the portal, in lowercase |
+| `--owner` | The group that owns the portal. Without it, `init` writes `group:maintainers` and says if your files lack that group |
 | `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
 Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name.
@@ -102,31 +127,41 @@ Once a portal has served from its database, a changed policy needs [one more ste
 
 ## 4. Start the shared portal
 
-Create a database, then start the portal with it. If you have no PostgreSQL client, skip `createdb` and name a database that already exists. Seikika creates its own tables.
+Put the settings in a file that only you can read. If the server has no database of that name, `serve` creates it when its user may, and Seikika creates its own tables.
 
 ```sh
-createdb -h 127.0.0.1 -U postgres seikika
+umask 077
+cat > portal.env <<'EOF'
 export DATABASE_URL=postgres://postgres:PASSWORD@127.0.0.1:5432/seikika
-export SEIKIKA_AUTH_MODE=token
+export SEIKIKA_AUTH_MODE=oidc
+export SEIKIKA_ISSUER=https://id.example.com
+export SEIKIKA_OIDC_CLIENT_ID=seikika-portal
+export SEIKIKA_OIDC_CLIENT_SECRET=CLIENT-SECRET
+export SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
+EOF
+. ./portal.env
 seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-Create a token for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog and ask for refreshes, but write nothing.
+Give the provider the redirect address `SEIKIKA_PUBLIC_URL` followed by `/auth/callback`. The public URL and the issuer must use HTTPS, except on a loopback address such as this one. A person gets in when exactly one User file has the email that the provider sends. Everyone else is refused, and there is no guest access. For GitHub accounts and other settings, see [Sign people in from the browser](/operators/browser-sign-in/).
+
+**Without a provider,** set `SEIKIKA_AUTH_MODE=token` and leave out the four settings after it. Then people and programs both use tokens.
+
+Tokens work in both modes. Create one for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog and ask for refreshes, but write nothing. The command prints only the token to standard output.
 
 ```sh
-seikika token create --user catalog-reader --scope read
-export SEIKIKA_TOKEN=paste-the-printed-token-here
-curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
-  "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[] | .id, .fields.owner'
+seikika token create --user catalog-reader --scope read > token
+curl -s -H "Authorization: Bearer $(cat token)" \
+  "http://127.0.0.1:8080/v1/entities?kind=Component&limit=200" | jq -r '.items[] | .id, .fields.owner'
 ```
 
-You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401.
+You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401. In the browser, the components are at `http://127.0.0.1:8080/#catalog/Component`.
 
 This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
 
-`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
+`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. If the server crashes, it starts again by itself with the data it had. `seikika serve portal --stop` stops it. After a reboot, run the same `serve` command, or let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
-To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
+To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/).
 
 ## 5. Check that edits arrive
 
@@ -151,7 +186,7 @@ The portal sees what is on disk, so something must update the checkouts. A porta
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
-| `database "seikika" does not exist` | Create the database as in step 4 |
+| `database "seikika" does not exist` | The user in `DATABASE_URL` may not create databases. Create it as another user |
 | `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
 After a change to `authz`, a portal that already served from its database asks for the digest of the policy it replaces. [Roll out a changed policy](/operators/access/#roll-out-a-shared-policy-on-postgres)

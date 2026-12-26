@@ -325,6 +325,7 @@ fn static_tokens_take_a_scope_and_an_expiry_and_a_bad_entry_is_named_not_shown()
         "r=tbx_r;expires=tomorrow",
         "r=tbx_r;colour=blue",
         "tbx_r",
+        "r=tb_r",
     ] {
         let (_, _, errors) = parse_static_pats(bad);
         let e = errors.first().unwrap();

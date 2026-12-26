@@ -150,7 +150,8 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
         .split("log ")
         .nth(1)
         .and_then(|rest| rest.split(')').next());
-    let log = std::fs::read_to_string(log.unwrap()).unwrap();
+    let log_file = log.unwrap().to_owned();
+    let log = std::fs::read_to_string(&log_file).unwrap();
     assert!(
         !log.is_empty() && !log.contains('\u{1b}'),
         "no colour codes: {log}"
@@ -161,6 +162,33 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
         Some(2),
         "one server per portal and host"
     );
+    for file in ["serve.pid", "keep.pid"] {
+        let pid = std::fs::read_to_string(Path::new(&log_file).with_file_name(file)).unwrap();
+        let environ = std::fs::read(format!("/proc/{}/environ", pid.trim()));
+        assert!(
+            is_root() || environ.is_err(),
+            "{file}: connectors run as this user and must not read the store's address"
+        );
+    }
+    let pid = out.split("(pid ").nth(1).and_then(|r| r.split(',').next());
+    let killed = Command::new("kill").args(["-9", pid.unwrap()]).status();
+    assert!(killed.unwrap().success());
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while ready(&addr)
+        || !std::fs::read_to_string(&log_file)
+            .unwrap()
+            .contains("ended (")
+    {
+        assert!(Instant::now() < deadline, "the crash was not noticed");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    while !ready(&addr) {
+        assert!(
+            Instant::now() < deadline,
+            "a server that crashed is started again"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
     let stopped = seikika(&["--stop"]);
     assert!(
         stopped.status.success(),

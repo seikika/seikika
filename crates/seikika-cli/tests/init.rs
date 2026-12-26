@@ -697,6 +697,10 @@ fn init_from_catalog_files_never_guesses_who_gets_access() {
         &["--org-from", "payments", "--admin", "ada@acme.example"],
         &["defines no groups or users"],
     );
+    refused(
+        &["--org-from", "org", "--owner", "nobody"],
+        &["defines no such group", "group:default/"],
+    );
     // `web` lists mallory as a member, but no repository the operator trusts defines that person.
     refused(
         &["--org-from", "org", "--admin", "mallory@acme.example"],
@@ -719,6 +723,19 @@ fn init_from_catalog_files_names_no_administrator_by_itself() {
     let tuples = tuples.as_array().unwrap();
     assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
     assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[test]
+fn init_from_catalog_files_takes_the_portal_owner_by_its_short_name() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org", "--owner", "platform"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("Portal owner: group:default/platform."),
+        "{said}"
+    );
+    assert!(said.contains("Administrator: none"), "{said}");
 }
 
 #[cfg(unix)]
