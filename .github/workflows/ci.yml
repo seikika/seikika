@@ -1138,7 +1138,7 @@ jobs:
       - run: mise run lint:js
       - name: Find browser-test reads that can see the previous page
         run: mise run check:browser-waits
-      - name: Test the coupling and browser-wait checks
+      - name: Test the coupling and browser-wait checks and the design-audit server
         run: mise run test:check-scripts
       - run: mise run build:ui
       - name: Embedded assets stay out of Git

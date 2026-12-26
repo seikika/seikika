@@ -13,7 +13,8 @@
 // --storybook URL with --stories, and check first that it serves the build you mean.
 //
 // Writes DIR/<route>-<viewport>-<scheme>.png, DIR/<route>-desktop-light-full.png and
-// DIR/metrics.json. Exit 1 when the page never renders the --ready selector.
+// DIR/metrics.json. Exit 1 on any error, or when a page never renders the --ready
+// selector.
 const fs = require("fs");
 const http = require("http");
 const path = require("path");
@@ -71,7 +72,9 @@ async function targets(a) {
   const want = (a.stories || "").split(",").filter(Boolean);
   const stories = Object.values(index.entries)
     .filter((e) => e.type === "story" && (!want.length || want.some((w) => e.id.includes(w))));
-  if (!stories.length) throw new Error(want.length ? `no story id contains ${want.join(" or ")}` : "the Storybook has no stories");
+  const missing = want.filter((w) => !stories.some((e) => e.id.includes(w)));
+  if (missing.length) throw new Error(`no story id contains ${missing.join(" or ")}`);
+  if (!stories.length) throw new Error("the Storybook has no stories");
   return stories.map((e) => ({ slug: e.id, url: base + "/iframe.html?viewMode=story&id=" + e.id }));
 }
 
@@ -146,6 +149,7 @@ async function main() {
   // Opened as a page, a Storybook build shows Storybook's own controls around the first story.
   const storybook = a.dir && ["index.json", "iframe.html"].every((f) => fs.existsSync(path.join(a.dir, f)));
   if (storybook && !a.stories && !a.page) throw new Error(`${a.dir} is a Storybook build: name its stories with --stories`);
+  if (a.dir && a.stories && !storybook) throw new Error(`${a.dir} is not a Storybook build`);
   const server = a.dir && (await serve(a.dir));
   if (server) a[a.stories ? "storybook" : "url"] = server.url + (a.stories ? "" : "/" + (a.page || "index.html"));
   // On the terminal only: metrics.json goes to blind auditors, and a path can name the round.
