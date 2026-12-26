@@ -775,3 +775,104 @@ async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
     after.expect("the next change is stored");
     assert_eq!(stored, 1, "the refused change may be stored even so");
 }
+
+/// An approval whose sender must hear in time, and an outcome that nobody can find out again. The
+/// share of the connections that the approval's lease had stays taken until the database is done
+/// with it.
+#[tokio::test]
+#[ignore = "requires the disposable database created by scripts/m2-acceptance.sh"]
+async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
+    let one = std::num::NonZeroU32::new(1).unwrap();
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let approver = PgStore::connect_with_max_connections(&database_url(), one)
+        .await
+        .unwrap();
+    sqlx::raw_sql(
+        r#"INSERT INTO seikika.runs(id, doc) VALUES
+             ('held-approval', '{"portal":"held","state":"awaiting_approval"}'),
+             ('held-outcome', '{"portal":"held","state":"running"}');
+         INSERT INTO seikika.snapshots(snapshot_id, input_version, manifest_hash, summary)
+             VALUES ('held', 0, 'held', '{}');
+         INSERT INTO seikika.publication_head(singleton, snapshot_id, generation)
+             VALUES (true, 'held', 1) ON CONFLICT DO NOTHING;
+         CREATE FUNCTION hold_run() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(12); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hold_run AFTER UPDATE ON seikika.runs
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.id LIKE 'held-%')
+             EXECUTE FUNCTION hold_run();"#,
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let inbox = seikika_store::pg::Inbox {
+        portal: "held",
+        changes: &[],
+    };
+    let head = db.published_snapshot().await.unwrap().unwrap();
+    let approval = async {
+        let mut lease = approver.try_run_lease("held-approval").await?.unwrap();
+        let begun = std::time::Instant::now();
+        let answer = lease
+            .save_authorized(
+                "held-approval",
+                r#"{"portal":"held","state":"approved"}"#,
+                (&head.snapshot_id, head.generation),
+                inbox,
+            )
+            .await;
+        let took = begun.elapsed();
+        drop(lease);
+        let meanwhile = approver.try_run_lease("another").await.map(|l| l.is_some());
+        Ok::<_, StoreError>((answer, took, meanwhile))
+    };
+    let outcome = async {
+        let mut lease = db.try_run_lease("held-outcome").await?.unwrap();
+        lease
+            .save_outcome(
+                "held-outcome",
+                r#"{"portal":"held","state":"failed"}"#,
+                inbox,
+            )
+            .await
+    };
+    let (approval, outcome) = tokio::join!(approval, outcome);
+    let mut again = Err(StoreError::Unavailable("not tried".into()));
+    for _ in 0..50 {
+        again = approver
+            .try_run_lease("held-approval")
+            .await
+            .map(|l| l.is_some());
+        if matches!(again, Ok(true)) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let states: Vec<String> = sqlx::query_scalar(
+        "SELECT doc->>'state' FROM seikika.runs WHERE id LIKE 'held-%' ORDER BY id",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(
+        "DROP TRIGGER hold_run ON seikika.runs; DROP FUNCTION hold_run;
+         DELETE FROM seikika.runs WHERE id LIKE 'held-%';
+         DELETE FROM seikika.publication_head WHERE snapshot_id = 'held';
+         DELETE FROM seikika.snapshots WHERE snapshot_id = 'held'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let (answer, took, meanwhile) = approval.unwrap();
+    assert!(
+        matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
+        "{answer:?}"
+    );
+    assert!(took < Duration::from_secs(12), "{took:?}");
+    assert!(
+        matches!(&meanwhile, Err(StoreError::Unavailable(why)) if why.contains("busy")),
+        "{meanwhile:?}"
+    );
+    outcome.expect("what a run did is stored, however long that takes");
+    assert!(matches!(again, Ok(true)), "{again:?}");
+    assert_eq!(states, ["approved", "failed"], "the refused one may be");
+}

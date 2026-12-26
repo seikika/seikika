@@ -219,7 +219,7 @@ fn install_programs(
     for (name, key, spec, builtin) in released(root, m) {
         let pinned = lock["connectors"][&key][target].as_str().map(str::to_owned);
         let result = if frozen && pinned.is_none() {
-            let why = format!("{key}: not pinned in {LOCK} for {target} (--frozen)");
+            let why = unpinned(&format!("{key} for {target}"));
             Err(Failure::Unavailable(why))
         } else {
             rt.block_on(install_one(&client, &spec, pinned.as_deref()))
@@ -304,6 +304,13 @@ fn clone_package(url: &str, checkout: &Path, version: &str) -> Result<(), String
     }
 }
 
+/// Why `--frozen` refuses `what`, and the way to pin it.
+fn unpinned(what: &str) -> String {
+    format!(
+        "{what}: not pinned in {LOCK}, and --frozen adds no pins; run seikika install without --frozen, then commit {LOCK}"
+    )
+}
+
 /// Fetch each package into the cache and check or record its content hash: a `github:` package
 /// by cloning it (or, with SEIKIKA_PACKAGE_MIRROR, pulling it from that registry), an `oci://`
 /// package by pulling it.
@@ -375,7 +382,7 @@ fn install_packages(
                 ));
             }
             Some(_) => {}
-            None if frozen => return Err(format!("{spec}: not pinned in {LOCK} (--frozen)")),
+            None if frozen => return Err(unpinned(spec)),
             None => {
                 lock["packages"][spec] = json!(got);
                 changed = true;
