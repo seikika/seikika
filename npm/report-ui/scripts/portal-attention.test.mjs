@@ -43,7 +43,7 @@ test("failing rules are one line, and none when every rule passes", () => {
   const owned = [{ id: "component:shop", failing: ["ready:runbook"] }, { id: "component:old", failing: [] }];
   const [line] = fromStandards(data, owned);
   assert.equal(line.label, "1 of 2 entities fail a rule");
-  assert.match(line.detail, /^Shop\./);
+  assert.match(line.detail, /^The table below /);
   assert.deepEqual(fromStandards(data, owned.slice(1)), []);
 });
 
