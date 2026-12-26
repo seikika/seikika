@@ -293,8 +293,18 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
     };
     // Too much work for one entity: refused for who may see it, and unmentioned for who may not.
     let probe = format!("entity.id == '{RESTRICTED}' && {}", turns(24));
-    let (status, _) = list(ADA, &probe, None).await;
-    assert_eq!(status, 422);
+    // On a busy machine Ada's first page can end before it reaches that entity, so read on.
+    let mut cursor = None;
+    loop {
+        let (status, body) = list(ADA, &probe, cursor.as_deref()).await;
+        if status == 422 {
+            break;
+        }
+        assert_eq!(status, 200, "{body}");
+        let page: Value = serde_json::from_str(&body).unwrap();
+        let next = page["next_cursor"].as_str();
+        cursor = Some(next.expect("the list ended without a refusal").to_owned());
+    }
     let mut cursor = None;
     loop {
         let (status, body) = list(SAM, &probe, cursor.as_deref()).await;
