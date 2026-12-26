@@ -85,6 +85,10 @@ kindExtensions:
         type: boolean
         description: The operator owns the implementation review for this portal.
         computed: ${param:reviewScope}
+      local:
+        type: boolean
+        description: This portal owns the execution evidence for the checkout.
+        computed: entity.portal == '${param:portalName}'
       testedCards:
         type: list
         items: string
@@ -233,6 +237,19 @@ scorecards:
         Run seikika assess brief for this portal with --rubric
         repo-adoption-review. Explain each decision with relevant quotations
         instead of repeating one excerpt. Run seikika assess check.
+    - name: execution-coverage
+      level: gold
+      check: entity.adoption.local && executionGaps.size() == 0
+      evidence: >-
+        entity.adoption.local ? executionGaps : ['Run the report in ' +
+        entity.portal]
+      rationale: >-
+        File assignments can stay green when a connector silently drops an
+        expected subject or a check cannot decide.
+      fix: >-
+        Declare an independent expected inventory for a scorecard, restore
+        missing inputs, check scope and resolve unknown outcomes. Run the local
+        report again.
     - name: component-coverage
       level: gold
       check: >-

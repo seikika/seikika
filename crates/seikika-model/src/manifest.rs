@@ -440,6 +440,13 @@ pub struct TrustedParent {
 /// Identity and ownership metadata for a portal.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Portal {
+    /// Portal-relative expected subject inventories keyed by resolved scorecard name.
+    #[serde(
+        default,
+        rename = "expectedInventories",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub expected_inventories: BTreeMap<String, String>,
     pub name: String,
     pub title: Option<String>,
     pub owner: String,
@@ -1001,6 +1008,22 @@ pub struct Scorecard {
 }
 
 impl Scorecard {
+    /// Whether an expression depends on independent report execution coverage.
+    pub fn reads_execution_gaps(&self) -> bool {
+        let reads = |expr: &str| {
+            expr.contains("executionGaps")
+                && seikika_expr::analysis::analyse(expr)
+                    .is_ok_and(|a| a.identifiers.contains("executionGaps"))
+        };
+        self.applies_to.as_deref().is_some_and(reads)
+            || self.rules.iter().any(|r| {
+                reads(&r.check)
+                    || r.evidence.as_deref().is_some_and(reads)
+                    || r.measure.as_deref().is_some_and(reads)
+                    || r.value.as_deref().is_some_and(reads)
+            })
+    }
+
     /// Who may see a scorecard's summary or details.
     pub fn facet(&self, part: &str) -> &str {
         self.facets

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: c394059bb175
+subjectHash: 352ea1c69c25
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
-at: 2026-12-25T04:50:43Z
+assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
+at: 2026-12-26T03:10:41Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -46,11 +46,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The release planning, workflow and npm selection suites passed on the
-      projected tree. The generated plan pairs a portable minor with a
-      connector patch. The registry selection test requires an unchanged
-      dependency from the registry even when a local tarball exists. These
-      simulations cannot prove registry availability or upload authorization.
+      The 0.19 projection selects 74 portable artifacts and no npm
+      publication. The 21 release tool tests, 19 npm changeset cases and
+      separate report-only selection test passed. The workflow tests reserve
+      the output digest comparison for the rebuilt Version Packages PR.
+      Neither that comparison nor registry availability follows from these
+      local tests.
     quotes:
     - path: scripts/test-npm-release-selection.mjs
       line: 8
@@ -63,9 +64,11 @@ verdicts:
     - path: scripts/test-npm-changesets.py
       line: 395
       text: "def test_unchanged_importer_must_match_lock(self):"
-    - path: .github/workflows/version-packages.yml
-      line: 101
-      text: "needs: version"
+    - path: scripts/test-version-packages.py
+      line: 17
+      text: >-
+        @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs
+        on the rebuilt Version Packages PR")
 contributors:
   - Codex release contract reviewer
   - claude-code

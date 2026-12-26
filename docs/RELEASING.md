@@ -874,6 +874,12 @@ Review the list, rerun with `--write`, inspect every diff and test the
 examples. Preserve history, minimum versions and other projects' pins.
 The release writer never rewrites the examples.
 
+If a portable version never ships and recovery is closed, replace its install
+link in the root changelog with a paragraph starting `**No portable release.** `.
+Link the review and name the version readers can install. The docs check
+skips a minor only when every entry for it starts with that notice. A shipped
+patch restores the usual limit. Never mark a delayed or pending run this way.
+
 Wait for the Version Packages run on the candidate's parent before approval.
 On a portable bump, read-only workers prepare five sets of archives from the
 writer's commit. Verify the candidate PR's projected Stable navigation along

@@ -1,0 +1,8 @@
+{
+  "subjects": [
+    "json-schema:crates/seikika-model/schema/assessment.schema.json",
+    "json-schema:crates/seikika-model/schema/connector-messages.schema.json",
+    "json-schema:crates/seikika-model/schema/entity-view.schema.json",
+    "json-schema:crates/seikika-model/schema/manifest.schema.json"
+  ]
+}
