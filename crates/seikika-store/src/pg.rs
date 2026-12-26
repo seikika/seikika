@@ -61,6 +61,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0010_notification_delivery",
         include_str!("../migrations/0010_notification_delivery.sql"),
     ),
+    (
+        "0011_history",
+        include_str!("../migrations/0011_history.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -70,8 +74,29 @@ pub struct PgStore {
     lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
-pub(crate) fn err(e: impl std::fmt::Display) -> StoreError {
-    StoreError::Io(e.to_string())
+pub(crate) fn err<E: std::fmt::Display + 'static>(e: E) -> StoreError {
+    match (&e as &dyn std::any::Any).downcast_ref::<sqlx::Error>() {
+        Some(cause) if passes(cause) => StoreError::Unavailable(e.to_string()),
+        _ => StoreError::Io(e.to_string()),
+    }
+}
+
+/// Whether the same statement may succeed later, with nothing changed about it.
+fn passes(e: &sqlx::Error) -> bool {
+    use sqlx::Error as E;
+    match e {
+        E::Io(_) | E::PoolTimedOut | E::PoolClosed | E::WorkerCrashed => true,
+        // <https://www.postgresql.org/docs/16/errcodes-appendix.html>
+        E::Database(e) => e.code().is_some_and(|code| {
+            // Connection lost, transaction rolled back, out of resources, operator intervention;
+            // then a standby that accepts no writes, and a lock that is taken.
+            ["08", "40", "53", "57"]
+                .iter()
+                .any(|class| code.starts_with(class))
+                || matches!(&*code, "25006" | "55P03")
+        }),
+        _ => false,
+    }
 }
 
 /// What to do when the server answers but has no such database (SQLSTATE 3D000).
@@ -99,13 +124,29 @@ impl PgStore {
     async fn lease_session(
         &self,
     ) -> Result<(sqlx::PgConnection, tokio::sync::OwnedSemaphorePermit), StoreError> {
-        let slot = self
-            .lease_slots
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| err("all database lease sessions are busy"))?;
+        let slot =
+            self.lease_slots.clone().try_acquire_owned().map_err(|_| {
+                StoreError::Unavailable("all database lease sessions are busy".into())
+            })?;
         let connection = self.pool.connect_options().connect().await.map_err(err)?;
         Ok((connection, slot))
+    }
+
+    /// How many connections the database accepts from ordinary users, all clients together.
+    pub async fn connections_accepted(&self) -> Result<u32, StoreError> {
+        let accepted: i32 = sqlx::query_scalar(
+            "SELECT current_setting('max_connections')::int
+                    - current_setting('superuser_reserved_connections')::int",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(accepted.unsigned_abs())
+    }
+
+    /// How many connections this store opens at most: its pool, and as many for leases.
+    pub fn connections_used(&self) -> u32 {
+        2 * self.pool.options().get_max_connections()
     }
 
     /// Connect and apply migrations.
@@ -589,6 +630,27 @@ impl PgStore {
             generation,
         };
         Ok(Some((head, true)))
+    }
+
+    /// Remove all but the newest `keep` input versions and snapshots. Records and native values
+    /// keep the version they came with, and the snapshot that is served always stays.
+    pub async fn prune_history(&self, keep: u32) -> Result<(), StoreError> {
+        for statement in [
+            "DELETE FROM seikika.input_versions
+             WHERE version <= (SELECT max(version) FROM seikika.input_versions) - $1",
+            "DELETE FROM seikika.snapshots s
+             WHERE s.published_at <= (SELECT published_at FROM seikika.snapshots
+                                     ORDER BY published_at DESC OFFSET $1 LIMIT 1)
+               AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
+                               WHERE h.snapshot_id = s.snapshot_id)",
+        ] {
+            sqlx::query(statement)
+                .bind(i64::from(keep))
+                .execute(&self.pool)
+                .await
+                .map_err(err)?;
+        }
+        Ok(())
     }
 
     async fn install_tuples(

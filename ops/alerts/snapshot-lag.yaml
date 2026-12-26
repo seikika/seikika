@@ -9,5 +9,6 @@ groups:
       annotations:
         summary: Seikika published snapshot is lagging
         description: >-
-          seikika_snapshot_lag_seconds has been above 60s for 5m. Check derive and
-          connector freshness.
+          seikika_snapshot_lag_seconds has been above 60s for 5m. An input is
+          stored that readers do not see yet. Check
+          seikika_publication_failures_total and the portal's log.

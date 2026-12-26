@@ -235,6 +235,11 @@ fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
         .map_err(error)
 }
 
+/// Count the state a stored run has reached.
+pub(super) fn record_run(run: &Run) {
+    seikika_telemetry::catalog::record_run(&run.action, &run.state);
+}
+
 impl RunLease {
     pub(super) async fn admit(
         &mut self,
@@ -316,13 +321,23 @@ impl RunLease {
                     },
                 )
                 .await
-                .map_err(error)
+                .map_err(error)?;
             }
-            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await,
+            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await?,
         }
+        record_run(run);
+        Ok(())
     }
 
+    /// Store a run that has reached a state.
     pub(super) async fn save(&mut self, run: &Run) -> Result<(), String> {
+        self.save_again(run).await?;
+        record_run(run);
+        Ok(())
+    }
+
+    /// Store a run whose state has not changed since it was stored last.
+    pub(super) async fn save_again(&mut self, run: &Run) -> Result<(), String> {
         let changes = run_changes(run);
         match self {
             Self::Postgres(pg) => {

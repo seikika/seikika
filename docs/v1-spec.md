@@ -343,6 +343,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | Method and path | Purpose |
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
+| | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity. A page may hold fewer items than asked for and still have a `next_cursor` |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
 | `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
@@ -654,7 +655,9 @@ Webhooks and MCP share the service URL.
 
 OTel traces and logs via `seikika-telemetry` (init before listeners; honour `OTEL_*`); Prometheus
 `/metrics` from the same catalog: `seikika_recompute_seconds`, `seikika_snapshot_lag_seconds`
-(canonical; temporary alias `seikika_snapshot_age_seconds`), `seikika_ingest_records_total`,
+(how long an input has waited to be published; `seikika_snapshot_age_seconds` is the time since the last
+publication), `seikika_publication_failures_total`, `seikika_http_request_seconds{method,route,status}`,
+`seikika_postgres_connections{state}`, `seikika_ingest_records_total`,
 `seikika_command_duration_seconds{status}`, `seikika_run_transitions_total{state}`,
 `seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`. Analytics sinks are
 deferred beyond `none`/`otlp` (D6 keeps PostHog as a later reference sink). See

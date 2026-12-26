@@ -12,6 +12,7 @@ const capabilities = {
   'browser-sign-in': ['cli:0.20.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
+  'portal-recovery': ['cli:0.20.0'],
   'snapshot-checks': ['cli:0.20.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],

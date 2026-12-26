@@ -56,6 +56,8 @@ axum = "0.8"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "server-graceful", "service"] }
 tower = { version = "0.5", features = ["util"] }
+# A limit on how long a request body may pause (seikika-api::http_server).
+tower-http = { version = "0.6", default-features = false, features = ["timeout"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
 # Notification email over SMTP (seikika-api::notifications::email). TLS and trust as in reqwest.
 lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }

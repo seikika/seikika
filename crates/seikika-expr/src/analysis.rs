@@ -175,6 +175,11 @@ pub fn analyse(expr: &str) -> Result<Analysis, String> {
 /// conjuncts of that form, either way round. An entity the expression accepts has every one of
 /// them, so a caller may narrow candidates by them before evaluating it.
 pub fn required_equalities(expr: &str) -> Vec<(String, String)> {
+    cel::Program::compile(expr).map_or_else(|_| Vec::new(), |p| equalities_in(p.expression()))
+}
+
+/// [`required_equalities`] of an expression that is parsed already.
+pub(crate) fn equalities_in(expr: &IdedExpr) -> Vec<(String, String)> {
     fn walk(e: &IdedExpr, out: &mut Vec<(String, String)>) {
         let Expr::Call(c) = &e.expr else { return };
         match (c.func_name.as_str(), c.target.is_none(), c.args.as_slice()) {
@@ -201,9 +206,7 @@ pub fn required_equalities(expr: &str) -> Vec<(String, String)> {
             .then(|| (s.field.clone(), v.inner().to_owned()))
     }
     let mut out = Vec::new();
-    if let Ok(p) = cel::Program::compile(expr) {
-        walk(p.expression(), &mut out);
-    }
+    walk(expr, &mut out);
     out
 }
 
@@ -410,6 +413,10 @@ mod tests {
         assert_eq!(
             unguarded_null_comparisons("entity.items.all(i, entity.x != null)"),
             ["x"]
+        );
+        assert_eq!(
+            unguarded_null_comparisons("[{'none': entity.x == null}, P{a: entity.y == null}]"),
+            ["x", "y"]
         );
         for none in [
             "has(entity.system)",

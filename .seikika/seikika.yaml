@@ -322,6 +322,8 @@ languages:
             - .seikika/standards/*.yaml
             - packages/*/fragments/*.yaml
             - packages/*/seikika-package.yaml
+            - packages/tools/*/fragments/*.yaml
+            - packages/tools/*/seikika-package.yaml
           standards:
             viaLanguage:
               - meta-rule
@@ -401,6 +403,7 @@ languages:
             - examples/*/README.md
             - npm/*/README.md
             - packages/*/README.md
+            - packages/tools/*/README.md
             - plugins/*/README.md
             - docs/design/**/*.md
             - docs/README.md
@@ -983,6 +986,7 @@ include:
     with:
       name: maintainer-package-contract
       track: maintainer
+      packages: [packages/*, packages/tools/*]
       guides: npm/site/src/content/docs/packages
   # The Python we maintain, checked by ruff (an existing tool) through the SARIF slot. ruff reads
   # the reviewed root ruff.toml even under a directory with its own overrides.

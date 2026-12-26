@@ -67,6 +67,10 @@ pub struct InputSnapshot {
 pub enum StoreError {
     #[error("{0}")]
     Io(String),
+    /// The database cannot take this now, and may later: it is unreachable, full, read-only or
+    /// busy.
+    #[error("{0}")]
+    Unavailable(String),
     #[error("conflict: {0}")]
     Conflict(String),
     #[error("{file}:{line}: {message}")]

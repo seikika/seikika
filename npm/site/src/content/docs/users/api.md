@@ -32,7 +32,7 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | Path | Result |
 |---|---|
 | `/v1/me` | The identity the portal uses for this caller |
-| `/v1/entities?kind=Repository` | Visible entities. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results. |
+| `/v1/entities?kind=Repository` | Visible entities. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
 | `/v1/entities/{id}/graph` | Related entities and edges |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |

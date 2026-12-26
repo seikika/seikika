@@ -142,7 +142,7 @@ pub(crate) async fn renotify(s: Arc<AppState>) {
             if let Some(mut lease) = storage::lease(&s, &r.id).await?
                 && let Some(current) = storage::get(&s, &r.id).await?
             {
-                lease.save(&current).await?;
+                lease.save_again(&current).await?;
             }
         }
         Ok::<(), String>(())
@@ -1016,7 +1016,7 @@ async fn run_on(
         .admit(&token, &run, snapshot.permission_generation, &guard)
         .await
     {
-        Ok(true) => {}
+        Ok(true) => storage::record_run(&run),
         Ok(false) => return Ok(token_used()),
         Err(e) => return Ok(unavailable(e)),
     }
@@ -1505,7 +1505,7 @@ pub async fn cancel(
         let note = task.await.ok().flatten();
         if let Some(note) = note {
             run.events.last_mut().expect("cancel event").note = Some(note);
-            if let Err(e) = lease.save(&run).await {
+            if let Err(e) = lease.save_again(&run).await {
                 return unavailable(e);
             }
         }

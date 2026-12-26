@@ -1,5 +1,5 @@
 //! PostgreSQL isolation contracts. M2 runs these with its own disposable database.
-use seikika_store::{NativeValue, PgStore, Store};
+use seikika_store::{NativeValue, PgStore, Store, StoreError};
 use serde_json::json;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use std::time::Duration;
@@ -499,4 +499,85 @@ async fn startup_bounds_migration_waits_without_changing_pool_settings() {
         .await
         .unwrap();
     assert_eq!(before, after);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn trimming_history_keeps_the_latest_rows_the_published_snapshot_and_every_record() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let count = async |table: &str| -> i64 {
+        let sql = sqlx::AssertSqlSafe(format!("SELECT count(*) FROM seikika.{table}"));
+        sqlx::query_scalar(sql).fetch_one(&db.pool).await.unwrap()
+    };
+    for n in 0..8 {
+        let id = format!("history-{n}");
+        let record = json!({"type":"record", "kind":"document", "externalId":id, "data":{}});
+        db.ingest("history", &[record]).await.unwrap();
+        sqlx::query(
+            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, published_at, summary)
+             VALUES ($1, 1, 'history', now() + make_interval(secs => $2), '{}')",
+        )
+        .bind(&id)
+        .bind(f64::from(n))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+    // The published snapshot can be older than those kept: another instance recorded newer ones.
+    let head: Option<String> =
+        sqlx::query_scalar("SELECT snapshot_id FROM seikika.publication_head")
+            .fetch_optional(&db.pool)
+            .await
+            .unwrap();
+    let records = count("raw_records").await;
+    db.prune_history(3).await.unwrap();
+    assert_eq!(count("input_versions").await, 3);
+    let kept: Vec<String> =
+        sqlx::query_scalar("SELECT snapshot_id FROM seikika.snapshots ORDER BY published_at DESC")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(kept[..3], ["history-7", "history-6", "history-5"]);
+    assert!(
+        kept[3..].iter().all(|id| head.as_ref() == Some(id)),
+        "{kept:?}"
+    );
+    assert_eq!(count("raw_records").await, records);
+    // The next version still follows the last, and a record of a trimmed version can change.
+    let again =
+        json!({"type":"record", "kind":"document", "externalId":"history-0","data":{"a":1}});
+    db.ingest("history", &[again]).await.unwrap();
+    assert_eq!(count("input_versions").await, 4);
+    assert_eq!(count("raw_records").await, records);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn only_a_database_that_may_answer_later_is_unavailable() {
+    let db = writer("unavailable").await;
+    let ingest = async || {
+        let record = json!({"type":"record", "kind":"document", "externalId":"u", "data":{}});
+        db.ingest("unavailable", &[record]).await
+    };
+    sqlx::query("SET default_transaction_read_only = on")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let read_only = ingest().await.unwrap_err();
+    assert!(
+        matches!(read_only, StoreError::Unavailable(_)),
+        "{read_only:?}"
+    );
+    sqlx::query("SET default_transaction_read_only = off")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    ingest().await.unwrap();
+    // A fault in what was asked does not pass by itself.
+    let nul = json!({"type":"record", "kind":"document", "externalId":"u", "data":{"a":"\u{0}"}});
+    let wrong = db.ingest("unavailable", &[nul]).await.unwrap_err();
+    assert!(!matches!(wrong, StoreError::Unavailable(_)), "{wrong:?}");
+    db.pool.close().await;
+    let closed = ingest().await.unwrap_err();
+    assert!(matches!(closed, StoreError::Unavailable(_)), "{closed:?}");
 }

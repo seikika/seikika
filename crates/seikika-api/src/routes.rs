@@ -10,7 +10,7 @@ use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use seikika_expr::{Expr, ExprValue, with_vars};
+use seikika_expr::{ExprValue, Question, Unanswered};
 use seikika_store::NativeValue;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -87,6 +87,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             coherent_read,
         ))
         .layer(axum::middleware::from_fn(crate::scope::layer))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::http_server::layer,
+        ))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
 }
@@ -122,8 +126,9 @@ fn view_routes() -> Router<Arc<AppState>> {
 
 use crate::state::Revision;
 
-/// How many times a read that races a publication is tried before it is refused with 503.
-const COHERENT_ATTEMPTS: usize = 4;
+/// How long a read that races a publication waits for this instance to have it, before a 503. When
+/// another instance published, this one still has to compute the snapshot.
+const COHERENT_WAIT: Duration = Duration::from_secs(5);
 
 /// Discard a protected read if publication changed while data and permissions were
 /// being read, and build it again on the new snapshot. MCP data tools go through this same
@@ -141,7 +146,7 @@ async fn coherent_read(
     if !matches!(
         req.method(),
         &axum::http::Method::GET | &axum::http::Method::HEAD
-    ) || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
+    ) || !(path.starts_with("/v1/") || path == "/e/{id}")
         || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
         // These wait on a cluster or another tool, so only their permission check is repeated.
         || crate::workloads::is_live(path)
@@ -168,8 +173,7 @@ async fn coherent_read(
 }
 
 /// What `read` gives when the snapshot and permissions it saw were current for all of it. A read
-/// that races a publication is made again from the new snapshot rather than refused: the
-/// publication is moments from done, so wait for it (briefly) and read again.
+/// that races a publication is made again from the new snapshot rather than refused.
 pub(crate) async fn coherent<T, F: Future<Output = T>>(
     s: &AppState,
     min: Option<u64>,
@@ -178,23 +182,25 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
     if s.authz.is_none() && s.pg.is_none() {
         return Ok(read().await);
     }
-    let unavailable = || {
-        problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "snapshot-not-ready",
-            "catalog and permissions are synchronizing; retry the read",
-        )
-    };
     let mut published = s.current.subscribe();
-    let mut wait = Duration::from_millis(25);
-    for _ in 0..COHERENT_ATTEMPTS {
+    let deadline = tokio::time::Instant::now() + COHERENT_WAIT;
+    loop {
+        published.mark_unchanged();
         let snap = if let Some(version) = min {
             s.wait_for(version, Duration::from_secs(10)).await
         } else {
             s.snapshot()
         };
         let Some(snap) = snap else {
-            return Err(unavailable());
+            // The first snapshot takes as long as it takes. A later one is moments away.
+            if s.catching_up()
+                && tokio::time::timeout_at(deadline, published.changed())
+                    .await
+                    .is_ok()
+            {
+                continue;
+            }
+            return Err(not_ready(s));
         };
         let fence = (snap.snapshot_id.clone(), snap.permission_generation);
         let answer = crate::access::FENCE.scope(fence, read()).await;
@@ -204,14 +210,33 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
         match s.permission_revision(&snap).await {
             Revision::Current => return Ok(answer),
             // Postgres is out of reach: say so now (503 with Retry-After), not after more tries.
-            Revision::Unreachable => return Err(unavailable()),
+            Revision::Unreachable => return Err(not_ready(s)),
             Revision::Moved => {}
         }
-        published.mark_unchanged();
-        let _ = tokio::time::timeout(wait, published.changed()).await;
-        wait *= 2;
+        // Another instance may have published: compute that now rather than at the next poll.
+        s.changed.notify_one();
+        if tokio::time::timeout_at(deadline, published.changed())
+            .await
+            .is_err()
+        {
+            return Err(not_ready(s));
+        }
     }
-    Err(unavailable())
+}
+
+/// Why this instance has no snapshot that a read could use now.
+fn not_ready(s: &AppState) -> Response {
+    if s.refused() {
+        // Waiting does not end this, so say what does. The digests are in the log: `/readyz` needs
+        // no authentication.
+        return problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "policy-not-approved",
+            "the database serves another manifest or access model; to replace it, restart with \
+             SEIKIKA_REPLACES_POLICY set to the active_policy in this instance's log",
+        );
+    }
+    synchronizing()
 }
 
 pub(crate) fn synchronizing() -> Response {
@@ -299,11 +324,30 @@ async fn readyz(State(s): S) -> Response {
             "this instance is shutting down",
         );
     }
+    let snapshot = s.snapshot();
+    let current = match &snapshot {
+        Some(p) => s.permission_revision(p).await,
+        None => Revision::Moved,
+    };
+    // Behind the published catalog is ready for a while: readers wait here meanwhile, and taking
+    // every other instance out of rotation at each change would leave them nowhere to go.
+    match current {
+        Revision::Current => {}
+        Revision::Moved if s.catching_up() => s.changed.notify_one(),
+        Revision::Moved if snapshot.is_none() && !s.refused() => {
+            return problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "starting",
+                "waiting for the first snapshot",
+            );
+        }
+        Revision::Moved | Revision::Unreachable => return not_ready(&s),
+    }
     let children = crate::connectors::reads_children(&s);
     let read = s
         .hub
         .first_sync(seikika_model::federation::CONNECTOR, "portal");
-    match s.snapshot() {
+    match snapshot {
         Some(p) if children && read.is_none_or(|v| p.input_version < v) => problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "reading-children",
@@ -319,16 +363,12 @@ async fn readyz(State(s): S) -> Response {
                     "unconfined": count("unconfined"), "refused": count("refused")}}))
             .into_response()
         }
-        None => problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "waiting for the first snapshot",
-        ),
+        None => Json(json!({"ready": true})).into_response(),
     }
 }
 
 async fn metrics(State(s): S) -> impl IntoResponse {
-    seikika_telemetry::catalog::set_snapshot_lag(s.snapshot_lag_seconds().unwrap_or_default());
+    s.measure();
     let text = seikika_telemetry::metrics_text();
     ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text)
 }
@@ -381,7 +421,12 @@ struct ListQuery {
 /// Candidates for a list in id order from the cursor, of the kind and matching `q`. Visibility is
 /// checked later in batches; filters see only what the caller may see, so a filter can't probe
 /// hidden facets.
-fn list_candidates<'a>(s: &AppState, p: &'a Published, q: &ListQuery) -> Vec<&'a String> {
+fn list_candidates<'a>(
+    s: &AppState,
+    p: &'a Published,
+    q: &ListQuery,
+    filter: Option<&Question>,
+) -> Vec<&'a String> {
     let needle = q.q.as_deref().map(str::to_lowercase);
     let lower = q
         .cursor
@@ -399,9 +444,8 @@ fn list_candidates<'a>(s: &AppState, p: &'a Published, q: &ListQuery) -> Vec<&'a
         named.next().filter(|_| named.next().is_none())
     });
     let posting = kind.and_then(|k| {
-        q.filter
-            .as_deref()
-            .map(seikika_expr::analysis::required_equalities)
+        filter
+            .map(Question::required_equalities)
             .unwrap_or_default()
             .into_iter()
             .filter(|(f, _)| f != "id" && k.fields.contains_key(f))
@@ -448,19 +492,32 @@ fn list_candidates<'a>(s: &AppState, p: &'a Published, q: &ListQuery) -> Vec<&'a
         .collect()
 }
 
+/// A filter did more work for one entity than it may.
+struct TooMuchWork;
+
+impl From<TooMuchWork> for Response {
+    fn from(_: TooMuchWork) -> Self {
+        problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "filter-too-expensive",
+            "the filter does too much work for one entity; use fewer nested loops or a simpler pattern",
+        )
+    }
+}
+
 /// A list filter, evaluated against what the caller may see of each entity.
 struct ListFilter<'a> {
     s: &'a AppState,
     p: &'a Published,
     caller: &'a Caller,
-    expr: &'a Expr,
+    question: Question,
     policy: ExprValue,
     truthy: ExprValue,
     wants_scores: bool,
 }
 
 impl ListFilter<'_> {
-    fn matches(&self, id: &str, v: Visibility) -> bool {
+    fn matches(&self, id: &str, v: Visibility) -> Result<bool, TooMuchWork> {
         let (s, p) = (self.s, self.p);
         let mut visible = Value::Object(s.visible_fields(p, self.caller, id, v, None).unwrap());
         visible["id"] = json!(id);
@@ -471,22 +528,22 @@ impl ListFilter<'_> {
         } else {
             ExprValue::from_json(&json!({}))
         };
-        matches!(
-            with_vars(
-                &[
-                    ("entity", &entity),
-                    ("policy", &self.policy),
-                    ("scores", &scores),
-                ],
-                |ctx| self.expr.eval_in(ctx),
-            ),
-            Ok(b) if b == self.truthy
-        )
+        let answer = self.question.eval(&[
+            ("entity", &entity),
+            ("policy", &self.policy),
+            ("scores", &scores),
+        ]);
+        match answer {
+            Ok(b) => Ok(b == self.truthy),
+            // It does not fit this entity, which therefore is not one of those asked for.
+            Err(Unanswered::Failed(_)) => Ok(false),
+            Err(Unanswered::TooMuchWork) => Err(TooMuchWork),
+        }
     }
 
     /// What a viewer sees is the summary or the whole entity, so an entity the filter rejects in
     /// both shapes can't match: drop it before asking the authorizer. The result is the same.
-    fn may_match(&self, id: &str) -> bool {
+    fn may_match(&self, id: &str) -> Result<bool, TooMuchWork> {
         let whole = Visibility {
             view: true,
             details: true,
@@ -497,7 +554,96 @@ impl ListFilter<'_> {
         };
         // Scores' rule outcomes are owner-only by default, so they can differ by shape too.
         let differ = self.wants_scores || self.s.hides_details(&self.p.derived.entities[id].kind);
-        self.matches(id, whole) || (differ && self.matches(id, summary))
+        Ok(self.matches(id, whole)? || (differ && self.matches(id, summary)?))
+    }
+}
+
+/// How long a filter may run before it lets other requests go first.
+const SLICE: Duration = Duration::from_millis(5);
+/// What a filter may use before it needs one of the few places for slow ones.
+const QUICK: Duration = Duration::from_millis(20);
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Spent {
+    Some,
+    All,
+}
+
+/// The time a list spends on its filter. A filter that few entities match reads the whole catalog,
+/// which must not hold up the requests of others.
+struct Work<'a> {
+    /// How long one page may spend on its filter. The rest is for the next page.
+    page: Duration,
+    slow: &'a tokio::sync::Semaphore,
+    place: Option<tokio::sync::SemaphorePermit<'a>>,
+    slice: std::time::Instant,
+    used: Duration,
+    spent: Spent,
+}
+
+impl<'a> Work<'a> {
+    fn new(s: &'a AppState) -> Self {
+        Self {
+            page: s.config.filter_page,
+            slow: &s.slow_filters,
+            place: None,
+            slice: std::time::Instant::now(),
+            used: Duration::ZERO,
+            spent: Spent::Some,
+        }
+    }
+
+    /// Called after each entity: let others run now and then, and say when the time is used up.
+    async fn pause(&mut self) -> Spent {
+        let slice = self.slice.elapsed();
+        if slice < SLICE {
+            return self.spent;
+        }
+        self.used += slice;
+        if self.used > QUICK && self.place.is_none() {
+            let place = tokio::time::timeout(self.page, self.slow.acquire()).await;
+            self.place = place.ok().and_then(Result::ok);
+        } else {
+            tokio::task::yield_now().await;
+        }
+        if self.used > self.page || (self.used > QUICK && self.place.is_none()) {
+            self.spent = Spent::All;
+        }
+        self.slice = std::time::Instant::now();
+        self.spent
+    }
+}
+
+/// The last of `ids` that the caller may view.
+async fn last_viewable(
+    s: &AppState,
+    caller: &Caller,
+    ids: &[&str],
+) -> Result<Option<String>, Response> {
+    for chunk in ids.rchunks(200) {
+        let vis = s.visibility(caller, chunk).await?;
+        if let Some(i) = vis.iter().rposition(|v| v.view) {
+            return Ok(Some(chunk[i].to_owned()));
+        }
+    }
+    Ok(None)
+}
+
+/// The next candidate that the caller may view.
+async fn first_viewable<'a>(
+    s: &AppState,
+    caller: &Caller,
+    candidates: &mut impl Iterator<Item = &'a String>,
+) -> Result<Option<(&'a str, Visibility)>, Response> {
+    loop {
+        let ids: Vec<&str> = candidates.by_ref().take(200).map(String::as_str).collect();
+        if ids.is_empty() {
+            return Ok(None);
+        }
+        let vis = s.visibility(caller, &ids).await?;
+        if let Some(found) = ids.into_iter().zip(vis).find(|(_, v)| v.view) {
+            return Ok(Some(found));
+        }
     }
 }
 
@@ -550,68 +696,146 @@ async fn list_authenticated_entities(
         Ok(p) => p,
         Err(r) => return r,
     };
-    let filter = match q.filter.as_deref().map(Expr::compile).transpose() {
+    let filter = match q.filter.as_deref().map(Question::compile).transpose() {
         Ok(f) => f,
         Err(e) => {
             return problem(
                 StatusCode::BAD_REQUEST,
                 "bad-filter",
-                format!("filter is not valid CEL: {e}"),
+                format!("the filter cannot be used: {e}"),
             );
         }
     };
-    let fields: Option<Vec<&str>> = q
-        .fields
-        .as_deref()
-        .map(|f| f.split(',').map(str::trim).collect());
-    let limit = q.limit.unwrap_or(100).clamp(1, 1000);
-    let candidates = list_candidates(&s, &p, &q);
-    let matcher = filter.as_ref().map(|expr| ListFilter {
+    let candidates = list_candidates(&s, &p, &q, filter.as_ref());
+    let matcher = filter.map(|question| ListFilter {
         s: &s,
         p: &p,
         caller: &caller,
-        expr,
+        question,
         policy: ExprValue::from_json(&Value::Object(s.manifest.policies.clone())),
         truthy: ExprValue::from_json(&Value::Bool(true)),
         wants_scores: q.filter.as_deref().is_some_and(|f| f.contains("scores")),
     });
-    // Lazily, so a page stops reading candidates once it is full.
-    let mut pending = candidates
-        .into_iter()
-        .filter(|id| matcher.as_ref().is_none_or(|m| m.may_match(id)));
-    let mut items: Vec<Value> = Vec::new();
-    let mut next = None;
-    'outer: loop {
-        let ids: Vec<&str> = pending.by_ref().take(200).map(String::as_str).collect();
-        if ids.is_empty() {
-            break;
-        }
-        let vis = match s.visibility(&caller, &ids).await {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
-        for (id, v) in ids.iter().zip(vis) {
-            if !v.view {
-                continue;
+    let mut listing = Listing {
+        s: &s,
+        p: &p,
+        caller: &caller,
+        fields: q
+            .fields
+            .as_deref()
+            .map(|f| f.split(',').map(str::trim).collect()),
+        limit: q.limit.unwrap_or(100).clamp(1, 1000),
+        matcher,
+        work: Work::new(&s),
+        items: Vec::new(),
+    };
+    let next = match listing.fill(candidates.into_iter()).await {
+        Ok(next) => next,
+        Err(r) => return r,
+    };
+    let items = listing.items;
+    page(&s, &p, &caller, items, next, relations).await
+}
+
+/// One page of a list while it is filled.
+struct Listing<'a> {
+    s: &'a AppState,
+    p: &'a Published,
+    caller: &'a Caller,
+    fields: Option<Vec<&'a str>>,
+    limit: usize,
+    matcher: Option<ListFilter<'a>>,
+    work: Work<'a>,
+    items: Vec<Value>,
+}
+
+impl<'a> Listing<'a> {
+    /// Fill the page from `candidates`. Returns the cursor of the next one, if there is more.
+    async fn fill(
+        &mut self,
+        mut candidates: impl Iterator<Item = &'a String>,
+    ) -> Result<Option<String>, Response> {
+        let mut scanned: Vec<&str> = Vec::new();
+        loop {
+            let before = scanned.len();
+            let ids = self.pick(&mut candidates, &mut scanned).await;
+            for (id, v) in ids.iter().zip(self.s.visibility(self.caller, &ids).await?) {
+                if !v.view || !self.matches(id, v)? {
+                    continue;
+                }
+                // What is left is no more than `pick` has done, so it is finished here.
+                self.work.pause().await;
+                if self.items.len() == self.limit {
+                    let last = self.items.last();
+                    return Ok(last.and_then(|v| v["id"].as_str().map(str::to_owned)));
+                }
+                self.add(id, v);
             }
-            if let Some(m) = &matcher
-                && !m.matches(id, v)
-            {
-                continue;
+            if scanned.len() == before {
+                return Ok(None);
             }
-            if items.len() == limit {
-                next = items
-                    .last()
-                    .and_then(|v| v["id"].as_str().map(str::to_owned));
-                break 'outer;
+            if self.work.spent == Spent::All {
+                return self.stop_early(&scanned, &mut candidates).await;
             }
-            items.push(
-                s.shape_entity(&p, &caller, id, v, fields.as_deref())
-                    .unwrap(),
-            );
         }
     }
-    page(&s, &p, &caller, items, next, relations).await
+
+    /// The next candidates that may match. Few at a time, so a page stops reading candidates once
+    /// it is full. Every candidate read is added to `scanned`.
+    async fn pick(
+        &mut self,
+        candidates: &mut impl Iterator<Item = &'a String>,
+        scanned: &mut Vec<&'a str>,
+    ) -> Vec<&'a str> {
+        let mut ids = Vec::new();
+        for id in candidates {
+            match self.matcher.as_ref().map_or(Ok(true), |m| m.may_match(id)) {
+                // Saying that it is too much would tell the caller about an entity that may be
+                // hidden from them. In `fill`, only what they may view can.
+                Ok(true) | Err(TooMuchWork) => ids.push(id.as_str()),
+                Ok(false) => {}
+            }
+            scanned.push(id);
+            if ids.len() == 200 || (self.matcher.is_some() && self.work.pause().await == Spent::All)
+            {
+                break;
+            }
+        }
+        ids
+    }
+
+    /// End a page that is not full, with a cursor: the caller goes on from there. The cursor is an
+    /// entity they may view, since it must not name a hidden one.
+    async fn stop_early(
+        &mut self,
+        scanned: &[&str],
+        candidates: &mut impl Iterator<Item = &'a String>,
+    ) -> Result<Option<String>, Response> {
+        if let Some(id) = last_viewable(self.s, self.caller, scanned).await? {
+            return Ok(Some(id));
+        }
+        let Some((id, v)) = first_viewable(self.s, self.caller, candidates).await? else {
+            return Ok(None);
+        };
+        if self.matches(id, v)? {
+            self.add(id, v);
+        }
+        Ok(Some(id.to_owned()))
+    }
+
+    fn matches(&self, id: &str, v: Visibility) -> Result<bool, TooMuchWork> {
+        let Some(matcher) = &self.matcher else {
+            return Ok(true);
+        };
+        matcher.matches(id, v)
+    }
+
+    fn add(&mut self, id: &str, v: Visibility) {
+        let shaped = self
+            .s
+            .shape_entity(self.p, self.caller, id, v, self.fields.as_deref());
+        self.items.push(shaped.unwrap());
+    }
 }
 
 /// A list page, with each item's relations when asked for.
@@ -981,7 +1205,41 @@ async fn put_native(
         Err(seikika_store::StoreError::Conflict(m)) => {
             problem(StatusCode::PRECONDITION_FAILED, "revision-conflict", m)
         }
-        Err(e) => problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()),
+        Err(e) => store_problem(&e),
+    }
+}
+
+/// The answer to a read whose permission checks got no answer. OpenFGA is started again when it
+/// stops, so this passes.
+pub(crate) fn unanswered(cause: &str) -> Response {
+    tracing::warn!(cause, "a permission check got no answer");
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "authz-unavailable",
+        "permissions cannot be checked right now; try again",
+    )
+}
+
+/// The answer to a write that was not stored. One that may work later is a 503, so the caller
+/// sends it again; the database's own words are for the log.
+pub(crate) fn store_problem(error: &seikika_store::StoreError) -> Response {
+    use seikika_store::StoreError;
+    match error {
+        StoreError::Unavailable(cause) => {
+            tracing::warn!(cause, "the database refused a write for now");
+            problem(
+                StatusCode::SERVICE_UNAVAILABLE,
+                "store-unavailable",
+                "the portal's database cannot store this now; send it again",
+            )
+        }
+        // Another instance took over while this one was writing.
+        StoreError::Conflict(_) => crate::connectors::not_leading(),
+        _ => problem(
+            StatusCode::INTERNAL_SERVER_ERROR,
+            "store",
+            error.to_string(),
+        ),
     }
 }
 

@@ -1,7 +1,9 @@
 //! One question asked for many callers. A read has to know whether its snapshot is still the one
 //! published in Postgres, and under load many reads ask that at once. Callers that arrive before a
 //! round is put share its answer; one that arrives later starts the next round. So every caller
-//! gets an answer to a question asked after it arrived, never one kept from before.
+//! gets an answer to a question asked after it arrived, never one kept from before. The exception
+//! is no answer: callers who waited while a question failed are told so, rather than wait as long
+//! again for the next one to fail.
 
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -15,6 +17,8 @@ pub(crate) struct Rounds<T> {
     open: Mutex<Option<Round<T>>>,
     /// One question at a time, so callers gather in the open round while one is out.
     turn: Semaphore,
+    /// What the last question gave, if that was no answer.
+    failure: Mutex<Option<T>>,
 }
 
 impl<T> Default for Rounds<T> {
@@ -22,23 +26,41 @@ impl<T> Default for Rounds<T> {
         Self {
             open: Mutex::new(None),
             turn: Semaphore::new(1),
+            failure: Mutex::new(None),
         }
     }
 }
 
 impl<T: Clone> Rounds<T> {
     /// The answer to `question`, put after this call was made. If the caller putting it goes
-    /// away, another caller in the round puts it again.
-    pub(crate) async fn ask<F: Future<Output = T>>(&self, question: impl FnOnce() -> F) -> T {
+    /// away, another caller in the round puts it again. `failed` says which answers are none.
+    pub(crate) async fn ask<F: Future<Output = T>>(
+        &self,
+        question: impl FnOnce() -> F,
+        failed: impl Fn(&T) -> bool,
+    ) -> T {
         let round = self.open.lock().unwrap().get_or_insert_default().clone();
         round
             .get_or_init(|| async {
-                let _turn = self.turn.acquire().await;
+                let at_once = self.turn.try_acquire().ok();
+                let waited = at_once.is_none();
+                let _turn = match at_once {
+                    Some(turn) => Ok(turn),
+                    None => self.turn.acquire().await,
+                };
                 self.open
                     .lock()
                     .unwrap()
                     .take_if(|open| Arc::ptr_eq(open, &round));
-                question().await
+                let failure = self.failure.lock().unwrap().take();
+                if let Some(failure) = failure.filter(|_| waited) {
+                    return failure;
+                }
+                let answer = question().await;
+                if failed(&answer) {
+                    *self.failure.lock().unwrap() = Some(answer.clone());
+                }
+                answer
             })
             .await
             .clone()
@@ -57,6 +79,7 @@ mod tests {
         rounds: Rounds<u32>,
         put: AtomicU32,
         go: Notify,
+        fails: Vec<u32>,
     }
 
     impl Slow {
@@ -68,7 +91,7 @@ mod tests {
                     slow.go.notified().await;
                     n
                 };
-                slow.rounds.ask(question).await
+                slow.rounds.ask(question, |n| slow.fails.contains(n)).await
             })
         }
 
@@ -100,6 +123,24 @@ mod tests {
             3,
             "nothing is kept once answered"
         );
+    }
+
+    #[tokio::test]
+    async fn callers_who_waited_for_a_question_that_failed_do_not_wait_for_another() {
+        let slow = Arc::new(Slow {
+            fails: vec![1],
+            ..Slow::default()
+        });
+        let first = slow.ask();
+        slow.settle().await;
+        let waiting = slow.ask();
+        slow.settle().await;
+        slow.go.notify_one();
+        assert_eq!(first.await.unwrap(), 1);
+        assert_eq!(waiting.await.unwrap(), 1, "told of the failure");
+        // Somebody who arrives afterwards gets an answer of their own.
+        slow.go.notify_one();
+        assert_eq!(slow.ask().await.unwrap(), 2);
     }
 
     #[tokio::test]

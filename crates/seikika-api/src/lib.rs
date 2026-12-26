@@ -13,6 +13,7 @@ pub mod connectors;
 pub mod control;
 pub mod decisions;
 pub mod documents;
+mod http_server;
 pub mod http_trace;
 pub mod identity;
 mod live;
@@ -89,6 +90,13 @@ pub fn app_state_with(
         pg,
         current,
         publication: Default::default(),
+        behind_since: Default::default(),
+        policy_refused: Default::default(),
+        served: Default::default(),
+        slow_filters: tokio::sync::Semaphore::new(
+            std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).max(1)),
+        ),
+        pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),
         config,
@@ -104,19 +112,50 @@ pub fn app_state_with(
     s
 }
 
+/// How long a background task that failed waits before it starts again.
+const START_AGAIN: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Run a background task for as long as the server does. One that panics starts again: without it
+/// the portal would go on answering, from a catalog that no longer changes.
+fn keep_running<F>(
+    name: &'static str,
+    state: &Arc<AppState>,
+    task: impl Fn(Arc<AppState>) -> F + Send + 'static,
+) where
+    F: Future<Output = ()> + Send + 'static,
+{
+    let state = state.clone();
+    tokio::spawn(async move {
+        while let Err(error) = tokio::spawn(task(state.clone())).await {
+            tracing::error!(task = name, %error, "a background task failed; starting it again");
+            tokio::time::sleep(START_AGAIN).await;
+        }
+    });
+}
+
 /// Serve on `listener` until the process exits (the snapshot loop runs alongside).
 pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> std::io::Result<()> {
+    serve_until(state, listener, std::future::pending()).await
+}
+
+/// Serve on `listener` until `stop` resolves and the requests that arrived by then are answered.
+pub async fn serve_until(
+    state: Arc<AppState>,
+    listener: tokio::net::TcpListener,
+    stop: impl Future<Output = ()>,
+) -> std::io::Result<()> {
     mcp::trace_declare();
-    tokio::spawn(state.clone().run_snapshot_loop());
-    tokio::spawn(report::sources_loop(state.clone()));
+    keep_running("snapshots", &state, AppState::run_snapshot_loop);
+    keep_running("report sources", &state, report::sources_loop);
+    keep_running("measurements", &state, AppState::measure_loop);
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
-    tokio::spawn(actions::runs_loop(state.clone()));
+    keep_running("action runs", &state, actions::runs_loop);
     tokio::spawn(actions::renotify(state.clone()));
-    tokio::spawn(notifications::expiry_loop(state.clone()));
+    keep_running("notification expiry", &state, notifications::expiry_loop);
     if let Some(k) = actions::approval_key(&state) {
         tracing::info!(
             approval_key = %k,
@@ -125,7 +164,11 @@ pub async fn serve(state: Arc<AppState>, listener: tokio::net::TcpListener) -> s
         );
     }
     control::start(&state).await;
-    tokio::spawn(notifications::delivery_loop(state.clone()));
+    keep_running(
+        "notification delivery",
+        &state,
+        notifications::delivery_loop,
+    );
     surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
-    axum::serve(listener, routes::router(state)).await
+    http_server::serve(listener, routes::router(state), stop).await
 }

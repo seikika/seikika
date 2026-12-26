@@ -4284,6 +4284,9 @@
       "dependency:cargo:tower": {
         "level": "gold"
       },
+      "dependency:cargo:tower-http": {
+        "level": "gold"
+      },
       "dependency:cargo:tracing": {
         "level": "gold"
       },
@@ -5276,6 +5279,9 @@
       "doc:experiments/openfga-spicedb-compare/README.md": {
         "level": "silver"
       },
+      "doc:experiments/operations/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/otel-testbed/README.md": {
         "level": "silver"
       },
@@ -5800,6 +5806,9 @@
       "example:experiments/openfga-spicedb-compare/README.md": {
         "level": "gold"
       },
+      "example:experiments/operations/README.md": {
+        "level": "gold"
+      },
       "example:experiments/otel-testbed/README.md": {
         "level": "gold"
       },
@@ -6089,6 +6098,45 @@
         "level": "gold"
       },
       "package:packages/task-runner": {
+        "level": "gold"
+      },
+      "package:packages/tools/argocd": {
+        "level": "gold"
+      },
+      "package:packages/tools/azure-devops": {
+        "level": "gold"
+      },
+      "package:packages/tools/datadog": {
+        "level": "gold"
+      },
+      "package:packages/tools/github": {
+        "level": "gold"
+      },
+      "package:packages/tools/github-security": {
+        "level": "gold"
+      },
+      "package:packages/tools/gitlab": {
+        "level": "gold"
+      },
+      "package:packages/tools/grafana": {
+        "level": "gold"
+      },
+      "package:packages/tools/jenkins": {
+        "level": "gold"
+      },
+      "package:packages/tools/jira": {
+        "level": "gold"
+      },
+      "package:packages/tools/pagerduty": {
+        "level": "gold"
+      },
+      "package:packages/tools/sentry": {
+        "level": "gold"
+      },
+      "package:packages/tools/sonarqube": {
+        "level": "gold"
+      },
+      "package:packages/tools/tech-radar": {
         "level": "gold"
       }
     },
@@ -6435,7 +6483,7 @@
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 81
+          "lines-covered": 70
         },
         "level": "bronze"
       },
@@ -6926,6 +6974,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/ratchets.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/recover.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {

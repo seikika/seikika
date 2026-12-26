@@ -449,7 +449,7 @@ jobs:
           cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
           mise run check:adoption
           mise run test:retrospectives
-          for t in packages/*/tests; do
+          for t in packages/*/tests packages/tools/*/tests; do
             mise run test:portal "$t"
           done
           mise run test:portal packages/repository-catalog/tests/github

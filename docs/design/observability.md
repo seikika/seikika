@@ -22,9 +22,10 @@ Operators own the Collector and backends (Grafana LGTM as the D6 reference).
 
 ## Metric catalog
 
-See [`METRIC_CATALOG.md`](../../crates/seikika-telemetry/METRIC_CATALOG.md). Canonical
-snapshot lag is `seikika_snapshot_lag_seconds`; `seikika_snapshot_age_seconds` is a
-deprecated alias while `TELEMETRY_PROM_ALIASES` is on (default).
+See [`METRIC_CATALOG.md`](../../crates/seikika-telemetry/METRIC_CATALOG.md). `seikika_snapshot_lag_seconds`
+is how long an input has waited to be published, and 0 while none waits. `seikika_snapshot_age_seconds`,
+exported while `TELEMETRY_PROM_ALIASES` is on (default), is the time since the last publication. Up to
+0.19 both had the second meaning, so an alert on the lag fired on every quiet portal.
 
 ## Local testbed
 
