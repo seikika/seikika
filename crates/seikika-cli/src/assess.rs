@@ -207,7 +207,7 @@ fn entity_inputs(
 /// Why the portal has no `entity`, naming a connector the caller skipped that supplies its kind.
 fn missing_entity(m: &seikika_model::Manifest, entity: &str, skipped: &[String]) -> String {
     let suppliers: Vec<&str> = needed::named_kind(m, entity)
-        .map(|kind| needed::suppliers(kind))
+        .map(needed::suppliers)
         .unwrap_or_default()
         .iter()
         .filter_map(|name| skipped.iter().find(|s| *s == name))
