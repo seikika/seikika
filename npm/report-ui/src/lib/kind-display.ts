@@ -1,4 +1,4 @@
-import { words } from "@seikika/ui/entity";
+import { principalLabel, words } from "@seikika/ui/entity";
 import type { CatalogReport } from "../types";
 
 /** One field as readers see it: its words, its type and how a value of it is drawn. */
@@ -135,6 +135,11 @@ export function factValue(field: ShownField, raw: unknown): string | number | bo
   return undefined;
 }
 
+/** Whether a value stands for another entity: a reference, or the id of a group or user in a text field. */
+export function names(field: ShownField, value: unknown): value is string {
+  return typeof value === "string" && (field.type === "ref" || principalLabel(value) !== value);
+}
+
 /** A fact as words: `11,608`, `92%`, `yes`, `3` for a list of three, the name `name` gives a
  * reference, or the text. A value the
  * reader may not see says so, with who can, rather than reading as missing. */
@@ -144,7 +149,7 @@ export function factText(field: ShownField, raw: unknown, name?: (id: string) =>
   const value = factValue(field, raw);
   if (value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";
-  if (typeof value === "string" && field.type === "ref") return name?.(value) || value;
+  if (typeof value === "string" && names(field, value)) return name?.(value) || principalLabel(value);
   if (typeof value === "number") {
     const n = value.toLocaleString("en");
     return field.unit ? (field.unit === "%" ? n + "%" : n + " " + field.unit) : n;

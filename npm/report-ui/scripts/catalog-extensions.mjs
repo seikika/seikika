@@ -72,9 +72,9 @@ async function checkSlowBundle(browser, url, search = false) {
     });
     await page.goto(url, { waitUntil: "commit" });
     if (search) {
-      const result = page.getByRole("link", { name: "repository:payments-api", exact: true });
+      const result = page.getByRole("link", { name: "Payments API", exact: true });
       await result.waitFor();
-      assert.deepEqual(listReads, ["title,displayName,ownership,owner"]);
+      assert.deepEqual(listReads, ["title,displayName,name,description,ownership,owner"]);
       assert.equal(requested, 0, "search does not load catalog components");
       await result.click();
     } else {
@@ -110,12 +110,12 @@ async function checkSearchAudience(browser, live, guest) {
     });
     await page.goto(live + "/report#search?q=public");
     if (guest) {
-      await page.getByRole("link", { name: "repository:public", exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,ownership,owner", null]);
+      await page.getByRole("link", { name: "Public", exact: true }).waitFor();
+      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner", null]);
       assert.equal(await page.getByRole("columnheader", { name: "Owner" }).count(), 0);
     } else {
       await page.getByRole("alert").getByText("Forbidden", { exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,ownership,owner"]);
+      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner"]);
     }
   } finally { await page.close(); }
 }
@@ -270,7 +270,7 @@ async function checkCatalog() {
   await checkSearchAudience(browser, live, false);
   await checkExample(page, entityUrl, true);
   const assignments = page.waitForResponse(r => new URL(r.url()).pathname === "/v1/rebellion");
-  await page.getByRole("link", { name: "Standard decisions", exact: true }).click();
+  await page.getByRole("tab", { name: "Standard decisions", exact: true }).click();
   assert.equal((await assignments).status(), 200);
   await page.getByRole("heading", { name: "Standard decisions", exact: true }).waitFor();
   await page.evaluate(() => { location.hash = "standard-decisions?entity=repository%3Aabsent-fixture"; });
@@ -357,7 +357,7 @@ async function checkCatalog() {
   }
   assert.match(await valueOf(page, "secret").innerText(), /Permission required/);
   assert.match(await valueOf(page, "nullable").innerText(), /—/);
-  assert.match(await valueOf(page, "list").innerText(), /a, b/);
+  assert.match(await valueOf(page, "list").innerText(), /^a\s+b$/);
   assert.match(await valueOf(page, "tier").innerText(), /1/);
   assert.equal(await valueOf(page, "ownerClaim").getByRole("link").getAttribute("href"), "#entity/group%3Apayments");
   const failed = page.locator('[data-catalog-extension="test/bad-layout"]');

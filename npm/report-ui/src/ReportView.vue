@@ -78,7 +78,11 @@ import ScorecardBody from "./views/ScorecardBody.vue";
 import ScorecardIntro from "./views/ScorecardIntro.vue";
 import ScorecardSidebar from "./views/ScorecardSidebar.vue";
 import { basisCounts } from "./lib/basis";
+import { hasStandards, useWorkspace } from "./lib/workspace";
+import { entityNamer } from "./lib/entity-relations";
+import { factText, factValue, fieldValue, kindDisplay, names, numericField } from "./lib/kind-display";
 
+const workspace = useWorkspace();
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; filterCatalog?: CatalogFilter }>();
 // The overview's verdict and numbers are about the work: with meta-standards in the portal, they
 // count only the standards' scorecards and the work's entities.
@@ -231,8 +235,35 @@ const standardId = computed(() => {
 });
 const definition = computed(() => standardId.value && definitionOf({data:props.data,id:standardId.value}));
 const panel = computed(() => definition.value ? selectedPanel(props.route.query) : "results");
+// In a workspace the kind's facts sit under the title, where a reader decides whether this is the right page.
+// Numbers keep their own block, which compares them with the kind's other entities.
+const headerFacts = computed(() => {
+  const item = entity.value;
+  if (!item || !workspace()) return [];
+  const facts = kindDisplay(props.data, item.kind).facts;
+  if (!props.data.kinds?.[item.kind]?.display?.facts?.length || facts.some(numericField)) return [];
+  const fields = props.data.entities?.[item.id]?.fields;
+  return facts.filter(fact => fact.field !== "owner" && fact.field !== "ownership").flatMap(fact => {
+    const value = fieldValue(fields, fact.field);
+    const shown = factValue(fact, value);
+    if (shown === undefined || shown === "") return [];
+    const peer = names(fact, value) && props.summary.kindOf[value] ? hrefTo(catalogEntityPath(props.data, value)) : undefined;
+    return [{ label: fact.label, text: factText(fact, value, entityNamer(props.data)), href: peer }];
+  });
+});
+const ownerLabel = computed(() => entity.value?.owner ? entityNamer(props.data)(entity.value.owner) : undefined);
 const visibleSpec = computed(() => {
-  const spec = pageSpec.value;
+  const full = pageSpec.value;
+  // Everybody knows what a team and a person are, and the field list repeats the page, except a person's.
+  const person = workspace() && ["Group", "User"].includes(entity.value?.kind ?? "");
+  // A kind that names no facts to lead with has only its field list to show.
+  const leads = Boolean(props.data.kinds?.[entity.value?.kind ?? ""]?.display?.facts?.length);
+  const spec = full && workspace() ? { ...full, sections: full.sections.map(section => ({
+    ...section, collapsed: section.collapsed || section.id === "fields" && leads && sources.value.length < 2 && entity.value?.kind !== "User",
+    // Nothing answers the second half in a portal that rates nothing.
+    question: Object.keys(props.data.scorecards).length ? section.question : section.question?.replace(", and how is it doing?", "?"),
+    blocks: section.blocks?.filter(block => !("facts" in block && headerFacts.value.length) && !("about" in block && person)),
+  })) } : full;
   return spec && definition.value ? modelSections(spec,panel.value) : spec;
 });
 const draftFilters = ref<Query>();
@@ -266,8 +297,11 @@ const scoredBy = computed(() => {
     :name="entity.title" :scope="route.query?.scope" :previous="previousMap" :origin="route.query?.entity" />
   <div v-else-if="entity" class="entity-shell" :class="{ 'has-roster': pageSpec && !goal }">
   <KindRoster v-if="pageSpec && !goal" :id="entity.id" :key="entity.kind" :data="data" :summary="summary" :kind="entity.kind" :role="rosterRole" />
-  <EntityPage :entity="entity" heading="h2" class="view report-entity"
+  <EntityPage :entity="entity" heading="h2" class="view report-entity" :owner-label="ownerLabel"
     :owner-href="entity.owner && summary.kindOf[entity.owner] ? hrefTo(catalogEntityPath(data, entity.owner)) : undefined">
+    <template v-if="headerFacts.length" #facts>
+      <p v-for="fact in headerFacts" :key="fact.label"><strong>{{ fact.label }}</strong>{{ " " }}<a v-if="fact.href" :href="fact.href">{{ fact.text }}</a><template v-else>{{ fact.text }}</template></p>
+    </template>
     <template #header-actions><a class="sk-button" :href="entityMapHref(entity.id, route.query?.scope)">View connections</a></template>
     <template #breadcrumbs><EntityCrumbs :id="entity.id" :data="data" :summary="summary" /></template>
     <template #meta>
@@ -276,13 +310,14 @@ const scoredBy = computed(() => {
         <strong v-if="goal.plan"> · {{ goal.plan.met }} of {{ goal.plan.total }} meet the goal · target {{ goal.plan.target }}% · {{ goal.plan.needed ? fmt(goal.plan.needed) + " more needed" : "On target" }}</strong>
         <span v-else> · No measured progress</span>
       </div>
-      <code v-if="!decision && displayId !== entity.title">{{ displayId }}</code>
+      <code v-if="!decision && !workspace() && displayId !== entity.title">{{ displayId }}</code>
       <div v-for="source in sources" :key="source" class="sub">{{ sourceLabel(data, source) }}</div>
       <button v-if="sources.length > 1" type="button" class="link source-fields-jump" @click="showSourceFields">View source fields</button>
       <button v-if="scorecardScored !== undefined && panel === 'results'" type="button" class="link scorecard-entities-jump" @click="showScorecardEntities">{{ "Filter entities (" + fmt(scorecardScored) + ") ↓" }}</button>
       <div class="sub">{{ kindTitle(data, entity.kind) }}
-        <template v-if="!definition && !data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
-        <span v-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
+        <template v-if="!definition && !data.publicCatalog && (scoredBy.length || kindRated(data, entity.kind)) && (!workspace() || hasStandards(data))"> · {{ plural(scoredBy.length, "scorecard") }}</template>
+        <template v-if="workspace() && displayId !== entity.title"> · <code>{{ displayId }}</code></template>
+        <span v-else-if="data.snapshot != null" class="asof"> · as of snapshot <code>{{ data.snapshot }}</code></span>
       </div>
       <ItemChecks v-if="scoredBy.length && !decision && !definition" :id="entity.id" :data="data" :scope="route.query?.scope" />
       <EntityLanguages :id="entity.id" :data="data" :kind="entity.kind" />
@@ -344,6 +379,8 @@ const scoredBy = computed(() => {
     </section>
   </div>
   <div v-else-if="catalogKind" class="view">
+    <component :is="workspace() ? 'details' : 'div'" class="report-advanced" :open="workspace() && expression ? true : undefined">
+    <summary v-if="workspace()">Filter with an expression</summary>
     <form class="report-filters report-catalog-filter" @submit.prevent="submitFilter(draft)">
       <label>
         <span>CEL filter over <code>entity</code></span>
@@ -352,6 +389,7 @@ const scoredBy = computed(() => {
       <button type="submit">Apply</button>
       <button v-if="expression" type="button" @click="submitFilter('')">Clear CEL filter</button>
     </form>
+    </component>
     <p v-if="filtering" role="status">Applying filter…</p>
     <p v-else-if="filterError" role="alert">{{ filterError }}</p>
     <component :is="page" v-else-if="page" :data="data" :summary="summary" :route="route" :catalog-ids="catalogIds" />

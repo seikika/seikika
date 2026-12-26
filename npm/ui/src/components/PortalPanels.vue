@@ -9,7 +9,7 @@ const props = defineProps<{ id: string; snapshot?: string | number | null; refre
 const { result, reload } = usePortalRequest(() => "/v1/entities/" + encodeURIComponent(props.id) + "/panels");
 watch(() => [props.snapshot, props.refreshes], () => reload());
 const panels = computed<Listed[]>(() => result.value?.status === 200 ? result.value.body.items : []);
-const failed = computed(() => result.value && ![200, 401, 404].includes(result.value.status));
+const failed = computed(() => result.value && ![0, 200, 401, 404].includes(result.value.status));
 </script>
 
 <template>

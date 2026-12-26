@@ -5,6 +5,7 @@
 # The `github.com/user-id` annotations of acme's ada and globex's maria are hand-written too.
 # So is globex's user `forged`, whose record claims to come from acme.
 # Three hand-written components, acme/runs-*, carry the annotations of Backstage's Kubernetes plugin.
+# The links of acme/runs-by-id are hand-written too.
 # Acme is declared first, so its claims win where two deployments describe one thing.
 apiVersion: seikika.com/v1alpha1
 portal:

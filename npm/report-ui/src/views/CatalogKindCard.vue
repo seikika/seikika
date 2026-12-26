@@ -10,10 +10,12 @@ import { safeColor } from "@seikika/ui/share-bar";
 import LevelPill from "../components/LevelPill.vue";
 import { entityNamer } from "../lib/entity-relations";
 import { factText, fieldValue, type ShownField } from "../lib/kind-display";
+import { useWorkspace } from "../lib/workspace";
 import type { CatalogReport } from "../types";
 import type { KindRow } from "./catalog-types";
 
 const props = defineProps<{ data: CatalogReport; row: KindRow; facts: ShownField[]; kindLabel?: string }>();
+const workspace = useWorkspace();
 const decision = computed(() => !props.data.publicCatalog && readDecision(props.row.fields));
 const name = (id: string) => entityNamer(props.data)(id);
 </script>
@@ -25,7 +27,7 @@ const name = (id: string) => entityNamer(props.data)(id);
     <p v-if="row.source" class="sub kind-card-source">{{ row.source }}</p>
     <VerificationDecision v-if="decision" :result="decision" />
     <template v-else>
-    <code v-if="row.name !== row.id" class="kind-card-id">{{ row.id }}</code>
+    <code v-if="row.name !== row.id && !workspace()" class="kind-card-id">{{ row.id }}</code>
     <p v-if="row.summary" class="kind-card-summary">{{ row.summary }}</p>
     <ul v-if="row.cells.some(c => c.level)" class="kind-card-levels" aria-label="Levels">
       <li v-for="c in row.cells.filter(cell => cell.level)" :key="c.name"><span class="kind-card-sc">{{ c.sc }}</span>

@@ -7,9 +7,10 @@ import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
 import { documentHref } from "../document-nodes";
+import { ago, type MissingReference } from "../catalog";
 import SignInLink from "./SignInLink.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
@@ -31,10 +32,16 @@ function availability(result: ApiResult | null, label: string) {
   if (result.status === 200) return { text: label + " is not available for the displayed snapshot. Update the portal data and try again.", action: "update" };
   if (result.status === 401) return { text: label + " requires sign-in.", action: "sign-in" };
   if (result.status === 403) return { text: label + " is restricted for your account. Contact your portal operator if you need access.", action: "none" };
+  if (result.status === 0) return { text: "The portal cannot be reached. This page shows what was read before.", action: "retry" };
   return { text: label + " could not be loaded.", action: "retry" };
 }
 const detailProblem = computed(() => availability(detail.value, "Connector freshness and action access"));
-const ownershipProblem = computed(() => availability(explanation.value, "Ownership explanation"));
+// Many entities have no ownership claim to explain, and one lost connection needs one message.
+const ownershipProblem = computed(() => explanation.value?.status === 404 || (explanation.value?.status === 0 && detail.value?.status === 0)
+  ? null : availability(explanation.value, "Ownership explanation"));
+/** The latest time a connector read this entity. */
+const read = computed(() => ((current.value?.freshness ?? []) as { last_read?: string | null }[])
+  .map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop());
 
 watch(() => props.snapshot, () => { reload(); reloadExplanation(); reloadDocuments(); });
 
@@ -42,6 +49,13 @@ const running = ref(false);
 const failed = ref(false);
 const refreshes = ref(0);
 const message = ref("");
+/** One lost connection fails every request on the page, so one button asks them all again. */
+function retry() {
+  reload();
+  reloadExplanation();
+  reloadDocuments();
+  refreshes.value++;
+}
 let refreshController: AbortController | undefined;
 async function refresh() {
   if (running.value) return;
@@ -99,9 +113,15 @@ onUnmounted(() => refreshController?.abort());
 
 <template>
   <div class="portal-entity-tools">
+    <div v-if="missing?.length" class="portal-notice" role="note">
+      <strong>This page names {{ missing.length === 1 ? "something" : missing.length + " things" }} that {{ missing.length === 1 ? "is" : "are" }} not in the catalog</strong>
+      <ul><li v-for="item in missing" :key="item.label + item.id">{{ item.label }}: <code>{{ item.id }}</code></li></ul>
+      <p>{{ missing.length === 1 ? "It" : "They" }} may have been renamed or removed, or you may not have access. Correct the entity’s source file if the name is out of date.</p>
+    </div>
     <div class="portal-tools">
-      <a :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button type="button" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
+      <a v-if="rated" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
+      <button type="button" class="sk-button" data-size="sm" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
     <SectionCard v-if="pages.length" title="Documentation" heading="h3">
@@ -115,14 +135,14 @@ onUnmounted(() => refreshController?.abort());
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
       <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>
-      <button v-else-if="ownershipProblem.action === 'retry'" type="button" @click="reloadExplanation">Retry ownership explanation</button>
-      <button v-else-if="ownershipProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for ownership</button>
+      <button v-else-if="ownershipProblem.action === 'retry'" type="button" class="sk-button" data-size="sm" @click="reloadExplanation">Retry ownership explanation</button>
+      <button v-else-if="ownershipProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for ownership</button>
     </div>
-    <div v-if="detailProblem" class="sub">
+    <div v-if="detailProblem" :class="detail?.status === 0 ? 'portal-notice' : 'sub'">
       <p role="status">{{ detailProblem.text }}</p>
       <SignInLink v-if="detailProblem.action === 'sign-in'" :result="detail">Sign in to view details</SignInLink>
-      <button v-else-if="detailProblem.action === 'retry'" type="button" @click="reload">Retry connector details</button>
-      <button v-else-if="detailProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for details</button>
+      <button v-else-if="detailProblem.action === 'retry'" type="button" class="sk-button" data-size="sm" @click="retry">{{ detail?.status === 0 ? "Try again" : "Retry connector details" }}</button>
+      <button v-else-if="detailProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for details</button>
     </div>
     <p v-if="ownership" class="sub">
       <strong>Ownership · {{ ownership.status }}</strong> {{ ownership.explanation }}
@@ -134,10 +154,11 @@ onUnmounted(() => refreshController?.abort());
       </li>
     </ul>
     <details v-if="current?.actions?.length || current?.freshness?.length">
-      <summary>Connector freshness and action access</summary>
+      <summary>Where this was read from, and what you can request</summary>
+      <p v-if="snapshot != null" class="sub portal-snapshot">This page shows snapshot <code>{{ snapshot }}</code> of the catalog.</p>
       <SectionCard v-if="current.freshness?.length" title="Freshness" heading="h3">
         <ul>
-          <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ?? 'never read by a connector' }}</li>
+          <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ? "read " + ago(source.last_read) : "never read by a connector" }}</li>
         </ul>
       </SectionCard>
       <SectionCard v-if="current.actions?.length" title="Action access" heading="h3">

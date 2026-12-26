@@ -20,7 +20,7 @@ const attention = computed(() => items.value.filter(needsAttention).length);
 const unread = computed(() => [...new Set(items.value.flatMap(w => w.unread))]);
 // Kinds without workloads answer with no selection, and show nothing here.
 const shown = computed(() => body.value && (body.value.selection || body.value.problem || withheld.value));
-const failed = computed(() => result.value && ![200, 401, 404].includes(result.value.status));
+const failed = computed(() => result.value && ![0, 200, 401, 404].includes(result.value.status));
 
 const time = (at: string) => new Date(at).toLocaleString();
 const ready = (w: Workload) => w.replicas ? w.replicas.ready + " of " + w.replicas.desired + " ready" : null;

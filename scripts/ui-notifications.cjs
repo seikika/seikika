@@ -78,7 +78,7 @@ async function journey(url, browser, screenshots) {
   const inbox = page => page.getByRole("region", { name: "Notifications", exact: true });
 
   const bob = await open("bob");
-  await bob.getByRole("link", { name: "Notifications, 2 unread" }).click();
+  await bob.getByRole("tab", { name: "Notifications 2 unread" }).click();
   await inbox(bob).getByText(markup, { exact: true }).waitFor();
   assert.equal(await inbox(bob).locator("img").count(), 0);
   assert.equal(await inbox(bob).getByRole("link", { name: /not a link/ }).count(), 0);
@@ -91,7 +91,7 @@ async function journey(url, browser, screenshots) {
   await bob.setViewportSize({ width: 1100, height: 760 });
 
   await inbox(bob).getByRole("button", { name: "Mute pager" }).click();
-  await bob.getByRole("link", { name: "Notifications, 1 unread" }).waitFor();
+  await bob.getByRole("tab", { name: "Notifications 1 unread" }).waitFor();
   await inbox(bob).getByRole("link", { name: "Settings" }).click();
   await inbox(bob).getByRole("button", { name: "Unmute pager" }).waitFor();
   assert.equal(await inbox(bob).getByRole("checkbox").count(), 0, "this portal sends no email");
@@ -99,10 +99,10 @@ async function journey(url, browser, screenshots) {
   await inbox(bob).getByRole("button", { name: "Unmute pager" }).click();
   await inbox(bob).getByText("You have not muted anyone.").waitFor();
   await inbox(bob).getByRole("link", { name: "Unread" }).click();
-  await bob.getByRole("link", { name: "Notifications, 2 unread" }).waitFor();
+  await bob.getByRole("tab", { name: "Notifications 2 unread" }).waitFor();
 
   await inbox(bob).getByRole("button", { name: "Mark as read: " + markup }).click();
-  await bob.getByRole("link", { name: "Notifications, 1 unread" }).waitFor();
+  await bob.getByRole("tab", { name: "Notifications 1 unread" }).waitFor();
   await inbox(bob).getByRole("link", { name: "restart on repo:sample needs your approval" }).click();
   await bob.getByRole("button", { name: "Approve", exact: true }).click();
   await bob.locator("form button[type=submit]").filter({ hasText: /approv/i }).click();
@@ -113,10 +113,10 @@ async function journey(url, browser, screenshots) {
   assert.equal(await inbox(bob).getByText(/needs your approval/).count(), 0, "a given approval no longer waits");
 
   const requester = await open("ann");
-  await requester.getByRole("link", { name: "Notifications, 1 unread" }).click();
+  await requester.getByRole("tab", { name: "Notifications 1 unread" }).click();
   await inbox(requester).getByText(/^restart on repo:sample finished/).waitFor();
   await inbox(requester).getByRole("button", { name: "Mark all as read" }).click();
-  await requester.getByRole("link", { name: "Notifications", exact: true }).waitFor();
+  await requester.getByRole("tab", { name: "Notifications", exact: true }).waitFor();
   // The address that a message outside the portal links to.
   await requester.goto(url + "/#notifications");
   await inbox(requester).getByText("You have read everything.").waitFor();

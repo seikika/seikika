@@ -124,6 +124,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         email = body.email ?? email;
         return json({ muted, email });
       }
+      if (url.pathname === "/v1/me") return json({ user: "user:alex", admin: !options.opsForbidden });
       if (url.pathname === "/v1/snapshot") return json({ snapshot });
       return json(null, 404);
     };
@@ -173,6 +174,30 @@ export const OwnedEntities = story("overview", teamReport, 200, {
     { id: ledger, levels: { readiness: "gold", recovery: "gold" }, failing: [] },
   ],
 });
+const plainFields = { title: "Importer", description: "Reads old orders.", owner: "group:gone", lifecycle: "deprecated", dependsOn: ["resource:mainframe"] };
+const plainReport: ReportData = {
+  portal: "Acme portal", viewer: "user:alex", snapshot, scorecards: {}, scores: {},
+  catalog: { Group: ["group:payments"], Component: ["component:importer", "component:ledger"], Resource: ["resource:orders"] },
+  kinds: { Component: {
+    fields: { owner: { type: "string" }, lifecycle: { type: "string" }, dependsOn: { type: "list" } },
+    relations: { dependsOn: { many: true } }, display: { facts: ["owner", "lifecycle"], relations: { dependsOn: "Depends on" } },
+  } },
+  entities: {
+    "component:importer": { fields: plainFields },
+    "component:ledger": { fields: { title: "Ledger", owner: "group:payments", lifecycle: "production", dependsOn: ["resource:orders"] } },
+  },
+  views: {
+    "component:importer": { owner: { owner: "group:gone", source: "owner" } },
+    "component:ledger": { owner: { owner: "group:payments", source: "owner" } },
+  },
+} as unknown as ReportData;
+/** A portal with no scorecards opens on the reader's own entities, with no verdict to explain away. */
+export const HomeWithoutScorecards = story("overview", plainReport, 200, {
+  owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
+});
+/** Its owner and a dependency are not in the catalog, and the page says so. */
+export const EntityWithMissingReferences = story("entity/" + encodeURIComponent("component:importer"), plainReport);
+export const ComponentList = story("catalog/Component?view=grid", plainReport);
 export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
 export const SearchEmpty = story("search?q=missing");
@@ -282,7 +307,7 @@ export const ActionAwaitingApproval = {
     await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
     await canvas.findByText("Approval required");
     await userEvent.click(canvas.getByRole("button", { name: "Submit for approval" }));
-    await canvas.findByText(/Awaiting approval from group:payments/);
+    await canvas.findByText(/Awaiting approval from payments/);
   },
 };
 export const ActionDispatchUncertain = story("actions", actionReport, 200, { dispatchUncertain: true });

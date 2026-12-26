@@ -15,7 +15,10 @@ export function withViewFacts(overview: EntityOverview, facts?: EntityViewFacts)
   if (!facts) return overview;
   const out = { ...overview };
   const owner = facts.owner;
-  if (owner?.owner) {
+  // A team or person is not owned by whoever runs the portal.
+  const principal = /^(?:group|user):/.test(overview.id) && (owner?.source === "portal" || owner?.source === "kind");
+  if (principal) delete out.owner;
+  else if (owner?.owner) {
     out.owner = owner.owner;
     const how = owner.source === "ownership" ? owner.status ?? undefined : sourceWords[owner.source];
     const team = owner.team && owner.owner !== `group:${owner.team}` ? `reported by team ${owner.team}` : undefined;

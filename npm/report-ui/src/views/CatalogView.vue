@@ -22,9 +22,10 @@ import VerificationSummary from "./VerificationSummary.vue";
 import { decisionFor } from "../lib/verification";
 import { hrefTo, go, liveQuery, replaceRoute } from "../lib/nav";
 import { computed, ref, watch } from "vue";
-import { kindRole, modelPart, roleForEntity } from "@seikika/ui/standard-role";
+import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { targetKinds } from "../lib/scorecard-target";
-import { countsFor, hasBothRoles, listSide, setAsideFor, sideOf } from "../lib/roles";
+import { countsFor, listSide, setAsideFor } from "../lib/roles";
+import { catalogSide, splitCatalog, useWorkspace } from "../lib/workspace";
 import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
@@ -47,6 +48,7 @@ import CatalogScopeNote from "./CatalogScopeNote.vue";
 import SchemaMap from "./SchemaMap.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; catalogIds?: ReadonlySet<string> }>();
+const workspace = useWorkspace();
 const D = computed(() => props.data);
 const catalog = computed(() => D.value.catalog || {});
 const collectionName = computed(() => !props.route.kind && props.route.query?.collection || undefined);
@@ -56,8 +58,8 @@ const selected = computed(() => props.route.kind && catalog.value[props.route.ki
 const unused = computed(() => !selected.value && props.route.kind && D.value.kinds?.[props.route.kind] ? props.route.kind : null);
 // With meta-standards, the catalog has two sides: the work's kinds, and the portal's own model (`?role=meta`).
 // A kind's page sits on its kind's side, so every entity has one home.
-const side = computed(() => !D.value.publicCatalog && hasBothRoles(D.value)
-  ? (selected.value || unused.value ? sideOf(kindRole((selected.value || unused.value)!, D.value.kinds)) : listSide(props.route)) : undefined);
+const side = computed(() => splitCatalog(D.value, workspace())
+  ? (selected.value || unused.value ? catalogSide((selected.value || unused.value)!, D.value.kinds, workspace()) : listSide(props.route)) : undefined);
 const setAside = computed(() => side.value && selected.value ? setAsideFor(D.value, selected.value) : []);
 const { groups, kindTotal, sideKinds, sideEntities, scored, compared } = useCatalogSide(() => D.value, () => side.value);
 // Each segment and count of the kind's bar opens the list at that level, keeping the rest of the address.
@@ -127,7 +129,7 @@ const kind = computed(() => {
     <h2>Collection unavailable</h2><p class="empty">This snapshot has no collection named “{{ collectionName }}”.</p>
   </section>
   <template v-else>
-  <p class="catalog-schema-link"><a :href="schemaHref">Schema map</a></p>
+  <p v-if="!workspace() || side === 'meta'" class="catalog-schema-link"><a :href="schemaHref">Schema map</a></p>
   <nav v-if="!selected && !unused && data.collections?.length" class="catalog-collections" aria-label="Collections">
     <h2>Collections</h2><ul>
       <li v-for="view in data.collections" :key="view.name"><a :href="collectionHref(view.name)">{{ view.title }}</a></li>
@@ -172,7 +174,7 @@ const kind = computed(() => {
         <PartsLegend :parts="kind.levels" :href-for="levelHref" />
       </div>
       <p v-else-if="compared[selected]" class="sub">{{ "Compared rather than levelled: " }}<a :href="hrefTo('compare')">see how they stand →</a></p>
-      <p v-else class="sub">No scorecard rates this kind.</p>
+      <p v-else-if="!workspace()" class="sub">No scorecard rates this kind.</p>
       </template>
       <p v-if="side && setAside.length" class="sub set-aside">{{ "Levels here count the " + (side === "meta" ? "meta-standards" : "standards") + " only. Also rating this kind, on the " + (side === "meta" ? "standards'" : "meta-standards'") + " side: " + andList(setAside) + "." }}</p>
       <p v-if="selected === 'Action' && data.kinds?.Action?.reserved && !data.publicCatalog" class="lede">

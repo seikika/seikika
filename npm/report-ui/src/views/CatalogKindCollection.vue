@@ -12,6 +12,7 @@ import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import GridFilterBuilder from "@seikika/ui/components/GridFilterBuilder.vue";
 import { filterNeedsValue, filterRows, sortRows, type DataGridColumn } from "@seikika/ui/data-grid";
+import { principalLabel } from "@seikika/ui/entity";
 import { useGridView } from "@seikika/ui/grid-view";
 import { readDecision } from "../lib/verification";
 import { unrunIn } from "../lib/bars";
@@ -20,7 +21,7 @@ import { currentRoute, liveQuery, replaceRoute } from "../lib/nav";
 import { enc } from "../lib/href";
 import { catalogCell } from "../lib/catalog-cell";
 import { entityNamer } from "../lib/entity-relations";
-import { factText, factValue, fieldValue, kindDisplay, numericField, type ShownField } from "../lib/kind-display";
+import { factText, factValue, fieldValue, kindDisplay, names, numericField, type ShownField } from "../lib/kind-display";
 import { kindNoun, kindTitle } from "../lib/kinds";
 import { fill, ownLevel } from "../lib/levels";
 import { useListLayout } from "../lib/list-layout";
@@ -31,6 +32,7 @@ import { shortId, title } from "../lib/rings";
 import { catalogEntityPath, type Route } from "../lib/routes";
 import { fmt, plural } from "../lib/words";
 import { countsFor } from "../lib/roles";
+import { useWorkspace } from "../lib/workspace";
 import type { CatalogReport } from "../types";
 import CatalogKindCard from "./CatalogKindCard.vue";
 import type { CatalogCell, KindRow } from "./catalog-types";
@@ -107,12 +109,12 @@ const levelOrder = (n: string) => ["none", ...(D.value.scorecards[n]?.levels || 
 // A reference filters, sorts and groups by the name it shows, not the id behind it.
 const shownValue = (field: ShownField, row: KindRow) => {
   const value = factValue(field, fieldValue(row.fields, field.field));
-  return field.type === "ref" && typeof value === "string" && value ? entityNamer(props.data)(value) || value : value;
+  return names(field, value) ? entityNamer(props.data)(value) || principalLabel(value) : value;
 };
 const decisions = computed(() => !props.data.publicCatalog && rows.value.length > 0 &&
   rows.value.every(row => readDecision(row.fields)));
 const columns = computed<DataGridColumn<KindRow>[]>(() => [
-  { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: 220, groupable: false, value: row => row.name, href: row => row.href, context: row => decisions.value || row.name === shortId(row.id) ? undefined : row.id },
+  { id: "name", header: kindTitle(D.value, props.kind), group: "Entity", size: workspace() ? 300 : 220, groupable: false, value: row => row.name, href: row => row.href, context: row => workspace() && row.summary ? row.summary : decisions.value || row.name === shortId(row.id) ? undefined : row.id },
   ...(sources.value.length > 1 ? [{
     id: "source", header: repositoriesOnly.value ? "Repository" : "Source", group: "Entity", size: 220,
     value: (row: KindRow) => row.source ?? "",
@@ -144,7 +146,7 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     sortValue: row => row.cells[index].level ? levelOrder(n).indexOf(row.cells[index].level!) : undefined,
   })),
   ...display.value.fields.map((field): DataGridColumn<KindRow> => ({
-    id: "f:" + field.field, header: field.label, group: field.featured ? "Key facts" : "Fields", size: numericField(field) ? 120 : 180,
+    id: "f:" + field.field, header: field.label, group: field.featured ? "Key facts" : "Fields", size: numericField(field) ? 120 : workspace() ? 140 : 180,
     visible: field.featured,
     type: numericField(field) ? "number" : field.type === "boolean" ? "boolean" : "text",
     value: row => factText(field, fieldValue(row.fields, field.field), entityNamer(props.data)),
@@ -159,7 +161,10 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
   })),
 ]);
 
-const layout = useListLayout(() => props.route, () => "catalog:" + props.kind);
+// A workspace compares its entities by the facts their kind features, which a table shows best. A phone has no room for one.
+const workspace = useWorkspace();
+const roomy = typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
+const layout = useListLayout(() => props.route, () => "catalog:" + props.kind, workspace() && roomy ? "grid" : "cards");
 const view = useGridView(() => "seikika.grid.v1:kind:" + props.kind, () => ({
   grouping: display.value.groupBy ? ["f:" + display.value.groupBy] : sources.value.length > 1 ? ["source"] : [],
   columnOrder: [],
@@ -222,6 +227,21 @@ const levelLabel = computed(() => {
 const filterableColumns = computed(() => columns.value.filter(column => column.filterable !== false && column.aggregate !== "sum-series"));
 const filtersOpen = ref(false);
 
+/** Featured facts with few enough values to pick from a list. */
+const PICKABLE = 30;
+const picks = computed(() => !workspace() ? [] : display.value.facts.filter(field => !numericField(field)).flatMap(field => {
+  const id = "f:" + field.field;
+  const values = [...new Set(rows.value.map(row => shownValue(field, row)).filter((v): v is string => typeof v === "string" && v !== ""))]
+    .sort((a, b) => a.localeCompare(b));
+  return values.length > 1 && values.length <= PICKABLE ? [{ id, label: field.label, values }] : [];
+}));
+const picked = (id: string) => filters.value.find(f => f.column === id && f.op === "is")?.value ?? "";
+function pick(id: string, event: Event) {
+  const { value } = event.target as HTMLSelectElement;
+  const rest = filters.value.filter(f => f.column !== id || f.op !== "is");
+  filters.value = value ? [...rest, { column: id, op: "is", value }] : rest;
+}
+
 const query = ref(props.q);
 watch(() => props.q, value => { query.value = value; });
 watch(query, value => { if (value !== props.q) emit("search", value); });
@@ -249,14 +269,20 @@ const cardFields = computed<ShownField[]>(() => {
   return order.filter(id => byId.has(id) && visible(id)).slice(0, 6).map(id => byId.get(id)!);
 });
 
-const limit = ref(48);
-watch(() => [props.kind, query.value, filters.value], () => { limit.value = 48; }, { deep: true });
+// One column of cards on a phone is long: a reader there gets a first screenful and the filters.
+const FIRST = workspace() && !roomy ? 12 : 48;
+const limit = ref(FIRST);
+watch(() => [props.kind, query.value, filters.value], () => { limit.value = FIRST; }, { deep: true });
 const paged = computed(() => filtered.value.slice(0, limit.value));
 </script>
 
 <template>
   <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)" :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length" :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
     <template #filters>
+      <label v-for="item in picks" :key="item.id" class="kind-source kind-pick"><span class="sr">{{ item.label }}</span><select :value="picked(item.id)" @change="pick(item.id, $event)">
+        <option value="">{{ item.label + ": any" }}</option>
+        <option v-for="option in item.values" :key="option" :value="option">{{ option }}</option>
+      </select></label>
       <button v-if="layout === 'cards'" type="button" class="sk-button kind-filter-toggle" data-size="sm" :aria-expanded="filtersOpen" aria-controls="kind-card-filter" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
         Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
       </button>
@@ -289,7 +315,7 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
     <template #grid>
       <DataGrid v-model:grouping="grouping" v-model:column-order="columnOrder" v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         v-model:filters="filters" v-model:match="match" v-model:sorting="sorting"
-        :columns="columns" :rows="searched" :row-key="row => row.id" :caption="kindTitle(data, kind)" :leaf-noun="kindNoun(data, kind)" height="min(75vh, 44rem)" />
+        :columns="columns" :rows="searched" :row-key="row => row.id" :caption="kindTitle(data, kind)" :leaf-noun="kindNoun(data, kind)" :height="workspace() && searched.length <= 100 ? 'none' : 'min(75vh, 44rem)'" />
     </template>
   </CollectionView>
 </template>

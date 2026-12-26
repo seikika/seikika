@@ -20,10 +20,20 @@ kinds:
     description: >-
       A Backstage Domain: one deployment's grouping of systems for an area of
       the business.
+    # The facts sit in the page's header, so the page starts with what the entity is connected to.
+    display:
+      template: map
+      hide: [what]
+      facts: [owner]
+      relations: {^domain: Systems}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
       description: {type: string, description: metadata.description.}
+      links:
+        type: list
+        items: object
+        description: metadata.links, such as a runbook or a dashboard, as title and url.
       owner:
         type: string
         description: The owning group or user id, from the ownedBy relation.
@@ -43,21 +53,33 @@ kinds:
       set: >-
         {'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'owner': [record.relations.filter(r,
-        r.type == 'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
-        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
-        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
-        record.ref, 'backstageLink': has(record.link) ? record.link : null}
+        record.metadata.description : null, 'links': has(record.metadata.links)
+        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
+        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
+        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
+        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+        r.target.slug)).map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
+        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
+        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
+        has(record.link) ? record.link : null}
   - name: System
     description: >-
       A Backstage System: components, APIs and resources that one team runs as
       one thing.
+    display:
+      template: map
+      hide: [what]
+      facts: [owner, domain]
+      relations: {^system: Contains}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
       description: {type: string, description: metadata.description.}
+      links:
+        type: list
+        items: object
+        description: metadata.links, such as a runbook or a dashboard, as title and url.
       owner:
         type: string
         description: The owning group or user id, from the ownedBy relation.
@@ -81,26 +103,43 @@ kinds:
       set: >-
         {'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'owner': [record.relations.filter(r,
-        r.type == 'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
-        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
-        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
-        record.ref, 'backstageLink': has(record.link) ? record.link : null,
-        'domain': [record.relations.filter(r, r.type == 'partOf' &&
-        r.target.kind == 'domain').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
+        record.metadata.description : null, 'links': has(record.metadata.links)
+        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
+        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
+        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
+        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+        r.target.slug)).map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
+        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
+        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
+        has(record.link) ? record.link : null, 'domain':
+        [record.relations.filter(r, r.type == 'partOf' && r.target.kind ==
+        'domain').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
+        r.target.kind + ':' + r.target.slug)).map(k, k in
         policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
         size(l) > 0 ? l[0] : null)[0]}
   - name: Component
     description: >-
       A Backstage Component: a piece of software, such as a service, website
       or library.
+    display:
+      template: map
+      hide: [what]
+      facts: [owner, type, lifecycle, system]
+      relations:
+        dependsOn: Depends on
+        ^dependsOn: Used by
+        providesApi: Provides APIs
+        consumesApi: Uses APIs
+        ^subcomponentOf: Subcomponents
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
       description: {type: string, description: metadata.description.}
+      links:
+        type: list
+        items: object
+        description: metadata.links, such as a runbook or a dashboard, as title and url.
       owner:
         type: string
         description: The owning group or user id, from the ownedBy relation.
@@ -173,14 +212,17 @@ kinds:
       set: >-
         {'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'owner': [record.relations.filter(r,
-        r.type == 'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
-        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
-        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
-        record.ref, 'backstageLink': has(record.link) ? record.link : null,
-        'type': record.spec.type, 'lifecycle': record.spec.lifecycle, 'system':
+        record.metadata.description : null, 'links': has(record.metadata.links)
+        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
+        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
+        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
+        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+        r.target.slug)).map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
+        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
+        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
+        has(record.link) ? record.link : null, 'type': record.spec.type,
+        'lifecycle': record.spec.lifecycle, 'system':
         [record.relations.filter(r, r.type == 'partOf' && r.target.kind ==
         'system').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
         r.target.kind + ':' + r.target.slug)).map(k, k in
@@ -239,10 +281,19 @@ kinds:
         has(record.source) ? record.source : null}
   - name: API
     description: "A Backstage API: an interface components provide and consume."
+    display:
+      template: map
+      hide: [what]
+      facts: [owner, type, lifecycle, system]
+      relations: {^providesApi: Provided by, ^consumesApi: Used by}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
       description: {type: string, description: metadata.description.}
+      links:
+        type: list
+        items: object
+        description: metadata.links, such as a runbook or a dashboard, as title and url.
       owner:
         type: string
         description: The owning group or user id, from the ownedBy relation.
@@ -280,14 +331,17 @@ kinds:
       set: >-
         {'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'owner': [record.relations.filter(r,
-        r.type == 'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
-        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
-        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
-        record.ref, 'backstageLink': has(record.link) ? record.link : null,
-        'type': record.spec.type, 'lifecycle': record.spec.lifecycle, 'system':
+        record.metadata.description : null, 'links': has(record.metadata.links)
+        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
+        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
+        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
+        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+        r.target.slug)).map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
+        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
+        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
+        has(record.link) ? record.link : null, 'type': record.spec.type,
+        'lifecycle': record.spec.lifecycle, 'system':
         [record.relations.filter(r, r.type == 'partOf' && r.target.kind ==
         'system').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
         r.target.kind + ':' + r.target.slug)).map(k, k in
@@ -310,10 +364,19 @@ kinds:
     description: >-
       A Backstage Resource: infrastructure a component needs at run time, such
       as a database.
+    display:
+      template: map
+      hide: [what]
+      facts: [owner, type, system]
+      relations: {dependsOn: Depends on, ^dependsOn: Used by}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}
       description: {type: string, description: metadata.description.}
+      links:
+        type: list
+        items: object
+        description: metadata.links, such as a runbook or a dashboard, as title and url.
       owner:
         type: string
         description: The owning group or user id, from the ownedBy relation.
@@ -345,22 +408,24 @@ kinds:
       set: >-
         {'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'owner': [record.relations.filter(r,
-        r.type == 'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' +
-        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
-        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
-        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
-        record.ref, 'backstageLink': has(record.link) ? record.link : null,
-        'type': record.spec.type, 'system': [record.relations.filter(r, r.type
-        == 'partOf' && r.target.kind == 'system').map(r, (r.target.kind ==
-        'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+        record.metadata.description : null, 'links': has(record.metadata.links)
+        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
+        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
+        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
+        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
         r.target.slug)).map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
-        'dependsOn': record.relations.filter(r, r.type == 'dependsOn').map(r,
-        (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
-        ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
-        policy.backstageAliases[k] : k)}
+        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
+        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
+        has(record.link) ? record.link : null, 'type': record.spec.type,
+        'system': [record.relations.filter(r, r.type == 'partOf' &&
+        r.target.kind == 'system').map(r, (r.target.kind == 'user' ? 'user:' +
+        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
+        size(l) > 0 ? l[0] : null)[0], 'dependsOn': record.relations.filter(r,
+        r.type == 'dependsOn').map(r, (r.target.kind == 'user' ? 'user:' +
+        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)}
       relations:
         dependsOn: >-
           record.relations.filter(r, r.type == 'dependsOn').map(r, (r.target.kind
@@ -373,6 +438,7 @@ kinds:
   # are two groups until the alias table says otherwise.
   - name: Group
     identityFrom: [connector:*]
+    display: {facts: [type, parent]}
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-group'

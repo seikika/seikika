@@ -37,7 +37,7 @@ Import `entityHref` to map an entity ID to the hosted portal's `/e/` route. For 
 
 ### `@seikika/ui/components/EntityPage.vue`
 
-Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.
+Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, an `ownerLabel` to show a name instead of the ID, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.
 
 | Slot | Content |
 |---|---|
@@ -45,6 +45,7 @@ Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link t
 | `header` | Replacement for the built-in header. |
 | `meta` | Replacement for the ID, kind, and snapshot line in the built-in header. |
 | `header-actions` | Controls in the built-in header. |
+| `facts` | Short facts beside the owner in the built-in header. |
 | `default` | Main content after the owner and link list. |
 | `scorecards` | Scorecards after the main content. |
 | `actions` | Action controls after the scorecards. |
