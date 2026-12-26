@@ -1,0 +1,106 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:docs
+rubric: page-experience
+subjectHash: 999e8be0c238
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
+at: 2026-12-26T17:39:14Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At 1280 by 800 and at 390 by 844 the first screen starts with the
+      repository and its 498 documents, then the crates with one README each.
+      Nothing scrolls sideways. Opening the repository shows its README, and
+      on a phone the list of pages is folded so that the text starts on the
+      first screen.
+    quotes:
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 42
+      text: >-
+        return kinds.sort((a, b) => b.most - a.most ||
+        a.title.localeCompare(b.title));
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 75
+      text: 'const wide = matchMedia("(min-width: 761px)").matches;'
+  - criterion: honest-gaps
+    revision: 1
+    verdict: fail
+    reason: >-
+      While my own portal was reading its sources the page said 'No
+      documentation has been read yet. The list fills in by itself.', which is
+      honest. Once settled it says that seikika/seikika has 498 documents,
+      while the catalog counts 1,081 under Doc for the same repository, and
+      neither page explains the difference. The portal's configuration leaves
+      out folders such as docs/research-log, so a reader who looks for one of
+      those logs finds nothing and is not told why. The page also lists 41
+      crates where the catalog has 42. The one without a README,
+      seikika-standards-wasm, is missing without a word.
+    suggestion: >-
+      In the template of PortalDocs.vue say which documents the list covers
+      and link to the catalog's Doc list for the rest. Beside each kind's
+      count show how many of its items have no documentation, such as '41 of
+      42'.
+    quotes:
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 111, text: "<h4>{{ shelf.title }} <small class=\"sub\">{{ shelf.items.length }}</small></h4>"}
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 115, text: "{{ \" \" }}<span class=\"sub\">{{ item.documents }} {{ item.documents === 1 ? \"document\" : \"documents\" }}</span>"}
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed the repository, a design page, the owner and the source of a
+      README. The owner opens the page of Seikika maintainers, which has links
+      to open an issue, and Source points at the file on GitHub. An address of
+      a page that does not exist says that it may have been renamed and to
+      choose another from the list beside it.
+    quotes:
+      - {path: npm/ui/src/components/PortalDocs.vue, line: 124, text: "<p class=\"sub\"><a href=\"#docs\">Documentation</a> · <a :href=\"'#entity/' + encodeURIComponent(entity)\">{{ titleOf(data, entity) }}</a><template v-if=\"lifecycle\"> · <span :class=\"{ 'sk-badge': lifecycleTone(lifecycle) }\" :data-tone=\"lifecycleTone(lifecycle)\">{{ words(lifecycle) }}</span></template><template v-if=\"owner\"> · Owned by <a :href=\"'#entity/' + encodeURIComponent(owner)\">{{ titleOf(data, owner) }}</a></template><template v-if=\"body?.source\"> · <a :href=\"body.source\" rel=\"noopener noreferrer\">Source</a></template></p>"}
+      - path: npm/ui/src/components/PortalDocs.vue
+        line: 143
+        text: >-
+          <PortalStatus v-if="!body" :result="page" loading="Loading page…"
+          missing="This page is not in the documentation. It may have been
+          renamed. Choose another page from the list." @retry="reload" />
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read out the index and the first two screens of the handbook. Headings
+      are Repository, Crate and Standards package, and pages go by their
+      titles. 'Documented entities' uses the catalog's own word for its items,
+      and what the index counts as documents is called Pages one step later.
+      Both can be followed from what stands beside them.
+    suggestion: >-
+      Use one of 'documents' and 'pages' in both places in PortalDocs.vue, and
+      replace 'Documented entities' with words such as 'What has
+      documentation'.
+    quotes:
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 106
+      text: <SectionCard v-else title="Documented entities" heading="h3">
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 132
+      text: <summary>Pages</summary>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      With the keyboard I opened the Design section of the handbook, chose a
+      page in it and went Back. The section was still open and focus was on
+      the same link, at the same height. Pressing 'Newer data' on the index
+      moved focus to the content, and the next Tab reached the first entry of
+      the list.
+    quotes:
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 67
+      text: const toggled = keptInPlace<Record<string, boolean>>("sections", {});
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 72
+      text: >-
+        const startsOpen = (section: { title: string; items: Listed[] }) =>
+        toggled.value[section.title] ??
+summary: >-
+  The handbook comes first and reading keeps the reader's place. The index
+  does not say what it leaves out, and its count of documents differs from
+  the catalog's.

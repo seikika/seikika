@@ -577,6 +577,24 @@ connectors:
                 (?i:maintainer|operator|user|agent|three|four|author|portal)[*_
                 ’'-]*s?[*_]*\s+SDLC\b|\bSDLC\s+(?:layers?\b|stages?\b|has\b|in
                 Seikika)|"SDLC"
+        # The pages Documentation shows and search reads (docs/design/documents.md), as files without
+        # git history, so they are quick to read again.
+        - name: documents
+          command: [seikika-facts, files, --json]
+          parse: ndjson
+          kinds: [document]
+          jsonArg:
+            lastChange: false
+            documents:
+              - "*.md"
+              - docs/*.md
+              - docs/design/*.md
+              - docs/examples/*.md
+              - docs/reference/*.md
+              - docs/decisions/*.md
+              - crates/*/README.md
+              - packages/*/README.md
+              - packages/tools/*/README.md
         - name: data-facts
           command: [seikika-facts, data, --json]
           parse: ndjson
@@ -590,6 +608,7 @@ connectors:
           - storybook-review
           - decision-guard
           - skill-trial
+          - team
           jsonArg:
             exclude:
               - .seikika/STANDARD.md
@@ -642,6 +661,8 @@ connectors:
               - kind: skill-trial
                 globs: [.seikika/trials/*.yaml]
                 paths: [trace]
+              # Who owns things here (standards/teams.yaml)
+              - {kind: team, globs: [.seikika/teams/*.yaml]}
               - kind: decision-guard
                 globs: [.seikika/guards/*.yaml, .seikika/dispositions/*.yaml]
                 paths: [decisionDoc, check, policy, scope]
@@ -680,6 +701,8 @@ connectors:
     - storybook-review
     - decision-guard
     - skill-trial
+    - team
+    - document
     refresh:
       crate: [external_ids]
       doc: [external_ids]
@@ -696,6 +719,8 @@ connectors:
       storybook-review: [external_ids]
       decision-guard: [external_ids]
       skill-trial: [external_ids]
+      team: [external_ids]
+      document: [external_ids]
     freshness:
       crate: 5m
       doc: 5m
@@ -712,6 +737,8 @@ connectors:
       storybook-review: 5m
       decision-guard: 5m
       skill-trial: 5m
+      team: 5m
+      document: 15m
   # Seikika's own facts (docs/design/workspace-debundling.md §3.5): built from this checkout and
   # never released, so only this portal reads them. `docs` feeds the design-doc conventions
   # (status banner, Sources, decision ids) that the Doc kind merges by path.

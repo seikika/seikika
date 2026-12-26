@@ -57,6 +57,9 @@ admin configuration of any kind (D2).
 
 ## 3. Behaviour that must hold on every page
 
+- **Reading honesty:** `/v1/snapshot` counts the sources whose first read is not in the catalog yet
+  (`reading`). Until it is zero every page says so, takes each newer snapshot without asking, and says
+  "Not read yet" instead of "Not found". Operations and, for administrators, Home name the sources that failed.
 - **Snapshot honesty:** every page shows its snapshot "as of" time. When the event stream reports a
   newer snapshot, a non-intrusive "Newer data — update" appears; after a refresh or run, the page
   moves to the snapshot the command or run returned (read-your-writes, P8).

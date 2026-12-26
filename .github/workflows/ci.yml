@@ -891,6 +891,10 @@ jobs:
           a hostile page in a browser)
         run: mise run acceptance:docs
       - name: >-
+          Seikika's own portal (the pages readers start from, with this
+          repository's real records, on a desktop and a phone)
+        run: mise run acceptance:self-pages
+      - name: >-
           Create a service (a repository from a template: preview, approval, the
           repository and its catalog entry, against Emulate and in a browser)
         run: |

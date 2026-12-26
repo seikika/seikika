@@ -328,12 +328,18 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
         .filter(|k| s.hub.can_resync(connector, k) && s.hub.read(|h| h.needs_read(connector, k)))
         .cloned()
         .collect();
-    let grouped = if is_github_org(c) {
-        vec![kinds]
-    } else {
-        kinds.into_iter().map(|kind| vec![kind]).collect()
-    };
-    for kinds in grouped.into_iter().filter(|kinds| !kinds.is_empty()) {
+    let mut grouped: Vec<(Option<usize>, Vec<String>)> = Vec::new();
+    for kind in kinds {
+        let source = shared_source(c, &kind);
+        match grouped
+            .iter_mut()
+            .find(|(at, _)| at.is_some() && *at == source)
+        {
+            Some((_, together)) => together.push(kind),
+            None => grouped.push((source, vec![kind])),
+        }
+    }
+    for (_, kinds) in grouped {
         s.hub.enqueue(Request {
             connector: connector.into(),
             command: "resync",
@@ -358,6 +364,44 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     }
 }
 
+/// What `kind` is read from together with other kinds of `c`, or `None` when it is read alone: the
+/// organization of the GitHub reader, or the runner job that prints it. One command then reads them
+/// all. Asking for each kind apart would run the job again for each, and a job's kinds fail
+/// together anyway.
+fn shared_source(c: &seikika_model::manifest::Connector, kind: &str) -> Option<usize> {
+    if is_github_org(c) {
+        return Some(0);
+    }
+    if c.package != "builtin:runner" {
+        return None;
+    }
+    let jobs = c.config.as_ref()?["jobs"].as_array()?;
+    jobs.iter().position(|job| {
+        job["kinds"]
+            .as_array()
+            .is_some_and(|kinds| kinds.iter().any(|k| k == kind))
+    })
+}
+
+/// Joins the reads of `c` that are due at once and come from the same place into one.
+fn join_reads(c: &seikika_model::manifest::Connector, due: Vec<Request>) -> Vec<Request> {
+    let mut joined: Vec<(Option<usize>, Request)> = Vec::new();
+    for request in due {
+        let source = match request.kinds.as_slice() {
+            [kind] => shared_source(c, kind),
+            _ => None,
+        };
+        match joined
+            .iter_mut()
+            .find(|(at, first)| at.is_some() && *at == source && first.reason == request.reason)
+        {
+            Some((_, first)) => first.kinds.extend(request.kinds),
+            None => joined.push((source, request)),
+        }
+    }
+    joined.into_iter().map(|(_, request)| request).collect()
+}
+
 fn parse_duration(s: &str) -> Option<Duration> {
     let (n, unit) = s.split_at(s.len().checked_sub(1)?);
     let n: u64 = n.parse().ok()?;
@@ -377,6 +421,7 @@ pub async fn freshness_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
         for c in &s.manifest.connectors {
+            let mut due = Vec::new();
             for kind in &c.records {
                 let policy = c.freshness.get(kind);
                 let policy = policy.and_then(|p| Some((p, parse_duration(p)?)));
@@ -390,8 +435,12 @@ pub async fn freshness_loop(s: Arc<AppState>) {
                     tracing::warn!(connector = %c.name, kind, status = f.status.as_str(),
                         failures = f.failures, error, "the last read did not succeed; reading again");
                 }
+                due.push(r);
+            }
+            for r in join_reads(c, due) {
+                let kinds = r.kinds.join(", ");
                 if let Err(e) = crate::control::enqueue(&s, r).await {
-                    tracing::warn!(connector = %c.name, kind, error = %e, "could not schedule a read");
+                    tracing::warn!(connector = %c.name, kinds, error = %e, "could not schedule a read");
                 }
             }
         }
@@ -399,7 +448,7 @@ pub async fn freshness_loop(s: Arc<AppState>) {
 }
 
 /// The kinds of `c` whose latest reads did not succeed, for `/v1/connectors`.
-fn failed_reads(s: &AppState, c: &seikika_model::manifest::Connector) -> Value {
+pub(crate) fn failed_reads(s: &AppState, c: &seikika_model::manifest::Connector) -> Value {
     let time = |ms: u64| seikika_connect::hub::rfc3339(ms / 1000);
     let failed = c.records.iter().filter_map(|kind| {
         let f = s.hub.read(|h| h.failed_read(&c.name, kind).cloned())?;
@@ -501,7 +550,26 @@ fn brings_entities(s: &AppState, connector: &str, record: &str) -> bool {
     })
 }
 
-/// How many of the connectors that this portal runs have a first read of entities that is not in
+/// Whether records of `record` from `connector` carry documents of entities.
+fn brings_documents(s: &AppState, connector: &str, record: &str) -> bool {
+    let label = format!("{connector}/{record}");
+    let any = format!("*/{record}");
+    let mut rules = s.manifest.kinds.iter().flat_map(|kind| &kind.documents);
+    rules.any(|rule| rule.from == label || rule.from == any)
+}
+
+/// How many connectors have record kinds that were never read, because every try failed.
+pub(crate) fn unreadable(s: &AppState) -> usize {
+    let failed = |c: &&seikika_model::manifest::Connector| {
+        c.records.iter().any(|kind| {
+            s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
+                && s.hub.last_read(&c.name, kind).is_none()
+        })
+    };
+    s.manifest.connectors.iter().filter(failed).count()
+}
+
+/// How many of the connectors that this portal runs have a first read of entities or documents that is not in
 /// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
 /// down for long. So does a connector that confinement refused, since it never runs.
 pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
@@ -520,7 +588,7 @@ pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
                             None => h.last_read(&c.name, kind).is_none(),
                         }
                 });
-                unread && brings_entities(s, &c.name, kind)
+                unread && (brings_entities(s, &c.name, kind) || brings_documents(s, &c.name, kind))
             })
     };
     s.manifest.connectors.iter().filter(waiting).count()
@@ -772,6 +840,7 @@ async fn read_messages(
         let pushed = batcher.push(message, size).map_err(io::Error::other)?;
         if let Some(log) = pushed.log {
             told(name, &log);
+            s.keep_warning(name, &log);
         }
         for batch in pushed.batches {
             ingest_batch(s, name, batch).await?;
@@ -1070,6 +1139,60 @@ mod tests {
         assert!(!is_github_org(&connector("builtin:federation", children)));
     }
 
+    /// A runner job that prints several kinds runs once for all of them, and a kind of another job,
+    /// or of another connector, keeps its own read.
+    #[test]
+    fn kinds_one_job_prints_are_read_together() {
+        let connector = |package: &str| seikika_model::manifest::Connector {
+            name: "facts".into(),
+            reserved: false,
+            package: package.into(),
+            resolved_package: None,
+            runtime: "in-image".into(),
+            config: Some(serde_json::json!({"jobs": [
+                {"name": "files", "kinds": ["repo", "doc", "file"]},
+                {"name": "cargo", "kinds": ["crate"]},
+                {"name": "test"},
+            ]})),
+            records: vec![],
+            refresh: BTreeMap::new(),
+            freshness: BTreeMap::new(),
+            notify: false,
+        };
+        let joined = |package: &str, kinds: &[(&str, &str)]| -> Vec<Vec<String>> {
+            let due = kinds
+                .iter()
+                .map(|(kind, reason)| {
+                    let mut r = Request::new("facts", "resync", "freshness", 1_000);
+                    r.kinds = vec![(*kind).to_owned()];
+                    r.reason = (*reason).to_owned();
+                    r
+                })
+                .collect();
+            join_reads(&connector(package), due)
+                .into_iter()
+                .map(|r| r.kinds)
+                .collect()
+        };
+        let due = [
+            ("repo", "5m"),
+            ("crate", "5m"),
+            ("doc", "5m"),
+            ("test", "5m"),
+            ("file", "1h"),
+        ];
+        assert_eq!(
+            joined("builtin:runner", &due),
+            [
+                vec!["repo", "doc"],
+                vec!["crate"],
+                vec!["test"],
+                vec!["file"]
+            ]
+        );
+        assert_eq!(joined("builtin:http", &due).len(), 5);
+    }
+
     #[tokio::test]
     async fn a_refresh_that_meets_a_publication_waits_for_it() {
         let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1098,6 +1221,59 @@ mod tests {
         drop(publishing);
         let answer = tokio::time::timeout(wait, request).await.unwrap();
         assert_eq!(answer.status(), StatusCode::NOT_FOUND);
+    }
+
+    /// A source that nobody has read is being read until its first try ends. One whose only try
+    /// failed is unreadable, and stops being so once it answers.
+    #[tokio::test]
+    async fn a_first_read_is_awaited_then_reported_when_it_fails() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut manifest = manifest.unwrap();
+        let github = manifest.connectors.iter_mut().find(|c| c.name == "github");
+        github.unwrap().records = vec!["repository".into()];
+        manifest.connectors.retain(|c| c.name == "github");
+        let store = Arc::new(SharedMem(Mutex::new(MemStore::new())));
+        let state = crate::app_state(
+            manifest,
+            &src.document,
+            store,
+            None,
+            crate::Config::default(),
+        );
+        assert_eq!((reading(&state, 1), unreadable(&state)), (1, 0));
+        for (level, message) in [("warn", "a"), ("info", "b"), ("error", "c"), ("warn", "a")] {
+            state.keep_warning("github", &json!({"level": level, "message": message}));
+        }
+        let said = state.warnings_of("github");
+        assert_eq!(
+            (said[0]["message"].as_str(), said[1]["message"].as_str()),
+            (Some("a"), Some("c"))
+        );
+        assert!(said[2].is_null() && state.warnings_of("jira").as_array().unwrap().is_empty());
+
+        for (status, unread) in [("failed", 1), ("succeeded", 0)] {
+            let mut request = Request::new("github", "resync", "background", 30_000);
+            request.kinds = vec!["repository".into()];
+            let command = state.hub.enqueue(request);
+            state.hub.take("github", Duration::ZERO).await;
+            let mut batch = vec![];
+            if status == "succeeded" {
+                batch.push(
+                    json!({"type": "snapshot_complete", "kind": "repository", "command_id": command}),
+                );
+            }
+            batch.push(json!({"type": "complete", "command_id": command, "status": status}));
+            assert!(ingest_messages(&state, "github", batch).await.is_ok());
+            assert_eq!(
+                (reading(&state, 100), unreadable(&state)),
+                (0, unread),
+                "{status}"
+            );
+        }
     }
 
     #[tokio::test]

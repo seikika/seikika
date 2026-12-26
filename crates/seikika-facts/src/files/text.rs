@@ -114,6 +114,24 @@ impl Repository {
         }))
     }
 
+    /// A Markdown page as a portal shows it, in the shape a kind's `documents` rule takes
+    /// (docs/design/documents.md). `None` for a file of another kind.
+    pub(crate) fn document_record(&self, rel: &str) -> Option<Value> {
+        if Path::new(rel).extension().is_none_or(|e| e != "md") {
+            return None;
+        }
+        let content = std::fs::read_to_string(self.root.join(rel)).ok()?;
+        let directory = rel.rsplit_once('/').map_or("", |(directory, _)| directory);
+        let folder = directory.rsplit('/').next();
+        Some(json!({
+            "path": rel,
+            "directory": directory,
+            "folder": folder,
+            "format": "markdown",
+            "content": content,
+        }))
+    }
+
     /// For each `counts` regex, the 1-based line of every match (so evidence can say where).
     fn match_lines(&self, text: &str) -> Value {
         let starts: Vec<usize> = std::iter::once(0)
@@ -149,6 +167,30 @@ impl Repository {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_document_carries_the_page_and_other_files_are_left_out() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("crates/api")).unwrap();
+        std::fs::write(
+            dir.path().join("crates/api/README.md"),
+            "# Api\n\nRead `this`.\n",
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("guide.md"), "# Guide\n").unwrap();
+        std::fs::write(dir.path().join("guide.txt"), "# Not a page\n").unwrap();
+        let source = Repository::new(&json!({"root": dir.path()})).unwrap();
+        assert_eq!(
+            source.document_record("crates/api/README.md"),
+            Some(json!({
+                "path": "crates/api/README.md", "directory": "crates/api", "folder": "api",
+                "format": "markdown", "content": "# Api\n\nRead `this`.\n",
+            }))
+        );
+        assert_eq!(source.document_record("guide.md").unwrap()["directory"], "");
+        assert_eq!(source.document_record("guide.txt"), None);
+        assert_eq!(source.document_record("missing.md"), None);
+    }
 
     #[test]
     fn prefix_capture_keeps_nested_names_and_later_invocations() {

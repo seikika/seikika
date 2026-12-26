@@ -119,7 +119,7 @@ async function journey(url, browser, screenshots) {
   await requester.getByRole("tab", { name: "Notifications", exact: true }).waitFor();
   // The address that a message outside the portal links to.
   await requester.goto(url + "/#notifications");
-  await inbox(requester).getByText("You have read everything.").waitFor();
+  await inbox(requester).getByText("Nothing unread.").waitFor();
   assert.equal(await requester.getByRole("link", { name: /unread/ }).count(), 0);
 }
 

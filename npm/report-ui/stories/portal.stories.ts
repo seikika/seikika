@@ -1,5 +1,5 @@
 import { h, provide } from "vue";
-import { userEvent, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 import PortalApp from "../../ui/src/components/PortalApp.vue";
 import PortalLiveView from "../../ui/src/components/PortalLiveView.vue";
 import type { PortalApi } from "../../ui/src/api";
@@ -19,6 +19,8 @@ const fields = {
   runbookUrl: "https://example.com/runbooks/checkout",
 };
 const entity = { id, kind: "Service", fields };
+/** Found by its path, as documents and files are: nothing in the id lets a line break. */
+const longId = { id: "doc:docs/decisions/01M8CK6XW8PR5AXSA1FQEZ5YD8PROVISIONALLEDGER.md", kind: "Document", fields: { title: "Keep a provisional ledger" } };
 const snapshot = "demo-1";
 const report: ReportData = {
   portal: "Acme portal",
@@ -36,7 +38,7 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
@@ -61,7 +63,7 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/entities" && url.searchParams.get("kind") === "Technology") return json({
         items: technologies.map(fields => ({ id: "technology:" + fields.title.toLowerCase(), fields })),
       });
-      if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
+      if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity, ...url.searchParams.get("q") === "ledger" ? [longId] : []] });
       if (url.pathname === "/v1/views/home") {
         if (url.searchParams.has("public_catalog")) {
           const report = data as ReportData | null;
@@ -74,8 +76,11 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/views/ops" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
       if (url.pathname === "/v1/views/ops" && options.connectorFailed) return json({
         snapshot, input_version: 3, recompute_ms: 12,
-        connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null } }],
-        pending_commands: [], unverified_ownership: [], orphans: [],
+        connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null, team: null },
+          failed_reads: Object.fromEntries(["service", "team"].map(kind => [kind, { failures: 3, status: "failed", at: "2026-11-25T12:00:00Z", retry_after: null,
+            error: { code: "source", message: "cannot run git: No such file or directory (os error 2)" } }])) },
+          { name: "advisories", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { advisory: "2026-11-25T12:00:00Z" }, warnings: [{ message: "job advisories: cannot run osv-scanner; skipped (optional)", at: "2026-11-25T12:00:00Z" }] }],
+        pending_commands: [], unverified_ownership: [], orphans: ["workflow:dynamic/dependabot/dependabot-security-updates", ...Array.from({ length: 2632 }, (_, index) => `review-file:docs/${index}.md`)],
         diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
       });
       if (url.pathname === "/v1/views/ops") return json({
@@ -158,12 +163,16 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname === "/v1/search") return json({ items: !/checkout|runbook/i.test(url.searchParams.get("q") ?? "") ? [] : [
         { type: "page", entity: id, entityTitle: "Checkout", path: "runbook.md", pageTitle: "Checkout runbook", title: "Checkout runbook", excerpt: [{ text: "What to do when payments stop." }] },
       ] });
-      if (url.pathname === "/v1/docs") return json({ items: [{ entity: id, title: "Checkout", kind: "Service", documents: 1, first: "openapi.yaml" }] });
+      if (url.pathname === "/v1/docs") return json({ items: [
+        { entity: "service:billing", title: "billing", kind: "Service", documents: 1, first: "README.md" },
+        { entity: id, title: "Checkout", kind: "Service", documents: 2, first: "openapi.yaml" },
+        { entity: "repo:acme/handbook", title: "acme/handbook", kind: "Repository", documents: 480, first: "README.md" },
+      ] });
       if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }, { path: "runbook.md", title: "Checkout runbook", section: [], format: "markdown" }] });
       if (url.pathname === docsBase + "/runbook.md") return json(runbook);
       if (url.pathname === docsBase + "/openapi.yaml") return json({ title: "Refunds API", operation: refundOperation });
       if (url.pathname === "/v1/me") return json({ user: "user:alex", admin: !options.opsForbidden });
-      if (url.pathname === "/v1/snapshot") return json({ snapshot });
+      if (url.pathname === "/v1/snapshot") return json({ snapshot, reading: options.reading ?? 0 });
       return json(null, 404);
     };
   };
@@ -314,6 +323,7 @@ export const ComponentCards = story("catalog/Component?view=cards", plainReport)
 export const ComponentList = story("catalog/Component?view=grid", plainReport);
 export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
+export const SearchLongNames = story("search?q=ledger");
 export const SearchEmpty = story("search?q=missing");
 export const Entity = story(entityRoute);
 export const EntityDetailsDifferentSnapshot = story(entityRoute, report, 200, { detailSnapshotMismatch: true });
@@ -348,6 +358,16 @@ const inbox = [
 export const HomeNeedsAttention = story("overview", plainReport, 200, {
   inbox, owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+/** The handbook leads, although its kind and its name sort last. */
+export const DocumentationList = {
+  ...story("docs"),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole("link", { name: "acme/handbook" });
+    const links = canvas.getAllByRole("link").map(link => link.textContent).filter(name => /handbook|Checkout|billing/.test(name ?? ""));
+    expect(links).toEqual(["acme/handbook", "Checkout", "billing"]);
+  },
+};
 export const DocumentationPage = story("docs?entity=" + encodeURIComponent(id) + "&page=runbook.md", {
   ...report, views: { [id]: { owner: { owner: "group:payments", source: "ownership" } } },
 });
@@ -496,7 +516,7 @@ export const OperationsRecovered = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Retry" }));
-    await canvas.findByText("No diagnostics to show.");
+    await canvas.findByText("No problems found");
   },
 };
 export const StandardDecisions = story("standard-decisions");
@@ -504,6 +524,22 @@ export const Assessments = story("assessments", assessments);
 export const AssessmentRun = story("assessment/" + encodeURIComponent("assessment:crate-design/crate:seikika-expr"), assessments);
 export const AssessmentRubric = story("rubric/" + encodeURIComponent("rubric:seikika/assessment-quality"), assessments);
 export const Loading = story(entityRoute, null, 503);
+const filling = { ...report, catalog: { Group: ["group:payments"] }, entities: {}, entityOverview: {}, scores: {} };
+export const StillReadingHome = {
+  ...story("overview", filling, 200, { reading: 2, owned: [] }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByText(/still reading 2 of its sources/);
+    await canvas.findByText("Nothing your teams own has been read yet.");
+    await expect(canvas.queryByText("Nothing right now.")).toBeNull();
+  },
+};
+export const StillReadingEntity = {
+  ...story(entityRoute, filling, 200, { reading: 2 }),
+  play: async ({ canvasElement }) => {
+    await within(canvasElement).findByRole("heading", { name: "Not read yet" });
+  },
+};
 export const Opening = story(entityRoute, report, 200, { neverAnswers: true });
 export const SignIn = story("overview", { title: "Authentication required" }, 401);
 export const Missing = story("entity/service%3Amissing");

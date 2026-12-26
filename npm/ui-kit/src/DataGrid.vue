@@ -731,6 +731,6 @@ small { display: block; color: var(--muted); font-weight: 400; }
 .grid-chips { display: inline-flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
 .grid-chip { font: inherit; color: var(--fg); background: var(--tint); border: 1px solid var(--line); border-radius: 999px; padding: .05rem .55rem; cursor: pointer; }
 .grid-chip:hover { border-color: var(--line-strong); }
-.sort-mark { color: var(--accent); flex: none; }
+.head-cell > .sort-mark { color: var(--accent); flex: none; }
 tbody th, td { overflow-wrap: anywhere; }
 </style>

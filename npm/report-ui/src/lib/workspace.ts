@@ -30,6 +30,14 @@ export function useWorkspace(): () => boolean {
   return () => workspace?.value ?? false;
 }
 
+/** How many of the portal's sources have not been read yet, so that an empty page does not read as an answer. */
+export const readingKey: InjectionKey<ComputedRef<number>> = Symbol("reading");
+
+export function useReading(): () => number {
+  const reading = inject(readingKey, undefined);
+  return () => reading?.value ?? 0;
+}
+
 /** People look teams and colleagues up in the catalog, though the core declares both kinds. */
 const PEOPLE = new Set(["Group", "User"]);
 

@@ -19,6 +19,7 @@ import PortalHome from "./PortalHome.vue";
 import PortalSearch from "./PortalSearch.vue";
 import PortalAccount from "./PortalAccount.vue";
 import { missingReferences, titleOf } from "../catalog";
+import { holdFocus } from "../focus";
 import { theme } from "../theme";
 import { openingTitle, rememberedPortal, rememberPortal } from "../opening";
 import PortalLoading from "./PortalLoading.vue";
@@ -109,12 +110,42 @@ const federation = computed(() => report.value?.federationStatus);
 const query = ref("");
 const newer = ref(false);
 const updating = ref(false);
+/** Sources with no first read yet, and sources that could not be read at all. The second is for administrators. */
+const reading = ref<number>();
+const unreadable = ref(0);
+let giveBack: ReturnType<typeof holdFocus> | undefined;
 watch(result, () => { newer.value = false; });
-watch(loading, (active) => { if (!active) updating.value = false; });
+watch(loading, (active) => {
+  if (active) return;
+  updating.value = false;
+  // The button that was pressed is gone, so the reader goes on in the page.
+  void giveBack?.();
+  giveBack = undefined;
+});
 function update() {
+  if (updating.value) return;
+  giveBack = holdFocus();
   updating.value = true;
   reload();
 }
+/** Whether the server has a newer catalog, and how much of it is still to come. */
+async function askSnapshot() {
+  const displayed = report.value;
+  const next = await api("/v1/snapshot").catch(() => null);
+  if (displayed !== report.value) return;
+  if (next?.status !== 200) {
+    reading.value ??= 0;
+    return;
+  }
+  const filling = Boolean(reading.value);
+  reading.value = next.body.reading ?? 0;
+  unreadable.value = next.body.unreadable ?? 0;
+  if (!displayed?.snapshot) return;
+  newer.value = next.snapshot !== String(displayed.snapshot);
+  // A portal that is filling is not something to read yet, so it is not left to the reader to ask.
+  if (newer.value && (filling || reading.value)) reload();
+}
+watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn) void askSnapshot(); });
 const filterCatalog: CatalogFilter = async (kind, expression, snapshot, signal) => {
   const params = new URLSearchParams({ kind, filter: expression, fields: "id", limit: "1000" });
   if (snapshot != null) params.set("min_snapshot", String(snapshot));
@@ -148,6 +179,8 @@ let poll: ReturnType<typeof setInterval>;
 let inboxPoll: ReturnType<typeof setInterval>;
 let lastReportPoll = Date.now();
 onMounted(() => {
+  // Some pages answer before the catalog does, and an empty answer has to say that more is coming.
+  void askSnapshot();
   syncSearchRoute();
   window.addEventListener("hashchange", syncSearchRoute);
   window.addEventListener("hashchange", refreshOnNavigation);
@@ -165,9 +198,7 @@ onMounted(() => {
       }
       return;
     }
-    if (!displayed.snapshot) return;
-    const next = await api("/v1/snapshot").catch(() => null);
-    if (displayed === report.value && next?.snapshot) newer.value = next.snapshot !== String(displayed.snapshot);
+    if (displayed.snapshot) await askSnapshot();
   }, 10_000);
 });
 onUnmounted(() => {
@@ -180,7 +211,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :data="report ?? empty" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
+  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
@@ -189,7 +220,7 @@ onUnmounted(() => {
         <a v-if="guest && hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a v-if="guest" href="/ops">Operations</a>
-        <button v-if="newer || updating" type="button" class="sk-button" :disabled="updating" @click="update">
+        <button v-if="(newer && !reading) || updating" type="button" class="sk-button" :aria-disabled="updating" @click="update">
           {{ updating ? "Updating data…" : "Newer data — update" }}
         </button>
         <PortalAccount v-if="report?.viewer" :id="report.viewer" :name="titleOf(report, report.viewer)"
@@ -197,6 +228,7 @@ onUnmounted(() => {
         <SignInLink v-else-if="report || result?.status === 0" class="portal-sign-in" :result="result" />
       </nav>
       <PortalBanner v-if="banner && report && !guest" :key="banner.id" :banner="banner" @dismissed="async giveBack => { await pollInbox(); await giveBack(); }" />
+      <p v-if="reading && !guest" class="portal-reading" role="status">This portal is still reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so lists and counts are incomplete. The page fills in by itself.</p>
       <p v-if="unavailable" class="sub" role="status">Report refresh temporarily unavailable. Showing the last public snapshot.</p>
       <p v-else-if="federation?.pending" class="sub" role="status">{{ federation.detail }}. Local results are available.</p>
       <div v-else-if="federation" class="portal-problem" role="alert">
@@ -211,23 +243,23 @@ onUnmounted(() => {
     <template #extra-view="{ route, data, scope }">
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :data="data" :page="route.query?.page ?? ''"
-        :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
+        :focus="route.query?.focus ?? ''" :reading="reading" :snapshot="data.snapshot" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
-        :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :tick="inboxTick" @changed="countUnread" />
+        :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :data="data" :tick="inboxTick" @changed="countUnread" />
       <template v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report">
         <PortalLoading v-if="!result" :title="openingTitle('#' + route.mode)" />
         <PortalStatus v-else :result="result" loading="" @retry="reload" />
       </template>
       <PortalGitHubActions v-else-if="route.mode === 'github-actions'" :data="data" />
-      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" />
+      <PortalLiveView v-else :mode="route.mode" :query="route.query?.q ?? ''" :guest-report="guestReport ? data : undefined" :public-catalog="report?.publicCatalog" :projected="data" :scoped="Boolean(scope)" :reading="reading" :pending="!result" />
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"
         :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded" @refreshed="reload" />
     </template>
     <template #home="{ data, summary }">
-      <PortalHome :operates="operates" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />
+      <PortalHome :operates="operates" :reading="reading" :unreadable="unreadable" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />
     </template>
   </ReportApp>
 </template>

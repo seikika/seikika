@@ -1,0 +1,125 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:operations
+rubric: page-experience
+subjectHash: 1032175e3a0e
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
+at: 2026-12-26T17:31:18Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened the settled portal at 1280 by 800 and at 390 by 844 and did not
+      scroll. Both first screens say '6 problems found' and start the list of
+      problems, with no sideways scrolling. The desktop screen holds all six
+      problems. The phone screen holds two. Sources that could not be read are
+      placed first when there are any. The gap with 2,635 things comes after
+      gaps with 2, 2 and 5 things, so on a phone it is below the fold.
+    quotes:
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 263, text: "<p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? \" problem\" : \" problems\") + \" found\" : \"No problems found\" }}</strong></p>"}
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 112
+        text: >-
+          return [...all.filter(source => failures(source).length),
+          ...all.filter(source => !failures(source).length)];
+  - criterion: honest-gaps
+    revision: 1
+    verdict: fail
+    reason: >-
+      On the settled portal, 19 minutes after it started, the page said '6
+      problems found' and none of the six named runner, rust-coverage,
+      py-coverage or js-coverage. Those four connectors had never delivered a
+      record. The only trace is grey text in rows 3, 5, 6 and 9 of the
+      connector table, '4 kinds · 4 with nothing read yet', with no badge and
+      no reason. The quick start gives these connectors no jobs, so 'yet'
+      promises a read that does not come. While my own portal was still
+      reading, the page showed '18 problems found' within two seconds. Each
+      said that a product is not in the catalog. All 18 were gone on the
+      settled portal. A line above the page says that counts are incomplete,
+      but the bold count and the list present these as problems.
+    suggestion: >-
+      In reads() and problemCount in PortalLiveView.vue, count a connector
+      with no read once the portal has finished reading, mark its row, and say
+      whether it has no jobs or has not answered. While sources are being
+      read, hold back diagnostics about missing things, as orphans already
+      does.
+    quotes:
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 130
+      text: >-
+        return [times.length + (times.length === 1 ? " kind" : " kinds"), oldest
+        && "oldest read " + ago(oldest), never && never + " with nothing read
+        yet"].filter(Boolean).join(" · ");
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 140
+      text: >-
+        ? failing.value.length + warned.value.length + broken.value.reduce((sum,
+        entity) => sum + entity.missing.length, 0)
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for a way on from each of the six problems on the settled
+      portal. The content of the page holds no link at all. Four problems say
+      'Something reports facts about' a kind and do not name the connector
+      that reports them, although the advice above them is to change that
+      source. They show the first id and give no way to see the others, which
+      are 2,634 for review-file. The last two are server messages about
+      dropped edges and a missing StandardPackage, with a location but no next
+      step. A connector's name leads nowhere either.
+    suggestion: >-
+      In the orphans and diagnostics items of PortalLiveView.vue, name the
+      connector that reported the things, let the reader open the full list of
+      ids, and give each diagnostic a next step or the source file to correct.
+    quotes:
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 273
+        text: Something reports facts about
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 276, text: "<li v-for=\"(diagnostic, index) in diagnostics\" :key=\"index\">{{ diagnostic.message }} <span class=\"sub\">In <code>{{ diagnostic.location }}</code> \u00b7 <code>{{ diagnostic.code }}</code></span></li>"}
+  - criterion: plain-words
+    revision: 1
+    verdict: fail
+    reason: >-
+      I read out the first two screens. '13 of 6158 edges point at no entity
+      and were dropped' is followed by 'relation ReviewFile.ocrLanguage ·
+      relation.dropped'. The next problem reads 'no StandardPackage
+      standard-package:packages/portfolio/seikika-package.yaml (and 14 more
+      records)' in 'kinds[StandardPackage].documents[0] ·
+      documents.no-entity'. Kinds appear as review-file and unit, although the
+      menu beside them says Unit. Lower down, pending commands read
+      'cmd_0000008905590 · resync portal, scorecard, rubric via meta-signals
+      (acked)'. Someone who has not read the source cannot tell what an edge,
+      a resync or acked is.
+    suggestion: >-
+      In PortalLiveView.vue, write each diagnostic as a sentence and move its
+      code into a detail, use kindTitle for the kind of an orphan, and
+      describe a pending command as a connector that is about to read
+      something, or has started to.
+    quotes:
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 276, text: "<li v-for=\"(diagnostic, index) in diagnostics\" :key=\"index\">{{ diagnostic.message }} <span class=\"sub\">In <code>{{ diagnostic.location }}</code> \u00b7 <code>{{ diagnostic.code }}</code></span></li>"}
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 308, text: "<li v-for=\"command in body.pending_commands\" :key=\"command.id\">{{ command.id }} \u00b7 {{ command.command }} {{ command.kind ?? command.kinds?.join(', ') }} via {{ command.connector }} ({{ command.status }})</li>"}
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      With the keyboard I opened a connector's row and pressed 'Newer data,
+      update' while the catalog changed. The row stayed open during the
+      update, and afterwards focus was in the page's content and the next Tab
+      went to the first connector. I made the request fail and pressed Retry:
+      focus stayed on Retry when it failed again, and moved into the content
+      when it succeeded. Back returned to the same scroll position. The opened
+      row was closed again after Back.
+    quotes:
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 72
+      text: >-
+        watch(() => props.projected?.snapshot, (now, before) => { if (before !=
+        null && now !== before) reload(); });
+    - path: npm/ui/src/components/PortalStatus.vue
+      line: 16
+      text: onUnmounted(() => giveBack?.());
+summary: >-
+  An operator sees at once that there are problems, but four connectors
+  that never delivered anything are not among them, and no problem links
+  to where it can be fixed.

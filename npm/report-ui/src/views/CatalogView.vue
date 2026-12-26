@@ -2,6 +2,7 @@
 /**
  * Browse the types in a portal and discover which records it contains.
  * @pageId catalog
+ * @entry
  * @audience contributor
  * @task browse-kinds
  * @alternative overview.guide - The guide supports reading by topic.

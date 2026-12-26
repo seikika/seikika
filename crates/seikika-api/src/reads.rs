@@ -1293,7 +1293,9 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
         .map(|c| {
             let last: BTreeMap<&String, Value> =
                 c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
-            json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last})
+            json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
+                "failed_reads": crate::connectors::failed_reads(&s, c),
+                "warnings": s.warnings_of(&c.name)})
         })
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,

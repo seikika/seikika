@@ -2,6 +2,7 @@
 /**
  * Read how a component works or what its API accepts, beside its catalog entry.
  * @pageId docs
+ * @entry
  * @audience contributor
  * @task read-documentation
  * @alternative search - Search finds a page from its words; this opens an entity's pages in the order its owners gave them.
@@ -11,25 +12,35 @@ import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import { lifecycleTone, words } from "@seikika/ui/entity";
+import { keptInPlace } from "@seikika/ui/place";
 import { lifecycleOf } from "../attention";
-import { ownerOf, titleOf } from "../catalog";
+import { kindTitle, ownerOf, titleOf } from "../catalog";
 import { usePortalRequest } from "../requests";
 import DocumentNodes, { anchorId, documentHref, plainText, type DocumentNode } from "../document-nodes";
 import ApiReference from "./ApiReference.vue";
 import PortalStatus from "./PortalStatus.vue";
 
-const props = defineProps<{ entity: string; data: ReportData; page: string; focus: string; snapshot?: string | number | null }>();
+const props = defineProps<{ entity: string; data: ReportData; page: string; focus: string; reading?: number; snapshot?: string | number | null }>();
 interface Listed { path: string; title: string; section: string[]; format: string }
 interface Documented { entity: string; title: string; kind: string; documents: number; first: string }
 
 /** Whom to ask when the page is wrong, and whether the thing it describes is still in use. */
-const owner = computed(() => ownerOf(props.data, props.entity));
+const owner = computed(() => ownerOf(props.data, props.entity) ?? props.data.views?.[props.entity]?.owner?.owner ?? undefined);
 const lifecycle = computed(() => lifecycleOf(props.data, props.entity));
 
 const base = computed(() => "/v1/entities/" + encodeURIComponent(props.entity) + "/docs");
 const { result: index, reload: reloadIndex } = usePortalRequest(() => props.entity ? base.value : "/v1/docs", { retryUnavailable: true });
 const items = computed<Listed[]>(() => props.entity && index.value?.status === 200 ? index.value.body.items : []);
 const entities = computed<Documented[]>(() => !props.entity && index.value?.status === 200 ? index.value.body.items : []);
+/** By kind, and the most written about first, so one handbook is not lost among many short READMEs. */
+const shelves = computed(() => {
+  const kinds = [...new Set(entities.value.map(item => item.kind))].map(kind => {
+    const of = entities.value.filter(item => item.kind === kind)
+      .sort((a, b) => b.documents - a.documents || a.title.localeCompare(b.title));
+    return { kind, title: kindTitle(props.data, kind), items: of, most: of[0].documents };
+  });
+  return kinds.sort((a, b) => b.most - a.most || a.title.localeCompare(b.title));
+});
 const path = computed(() => props.page || items.value[0]?.path || "");
 const isApi = computed(() => items.value.find(item => item.path === path.value)?.format === "openapi");
 const { result: page, reload } = usePortalRequest(() => {
@@ -39,20 +50,27 @@ const { result: page, reload } = usePortalRequest(() => {
 }, { retryUnavailable: true });
 const body = computed(() => page.value?.status === 200 ? page.value.body : null);
 
-/** Consecutive pages with the same section share its heading. */
+/** Pages with the same section share its heading, at the place of the first one. */
 const sections = computed(() => {
   const out: { title: string; items: Listed[] }[] = [];
   for (const item of items.value) {
     const title = item.section.join(" / ");
-    if (!out.length || out[out.length - 1].title !== title) out.push({ title, items: [] });
-    out[out.length - 1].items.push(item);
+    const held = out.find(section => section.title === title);
+    if (held) held.items.push(item);
+    else out.push({ title, items: [item] });
   }
   return out;
 });
 /** A short list is shown whole; in a long one only the reader's own section starts open. */
 const LONG = 30;
-const startsOpen = (section: { title: string; items: Listed[] }) =>
-  !section.title || items.value.length <= LONG || section.items.some(item => item.path === path.value);
+/** What the reader opened or closed stays so when they come back to this page. */
+const toggled = keptInPlace<Record<string, boolean>>("sections", {});
+function toggle(section: { title: string; items: Listed[] }, event: Event) {
+  const { open } = event.target as HTMLDetailsElement;
+  if (section.title && open !== startsOpen(section)) toggled.value[section.title] = open;
+}
+const startsOpen = (section: { title: string; items: Listed[] }) => toggled.value[section.title] ??
+  (!section.title || items.value.length <= LONG || section.items.some(item => item.path === path.value));
 // On a phone the list would push the page off the screen.
 const wide = matchMedia("(min-width: 761px)").matches;
 /** The page's title is shown above it, so a first heading that repeats it is left out. */
@@ -86,13 +104,18 @@ watch(() => props.snapshot, (_, before) => {
       <PageHeader heading="h2" title="Documentation" />
       <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" @retry="reloadIndex" />
       <SectionCard v-else title="Documented entities" heading="h3">
-        <p v-if="!entities.length" class="sub">No documentation is available to you. Portal operators add it with a kind's <code>documents</code> rules.</p>
-        <ul v-else class="docs-entities">
-          <li v-for="item in entities" :key="item.entity">
-            <a :href="documentHref(item.entity)">{{ item.title }}</a>
-{{ " " }}<span class="sub">{{ item.kind }} · {{ item.documents }} {{ item.documents === 1 ? "document" : "documents" }}</span>
-          </li>
-        </ul>
+        <p v-if="!entities.length && reading == null" class="sub" role="status">Loading documentation…</p>
+        <p v-else-if="!entities.length && reading" class="sub" role="status">No documentation has been read yet. The list fills in by itself.</p>
+        <p v-else-if="!entities.length" class="sub">No documentation is available to you. Portal operators add it with a kind's <code>documents</code> rules.</p>
+        <template v-for="shelf in shelves" v-else :key="shelf.kind">
+          <h4>{{ shelf.title }} <small class="sub">{{ shelf.items.length }}</small></h4>
+          <ul class="docs-entities">
+            <li v-for="item in shelf.items" :key="item.entity">
+              <a :href="documentHref(item.entity)">{{ item.title }}</a>
+{{ " " }}<span class="sub">{{ item.documents }} {{ item.documents === 1 ? "document" : "documents" }}</span>
+            </li>
+          </ul>
+        </template>
       </SectionCard>
     </template>
     <template v-else>
@@ -107,7 +130,7 @@ watch(() => props.snapshot, (_, before) => {
         <nav aria-label="Pages">
           <details :open="wide">
             <summary>Pages</summary>
-            <component :is="section.title ? 'details' : 'div'" v-for="(section, position) in sections" :key="position" :open="startsOpen(section) || undefined">
+            <component :is="section.title ? 'details' : 'div'" v-for="(section, position) in sections" :key="position" :open="startsOpen(section) || undefined" @toggle="toggle(section, $event)">
               <summary v-if="section.title" class="docs-section">{{ section.title }}</summary>
               <ul>
                 <li v-for="item in section.items" :key="item.path">

@@ -1,0 +1,93 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:entity
+rubric: page-experience
+subjectHash: 39a3c548b179
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
+at: 2026-12-26T17:39:52Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened crate seikika-api at 1280 by 800 and 390 by 844 without
+      scrolling. Both widths show the name, what the crate is, '16 checks on
+      this record · 8 failed · 2 not run · 6 passed' and its standing on two
+      scorecards. The desktop also shows the owner, the source link and
+      Refresh. On the phone the owner comes just below the first screen, after
+      the languages and the tool names. Nothing needed sideways scrolling.
+    quotes:
+    - path: npm/report-ui/src/views/EntityView.vue
+      line: 42
+      text: <EntityLevelChips :data="data" :summary="summary" :id="id" />
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I restarted my own portal and opened the crate while it was reading. The
+      page said 'Not read yet', explained that the crate may still come and
+      how many sources were left, and opened the crate by itself after about a
+      minute. Settled, it says that two checks were not run in this build and
+      why, that line coverage is not recorded, that the design review is
+      stale, and '5 of 1031' under the list of functions. The checks counted
+      in the heading match the two scorecards, 4 and 12.
+    quotes:
+    - path: npm/report-ui/src/components/NotFound.vue
+      line: 12
+      text: >-
+        The portal is still reading its sources, so it may come. This page then
+        opens by itself.
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed the owner to the team's page, which links to where an issue
+      is opened. The source link names the crate's folder on GitHub; I read
+      its address and did not open it. The section 'How do I get it to good?'
+      gives a command or a next step for each check that blocks the next
+      level. An MCP tool and a dependency also named an owner with a page.
+    quotes:
+    - path: npm/report-ui/src/lib/view.ts
+      line: 5
+      text: 'portal: "portal owner"'
+  - criterion: plain-words
+    revision: 1
+    verdict: fail
+    reason: >-
+      The first two screens of the crate itself use names a developer knows,
+      apart from 'its unit'. View connections, which is the same page one step
+      on, does not. Its first screen lists 'crate:seikika-authz',
+      'crate:seikika-cli' and 'assessment:crate-design/crate:seikika-api' as
+      the names of its entries, and labels the arrows 'dependsOn',
+      'assessesCrate' and 'mentionsCrate'. The crate's own list 'Builds on'
+      also shows ten names such as 'crate:seikika-authz', while the heading
+      and the list of crates call the same thing 'seikika-authz'.
+    suggestion: >-
+      In relationshipPeerName in npm/report-ui/src/lib/entity-relations.ts,
+      fall back to the short name that the page heading uses instead of the
+      id. In npm/report-ui/src/EntityConnections.vue, print the edge's label,
+      such as 'Builds on', on the arrow instead of the relation's code name.
+    quotes:
+      - path: npm/report-ui/src/lib/entity-relations.ts
+        line: 22
+        text: observation?.original ?? data.entitySources?.[id]?.original ?? id;
+      - {path: npm/report-ui/src/EntityConnections.vue, line: 133, text: "<div class=\"edge\" aria-hidden=\"true\"><span>{{ edge.relation }}</span></div>"}
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      With the keyboard alone I filtered the list of crates, opened a result
+      and went Back: the filter stayed and focus returned to the link. I
+      searched the related entities, opened one and went Back: the text stayed
+      and focus returned to the row. Refresh kept focus while it ran. I did
+      not see a refresh finish within 18 seconds on a heavily loaded machine.
+    quotes:
+    - path: npm/report-ui/src/RelatedEntityGrid.vue
+      line: 17
+      text: const query = keptInPlace("related:" + props.label, "");
+    - path: npm/report-ui/src/views/KindRoster.vue
+      line: 106
+      text: <input v-model="query" type="search"
+summary: >-
+  The record answers who owns it, what failed and what to do. Its
+  relationships are named by catalog ids and code names.

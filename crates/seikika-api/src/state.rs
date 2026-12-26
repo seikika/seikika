@@ -231,6 +231,8 @@ pub struct AppState {
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// In-image connector → what it warned about lately, for Operations.
+    pub(crate) warnings: std::sync::Mutex<std::collections::BTreeMap<String, Vec<(String, u64)>>>,
     /// Where notifications go outside the portal, once first asked for.
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).
@@ -371,6 +373,42 @@ impl Config {
 }
 
 impl AppState {
+    /// Keeps what an in-image connector warned about: a tool it could not run and skipped leaves
+    /// a read that otherwise looks complete. The newest few, each once.
+    pub(crate) fn keep_warning(&self, connector: &str, log: &serde_json::Value) {
+        if log["level"] != "warn" && log["level"] != "error" {
+            return;
+        }
+        let message: String = log["message"]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .take(500)
+            .collect();
+        let mut all = self.warnings.lock().unwrap();
+        let kept = all.entry(connector.to_owned()).or_default();
+        kept.retain(|(said, _)| *said != message);
+        kept.push((message, seikika_connect::hub::now()));
+        let extra = kept.len().saturating_sub(5);
+        kept.drain(..extra);
+    }
+
+    /// The warnings of the last day, newest first. A job that still has the problem says so again.
+    pub(crate) fn warnings_of(&self, connector: &str) -> serde_json::Value {
+        let since = seikika_connect::hub::now().saturating_sub(24 * 60 * 60);
+        let all = self.warnings.lock().unwrap();
+        let kept = all
+            .get(connector)
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .rev();
+        kept.filter(|(_, at)| *at >= since)
+            .map(|(message, at)| {
+                serde_json::json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})
+            })
+            .collect()
+    }
+
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
         self.current.borrow().clone()

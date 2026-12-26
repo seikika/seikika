@@ -3,6 +3,7 @@
  * The overview's status card: the repository level with the standards that hold it and the ladder they
  * stand on; with no repository level, the verdict alone; before any facts, what to run first (`hero`).
  */
+import { useReading } from "../lib/workspace";
 import { hrefTo } from "../lib/nav";
 import { computed } from "vue";
 import LevelBadge from "../components/LevelBadge.vue";
@@ -56,12 +57,13 @@ function furthestOff(D: ReportData, S: Summary): Off | null {
   return best;
 }
 
+const reading = useReading();
 // Sections the navigation omits. The status card says so, the way a first run says nothing is scored.
 const absent = computed(() => {
   const missing: string[] = [];
   if (!Object.keys(props.data.tracks || {}).length) missing.push("tracks");
   if (!props.campaignNames.length) missing.push("campaigns");
-  if (!Object.keys(props.data.comparisons || {}).length) missing.push("a comparison");
+  if (!Object.keys(props.data.comparisons || {}).length) missing.push("comparison");
   if (!missing.length) return "";
   const list = missing.length === 1 ? missing[0] : missing.slice(0, -1).join(", ") + " or " + missing[missing.length - 1];
   return "This portal has no " + list + ", so " + (missing.length === 1 ? "that section is" : "those sections are") + " not in the navigation.";
@@ -156,10 +158,11 @@ function seeThem(event: MouseEvent) {
 <template>
   <section v-if="noFacts(summary)" class="hero first-run" aria-label="Status">
     <div>
-      <div class="kicker">First run</div>
+      <div class="kicker">{{ reading() ? "Still reading" : "First run" }}</div>
       <h2 class="levelword">Not scored yet</h2>
-      <p class="verdict">No connector has delivered facts, so no entity has a level.</p>
-      <div class="next"><b>{{ "Next: " }}</b>{{ "run " }}<code>seikika doctor</code>{{ " in the repository to see which connector or tool is missing, then " }}<code>seikika report</code>{{ " again. Connectors are listed under " }}<code>connectors:</code>{{ " in the portal's " }}<code>seikika.yaml</code>{{ ". The " + plural(summary.rows.length, "scorecard") + " below will fill in." }}</div>
+      <p v-if="reading()" class="verdict">Levels appear here once the sources have been read.</p>
+      <p v-else class="verdict">No connector has delivered facts, so no entity has a level.</p>
+      <div v-if="!reading()" class="next"><b>{{ "Next: " }}</b>{{ "run " }}<code>seikika doctor</code>{{ " in the repository to see which connector or tool is missing, then " }}<code>seikika report</code>{{ " again. Connectors are listed under " }}<code>connectors:</code>{{ " in the portal's " }}<code>seikika.yaml</code>{{ ". The " + plural(summary.rows.length, "scorecard") + " below will fill in." }}</div>
       <p v-if="absent" class="sub" style="margin:8px 0 0">{{ absent }}</p>
     </div>
   </section>
