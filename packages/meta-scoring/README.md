@@ -87,6 +87,10 @@ Run `seikika init --yes`, `seikika install .seikika`, `seikika validate .seikika
    Expect `meta-rule/explains-fix` on that rule. Restore the original repair and
    check that this finding clears without changing the inherited reviews.
 
+In the Seikika repository, `mise run test:starter-portal` checks step 1 against the package
+in the working tree. It names each review that is missing, unexpected, duplicated or no longer
+bound to its definition.
+
 A new portal still owns its charter, objection record and local reviews. This trial
 does not evaluate those obligations.
 

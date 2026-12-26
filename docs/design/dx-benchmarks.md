@@ -139,6 +139,11 @@ lessons that cut across them:
    (P7), and writes the fit audit (P5).
 9. **Publish everything.** The results and the per-phase costs, against the bar as written. Note
    every deviation from the protocol. Add a row to the research log and a catalog entry.
+   - When a phase starts a portal, keep the submitted `.seikika/seikika.lock` too. Clone the
+     submission, set `SEIKIKA_CACHE_DIR` to an empty directory and run
+     `seikika install --frozen .seikika` first, then validate, test and report. Without the lockfile
+     nobody can tell whether another contributor could reproduce the portal.
+     `mise run test:starter-portal` rehearses this on the default one.
 10. **Triage the friction into fixes**, each fixed, deferred or rejected with its reason, and link
     the fixes from the benchmark's catalog entry (`changed`).
 11. **Decide** in `docs/decisions/` when the result changes the plan. A failed hypothesis is a
