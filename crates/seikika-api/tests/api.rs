@@ -696,6 +696,11 @@ kinds:
     )
     .unwrap();
     let url = start_at(dir.path()).await;
+    ingest_services(&url, records).await;
+    url
+}
+
+async fn ingest_services(url: &str, records: &[Value]) {
     let client = reqwest::Client::new();
     let result: Value = client
         .post(format!("{url}/v1/ingest"))
@@ -721,7 +726,51 @@ kinds:
         .unwrap()
         .error_for_status()
         .unwrap();
-    url
+}
+
+#[tokio::test]
+async fn replacing_a_snapshot_replaces_both_reverse_lookups() {
+    let url = graph_fixture(&[
+        service("a", "missing", &["b"]),
+        service("b", "a", &[]),
+        service("c", "missing", &[]),
+    ])
+    .await;
+    let client = reqwest::Client::new();
+    for target in ["b", "c"] {
+        if target == "c" {
+            ingest_services(
+                &url,
+                &[
+                    service("a", "missing", &["c"]),
+                    service("b", "missing", &[]),
+                    service("c", "a", &[]),
+                ],
+            )
+            .await;
+        }
+        let graph: Value = client
+            .get(format!(
+                "{url}/v1/entities/service:a/graph?direction=both&depth=1"
+            ))
+            .header("x-seikika-user", "dave")
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let other = format!("service:{target}");
+        assert_eq!(
+            graph["edges"],
+            serde_json::json!([
+                {"from":"service:a", "relation":"uses", "to":other},
+                {"from":other, "relation":"peer", "to":"service:a"},
+            ])
+        );
+    }
 }
 
 #[tokio::test]
