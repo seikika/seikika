@@ -1,6 +1,6 @@
 ---
 availability:
-  requires: [backstage-federation]
+  requires: [backstage-takeover]
 title: Move from Backstage to Seikika
 description: Import a Backstage catalog, check what arrived, rebuild sign-in and permissions, and move clients before you turn anything off.
 sidebar:
@@ -19,24 +19,23 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 
 | In Backstage | Carries over | What happens |
 |---|---|---|
-| Components, APIs, resources | Yes | Each becomes an entity with its title, description, owner, tags, type, system and relations. Components and APIs keep their lifecycle. |
-| Systems and domains | Yes, without `spec.type` | Title, description, owner and tags arrive, and a system keeps its domain. |
-| Groups and users | Yes | Names, hierarchy and membership arrive, and so do a group's description, email and links. A profile picture does not. |
-| Annotations, links, labels, API definitions, other `spec` fields | If you ask for them | The package skips them. [Step 4](#4-keep-the-fields-your-teams-use) adds them as fields of your own. |
-| Entity references in the `default` namespace | Yes | `component:default/checkout` keeps that ID. Users change, because Seikika identifies a person by email. |
-| Entity references in other namespaces | Changed | `component:payments/ledger` becomes `component:default/payments/ledger`. The Backstage-compatible API serves it as `component:default-payments/ledger`. |
-| Relations to an entity that is not in the catalog | No | Seikika drops the relation and prints a warning. An `owner` that names a missing group stays as text, without an `ownedBy` relation. |
-| Domains inside domains (`subdomainOf`) | No | Both domains arrive without the link between them. |
+| Components, APIs, resources, systems, domains | Yes | Each arrives with its title, description, owner, tags, type, lifecycle and relations. |
+| Annotations, links, labels, API definitions, other `spec` fields | Yes | They stay with the entity. [Step 4](#4-give-the-fields-you-rely-on-a-name) turns the ones that you rely on into fields of your own. |
+| Groups | Yes, with one parent | Name, email, links, annotations, hierarchy and membership arrive. A group that two others list as a child keeps one of them. |
+| Users | Yes, without annotations and labels | Name, email, picture, description, links and membership arrive. **People who share one email become one person, who is in all of their groups.** |
+| Entity references in API clients | Yes | The Backstage-compatible API serves every entity under the reference it has in Backstage, users included. |
+| Entity references in Seikika itself | Changed | `component:default/checkout` keeps that ID. `component:payments/ledger` becomes `component:default/payments/ledger`, and a person's ID is their email. |
+| References to an entity that is not in the catalog | Yes, except for APIs | An owner, system, domain, parent or dependency keeps the reference. `providesApis` and `consumesApis` lose it. |
 | Custom entity kinds | If you map them | The connector can read them. You write the kind and its mapping. |
-| Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). The Next edition [translates common rules](https://seikika.com/next/operators/backstage-permissions/). |
-| Sign-in providers and resolvers | No | The latest release has no sign-in page, so you put a proxy in front of it in [step 6](#6-replace-sign-in). The Next edition can [sign people in](https://seikika.com/next/operators/browser-sign-in/) with one OpenID Connect provider. |
-| Kubernetes plugin | Only in the Next edition | A component [shows its workloads](https://seikika.com/next/operators/kubernetes/) from the same annotations, with events and current CPU and memory use. Logs are off until you [allow them](https://seikika.com/next/operators/kubernetes/#let-people-read-logs). There is no shell. |
-| Software Templates and their run history | No | Rebuild each template you still need as a [self-service action](/operators/actions/). The Next edition can [create a repository from a template](https://seikika.com/next/operators/create-service/) on GitHub. |
-| TechDocs | Only in the Next edition | It [shows TechDocs folders](https://seikika.com/next/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. With the latest release, publish the sites elsewhere and keep the link. |
-| Frontend and backend plugins | No | Seikika loads no Backstage plugins. The Next edition [shows twelve tools and a tech radar](https://seikika.com/next/operators/tool-panels/) mostly from the annotations their plugins read. Check the [connector directory](/connectors/) for the data each one showed. |
+| Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). [Translate common rules](/operators/backstage-permissions/) |
+| Sign-in providers and resolvers | No | You set up sign-in again in [step 6](#6-replace-sign-in), with one OpenID Connect provider, GitHub or a proxy. |
+| Kubernetes plugin | If you add a connector | A component [shows its workloads](/operators/kubernetes/) from the same annotations, with events and current CPU and memory use. Logs are off until you [allow them](/operators/kubernetes/#let-people-read-logs). There is no shell. |
+| Software Templates and their run history | No | Rebuild each template you still need as a [self-service action](/operators/actions/). A portal can also [create a repository from a template](/operators/create-service/) on GitHub. |
+| TechDocs | If you add a connector | The portal [shows TechDocs folders](/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. |
+| Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. Check the [connector directory](/connectors/) for the data each one showed. |
 | Registering an entity from the portal | No | The catalog is read-only through Seikika. People change the source files. |
-| Search across docs | Only in the Next edition | The latest release searches entity names and titles. |
-| Notifications | Only in the Next edition | Everyone gets [an inbox](https://seikika.com/next/operators/notifications/) for approvals, run results and messages from connectors. Messages in Backstage stay there. |
+| Search across docs | Yes | Search covers entities, and the documentation and APIs that the portal shows. |
+| Notifications | Changed | Everyone gets [an inbox](/operators/notifications/) for approvals, run results and messages from connectors. Messages in Backstage stay there. |
 | Stars, user settings | No | Seikika has no equivalent. |
 
 ## Before you start
@@ -81,9 +80,11 @@ curl -s -H "Authorization: Bearer $SEIKIKA_SECRET_BACKSTAGE_TOKEN" \
 
 You see one line per kind, such as `{"value":"Component","count":260}`. If `jq` reports `Cannot iterate over null`, Backstage refused the token, so check its value and that the backend restarted. If nothing is printed, the token is valid but your permission policy hides the catalog from it. [Token troubleshooting](/connectors/backstage/reference/#reads-and-failures)
 
+After a restart, Backstage fills its catalog over a few minutes. Run the command again until the counts stop changing. Seikika copies what is there, so an early start gives you a partial catalog until its next read.
+
 ## 2. Create the portal
 
-Create a directory named `portal` and save this file in it as `seikika.yaml`. Replace `acme`, the title, the owner and `uiUrl` with your own values. The owner is the group that runs the portal.
+Create a directory named `portal` and save this file in it as `seikika.yaml`. Replace `acme`, the title, the owner and `uiUrl` with your own values, and `0.20` with the version that `seikika --version` prints. The owner is the ID of the group that runs the portal. For `group:tsg/platform` in Backstage that is `group:default/tsg/platform`, because `default` goes in front of every name.
 
 ```yaml
 apiVersion: seikika.com/v1alpha1
@@ -92,10 +93,10 @@ portal:
   name: acme
   title: Acme developer portal
   owner: group:default/platform
-  seikika: "0.17"
+  seikika: "0.20"
 
 include:
-  - package: github:seikika/seikika/packages/backstage@v0.17.0
+  - package: github:seikika/seikika/packages/backstage@v0.20.0
 
 connectors:
   - name: backstage
@@ -126,12 +127,12 @@ connectors:
 surfaces:
   - name: backstage
     package: builtin:backstage
-    config: {origin: acme}
+    config: {origin: acme, deployment: default}
 ```
 
-Keep `deployment: default`. Seikika puts that word in front of every name, so an entity from Backstage's `default` namespace keeps its Backstage reference. The `surfaces` entry serves the result through [Backstage's own catalog API](/connectors/backstage/surface/), which you use to compare the two and later to move clients.
+Keep both `deployment: default` lines. The first puts that word in front of every name, so an entity from Backstage's `default` namespace keeps its Backstage reference as its ID. The second makes [Backstage's own catalog API](/connectors/backstage/surface/), which the `surfaces` entry serves, use the references of that Backstage, in every namespace and for users. You use that API to compare the two and later to move clients.
 
-`freshness` tells the running portal how often to read each kind again. Without it, Seikika reads Backstage once, when it starts, and later changes never appear. The first read must succeed. If Backstage is down when Seikika starts, the catalog stays empty although `/readyz` reports ready, so restart Seikika once Backstage answers.
+`freshness` tells the running portal how often to read each kind again. Without it, Seikika reads Backstage once and later changes never appear. If Backstage is down when Seikika starts, the log says so and Seikika tries again by itself, first after 10 seconds and then less often.
 
 Fetch the package, check the manifest and start the portal:
 
@@ -142,60 +143,80 @@ seikika doctor portal
 seikika serve portal
 ```
 
-`install` writes `seikika.lock`, which pins the package. Commit it with the manifest. `validate` prints `0 error(s)`, and `doctor` prints `ok` for the `backstage` connector. Leave the server running. It listens on `127.0.0.1:8080`, trusts whoever calls it, and keeps the catalog in memory, so keep it on your machine for now.
+`install` writes `seikika.lock`, which pins the package when it comes from GitHub. Commit it with the manifest. `validate` prints `0 error(s)`, and `doctor` prints `ok` for the `backstage` connector. Leave the server running. It listens on `127.0.0.1:8080`, trusts whoever calls it, and keeps the catalog in memory, so keep it on your machine for now. To use another port, add `--listen 127.0.0.1:PORT` and set `SEIKIKA_URL=http://127.0.0.1:PORT` for the other commands.
 
 ## 3. Compare the two catalogs
 
-In a second terminal, set `PATH`, `BACKSTAGE_URL` and `SEIKIKA_SECRET_BACKSTAGE_TOKEN` again. List every entity reference on each side and compare the lists:
+This compares every entity, relation and field. Save it as `facts.jq`. It prints one line for each fact in a catalog, and leaves out what Seikika does not import:
+
+```text
+.[] | select(.kind | IN("Location", "Template") | not)
+| ("\(.kind):\(.metadata.namespace)/\(.metadata.name)" | ascii_downcase) as $ref
+| .metadata.annotations |= with_entries(select(.key
+    | test("^seikika.com/|^backstage.io/(managed-by|view-url|edit-url|orphan)") | not))
+| "\($ref) exists",
+  (.relations[]? | select(.targetRef | test("^(location|template):") | not)
+    | "\($ref) \(.type) \(.targetRef)"),
+  ({metadata: (.metadata | del(.uid, .etag)), spec}
+    | paths(scalars) as $p | getpath($p) | select(. != null and . != "")
+    | "\($ref) \($p | map(strings) | join(".")) = \(tojson)")
+```
+
+In a second terminal, set `PATH`, `BACKSTAGE_URL` and `SEIKIKA_SECRET_BACKSTAGE_TOKEN` again. Read both catalogs and compare the lines:
 
 ```sh
-refs() {
-  jq -r '.[] | "\(.kind):\(.metadata.namespace)/\(.metadata.name)" | ascii_downcase' | sort
-}
-fields='fields=kind,metadata.name,metadata.namespace'
-curl -s -H "Authorization: Bearer $SEIKIKA_SECRET_BACKSTAGE_TOKEN" \
-  "$BACKSTAGE_URL/api/catalog/entities?$fields" | refs > backstage.txt
+auth="Authorization: Bearer $SEIKIKA_SECRET_BACKSTAGE_TOKEN"
+curl -s -H "$auth" "$BACKSTAGE_URL/api/catalog/entities" > backstage.json
 curl -s -H 'x-seikika-user: operator' \
-  "http://127.0.0.1:8080/x/backstage/api/catalog/entities?$fields" | refs > seikika.txt
+  http://127.0.0.1:8080/x/backstage/api/catalog/entities > seikika.json
+for side in backstage seikika; do jq -r -f facts.jq $side.json | sort > $side.txt; done
 diff backstage.txt seikika.txt
 ```
 
-If the second request fails with `surface-unavailable`, wait a few seconds and repeat it. Lines that start with `<` exist only in Backstage. Expect these differences and investigate any other:
+If the second request fails with `surface-unavailable`, wait a few seconds and repeat it. Lines that start with `<` exist only in Backstage. Expect these and investigate any other:
 
-- `location:` and `template:` entities, which Seikika does not import
-- entities of a kind you did not list under `records`
-- users, whose name becomes their email with `@` replaced by `-`
-- entities outside the `default` namespace, whose namespace gains the prefix `default-`
+| Line | Why |
+|---|---|
+| `< component:… consumesApi …`, `providesApi`, `apiConsumedBy` and `spec.consumesApis` | The target is not in the catalog, or is not an API. Correct the reference in the file |
+| `< group:… childOf …`, `parentOf` and `spec.children` | Two groups list the same child and Seikika keeps one of them, or the child does not exist |
+| `< user:… exists`, and changed `memberOf` and `hasMember` lines | People with the same email are one person in Seikika, with the groups of all of them. **If one of them is an administrator, all of them are.** Give each their own email |
+| `> group:… spec.children` or `spec.members` | The other end says it: a child names this group as its parent, or a person lists it. Backstage has those only as relations |
+| `< … spec.dependencyOf` | Only the relation arrives, not the key |
+| `< user:… metadata.labels` or `metadata.annotations` | Seikika does not keep these for people |
+| Two lines that differ in uppercase and lowercase | Emails are stored in lowercase. A reference is written like the name of the entity, or in lowercase if that is missing |
 
-Two Backstage users with the same email become one user. That is one fewer line in `seikika.txt`.
+Entities of a kind that you did not list under `records` are missing too. A reference under a key that Backstage does not define for the kind, such as `system` on a System, can be dropped.
 
-Next, find relations that did not survive. This command reads the catalog once and prints warnings:
+**Next, check the references,** because the owners decide in step 5 who gets access. Save this as `missing.jq`:
 
-```sh
-seikika report portal --all 2>&1 | grep WARN
+```text
+(map("\(.kind):\(.metadata.namespace)/\(.metadata.name)" | ascii_downcase)) as $known
+| [.[] | select(.kind | IN("Location", "Template") | not) | .relations[]?
+   | select(.targetRef | IN($known[]) | not) | "\(.type) \(.targetRef)"]
+| group_by(.) | sort_by(-length)[] | "\(length) \(.[0])"
 ```
 
-A `relation.dropped` warning counts references to entities that do not exist. A `relation.wrong-kind` warning counts references to the wrong kind, such as a component listed under `consumesApis`. Backstage has the same broken references. Fix them in the descriptor files.
-
-Owners need their own check, because a missing owner group produces no warning. This command lists the owner groups that Backstage does not know, with the number of imported entities each one owns:
+It prints each relation to something that is not in the catalog, with the number of entities that have it. Start with the `ownedBy` lines:
 
 ```sh
-api="$BACKSTAGE_URL/api/catalog/entities"
-auth="Authorization: Bearer $SEIKIKA_SECRET_BACKSTAGE_TOKEN"
-curl -s -H "$auth" "$api?filter=kind=group&$fields" | refs > groups.txt
-curl -s -H "$auth" "$api?fields=kind,relations" |
-  jq -r '.[] | select(.kind != "Template") | .relations[]?
-    | select(.type == "ownedBy") | .targetRef' |
-  grep '^group:' | grep -vxFf groups.txt | sort | uniq -c | sort -rn
+jq -r -f missing.jq backstage.json
 ```
 
-Nobody belongs to a missing group, so nobody gets an owner's permissions on those entities in step 5. Start with the groups that own the most. Import the real groups and their members into Backstage from your identity provider, or correct the owners. A group without members fixes the relation but still gives nobody access. You can continue with some owners missing, because administrators can still read those entities. Clients that filter by a missing group need the change in step 7.
+Nobody belongs to a missing group, so nobody gets an owner's permissions on those entities. Import the real groups and people into Backstage from your identity provider, or correct the owners. A group without members fixes the reference but still gives nobody access. You can continue with some owners missing, because administrators can still read those entities.
 
-The running portal picks up your corrections at its next read, within the `freshness` interval.
+If your catalog has no groups or users at all, import at least your administrators and one team before step 5, in a file such as `org.yaml` that you add to `catalog.locations`. A person signs in as a User entity with their email, so without one only programs can use the portal.
 
-## 4. Keep the fields your teams use
+The running portal picks up your corrections at its next read, within the `freshness` interval. To see a change to an existing entity at once, run `seikika refresh ID --as operator`. After step 6, use `--token` with an administrator's token instead. A new entity waits for the next read.
 
-The package maps the fields in the [package reference](/packages/backstage/#what-each-entity-holds). Annotations, links, labels and API definitions reach Seikika in the raw records but not in the catalog. Add the ones your teams read under a namespace of your own, and replace `platform` with the owner group from step 2. Put this at the top level of `seikika.yaml`. It keeps component annotations and links, and API definitions:
+## 4. Give the fields you rely on a name
+
+Everything in a descriptor reaches the entity, except the annotations and labels of people. Fields that every catalog has are in the [package reference](/packages/backstage/#what-each-entity-holds). Annotations are in `annotations`, links in `links`, and what has no field of its own is in `backstage.metadata` and `backstage.spec`. The compatible API serves all of it where Backstage does. Read one entity to see it:
+
+```sh
+seikika get component:default/YOUR-COMPONENT --as operator
+```
+
+If nothing in Seikika needs to use those values, go to step 5. To show one on the page, filter by it or check it with a rule, give it a field with a type and a name. This keeps the source repository of a component. Put it at the top level of `seikika.yaml`, and replace `platform` with the owner group from step 2:
 
 ```yaml
 kindExtensions:
@@ -203,30 +224,17 @@ kindExtensions:
     namespace: source
     owner: group:default/platform
     fields:
-      annotations: {type: object}
-      links: {type: list, items: object}
+      repository: {type: string}
     map:
       - from: backstage/backstage-component
         id: "'component:' + record.slug"
         set: >-
-          {'annotations': has(record.metadata.annotations) ? record.metadata.annotations : {},
-          'links': has(record.metadata.links) ? record.metadata.links : []}
-  - kind: API
-    namespace: source
-    owner: group:default/platform
-    fields:
-      definition: {type: string}
-    map:
-      - from: backstage/backstage-api
-        id: "'api:' + record.slug"
-        set: "{'definition': record.spec.definition}"
+          {'repository': has(record.metadata.annotations) &&
+          'github.com/project-slug' in record.metadata.annotations ?
+          record.metadata.annotations['github.com/project-slug'] : null}
 ```
 
-Restart the server and read one entity. The new values appear as `source.annotations` and `source.links`. The Backstage-compatible API serves them under `spec.source`, not in `metadata`, so a client that reads `metadata.annotations` needs a change.
-
-```sh
-seikika get component:default/YOUR-COMPONENT --as operator
-```
+Restart the server and read the entity again. The value appears as `source.repository`.
 
 To carry a custom kind such as `Template`, add it to the connector's `kinds` and `records` lists and define a kind that maps `backstage-template`. [Connector settings](/connectors/backstage/reference/#settings)
 
@@ -241,7 +249,7 @@ List the decisions your Backstage `PermissionPolicy` makes, then find each one h
 | Allow every signed-in user to read the catalog | `can_view: viewer from portal`, with `user:*` as the portal's viewer |
 | `isEntityOwner` | `owner or member from owner` on the entity's type |
 | `isEntityKind` | A separate rule on each kind's type in the model |
-| `hasAnnotation`, `hasLabel`, `hasMetadata`, `hasSpec` | Keep the field in step 4, then emit a relationship from it under `authz.tuples` |
+| `hasAnnotation`, `hasLabel`, `hasMetadata`, `hasSpec` | Name the field in step 4, then emit a relationship from it under `authz.tuples` |
 | `catalog.entity.refresh` | `can_refresh` |
 | `catalog.entity.create`, `catalog.entity.delete`, `catalog.location.*` | Nothing to grant, because Seikika does not write the catalog |
 | `scaffolder.*` | The `permission` and `approval` of each [action](/operators/actions/) |
@@ -323,7 +331,7 @@ authz:
     - {kind: Resource, emit: *owned}
 ```
 
-Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`. Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`, because Seikika does not reveal that the entity exists. Someone with an email that has no User entity gets `403`.
+Set `SEIKIKA_OPENFGA_BIN` to the path of the OpenFGA program and restart the server. Its log line includes `authorization: OpenFGA`. Then read one resource as two people, using their email addresses. The owner and an administrator get `200`. Anyone else gets `404`. The resource's name can still show to them, on a component that lists it under `dependsOn`. Someone with an email that has no User entity gets `403`. A person who is not an administrator also sees `{"redacted":true}` in place of people's emails.
 
 ```sh
 entity=resource:default%2FYOUR-RESOURCE
@@ -335,7 +343,7 @@ done
 
 The `operator` name from step 3 is no longer an administrator. To repeat the comparison from now on, use the email of someone in your administrators' group, or the lists will differ by what the caller may not see. After step 6 the header stops working, so send an administrator's token as `Authorization: Bearer` instead.
 
-Test the policy before you rely on it. Save this file as `portal/authz/policy.fga.yaml`. It describes a small invented organization and checks who can read one resource:
+Test the policy before you rely on it. Save this file as `portal/authz/policy.fga.yaml`. It describes a small invented organization and checks who can read one resource, so its people and `ledger-db` need not exist. Replace only `acme` and `group:default/platform`, as in `seikika.yaml`:
 
 ```yaml
 name: portal policy
@@ -365,7 +373,7 @@ The last line reports `tests 1/1, checks 3/3`. Add a case for each decision you 
 
 ## 6. Replace sign-in
 
-Backstage signs people in with a provider and matches them to a catalog user with a resolver. In the latest release, Seikika does neither in the browser. It checks a signed token on each request, and something in front of it must obtain that token. In the Next edition, the portal can [sign people in itself](https://seikika.com/next/operators/browser-sign-in/) with an OpenID Connect provider or GitHub, so you can skip the proxy.
+Backstage signs people in with a provider and matches them to a catalog user with a resolver. A Seikika portal can [sign people in itself](/operators/browser-sign-in/) with an OpenID Connect provider or GitHub. If you already run a proxy that signs people in, Seikika can check its signed token on each request instead:
 
 | You use in Backstage | What to put in front of Seikika | Mode |
 |---|---|---|
@@ -379,7 +387,7 @@ Backstage signs people in with a provider and matches them to a catalog user wit
 Seikika finds the caller by the token's `email` claim. Check these before you invite anyone:
 
 - Each person needs a User entity with an email in Backstage. Someone without one gets HTTP 403 with the code `identity-unmapped`.
-- The email in the token must be lowercase. The importer lowercases Backstage's emails, and the portal compares them exactly.
+- The email in the token must be the one in Backstage. Uppercase and lowercase count as the same.
 - Group claims in the token are ignored. Membership comes from the catalog.
 
 Use Postgres for anything shared, so a restart does not empty the catalog. To rehearse sign-in before you have a proxy, stop the server and start it in token mode:
@@ -399,45 +407,37 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" http://127.0.0.1:8080/v1/me
 
 The response contains the matching `user:` ID, and `"admin":false` for someone outside the administrators' group. The `x-seikika-user` header no longer works in this mode. For the proxy settings, see [Authentication and authorization](/operators/access/#choose-an-authentication-mode). For HTTPS, containers and readiness checks, see [Deploy and operate a portal](/operators/deploy/).
 
+**From now on, a changed `seikika.yaml` or policy needs one more step.** With a database, the portal refuses requests with `policy-not-approved` until you say that the new file may replace the one in use. The log prints the value to set. Start the portal once with it, and remove it afterwards:
+
+```sh
+SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_LOG SEIKIKA_AUTH_MODE=token seikika serve portal
+```
+
+[Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+
 ## 7. Move clients and people
 
 1. List what calls `/api/catalog` on Backstage. In each client, change the base URL to `<portal>/x/backstage/api/catalog` and the credential to a personal access token.
-2. Create a token for each caller, with `DATABASE_URL` set as in step 6. A token belongs to a catalog user, so first add a user for the service in Backstage if it has none:
-
-   ```yaml
-   apiVersion: backstage.io/v1alpha1
-   kind: User
-   metadata:
-     name: svc-deploys
-   spec:
-     profile:
-       email: svc-deploys@acme.example
-     memberOf: []
-   ```
-
-   Wait until the user is in Seikika, then create the token. A token created earlier gets HTTP 403 with the code `identity-unmapped` until the user arrives.
+2. Create a token for each caller, with `DATABASE_URL` set as in step 6. Choose a name that is nobody's. The `read` scope can read and ask for refreshes, and change nothing. Add `--expires-in 90d` to make the token end by itself:
 
    ```sh
-   seikika token create --user svc-deploys@acme.example --label "Deploy script"
+   seikika token create --user svc-deploys --scope read --label "Deploy script"
    ```
 
-3. Check every filter the client sends. References in `spec` are written in full in Seikika, and a filter that matches nothing returns an empty list, not an error.
+   This caller sees what every signed-in person sees. With the policy in step 5 it misses all resources, the relations that start from them, and people's emails, with no error. If it needs the resources of one team, add a User entity for it to that team in Backstage, and create the token with that user's email.
+3. Run each client against both portals and compare the results. For the entities that came from Backstage, the compatible API writes references as your files do, so `spec.owner` stays `team-a` if the file says so, and filters match what they match in Backstage. These answers differ:
 
-   | The client asks for | Change it to |
+   | The client asks for | What changes |
    |---|---|
-   | `spec.owner=team-a` | `relations.ownedBy=group:default/team-a`, which works on both sides if the group exists. For a missing group, see below |
-   | `spec.system=payments` | `relations.partOf=system:default/payments`, which works on both sides |
-   | `metadata.annotations.…` or `metadata.labels.…` | The field you added in step 4, under `spec.source` |
-   | `user:default/ada` | The user's new name, from `seikika.txt` |
-   | `metadata.annotations` or `metadata.title` in the answer | `metadata.annotations` holds Seikika's own annotations, so read yours from `spec.source`. `metadata.title` repeats the name when the entity has no title |
+   | `kind=location`, `kind=template` | Nothing is returned, because they are not imported |
+   | `backstage.io/managed-by-location` | It names the portal, not the source file |
+   | Every annotation | There are more, which start with `seikika.com/` |
+   | `metadata.uid`, `metadata.etag` | Different values, so do not carry stored ones over |
+   | `spec` | It also has the fields that you added in step 4, on every entity of the kind, and no `dependencyOf` |
+   | A list without an order | It is sorted by reference. Ask for an order if the client needs one |
+   | `fullTextFilterTerm` without `fullTextFilterFields` | Every field is searched. Backstage searches only the field it sorts by |
+   | `GET /locations` | An empty list. Every write, such as registering a location, returns HTTP 501 |
 
-   **An owner group that is missing from the catalog has no `ownedBy` relation in Seikika.** Filtering by that relation returns an empty list, although Backstage returns the entities. Until you import the group, send both filters. An entity that matches either one is returned, on both sides:
-
-   ```text
-   filter=relations.ownedBy=group:default/team-a&filter=spec.owner=group:default/team-a
-   ```
-
-   Run each client against both portals and compare the results. A client sees only what its user may see. With the policy in step 5, a service user outside the owning group misses resources and the relations that point to them. Add the user to the group that needs the access, or accept the shorter list. Seikika's version of the API is read-only. Registering a location returns HTTP 501.
 4. Send people to the new portal and leave Backstage running. Keep `uiUrl` set, so each entity links back to its Backstage page.
 
 To go back, point the clients at Backstage again. Seikika never wrote to it, so nothing there needs restoring.
@@ -448,14 +448,11 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
 **Keep a catalog-only backend.** Remove the frontend, templates and other plugins, and leave the catalog plugin with its providers running as a private service. Your descriptor files, GitHub or LDAP providers and custom processors keep working. This is the lower-risk choice today.
 
-**Read the files directly, in the Next edition.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
+**Read the files directly.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. [Build a portal from catalog files](/operators/catalog-files/)
 
-**Read the sources directly, in the current release.** Seikika 0.17.0 has no packaged replacement for this step. You write the kinds and mappings yourself and stop including the Backstage package:
+**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
 
-- The [Git files connector](/connectors/git-files/reference/#read-github-files-or-split-descriptors) reads `catalog-info.yaml` files, with each path listed exactly. It skips `Group`, `User`, `Location` and custom kinds, and it does not expand wildcards or resolve short references such as `owner: platform`. The [Acme example](https://github.com/seikika/seikika/blob/main/examples/acme-live/seikika.yaml) maps its records.
-- The [SCIM connector](/connectors/scim/reference/) receives users and groups from an identity provider. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
-
-Run the direct mapping in a second portal and repeat the comparison in step 3 against the first one, as an administrator. The lists compare names only, so also compare the owners, systems and fields your clients read. Turn the backend off when both match.
+Run the new portal beside the first one and repeat the comparison in step 3 between the two, as an administrator. Turn the backend off when both match.
 
 ## What this guide was tested with
 

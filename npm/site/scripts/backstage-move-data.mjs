@@ -13,7 +13,6 @@ export const GUIDE = '/operators/migrate-from-backstage/';
 export function verdict(answer) {
   if (/^Yes\b/.test(answer)) return 'arrives';
   if (/^(If you|Changed\b)/.test(answer)) return 'work';
-  if (/^Only in the Next edition$/.test(answer)) return 'next';
   if (/^No$/.test(answer)) return 'none';
   throw new Error(`the migration guide answers "${answer}", which the checklist cannot place`);
 }

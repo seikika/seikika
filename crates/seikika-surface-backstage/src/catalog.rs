@@ -23,7 +23,7 @@ const BACKSTAGE_KINDS: [&str; 9] = [
 pub fn relation_names(rel: &str) -> (String, String) {
     let pair = match rel {
         "owner" | "ownedBy" => ("ownedBy", "ownerOf"),
-        "system" | "domain" | "subcomponentOf" | "partOf" => ("partOf", "hasPart"),
+        "system" | "domain" | "subcomponentOf" | "subdomainOf" | "partOf" => ("partOf", "hasPart"),
         "parent" => ("childOf", "parentOf"),
         "providesApi" => ("providesApi", "apiProvidedBy"),
         "consumesApi" => ("consumesApi", "apiConsumedBy"),
@@ -34,8 +34,61 @@ pub fn relation_names(rel: &str) -> (String, String) {
     (pair.0.to_owned(), pair.1.to_owned())
 }
 
-/// String fields whose values are entity ids, read as relations when they name a listed entity.
-const ID_FIELDS: [&str; 2] = ["owner", "dependsOn"];
+/// String fields whose values are entity ids, and the kinds each may name. As in Backstage, each is
+/// a relation even when the caller's catalog has no such entity: the field already names it.
+const ID_FIELDS: [(&str, &[&str]); 7] = [
+    ("owner", &["group", "user"]),
+    ("system", &["system"]),
+    ("domain", &["domain"]),
+    ("subcomponentOf", &["component"]),
+    ("subdomainOf", &["domain"]),
+    ("parent", &["group"]),
+    ("dependsOn", &["component", "resource", "api", "system"]),
+];
+
+/// `spec` keys whose values are references, and the kind a short one means. Backstage keeps the
+/// spelling of the descriptor, so a client may filter by `spec.owner=team-a`.
+const REF_KEYS: [(&str, &str); 12] = [
+    ("spec.children", "group"),
+    ("spec.consumesapis", "api"),
+    ("spec.dependson", ""),
+    ("spec.domain", "domain"),
+    ("spec.memberof", "group"),
+    ("spec.members", "user"),
+    ("spec.owner", "group"),
+    ("spec.parent", "group"),
+    ("spec.providesapis", "api"),
+    ("spec.subcomponentof", "component"),
+    ("spec.subdomainof", "domain"),
+    ("spec.system", "system"),
+];
+
+/// The same keys as a descriptor spells them.
+const WRITTEN_KEYS: [(&str, &str); 12] = [
+    ("children", "group"),
+    ("consumesApis", "api"),
+    ("dependsOn", ""),
+    ("domain", "domain"),
+    ("memberOf", "group"),
+    ("members", "user"),
+    ("owner", "group"),
+    ("parent", "group"),
+    ("providesApis", "api"),
+    ("subcomponentOf", "component"),
+    ("subdomainOf", "domain"),
+    ("system", "system"),
+];
+
+/// Fields that the Backstage package adds for the portal's own use. No descriptor has them.
+const PACKAGE_FIELDS: [&str; 7] = [
+    "apiSuppliers",
+    "backstageLink",
+    "backstageRef",
+    "consumers",
+    "externalIds",
+    "kubernetes",
+    "providers",
+];
 
 /// A Backstage entity reference: kind, namespace and name.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -141,6 +194,43 @@ fn ref_for(id: &str, kind: &str) -> EntityRef {
     }
 }
 
+/// The reference Backstage `deployment` itself gave an entity, from the record it came from.
+/// Several people with one email are one user here, so there can be more than one.
+fn original_refs(item: &Value, deployment: &str) -> Vec<EntityRef> {
+    let fields = &item["fields"];
+    let prefix = format!("{deployment}:");
+    let kind = item["kind"].as_str().unwrap_or("Entity");
+    let external = strings(&fields["externalIds"])
+        .into_iter()
+        .filter_map(|id| id.strip_prefix("backstage:"));
+    let written = text(&fields["backstage"]["metadata"]["name"]);
+    text(&fields["backstageRef"])
+        .into_iter()
+        .chain(external)
+        .filter_map(|r| EntityRef::parse(r.strip_prefix(&prefix)?))
+        .filter(|r| r.kind.eq_ignore_ascii_case(kind))
+        .map(|r| EntityRef {
+            kind: kind.to_owned(),
+            name: written
+                .filter(|w| w.eq_ignore_ascii_case(&r.name))
+                .map_or(r.name, str::to_owned),
+            namespace: r.namespace,
+        })
+        .collect()
+}
+
+/// The ref of an id that no listed entity has: the one `deployment` gives it, or a rewritten one.
+fn missing_ref(id: &str, kinds: &[&str], deployment: Option<&str>) -> Option<String> {
+    let (kind, rest) = id.split_once(':')?;
+    if !kinds.contains(&kind) || rest.is_empty() {
+        return None;
+    }
+    let own = deployment
+        .and_then(|d| rest.strip_prefix(d)?.strip_prefix('/'))
+        .and_then(|slug| EntityRef::parse(&format!("{kind}:{slug}")));
+    Some(own.unwrap_or_else(|| ref_for(id, kind)).key())
+}
+
 /// One entity's searchable values: each dotted path, lowercased, to its values, original case
 /// kept for facets. Backstage builds the same table to filter, order and count.
 type Search = HashMap<String, Vec<(String, String)>>;
@@ -151,29 +241,44 @@ pub struct View {
     /// Backstage entities, in ref order.
     pub entities: Vec<Value>,
     search: Vec<Search>,
+    /// Per entity, the shorter spellings of its references, which only filters read.
+    short: Vec<Search>,
     keys: Vec<String>,
     by_ref: HashMap<String, usize>,
     by_uid: HashMap<String, usize>,
+    /// Per entity, where `/v1` has its definition.
+    definitions: Vec<Option<String>>,
 }
 
 impl View {
     /// Build the catalog from `/v1/entities?include=relations` items. `origin` names the portal
-    /// in each entity's `managed-by-location`.
-    pub fn build(items: &[Value], snapshot: &str, origin: &str) -> View {
+    /// in each entity's `managed-by-location`; entities of the Backstage `deployment` keep the
+    /// reference they have there.
+    pub fn build(items: &[Value], snapshot: &str, origin: &str, deployment: Option<&str>) -> View {
         let mut items: Vec<&Value> = items.iter().filter(|i| i["id"].is_string()).collect();
         items.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
         items.dedup_by(|a, b| a["id"] == b["id"]);
-        let refs = assign_refs(&items);
+        let (refs, others) = assign_refs(&items, deployment);
         let key_of = |id: &str| refs.get(id).map(EntityRef::key);
-        let relations = relations_between(&items, &key_of);
+        let any_key =
+            |id: &str, kinds: &[&str]| key_of(id).or_else(|| missing_ref(id, kinds, deployment));
+        let relations = relations_between(&items, &key_of, &any_key);
         let none = BTreeSet::new();
-        let mut built: Vec<(String, Value)> = items
+        // How each entity's name is written, by ref.
+        let names: HashMap<String, &EntityRef> = refs.values().map(|r| (r.key(), r)).collect();
+        let mut built: Vec<(String, Value, Option<String>, bool)> = items
             .iter()
             .map(|item| {
                 let id = item["id"].as_str().unwrap_or_default();
                 let r = &refs[id];
                 let rels = relations.get(id).unwrap_or(&none);
-                (r.key(), envelope(item, r, rels, &key_of, snapshot, origin))
+                let own = deployment.is_some_and(|d| {
+                    item["fields"]["backstage"].is_object() && original_refs(item, d).contains(r)
+                });
+                let names = own.then_some(&names);
+                let entity = envelope(item, r, rels, &any_key, names, snapshot, origin);
+                let written = own && item["fields"]["backstage"]["references"].is_object();
+                (r.key(), entity, definition_path(item), written)
             })
             .collect();
         // Ref order, as Backstage lists an unordered catalog.
@@ -182,19 +287,35 @@ impl View {
             snapshot: snapshot.to_owned(),
             entities: Vec::with_capacity(built.len()),
             search: Vec::with_capacity(built.len()),
+            short: Vec::with_capacity(built.len()),
             keys: Vec::with_capacity(built.len()),
             by_ref: HashMap::new(),
             by_uid: HashMap::new(),
+            definitions: Vec::with_capacity(built.len()),
         };
-        for (key, entity) in built {
+        for (key, entity, definition, written) in built {
             let i = view.entities.len();
             view.by_ref.insert(key.clone(), i);
             if let Some(uid) = entity["metadata"]["uid"].as_str() {
                 view.by_uid.insert(uid.to_owned(), i);
             }
-            view.search.push(search_of(&entity));
+            let search = search_of(&entity);
+            // An entity that is written as in its descriptor matches what it matches in Backstage.
+            view.short.push(if written {
+                Search::new()
+            } else {
+                let namespace = entity["metadata"]["namespace"].as_str();
+                short_spellings(&search, namespace.unwrap_or("default"))
+            });
+            view.definitions.push(definition);
+            view.search.push(search);
             view.entities.push(entity);
             view.keys.push(key);
+        }
+        for (other, id) in others {
+            if let Some(i) = key_of(id).and_then(|key| view.by_ref.get(&key).copied()) {
+                view.by_ref.entry(other).or_insert(i);
+            }
         }
         view
     }
@@ -214,10 +335,15 @@ impl View {
         &self.keys[i]
     }
 
+    /// Where `/v1` has the definition of the API at `i`, if it came from Backstage.
+    pub fn definition_path(&self, i: usize) -> Option<&str> {
+        self.definitions[i].as_deref()
+    }
+
     /// Indexes of the entities every filter set admits, in ref order.
     pub fn matching(&self, filter: &Filter) -> Vec<usize> {
         (0..self.entities.len())
-            .filter(|i| filter.admits(&self.search[*i]))
+            .filter(|i| filter.admits(&self.search[*i], &self.short[*i]))
             .collect()
     }
 
@@ -286,12 +412,47 @@ impl View {
     }
 }
 
-/// Each item's ref, in id order; a second id that sanitizes to a taken ref gets a hash suffix.
-fn assign_refs<'a>(items: &[&'a Value]) -> HashMap<&'a str, EntityRef> {
+fn definition_path(item: &Value) -> Option<String> {
+    if item["kind"] != "API" {
+        return None;
+    }
+    // The Backstage package names the document after the deployment that wins.
+    let (deployment, _) = item["fields"]["backstageRef"].as_str()?.split_once(':')?;
+    let encode = crate::encode;
+    Some(format!(
+        "/v1/entities/{}/docs/{}/definition",
+        encode(item["id"].as_str()?),
+        encode(deployment)
+    ))
+}
+
+/// Each item's ref, in id order, and the other refs `deployment` has for it. Entities of
+/// `deployment` take their own refs first; then a second id that sanitizes to a taken ref gets a
+/// hash suffix.
+fn assign_refs<'a>(
+    items: &[&'a Value],
+    deployment: Option<&str>,
+) -> (HashMap<&'a str, EntityRef>, Vec<(String, &'a str)>) {
     let mut refs = HashMap::new();
+    let mut others = Vec::new();
     let mut taken: BTreeSet<String> = BTreeSet::new();
+    if let Some(deployment) = deployment {
+        for item in items {
+            let id = item["id"].as_str().unwrap_or_default();
+            for r in original_refs(item, deployment) {
+                if refs.contains_key(id) {
+                    others.push((r.key(), id));
+                } else if taken.insert(r.key()) {
+                    refs.insert(id, r);
+                }
+            }
+        }
+    }
     for item in items {
         let id = item["id"].as_str().unwrap_or_default();
+        if refs.contains_key(id) {
+            continue;
+        }
         let mut r = ref_for(id, item["kind"].as_str().unwrap_or("Entity"));
         if taken.contains(&r.key()) {
             let mut stem = r.name.clone();
@@ -302,18 +463,19 @@ fn assign_refs<'a>(items: &[&'a Value]) -> HashMap<&'a str, EntityRef> {
         taken.insert(r.key());
         refs.insert(id, r);
     }
-    refs
+    (refs, others)
 }
 
-/// Every relation between listed entities, both ways, by entity id: each item's outbound edges,
-/// its id-valued fields, and a group's members.
+/// Every relation of the listed entities, by entity id: each item's outbound edges and a group's
+/// members, both ways, and its id-valued fields, whose target may be missing.
 fn relations_between(
     items: &[&Value],
     key_of: &dyn Fn(&str) -> Option<String>,
+    any_key: &dyn Fn(&str, &[&str]) -> Option<String>,
 ) -> HashMap<String, BTreeSet<(String, String)>> {
     let mut relations: HashMap<String, BTreeSet<(String, String)>> = HashMap::new();
-    let mut add = |from: &str, rel: &str, to: &str| {
-        let (Some(from_key), Some(to_key)) = (key_of(from), key_of(to)) else {
+    let mut add = |from: &str, rel: &str, to: &str, to_key: Option<String>| {
+        let (Some(from_key), Some(to_key)) = (key_of(from), to_key) else {
             return;
         };
         let (forward, inverse) = relation_names(rel);
@@ -330,26 +492,29 @@ fn relations_between(
         let id = item["id"].as_str().unwrap_or_default();
         for (rel, targets) in item["outbound"].as_object().into_iter().flatten() {
             for t in strings(targets) {
-                add(id, rel, t);
+                add(id, rel, t, key_of(t));
             }
         }
-        for field in ID_FIELDS {
+        for (field, kinds) in ID_FIELDS {
             for t in strings(&item["fields"][field]) {
                 // Old imports kept dependency IDs only in the field. Reconstruct a Backstage
                 // dependency only for an allowed target, as the typed import does.
+                let key = any_key(t, kinds);
                 if field == "dependsOn"
-                    && !key_of(t).is_some_and(|key| {
-                        key.starts_with("component:") || key.starts_with("resource:")
-                    })
+                    && !key
+                        .as_deref()
+                        .and_then(|key| key.split_once(':'))
+                        .is_some_and(|(kind, _)| kinds.contains(&kind))
                 {
                     continue;
                 }
-                add(id, field, t);
+                add(id, field, t, key);
             }
         }
         if item["kind"] == "Group" {
             for login in strings(&item["fields"]["members"]) {
-                add(id, "hasMember", &format!("user:{login}"));
+                let user = format!("user:{login}");
+                add(id, "hasMember", &user, key_of(&user));
             }
         }
     }
@@ -381,12 +546,134 @@ fn is_tag(tag: &str) -> bool {
         })
 }
 
-/// One `/v1` entity as a Backstage entity.
+fn title_of(metadata: &mut Map<String, Value>, title: &Value) {
+    if let Some(title) = text(title) {
+        metadata.insert("title".into(), json!(title));
+    }
+}
+
+/// A reference as its descriptor writes it: `form` names the parts it has, which leave out what the
+/// key and the entity's `namespace` already say. In full when that would mean something else.
+fn as_written(full: &str, form: &str, kind: &str, namespace: &str, name: Option<&str>) -> String {
+    let Some((k, (ns, n))) = full
+        .split_once(':')
+        .and_then(|(k, rest)| Some((k, rest.split_once('/')?)))
+    else {
+        return full.to_owned();
+    };
+    let n = name.unwrap_or(n);
+    let here = ns.eq_ignore_ascii_case(namespace);
+    match form {
+        "name" if here && k == kind => n.to_owned(),
+        "kind:name" if here => format!("{k}:{n}"),
+        "namespace/name" if k == kind => format!("{ns}/{n}"),
+        _ => format!("{k}:{ns}/{n}"),
+    }
+}
+
+/// Make `spec` what the entity's own Backstage serves: references as the descriptor writes them, no
+/// key that it lacks, and none of the package's own fields.
+fn restore(
+    spec: &mut Map<String, Value>,
+    fields: &Value,
+    r: &EntityRef,
+    names: &HashMap<String, &EntityRef>,
+) {
+    for field in PACKAGE_FIELDS {
+        spec.remove(field);
+    }
+    if r.kind == "Group" && fields["backstage"]["spec"]["email"].is_null() {
+        spec.remove("email"); // it is in `profile`, as Backstage has it
+    }
+    let Some(forms) = fields["backstage"]["references"].as_object() else {
+        return;
+    };
+    for (key, kind) in WRITTEN_KEYS {
+        let Some(form) = forms.get(key).and_then(Value::as_str) else {
+            if spec.get(key).is_some_and(|v| v != "unknown") {
+                spec.remove(key);
+            }
+            continue;
+        };
+        let write = |v: &Value| match v.as_str() {
+            Some(full) => {
+                let name = names.get(full).map(|r| r.name.as_str());
+                json!(as_written(full, form, kind, &r.namespace, name))
+            }
+            None => v.clone(),
+        };
+        match spec.get_mut(key) {
+            Some(Value::Array(list)) => list.iter_mut().for_each(|v| *v = write(v)),
+            Some(v) => *v = write(v),
+            None => {}
+        }
+    }
+    // The portal shows a name where the descriptor has no display name.
+    let carried = &fields["backstage"];
+    if carried["spec"]["profile"]["displayName"].is_null()
+        && let Some(profile) = spec.get_mut("profile").and_then(Value::as_object_mut)
+    {
+        let stands_in = [&carried["metadata"]["title"], &json!(r.name)]
+            .into_iter()
+            .any(|name| profile.get("displayName") == Some(name));
+        if stands_in {
+            profile.remove("displayName");
+        }
+    }
+    if fields["email"].is_null()
+        && spec.get("profile").is_some_and(|p| p == &json!({}))
+        && carried["spec"]["profile"].is_null()
+    {
+        spec.remove("profile");
+    }
+}
+
+/// An entity's `metadata`: what its Backstage holds, under what the portal says.
+fn metadata_of(kind: &str, id: &str, fields: &Value, r: &EntityRef) -> Map<String, Value> {
+    let carried = fields["backstage"]["metadata"].as_object();
+    let mut metadata = carried.cloned().unwrap_or_default();
+    metadata.insert("name".into(), json!(r.name));
+    metadata.insert("namespace".into(), json!(r.namespace));
+    metadata.insert("uid".into(), json!(uid_of(id)));
+    // The portal repeats the name when Backstage has no title. Backstage has a person's or team's
+    // display name in `spec.profile` instead.
+    match (kind, carried) {
+        ("User", _)
+            if strings(&fields["externalIds"])
+                .iter()
+                .any(|id| id.starts_with("backstage:")) => {}
+        ("User", _) => title_of(&mut metadata, &fields["name"]),
+        ("Group", Some(_)) => {}
+        (_, Some(m)) if !m.contains_key("title") => {}
+        _ => title_of(&mut metadata, &fields["title"]),
+    }
+    if let Some(description) = text(&fields["description"]) {
+        metadata.insert("description".into(), json!(description));
+    }
+    let tags: Vec<String> = strings(&fields["tags"])
+        .into_iter()
+        .map(str::to_lowercase)
+        .filter(|t| is_tag(t))
+        .collect();
+    if !tags.is_empty() {
+        metadata.insert("tags".into(), json!(tags));
+    }
+    if !metadata.contains_key("links")
+        && let Some(links) = fields["links"].as_array().filter(|l| !l.is_empty())
+    {
+        metadata.insert("links".into(), json!(links));
+    }
+    metadata
+}
+
+/// One `/v1` entity as a Backstage entity. `names` is given for an entity of the deployment whose
+/// answers the surface keeps.
 fn envelope(
     item: &Value,
     r: &EntityRef,
     relations: &BTreeSet<(String, String)>,
-    key_of: &dyn Fn(&str) -> Option<String>,
+    any_key: &dyn Fn(&str, &[&str]) -> Option<String>,
+    names: Option<&HashMap<String, &EntityRef>>,
     snapshot: &str,
     origin: &str,
 ) -> Value {
@@ -400,30 +687,11 @@ fn envelope(
             .map(|(_, target)| Value::String(target.clone()))
             .collect()
     };
-    let (spec, defaulted) = spec_of(kind, id, fields, r, &targets, key_of);
-    let mut metadata = Map::new();
-    metadata.insert("name".into(), json!(r.name));
-    metadata.insert("namespace".into(), json!(r.namespace));
-    metadata.insert("uid".into(), json!(uid_of(id)));
-    let title = if kind == "User" {
-        &fields["name"]
-    } else {
-        &fields["title"]
-    };
-    if let Some(title) = text(title) {
-        metadata.insert("title".into(), json!(title));
+    let (mut spec, defaulted) = spec_of(kind, id, fields, r, &targets, any_key);
+    if let Some(names) = names {
+        restore(&mut spec, fields, r, names);
     }
-    if let Some(description) = text(&fields["description"]) {
-        metadata.insert("description".into(), json!(description));
-    }
-    let tags: Vec<String> = strings(&fields["tags"])
-        .into_iter()
-        .map(str::to_lowercase)
-        .filter(|t| is_tag(t))
-        .collect();
-    if !tags.is_empty() {
-        metadata.insert("tags".into(), json!(tags));
-    }
+    let mut metadata = metadata_of(kind, id, fields, r);
     metadata.insert(
         "annotations".into(),
         annotations_of(item, snapshot, origin, &defaulted),
@@ -456,12 +724,17 @@ fn spec_of(
     fields: &Value,
     r: &EntityRef,
     targets: &dyn Fn(&str) -> Vec<Value>,
-    key_of: &dyn Fn(&str) -> Option<String>,
+    any_key: &dyn Fn(&str, &[&str]) -> Option<String>,
 ) -> (Map<String, Value>, Vec<String>) {
-    let mut spec = Map::new();
+    let carried = fields["backstage"]["spec"].as_object();
+    let mut spec = carried.cloned().unwrap_or_default();
     if kind == "User" {
         let login = id.strip_prefix("user:").unwrap_or(id);
-        let mut profile = Map::new();
+        let mut profile = spec
+            .get("profile")
+            .and_then(Value::as_object)
+            .cloned()
+            .unwrap_or_default();
         let name = text(&fields["name"]).unwrap_or(login);
         profile.insert("displayName".into(), json!(name));
         if let Some(email) = text(&fields["email"]) {
@@ -472,13 +745,30 @@ fn spec_of(
         return (spec, Vec::new());
     }
     for (k, v) in fields.as_object().into_iter().flatten() {
-        if !matches!(k.as_str(), "title" | "description" | "tags") && !v.is_null() {
-            spec.insert(k.clone(), as_refs(v, key_of));
+        // An entity from Backstage has these in `metadata`, where Backstage's clients read them.
+        let moved = match k.as_str() {
+            "title" | "description" | "tags" => true,
+            "annotations" | "links" => from_backstage(fields),
+            "backstage" => carried.is_some(),
+            _ => false,
+        };
+        if !moved && !v.is_null() {
+            let kinds = ID_FIELDS
+                .iter()
+                .find(|(f, _)| f == k)
+                .map_or(&[][..], |f| f.1);
+            spec.insert(k.clone(), as_refs(v, &|id| any_key(id, kinds)));
         }
     }
     let defaulted = by_kind(kind, &mut spec, fields, r, targets);
     // Backstage's validators type these as strings or string lists.
-    for key in ["system", "domain", "subcomponentOf", "parent"] {
+    for key in [
+        "system",
+        "domain",
+        "subcomponentOf",
+        "subdomainOf",
+        "parent",
+    ] {
         if spec.get(key).is_some_and(|v| !v.is_string()) {
             spec.remove(key);
         }
@@ -508,7 +798,16 @@ fn by_kind(
     match kind {
         "Group" => {
             let display = text(&fields["title"]).unwrap_or(&r.name);
-            spec.insert("profile".into(), json!({"displayName": display}));
+            let mut profile = spec
+                .get("profile")
+                .and_then(Value::as_object)
+                .cloned()
+                .unwrap_or_default();
+            profile.insert("displayName".into(), json!(display));
+            if let Some(email) = text(&fields["email"]) {
+                profile.insert("email".into(), json!(email));
+            }
+            spec.insert("profile".into(), Value::Object(profile));
             spec.insert("children".into(), Value::Array(targets("parentOf")));
             spec.insert("members".into(), Value::Array(targets("hasMember")));
             need(spec, "type", "team");
@@ -549,10 +848,25 @@ fn as_refs(v: &Value, key_of: &dyn Fn(&str) -> Option<String>) -> Value {
     }
 }
 
-/// Where the entity came from: the portal, its id and snapshot, each field's source, and what
+/// Whether the entity was imported from a Backstage catalog.
+fn from_backstage(fields: &Value) -> bool {
+    text(&fields["backstageRef"]).is_some() || fields["backstage"].is_object()
+}
+
+/// The entity's own annotations, and where it came from: the portal, its id and snapshot, each field's source, and what
 /// the surface filled in.
 fn annotations_of(item: &Value, snapshot: &str, origin: &str, defaulted: &[String]) -> Value {
     let mut annotations = Map::new();
+    let fields = &item["fields"];
+    if from_backstage(fields) {
+        for own in [&fields["annotations"], &fields["backstage"]["annotations"]] {
+            for (k, v) in own.as_object().into_iter().flatten() {
+                if v.is_string() {
+                    annotations.insert(k.clone(), v.clone());
+                }
+            }
+        }
+    }
     let location = format!("seikika:{origin}");
     annotations.insert("backstage.io/managed-by-location".into(), json!(location));
     annotations.insert(
@@ -614,6 +928,34 @@ fn search_of(entity: &Value) -> Search {
     out
 }
 
+/// The shorter spellings of each reference in `spec` that a descriptor in `namespace` may use.
+fn short_spellings(search: &Search, namespace: &str) -> Search {
+    let mut out = Search::new();
+    for (path, kind) in REF_KEYS {
+        for (full, _) in search.get(path).into_iter().flatten() {
+            let Some((k, rest)) = full.split_once(':') else {
+                continue;
+            };
+            let mut spellings = Vec::new();
+            if k == kind {
+                spellings.push(rest.to_owned());
+            }
+            if let Some((ns, name)) = rest.split_once('/')
+                && ns.eq_ignore_ascii_case(namespace)
+            {
+                spellings.push(format!("{k}:{name}"));
+                if k == kind {
+                    spellings.push(name.to_owned());
+                }
+            }
+            out.entry(path.to_owned())
+                .or_default()
+                .extend(spellings.into_iter().map(|s| (s, String::new())));
+        }
+    }
+    out
+}
+
 /// Backstage's entity filter: several `filter` parameters are alternatives; within one, each key
 /// must match, a key with several values matches any of them, and a bare key needs only exist.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -647,14 +989,17 @@ impl Filter {
         Filter(sets)
     }
 
-    fn admits(&self, search: &Search) -> bool {
+    fn admits(&self, search: &Search, short: &Search) -> bool {
         self.0.is_empty()
             || self.0.iter().any(|set| {
                 set.iter()
                     .all(|(key, values)| match (search.get(key), values) {
                         (None, _) => false,
                         (Some(_), None) => true,
-                        (Some(have), Some(want)) => have.iter().any(|(l, _)| want.contains(l)),
+                        (Some(have), Some(want)) => have
+                            .iter()
+                            .chain(short.get(key).into_iter().flatten())
+                            .any(|(l, _)| want.contains(l)),
                     })
             })
     }
@@ -665,6 +1010,32 @@ impl Filter {
 pub struct Order {
     pub field: String,
     pub descending: bool,
+}
+
+/// Whether an answer with these `fields` shows an API's definition.
+pub fn wants_definition(fields: &[String]) -> bool {
+    fields.is_empty() || fields.iter().any(|f| f == "spec" || f == "spec.definition")
+}
+
+/// Give an API its definition, and no longer say that the surface filled it in.
+pub fn set_definition(entity: &mut Value, text: &str) {
+    entity["spec"]["definition"] = json!(text);
+    let Some(annotations) = entity["metadata"]["annotations"].as_object_mut() else {
+        return;
+    };
+    let rest: Vec<String> = annotations
+        .get("seikika.com/defaulted")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .split(',')
+        .filter(|k| !k.is_empty() && *k != "definition")
+        .map(str::to_owned)
+        .collect();
+    if rest.is_empty() {
+        annotations.remove("seikika.com/defaulted");
+    } else {
+        annotations.insert("seikika.com/defaulted".into(), json!(rest.join(",")));
+    }
 }
 
 /// Keep only `fields` (dotted paths) of an entity; no fields keeps it whole.
@@ -756,6 +1127,7 @@ mod tests {
             ],
             "7.abc",
             "acme-portal",
+            None,
         )
     }
 
@@ -792,6 +1164,7 @@ mod tests {
             ],
             "1",
             "p",
+            None,
         );
         let keys: BTreeSet<&str> = (0..2).map(|i| v.key(i)).collect();
         assert_eq!(keys.len(), 2, "{keys:?}");
@@ -854,17 +1227,205 @@ mod tests {
             a["metadata"]["annotations"]["seikika.com/defaulted"],
             "type,lifecycle,definition"
         );
-        assert!(
-            a["relations"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .all(|r| r["type"] != "ownedBy")
+        // As in Backstage, the owner is a relation too: `spec.owner` already names it.
+        assert_eq!(
+            a["relations"][1],
+            json!({"type": "ownedBy", "targetRef": "group:secret/team"})
         );
         assert_eq!(
             entity(&v, "repository:payments")["apiVersion"],
             "seikika.com/v1alpha1"
         );
+    }
+
+    /// A catalog as the Backstage package imports it from the deployment `default`.
+    fn imported(deployment: Option<&str>) -> View {
+        View::build(
+            &[
+                item(
+                    "api:default/shop/pay",
+                    "API",
+                    json!({"title": "Pay", "owner": "group:default/shop/gone", "type": "openapi",
+                        "backstageRef": "default:api:shop/pay",
+                        "links": [{"title": "Docs", "url": "https://docs.example"}],
+                        "annotations": {"acme.example/slug": "pay",
+                            "backstage.io/managed-by-location": "url:elsewhere"},
+                        "backstage": {
+                            "metadata": {"name": "Pay", "labels": {"tier": "1"},
+                                "links": [{"title": "Docs", "url": "https://docs.example", "icon": "docs"}]},
+                            "spec": {"type": "old", "environments": ["eu"]}},
+                        "dependsOn": ["resource:default/shop/queue", "component:other/x"]}),
+                    json!({}),
+                ),
+                item(
+                    "user:ada@acme.example",
+                    "User",
+                    json!({"name": "Ada", "email": "ada@acme.example",
+                        "externalIds": ["backstage:default:user:default/ada",
+                            "backstage:default:user:ops/ada", "backstage:other:user:default/al"]}),
+                    json!({}),
+                ),
+                item(
+                    "component:shop/pay",
+                    "Component",
+                    json!({"title": "Not from Backstage", "annotations": {"a": "b"}}),
+                    json!({}),
+                ),
+            ],
+            "1",
+            "p",
+            deployment,
+        )
+    }
+
+    #[test]
+    fn a_deployment_keeps_its_own_references() {
+        let v = imported(Some("default"));
+        let api = entity(&v, "api:shop/pay");
+        assert_eq!(api["metadata"]["name"], "Pay");
+        assert_eq!(api["metadata"]["namespace"], "shop");
+        assert_eq!(api["spec"]["owner"], "group:shop/gone");
+        assert_eq!(
+            api["relations"],
+            json!([{"type": "dependsOn", "targetRef": "component:other/x"},
+                {"type": "dependsOn", "targetRef": "resource:shop/queue"},
+                {"type": "ownedBy", "targetRef": "group:shop/gone"}])
+        );
+        assert_eq!(entity(&v, "user:default/ada")["metadata"]["name"], "ada");
+        assert_eq!(
+            v.by_ref("user:ops/ada"),
+            v.by_ref("user:ada"),
+            "a second account leads to the same person"
+        );
+        assert!(v.by_ref("user:al").is_none(), "another deployment's name");
+        assert!(
+            v.by_ref("component:shop/pay").is_some(),
+            "not from Backstage"
+        );
+        let v = imported(None);
+        assert!(v.by_ref("api:default-shop/pay").is_some());
+        assert!(v.by_ref("user:ada-acme.example").is_some());
+    }
+
+    #[test]
+    fn what_backstage_held_is_where_its_clients_read_it() {
+        let v = imported(Some("default"));
+        let api = entity(&v, "api:shop/pay");
+        let metadata = &api["metadata"];
+        assert_eq!(metadata["annotations"]["acme.example/slug"], "pay");
+        assert_eq!(
+            metadata["annotations"]["backstage.io/managed-by-location"], "seikika:p",
+            "the portal says where its copy came from"
+        );
+        assert_eq!(metadata["labels"], json!({"tier": "1"}));
+        assert_eq!(metadata["links"][0]["icon"], "docs");
+        assert!(metadata.get("title").is_none(), "Backstage had none");
+        assert_eq!(api["spec"]["environments"], json!(["eu"]));
+        assert_eq!(api["spec"]["type"], "openapi", "the portal's value wins");
+        for moved in ["annotations", "links", "backstage"] {
+            assert!(api["spec"].get(moved).is_none(), "{moved}");
+        }
+        assert!(entity(&v, "user:ada")["metadata"].get("title").is_none());
+        let own = entity(&v, "component:shop/pay");
+        assert_eq!(own["spec"]["annotations"], json!({"a": "b"}));
+        assert_eq!(own["metadata"]["title"], "Not from Backstage");
+    }
+
+    #[test]
+    fn a_filter_accepts_the_spelling_of_the_descriptor() {
+        let v = imported(Some("default"));
+        let found = |f: &str| v.matching(&Filter::parse([f])).len();
+        for spelling in ["gone", "group:gone", "shop/gone", "group:shop/gone"] {
+            assert_eq!(found(&format!("spec.owner={spelling}")), 1, "{spelling}");
+        }
+        assert_eq!(found("spec.owner=default/gone"), 0);
+        assert_eq!(found("spec.dependsOn=resource:queue"), 1);
+        assert_eq!(found("spec.dependsOn=queue"), 0, "a kind is required");
+        let all: Vec<usize> = (0..v.entities.len()).collect();
+        assert_eq!(v.facet(&all, "spec.owner").len(), 2);
+    }
+
+    #[test]
+    fn references_are_spelled_as_the_descriptor_spells_them() {
+        let service = |references: Value| {
+            item(
+                "component:default/shop/cart",
+                "Component",
+                json!({"title": "Cart", "type": "service", "lifecycle": "production",
+                    "owner": "group:default/shop/team", "system": "system:default/sales",
+                    "dependsOn": ["component:default/shop/pay"], "apiSuppliers": [],
+                    "backstageRef": "default:component:shop/cart", "source": {"tier": "1"},
+                    "backstage": {"metadata": {"name": "cart"},
+                        "spec": {"type": "service", "lifecycle": "production"},
+                        "references": references}}),
+                json!({}),
+            )
+        };
+        let team = item(
+            "group:default/shop/team",
+            "Group",
+            json!({"title": "Team", "email": "team@acme.example",
+                "backstageRef": "default:group:shop/team",
+                "externalIds": ["backstage:default:group:shop/team"],
+                "backstage": {"metadata": {"name": "Team"}, "spec": {"type": "team"},
+                    "references": {"children": "name"}}}),
+            json!({}),
+        );
+        let build = |references: Value, deployment: Option<&str>| {
+            View::build(&[service(references), team.clone()], "1", "p", deployment)
+        };
+        let v = build(
+            json!({"owner": "name", "system": "name", "dependsOn": "kind:name"}),
+            Some("default"),
+        );
+        let spec = &entity(&v, "component:shop/cart")["spec"];
+        assert_eq!(
+            spec,
+            &json!({"type": "service", "lifecycle": "production", "source": {"tier": "1"},
+                "owner": "Team", "dependsOn": ["component:pay"],
+                // `sales` alone would mean the one in `shop`.
+                "system": "system:default/sales"})
+        );
+        let found = |v: &View, f: &str| v.matching(&Filter::parse([f])).len();
+        assert_eq!(found(&v, "spec.owner=team"), 1);
+        assert_eq!(
+            found(&v, "spec.owner=group:shop/team"),
+            0,
+            "as in Backstage"
+        );
+        assert_eq!(found(&v, "relations.ownedBy=group:shop/team"), 1);
+        assert_eq!(
+            entity(&v, "group:shop/team")["spec"],
+            json!({"type": "team", "children": [], "profile": {"email": "team@acme.example"}})
+        );
+        // Without `dependsOn` in the descriptor, the answer has none.
+        let v = build(json!({"owner": "kind:namespace/name"}), Some("default"));
+        let spec = &entity(&v, "component:shop/cart")["spec"];
+        assert_eq!(spec["owner"], "group:shop/Team");
+        assert!(spec.get("dependsOn").is_none() && spec.get("system").is_none());
+        // Other portals write references in full, and a filter may shorten them.
+        let v = build(json!({"owner": "name"}), None);
+        assert_eq!(found(&v, "spec.owner=team"), 1);
+        assert_eq!(found(&v, "spec.owner=group:default-shop/team"), 1);
+    }
+
+    #[test]
+    fn a_definition_replaces_the_stand_in() {
+        let v = imported(Some("default"));
+        let i = v.by_ref("api:shop/pay").unwrap();
+        assert_eq!(
+            v.definition_path(i).unwrap(),
+            "/v1/entities/api%3Adefault%2Fshop%2Fpay/docs/default/definition"
+        );
+        let mut api = v.entities[i].clone();
+        set_definition(&mut api, "openapi: 3.1.0");
+        assert_eq!(api["spec"]["definition"], "openapi: 3.1.0");
+        assert_eq!(
+            api["metadata"]["annotations"]["seikika.com/defaulted"],
+            "lifecycle"
+        );
+        assert!(!wants_definition(&["metadata.name".into()]));
+        assert!(wants_definition(&[]) && wants_definition(&["spec".into()]));
     }
 
     #[test]
@@ -977,7 +1538,10 @@ mod tests {
         assert_eq!(kinds[0], json!({"value": "Group", "count": 2}));
         assert_eq!(
             v.facet(&all, "relations.ownedBy"),
-            [json!({"value": "group:acme/payments", "count": 1})]
+            [
+                json!({"value": "group:acme/payments", "count": 1}),
+                json!({"value": "group:secret/team", "count": 1})
+            ]
         );
     }
 

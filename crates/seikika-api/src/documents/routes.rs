@@ -41,6 +41,9 @@ struct PageQuery {
     min_snapshot: Option<String>,
     /// One operation of an API definition, such as `GET /payments/{id}`.
     operation: Option<String>,
+    /// Adds `source_text`, a definition as its author wrote it, for a client that reads it itself.
+    #[serde(default)]
+    source_text: bool,
 }
 
 #[derive(Deserialize)]
@@ -187,6 +190,9 @@ async fn document(
     // Parsing a long page or definition is work for a blocking thread.
     let shown = tokio::task::spawn_blocking(move || {
         show(&documents, &found, q.operation.as_deref()).map(|mut body| {
+            if q.source_text && found.format() != Format::Markdown {
+                body["source_text"] = found.text().into();
+            }
             body["entity"] = id.into();
             body
         })

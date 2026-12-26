@@ -318,6 +318,11 @@ impl Backstage {
             return Err(self.empty_catalog());
         }
         let logins = model::logins(&items);
+        if kinds.contains("user")
+            && let Some(shared) = model::shared_logins(&logins)
+        {
+            out.log("warn", &shared);
+        }
         let mut seen = BTreeSet::new();
         for entity in &items {
             // Backstage filters kinds without case; users are listed for logins whether or not

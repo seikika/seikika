@@ -44,6 +44,20 @@ kinds:
       backstageLink:
         type: string
         description: The entity's page in that Backstage, when its entry sets uiUrl.
+      subdomainOf:
+        type: ref
+        to: Domain
+        description: The domain this one is part of.
+      backstage:
+        type: object
+        description: >-
+          What this entity's Backstage holds that no other field does: metadata,
+          such as labels and links with their icons, and spec without references
+          to other entities. The Backstage surface serves them again.
+      annotations:
+        type: object
+        description: >-
+          metadata.annotations, which say where other tools know the entity.
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-domain'
@@ -51,18 +65,24 @@ kinds:
         ['domain:' + record.slug].map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)[0]
       set: >-
-        {'title': has(record.metadata.title) ? record.metadata.title :
-        record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'links': has(record.metadata.links)
-        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
-        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
-        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
-        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
-        r.target.slug)).map(k, k in policy.backstageAliases ?
-        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
-        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
-        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
-        has(record.link) ? record.link : null}
+        {'backstage': has(record.extra) ? record.extra : null, 'annotations':
+        has(record.metadata.annotations) ? record.metadata.annotations : {},
+        'subdomainOf': [record.relations.filter(r, r.type == 'partOf' &&
+        r.target.kind == 'domain').map(r, (r.target.kind == 'user' ? 'user:' +
+        r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
+        size(l) > 0 ? l[0] : null)[0], 'title': has(record.metadata.title) ?
+        record.metadata.title : record.metadata.name, 'description':
+        has(record.metadata.description) ? record.metadata.description : null,
+        'links': has(record.metadata.links) ? record.metadata.links.filter(l,
+        has(l.url)).map(l, {'title': has(l.title) ? l.title : l.url, 'url':
+        l.url}) : [], 'owner': [record.relations.filter(r, r.type ==
+        'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
+        r.target.kind + ':' + r.target.slug)).map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
+        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
+        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
+        record.ref, 'backstageLink': has(record.link) ? record.link : null}
   - name: System
     description: >-
       Components, APIs and resources that one team runs as one thing. The same
@@ -94,6 +114,16 @@ kinds:
         type: ref
         to: Domain
         description: The domain the system is part of.
+      backstage:
+        type: object
+        description: >-
+          What this entity's Backstage holds that no other field does: metadata,
+          such as labels and links with their icons, and spec without references
+          to other entities. The Backstage surface serves them again.
+      annotations:
+        type: object
+        description: >-
+          metadata.annotations, which say where other tools know the entity.
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-system'
@@ -101,7 +131,9 @@ kinds:
         ['system:' + record.slug].map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)[0]
       set: >-
-        {'title': has(record.metadata.title) ? record.metadata.title :
+        {'backstage': has(record.extra) ? record.extra : null, 'annotations':
+        has(record.metadata.annotations) ? record.metadata.annotations : {},
+        'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
         record.metadata.description : null, 'links': has(record.metadata.links)
         ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
@@ -174,7 +206,13 @@ kinds:
       dependsOn:
         type: list
         items: string
-        description: Ids of the components and resources it depends on.
+        description: Ids of the entities it depends on, such as components and resources.
+      backstage:
+        type: object
+        description: >-
+          What this entity's Backstage holds that no other field does: metadata,
+          such as labels and links with their icons, and spec without references
+          to other entities. The Backstage surface serves them again.
       annotations:
         type: object
         description: >-
@@ -200,7 +238,7 @@ kinds:
       facet: ${param:workloadsFacet}
       logs: ${param:workloadsLogs}
     relations:
-      dependsOn: {to: [Component, Resource], many: true}
+      dependsOn: {to: [Component, Resource, API, System], many: true}
       providesApi: {to: API, many: true}
       consumesApi: {to: API, many: true}
     sources: {default: [connector:*]}
@@ -210,7 +248,8 @@ kinds:
         ['component:' + record.slug].map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)[0]
       set: >-
-        {'title': has(record.metadata.title) ? record.metadata.title :
+        {'backstage': has(record.extra) ? record.extra : null, 'title':
+        has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
         record.metadata.description : null, 'links': has(record.metadata.links)
         ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
@@ -314,6 +353,10 @@ kinds:
         type: ref
         to: System
         description: The system the API is part of.
+      dependsOn:
+        type: list
+        items: string
+        description: Ids of the entities it depends on, such as a queue.
       providers:
         type: list
         items: string
@@ -324,6 +367,17 @@ kinds:
         items: string
         computed: inbound.consumesApi.map(c, c.id)
         description: Components that consume the API, from every deployment.
+      backstage:
+        type: object
+        description: >-
+          What this entity's Backstage holds that no other field does: metadata,
+          such as labels and links with their icons, and spec without references
+          to other entities. The Backstage surface serves them again.
+      annotations:
+        type: object
+        description: >-
+          metadata.annotations, which say where other tools know the entity.
+    relations: {dependsOn: {to: [Component, Resource, API, System], many: true}}
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-api'
@@ -331,24 +385,35 @@ kinds:
         ['api:' + record.slug].map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)[0]
       set: >-
-        {'title': has(record.metadata.title) ? record.metadata.title :
-        record.metadata.name, 'description': has(record.metadata.description) ?
-        record.metadata.description : null, 'links': has(record.metadata.links)
-        ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
-        has(l.title) ? l.title : l.url, 'url': l.url}) : [], 'owner':
-        [record.relations.filter(r, r.type == 'ownedBy').map(r, (r.target.kind
-        == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
-        r.target.slug)).map(k, k in policy.backstageAliases ?
-        policy.backstageAliases[k] : k)].map(l, size(l) > 0 ? l[0] : null)[0],
-        'tags': has(record.metadata.tags) ? record.metadata.tags : [],
-        'backstageRef': record.deployment + ':' + record.ref, 'backstageLink':
-        has(record.link) ? record.link : null, 'type': record.spec.type,
-        'lifecycle': record.spec.lifecycle, 'system':
+        {'backstage': has(record.extra) ? record.extra : null, 'annotations':
+        has(record.metadata.annotations) ? record.metadata.annotations : {},
+        'dependsOn': record.relations.filter(r, r.type == 'dependsOn').map(r,
+        (r.target.kind == 'user' ? 'user:' + r.target.login : r.target.kind +
+        ':' + r.target.slug)).map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k), 'title': has(record.metadata.title) ?
+        record.metadata.title : record.metadata.name, 'description':
+        has(record.metadata.description) ? record.metadata.description : null,
+        'links': has(record.metadata.links) ? record.metadata.links.filter(l,
+        has(l.url)).map(l, {'title': has(l.title) ? l.title : l.url, 'url':
+        l.url}) : [], 'owner': [record.relations.filter(r, r.type ==
+        'ownedBy').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
+        r.target.kind + ':' + r.target.slug)).map(k, k in
+        policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
+        size(l) > 0 ? l[0] : null)[0], 'tags': has(record.metadata.tags) ?
+        record.metadata.tags : [], 'backstageRef': record.deployment + ':' +
+        record.ref, 'backstageLink': has(record.link) ? record.link : null,
+        'type': record.spec.type, 'lifecycle': record.spec.lifecycle, 'system':
         [record.relations.filter(r, r.type == 'partOf' && r.target.kind ==
         'system').map(r, (r.target.kind == 'user' ? 'user:' + r.target.login :
         r.target.kind + ':' + r.target.slug)).map(k, k in
         policy.backstageAliases ? policy.backstageAliases[k] : k)].map(l,
         size(l) > 0 ? l[0] : null)[0]}
+      relations:
+        dependsOn: >-
+          record.relations.filter(r, r.type == 'dependsOn').map(r, (r.target.kind
+          == 'user' ? 'user:' + r.target.login : r.target.kind + ':' +
+          r.target.slug)).map(k, k in policy.backstageAliases ?
+          policy.backstageAliases[k] : k)
     # The connector resolves `$text` before it sends a definition. Two deployments' entries for one
     # API each keep theirs.
     documents:
@@ -399,8 +464,18 @@ kinds:
       dependsOn:
         type: list
         items: string
-        description: Ids of the components and resources it depends on.
-    relations: {dependsOn: {to: [Component, Resource], many: true}}
+        description: Ids of the entities it depends on, such as components and resources.
+      backstage:
+        type: object
+        description: >-
+          What this entity's Backstage holds that no other field does: metadata,
+          such as labels and links with their icons, and spec without references
+          to other entities. The Backstage surface serves them again.
+      annotations:
+        type: object
+        description: >-
+          metadata.annotations, which say where other tools know the entity.
+    relations: {dependsOn: {to: [Component, Resource, API, System], many: true}}
     sources: {default: [connector:*]}
     map:
     - from: '*/backstage-resource'
@@ -408,7 +483,9 @@ kinds:
         ['resource:' + record.slug].map(k, k in policy.backstageAliases ?
         policy.backstageAliases[k] : k)[0]
       set: >-
-        {'title': has(record.metadata.title) ? record.metadata.title :
+        {'backstage': has(record.extra) ? record.extra : null, 'annotations':
+        has(record.metadata.annotations) ? record.metadata.annotations : {},
+        'title': has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
         record.metadata.description : null, 'links': has(record.metadata.links)
         ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':
@@ -474,8 +551,57 @@ kinds:
         {'name': has(record.spec.profile) &&
         has(record.spec.profile.displayName) ? record.spec.profile.displayName :
         record.metadata.name, 'email': record.login != record.slug ?
-        record.login : null, 'externalIds': ['backstage:' + record.deployment +
-        ':' + record.ref] + (connector == policy.backstageGithubIds &&
+        record.login : null, 'externalIds': (has(record.refs) ? record.refs :
+        [record.ref]).map(r, 'backstage:' + record.deployment + ':' + r) +
+        (connector == policy.backstageGithubIds &&
         has(record.metadata.annotations) && 'github.com/user-id' in
         record.metadata.annotations ? ['github-node-id:' +
         record.metadata.annotations['github.com/user-id']] : [])}
+
+# What the reserved kind has no field for. The namespace makes it `backstage.metadata` and so on,
+# as in the kinds above. People's annotations stay out, because they often hold directory ids.
+kindExtensions:
+  - kind: Group
+    namespace: backstage
+    description: What a team's Backstage entry holds that Group has no field for.
+    fields:
+      metadata:
+        type: object
+        description: Other metadata, such as tags and labels.
+      spec:
+        type: object
+        description: Other spec, without references to other entities.
+      references:
+        type: object
+        description: Which parts the descriptor writes of the references under each spec key.
+      annotations: {type: object, description: metadata.annotations.}
+    map:
+    - from: '*/backstage-group'
+      id: >-
+        ['group:' + record.slug].map(k, k in policy.backstageAliases ?
+        policy.backstageAliases[k] : k)[0]
+      set: >-
+        {'metadata': has(record.extra) ? record.extra.metadata : null, 'spec':
+        has(record.extra) ? record.extra.spec : null, 'references':
+        has(record.extra) && has(record.extra.references) ?
+        record.extra.references : null, 'annotations':
+        has(record.metadata.annotations) ? record.metadata.annotations : {}}
+  - kind: User
+    namespace: backstage
+    description: What a person's Backstage entry holds that User has no field for.
+    fields:
+      metadata:
+        type: object
+        description: The name as written, title, description and links.
+      spec: {type: object, description: The profile's display name and picture.}
+      references:
+        type: object
+        description: Which parts the descriptor writes of the references under each spec key.
+    map:
+    - from: '*/backstage-user'
+      id: "'user:' + record.login"
+      set: >-
+        {'metadata': has(record.extra) ? record.extra.metadata : null, 'spec':
+        has(record.extra) ? record.extra.spec : null, 'references':
+        has(record.extra) && has(record.extra.references) ?
+        record.extra.references : null}

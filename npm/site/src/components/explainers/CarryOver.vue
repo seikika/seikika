@@ -12,7 +12,6 @@ const plain = (parts: Part[]) => parts.map(p => p.text).join('');
 const groups = [
   { verdict: 'none', title: 'Does not carry over' },
   { verdict: 'work', title: 'Carries over if you do something' },
-  { verdict: 'next', title: 'Only in the Next edition' },
   { verdict: 'arrives', title: 'Arrives with the import' },
 ];
 // Start with what most catalogs hold, so the answer is never empty. The rows are found by their words in the guide.
@@ -47,7 +46,6 @@ const summary = computed(() => used.value.length + ' picked. ' + answer.value.ma
 h3 { margin: 0; padding-bottom: .4rem; border-bottom: 3px solid var(--mark); font-size: 1.1rem; }
 .group[data-verdict="none"] { --mark: var(--color-danger); }
 .group[data-verdict="work"] { --mark: var(--color-warning); }
-.group[data-verdict="next"] { --mark: var(--color-accent); }
 .group[data-verdict="arrives"] { --mark: var(--color-success); }
 ul { margin: 0; padding: 0; list-style: none; }
 li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .15rem 1.25rem; margin: 0; padding: .7rem 0; border-bottom: 1px solid var(--color-line-strong); }

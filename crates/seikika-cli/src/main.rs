@@ -652,8 +652,8 @@ enum TokenCommand {
         #[arg(long)]
         label: Option<String>,
         /// Narrow the token to one scope: `report:read` lets it read the report and nothing
-        /// else (a parent portal's reader token); `read` lets it read `/v1` and ask for
-        /// refreshes, and write nothing.
+        /// else (a parent portal's reader token); `read` lets it read `/v1`, ask for
+        /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing.
         #[arg(long)]
         scope: Option<String>,
         /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
