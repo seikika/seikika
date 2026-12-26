@@ -1,0 +1,39 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:adoption-implementations
+rubric: benchmark-claim-fit
+subjectHash: f8665d360638
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-25T11:53:09Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In experiments/adoption-implementations/grade.py, trial checks exact
+      enrollment and the 500 and 501 line decisions. It then drops one file
+      and checks the named coverage gap and baseline bytes. This tests the
+      configuration choice with a supplied inventory.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The original grader accepted exclusions at every generated directory and
+      crashed on 500.0. I reproduced all five amended controls in
+      experiments/adoption-implementations/controls.json. The grader also
+      rejected skipping tests and excluding just one known generated file.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Under experiments/adoption-implementations/prompts, A1.md and B.md
+      differ only in the reminder. The design pairs fresh contexts with the
+      same reference, trees and grader. I verified the six answers and matched
+      all 18 receipts. Isolation relies on the controller's account. The only
+      change to the study README after 9afb0379 adds a status line linking the
+      DX protocol and the tie. All frozen instructions and grader inputs
+      remain unchanged.
+summary: >-
+  The design supports a comparison of one-shot file-size settings on these
+  three inputs. It cannot establish skill in writing policy inventories or
+  the effects of a full onboarding process.

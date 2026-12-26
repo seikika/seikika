@@ -2957,6 +2957,9 @@
         },
         "level": "silver"
       },
+      "benchmark:adoption-implementations": {
+        "level": "gold"
+      },
       "benchmark:adoption-replay": {
         "level": "gold"
       },
@@ -4961,6 +4964,9 @@
       "doc:examples/federated-storage/README.md": {
         "level": "silver"
       },
+      "doc:examples/fixture-sensitivity/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -5019,6 +5025,9 @@
         "level": "silver"
       },
       "doc:experiments/actions-gitlab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/adoption-implementations/README.md": {
         "level": "silver"
       },
       "doc:experiments/adoption-validity/README.md": {
@@ -5281,6 +5290,9 @@
       "example:examples/federated-storage/README.md": {
         "level": "gold"
       },
+      "example:examples/fixture-sensitivity/README.md": {
+        "level": "gold"
+      },
       "example:examples/github-org-federation/README.md": {
         "level": "gold"
       },
@@ -5418,6 +5430,9 @@
         "level": "bronze"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/adoption-implementations/README.md": {
         "level": "gold"
       },
       "example:experiments/adoption-validity/README.md": {
