@@ -81,12 +81,12 @@
     "actions/setup": "portable"
   },
   "requested": {
-    "seikika": "patch",
-    "file-size": "minor"
+    "seikika": "minor",
+    "repo-adoption": "minor"
   },
   "changedOutputs": [],
   "versions": {
-    "seikika": "0.19.0"
+    "seikika": "0.20.0"
   },
   "units": {
     "seikika": "seikika",
@@ -176,12 +176,12 @@
     "@seikika/ui": "0.5.3",
     "@seikika/astro-report": "0.10.1",
     "@seikika/connector": "0.2.2",
-    "seikika": "0.19.0"
+    "seikika": "0.20.0"
   },
   "identities": {
     "seikika": {
       "name": "seikika",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "seikika-connector": {
@@ -191,207 +191,207 @@
     },
     "seikika-operator": {
       "name": "seikika-operator",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "seikika-action-playground": {
       "name": "seikika-action-playground",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-api": {
       "name": "seikika-api",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-authz": {
       "name": "seikika-authz",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-cli": {
       "name": "seikika-cli",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connect-core": {
       "name": "seikika-connect-core",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connect-wasm": {
       "name": "seikika-connect-wasm",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connect": {
       "name": "seikika-connect",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-argocd": {
       "name": "seikika-connector-argocd",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-assessments": {
       "name": "seikika-connector-assessments",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-backstage": {
       "name": "seikika-connector-backstage",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-cloudflare": {
       "name": "seikika-connector-cloudflare",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-federation": {
       "name": "seikika-connector-federation",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-git-files": {
       "name": "seikika-connector-git-files",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-github": {
       "name": "seikika-connector-github",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-gitlab": {
       "name": "seikika-connector-gitlab",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-grafana": {
       "name": "seikika-connector-grafana",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-port": {
       "name": "seikika-connector-port",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-runner": {
       "name": "seikika-connector-runner",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-scim": {
       "name": "seikika-connector-scim",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-singer": {
       "name": "seikika-connector-singer",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-connector-tokei": {
       "name": "seikika-connector-tokei",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-derive": {
       "name": "seikika-derive",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-dx": {
       "name": "seikika-dx",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-exec": {
       "name": "seikika-exec",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-expr": {
       "name": "seikika-expr",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-facts": {
       "name": "seikika-facts",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-identity": {
       "name": "seikika-identity",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-languages": {
       "name": "seikika-languages",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-maintainer-facts": {
       "name": "seikika-maintainer-facts",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-meta-signals": {
       "name": "seikika-meta-signals",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-model": {
       "name": "seikika-model",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-org-wasm": {
       "name": "seikika-org-wasm",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-org": {
       "name": "seikika-org",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-secrets": {
       "name": "seikika-secrets",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-standards-wasm": {
       "name": "seikika-standards-wasm",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-store": {
       "name": "seikika-store",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-surface-backstage": {
       "name": "seikika-surface-backstage",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-surface-port": {
       "name": "seikika-surface-port",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-surface": {
       "name": "seikika-surface",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "seikika-telemetry": {
       "name": "seikika-telemetry",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "crate"
     },
     "@seikika/ui": {
@@ -411,153 +411,153 @@
     },
     "backstage": {
       "name": "backstage",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "capability-coverage": {
       "name": "capability-coverage",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "file-size": {
       "name": "file-size",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "github-actions": {
       "name": "github-actions",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "infrastructure": {
       "name": "infrastructure",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "languages": {
       "name": "languages",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "local-code-review": {
       "name": "local-code-review",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "meta-scoring": {
       "name": "meta-scoring",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "open-code-review": {
       "name": "open-code-review",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "openssf-scorecard": {
       "name": "openssf-scorecard",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "package-contract": {
       "name": "package-contract",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "pattern-count": {
       "name": "pattern-count",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "pnpm-expo": {
       "name": "pnpm-expo",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "port": {
       "name": "port",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "release-retrospective": {
       "name": "release-retrospective",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "repo-adoption": {
       "name": "repo-adoption",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "repository-catalog": {
       "name": "repository-catalog",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "sarif": {
       "name": "sarif",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "semgrep": {
       "name": "semgrep",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "service-catalog": {
       "name": "service-catalog",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "service-inventory": {
       "name": "service-inventory",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "shell": {
       "name": "shell",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "sre": {
       "name": "sre",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "storybook": {
       "name": "storybook",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "task-runner": {
       "name": "task-runner",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "actions/build-portal": {
       "name": "actions/build-portal",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "actions/ratchet": {
       "name": "actions/ratchet",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "actions/report": {
       "name": "actions/report",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "actions/setup": {
       "name": "actions/setup",
-      "version": "0.19.0",
+      "version": "0.20.0",
       "kind": "tag"
     },
     "distribution/archives": {
       "kind": "archives",
       "name": "distribution/archives",
-      "version": "0.19.0"
+      "version": "0.20.0"
     }
   },
   "work": [
