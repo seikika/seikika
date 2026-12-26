@@ -38,7 +38,7 @@ pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
         "inSidebar": in_sidebar(root, rel, &slug, draft, sidebar_hidden),
         "missingFiles": missing_links(root, rel, &text),
         "secretHits": secrets(rel, &text),
-        "staleReleases": site_text::stale_releases(&text, site_text::current_release(root)),
+        "staleReleases": site_text::stale_releases(&text, root),
         "longCommandLines": site_text::long_command_lines(&text),
         "fillerWords": site_text::filler_words(&text),
     })
