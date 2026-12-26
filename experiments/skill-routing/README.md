@@ -62,13 +62,6 @@ never dispatches an action. For a fresh trial initialize each checkout on
 main with the seed committed and supply the operations example from
 `examples/federated-actions/minimal-repo` alongside billing.
 
-In future starter trials, archive the submitted `.seikika/seikika.lock`. Clone
-the submission into a new directory, set `SEIKIKA_CACHE_DIR` to an empty one
-and run `seikika install --frozen .seikika` first, then validate, test and
-report. `mise run test:starter-portal` rehearses this handoff on the default
-portal. The archive of the trials above omits the lockfiles, so it can't show
-whether another contributor could reproduce a submission.
-
 One session per task per arm cannot establish equivalence, savings or
 superiority. Catalog reading was explicit. Native selection, live MCP,
 approval execution and specialist design work remain untested. Reopen the
