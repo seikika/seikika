@@ -208,7 +208,9 @@ pub(crate) async fn commit(tx: Transaction<'_, Postgres>) -> Result<(), StoreErr
 }
 
 /// What `work` gives, or that the database did not confirm it in time.
-async fn confirmed<T>(work: impl Future<Output = Result<T, StoreError>>) -> Result<T, StoreError> {
+pub(crate) async fn confirmed<T>(
+    work: impl Future<Output = Result<T, StoreError>>,
+) -> Result<T, StoreError> {
     let answer = tokio::time::timeout(CONFIRM_TIMEOUT, work).await;
     answer.unwrap_or_else(|_| {
         Err(StoreError::Unavailable(
@@ -466,10 +468,11 @@ impl PgStore {
         // PostgreSQL sequences order allocations, not commits. All input writers
         // acquire this transaction lock before taking a version, including empty batches.
         // The one before may hold it for as long as its commit is not confirmed, so this waits only
-        // so long, or as the operator has set.
+        // so long, or as the operator has set. With CONFIRM_TIMEOUT for its own commit, the sender
+        // still hears before the 30 s after which many give up.
         sqlx::query(
             "WITH patience AS MATERIALIZED (SELECT set_config('lock_timeout',
-                 coalesce(nullif(current_setting('lock_timeout'), '0'), '30s'), true))
+                 coalesce(nullif(current_setting('lock_timeout'), '0'), '15s'), true))
              SELECT pg_advisory_xact_lock(7462100002) FROM patience",
         )
         .execute(&mut **tx)

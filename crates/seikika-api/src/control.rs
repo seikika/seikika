@@ -1089,15 +1089,14 @@ mod tests {
         }
     }
 
-    #[tokio::test]
-    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
-    async fn a_change_that_was_not_stored_is_not_stored_by_a_later_one() {
+    /// A portal of this name, whose connector control this instance leads.
+    async fn leading(portal: &str) -> (Arc<AppState>, PgStore, i64) {
         let url =
             std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its PostgreSQL URL");
         let pg = PgStore::connect(&url).await.unwrap();
         let document = json!({
             "apiVersion": "seikika.com/v1alpha1",
-            "portal": {"name": "unstored", "title": "Unstored", "owner": "group:maintainers",
+            "portal": {"name": portal, "title": "Leading", "owner": "group:maintainers",
                 "seikika": "0.1"},
             "connectors": [{"name": "things", "package": "builtin:git-files", "runtime": "remote",
                 "records": ["thing"]}],
@@ -1128,6 +1127,13 @@ mod tests {
         }
         let term = pg.claim_control(candidate(&s)).await.unwrap().unwrap();
         take_over(&s, &pg, term).await.unwrap();
+        (s, pg, term)
+    }
+
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn a_change_that_was_not_stored_is_not_stored_by_a_later_one() {
+        let (s, pg, term) = leading("unstored").await;
         let kept = enqueue(&s, refresh("kept")).await.unwrap();
 
         sql(
@@ -1153,5 +1159,36 @@ mod tests {
         let delivered = take(&s, "things", Duration::ZERO).await;
         let ids: Vec<&Value> = delivered.iter().map(|m| &m["command_id"]).collect();
         assert_eq!(ids, [&json!(kept)]);
+    }
+
+    /// While Postgres holds back the renewal of the lease, batches wait for one another here.
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn every_sender_hears_in_time_while_the_lease_is_held() {
+        let (s, pg, _) = leading("held").await;
+        let mut held = pg.pool.begin().await.unwrap();
+        sqlx::query(
+            "SELECT 1 FROM seikika.connector_control WHERE portal = 'held' FOR NO KEY UPDATE",
+        )
+        .execute(&mut *held)
+        .await
+        .unwrap();
+        let app = crate::routes::router(s);
+        let send = |n: usize| {
+            let record = json!({"type": "record", "kind": "thing", "externalId": format!("thing:{n}"),
+                "data": {"name": n.to_string()}});
+            let request = axum::http::Request::post("/v1/ingest")
+                .header("x-seikika-connector", "things")
+                .body(axum::body::Body::from(record.to_string()))
+                .unwrap();
+            let answer = tower::ServiceExt::oneshot(app.clone(), request);
+            async move {
+                let answer = tokio::time::timeout(Duration::from_secs(29), answer).await;
+                answer.map_or(0, |r| r.unwrap().status().as_u16())
+            }
+        };
+        let heard = futures_util::future::join_all((0..6).map(&send)).await;
+        held.rollback().await.unwrap();
+        assert_eq!(heard, [503; 6], "0 is no answer");
     }
 }

@@ -1197,6 +1197,11 @@ fn connector_for_token<'a>(tokens: &'a [(String, String)], presented: &str) -> O
     found
 }
 
+/// How long the sender of a batch waits for an answer. Many give up after 30 s.
+const INGEST_ANSWER: Duration = Duration::from_secs(27);
+/// How long a batch waits until it may change anything. After that it is refused for good.
+const INGEST_TURN: Duration = Duration::from_secs(20);
+
 async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
     let Some(connector) = connector_of(&s, &headers) else {
         return problem(
@@ -1210,9 +1215,15 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     // Once accepted for processing, finish even if the connector loses the response.
-    match tokio::spawn(route_ingest(s, connector, headers, messages)).await {
-        Ok(response) => response,
-        Err(error) => {
+    let mut applying = tokio::spawn(route_ingest(s, connector, headers, messages));
+    match tokio::time::timeout(INGEST_ANSWER, &mut applying).await {
+        Err(_) => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ingest-unconfirmed",
+            "the portal could not confirm this batch in time and may still apply it: send it again",
+        ),
+        Ok(Ok(response)) => response,
+        Ok(Err(error)) => {
             tracing::error!(%error, "connector ingest task failed");
             problem(
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -1234,8 +1245,10 @@ async fn route_ingest(
         header(&headers, "seikika-instance"),
         header(&headers, "seikika-batch"),
     );
-    if let Some(lead) = s.control.lead().await {
-        return apply_ingest(&s, &lead, &connector, numbered, messages).await;
+    match tokio::time::timeout(INGEST_TURN, s.control.lead()).await {
+        Ok(Some(lead)) => return apply_ingest(&s, &lead, &connector, numbered, messages).await,
+        Ok(None) => {}
+        Err(_) => return crate::connectors::not_leading(),
     }
     match crate::control::relay_ingest(&s, &connector, numbered, &messages).await {
         Ok(reply) => response_from(&reply),

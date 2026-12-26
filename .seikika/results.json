@@ -7555,6 +7555,9 @@
       "task:mise:check:adoption": {
         "level": "gold"
       },
+      "task:mise:check:alerts": {
+        "level": "gold"
+      },
       "task:mise:check:amendments": {
         "level": "gold"
       },

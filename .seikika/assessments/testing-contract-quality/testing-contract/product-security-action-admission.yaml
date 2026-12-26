@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: d05d6e0d8034
+subjectHash: 984837e5852a
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -19,7 +19,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T20:20:56Z
+at: 2026-12-26T21:21:03Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -113,9 +113,11 @@ verdicts:
       PostgreSQL really has stored the change. A test in
       crates/seikika-store/tests/publication.rs holds the commit of an
       approval and requires an answer in time, with the lease still counted
-      until the database is done. The host of the database is not lost in
+      until the database is done. A test in crates/seikika-api/src/control.rs
+      holds the renewal of the lease that connector actions depend on, and
+      every sender hears in time. The host of the database is not lost in
       these tests. The M2 and M5 suites passed with this version, the first
-      with 73 approved runs while leaders were killed.
+      with 79 approved runs while leaders were killed.
     quotes:
     - path: scripts/m2-acceptance.sh
       line: 169

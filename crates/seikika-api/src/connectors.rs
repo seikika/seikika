@@ -414,6 +414,11 @@ fn parse_duration(s: &str) -> Option<Duration> {
     }))
 }
 
+/// How old records of `kind` may get before they are read again, if `c` says so.
+pub(crate) fn freshness(c: &seikika_model::manifest::Connector, kind: &str) -> Option<Duration> {
+    parse_duration(c.freshness.get(kind)?)
+}
+
 /// Freshness policies (manifest `connectors[].freshness`): resync a kind when its last full read
 /// is older than its policy. A kind without one is read again only until its first read succeeds.
 /// Runs every 5 s.

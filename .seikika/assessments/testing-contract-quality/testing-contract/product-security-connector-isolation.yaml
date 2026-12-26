@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: e826e73d4ac3
+subjectHash: d64c03ecc09e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
-at: 2026-12-26T19:47:36Z
+at: 2026-12-26T21:21:03Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -51,7 +51,7 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1394
+      line: 1399
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: scripts/security-smoke.py
       line: 86
@@ -79,7 +79,7 @@ verdicts:
       text: |-
         "a confined connector opened a sibling's memory"
     - path: crates/seikika-api/src/connectors.rs
-      line: 1408
+      line: 1413
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 111
