@@ -620,7 +620,7 @@ async fn with_relations(
         .filter_map(|item| item["id"].as_str())
         .filter(|id| p.derived.entities.contains_key(*id))
         .collect();
-    let mut outbound = crate::reads::outgoing_many(s, p, &ids);
+    let mut outbound = crate::reads::outgoing_many(s, p, &ids, None);
     let mut inbound: BTreeMap<String, BTreeMap<String, Vec<String>>> = ids
         .iter()
         .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
