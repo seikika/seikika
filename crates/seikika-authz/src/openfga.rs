@@ -74,11 +74,101 @@ fn client(key: &str) -> Result<reqwest::Client, String> {
         .map_err(|e| e.to_string())
 }
 
-/// Start a process and wait until it answers. The place it returns has no store yet.
+/// How often to try other ports when OpenFGA stops while it starts.
+const START_ATTEMPTS: usize = 5;
+
+/// Two ports nothing listens on, for HTTP and gRPC. Both are held until both are known, so they
+/// differ. Another program can still take one before OpenFGA does.
+fn free_ports() -> std::io::Result<(u16, u16)> {
+    let free = || std::net::TcpListener::bind("127.0.0.1:0");
+    let (http, grpc) = (free()?, free()?);
+    Ok((http.local_addr()?.port(), grpc.local_addr()?.port()))
+}
+
+/// Why OpenFGA did not start.
+enum StartError {
+    /// The process stopped, as it does when another program has one of its ports.
+    Stopped(std::process::ExitStatus),
+    Failed(String),
+}
+
+/// Run `openfga run` and wait until it answers, on other ports when it stops while it starts.
+/// Returns its address and its process.
+async fn run_server(
+    http: &reqwest::Client,
+    config: &ConfigDir,
+    bin: &str,
+    args: &[String],
+    mut ports: impl FnMut() -> std::io::Result<(u16, u16)>,
+) -> Result<(String, Child), String> {
+    let mut stopped = None;
+    for _ in 0..START_ATTEMPTS {
+        let (http_port, grpc_port) =
+            ports().map_err(|e| format!("no free port for OpenFGA: {e}"))?;
+        let mut child = config
+            .command(bin)
+            .arg("run")
+            .args(args)
+            .args(["--http-addr", &format!("127.0.0.1:{http_port}")])
+            .args(["--grpc-addr", &format!("127.0.0.1:{grpc_port}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|e| format!("cannot start {bin}: {e}"))?;
+        let base = format!("http://127.0.0.1:{http_port}");
+        match wait_healthy(http, &base, &mut child, HEALTHY).await {
+            Ok(()) => return Ok((base, child)),
+            Err(StartError::Stopped(status)) => stopped = Some(status),
+            Err(StartError::Failed(e)) => return Err(e),
+        }
+    }
+    let status = stopped.map(|s| format!(" ({s})")).unwrap_or_default();
+    Err(format!(
+        "OpenFGA stopped while it started, {START_ATTEMPTS} times{status}"
+    ))
+}
+
+/// Wait until `child` answers at `base`. An answer counts only while the process runs, because
+/// another program may be the one listening there.
+async fn wait_healthy(
+    http: &reqwest::Client,
+    base: &str,
+    child: &mut Child,
+    timeout: Duration,
+) -> Result<(), StartError> {
+    let deadline = tokio::time::Instant::now() + timeout;
+    // A program that took the port may accept the connection and never answer.
+    let ask = || {
+        http.get(format!("{base}/healthz"))
+            .timeout(Duration::from_secs(1))
+            .send()
+    };
+    loop {
+        let healthy = matches!(
+            ask().await,
+            Ok(r) if r.status().is_success()
+        );
+        match child.try_wait() {
+            Ok(None) if healthy => return Ok(()),
+            Ok(None) => {}
+            Ok(Some(status)) => return Err(StartError::Stopped(status)),
+            Err(e) => return Err(StartError::Failed(format!("cannot watch OpenFGA: {e}"))),
+        }
+        if tokio::time::Instant::now() > deadline {
+            return Err(StartError::Failed("OpenFGA did not become healthy".into()));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+/// Start a process and wait until it answers. The place it returns has no store yet. `ports` chooses
+/// the HTTP and gRPC ports of each attempt.
 async fn launch(
     http: &reqwest::Client,
     datastore: &Datastore,
     key: &str,
+    ports: impl FnMut() -> std::io::Result<(u16, u16)>,
 ) -> Result<(Child, Place), String> {
     let bin = binary();
     let config = ConfigDir::new(datastore, key)?;
@@ -86,38 +176,17 @@ async fn launch(
         Datastore::Postgres(_) => "postgres",
         Datastore::Memory => "memory",
     };
-    let (http_port, grpc_port) = (free_port(), free_port());
-    let mut child = config
-        .command(&bin)
-        .args(["run", "--datastore-engine", engine])
-        .args(["--http-addr", &format!("127.0.0.1:{http_port}")])
-        .args(["--grpc-addr", &format!("127.0.0.1:{grpc_port}")])
-        .args(["--playground-enabled=false", "--metrics-enabled=false"])
-        .args(["--log-level", "warn"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .kill_on_drop(true)
-        .spawn()
-        .map_err(|e| format!("cannot start {bin}: {e}"))?;
-    let base = format!("http://127.0.0.1:{http_port}");
-    let healthy = async {
-        loop {
-            if let Ok(r) = http.get(format!("{base}/healthz")).send().await
-                && r.status().is_success()
-            {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-    };
-    tokio::select! {
-        () = healthy => {}
-        ended = child.wait() => {
-            let status = ended.map_or_else(|e| e.to_string(), |status| status.to_string());
-            return Err(format!("OpenFGA ended while starting: {status}"));
-        }
-        () = tokio::time::sleep(HEALTHY) => return Err("OpenFGA did not become healthy".into()),
-    }
+    let args = [
+        "--datastore-engine",
+        engine,
+        "--playground-enabled=false",
+        "--metrics-enabled=false",
+        "--log-level",
+        "warn",
+    ]
+    .map(str::to_owned);
+    let (base, child) = run_server(http, &config, &bin, &args, ports).await?;
+    drop(config);
     let pid = child.id();
     let place = Place {
         base,
@@ -146,7 +215,7 @@ async fn supervise(
             tokio::time::sleep(pause).await;
             pause = (pause * 2).min(RESTART.1);
             let started = async {
-                let (child, mut next) = launch(&http, &datastore, &key).await?;
+                let (child, mut next) = launch(&http, &datastore, &key, free_ports).await?;
                 match &datastore {
                     // The store, its model and the tuples are in Postgres.
                     Datastore::Postgres(_) => {
@@ -237,13 +306,6 @@ impl Api<'_> {
         }
         Ok(())
     }
-}
-
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map(|a| a.port())
-        .unwrap_or(18081)
 }
 
 /// A store name OpenFGA accepts (3–64 of letters, digits and `-`).
@@ -382,6 +444,17 @@ impl OpenFga {
         model: Value,
         bound: Option<&str>,
     ) -> Result<OpenFga, String> {
+        Self::start_on(datastore, store_name, model, bound, free_ports).await
+    }
+
+    /// [`OpenFga::start_bound`] with `ports` choosing the HTTP and gRPC ports of each attempt.
+    async fn start_on(
+        datastore: Datastore,
+        store_name: &str,
+        model: Value,
+        bound: Option<&str>,
+        ports: impl FnMut() -> std::io::Result<(u16, u16)>,
+    ) -> Result<OpenFga, String> {
         // Any local process can reach the loopback port; only the server holds the key.
         let key = crate::authn::new_pat().map_err(|e| format!("no random source: {e}"))?;
         if let Datastore::Postgres(_) = &datastore {
@@ -400,7 +473,7 @@ impl OpenFga {
             }
         }
         let http = client(&key)?;
-        let (child, mut first) = launch(&http, &datastore, &key).await?;
+        let (child, mut first) = launch(&http, &datastore, &key, ports).await?;
         let api = Api(&http, &first.base);
         first.store = Self::resolve_store(&api, store_name, bound).await?;
         first.model_id = api.write_model(&first.store, &model).await?;
@@ -786,9 +859,8 @@ mod tests {
         drop(dirs);
     }
 
-    /// An OpenFGA in memory where a user may view a doc, or `None` (not in CI) without the binary.
-    #[cfg(target_os = "linux")]
-    async fn docs(name: &str) -> Option<OpenFga> {
+    /// A small model, or nothing where there is no OpenFGA to run it.
+    fn model_to_run() -> Option<Value> {
         if std::process::Command::new(binary())
             .arg("version")
             .output()
@@ -801,11 +873,49 @@ mod tests {
             eprintln!("skipping: openfga binary not found (set SEIKIKA_OPENFGA_BIN)");
             return None;
         }
-        let model = crate::fga_dsl::to_json(
-            "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define viewer: [user]\n",
-        )
-        .unwrap();
-        let fga = OpenFga::start(Datastore::Memory, name, model).await;
+        let dsl =
+            "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define viewer: [user]\n";
+        Some(crate::fga_dsl::to_json(dsl).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_port_taken_meanwhile_costs_one_more_attempt() {
+        let Some(model) = model_to_run() else { return };
+        for http_is_taken in [true, false] {
+            let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let taken = other.local_addr().unwrap().port();
+            let mut attempts = 0;
+            let ports = || {
+                attempts += 1;
+                let (http, grpc) = free_ports()?;
+                Ok(match (attempts, http_is_taken) {
+                    (1, true) => (taken, grpc),
+                    (1, false) => (http, taken),
+                    _ => (http, grpc),
+                })
+            };
+            let started =
+                OpenFga::start_on(Datastore::Memory, "ports", model.clone(), None, ports).await;
+            assert!(started.is_ok(), "{:?}", started.err());
+            assert_eq!(attempts, 2, "HTTP port taken: {http_is_taken}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_server_that_keeps_stopping_is_reported() {
+        let Some(model) = model_to_run() else { return };
+        let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let taken = other.local_addr().unwrap().port();
+        let ports = || Ok((free_ports()?.0, taken));
+        let started = OpenFga::start_on(Datastore::Memory, "ports", model, None, ports).await;
+        let error = started.err().unwrap();
+        assert!(error.contains("stopped while it started"), "{error}");
+    }
+
+    /// An OpenFGA in memory with that model.
+    #[cfg(target_os = "linux")]
+    async fn docs(name: &str) -> Option<OpenFga> {
+        let fga = OpenFga::start(Datastore::Memory, name, model_to_run()?).await;
         Some(fga.unwrap())
     }
 

@@ -12,5 +12,6 @@ assert:
       entity('technology:mongodb').moved == 'out'
   - name: An entry without a dated step is on no ring
     expect: >-
-      !has(entity('technology:zig').ring) && !has(entity('technology:zig').moved)
-      && entity('technology:zig').quadrant == 'other'
+      !has(entity('technology:zig').ring) &&
+      !has(entity('technology:zig').moved) &&
+      entity('technology:zig').quadrant == 'other'

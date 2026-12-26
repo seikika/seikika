@@ -7,7 +7,5 @@ portal:
   seikika: "0.1"
 include:
   - package: ..
-    with:
-      url: https://example.com/radar.json
-      owner: group:default/platform
+    with: {url: https://example.com/radar.json, owner: group:default/platform}
 tests: [radar.test.yaml]

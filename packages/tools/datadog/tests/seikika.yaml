@@ -1,18 +1,15 @@
 # The smallest portal that can include this package. Loading it checks the package's settings and
 # expressions by themselves; scripts/tool-panels-acceptance.sh checks what they ask and show.
 apiVersion: seikika.com/v1alpha1
-portal:
-  name: tool-datadog-package
-  owner: group:maintainers
-  seikika: "0.1"
+portal: {name: tool-datadog-package, owner: group:maintainers, seikika: "0.1"}
 include:
   - package: ..
-    with:
-      url: https://api.datadoghq.eu
-      web: https://app.datadoghq.eu
+    with: {url: https://api.datadoghq.eu, web: https://app.datadoghq.eu}
 kinds:
   - name: Component
     identityFrom: [native]
     fields:
-      annotations: {type: object, description: Where each tool keeps the component.}
+      annotations:
+        type: object
+        description: Where each tool keeps the component.
     sources: {default: [native]}

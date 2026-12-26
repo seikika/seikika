@@ -5,11 +5,12 @@ portal:
   name: tool-github-security-package
   owner: group:maintainers
   seikika: "0.1"
-include:
-  - package: ..
+include: [{package: ..}]
 kinds:
   - name: Component
     identityFrom: [native]
     fields:
-      annotations: {type: object, description: Where each tool keeps the component.}
+      annotations:
+        type: object
+        description: Where each tool keeps the component.
     sources: {default: [native]}

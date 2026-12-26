@@ -5,13 +5,12 @@ portal:
   name: tool-azure-devops-package
   owner: group:maintainers
   seikika: "0.1"
-include:
-  - package: ..
-    with:
-      url: https://dev.azure.com/example
+include: [{package: .., with: {url: https://dev.azure.com/example}}]
 kinds:
   - name: Component
     identityFrom: [native]
     fields:
-      annotations: {type: object, description: Where each tool keeps the component.}
+      annotations:
+        type: object
+        description: Where each tool keeps the component.
     sources: {default: [native]}

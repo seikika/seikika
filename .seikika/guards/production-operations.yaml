@@ -9,7 +9,9 @@ records:
       adds, so a release that changes one leaves every portal's digest alone.
     basis: measured
     check: crates/seikika-model/src/load.rs
-    scope: [crates/seikika-model/src/load.rs, crates/seikika-model/src/reserved.rs]
+    scope:
+    - crates/seikika-model/src/load.rs
+    - crates/seikika-model/src/reserved.rs
   - id: policy-replaced-only-with-approval
     name: policy-digest.approval
     decision: D01MARYC6RBCAS0DKXAB322W0MW
