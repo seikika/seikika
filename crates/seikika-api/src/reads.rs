@@ -710,6 +710,13 @@ pub async fn view_home(
     view_authenticated_home(s, headers).await
 }
 
+/// The oldest last full read among several sources: how current a page over them is. Nothing when
+/// one was never read in full, because no time would then be true for all of them.
+fn oldest_read(reads: Vec<Option<String>>) -> Option<String> {
+    let reads: Option<Vec<String>> = reads.into_iter().collect();
+    reads?.into_iter().min()
+}
+
 async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
@@ -746,15 +753,14 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         Err(r) => return r,
     };
     let mut items = Vec::new();
-    // The oldest last full read behind what the caller's teams own: how current the page is.
-    let mut read_at: Option<String> = None;
+    let mut reads = Vec::new();
     for (id, v) in ids.iter().zip(vis) {
         if v.view {
-            read_at = connector_freshness(&s, &p, id)
-                .iter()
-                .filter_map(|f| f["last_read"].as_str().map(String::from))
-                .chain(read_at)
-                .min();
+            reads.extend(
+                connector_freshness(&s, &p, id)
+                    .iter()
+                    .map(|f| f["last_read"].as_str().map(String::from)),
+            );
         }
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
@@ -777,7 +783,7 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         *kinds.entry(&e.kind).or_default() += 1;
     }
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
-                "teams": teams, "owned": items, "read_at": read_at, "kinds": kinds,
+                "teams": teams, "owned": items, "read_at": oldest_read(reads), "kinds": kinds,
                 "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()
@@ -1198,4 +1204,18 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
                 "notifications": crate::notifications::delivery_status(&s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
     .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::oldest_read;
+
+    #[test]
+    fn a_page_is_as_current_as_its_oldest_source() {
+        let at = |time: &str| Some(time.to_owned());
+        let (early, late) = (at("2026-12-26T09:00:00Z"), at("2026-12-26T12:00:00Z"));
+        assert_eq!(oldest_read(vec![late.clone(), early.clone()]), early);
+        assert_eq!(oldest_read(vec![late, None]), None, "one was never read");
+        assert_eq!(oldest_read(vec![]), None);
+    }
 }

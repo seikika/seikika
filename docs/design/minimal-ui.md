@@ -100,7 +100,7 @@ objects. Actions that need more use an operator UI bundle (tier 3).
 
 | Method and path | Purpose |
 |---|---|
-| `GET /v1/views/home` | Home composite for the caller; `read_at` is the oldest last full read behind what their teams own |
+| `GET /v1/views/home` | Home composite for the caller; `read_at` is the oldest last full read behind what their teams own, or null when one source was never read in full |
 | `GET /v1/views/entity/{id}` | Entity page composite (facet-shaped; relations capped with cursors) |
 | `GET /v1/views/scorecard/{name}` | Scorecard composite |
 | `GET /v1/views/campaign/{name}` | Campaign composite |
