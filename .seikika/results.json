@@ -2974,6 +2974,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:assurance-signals": {
+        "level": "gold"
+      },
       "benchmark:backstage-compare": {
         "level": "gold"
       },
@@ -5033,6 +5036,9 @@
       "doc:experiments/assessment-replay/README.md": {
         "level": "silver"
       },
+      "doc:experiments/assurance-signals/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/backstage-compare/README.md": {
         "level": "silver"
       },
@@ -5427,6 +5433,9 @@
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/assurance-signals/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {
