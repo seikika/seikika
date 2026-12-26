@@ -47,21 +47,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(crate::connectors::refresh_entity),
         )
         .route("/v1/commands/{id}", get(crate::connectors::command_status))
-        .route("/v1/entities/{id}/graph", get(crate::reads::graph))
-        .route("/v1/entities/{id}/explain", get(crate::reads::explain))
-        .route(
-            "/v1/actions/{name}/options/{input}",
-            get(crate::reads::options),
-        )
-        .merge(view_routes())
+        .merge(view_routes(&state))
         .merge(crate::documents::routes::routes())
         .merge(crate::workloads::routes())
         .merge(crate::panels::routes())
-        .route("/v1/scorecards", get(crate::reads::scorecards))
-        .route(
-            "/v1/scorecards/{name}",
-            get(crate::reads::scorecard_results),
-        )
         .route(
             "/v1/rebellion",
             get(crate::rebellion::list).post(crate::rebellion::act),
@@ -70,8 +59,6 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/v1/rebellion/{case}/history",
             get(crate::rebellion::history),
         )
-        .route("/v1/campaigns", get(crate::reads::campaigns))
-        .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route(
             "/mcp",
             post(crate::mcp::handle)
@@ -96,9 +83,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Read projections used by the portal, offline publication clients, and catalog readers.
-fn view_routes() -> Router<Arc<AppState>> {
+/// Read projections used by the portal, offline publication clients, and catalog readers. Their
+/// work grows with the catalog, so they take turns.
+fn view_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     Router::new()
+        .route("/v1/entities/{id}/graph", get(crate::reads::graph))
+        .route("/v1/entities/{id}/explain", get(crate::reads::explain))
+        .route(
+            "/v1/actions/{name}/options/{input}",
+            get(crate::reads::options),
+        )
+        .route("/v1/scorecards", get(crate::reads::scorecards))
+        .route(
+            "/v1/scorecards/{name}",
+            get(crate::reads::scorecard_results),
+        )
+        .route("/v1/campaigns", get(crate::reads::campaigns))
+        .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route("/v1/views/home", get(crate::reads::view_home))
         .route("/v1/views/report", get(crate::report::view))
         .route(
@@ -123,6 +124,10 @@ fn view_routes() -> Router<Arc<AppState>> {
             "/v1/collections/{name}",
             get(crate::report::collection_reads::detail),
         )
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::turns::page,
+        ))
 }
 
 use crate::state::Revision;
@@ -1605,7 +1610,13 @@ mod coherent_read_tests {
         let mut costly = state.turns.start("user:ann", limit).await.unwrap();
         costly.ask(1_000_000);
         costly.resume().await.unwrap();
-        for path in ["/v1/search?q=x", "/v1/docs", "/v1/entities?filter=true"] {
+        for path in [
+            "/v1/search?q=x",
+            "/v1/docs",
+            "/v1/entities?filter=true",
+            "/v1/views/home",
+            "/v1/scorecards",
+        ] {
             let get = async |user: &str| {
                 let request = axum::http::Request::get(path).header("x-seikika-user", user);
                 let request = request.body(axum::body::Body::empty()).unwrap();
