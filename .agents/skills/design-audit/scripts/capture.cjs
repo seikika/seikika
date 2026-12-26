@@ -107,6 +107,9 @@ async function settle(page) {
 
 async function main() {
   const a = args();
+  // Opened as a page, a Storybook build shows Storybook's own controls around the first story.
+  const storybook = a.dir && ["index.json", "iframe.html"].every((f) => fs.existsSync(path.join(a.dir, f)));
+  if (storybook && !a.stories && !a.page) throw new Error(`${a.dir} is a Storybook build: name its stories with --stories`);
   const server = a.dir && (await serve(a.dir));
   if (server) a[a.stories ? "storybook" : "url"] = server.url + (a.stories ? "" : "/" + (a.page || "index.html"));
   // On the terminal only: metrics.json goes to blind auditors, and a path can name the round.
@@ -164,7 +167,7 @@ async function main() {
     axeSeriousNodes: m.axe.filter((v) => v.impact === "serious" || v.impact === "critical").reduce((n, v) => n + v.nodes, 0),
     axe: m.axe.map((v) => `${v.id}:${v.impact}x${v.nodes}`).join(" "),
   }]));
-  fs.writeFileSync(path.join(a.out, "metrics.json"), JSON.stringify({ url: a.url || a.storybook, summary, metrics }, null, 2) + "\n");
+  fs.writeFileSync(path.join(a.out, "metrics.json"), JSON.stringify({ url: server ? undefined : a.url || a.storybook, summary, metrics }, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
 }
 
