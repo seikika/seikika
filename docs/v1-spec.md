@@ -343,7 +343,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | Method and path | Purpose |
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
-| | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity. A page may hold fewer items than asked for and still have a `next_cursor` |
+| | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity, `429 too-many-filters` with `Retry-After` for a caller with too many costly ones at once. It runs only on entities the caller may view. A page may hold fewer items than asked for and still have a `next_cursor` |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
 | `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |

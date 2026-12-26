@@ -27,6 +27,13 @@ async fn start() -> Option<Arc<seikika_api::AppState>> {
 }
 
 async fn start_with(config: seikika_api::Config) -> Option<Arc<seikika_api::AppState>> {
+    start_changed(config, |_| {}).await
+}
+
+async fn start_changed(
+    config: seikika_api::Config,
+    change: impl FnOnce(&mut seikika_model::Manifest),
+) -> Option<Arc<seikika_api::AppState>> {
     let openfga = std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output();
@@ -41,6 +48,8 @@ async fn start_with(config: seikika_api::Config) -> Option<Arc<seikika_api::AppS
     let src = seikika_model::load::load(&example()).unwrap();
     let (manifest, problems) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(problems.is_empty());
+    let mut manifest = manifest.unwrap();
+    change(&mut manifest);
     let dsl = std::fs::read_to_string(example().join("authz/model.fga")).unwrap();
     let fga = seikika_authz::OpenFga::start(
         seikika_authz::Datastore::Memory,
@@ -59,7 +68,7 @@ async fn start_with(config: seikika_api::Config) -> Option<Arc<seikika_api::AppS
         None,
     );
     let state = seikika_api::app_state_with(
-        manifest.unwrap(),
+        manifest,
         &src.document,
         Arc::new(seikika_store::SharedMem(Mutex::new(store))),
         None,
@@ -264,8 +273,29 @@ async fn what_the_policy_hides_is_named_nowhere() {
     }
 }
 
-/// A filter runs before permissions are checked, so nothing it does may depend visibly on an entity
-/// that the caller may not see.
+/// A text search compares only what the caller may read.
+#[tokio::test]
+async fn a_restricted_title_is_found_by_who_may_read_it() {
+    let restrict = |manifest: &mut seikika_model::Manifest| {
+        let mut kinds = manifest.kinds.iter_mut();
+        let component = kinds.find(|k| k.name == "Component").unwrap();
+        component.fields.get_mut("title").unwrap().facet = Some("owner".into());
+    };
+    let Some(s) = start_changed(seikika_api::Config::default(), restrict).await else {
+        return;
+    };
+    let found = async |user: &str, text: &str| {
+        let (status, body) = get(&s, user, &format!("/v1/entities?q={text}")).await;
+        assert_eq!(status, 200, "{body}");
+        body.contains(&format!("\"id\":\"{COMPONENT}\""))
+    };
+    // Sam may view the component. Its title is `Payments API`, which its id does not contain.
+    assert!(found(SAM, "acme/payments").await);
+    assert!(!found(SAM, "payments%20api").await);
+    assert!(found(JUN, "payments%20api").await);
+}
+
+/// Nothing that a filter does may depend visibly on an entity that the caller may not see.
 #[tokio::test]
 async fn a_slow_filter_tells_nothing_about_hidden_entities() {
     // Each page ends at the first chance.
@@ -293,8 +323,9 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
     };
     // Too much work for one entity: refused for who may see it, and unmentioned for who may not.
     let probe = format!("entity.id == '{RESTRICTED}' && {}", turns(24));
-    let (status, _) = list(ADA, &probe, None).await;
-    assert_eq!(status, 422);
+    let uri = format!("/v1/entities?q=fraud&filter={}", enc(&probe));
+    assert_eq!(get(&s, ADA, &uri).await.0, 422);
+    assert_eq!(get(&s, SAM, &uri).await.0, 200);
     let mut cursor = None;
     loop {
         let (status, body) = list(SAM, &probe, cursor.as_deref()).await;
@@ -306,6 +337,29 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
             None => break,
         }
     }
+    // Nor does the time tell: the filter does not run on what Sam may not see. The best of a few
+    // tries, since a busy machine only adds to it.
+    let costly = format!("{} && entity.id == '{RESTRICTED}'", turns(20));
+    let time = async |user: &str, name: &str| {
+        let mut best = Duration::MAX;
+        for _ in 0..10 {
+            let began = std::time::Instant::now();
+            let uri = format!(
+                "/v1/entities?kind=Component&q={name}&filter={}",
+                enc(&costly)
+            );
+            let (status, body) = get(&s, user, &uri).await;
+            best = best.min(began.elapsed());
+            assert_eq!(status, 200, "{body}");
+            let found = user == ADA && name == "fraud";
+            assert_eq!(body.contains("fraud"), found, "{body}");
+        }
+        best
+    };
+    let absent = time(SAM, "nothing-has-this-name").await;
+    let hidden = time(SAM, "fraud").await.saturating_sub(absent);
+    let visible = time(ADA, "fraud").await.saturating_sub(absent);
+    assert!(hidden * 4 < visible, "{hidden:?} against {visible:?}");
     // Every entity takes a while, so there are many pages. Together they are the whole list, and no
     // cursor names what is hidden.
     let slow = turns(20);

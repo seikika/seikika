@@ -4,8 +4,8 @@
 eleventh, `two_instances`, was added after a load test found its fault.*
 
 **Conclusion.** The effort branch met 1 of 11 checks before this work and meets 11 of 11 after it.
-Two limits remain, both under [Limits](#limits): changes every half second on a small machine, and
-portals that ask OpenFGA for every check.
+What remains is under [Limits](#limits): slower reads while the catalog changes every half second,
+and portals that ask OpenFGA for every check.
 
 ## Machine
 
@@ -40,10 +40,12 @@ operator approves that one.
 
 These come from three instances behind HAProxy with 10,000 components, on the same four CPUs.
 
-- **A change every half second.** With one change every 10 s, none of 5,876 reads failed and the
-  p99 was 116 ms. With one every 0.5 s, 15 to 150 of about 7,100 reads failed in each of six runs
-  of 30 s on a later build, with a p99 of 1.6 to 4.7 s. Each instance then recomputes the catalog without a pause.
-  Ten or thirty database connections per instance made no difference that stood out from the noise.
+- **A change every half second.** With one change every 10 s, none of 7,136 reads failed and the p99
+  was 167 ms. With one every 0.5 s for a minute, none of 26,562 reads failed in two runs, but the
+  p99 was 1.4 s: each instance then recomputes the catalog without a pause, and readers wait for it.
+  An earlier version of this page called up to 2% failed reads here a limit. They were two faults.
+  A read that raced a change asked OpenFGA about everything before it ran again. An instance that was
+  behind for 30 s called itself not ready, although it kept publishing. Both are fixed.
 - **`SEIKIKA_AUTHZ_CHECKS=openfga`.** With this setting almost every read failed on this machine
   under a load that the default serves. The released 0.19.0, which always works that way, failed
   the same way. Use the default unless the portal is small.
