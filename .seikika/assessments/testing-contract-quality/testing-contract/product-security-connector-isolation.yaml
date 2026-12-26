@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: be462873e576
+subjectHash: 8547e73080f5
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code production readiness reviewer
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -19,110 +22,86 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
-at: 2026-12-25T21:37:09Z
+at: 2026-12-26T15:06:31Z
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      The sibling test checks both environment and memory. The server tests
-      cover its own environment and a mounted secret directory. The smoke test
-      covers required refusal and visible best-effort fallback. OpenFGA
-      receives its credentials through a private startup file. After the
-      change to unique directories, the unit tests check Unix permissions and
-      cleanup, and startup still drops the directory after the health check.
-      The connector routes now filter command fields for nonadministrators.
-      The caller test checks that status remains while the target and
-      requester disappear. This checks API disclosure separately from process
-      confinement. The sibling and secret-mount tests still cover that
-      boundary.
-    revision: 1
+      crates/seikika-api/src/confine.rs tries a sibling's environment and
+      memory, crates/seikika-cli/tests/serve.rs the server's environment and a
+      mounted secret directory, and scripts/security-smoke.py the refusal and
+      the visible fallback. The previous review missed that only the names of
+      inherited variables were tested: a connector started with the server's
+      whole environment would have passed. A test in
+      crates/seikika-api/src/connectors.rs now reads what a started connector
+      has. It failed when the environment was no longer cleared.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 251
-      text: '!confined_environ,'
-    - path: crates/seikika-api/src/confine.rs
-      line: 255
-      text: '!confined_mem,'
+      line: 220
+      text: async fn a_confined_connector_cannot_read_a_sibling() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 37
+      line: 51
       text: fn a_same_user_process_cannot_read_the_server_environment() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 79
+      line: 93
       text: >-
         fn
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
+    - path: crates/seikika-api/src/connectors.rs
+      line: 1218
+      text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: scripts/security-smoke.py
       line: 86
       text: >-
         expected = {"confinement": mode, "refused": connectors * (mode ==
         "required"),
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 188
-      text: >-
-        let (base, child) = run_server(http, &config, &bin, &args,
-        ports).await?;
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 189
-      text: drop(config);
-    - path: crates/seikika-api/src/connectors.rs
-      line: 902
-      text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 223
-      text: >-
-        assert!(told.contains("\"status\"") && !told.contains("fraud") &&
-        !told.contains(JUN));
   - criterion: meaningful-oracles
+    revision: 2
     verdict: pass
     reason: >-
-      A host that blocks all reads would fail the unconfined control. With a
-      mounted secret, the server must refuse startup and leave the port closed
-      without printing the planted key. The OpenFGA test inspects the
-      directory and file modes and checks the path after drop, so successful
-      startup alone cannot satisfy it.
-    revision: 2
+      The sibling test first opens the same file without confinement, so a
+      host that blocks every read cannot make it pass. The environment test
+      reads the output of the started program, not the list the server intends
+      to pass. For a mounted secret the server must not start, must leave the
+      port closed and must not print the key.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 248
+      line: 255
       text: '"the control could not open a same-user environment"'
+    - path: crates/seikika-api/src/confine.rs
+      line: 263
+      text: |-
+        "a confined connector opened a sibling's memory"
+    - path: crates/seikika-api/src/connectors.rs
+      line: 1232
+      text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
-      line: 94
-      text: stderr.contains("SEIKIKA_SECRETS_DIR is no longer read"),
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 97
+      line: 111
       text: assert!(!stderr.contains("sibling-key"), "{stderr}");
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 98
-      text: assert!(!ready(&addr), "the server never listened");
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 845
-      text: assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 846
-      text: assert_eq!(mode(&file) & 0o777, 0o600);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 850
-      text: assert!(!path.exists());
   - criterion: reliable-execution
+    revision: 2
     verdict: pass
     reason: >-
-      The kernel case requires a non-root Linux user and Landlock. The
-      required-mode test guard rejects both unsupported conditions in CI. The
-      separate test holding 1,000 directories open exercises concurrent names.
-      It gives no evidence about kernel enforcement or 1,000 live servers.
-    revision: 2
+      The sibling test needs Landlock and a user other than root, and in CI it
+      fails instead of skipping without them. It starts a shell through the
+      production function, not a connector through a server. To check that
+      difference I ran the built server as an unprivileged user in required
+      mode with OpenFGA and two connectors. One connector could open neither
+      the environment nor the memory of the server, OpenFGA or the other,
+      while the same program without confinement could read the last two. That
+      run is not part of the committed tests.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 217
+      line: 224
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel has no Landlock"'
     - path: crates/seikika-api/src/confine.rs
-      line: 228
+      line: 235
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 856
-      text: 'let dirs: Vec<ConfigDir> = (0..1000)'
+    - path: crates/seikika-api/src/confine.rs
+      line: 212
+      text: spawn(&mut cmd, Confinement::Required).unwrap().0
 summary: >-
-  The contract tests sibling process isolation, refusal of connector
-  secret-file mounts, and required and best-effort confinement. OpenFGA's
-  temporary private configuration is removed before connectors start.
+  Process isolation, inherited variables, refused secret mounts and both
+  confinement modes have direct tests on Linux with Landlock.
