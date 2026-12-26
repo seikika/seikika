@@ -279,16 +279,13 @@ impl Api {
         token: Option<&str>,
     ) -> Result<Option<Vec<Value>>, Failure> {
         let first = self.url(&kind.get, scope)?;
-        let with = |name: &str, value: &str| {
-            let mut url = first.clone();
-            url.query_pairs_mut().append_pair(name, value);
-            url
-        };
         let mut number = 0;
         let mut url = match &kind.next {
-            Next::Page { query, first, .. } => {
-                number = *first;
-                with(query, &number.to_string())
+            Next::Page {
+                query, first: from, ..
+            } => {
+                number = *from;
+                with(&first, query, &number.to_string())
             }
             _ => first.clone(),
         };
@@ -314,25 +311,10 @@ impl Api {
             let found = self.items(kind, scope, &answer.body)?;
             let empty = found.is_empty();
             items.extend(found);
-            let next = match &kind.next {
-                Next::None => None,
-                Next::Link => answer.next,
-                Next::Page { query, step, .. } => {
-                    number += step;
-                    (!empty).then(|| with(query, &number.to_string()))
-                }
-                Next::Cursor { query, value } => {
-                    let at = Scope::default().with("response", &answer.body);
-                    match at
-                        .eval(value)
-                        .map_err(|e| self.wrong("next.cursor.value", &e))?
-                    {
-                        Value::String(s) if !s.is_empty() => Some(with(query, &s)),
-                        Value::Number(n) => Some(with(query, &n.to_string())),
-                        _ => None,
-                    }
-                }
-            };
+            if let Next::Page { step, .. } = &kind.next {
+                number += step;
+            }
+            let next = self.next(kind, &first, number, answer, empty)?;
             if asked && items.len() >= kind.limit {
                 items.truncate(kind.limit);
                 return Ok(Some(items));
@@ -352,6 +334,31 @@ impl Api {
             first.path()
         )
         .into())
+    }
+
+    /// The address after a page, or `None` when it was the last. `number` is the next page's.
+    fn next(
+        &self,
+        kind: &Kind,
+        first: &Url,
+        number: usize,
+        answer: Answer,
+        empty: bool,
+    ) -> Result<Option<Url>, Failure> {
+        Ok(match &kind.next {
+            Next::None => None,
+            Next::Link => answer.next,
+            Next::Page { query, .. } => (!empty).then(|| with(first, query, &number.to_string())),
+            Next::Cursor { query, value } => {
+                let at = Scope::default().with("response", &answer.body);
+                let at = at.eval(value);
+                match at.map_err(|e| self.wrong("next.cursor.value", &e))? {
+                    Value::String(s) if !s.is_empty() => Some(with(first, query, &s)),
+                    Value::Number(n) => Some(with(first, query, &n.to_string())),
+                    _ => None,
+                }
+            }
+        })
     }
 
     fn items(&self, kind: &Kind, scope: &Scope, body: &Value) -> Result<Vec<Value>, Failure> {
@@ -411,6 +418,13 @@ impl Api {
         let message = format!("`{name}` failed on what {} answered: {why}", self.tool);
         message.into()
     }
+}
+
+/// `url` with one more query parameter.
+fn with(url: &Url, name: &str, value: &str) -> Url {
+    let mut url = url.clone();
+    url.query_pairs_mut().append_pair(name, value);
+    url
 }
 
 /// The `rel="next"` address of a `Link` header (RFC 8288).

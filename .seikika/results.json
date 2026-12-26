@@ -329,7 +329,6 @@
       },
       "crate:seikika-connector-http": {
         "fully-documented": [
-          "2a8f3f3b",
           "2d794c0b",
           "4fb75d93",
           "6846f8de",
@@ -341,7 +340,6 @@
           "f2371039"
         ],
         "public-api-documented": [
-          "2a8f3f3b",
           "2d794c0b",
           "4fb75d93",
           "6846f8de",
@@ -351,9 +349,6 @@
           "bff5083e",
           "c0ba020a",
           "f2371039"
-        ],
-        "short-functions": [
-          "1b330bb0"
         ]
       },
       "crate:seikika-connector-kubernetes": {
@@ -3908,9 +3903,8 @@
       },
       "crate:seikika-connector-http": {
         "failing": {
-          "fully-documented": 10,
-          "public-api-documented": 10,
-          "short-functions": 1
+          "fully-documented": 9,
+          "public-api-documented": 9
         },
         "level": "bronze",
         "unknown": [

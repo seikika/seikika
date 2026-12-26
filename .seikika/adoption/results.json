@@ -156,6 +156,9 @@
       "crate:crates/seikika-connector-grafana/Cargo.toml": {
         "level": "gold"
       },
+      "crate:crates/seikika-connector-http/Cargo.toml": {
+        "level": "gold"
+      },
       "crate:crates/seikika-connector-kubernetes/Cargo.toml": {
         "level": "gold"
       },
