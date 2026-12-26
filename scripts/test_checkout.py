@@ -9,6 +9,8 @@ import shutil
 import tempfile
 import unittest
 
+import yaml
+
 GOLDEN = Path(__file__).resolve().parents[1] / "tests/checkout.json"
 FILES = {
     "Cargo.toml": '[package]\nname="demo"\nversion="1.0.0"\nedition="2021"\n[dependencies]\nserde="1"\n',
@@ -67,6 +69,80 @@ def trace(binary, root, config, commands):
     assert sum(row["type"] == "complete" for row in rows) == len(commands), rows
     # Acks can arrive while the preceding command is still running. Preserve order within each command.
     return sorted(rows, key=lambda r: int(r.get("command_id", -1)))
+
+
+def maintainer_parity(binary):
+    """Every maintainer job must refresh exactly the subjects in its snapshot."""
+    portal = yaml.safe_load((GOLDEN.parents[1] / ".seikika/seikika.yaml").read_text())
+    cfg = next(c["config"] for c in portal["connectors"] if c["name"] == "maintainer")
+    page = "npm/site/src/content/docs/page.md"
+    subjects = {
+        "skill": ("skills/demo/SKILL.md", "skills/demo"),
+        "connector": (
+            "crates/seikika-connector-demo/Cargo.toml",
+            "crates/seikika-connector-demo",
+        ),
+        "agent-doc": ("client/AGENTS.md", None),
+        "plugin": ("plugins/demo/plugin.json", "plugins/demo"),
+        "standard-package": ("packages/demo/seikika-package.yaml", None),
+        "json-schema": ("crates/seikika-model/schema/info.json", None),
+        "example": ("examples/demo/nested/README.md", None),
+        "site-page": (page, None),
+        "doc-conventions": ("docs/guide.md", None),
+    }
+    refresh = []
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        (root / ".seikika").mkdir()
+        (root / ".seikika/STANDARD.md").write_text("# Generated", encoding="utf-8")
+        (root / ".seikika/writing-scope.json").write_text(
+            json.dumps({"guide": "docs/guide.md", "pages": {page: []}}),
+            encoding="utf-8",
+        )
+        for kind, (path, directory) in subjects.items():
+            file = root / path
+            file.parent.mkdir(exist_ok=True, parents=True)
+            file.write_text(
+                "{}" if path.endswith(".json") else "# Demo", encoding="utf-8"
+            )
+            refresh.append(
+                {
+                    "command": "refresh",
+                    "kind": kind,
+                    "external_ids": [f"{kind}:{directory or path}"],
+                }
+            )
+        commands = [{"command": "resync"}, *refresh]
+        rows = trace(binary, root, cfg, commands)
+        records = [r for r in rows if r["type"] == "record"]
+        snapshot = {
+            r["externalId"]: r["data"] for r in records if r["command_id"] == "0"
+        }
+        assert set(snapshot) == {cmd["external_ids"][0] for cmd in refresh}
+        assert len(records) == 2 * len(subjects)
+        for index, cmd in enumerate(refresh, 1):
+            external = cmd["external_ids"][0]
+            scoped = [r for r in records if r["command_id"] == str(index)]
+            assert [(r["kind"], r["externalId"], r["data"]) for r in scoped] == [
+                (cmd["kind"], external, snapshot[external])
+            ]
+
+        assert snapshot[f"site-page:{page}"]["writingApplicable"]
+        for job in cfg["jobs"]:
+            (kind,) = job["kinds"]
+            job["jsonArg"].setdefault("exclude", []).append(subjects[kind][0])
+        excluded = trace(binary, root, cfg, commands)
+        assert not any(r["type"] == "record" for r in excluded)
+        assert [r["externalId"] for r in excluded if r["type"] == "not_found"] == [
+            cmd["external_ids"][0] for cmd in refresh
+        ]
+        for run in (rows, excluded):
+            assert all(
+                r["status"] == "succeeded" for r in run if r["type"] == "complete"
+            )
+            assert {r["kind"] for r in run if r["type"] == "snapshot_complete"} == {
+                cmd["kind"] for cmd in refresh
+            }
 
 
 def package_parity(binary):
@@ -286,3 +362,4 @@ if __name__ == "__main__":
     )
     unittest.TestCase().assertEqual(expected, capture(args.candidate.resolve(), True))
     package_parity(args.candidate.resolve())
+    maintainer_parity(args.candidate.resolve())

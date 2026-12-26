@@ -9,14 +9,21 @@ include: [../standards/schemas.yaml]
 tracks: [{name: maintainer, title: Maintenance, owner: group:maintainers}]
 connectors:
   - name: maintainer
-    package: builtin:maintainer
+    package: builtin:runner
     runtime: in-image
     config:
-      root: .
-      schemas: [crates/seikika-model/schema/*.json]
-      schemaSources:
-        - crates/seikika-model/src/schema.rs
-        - examples/reference-portal/tools/validate.py
+      name: maintainer
+      localOnly: true
+      jobs:
+        - name: json-schema
+          command: [seikika-maintainer-facts, json-schema]
+          parse: ndjson
+          kinds: [json-schema]
+          jsonArg:
+            schemas: [crates/seikika-model/schema/*.json]
+            schemaSources:
+              - crates/seikika-model/src/schema.rs
+              - examples/reference-portal/tools/validate.py
     records: [json-schema]
     refresh: {json-schema: [external_ids]}
     freshness: {json-schema: 5m}

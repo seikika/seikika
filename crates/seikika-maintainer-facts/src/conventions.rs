@@ -114,6 +114,17 @@ fn has_status_banner(text: &str) -> bool {
     })
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+    let known = known_decisions(root);
+    for rel in input.selected("docs")? {
+        if let Some(data) = record(root, rel, &known) {
+            crate::emit("doc-conventions", rel, &data);
+        }
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::{decision_file_ids, known_decisions, missing_decisions};

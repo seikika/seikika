@@ -13,12 +13,30 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use syn::visit::Visit;
 
-pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+    let site = crate::site::Site::new(root, input.options["siteDir"].as_str().unwrap_or("site"));
+    let ci = ci_scripts(root, &input.paths);
+    for rel in input.selected("connectors")? {
+        let mut data = analyse(root, rel, &site, &input.paths, &ci);
+        data["lastChange"] = json!(seikika_connect::facts::history::last_change(root, rel));
+        crate::emit("connector", data["dir"].as_str().unwrap_or(rel), &data);
+    }
+    Ok(())
+}
+
+fn analyse(
+    root: &Path,
+    rel: &str,
+    site: &crate::site::Site,
+    paths: &[String],
+    ci: &[Vec<String>],
+) -> Value {
     let toml = read(root, rel);
     let dir = parent(rel);
     let name = package_field(&toml, "name");
     let description = package_field(&toml, "description");
-    let sources = rust_files(root, &dir);
+    let sources = rust_files(root, paths, &dir);
     let doc = crate_doc(&sources);
     let source = sources
         .iter()
@@ -26,7 +44,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         .collect::<Vec<_>>()
         .join("\n");
     let transport = transport_of(&source);
-    let (conformance, ci_files) = ci_mentions(root, &name);
+    let (conformance, ci_files) = ci_mentions(ci, &name);
     let facts = rust_facts(&sources);
     json!({
         "path": rel,
@@ -48,7 +66,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, site: &str) -> Value {
         "tests": facts.tests,
         "conformanceMentions": conformance,
         "ciMentions": ci_files,
-        "secretHits": secrets(root, &dir, &sources),
+        "secretHits": secrets(root, paths, &dir, &sources),
     })
 }
 
@@ -86,12 +104,12 @@ fn package_field(toml: &str, key: &str) -> String {
     String::new()
 }
 
-fn rust_files(root: &Path, dir: &str) -> Vec<(String, String)> {
+fn rust_files(root: &Path, paths: &[String], dir: &str) -> Vec<(String, String)> {
     let mut out = Vec::new();
     let prefix = format!("{dir}/");
-    for rel in seikika_connect::files::walk(root) {
+    for rel in paths {
         if rel.starts_with(&prefix) && rel.ends_with(".rs") && !rel.contains("/target/") {
-            out.push((rel.clone(), read(root, &rel)));
+            out.push((rel.clone(), read(root, rel)));
         }
     }
     out
@@ -338,23 +356,31 @@ impl<'ast> Visit<'ast> for ConnectorRustFacts {
     }
 }
 
-fn ci_mentions(root: &Path, package: &str) -> (i64, i64) {
+// Preserve file boundaries for ciMentions and expanded lines for conformanceMentions.
+fn ci_scripts(root: &Path, paths: &[String]) -> Vec<Vec<String>> {
+    let tasks = seikika_connect::facts::tasks::mise_task_bodies(root);
+    paths
+        .iter()
+        .filter(|rel| is_ci_script(rel))
+        .map(|rel| {
+            read(root, rel)
+                .lines()
+                .filter(|line| !line.trim_start().starts_with('#'))
+                .map(|line| seikika_connect::facts::tasks::expand_mise_runs(line, &tasks))
+                .collect()
+        })
+        .collect()
+}
+
+fn ci_mentions(scripts: &[Vec<String>], package: &str) -> (i64, i64) {
     if package.is_empty() {
         return (0, 0);
     }
     let mut conformance = 0i64;
     let mut files = 0i64;
-    // A step that calls `mise run TASK` runs the task's body (docs/design/task-runners.md §5).
-    let tasks = seikika_connect::facts::tasks::mise_task_bodies(root);
-    for rel in seikika_connect::files::walk(root) {
-        if !is_ci_script(&rel) {
-            continue;
-        }
-        let text = read(root, &rel);
-        let mut mentions = text
-            .lines()
-            .filter(|line| !line.trim_start().starts_with('#'))
-            .map(|line| seikika_connect::facts::tasks::expand_mise_runs(line, &tasks))
+    for script in scripts {
+        let mut mentions = script
+            .iter()
             .filter(|line| line.contains(package))
             .peekable();
         if mentions.peek().is_none() {
@@ -376,17 +402,17 @@ fn is_ci_script(rel: &str) -> bool {
 
 /// Credentials in the connector's Rust sources (outside test modules) and in its other text files,
 /// which `include_str!` can compile in. Binary files are skipped.
-fn secrets(root: &Path, dir: &str, sources: &[(String, String)]) -> Vec<String> {
+fn secrets(root: &Path, paths: &[String], dir: &str, sources: &[(String, String)]) -> Vec<String> {
     let prefix = format!("{dir}/");
-    let data = seikika_connect::files::walk(root)
-        .into_iter()
+    let data = paths
+        .iter()
         .filter(|rel| {
             rel.starts_with(&prefix) && !rel.ends_with(".rs") && !rel.contains("/target/")
         })
         .filter_map(|rel| {
-            std::fs::read_to_string(root.join(&rel))
+            std::fs::read_to_string(root.join(rel))
                 .ok()
-                .map(|text| seikika_connect::facts::hygiene::secrets(&rel, &text))
+                .map(|text| seikika_connect::facts::hygiene::secrets(rel, &text))
         })
         .flatten();
     let mut hits: Vec<String> = sources
@@ -463,6 +489,17 @@ fn is_test_fn(attrs: &[syn::Attribute]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn analyse(root: &Path, rel: &str, site: &str) -> Value {
+        let paths = seikika_connect::files::walk(root);
+        super::analyse(
+            root,
+            rel,
+            &crate::site::Site::new(root, site),
+            &paths,
+            &ci_scripts(root, &paths),
+        )
+    }
 
     #[test]
     fn counts_test_functions_and_ignores_comment_text() {

@@ -118,7 +118,7 @@ now, rather than reporting nothing (`MOVED` in
 |---|---|
 | `portals`, `git`, `githubOrg` | `builtin:federation` ([guide](../../npm/site/src/content/docs/connectors/federation/reference.md)) |
 | `assessments`, `assessmentManifest` | `builtin:assessments`, which the core declares in every portal as `seikika-assessments` ([guide](../../npm/site/src/content/docs/connectors/assessments/reference.md)) |
-| `skills`, `connectors`, `agentDocs`, `plugins`, `standardPackages`, `schemas`, `schemaSources`, `examples`, `pages`, `pageReview`, `siteDir` | `builtin:maintainer`, built from [crates/seikika-maintainer-facts](../../crates/seikika-maintainer-facts/README.md) for this repository's own portal and not released |
+| `skills`, `connectors`, `agentDocs`, `plugins`, `standardPackages`, `schemas`, `schemaSources`, `examples`, `pages`, `pageReview`, `siteDir` | Local jobs using [crates/seikika-maintainer-facts](../../crates/seikika-maintainer-facts/README.md) for this repository's own portal and not released |
 
 ## Records
 

@@ -10,14 +10,21 @@ include: [../standards/site.yaml, ../writing-rubric.yaml]
 tracks: [{name: docs, title: Documentation, owner: group:maintainers}]
 connectors:
   - name: maintainer
-    package: builtin:maintainer
+    package: builtin:runner
     runtime: in-image
     config:
-      root: .
-      pageReview: .seikika/writing-scope.json
-      pages:
-        - npm/site/src/content/docs/**/*.md
-        - npm/site/src/content/docs/**/*.mdx
+      name: maintainer
+      localOnly: true
+      jobs:
+        - name: site-page
+          command: [seikika-maintainer-facts, site-page]
+          parse: ndjson
+          kinds: [site-page]
+          jsonArg:
+            pages:
+              - npm/site/src/content/docs/**/*.md
+              - npm/site/src/content/docs/**/*.mdx
+            pageReview: .seikika/writing-scope.json
     records: [site-page]
     refresh: {site-page: [external_ids]}
     freshness: {site-page: 5m}

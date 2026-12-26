@@ -135,6 +135,19 @@ fn compile(pat: &str) -> Regex {
     Regex::new(pat).unwrap_or_else(|_| panic!("static regex {pat}"))
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+    let text = input
+        .selected("workflows")?
+        .filter_map(|p| std::fs::read_to_string(root.join(p)).ok())
+        .collect::<Vec<_>>();
+    let workflows = crate::mise::expand(root, &text.join("\n"));
+    for rel in input.selected("agentDocs")? {
+        crate::emit("agent-doc", rel, &analyse(root, rel, &workflows));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -6,10 +6,50 @@ use regex::Regex;
 pub(crate) use seikika_connect::page_review::PageReview;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
 use std::path::Path;
 
+/// One Astro configuration per site in this invocation.
+pub(super) struct Site {
+    dir: String,
+    sidebar: String,
+    base: String,
+}
+
+impl Site {
+    pub(super) fn new(root: &Path, dir: &str) -> Self {
+        let config = read_config(root, dir);
+        let sidebar = config
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .collect::<Vec<_>>()
+            .join("\n");
+        Self {
+            dir: dir.to_owned(),
+            sidebar,
+            base: site_base(&config),
+        }
+    }
+}
+
+struct Pages {
+    site: Site,
+    titles: BTreeMap<String, usize>,
+    release: Option<(u64, u64)>,
+}
+
+impl Pages {
+    fn new(root: &Path, dir: &str, release: Option<(u64, u64)>) -> Self {
+        Self {
+            site: Site::new(root, dir),
+            titles: title_counts(root, dir),
+            release,
+        }
+    }
+}
+
 /// One content page: frontmatter, whether the sidebar reaches it, and links that do not resolve.
-pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
+fn analyse(root: &Path, rel: &str, review: Option<&PageReview>, pages: &Pages) -> Value {
     let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
     let fm = parsed(frontmatter(&text));
     let title = fm_string(&fm, "title");
@@ -31,14 +71,14 @@ pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
         "path": rel,
         "slug": slug,
         "title": title,
-        "duplicateTitle": !title.is_empty() && title_elsewhere(root, rel, &title),
+        "duplicateTitle": !title.is_empty() && pages.titles.get(&title.to_ascii_lowercase()).is_some_and(|count| *count > 1),
         "descriptionChars": description.chars().count(),
         "draft": draft,
         "sidebarHidden": sidebar_hidden,
-        "inSidebar": in_sidebar(root, rel, &slug, draft, sidebar_hidden),
-        "missingFiles": missing_links(root, rel, &text),
+        "inSidebar": in_sidebar(&pages.site, &slug, draft, sidebar_hidden),
+        "missingFiles": missing_links(root, &pages.site, rel, &text),
         "secretHits": secrets(rel, &text),
-        "staleReleases": site_text::stale_releases(&text, site_text::current_release(root)),
+        "staleReleases": site_text::stale_releases(&text, pages.release),
         "longCommandLines": site_text::long_command_lines(&text),
         "fillerWords": site_text::filler_words(&text),
     })
@@ -49,12 +89,17 @@ fn digest_prefix(bytes: &[u8]) -> String {
 }
 
 /// The directory builds its entries from public connector landing pages.
-pub(crate) fn connector_guide(root: &Path, site: &str, package: &str) -> Option<String> {
+pub(crate) fn connector_guide(root: &Path, site: &Site, package: &str) -> Option<String> {
     let name = package.strip_prefix("seikika-connector-")?;
     let route = public_guide(root, site, "connectors", name)?;
     for page in ["reference", "example"] {
         let slug = format!("connectors/{name}/{page}");
-        if !is_published_page(root, &format!("{site}/src/content/docs/{slug}.md"), &slug) {
+        if !is_published_page(
+            root,
+            site,
+            &format!("{}/src/content/docs/{slug}.md", site.dir),
+            &slug,
+        ) {
             return None;
         }
     }
@@ -108,11 +153,12 @@ fn fixture_command(page: &str, name: &str) -> bool {
 
 /// Return the missing parts of the published package walkthrough. A reviewer
 /// still needs to judge whether the procedure leads to the promised result.
-pub(crate) fn guide_gaps(root: &Path, site: &str, name: &str) -> Vec<&'static str> {
-    let base = format!("{site}/src/content/docs/packages/{name}");
+pub(crate) fn guide_gaps(root: &Path, site: &Site, name: &str) -> Vec<&'static str> {
+    let dir = &site.dir;
+    let base = format!("{dir}/src/content/docs/packages/{name}");
     let body = |suffix: &str, page: &str| {
         let rel = format!("{base}{suffix}");
-        if !is_published_page(root, &rel, &format!("packages/{name}{page}")) {
+        if !is_published_page(root, site, &rel, &format!("packages/{name}{page}")) {
             return String::new();
         }
         let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
@@ -149,7 +195,7 @@ pub(crate) fn guide_gaps(root: &Path, site: &str, name: &str) -> Vec<&'static st
     gaps
 }
 
-pub(crate) fn public_guide(root: &Path, site: &str, section: &str, name: &str) -> Option<String> {
+pub(crate) fn public_guide(root: &Path, site: &Site, section: &str, name: &str) -> Option<String> {
     if name.is_empty()
         || !name
             .bytes()
@@ -158,8 +204,8 @@ pub(crate) fn public_guide(root: &Path, site: &str, section: &str, name: &str) -
         return None;
     }
     let slug = format!("{section}/{name}");
-    let docs = format!("{site}/src/content/docs");
-    if !is_published_page(root, &format!("{docs}/{section}/index.mdx"), section) {
+    let docs = format!("{}/src/content/docs", site.dir);
+    if !is_published_page(root, site, &format!("{docs}/{section}/index.mdx"), section) {
         return None;
     }
     [
@@ -169,11 +215,11 @@ pub(crate) fn public_guide(root: &Path, site: &str, section: &str, name: &str) -
         format!("{slug}/index.mdx"),
     ]
     .iter()
-    .any(|page| is_published_page(root, &format!("{docs}/{page}"), &slug))
+    .any(|page| is_published_page(root, site, &format!("{docs}/{page}"), &slug))
     .then(|| format!("/{slug}/"))
 }
 
-fn is_published_page(root: &Path, rel: &str, slug: &str) -> bool {
+fn is_published_page(root: &Path, site: &Site, rel: &str, slug: &str) -> bool {
     let Ok(text) = std::fs::read_to_string(root.join(rel)) else {
         return false;
     };
@@ -184,7 +230,7 @@ fn is_published_page(root: &Path, rel: &str, slug: &str) -> bool {
     let slug_override = fm_string(&fm, "slug");
     let hidden = fm["sidebar"]["hidden"] == true || fm["hidden"] == true;
     (slug_override.is_empty() || slug_override == slug)
-        && in_sidebar(root, rel, slug, fm["draft"] == true, hidden)
+        && in_sidebar(site, slug, fm["draft"] == true, hidden)
 }
 
 fn frontmatter(text: &str) -> &str {
@@ -211,28 +257,26 @@ fn fm_string(fm: &Value, key: &str) -> String {
         .unwrap_or_default()
 }
 
-/// Whether another content page has the same title (a reader can't tell them apart in search or
-/// the sidebar).
-fn title_elsewhere(root: &Path, rel: &str, title: &str) -> bool {
-    let Some(site) = site_dir(rel) else {
-        return false;
-    };
+/// Search compares all content pages, including drafts outside the requested globs.
+fn title_counts(root: &Path, site: &str) -> BTreeMap<String, usize> {
+    let mut counts = BTreeMap::new();
+    if site.is_empty() {
+        return counts;
+    }
     let dir = root.join(site).join("src/content/docs");
-    walkdir::WalkDir::new(&dir)
-        .into_iter()
-        .flatten()
-        .filter(|e| e.file_type().is_file())
-        .filter(|e| {
-            matches!(
-                e.path().extension().and_then(|x| x.to_str()),
+    for entry in walkdir::WalkDir::new(dir).into_iter().flatten() {
+        if entry.file_type().is_file()
+            && matches!(
+                entry.path().extension().and_then(|x| x.to_str()),
                 Some("md" | "mdx")
             )
-        })
-        .filter(|e| !e.path().ends_with(rel) && root.join(rel) != e.path())
-        .any(|e| {
-            let text = std::fs::read_to_string(e.path()).unwrap_or_default();
-            fm_string(&parsed(frontmatter(&text)), "title").eq_ignore_ascii_case(title)
-        })
+        {
+            let text = std::fs::read_to_string(entry.path()).unwrap_or_default();
+            let title = fm_string(&parsed(frontmatter(&text)), "title");
+            *counts.entry(title.to_ascii_lowercase()).or_default() += 1;
+        }
+    }
+    counts
 }
 
 /// Slug under `src/content/docs`. The root `index` page is empty, which Starlight serves at `/`.
@@ -273,23 +317,19 @@ fn site_dir(rel: &str) -> Option<&str> {
     rel.split_once("/src/content/docs/").map(|(dir, _)| dir)
 }
 
-fn in_sidebar(root: &Path, rel: &str, slug: &str, draft: bool, hidden: bool) -> bool {
+fn in_sidebar(site: &Site, slug: &str, draft: bool, hidden: bool) -> bool {
     if draft || hidden {
         return false;
     }
     if slug.is_empty() {
         return true;
     }
-    let Some(dir) = site_dir(rel) else {
+    if site.dir.is_empty() {
         return false;
-    };
-    let config = read_config(root, dir)
-        .lines()
-        .filter(|line| !line.trim_start().starts_with("//"))
-        .collect::<Vec<_>>()
-        .join("\n");
+    }
+    let config = &site.sidebar;
     let dirs = compile(r#"directory\s*:\s*['"]([^'"]+)['"]"#);
-    if dirs.captures_iter(&config).any(|c| {
+    if dirs.captures_iter(config).any(|c| {
         let dir = c.get(1).map(|m| m.as_str()).unwrap_or("");
         slug == dir || slug.starts_with(&format!("{dir}/"))
     }) {
@@ -298,11 +338,11 @@ fn in_sidebar(root: &Path, rel: &str, slug: &str, draft: bool, hidden: bool) -> 
     config.contains(&format!("'{slug}'")) || config.contains(&format!("\"{slug}\""))
 }
 
-fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
+fn missing_links(root: &Path, site: &Site, rel: &str, text: &str) -> Vec<String> {
     let mut missing = Vec::new();
     for target in seikika_connect::facts::markdown::local_markdown_paths(text) {
         let ok = if target.starts_with('/') {
-            site_link_exists(root, rel, &target)
+            site_link_exists(root, site, &target)
         } else {
             file_exists(root, rel, &target)
         };
@@ -318,12 +358,12 @@ fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
 /// A Starlight root-relative link names a content page. When `astro.config` sets `base`, the
 /// link has to include it: GitHub Pages serves the site under that prefix, and Starlight does
 /// not rewrite a markdown link that already starts with `/`.
-fn site_link_exists(root: &Path, rel: &str, target: &str) -> bool {
-    let Some(dir) = site_dir(rel) else {
+fn site_link_exists(root: &Path, site: &Site, target: &str) -> bool {
+    let dir = &site.dir;
+    if dir.is_empty() {
         return false;
-    };
-    let config = read_config(root, dir);
-    let prefix = site_base(&config);
+    }
+    let prefix = site.base.as_str();
     let mut slug = target.trim_matches('/').to_string();
     if !prefix.is_empty() {
         if slug == prefix {
@@ -399,6 +439,30 @@ fn compile(pat: &str) -> Regex {
     Regex::new(pat).unwrap_or_else(|_| panic!("static regex {pat}"))
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+    let review = input
+        .options
+        .get("pageReview")
+        .map(|file| {
+            let file = file
+                .as_str()
+                .ok_or("pageReview must name a configuration file")?;
+            PageReview::load(root, file)
+        })
+        .transpose()?;
+    let release = site_text::current_release(root);
+    let mut sites = std::collections::BTreeMap::new();
+    for rel in input.selected("pages")? {
+        let dir = site_dir(rel).unwrap_or_default();
+        let site = sites
+            .entry(dir)
+            .or_insert_with(|| Pages::new(root, dir, release));
+        crate::emit("site-page", rel, &analyse(root, rel, review.as_ref(), site));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -447,6 +511,18 @@ mod tests {
     }
 
     use super::*;
+    fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
+        let pages = Pages::new(
+            root,
+            site_dir(rel).unwrap_or_default(),
+            site_text::current_release(root),
+        );
+        super::analyse(root, rel, review, &pages)
+    }
+    fn site_link_exists(root: &Path, rel: &str, target: &str) -> bool {
+        super::site_link_exists(root, &Site::new(root, site_dir(rel).unwrap()), target)
+    }
+
     use serde_json::json;
 
     struct Tmp(std::path::PathBuf);
@@ -485,7 +561,7 @@ mod tests {
                 (reference, header),
             ],
         );
-        let gaps = || guide_gaps(&tmp.0, "npm/site", "files");
+        let gaps = || guide_gaps(&tmp.0, &Site::new(&tmp.0, "npm/site"), "files");
         assert_eq!(gaps().len(), 3);
         std::fs::write(
             tmp.0.join(overview),
@@ -551,7 +627,13 @@ mod tests {
                 (guide, header),
             ],
         );
-        let route = || connector_guide(&tmp.0, "npm/site", "seikika-connector-github");
+        let route = || {
+            connector_guide(
+                &tmp.0,
+                &Site::new(&tmp.0, "npm/site"),
+                "seikika-connector-github",
+            )
+        };
         assert_eq!(route(), None);
         let sub = tmp.0.join("npm/site/src/content/docs/connectors/github");
         std::fs::create_dir_all(&sub).unwrap();

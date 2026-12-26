@@ -64,7 +64,7 @@ base64 = "0.23"
 walkdir = "2"
 # Markdown parsing for the connector SDK's `facts` (links, README words, hidden comments).
 pulldown-cmark = { version = "0.13", default-features = false }
-# Rust source parsing for the checkout utility's `crate` records and the maintainer connector.
+# Rust source parsing for the checkout utility's `crate` records and maintainer measurements.
 syn = { version = "3", default-features = false, features = ["full", "parsing", "visit", "printing"] }
 proc-macro2 = { version = "1", features = ["span-locations"] }
 sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "postgres", "json", "tls-rustls-aws-lc-rs-native-roots"] }

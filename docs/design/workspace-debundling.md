@@ -30,9 +30,9 @@ packages.** One rule sorts every record kind:
 | **`builtin:workspace`** (kept, narrowed) | The checkout and the jig bench: files, docs, regex counts and captures, declared data, the repository's own files, the Betterer fitting; until steps 4 and 5, also the extractors bound for tools | `file`, `doc` (generic fields), `data` kinds, `repo`, `betterer`; for now `crate`, `dependency`, `workflow`, `action-ref`, `package-json`, `js-workspace`, `expo-app`, `storybook` |
 | **`builtin:federation`** (new, from existing code) | How a parent portal finds and reads its children, locally or through the GitHub API | `portal`, `federated-repo`, `federated-workflow` |
 | **`builtin:assessments`** (new, from existing code) | The reserved connector for agents' judgements (D79) | `assessment`, `finding` |
-| **Standalone tools + packages** | Reusable facts with no existing tool, emitted as NDJSON (facts) and SARIF (spec violations), run by `builtin:runner`, carried by a package | `agent-doc`, `skill`, `plugin` (held by `builtin:maintainer` until then), then the JS facts (`package-json`, `js-workspace`, `expo-app`, `storybook`) |
+| **Standalone tools + packages** | Reusable facts with no existing tool, emitted as NDJSON (facts) and SARIF (spec violations), run by `builtin:runner`, carried by a package | `agent-doc`, `skill`, `plugin` (held by `seikika-maintainer-facts` until then), then the JS facts (`package-json`, `js-workspace`, `expo-app`, `storybook`) |
 | **Replaced by existing tools** | §6 of seikika-and-tools.md already decided this; still open | `crate` metrics (clippy JSON), `dependency` (cargo-deny, `cargo metadata`), link and secret checks (lychee, gitleaks), most of `workflow` (zizmor, actionlint) |
-| **`builtin:maintainer`** (new, unpublished crate `seikika-maintainer-facts`) | Facts about Seikika's own repository that no operator reads | `connector`, `standard-package`, `json-schema`, `site-page`, `example`, `doc-conventions` (`hasStatus`, `hasSources`, `missingDecisions`) |
+| **`seikika-maintainer-facts`** (unpublished) | Facts about Seikika's own repository that no operator reads | `connector`, `standard-package`, `json-schema`, `site-page`, `example`, `doc-conventions` (`hasStatus`, `hasSources`, `missingDecisions`) |
 
 What operators gain: a workspace connector with about 10 config keys instead of 33, a reference page
 with no "for Seikika's own standards" row, a binary that matches its starter's comment ("reads the
@@ -170,12 +170,12 @@ only orders them (§4):
 
 ### 3.5 `seikika-maintainer-facts`: Seikika's own
 
-A crate in this workspace with `publish = false` and no `dist` metadata, so it is never in a release
-and never on an operator's reference page. Its binary, `seikika-connector-maintainer`, is a stdio
-connector that S4S declares as `builtin:maintainer`, so its records keep the refresh by id and
-freshness they had on the workspace connector. The crate lives outside `crates/seikika-connector-*`,
-which keeps it out of `maintainer-connector` and the public connector directory. Until §3.3's tools
-exist, it also holds `skill`, `agent-doc` and `plugin`, which only S4S reads.
+The `maintainer` instance of `builtin:runner` runs one NDJSON job per kind. Each
+standard's measurement module selects its inputs and produces its records. The runner
+filters the output by external ID, so an excluded or deleted subject disappears from
+both snapshots and refreshes. The portal keeps its source name and five-minute freshness.
+The unpublished tool stays outside `crates/seikika-connector-*` and the public connector
+directory. Until §3.3's tools exist, it also holds `skill`, `agent-doc` and `plugin`.
 
 | Record | Why it is ours |
 |---|---|
@@ -245,10 +245,9 @@ changes nothing but the binaries it installs. Steps 0, 1 and 4 change no configu
 
 Departures from the proposal:
 
-- **`builtin:maintainer` is a stdio connector, not a runner job.** A runner NDJSON job would have
-  dropped refresh by id for eight kinds with 5-minute freshness.
-- **`skill`, `agent-doc` and `plugin` went to `builtin:maintainer`,** not to standalone tools: no
-  outside consumer exists yet (§3.3), and S4S is their only reader.
+- **Refresh by ID** originally required a dedicated stdio connector. The runner now supports
+  `external_ids` for NDJSON jobs, so §3.5 uses that support and retires the connector.
+- **`skill`, `agent-doc` and `plugin`** stay in the unpublished tool while S4S is their only reader (§3.3).
 - **`crates` still defaults to `true`.** Flipping it changes what an existing operator manifest
   reports, so it waits for step 4, which replaces most of the `crate` record anyway.
 - **No compatibility window** (§4): a moved key fails at start with the replacement's name.

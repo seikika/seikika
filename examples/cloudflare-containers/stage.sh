@@ -47,7 +47,7 @@ if [[ "$portal_dir" -ef "$example_dir/seikika-forks" ]]; then
     report_dir=$(mktemp -d)
     trap 'rm -rf -- "$report_dir"' EXIT
     # The same self-report CI and Pages run (scripts/self-report.sh), with these release binaries:
-    # Seikika's own portal reads the unreleased maintainer connector, which the image does not ship.
+    # Seikika's own portal reads the unreleased maintainer measurement tool, which the image does not ship.
     SEIKIKA_BIN_DIR=$(cd -- "$binaries_dir" && pwd) SEIKIKA_CI_TOOLS="${SEIKIKA_CI_TOOLS:-$report_dir/tools}" \
       bash "$repo_dir/scripts/self-report.sh" --skip runner,github-actions \
       --baseline .seikika/results.json -o web --out "$report_dir"

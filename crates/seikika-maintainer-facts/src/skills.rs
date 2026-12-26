@@ -582,6 +582,17 @@ fn follow_links(
     }
 }
 
+pub(super) fn measure(input: &crate::Input) -> Result<(), String> {
+    let root = &input.root;
+
+    for rel in input.selected("skills")? {
+        let mut data = analyse(root, rel);
+        data["lastChange"] = json!(seikika_connect::facts::history::last_change(root, rel));
+        crate::emit("skill", data["dir"].as_str().unwrap_or(rel), &data);
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -46,8 +46,7 @@ kinds:
       mentionsCommand: {to: Command, many: true, unresolved: ignore} # candidates from captures/code spans
       mentionsTool: {to: McpTool, many: true, unresolved: ignore} # candidates from captures/code spans
       mentionsCrate: {to: Crate, many: true, unresolved: ignore} # candidates from captures/code spans
-    # The design-doc conventions are this repository's, so the maintainer connector reports them
-    # (docs/design/workspace-debundling.md §3.5); the rest is the workspace connector's `doc`.
+    # The maintainer job reports design-doc conventions. The workspace job supplies the rest.
     sources:
       default: [connector:workspace]
       fields:
