@@ -1,5 +1,6 @@
 import Intervals
 import Decisions
+import Oracle
 import Rollup
 import Ratchet
 import Policy
@@ -213,3 +214,31 @@ def reviewed_isolated : Prop :=
     a = b
 
 end History
+
+namespace Oracle
+open Decisions Verdict
+
+def reviewed_coverage : Prop :=
+  ∀ (key : Key) (m : Pair × Bool),
+    m ∈ choices key ↔ ∃ v, valid v ∧ move key v = m
+
+def reviewed_correspondence : Prop :=
+  ∀ (keys : List Key) (x : Path),
+    x ∈ run keys ↔ x ∈ paths prune (keys.map choices)
+
+def reviewed_exactChanges : Prop :=
+  ∀ (keys : List Key) (x : Path),
+    x ∈ changes keys ↔ x.result.1 ≠ x.result.2 ∧
+      x ∈ paths id (keys.map choices) ∧
+      ∀ y ∈ paths id (keys.map choices), y.result = x.result → x.size ≤ y.size
+
+def reviewed_direction : Prop :=
+  ∀ (keys : List Key) (old : Bool),
+    ((changes keys).any (separates old) = true) ↔
+      ∃ p ∈ paths id (keys.map choices), separates old p = true
+
+def reviewed_incompatible : Prop :=
+  ∀ (key : Key),
+    conflict key = true ↔ ¬ ∃ v, valid v ∧ (move key v).1 = (pass,pass)
+
+end Oracle
