@@ -22,7 +22,7 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Components, APIs, resources, systems, domains | Yes | Each arrives with its title, description, owner, tags, type, lifecycle and relations. |
 | Annotations, links, labels, API definitions, other `spec` fields | Yes | They stay with the entity. [Step 4](#4-give-the-fields-you-rely-on-a-name) turns the ones that you rely on into fields of your own. |
 | Groups | Yes, with one parent | Name, email, links, annotations, hierarchy and membership arrive. A group that two others list as a child keeps one of them. |
-| Users | Yes, without annotations and labels | Name, email, picture, description, links and membership arrive. **People who share one email become one person, who is in all of their groups.** |
+| Users | Yes, without annotations and labels | Name, email, picture, description, links and membership arrive. People who share one email become one person, who is in all of their groups. |
 | Entity references in API clients | Yes | The Backstage-compatible API serves every entity under the reference it has in Backstage, users included. |
 | Entity references in Seikika itself | Changed | `component:default/checkout` keeps that ID. `component:payments/ledger` becomes `component:default/payments/ledger`, and a person's ID is their email. |
 | References to an entity that is not in the catalog | Yes, except for APIs | An owner, system, domain, parent or dependency keeps the reference. `providesApis` and `consumesApis` lose it. |
