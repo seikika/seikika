@@ -5,6 +5,7 @@ sidebar:
   order: 3
 ---
 
+import AvailableDocs from '../../../components/AvailableDocs.astro';
 import { Code } from '@astrojs/starlight/components';
 import { stable, releaseUrl } from '../../../lib/release';
 
@@ -85,7 +86,26 @@ If the portal uses a committed package lock, populate the runner cache with `sei
 
 If a scorecard promises to cover every enrolled service, keep a reviewed list of service IDs. A connector can return one healthy service when it should have returned two. A comparison with the baseline alone treats the missing service as retired.
 
-Add `expectedInventory: services.json` to the scorecard in your manifest. Save the following as `.seikika/services.json`, using the exact entity IDs from your service registry.
+Add `expectedInventory: services.json` to the scorecard in your manifest.
+
+<AvailableDocs sourceFiles={['.seikika/core-schemas.json']}>
+
+For an imported scorecard, you can also use the resolved scorecard name under
+`portal.expectedInventories`. For example, merge this entry into your existing
+`portal` section for a scorecard named `service-health`.
+
+```yaml
+portal:
+  expectedInventories:
+    service-health: services.json
+```
+
+Choose one location per scorecard. Validation rejects unknown names and duplicate
+declarations across the two locations.
+
+</AvailableDocs>
+
+Save the following as `.seikika/services.json`, using the exact entity IDs from your service registry.
 
 ```json
 {"subjects":["service:alpha","service:beta"]}
@@ -101,6 +121,17 @@ jq '.coverage' verdict.json
 If the connector drops Beta, the command exits 1. The scorecard's coverage row shows `expected: 2`, `observedExpected: 1` and `missing: ["service:beta"]`. A replacement service cannot fill Beta's place. An expected entity excluded by the scorecard's applicability expression appears under `skipped`. Either case blocks baseline creation and updates, including `--accept`. An unreadable or invalid list yields coverage status `unknown` and also blocks the gate.
 
 When Beta retires, review its removal from the list, run the report, and update the baseline if CI reports it as stale. The verdict records the inventory path and SHA-256 digest. Git holds the review history. The digest identifies the file the run used. Review approval and the freshness of each observation depend on your CI and scorecard policy.
+
+<AvailableDocs requires={['package:repo-adoption']} sourceFiles={['packages/repo-adoption/tests/languages.json']}>
+
+The `unknown` list identifies expected subjects with undecided scope or rule
+outcomes. The [onboarding checklist](/packages/repo-adoption/) keeps these
+gaps open even when CI allows unknown results. In a scorecard expression,
+`executionGaps` lists the local report's findings across enrolled scorecards.
+It also flags missing enrollment or unavailable evidence. A scorecard that
+reads this list runs after the checks it observes and cannot enroll itself.
+
+</AvailableDocs>
 
 An advisory scorecard reports its coverage and allows the gate to proceed. Coverage counts an explicit rule outcome, including unknown or waived. Use the ratchet's unknown policy to decide whether an unknown result blocks CI. Scores for services outside the list still follow the usual scorecard rules. For component trees, run the gate at each portal that owns an inventory. Local JSON and Markdown reports expose coverage details. See the [fleet replay](https://github.com/seikika/seikika/tree/main/experiments/gitlab-fleet-ci/coverage) for a comparison with native CI and an OSCAL assessment plan.
 

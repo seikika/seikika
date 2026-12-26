@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:a05e7171e813df4e449d8c7756d009749c20e0e26c5c62d3f725686ee215e630`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:6b06f69424846cb22cbfb92a4cd6197a9996b65de311ea3240e0f37eac8206f2`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
@@ -61,7 +61,7 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
 - **current-release** (bronze)
   Passes when `entity.staleReleases.size() == 0`.
   Why: A reader copies the version a page names. A page that pins an old release installs software without the commands, connectors and fixes the rest of the site describes, and a "not in a release yet" claim is false from the next release on. The previous release is allowed so the release that bumps the version does not fail every page at once.
-  On failure: Name the current release in pins, install commands and availability claims (the version in the root `Cargo.toml`). Drop the version where the reader doesn't need it: link to the install page instead of writing "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a release yet" once the release is out.
+  On failure: Pin the latest published portable release in install commands and availability claims. Drop the version where the reader doesn't need it: link to the install page instead of writing "Seikika 0.2", and say "since 0.7" rather than "after 0.6.0, not in a release yet" once the release is out.
 
 - **short-commands** (silver)
   Passes when `entity.longCommandLines.size() == 0`.

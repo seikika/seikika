@@ -81,14 +81,43 @@ pub(crate) fn current_release(root: &Path) -> Option<(u64, u64)> {
     None
 }
 
-/// Lines that name a Seikika release more than one minor release behind `current`. The release
-/// before the current one is allowed, so the release that bumps the version does not fail every
-/// page at once; anything older is a page nobody updated.
-pub(crate) fn stale_releases(text: &str, current: Option<(u64, u64)>) -> Vec<String> {
+/// Only an explicit notice on every entry in a minor line can retire it.
+/// Missing history or a later shipped patch keeps the usual one-minor limit.
+fn unshipped(notes: &str, major: u64, minor: u64) -> bool {
+    let prefix = format!("## {major}.{minor}.");
+    let mut found_initial = false;
+    let mut lines = notes.lines();
+    while let Some(line) = lines.next() {
+        let Some(patch) = line.strip_prefix(&prefix) else {
+            continue;
+        };
+        if patch.parse::<u64>().is_err() {
+            return false;
+        }
+        let notice = lines.clone().find(|s| !s.is_empty());
+        if !notice.is_some_and(|s| s.starts_with("**No portable release.** ")) {
+            return false;
+        }
+        found_initial |= patch == "0";
+    }
+    found_initial
+}
+
+/// The previous installable minor is valid during a bump. Release history
+/// travels with the source, including in shallow checkouts without tags.
+pub(crate) fn stale_releases(text: &str, root: &Path) -> Vec<String> {
+    let notes = std::fs::read_to_string(root.join("CHANGELOG.md")).unwrap_or_default();
+    release_hits(text, current_release(root), &notes)
+}
+
+fn release_hits(text: &str, current: Option<(u64, u64)>, notes: &str) -> Vec<String> {
     let Some((major, minor)) = current else {
         return Vec::new();
     };
-    let oldest = (major, minor.saturating_sub(1));
+    let mut oldest = minor.saturating_sub(1);
+    while oldest > 0 && unshipped(notes, major, oldest) {
+        oldest -= 1;
+    }
     let mut hits = Vec::new();
     for (n, line) in text.lines().enumerate() {
         let mut seen = Vec::new();
@@ -100,7 +129,8 @@ pub(crate) fn stale_releases(text: &str, current: Option<(u64, u64)>) -> Vec<Str
                 let (Ok(a), Ok(b)) = (a.as_str().parse::<u64>(), b.as_str().parse::<u64>()) else {
                     continue;
                 };
-                if (a, b) < oldest && !seen.contains(&(a, b)) {
+                let skipped = a == major && b < minor && b > oldest;
+                if ((a, b) < (major, oldest) || skipped) && !seen.contains(&(a, b)) {
                     seen.push((a, b));
                     hits.push(format!(
                         "line {}: {a}.{b} in `{}`, current release {major}.{minor}",
@@ -260,6 +290,23 @@ mod tests {
     }
 
     #[test]
+    fn only_a_documented_gap_preserves_the_previous_installable_minor() {
+        let page = "Seikika 0.16 and Seikika 0.17";
+        let gap = "## 0.18.0\n\n**No portable release.** Only npm shipped.";
+        let hits = |notes| release_hits(page, Some((0, 19)), notes);
+        assert_eq!(hits(gap).len(), 1);
+        assert!(hits(gap)[0].contains("0.16 in"));
+        assert_eq!(release_hits("Seikika 0.18", Some((0, 19)), gap).len(), 1);
+        assert_eq!(hits("").len(), 2);
+        assert_eq!(
+            hits("## 0.18.0\n\nText about **No portable release.** here.").len(),
+            2
+        );
+        assert_eq!(hits(&format!("{gap}\n## 0.18.1\n\nPatch")).len(), 2);
+        assert_eq!(release_hits(page, Some((0, 20)), gap).len(), 2);
+    }
+
+    #[test]
     fn pins_and_claims_older_than_the_previous_release_are_stale() {
         let page = "\
 You need Seikika 0.2 and the runner.
@@ -276,7 +323,7 @@ Releases up to 0.5.0 read assessments with the Workspace connector.
 uses: actions/checkout@abc # v5.0.0 release
 The Singer specification 0.3.0 CLI.
 ";
-        let hits = stale_releases(page, Some((0, 7)));
+        let hits = release_hits(page, Some((0, 7)), "");
         let lines: Vec<&str> = hits.iter().map(|h| h.split(':').next().unwrap()).collect();
         assert_eq!(
             lines,
@@ -286,7 +333,7 @@ The Singer specification 0.3.0 CLI.
             "{hits:#?}"
         );
         assert_eq!(hits[0], "line 1: 0.2 in `Seikika 0.2`, current release 0.7");
-        assert!(stale_releases(page, None).is_empty());
+        assert!(release_hits(page, None, "").is_empty());
     }
 
     #[test]
