@@ -46,7 +46,8 @@ kinds:
         type: string
         description: >-
           The waived rule's committed outcome on the entity: `waived` while it
-          still fails, `pass` once it no longer does; null without results.
+          still fails, `pass` once it no longer does, `unrecorded` when the
+          results predate the waiver and show no failure; null without results.
       hash: {type: string, description: Content hash of the waiver.}
     sources: {default: [connector:seikika]}
     map:

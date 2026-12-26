@@ -1,6 +1,7 @@
 //! `waiver` records for `seikika describe portal`: each accepted failure with its exit, and
 //! whether the committed results still need it (D01M8Z2FXGPT86NTKBEAVKGYMW1).
 
+use seikika_model::manifest::Waiver;
 use serde_json::{Value, json};
 
 /// The day a decision file records in its `decided:` front matter (`YYYY-MM-DD`).
@@ -31,6 +32,29 @@ pub(crate) fn outcome(
     })
 }
 
+/// The committed outcome of the rule `w` waives. When the committed results score this portal's
+/// waivers but not this one, they were recorded before it. A pass there, or no row for the entity,
+/// says nothing about the failure it was written for, so it is `unrecorded` until the results are
+/// updated (#843).
+fn waived_outcome(results: &Value, portal: &str, w: &Waiver) -> Option<&'static str> {
+    let found = outcome(results, &w.scorecard, &w.entity, &w.rule);
+    let ids = || {
+        let cards = results["results"].as_object().into_iter().flatten();
+        cards.flat_map(|(_, rows)| rows.as_object().into_iter().flatten().map(|(id, _)| id))
+    };
+    let prefix = format!("waiver:{portal}/");
+    let predates =
+        ids().any(|id| id.starts_with(&prefix)) && !ids().any(|id| *id == id_of(portal, w));
+    if predates && matches!(found, None | Some("pass")) {
+        return Some("unrecorded");
+    }
+    found
+}
+
+fn id_of(portal: &str, w: &Waiver) -> String {
+    format!("waiver:{portal}/{}/{}/{}", w.scorecard, w.rule, w.entity)
+}
+
 /// One `waiver` record per waiver in the manifest. `results` are the committed results, when
 /// `describe portal --results` was given.
 pub(crate) fn records(
@@ -47,7 +71,7 @@ pub(crate) fn records(
             let decided = decided(&local.root, &w.decision);
             let expires = w.expires.as_deref();
             let span = expires.and_then(day).zip(decided.as_deref().and_then(day));
-            let found = results.and_then(|r| outcome(r, &w.scorecard, &w.entity, &w.rule));
+            let found = results.and_then(|r| waived_outcome(r, portal, w));
             let mitigations_pass = results.map(|r| {
                 !w.mitigations.is_empty()
                     && w.mitigations.iter().all(|m| {
@@ -70,11 +94,47 @@ pub(crate) fn records(
                 "outcome": found,
                 "hash": crate::model::hash(w),
             });
-            (
-                "waiver".to_owned(),
-                format!("waiver:{portal}/{}/{}/{}", w.scorecard, w.rule, w.entity),
-                data,
-            )
+            ("waiver".to_owned(), id_of(portal, w), data)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A pass recorded before the waiver says nothing about the failure it was written for (#843).
+    #[test]
+    fn a_pass_from_before_the_waiver_does_not_make_it_unneeded() {
+        let waiver: Waiver = serde_json::from_value(json!({
+            "entity": "thing:b", "scorecard": "quality", "rule": "tested",
+            "decision": "D01M8Z2FXGPT86NTKBEAVKGYMW1", "reason": "Accepted.", "expires": "2099-12-31"
+        }))
+        .unwrap();
+        let results = |row: Value, waivers: Value| {
+            let quality = if row.is_null() {
+                json!({})
+            } else {
+                json!({"thing:b": row})
+            };
+            json!({"results": {"quality": quality, "meta-waiver": waivers}})
+        };
+        let (pass, fail) = (json!({"level": "gold"}), json!({"failing": {"tested": 1}}));
+        let own = json!({"waiver:demo/quality/tested/thing:b": {"level": "gold"}});
+        let other = json!({"waiver:demo/quality/tested/thing:a": {"level": "gold"}});
+        let elsewhere = json!({"waiver:child/quality/tested/thing:a": {"level": "gold"}});
+        for (row, waivers, expected) in [
+            (&pass, &own, Some("pass")),
+            (&pass, &other, Some("unrecorded")),
+            (&fail, &other, Some("fail")),
+            (&Value::Null, &other, Some("unrecorded")),
+            (&Value::Null, &own, None),
+            // Nothing shows that these results score this portal's waivers at all.
+            (&pass, &elsewhere, Some("pass")),
+            (&pass, &json!({}), Some("pass")),
+        ] {
+            let found = waived_outcome(&results(row.clone(), waivers.clone()), "demo", &waiver);
+            assert_eq!(found, expected, "{row} {waivers}");
+        }
+    }
 }

@@ -123,7 +123,7 @@ A waiver needs an `expires:` day, and `seikika validate` rejects a waiver withou
 | Rule | Level | Passes when |
 |---|---|---|
 | `not-lapsed` | bronze | The waiver is not past its expiry, and no pinned file changed |
-| `still-needed` | silver | The waived rule still fails in the committed results. Without `--results`, the rule is unknown |
+| `still-needed` | silver | The waived rule still fails in the committed results. A new waiver passes until those results include it. Without `--results`, the rule is unknown |
 | `bounded` | silver | It ends at most `waiverMaxDays` (180) after its decision's `decided:` day |
 | `mitigated-is-checked` | gold | A `category: mitigated` waiver's `mitigations` all pass on the entity |
 
