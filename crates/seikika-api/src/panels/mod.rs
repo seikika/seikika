@@ -531,9 +531,11 @@ async fn panel(
         ));
     }
     if to.rule.key.is_some() || to.team {
-        // Stored records and several tools' lists have no order: newest first, then by title.
+        // Stored records and several tools' lists have no order: newest first, then by title. A
+        // team can have more than is shown, so what is wrong comes before the rest there.
         let text = |v: &Value, field: &str| v[field].as_str().unwrap_or_default().to_owned();
-        items.sort_by_key(|v| (std::cmp::Reverse(text(v, "at")), text(v, "title")));
+        let calm = |v: &Value| to.team && v["tone"] != "danger";
+        items.sort_by_key(|v| (calm(v), std::cmp::Reverse(text(v, "at")), text(v, "title")));
     }
     body["total"] = json!(items.len());
     items.truncate(MAX_SHOWN);

@@ -107,9 +107,9 @@ shows() { # panel, the lines' titles with their status and tone
 shows argocd "guestbook [Healthy, OutOfSync warning]"
 shows azure-builds "payments-ci 20261225.2 [failed danger]; payments-ci 20261225.8 [failed danger]"
 shows azure-pull-requests "!12 Refund in parts [active accent]"
-shows code-scanning-alerts "Arbitrary file write during zip extraction [high danger]"
+shows code-scanning-alerts "Arbitrary file write during zip extraction [high danger]; Unused variable [note warning]"
 shows datadog-monitors "Refund latency [Alert danger]; Card provider [No Data neutral]"
-shows dependabot-alerts "Padding can loop for ever [high danger]; Padding reads one character too many [low warning]"
+shows dependabot-alerts "Padding runs what it is given [critical danger]; Padding can loop for ever [high danger]; Padding reads one character too many [low warning]"
 shows github-actions "Retry refunds [success success]; Raise the charge limit [cancelled neutral]; Log less [success success]"
 shows github-pull-requests "#41 Refund in parts [open accent]; #40 Update openssl [open accent]"
 shows github-releases "0.17.0 [null neutral]; 0.15.0 [null neutral]"
@@ -126,6 +126,12 @@ shows sonarqube "payments [gate passed success]"
 jq -e '.items[0].facts | map({(.label): .value}) | add | .Bugs == "2" and .Coverage == "0.0%"' \
   "$WORK/panel-sonarqube.json" >/dev/null || fail "measures: $(cat "$WORK/panel-sonarqube.json")"
 
+echo "== a Jenkins job that has branches in place of builds"
+get entities/component:default%2Fshop/panels/jenkins >"$WORK/branches.json"
+[ "$(jq -r '[.items[] | "\(.title) [\(.status) \(.tone)]"] | join("; ")' "$WORK/branches.json")" = \
+  "refunds Build 2 [FAILURE danger]; docs [no build of its own neutral]; main Build 9 [SUCCESS success]" ] ||
+  fail "the branches: $(cat "$WORK/branches.json")"
+
 echo "== the team's page gathers what the team owns"
 team=entities/group:default%2Fpayments
 get "$team/panels" >"$WORK/team.json"
@@ -135,6 +141,10 @@ get "$team/panels" >"$WORK/team.json"
 get "$team/panels/github-pull-requests" >"$WORK/team-pulls.json"
 jq -e '.total == 2 and all(.items[]; .key == "acme/payments")' "$WORK/team-pulls.json" >/dev/null ||
   fail "the team's pull requests: $(cat "$WORK/team-pulls.json")"
+
+# What is wrong comes first, however old it is.
+get "$team/panels/dependabot-alerts" | jq -e '[.items[].status] == ["high", "critical", "low"]' >/dev/null ||
+  fail "the team's alerts are in another order"
 
 echo "== a component without the annotation, a name the tool does not know, and no session"
 get entities/component:default%2Fweb/panels >"$WORK/web.json"

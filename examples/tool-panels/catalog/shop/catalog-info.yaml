@@ -1,0 +1,8 @@
+# Its Jenkins job is a multibranch project, which has a job for each branch in place of builds.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shop
+  title: Shop
+  annotations: {jenkins.io/job-full-name: shop/web}
+spec: {type: website, lifecycle: production, owner: payments}
