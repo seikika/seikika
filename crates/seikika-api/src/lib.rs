@@ -30,6 +30,7 @@ pub mod scope;
 pub mod signin;
 pub mod state;
 pub mod surfaces;
+mod turns;
 pub mod ui;
 pub mod view;
 pub mod workloads;
@@ -93,9 +94,7 @@ pub fn app_state_with(
         behind_since: Default::default(),
         policy_refused: Default::default(),
         served: Default::default(),
-        slow_filters: tokio::sync::Semaphore::new(
-            std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).max(1)),
-        ),
+        turns: Default::default(),
         pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),

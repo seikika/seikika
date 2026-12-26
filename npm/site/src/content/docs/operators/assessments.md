@@ -41,11 +41,18 @@ Look for the scorecard's facts, rubric criteria, the `subjectHash`, and the path
 
 ## Write and check the assessment
 
-1. Follow the facts to the source files and review each criterion. Record `pass`, `fail`, or `unsure`. Give a reason that cites the evidence. Under `quotes`, copy the text the verdict rests on with its repository `path` and `line`. For a failure or uncertainty, suggest a concrete change or say what evidence you need.
+1. Follow the facts to the source files and review each criterion. Record `pass`, `fail`, or `unsure`. Give a reason that cites the evidence. Under `quotes`, copy the text the verdict rests on with its `path` and `line`. For a failure or uncertainty, suggest a concrete change or say what evidence you need.
 2. Use the template from the brief. Keep its `subjectHash`, record the assessor and date, and write the file to the suggested path in your portal. Use your own judgments if the checkout already has an assessment.
 3. From the portal repository, run `seikika assess check PATH_TO_PORTAL`, passing the directory that contains the manifest. Use the same fixture and connector settings you used for the brief.
 
-The check searches for each quoted text in the file at its `path`. The `line` only helps a reader find the text. A current assessment fails the check if a quoted text isn't in its file. A rubric with `requireQuotes: true` also needs at least one quote under every verdict.
+The check searches for each quoted text in the file at its `path`. Paths start at the root of the Git checkout, wherever you run the command. If a portal is in `billing/`, quote its `src/receipt.py` like this:
+
+```yaml
+quotes:
+  - {path: billing/src/receipt.py, line: 2, text: "return price - tax"}
+```
+
+Outside a Git checkout, paths start at the portal directory, or at its parent when the portal is `.seikika`. The `line` only helps a reader find the text. A current assessment fails the check if a quoted text isn't in its file. A rubric with `requireQuotes: true` also needs at least one quote under every verdict.
 
 For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME`. It updates the saved versions and records you as a contributor. When a verdict changes, edit the assessment instead. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 

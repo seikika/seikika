@@ -22,7 +22,7 @@ tar = "0.4.46"
 flate2 = "1.1"
 # Property tests (dev-only): generated portals for the derive pipeline (docs/design/verification.md).
 proptest = { version = "1.12", default-features = false, features = ["std"] }
-rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
+rustix = { version = "1.1", default-features = false, features = ["process", "std", "time"] }
 seikika-connect = { path = "crates/seikika-connect", version = "=0.19.0" }
 seikika-connector-backstage = { path = "crates/seikika-connector-backstage", version = "=0.19.0" }
 seikika-surface = { path = "crates/seikika-surface", version = "=0.19.0" }

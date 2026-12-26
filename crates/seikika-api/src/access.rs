@@ -30,6 +30,9 @@ tokio::task_local! {
     pub(crate) static FENCE: (String, i64);
 }
 
+/// Why a read whose [`FENCE`] no longer holds gets no permissions. Its caller never sees this.
+pub(crate) const MOVED: &str = "a newer snapshot was published during this read";
+
 /// What a caller may see of one entity.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Visibility {
@@ -218,8 +221,13 @@ impl AppState {
     /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A
     /// portal that shares Postgres uses them only inside a read fenced to that same snapshot
     /// ([`FENCE`]): its permissions can move on under it, and only the fence proves they had not.
-    /// Any other read there asks OpenFGA, which reads the permissions as they are now.
-    async fn decide(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+    /// A read outside a fence asks OpenFGA, which reads the permissions as they are now. One whose
+    /// fence no longer holds is not answered at all: it is discarded and made again, so asking
+    /// about thousands of entities first would only hold it up.
+    pub(crate) async fn decide(
+        &self,
+        checks: &[seikika_authz::Tuple],
+    ) -> Result<Vec<bool>, String> {
         let answers = self.answer(checks).await?;
         let allowed = answers.iter().filter(|allowed| **allowed).count();
         seikika_telemetry::catalog::record_authz(allowed as u64, (answers.len() - allowed) as u64);
@@ -233,17 +241,16 @@ impl AppState {
         let p = self
             .snapshot()
             .ok_or("permission publication unavailable")?;
-        let fenced = || {
-            FENCE
-                .try_with(|(id, generation)| {
-                    *id == p.snapshot_id && *generation == p.permission_generation
-                })
-                .unwrap_or(false)
-        };
+        let fence = FENCE.try_with(|(id, generation)| {
+            *id == p.snapshot_id && *generation == p.permission_generation
+        });
+        if fence == Ok(false) {
+            return Err(MOVED.into());
+        }
         let Some(cache) = p
             .decisions
             .as_ref()
-            .filter(|_| self.pg.is_none() || fenced())
+            .filter(|_| self.pg.is_none() || fence.is_ok())
         else {
             return authz.batch_check(checks).await;
         };
@@ -421,19 +428,6 @@ impl AppState {
         let e = p.derived.entities.get(id)?;
         let out = self.visible_fields(p, caller, id, vis, fields)?;
         Some(json!({"id": id, "kind": e.kind, "fields": out, "provenance": e.provenance}))
-    }
-
-    /// Whether some field of `kind` is owner-only, so the summary and whole shapes can differ.
-    pub fn hides_details(&self, kind: &str) -> bool {
-        self.manifest
-            .kinds
-            .iter()
-            .find(|k| k.name == kind)
-            .is_some_and(|k| {
-                k.fields.values().any(|f| {
-                    facet_needs(f.facet.as_deref()).is_some_and(|n| n == "can_view_details")
-                })
-            })
     }
 
     /// An entity's fields as `caller` may see them (hidden facets replaced by markers).

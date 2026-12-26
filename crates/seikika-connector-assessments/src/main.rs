@@ -38,6 +38,9 @@ struct Assessments {
     assessments: Vec<Regex>,
     /// The portal whose rubrics the files are checked against, relative to `root`.
     assessment_manifest: Option<PathBuf>,
+    /// Where the paths an assessment quotes and cites start: the portal's checkout, as for
+    /// `seikika assess check`, whichever directory the connector runs in.
+    checkout: PathBuf,
 }
 
 impl Assessments {
@@ -53,12 +56,35 @@ impl Assessments {
         let root = PathBuf::from(cfg["root"].as_str().unwrap_or("."));
         let base = root.canonicalize().ok();
         let globs = |key: &str| config::globs(cfg, key, base.as_deref());
+        let assessment_manifest = cfg["assessmentManifest"].as_str().map(PathBuf::from);
+        let checkout = match &assessment_manifest {
+            Some(portal) => seikika_connect::assessment::checkout_root(&root.join(portal)),
+            None => base.clone().unwrap_or_else(|| root.clone()),
+        };
         Ok(Assessments {
+            checkout,
             root,
             exclude: globs("exclude")?,
             assessments: globs("assessments")?,
-            assessment_manifest: cfg["assessmentManifest"].as_str().map(PathBuf::from),
+            assessment_manifest,
         })
+    }
+
+    /// A path under `root` as a path from the checkout, where citations start.
+    fn checkout_path(&self, path: &str) -> String {
+        self.root
+            .canonicalize()
+            .ok()
+            .and_then(|root| {
+                let path = root.join(path);
+                Some(
+                    path.strip_prefix(&self.checkout)
+                        .ok()?
+                        .to_string_lossy()
+                        .into_owned(),
+                )
+            })
+            .unwrap_or_else(|| path.to_owned())
     }
 
     /// Relative paths of every file under the root, less `exclude`.
@@ -214,7 +240,9 @@ impl Assessments {
         }
         Self::include_reviews(manifest.as_ref(), &mut records, &mut findings)?;
         let mut records: Vec<_> = records.into_iter().collect();
-        seikika_connect::assessment::link_reviews(&mut records);
+        seikika_connect::assessment::link_reviews_at(&mut records, &|path| {
+            self.checkout_path(path)
+        });
         Ok((records, findings.into_iter().collect()))
     }
 
@@ -309,7 +337,7 @@ impl Assessments {
         } else if !doc["entity"].is_string() || !doc["rubric"].is_string() {
             return Err("not an assessment (needs entity and rubric)".into());
         }
-        let mut record = record_in(&doc, Some(rel), Some(&self.root));
+        let mut record = record_in(&doc, Some(rel), Some(&self.checkout));
         let due = metadata.as_ref().map(|m| m.2.clone()).unwrap_or_default();
         let raised = seikika_connect::finding::findings(rubric, &doc, &due, Some(rel));
         if let Some((valid, current, due)) = metadata {

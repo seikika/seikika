@@ -143,7 +143,8 @@ impl Plan {
     }
 
     // Only root in-image jobs can be substituted. Admit the whole selected set before
-    // starting live work. Plain assessment listings can prune unnecessary inputs.
+    // starting live work. Assessment listings, and queues without briefs or a campaign, can prune
+    // unnecessary inputs.
     pub(super) fn prepare(
         &self,
         manifest: &Manifest,

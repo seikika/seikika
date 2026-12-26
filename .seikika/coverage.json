@@ -33,7 +33,7 @@
       "scorecard": "maintainer-writing",
       "files": [
         "README.md", "actions/*/README.md", "crates/*/README.md", "examples/*/README.md",
-        "npm/*/README.md", "packages/*/README.md", "plugins/*/README.md",
+        "npm/*/README.md", "packages/*/README.md", "packages/tools/*/README.md", "plugins/*/README.md",
         "npm/site/src/content/docs/**/*.md", "npm/site/src/content/docs/**/*.mdx",
         "docs/design/**/*.md", "docs/README.md", "docs/RELEASING.md", "docs/plan.md",
         "docs/v1-spec.md", "docs/sdlc.md", "docs/glossary.md",

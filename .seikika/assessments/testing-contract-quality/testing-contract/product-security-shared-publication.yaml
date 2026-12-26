@@ -1,118 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 03f38f214bd3
+subjectHash: 3962c5282040
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
-at: 2026-12-26T00:43:14Z
-verdicts:
-  - criterion: risk-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      crates/seikika-store/tests/publication.rs tests concurrent input
-      writers, watermarks and competing publications against PostgreSQL.
-      scripts/m3-acceptance.sh blocks publication of the membership change and
-      exercises both replicas during the failure and after recovery. The
-      private directory change affects OpenFGA startup. The healthy instance
-      still enters the same replica exercise after dropping its temporary
-      configuration.
-    quotes:
-    - path: crates/seikika-store/tests/publication.rs
-      line: 32
-      text: async fn watermark_covers_every_committed_writer() {
-    - path: crates/seikika-store/tests/publication.rs
-      line: 115
-      text: async fn publication_head_and_permissions_advance_atomically() {
-    - path: scripts/m3-acceptance.sh
-      line: 133
-      text: >-
-        sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
-        CHECK (input_version <= $V) NOT VALID"
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 188
-      text: >-
-        let (base, child) = run_server(http, &config, &bin, &args,
-        ports).await?;
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 189
-      text: drop(config);
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      Reading both replicas during the interruption detects a partial
-      publication even if the publisher eventually returns success. During the
-      block, scripts/m3-acceptance.sh requires each replica to return the old
-      input version or HTTP 503. Both must redact the revoked reader’s rule
-      details at the new watermark. crates/seikika-api/tests/authz.rs
-      separately exercises a protected read spanning publication. The new
-      route tests check hidden and visible responses in one catalog. They
-      cannot replace the two-replica checks at the interrupted publication and
-      the new watermark. The publication and replica scripts are unchanged.
-      Catalog reads pass the published snapshot and caller to the batched
-      relationship check. The graph fixture compares the returned edges. It
-      cannot detect a replica serving an old permission generation with a new
-      catalog.
-    quotes:
-    - path: crates/seikika-api/src/routes.rs
-      line: 622
-      text: >-
-        let mut relations = readable_relations(s, p, caller, &ids,
-        Incoming::Declared).await?;
-    - path: crates/seikika-api/tests/api.rs
-      line: 795
-      text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
-    - path: scripts/m3-acceptance.sh
-      line: 141
-      text: for endpoint in "$URL" "$REPLICA_URL"; do
-    - path: scripts/m3-acceptance.sh
-      line: 146
-      text: if [ "$seen" != "$V" ]; then
-    - path: scripts/m3-acceptance.sh
-      line: 151
-      text: '503) ;; # Refusing reads during synchronization is safe too.'
-    - path: scripts/m3-acceptance.sh
-      line: 163
-      text: as alice "$endpoint$SCORES?min_snapshot=$NEW" >"$WORK/score.json"
-    - path: scripts/m3-acceptance.sh
-      line: 164
-      text: |-
-        [ "$(json 'd["scorecards"]["ownership"]["rules"]["redacted"]' <"$WORK/score.json")" = True ]
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 182
-      text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 184
-      text: assert_eq!(owner, 200, "{uri} for its owner");
-  - criterion: reliable-execution
-    revision: 2
-    verdict: pass
-    reason: >-
-      The two-replica PostgreSQL and OpenFGA exercise holds a write constraint
-      until both reads finish. It then requires recovery without a further
-      write. The single-snapshot redaction case cannot detect this race. With
-      SEIKIKA_DERIVATION unset, this evidence covers full recomputation.
-      Incremental and verification modes need separate evidence.
-    quotes:
-    - path: crates/seikika-api/src/state.rs
-      line: 35
-      text: return FullRecompute.recompute(manifest, inputs);
-    - path: crates/seikika-api/src/state.rs
-      line: 475
-      text: let mode = std::env::var("SEIKIKA_DERIVATION").ok();
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1434
-      text: assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
-    - path: scripts/m3-acceptance.sh
-      line: 159
-      text: sql "ALTER TABLE seikika.snapshots DROP CONSTRAINT m3_publication_gate"
-    - path: scripts/m3-acceptance.sh
-      line: 160
-      text: for endpoint in "$URL" "$REPLICA_URL"; do
-    - path: scripts/m3-acceptance.sh
-      line: 137
-      text: grep -q m3_publication_gate "$PGDIR/pg.log" && break
+assessor:
+  kind: agent
+  name: Claude Code production readiness reviewer
+  model: claude-opus-5-6
 contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
@@ -127,3 +21,87 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
+at: 2026-12-26T15:06:31Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      crates/seikika-store/tests/publication.rs covers concurrent writers, the
+      watermark and competing publications. scripts/m3-acceptance.sh blocks a
+      publication that removes a member. Since 0.19.0 an instance can answer
+      permission checks from its own snapshot, so a stale instance could show
+      a revoked entity without asking OpenFGA.
+      crates/seikika-api/tests/snapshot_checks.rs covers that with two
+      instances while membership changes, and a second case covers permissions
+      that another release installed.
+    quotes:
+    - path: crates/seikika-store/tests/publication.rs
+      line: 32
+      text: async fn watermark_covers_every_committed_writer() {
+    - path: crates/seikika-store/tests/publication.rs
+      line: 115
+      text: async fn publication_head_and_permissions_advance_atomically() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 420
+      text: async fn no_instance_shows_a_revoked_entity_while_permissions_change() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 475
+      text: async fn tuples_another_release_installed_are_left_to_openfga() {
+    - path: scripts/m3-acceptance.sh
+      line: 133
+      text: >-
+        sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
+        CHECK (input_version <= $V) NOT VALID"
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      snapshot_checks.rs compares each answer with its own record of who was a
+      member at that input version, not with the permission code. It fails
+      when either outcome is rare, so an instance that always refuses cannot
+      pass. scripts/m3-acceptance.sh accepts only the old version or a 503
+      during the blocked publication, and then requires both replicas to
+      redact. crates/seikika-authz/tests/graph.rs compares the local answers
+      with a running OpenFGA for random models.
+    quotes:
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 410
+      text: '!sees || allowed,'
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 468
+      text: seen > 50 && served - seen > 50,
+    - path: scripts/m3-acceptance.sh
+      line: 146
+      text: if [ "$seen" != "$V" ]; then
+    - path: crates/seikika-authz/tests/graph.rs
+      line: 303
+      text: async fn random_portals_are_answered_as_openfga_answers_them() {
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      scripts/m3-acceptance.sh runs two server processes on one PostgreSQL and
+      one OpenFGA store each. The revocation case runs two instances in one
+      process, each with its own connections, so they still contend in the
+      database. Neither stops the database or freezes an instance. Default
+      recomputation is covered; the incremental mode needs separate evidence.
+      Both suites passed at this commit.
+    quotes:
+    - path: scripts/m3-acceptance.sh
+      line: 67
+      text: >-
+        "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log"
+        2>&1 &
+    - path: scripts/m3-acceptance.sh
+      line: 225
+      text: >-
+        contract revocation seikika-api snapshot_checks
+        no_instance_shows_a_revoked_entity_while_permissions_change
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 372
+      text: let portals = [first, instance().await];
+summary: >-
+  Local permission answers are now part of this contract and are tested
+  against revocation on two instances. Database failover is outside these
+  tests.
