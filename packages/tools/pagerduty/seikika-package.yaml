@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-pagerduty
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows who is on call for a service, and its open incidents. It reads the
   annotations Backstage's plugin reads.

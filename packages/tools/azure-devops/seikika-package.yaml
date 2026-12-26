@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-azure-devops
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows a repository's latest Azure Pipelines builds and active pull
   requests. It reads the annotations Backstage's plugin reads.

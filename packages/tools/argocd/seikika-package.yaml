@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-argocd
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows the Argo CD applications that deploy a component. The records come
   from an entry of the argocd connector, which the portal declares. It

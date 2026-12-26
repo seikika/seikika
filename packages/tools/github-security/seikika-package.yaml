@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-github-security
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows a repository's open Dependabot and code scanning alerts. It reads
   the annotation Backstage's plugin reads.

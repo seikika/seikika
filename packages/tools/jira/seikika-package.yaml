@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-jira
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows a project's open Jira issues, the most recently changed first. It
   reads the annotations Backstage's plugin reads.

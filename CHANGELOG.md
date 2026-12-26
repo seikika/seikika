@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.19.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Allow portal owners to require file-size scores for an independent inventory of tracked paths.
+
+### Patch Changes
+
+- Graph queries now expand all neighbors at each depth together, reducing the time to explore highly connected entities.
+- Action, refresh, command and native-field routes apply the same visibility check as entity reads.
+
 ## 0.18.0
 
 **No portable release.** Only the Node connector shipped. The CLI and

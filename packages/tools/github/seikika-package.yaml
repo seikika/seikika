@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-github
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows a repository's latest GitHub Actions runs, open pull requests and
   releases. It reads the annotations Backstage's plugin reads.

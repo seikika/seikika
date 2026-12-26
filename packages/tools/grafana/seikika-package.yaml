@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-grafana
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows the Grafana dashboards tagged for a component, and its firing
   alerts. It reads the annotations Backstage's plugin reads.

@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-gitlab
-version: 0.18.0
+version: 0.19.0
 description: >-
   Shows a project's latest GitLab pipelines and open merge requests. It
   reads the annotations Backstage's plugin reads.
