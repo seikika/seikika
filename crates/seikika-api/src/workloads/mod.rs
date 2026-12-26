@@ -20,8 +20,8 @@ pub(crate) use live::is_live;
 pub(crate) use markdown::{activity_markdown, log_markdown, markdown};
 use seikika_connect::hub::rfc3339;
 use seikika_expr::{Expr, ExprValue};
-use seikika_model::Manifest;
 use seikika_model::manifest::{Connector, Kind, WorkloadRule, parse_duration};
+use seikika_model::{Manifest, extend};
 use seikika_store::{InputSnapshot, Record};
 use selector::{Labels, Selector};
 use serde::Deserialize;
@@ -198,7 +198,8 @@ impl Selection {
 
 /// The facet that keeps `caller` from what a rule finds: the rule's own, or that of a field its
 /// `select` reads, since what it finds would tell them the field's value. A `select` that uses
-/// `entity` as a whole, as `entity['name']` does, may read any field.
+/// `entity` as a whole, as `entity['name']` does, may read any field, and one that uses an
+/// extension's namespace may read any field of it.
 pub(crate) fn withheld<'a>(
     kind: &'a Kind,
     select: &str,
@@ -211,7 +212,14 @@ pub(crate) fn withheld<'a>(
         .ok()
         .filter(|a| !a.value_identifiers.contains("entity"))
         .map(|a| a.fields);
-    let reads = |name: &String| named.as_ref().is_none_or(|fields| fields.contains(name));
+    let reads = |name: &String| {
+        let root = name
+            .split_once(extend::SEPARATOR)
+            .map_or(name.as_str(), |(namespace, _)| namespace);
+        named
+            .as_ref()
+            .is_none_or(|fields| fields.iter().any(|f| f == name || f == root))
+    };
     hidden(facet).or_else(|| {
         kind.fields
             .iter()

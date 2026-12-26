@@ -334,10 +334,18 @@ delete succeeds only if there is no reply, so the caller knows that nothing happ
 with 503 `stopping`, which leaves the confirmation token unspent. It delivers nothing more, waits up
 to `SEIKIKA_SHUTDOWN_GRACE_SECONDS` (8 by default) for runs in progress, and releases the lease.
 
-**Failed reads.** A read that fails is tried again after 10 s, with waits that double up to 10 minutes.
-This covers a kind that has never been read, with or without a freshness policy
+**A connector that ends.** An in-image connector is started again when its process ends. The kinds
+without a freshness policy are then read once more, as after a takeover.
+
+**Failed reads.** A full read that fails is tried again after 10 s, with waits that double up to 10
+minutes, with or without a freshness policy
 ([#837](https://github.com/seikika/seikika/issues/837)). `GET /v1/connectors` lists failed reads with
 their error.
+
+**What Postgres cannot store.** The portal replaces NUL characters in a connector's message with U+FFFD
+before it uses the message, and logs a warning. It quarantines a record whose id is longer than 2,000
+bytes. When Postgres refuses the stored state all the same, the leader gives up its lease and goes on
+from what is stored, so one connector's state cannot hold up the others'.
 
 **The first read.** `/readyz` answers 200 once the portal has a snapshot, which on a new database is an empty one.
 `connectors.reading` in its body counts the in-image connectors whose first read of entities is not in that snapshot

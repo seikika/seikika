@@ -1790,6 +1790,12 @@ fn with_workloads(doc: &mut Value, facet: Option<&str>) {
     repo.unwrap()["workloads"] = rule;
 }
 
+/// Extends Repository with a field that only owners may read: `runs.selector`.
+fn restrict_in_extension(doc: &mut Value) {
+    doc["kindExtensions"] = json!([{"kind": "Repository", "namespace": "runs", "fields": {
+        "selector": {"type": "string", "facet": "owner", "computed": "'team=a'"}}}]);
+}
+
 async fn put_workload(state: &seikika_api::AppState) {
     let record = json!({"type": "record", "kind": "kubernetes-workload",
         "externalId": "kubernetes:prod/shop/deployment/quiet-otter",
@@ -1872,7 +1878,16 @@ async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
             "'ownership' in entity ? {'selector': 'team=a'} : {'selector': 'team=b'}",
         );
     };
-    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_index];
+    // The restricted field belongs to an extension, and the rule reads its namespace.
+    let on_extension = |doc: &mut Value| {
+        with_workloads(doc, None);
+        restrict_in_extension(doc);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["select"] =
+            json!("has(entity.runs) ? {'selector': 'team=a'} : {'selector': 'team=a,x=y'}");
+    };
+    let edits: [&dyn Fn(&mut Value); 4] = [&on_rule, &on_field, &on_index, &on_extension];
     for edit in edits {
         let Some((url, state)) = start_with_state(None, edit).await else {
             return;
@@ -2085,7 +2100,12 @@ async fn a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
         let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
         repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
     };
-    let edits: [&dyn Fn(&mut Value); 2] = [&on_rule, &on_field];
+    let on_extension = |doc: &mut Value| {
+        let select = "entity.runs.selector == 'team=a' ? 'payments' : 'elsewhere'";
+        with_panels(doc, None, select);
+        restrict_in_extension(doc);
+    };
+    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_extension];
     for edit in edits {
         let Some((url, state)) = start_with_state(None, edit).await else {
             return;

@@ -19,7 +19,7 @@ This page describes the v1 protocol as the Seikika 0.19.0 CLI and the Python, No
 | `SEIKIKA_CONNECTOR_PROTOCOL` | Accept `v1`, or an absent variable, which means v1 for older hosts. Exit before registering on any other value. |
 | stdin and stdout | Read and write one UTF-8 JSON object per line, terminated with LF. Flush each reply. Send human-readable diagnostics to stderr. |
 
-The SDKs limit frames to 8 MiB before LF. The 0.19.0 host enforces the same limit. It restarts a supervised connector that runs past a command deadline plus its grace period. For production sizing and recovery, qualify the host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/v0.19.0/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/v0.19.0/extensions/connectors/operations.md)
+The SDKs limit frames to 8 MiB before LF. The 0.19.0 host enforces the same limit. It restarts a supervised connector that runs past a command deadline plus its grace period. In the Next edition, the Rust SDK leaves out a record that is larger and logs a warning, the host replaces NUL characters with U+FFFD, and it quarantines a record whose `externalId` is longer than 2,000 bytes. For production sizing and recovery, qualify the host build you will run. [Wire limits and host behavior](https://github.com/seikika/seikika/blob/v0.19.0/extensions/connectors/v1.md#frames-and-limits) · [Host qualification checks](https://github.com/seikika/seikika/blob/v0.19.0/extensions/connectors/operations.md)
 
 ## Registration and a full scan
 

@@ -24,10 +24,34 @@ fn known(method: &Method) -> &str {
     }
 }
 
+/// The status recorded for a request whose sender went away before it was answered, as nginx has it.
+const SENDER_LEFT: u16 = 499;
+
+/// Records one request when it ends, also when nobody waits for its answer any more.
+struct Measured {
+    began: std::time::Instant,
+    method: Method,
+    route: String,
+    status: u16,
+}
+
+impl Drop for Measured {
+    fn drop(&mut self) {
+        let took = self.began.elapsed().as_secs_f64();
+        let method = known(&self.method);
+        // A handler that panics ends the request too, and that is not the sender's doing.
+        let status = if std::thread::panicking() {
+            500
+        } else {
+            self.status
+        };
+        seikika_telemetry::catalog::record_http(method, &self.route, status, took);
+    }
+}
+
 /// Axum middleware: one `http.server.request` span per request, with a correlated log line and
 /// a measurement in `/metrics`.
 pub async fn layer(req: Request, next: Next) -> Response {
-    let began = std::time::Instant::now();
     let method = req.method().clone();
     let path = req
         .extensions()
@@ -43,11 +67,17 @@ pub async fn layer(req: Request, next: Next) -> Response {
         "otel.status_code" = tracing::field::Empty,
         "otel.kind" = "server",
     );
+    let mut measured = Measured {
+        began: std::time::Instant::now(),
+        method: method.clone(),
+        route: path.clone(),
+        status: SENDER_LEFT,
+    };
     async move {
         let response = next.run(req).await;
         let status = response.status();
-        let took = began.elapsed().as_secs_f64();
-        seikika_telemetry::catalog::record_http(known(&method), &path, status.as_u16(), took);
+        measured.status = status.as_u16();
+        drop(measured);
         let span = tracing::Span::current();
         span.record("http.response.status_code", i64::from(status.as_u16()));
         if status.is_server_error() {
@@ -147,5 +177,36 @@ mod tests {
         assert_eq!(completion["fields"]["trace_id"], trace_id);
         assert_eq!(completion["fields"]["status"], "200");
         assert_eq!(completion["fields"]["url.path"], "/entities/{id}");
+    }
+
+    #[tokio::test]
+    async fn a_request_without_an_answer_is_counted() {
+        let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+            mode: Some(seikika_telemetry::TelemetryMode::Local),
+            prometheus: Some(true),
+            ..Default::default()
+        });
+        let app = Router::new()
+            .route("/never", get(std::future::pending::<&str>))
+            .route("/panics", get(panics))
+            .layer(middleware::from_fn(layer));
+        let request = Request::builder().uri("/never").body(Body::empty());
+        let answer = app.clone().oneshot(request.unwrap());
+        let wait = std::time::Duration::from_millis(20);
+        tokio::time::timeout(wait, answer).await.unwrap_err();
+        let request = Request::builder().uri("/panics").body(Body::empty());
+        let answer = tokio::spawn(app.oneshot(request.unwrap()));
+        assert!(answer.await.unwrap_err().is_panic());
+        let metrics = seikika_telemetry::metrics_text();
+        for (route, status) in [("/never", 499), ("/panics", 500)] {
+            let count = format!(
+                "seikika_http_request_seconds_count{{method=\"GET\",route=\"{route}\",status=\"{status}\"}} 1"
+            );
+            assert!(metrics.contains(&count), "{metrics}");
+        }
+    }
+
+    async fn panics() -> &'static str {
+        panic!("on purpose")
     }
 }

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: e826e73d4ac3
+subjectHash: 47bd1cc1421a
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
-at: 2026-12-26T19:47:36Z
+at: 2026-12-26T22:08:35Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -35,8 +35,11 @@ verdicts:
       reads the variables a started connector has. The server now also keeps
       the last warnings of a connector and shows them on the operations page.
       crates/seikika-api/src/reads.rs refuses that page to everyone but
-      administrators, and a connector has no other's credentials to print.
-      Nothing removes a credential that a connector prints itself.
+      administrators, and a connector has no other's credentials to print. On
+      a shared database, a test in crates/seikika-api/src/control.rs sends
+      text and ids that PostgreSQL cannot store, and requires that the state
+      all connectors share is stored all the same. Nothing removes a
+      credential that a connector prints itself.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 220
@@ -51,7 +54,7 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1394
+      line: 1425
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: scripts/security-smoke.py
       line: 86
@@ -61,6 +64,9 @@ verdicts:
     - path: crates/seikika-api/src/reads.rs
       line: 1259
       text: Ok(c) if c.admin => {}
+    - path: crates/seikika-api/src/control.rs
+      line: 1185
+      text: async fn what_postgres_refuses_from_one_sender_stops_no_other() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -79,7 +85,7 @@ verdicts:
       text: |-
         "a confined connector opened a sibling's memory"
     - path: crates/seikika-api/src/connectors.rs
-      line: 1408
+      line: 1439
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 111

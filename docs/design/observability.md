@@ -40,7 +40,7 @@ data set before storage. See the [operator playbook](../../npm/site/src/content/
 ## S4S
 
 Scorecard `maintainer-observability` over kind `Observability` (declared in
-`.seikika/observability/`). Rules fail when the crate, catalog, scrape test, alert stubs,
+`.seikika/observability/`). Rules fail when the crate, catalog, scrape test, alert rules,
 operator/monitor assessment or OTLP testbed are missing. Gold includes
 `otlp-export-tested`.
 

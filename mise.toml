@@ -819,6 +819,14 @@ run = [
 ]
 tags = ["seikika:package-author:test"]
 
+[tasks."check:alerts"]
+description = "Check the alert rules in ops/alerts and that each fires for its fault (needs promtool)"
+run = [
+  "promtool check rules ops/alerts/portal.yaml ops/alerts/snapshot-lag.yaml ops/alerts/index-freshness.yaml",
+  "promtool test rules ops/alerts/tests/portal.test.yaml",
+]
+tags = ["seikika:operator:monitor"]
+
 [tasks."check:security"]
 description = "Exercise product security through the built CLI"
 depends = ["build:rust"]

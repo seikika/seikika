@@ -131,7 +131,7 @@ surfaces:
 
 Keep `deployment: default`. Seikika puts that word in front of every name, so an entity from Backstage's `default` namespace keeps its Backstage reference. The `surfaces` entry serves the result through [Backstage's own catalog API](/connectors/backstage/surface/), which you use to compare the two and later to move clients.
 
-`freshness` tells the running portal how often to read each kind again. Without it, Seikika reads Backstage once, when it starts, and later changes never appear. The first read must succeed. If Backstage is down when Seikika starts, the catalog stays empty although `/readyz` reports ready, so restart Seikika once Backstage answers.
+`freshness` tells the running portal how often to read each kind again. Without it, Seikika reads Backstage once, when it starts, and later changes never appear. If Backstage is down when Seikika starts, the catalog stays empty although `/readyz` reports ready. The latest release then needs a restart once Backstage answers. The Next edition tries again by itself, after 10 seconds at first and at least every 10 minutes.
 
 Fetch the package, check the manifest and start the portal:
 
