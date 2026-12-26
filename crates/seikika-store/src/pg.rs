@@ -826,15 +826,24 @@ impl PgStore {
         p: &Publication<'_>,
         same_base: bool,
     ) -> Result<(), StoreError> {
-        let full = !same_base || p.full;
-        let added = if full { p.all } else { p.added };
-        if full {
-            sqlx::query("DELETE FROM seikika.derived_tuples")
-                .execute(&mut *tx)
+        // A delta from other tuples than the installed ones says nothing, as when another instance
+        // published first. Everyone waits for this transaction, so read what is there and write
+        // the difference: writing every tuple again takes a round trip for each thousand of them.
+        let rows: Vec<Tuple>;
+        let (added, removed): (Vec<&Tuple>, Vec<&Tuple>) = if same_base && !p.full {
+            (p.added.iter().collect(), p.removed.iter().collect())
+        } else {
+            rows = sqlx::query_as("SELECT object, relation, subject FROM seikika.derived_tuples")
+                .fetch_all(&mut *tx)
                 .await
                 .map_err(err)?;
-        }
-        let removed = if full { &[][..] } else { p.removed };
+            let wanted: BTreeSet<&Tuple> = p.all.iter().collect();
+            let installed: BTreeSet<&Tuple> = rows.iter().collect();
+            (
+                wanted.difference(&installed).copied().collect(),
+                installed.difference(&wanted).copied().collect(),
+            )
+        };
         for (tuples, statement) in [
             (removed, "DELETE FROM seikika.derived_tuples t USING unnest($1::text[], $2::text[], $3::text[]) AS d(object, relation, subject)
                    WHERE (t.object,t.relation,t.subject) = (d.object,d.relation,d.subject)"),
@@ -844,7 +853,7 @@ impl PgStore {
             for chunk in tuples.chunks(1000) {
                 let (objects, (relations, subjects)): (Vec<&str>, (Vec<&str>, Vec<&str>)) = chunk
                     .iter()
-                    .map(|(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
+                    .map(|&(o, r, s)| (o.as_str(), (r.as_str(), s.as_str())))
                     .unzip();
                 sqlx::query(statement)
                     .bind(objects)
