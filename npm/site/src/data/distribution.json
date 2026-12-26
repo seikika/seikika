@@ -374,6 +374,11 @@
     "task": "Check a requirement against Python and Rust test results",
     "url": "https://crates.io/crates/seikika-verify"
   },
+  "seikika-connector-http": {
+    "guide": "/connectors/http/",
+    "task": "Show what another tool knows about a component",
+    "url": "https://crates.io/crates/seikika-connector-http"
+  },
   "seikika-connector-kubernetes": {
     "guide": "/connectors/kubernetes/",
     "task": "Find why a component's workload keeps restarting",

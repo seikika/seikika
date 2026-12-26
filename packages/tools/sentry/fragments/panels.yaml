@@ -1,0 +1,33 @@
+connectors:
+  - name: sentry-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Sentry
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        sentry-issue:
+          key: '[a-z0-9_-]+'
+          get:
+            path: /api/0/organizations/${param:organization}/issues/
+            query: {project: '{{ key }}', query: 'is:unresolved', statsPeriod: 14d, limit: '20'}
+          record: >-
+            {'title': item.title, 'id': item.shortId, 'url': item.permalink,
+            'level': item.level, 'events': item.count, 'users': item.userCount,
+            'at': item.lastSeen}
+    records: [sentry-issue]
+
+panels:
+  - name: sentry
+    title: Errors
+    kinds: ${param:kinds}
+    from: sentry-panels/sentry-issue
+    select: ${param:select}
+    show: >-
+      {'title': record.title, 'url': record.url, 'status': record.level,
+      'tone': record.level in ['error', 'fatal'] ? 'danger' : record.level ==
+      'warning' ? 'warning' : 'neutral', 'at': record.at, 'facts': [['Events',
+      record.events], ['Users', record.users], ['Issue', record.id]]}
+    empty: No unresolved issues
+    facet: ${param:facet}

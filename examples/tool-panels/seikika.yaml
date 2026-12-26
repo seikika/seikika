@@ -1,0 +1,96 @@
+# What other tools know about each component, on the component's page. Its Backstage annotations
+# say where to look. Guide: https://seikika.com/next/operators/tool-panels/.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: tool-panels-example
+  title: Components and the tools around them
+  owner: group:default/payments
+  seikika: "0.18"
+
+include:
+  - {package: ../../packages/backstage, with: {techdocs: default}}
+# One package for each tool. Remove those you do not use. These addresses are the stand-in's
+# (README.md); write each tool's own address in their place.
+  - package: ../../packages/tools/argocd
+  - package: ../../packages/tools/azure-devops
+    with: {url: http://127.0.0.1:8090/azure-devops}
+  - package: ../../packages/tools/github
+    with: {url: http://127.0.0.1:8090/github}
+  - package: ../../packages/tools/gitlab
+    with: {url: http://127.0.0.1:8090/gitlab}
+  - package: ../../packages/tools/grafana
+    with: {url: http://127.0.0.1:8090/grafana}
+  - package: ../../packages/tools/jenkins
+    with: {url: http://127.0.0.1:8090/jenkins}
+  - package: ../../packages/tools/jira
+    with: {url: http://127.0.0.1:8090/jira}
+  - package: ../../packages/tools/pagerduty
+    with: {url: http://127.0.0.1:8090/pagerduty}
+  - package: ../../packages/tools/sentry
+    with: {url: http://127.0.0.1:8090/sentry, organization: acme}
+  - package: ../../packages/tools/sonarqube
+    with: {url: http://127.0.0.1:8090/sonarqube}
+  - package: ../../packages/tools/tech-radar
+    with:
+      url: http://127.0.0.1:8090/tech-radar/radar.json
+      owner: group:default/payments
+
+connectors:
+  - name: argocd
+    package: builtin:argocd
+    runtime: in-image
+    config: {url: "${env:ARGOCD_URL}", token: "${secret:argocd-token}"}
+    records: [argocd-application, argocd-sync]
+    refresh: {argocd-application: [external_ids]}
+    freshness: {argocd-application: 5m}
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ./catalog
+      backstage: {deployment: default, orgFrom: [org]}
+      documents: true
+      readmes: true
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+    - document
+
+# The radar's entries are entities, so scorecards can read them. A panel's lines cannot be scored.
+scorecards:
+  - name: radar-advice
+    title: Radar advice
+    kind: Technology
+    owner: group:default/payments
+    rationale: >-
+      A reader who is told to stop using something needs the reason, or they
+      cannot tell whether it applies to them.
+    levels: [bronze, silver]
+    rules:
+    - name: says-why
+      title: Says why
+      level: bronze
+      check: entity.ring != 'Hold' || (has(entity.reason) && entity.reason != '')
+      evidence: "has(entity.ring) ? 'On ' + entity.ring + ' without a reason' : ''"
+      fix: >-
+        Add a description to the newest step of the entry's timeline: why, and
+        what to use instead.
+      rationale: >-
+        Without a reason, a team cannot tell advice that fits their case from
+        advice that does not.
+    - name: links-to-more
+      title: Links to more
+      level: silver
+      check: has(entity.links) && entity.links.size() > 0
+      evidence: "'The entry has no link'"
+      fix: Add a link to the page a newcomer should read first.
+      rationale: >-
+        A name alone leaves each reader to find a starting point, and they find
+        different ones.

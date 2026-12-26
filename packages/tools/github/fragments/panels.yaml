@@ -1,0 +1,84 @@
+connectors:
+  - name: github-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: GitHub
+      url: ${param:url}
+      auth: ${param:auth}
+      headers:
+        Accept: application/vnd.github+json
+        X-GitHub-Api-Version: 2022-11-28
+      kinds:
+        github-run:
+          key: &repository '[A-Za-z0-9-]+/[A-Za-z0-9._-]+'
+          get: {path: '/repos/{{+ key }}/actions/runs', query: {per_page: '10'}}
+          items: response.workflow_runs
+          record: >-
+            {'title': item.display_title, 'workflow': item.name, 'url':
+            item.html_url, 'status': item.status, 'conclusion': item.conclusion,
+            'branch': item.head_branch, 'event': item.event, 'at':
+            item.run_started_at, 'by': item.actor == null ? null : item.actor.login}
+        github-pull-request:
+          key: *repository
+          get:
+            path: '/repos/{{+ key }}/pulls'
+            query: {state: open, sort: updated, direction: desc, per_page: '20'}
+          record: >-
+            {'number': item.number, 'title': item.title, 'url': item.html_url,
+            'draft': item.draft, 'at': item.updated_at, 'by': item.user == null ?
+            null : item.user.login, 'base': item.base.ref, 'reviewers':
+            size(item.requested_reviewers) + size(item.requested_teams)}
+        github-release:
+          key: *repository
+          get: {path: '/repos/{{+ key }}/releases', query: {per_page: '3'}}
+          record: >-
+            {'tag': item.tag_name, 'name': item.name, 'url': item.html_url,
+            'prerelease': item.prerelease, 'draft': item.draft, 'at':
+            item.published_at}
+    records: [github-run, github-pull-request, github-release]
+
+panels:
+  - name: github-actions
+    title: GitHub Actions
+    kinds: ${param:kinds}
+    from: github-panels/github-run
+    select: ${param:select}
+    show: >-
+      {'title': record.title, 'url': record.url, 'status': record.conclusion
+      == null ? record.status : record.conclusion, 'tone': record.conclusion
+      == 'success' ? 'success' : record.conclusion in ['failure', 'timed_out',
+      'startup_failure'] ? 'danger' : record.conclusion == 'action_required' ?
+      'warning' : record.conclusion == null ? 'accent' : 'neutral', 'at':
+      record.at, 'facts': [['Workflow', record.workflow], ['Branch',
+      record.branch], ['By', record.by]]}
+    link: "'${param:web}/' + key + '/actions'"
+    empty: No workflow has run
+    facet: ${param:facet}
+  - name: github-pull-requests
+    title: Open pull requests
+    kinds: ${param:kinds}
+    from: github-panels/github-pull-request
+    select: ${param:select}
+    show: >-
+      {'title': '#' + string(record.number) + ' ' + record.title, 'url':
+      record.url, 'status': record.draft ? 'draft' : 'open', 'tone':
+      record.draft ? 'neutral' : 'accent', 'at': record.at, 'facts': [['By',
+      record.by], ['Into', record.base], ['Reviews asked for',
+      record.reviewers == 0 ? null : record.reviewers]]}
+    link: "'${param:web}/' + key + '/pulls'"
+    empty: No open pull requests
+    facet: ${param:facet}
+  - name: github-releases
+    title: Releases
+    kinds: ${param:kinds}
+    from: github-panels/github-release
+    select: ${param:select}
+    show: >-
+      record.draft ? null : {'title': record.name == null || record.name == ''
+      ? record.tag : record.name, 'url': record.url, 'status':
+      record.prerelease ? 'pre-release' : null, 'at': record.at, 'facts':
+      [['Tag', record.tag]]}
+    link: "'${param:web}/' + key + '/releases'"
+    empty: No releases
+    facet: ${param:facet}

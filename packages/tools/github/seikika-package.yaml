@@ -1,0 +1,40 @@
+apiVersion: seikika.com/package/v0
+name: tool-github
+version: 0.18.0
+description: >-
+  Shows a repository's latest GitHub Actions runs, open pull requests and
+  releases. It reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://api.github.com
+    description: The REST API, or https://HOST/api/v3 on GitHub Enterprise Server.
+  web:
+    type: string
+    default: https://github.com
+    description: Where links to GitHub lead.
+  auth:
+    type: object
+    default: {bearer: '${secret:github-token}'}
+    description: >-
+      How the portal signs in: a token, or a GitHub App as {githubApp: {appId,
+      privateKey, installationId}}. It needs to read Actions, contents and
+      pull requests.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'github.com/project-slug' in
+      entity.annotations ? entity.annotations['github.com/project-slug'] :
+      null
+    description: CEL over the entity giving its repository, as owner/name.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

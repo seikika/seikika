@@ -1,4 +1,5 @@
 import { defineComponent, h, type PropType, type VNodeChild } from "vue";
+import DocumentDiagram from "./diagrams";
 
 /**
  * A node of a parsed page (crates/seikika-api/src/documents/markdown.rs). Pages are written by
@@ -53,6 +54,7 @@ function render(node: DocumentNode, place: Place): VNodeChild {
       return h("h" + level, { id: anchorId(text(node.id)), tabindex: -1 }, inner());
     }
     case "codeBlock":
+      if (text(node.language) === "mermaid") return h(DocumentDiagram, { source: text(node.text) });
       return h("pre", { tabindex: 0, "data-language": text(node.language) || undefined }, h("code", text(node.text)));
     case "list":
       return node.ordered ? h("ol", { start: Number(node.start) || 1 }, inner()) : h("ul", inner());

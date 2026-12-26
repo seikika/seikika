@@ -18,6 +18,7 @@ from the repository root.
 | [seikika-connector-github](seikika-connector-github/README.md) | Reads GitHub repositories, CODEOWNERS, apps, and installations. |
 | [seikika-connector-cloudflare](seikika-connector-cloudflare/README.md) | Reads Workers deployments and version traffic splits. |
 | [seikika-connector-argocd](seikika-connector-argocd/README.md) | Reads Argo CD applications and syncs one as a previewed, verified action. |
+| [seikika-connector-http](seikika-connector-http/README.md) | Reads any JSON REST API from settings, about one component when someone looks or in full. |
 | [seikika-connector-kubernetes](seikika-connector-kubernetes/README.md) | Reads a Kubernetes cluster's workloads and their pods with list access only, one entry per cluster. |
 | [seikika-connector-port](seikika-connector-port/README.md) | Imports Port catalogs and delegates actions and workflows, one entry per installation. |
 | [seikika-connector-backstage](seikika-connector-backstage/README.md) | Reads a Backstage software catalog through its Catalog REST API, one entry per deployment. |

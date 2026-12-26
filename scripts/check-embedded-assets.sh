@@ -5,6 +5,7 @@ set -euo pipefail
 for asset in \
   crates/seikika-api/ui-dist/assets.rs \
   crates/seikika-api/ui-dist/index.html \
+  crates/seikika-api/ui-dist/diagram.html \
   crates/seikika-cli/report-dist/report.html \
   crates/seikika-cli/report-dist/seikika-report.js; do
   if [[ ! -s "$asset" ]]; then

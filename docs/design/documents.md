@@ -35,7 +35,7 @@ problem. The other documents are still served.
 
 | Source | Reads | Leaves out |
 |---|---|---|
-| git-files with `documents: true` | The folder a `backstage.io/techdocs-ref: dir:…` names: `mkdocs.yml` with its `nav` and `docs_dir`, every Markdown page and image. An API's `spec.definition`, inline or as `$text` | `url:` references, `techdocs-entity`, MkDocs plugins, snippets, macros and themes |
+| git-files with `documents: true` | The folder a `backstage.io/techdocs-ref: dir:…` names: `mkdocs.yml` with its `nav` and `docs_dir`, every Markdown page and image. An API's `spec.definition`, inline or as `$text`. The Markdown in the folder a `backstage.io/adr-location` names, as the section Decisions. With `readmes: true`, the `README.md` beside a file that declares one component | `url:` references, `techdocs-entity`, MkDocs plugins, snippets, macros and themes |
 | The Backstage package | Each API's definition as Backstage's catalog serves it. TechDocs from git-files, for the deployment the `techdocs` parameter names | Pages TechDocs built and stored |
 
 No existing tool covers the first row: `techdocs-cli` builds HTML with MkDocs, and its output is
@@ -63,6 +63,7 @@ Anyone who can push to a repository can write a page. So:
 |---|---|---|
 | Script in a page or an API description | The server sends nodes, never HTML. [`document-nodes.ts`](../../npm/ui/src/document-nodes.ts) builds a fixed set of elements | [`hostile-page.md`](../../scripts/fixtures/hostile-page.md) in a browser |
 | `javascript:` and similar links | `http`, `https`, `mailto` or a page of this entity; checked on both sides | `only_web_and_mail_addresses_and_known_files_are_kept` |
+| Script in a Mermaid diagram | Mermaid runs in a frame without an origin or a network ([`/diagram`](../../npm/ui/src/diagram-frame.js)), and its SVG shows as an image, in which a browser runs nothing (D01MAR2919BYY8VPKJKET18229F) | [`hostile-diagrams.md`](../../scripts/fixtures/hostile-diagrams.md) in the same browser run |
 | Tracking the reader | Images on other hosts become links; local images are `data:` addresses | The browser run fails on any request to another host |
 | Posing as the portal | No forms, styles or frames; heading anchors get a `doc-` prefix | The same browser run |
 | Exhausting the server | Bounds on nesting, schema depth and expansion, text repeated through references, titles, file size, page images and query length | `hostile_nesting_and_size_stay_bounded`, `hostile_definitions_stay_bounded`, `a_long_text_cannot_be_multiplied_by_references` |
@@ -86,6 +87,8 @@ Backstage's own documentation are in the
 - HTML in a page keeps its text and loses its layout, embedded video included.
 - An entity's **Refresh** does not re-read its documents; the connector's next sync does.
 - A parent portal does not show its children's documents, and MCP has no documentation tool yet.
+- Every Markdown file in a decision folder shows, whatever its format. Links and images inside a README or a
+  decision record do not resolve.
 - Docusaurus admonitions (`:::note`) show as written, as they do under MkDocs.
 
 ## Sources

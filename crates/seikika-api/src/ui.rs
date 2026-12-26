@@ -4,9 +4,13 @@ use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 
 const INDEX: &str = include_str!("../ui-dist/index.html");
+const DIAGRAM: &str = include_str!("../ui-dist/diagram.html");
 include!("../ui-dist/assets.rs");
 
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+/// The page that draws diagrams runs in a frame of the portal, without an origin: it can read no
+/// session and call no API. Mermaid writes inline styles.
+const DIAGRAM_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; sandbox allow-scripts";
 
 fn response(content_type: &str, body: impl IntoResponse) -> Response {
     (
@@ -124,6 +128,14 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
             );
         }
         return res;
+    }
+    if path == "/diagram" {
+        let mut page = response("text/html; charset=utf-8", DIAGRAM);
+        page.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            header::HeaderValue::from_static(DIAGRAM_CSP),
+        );
+        return page;
     }
     if path == "/robots.txt" {
         return StatusCode::NOT_FOUND.into_response();

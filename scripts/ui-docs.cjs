@@ -1,6 +1,6 @@
 // Documentation in a real browser, as three readers of examples/backstage-docs: pages, API
 // operations and search work, what a reader may not see leaves no trace, and a hostile page
-// neither runs nor loads anything. Usage: node scripts/ui-docs.cjs <seikika url>
+// and hostile diagrams neither run nor load anything. Usage: node scripts/ui-docs.cjs <seikika url>
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
 
@@ -102,14 +102,33 @@ async function hostile(browser) {
   assert.deepEqual(problems, []);
 }
 
+async function diagrams(browser) {
+  const { page, open, shot, problems } = await reader(browser, "alice");
+  await open(docs("component:payments", "diagrams.md"));
+  const article = page.locator("article.doc-page");
+  const drawn = article.getByRole("img", { name: /^Diagram/ });
+  await article.getByText(/could not be drawn/).waitFor();
+  await drawn.nth(1).waitFor();
+  assert.equal(await drawn.count(), 2);
+  // An image runs nothing and loads nothing, whatever the drawing holds.
+  assert.ok(await drawn.first().evaluate((img) => img.src.startsWith("data:image/svg+xml,") && img.decode().then(() => img.naturalWidth > 0)));
+  await drawn.nth(1).click();
+  const frames = page.frames().filter((frame) => frame !== page.mainFrame());
+  assert.deepEqual(await Promise.all(frames.map((frame) => frame.evaluate(() => window.origin))), ["null"]);
+  assert.equal(await page.evaluate(() => window.pwned), undefined);
+  await shot("diagrams");
+  // The frame's policy may refuse what a drawing asks for. A request or a script would be a hole.
+  assert.deepEqual(problems.filter((problem) => !/content security policy/i.test(problem)), []);
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
-    await Promise.all([owner(browser), member(browser), hostile(browser)]);
+    await Promise.all([owner(browser), member(browser), hostile(browser), diagrams(browser)]);
   } finally {
     await browser.close();
   }
-  console.log("  pages, operations, search, permissions and the hostile page hold");
+  console.log("  pages, operations, search, permissions, the hostile page and the hostile diagrams hold");
 })().catch((error) => {
   console.error(error);
   process.exit(1);

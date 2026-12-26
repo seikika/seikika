@@ -37,8 +37,14 @@ pub enum Site {
     Traversal,
     /// `scorecards[].appliesTo`, `scorecards[].rules[].check`
     Scorecard,
-    /// `kinds[].workloads.select`
+    /// `kinds[].workloads.select` and `panels[].select`
     Workloads,
+    /// `panels[].key`
+    PanelKey,
+    /// `panels[].show`
+    PanelShow,
+    /// `panels[].link`
+    PanelLink,
     /// `authz.tuples[].emit`
     Tuples,
     /// `actions[].inputs.**.enumFrom`
@@ -75,6 +81,9 @@ impl Site {
             // pass). Other sites never see it.
             Site::Scorecard => Some(&["entity", "policy", "cards"]),
             Site::Workloads | Site::Tuples | Site::Options => Some(&["entity", "policy"]),
+            Site::PanelKey => Some(&["record"]),
+            Site::PanelShow => Some(&["record", "key"]),
+            Site::PanelLink => Some(&["key"]),
             Site::Action => Some(&["entity", "inputs", "policy"]),
             Site::Postcondition => Some(&["entity", "inputs", "policy", "outputs"]),
             Site::ContextLookup => Some(&["candidate", "entity", "inputs", "policy"]),
@@ -138,20 +147,30 @@ impl fmt::Display for CelIssue {
 
 /// Parse `expr` and check its top-level variables against `site`.
 pub fn check(expr: &str, site: Site) -> Result<(), CelIssue> {
+    check_with(expr, site.functions(), site.variables())
+}
+
+/// Parse `expr` and check that it reads only `variables`, for an expression outside a manifest,
+/// such as one in a connector's config.
+pub fn check_variables(expr: &str, variables: &[&str]) -> Result<(), CelIssue> {
+    check_with(expr, &[], Some(variables))
+}
+
+fn check_with(expr: &str, functions: &[&str], variables: Option<&[&str]>) -> Result<(), CelIssue> {
     let program = cel::Program::compile(expr).map_err(|e| CelIssue::Syntax(e.to_string()))?;
     let mut undeclared: Vec<String> = program
         .references()
         .functions()
         .into_iter()
         .filter(|f| f.chars().next().is_some_and(|c| c.is_ascii_alphabetic()))
-        .filter(|f| !site.functions().contains(f) && !analysis::declared(f))
+        .filter(|f| !functions.contains(f) && !analysis::declared(f))
         .map(str::to_owned)
         .collect();
     if !undeclared.is_empty() {
         undeclared.sort();
         return Err(CelIssue::UndeclaredFunctions(undeclared));
     }
-    let Some(allowed) = site.variables() else {
+    let Some(allowed) = variables else {
         return Ok(());
     };
     let refs = program.references();
@@ -189,6 +208,28 @@ mod tests {
             ),
             Ok(())
         );
+    }
+
+    #[test]
+    fn each_part_of_a_panel_reads_its_own_variables() {
+        assert_eq!(check("record.project", Site::PanelKey), Ok(()));
+        assert_eq!(
+            check("{'title': record.name + key}", Site::PanelShow),
+            Ok(())
+        );
+        assert_eq!(
+            check("'https://ci.example/' + key", Site::PanelLink),
+            Ok(())
+        );
+        for (expr, site) in [
+            ("entity.id", Site::PanelKey),
+            ("entity.id", Site::PanelShow),
+            ("record.url", Site::PanelLink),
+        ] {
+            assert!(check(expr, site).is_err(), "{expr} at {site:?}");
+        }
+        assert_eq!(check_variables("item.id + key", &["item", "key"]), Ok(()));
+        assert!(check_variables("item.id", &["key"]).is_err());
     }
 
     #[test]
@@ -243,5 +284,33 @@ mod tests {
     #[test]
     fn refresh_scopes_only_check_syntax() {
         assert_eq!(check("app == inputs.app", Site::RefreshScope), Ok(()));
+    }
+
+    #[test]
+    fn a_discreet_error_quotes_no_value() {
+        let item = ExprValue::from_json(&serde_json::json!({"t": "canary", "n": [1]}));
+        let failed = |source: &str| {
+            let expr = Expr::compile(source).unwrap();
+            expr.eval_discreet(&[("item", &item)]).unwrap_err()
+        };
+        for source in [
+            "item.t + 1",
+            "{'a': 1}[item.t]",
+            "item[item.t]",
+            "item.n[item.t]",
+            "{[item.t]: 1}",
+            "double(item.t)",
+            "timestamp(item.t)",
+            "duration(item.t)",
+            "'a'.matches(item.t + '(')",
+            "-item.t",
+            "item.t ? 1 : 2",
+            "item.t < 3",
+        ] {
+            let said = failed(source);
+            assert!(!said.contains("canary"), "{source}: {said}");
+        }
+        assert_eq!(failed("item.missing"), "No such key: missing");
+        assert_eq!(failed("1 / 0"), "Division by zero");
     }
 }

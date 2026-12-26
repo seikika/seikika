@@ -18,7 +18,8 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
 | `backstage` | Omitted | In the Next edition, emit the records of the [Backstage connector](/connectors/backstage/), including groups and users, in place of split mode. Set `deployment` to the label in entity IDs, `orgFrom` to the repositories that may define groups and users, and `uiUrl` to link to a Backstage that still runs. [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/) |
 | `files` | `[]` | In split mode, emit `file` for each listed path found. Declare that kind as well. |
-| `documents` | `false` | In the Next edition with split mode or `backstage`, emit `document` for the TechDocs pages and API definitions that descriptors point to. Declare that kind as well. [Show documentation](https://seikika.com/next/operators/documentation/) |
+| `documents` | `false` | In the Next edition with split mode or `backstage`, emit `document` for the TechDocs pages, decision records and API definitions that descriptors point to. Declare that kind as well. [Show documentation](https://seikika.com/next/operators/documentation/) |
+| `readmes` | `false` | In the Next edition with `documents`, also emit the `README.md` beside each descriptor that declares exactly one component. |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | GitHub REST API root when reading remote files. |
 | `token` | `GITHUB_TOKEN`, if set | Secret reference for repository listing and file reads in remote mode. |
 

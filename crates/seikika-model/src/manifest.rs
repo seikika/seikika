@@ -28,6 +28,10 @@ pub struct Manifest {
     /// Cross-kind field contracts declared by this portal or an included package.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub traits: Vec<EntityTrait>,
+    /// Other tools' data beside an entity, such as builds or incidents
+    /// (docs/design/tool-panels.md).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub panels: Vec<PanelRule>,
     #[serde(default)]
     pub scorecards: Vec<Scorecard>,
     /// Long-term focus programs that group scorecards and campaigns.
@@ -775,10 +779,57 @@ impl WorkloadRule {
 
     /// Whether the rule reads this connector entry's records of this kind.
     pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
-        self.from
-            .split_once('/')
-            .is_some_and(|(c, k)| k == record_kind && (c == "*" || c == connector))
+        reads_source(&self.from, connector, record_kind)
     }
+}
+
+/// Shows what another tool knows about an entity, such as its builds. Panels are shown to readers,
+/// never fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct PanelRule {
+    /// Its name in the API, unique in the portal.
+    pub name: String,
+    /// Its heading on the page.
+    pub title: String,
+    /// The kinds of entity it can appear on.
+    pub kinds: Vec<String>,
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL over `entity`: the key of the entity in the tool, a list of keys, or null for none.
+    pub select: String,
+    /// CEL over `record`: the key or keys a stored record belongs to. Without it the panel is
+    /// live: the connector is asked about the entity's key when someone looks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// CEL over `record` and `key`: what one line of the panel says, or null to leave it out.
+    pub show: String,
+    /// CEL over `key`: where the tool shows the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// What an empty panel says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty: Option<String>,
+    /// Who may see it, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+}
+
+impl PanelRule {
+    /// Whether the rule reads this connector entry's records of this kind.
+    pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
+        reads_source(&self.from, connector, record_kind)
+    }
+
+    /// The record kind in `from`.
+    pub fn record_kind(&self) -> &str {
+        self.from.split_once('/').map_or("", |(_, kind)| kind)
+    }
+}
+
+/// Whether `from`, as `<connector>/<record kind>` or `*/<record kind>`, names this source.
+fn reads_source(from: &str, connector: &str, record_kind: &str) -> bool {
+    from.split_once('/')
+        .is_some_and(|(c, k)| k == record_kind && (c == "*" || c == connector))
 }
 
 /// A nominal contract over fields shared by multiple concrete entity kinds.
@@ -1780,6 +1831,18 @@ mod tests {
         assert_eq!(rule(Some("none")).logs_facet(), None);
         assert_eq!(rule(Some("owner")).logs_facet(), Some("owner"));
         assert!(rule(None).reads("east", "kubernetes-workload"));
+    }
+
+    #[test]
+    fn a_panel_reads_the_record_kind_it_names() {
+        let mut rule: PanelRule = serde_json::from_value(serde_json::json!({
+            "name": "builds", "title": "Builds", "kinds": ["Component"], "from": "ci/build",
+            "select": "null", "show": "null"}))
+        .unwrap();
+        assert_eq!(rule.record_kind(), "build");
+        assert!(rule.reads("ci", "build") && !rule.reads("other", "build"));
+        rule.from = "*/build".into();
+        assert!(rule.reads("other", "build") && !rule.reads("other", "release"));
     }
 
     #[test]

@@ -149,6 +149,11 @@
         "$ref": "#/$defs/kindExtension"
       }
     },
+    "panels": {
+      "type": "array",
+      "description": "Other tools' data shown on entity pages, such as builds, incidents or code quality.",
+      "items": {"$ref": "#/$defs/panelRule"}
+    },
     "scorecards": {
       "type": "array",
       "items": {
@@ -1205,6 +1210,46 @@
         "facet": {
           "$ref": "#/$defs/name",
           "description": "Who may read the document, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        }
+      }
+    },
+    "panelRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Shows what another tool knows about an entity on its page, such as builds, incidents or code quality. Panels are shown to readers; rules and scorecards never read them.",
+      "required": ["name", "title", "kinds", "from", "select", "show"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name", "description": "The panel's name in the API and MCP, unique in the portal."},
+        "title": {"type": "string", "minLength": 1, "description": "Its heading on the page."},
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/kindName"},
+          "description": "The kinds of entity it can appear on."
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>, or `*/<record kind>` for every connector entry that declares it."
+        },
+        "select": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `entity` and `policy` giving the entity's key in the tool, such as `acme/payments`, a list of keys, or null when it has none and the panel is left out."
+        },
+        "key": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `record` giving the key or list of keys a stored record belongs to. Leave it out for a live panel, whose connector is asked about the entity's keys when someone looks. A live answer is kept for a minute and never stored."
+        },
+        "show": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `record` and `key` giving null to leave the record out, or a map: `title`, and optionally `url` (http or https), `status`, `tone` (success, accent, warning, danger or neutral), `at` (an RFC 3339 time), `detail` (one line of text) and `facts` (a list of [label, value] pairs; a pair whose value is null is left out)."
+        },
+        "link": {"$ref": "#/$defs/cel", "description": "CEL over `key` giving the address where the tool shows the same."},
+        "empty": {"type": "string", "minLength": 1, "description": "What the panel says when the tool has nothing to show, such as `No open incidents`."},
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may see the panel, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
         }
       }
     },

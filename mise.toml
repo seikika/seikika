@@ -984,6 +984,11 @@ description = "Kubernetes acceptance: the kubernetes connector and each componen
 run = "scripts/kubernetes-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:tool-panels"]
+description = "Tool panels acceptance: the http connector, and what each tool package shows on a component's page, against stand-ins (no network)"
+run = "scripts/tool-panels-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:create-service"]
 description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
 run = "node examples/create-service/acceptance.mjs --browser"

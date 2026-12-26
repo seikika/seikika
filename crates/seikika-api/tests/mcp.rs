@@ -220,6 +220,7 @@ async fn tools_list_describes_every_input() {
             "graph",
             "owner_of",
             "entity_view",
+            "panels",
             "workloads",
             "workload_activity",
             "workload_logs",
@@ -676,6 +677,28 @@ async fn workloads_over_tools_call() {
         ),
         "{text}"
     );
+}
+
+#[tokio::test]
+async fn panels_over_tools_call() {
+    let example = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/kubernetes");
+    let edit = |document: &mut Value| {
+        document["panels"] = json!([{"name": "runs", "title": "What runs", "kinds": ["Component"],
+            "from": "*/kubernetes-workload", "select": "entity.title == 'Payments' ? 'payments' : null",
+            "key": "record.namespace",
+            "show": "{'title': record.name, 'status': record.status, 'facts': [['Pods', record.podCount]]}"}]);
+    };
+    let url = start_portal_task(&example, edit, None, None).await;
+    let arguments = json!({"id": "component:payments"});
+    let (v, text) = ok(&url, json!({"name": "panels", "arguments": arguments})).await;
+    assert_eq!(v["panels"][0]["total"], 3, "{v}");
+    assert!(
+        text.contains("What runs") && text.contains("payments-worker"),
+        "{text}"
+    );
+    let arguments = json!({"id": "component:payments", "panel": "runs"});
+    let (one, _) = ok(&url, json!({"name": "panels", "arguments": arguments})).await;
+    assert_eq!(one["panels"], v["panels"]);
 }
 
 /// The same portal, with its cluster read by the connector in `fixtures/live-connector.sh`.

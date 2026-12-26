@@ -299,6 +299,33 @@ impl Expr {
         with_vars(vars, |ctx| self.eval_in(ctx))
     }
 
+    /// As [`Expr::eval`], with errors that quote no value. For data that whoever reads the error
+    /// may not see, such as what another tool answered.
+    pub fn eval_discreet(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, String> {
+        with_vars(vars, |ctx| self.program.execute(ctx.0))
+            .map(ExprValue)
+            .map_err(|e| self.discreet(&e))
+    }
+
+    fn discreet(&self, error: &cel::ExecutionError) -> String {
+        use cel::ExecutionError as E;
+        match error {
+            // The key may come from the data: only one the expression spells out is repeated.
+            E::NoSuchKey(key) if !self.source.contains(key.as_str()) => "No such key".into(),
+            E::NoSuchKey(_)
+            | E::NoSuchOverload(_)
+            | E::UnexpectedType { .. }
+            | E::UndeclaredReference(_)
+            | E::InvalidArgumentCount { .. } => error.to_string(),
+            E::UnsupportedBinaryOperator(operator, ..) | E::Overflow(operator, ..) => {
+                format!("'{operator}' cannot be used on these values")
+            }
+            E::FunctionError { function, .. } => format!("'{function}' failed on its argument"),
+            E::DivisionByZero(_) | E::RemainderByZero(_) => "Division by zero".into(),
+            _ => "a value has the wrong type".into(),
+        }
+    }
+
     /// Evaluate in a caller-provided scope (e.g. one with test functions registered).
     pub fn eval_in(&self, scope: &Scope<'_>) -> Result<ExprValue, String> {
         self.program

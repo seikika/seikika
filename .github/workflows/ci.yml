@@ -199,6 +199,17 @@ jobs:
           GLOBEX_BACKSTAGE_URL: http://127.0.0.1:9
           INITECH_BACKSTAGE_URL: http://127.0.0.1:9
           KUBERNETES_URL: http://127.0.0.1:9
+          SEIKIKA_SECRET_AZURE_DEVOPS_TOKEN: fixture
+          SEIKIKA_SECRET_GITHUB_TOKEN: fixture
+          SEIKIKA_SECRET_GITLAB_TOKEN: fixture
+          SEIKIKA_SECRET_GRAFANA_TOKEN: fixture
+          SEIKIKA_SECRET_JENKINS_USER: fixture
+          SEIKIKA_SECRET_JENKINS_TOKEN: fixture
+          SEIKIKA_SECRET_JIRA_USER: fixture
+          SEIKIKA_SECRET_JIRA_TOKEN: fixture
+          SEIKIKA_SECRET_PAGERDUTY_TOKEN: fixture
+          SEIKIKA_SECRET_SENTRY_TOKEN: fixture
+          SEIKIKA_SECRET_SONARQUBE_TOKEN: fixture
           GITLAB_URL: http://127.0.0.1:9
           GITLAB_GROUP: example
           GITLAB_TOKEN: fixture
@@ -784,6 +795,11 @@ jobs:
           component's workloads through a served portal, and no value a container
           was given or printed; against a stand-in API server)
         run: mise run acceptance:kubernetes
+      - name: >-
+          Tool panels acceptance (the http connector's conformance, and what each
+          tool package asks its tool and shows on a component's page through a
+          served portal; against stand-ins, no network)
+        run: mise run acceptance:tool-panels
       - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)

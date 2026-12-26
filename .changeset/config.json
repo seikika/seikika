@@ -20,7 +20,7 @@
     },
     {
       "kind": "seikika-package",
-      "globs": ["packages/*/seikika-package.yaml"],
+      "globs": ["packages/*/seikika-package.yaml", "packages/tools/*/seikika-package.yaml"],
       "description": "Logical changeset name = YAML name: (usually packages/<name>/)"
     },
     {

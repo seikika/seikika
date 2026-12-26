@@ -118,6 +118,10 @@ fn check(name: &str, report: &str) {
             assert_eq!(metric("zero")["status"], "ok");
             assert_eq!(metric("zero")["value"], 0);
         }
+        "http" => assert_eq!(
+            scores["radar-advice"]["technology:force-push"]["rules"]["says-why"],
+            "fail"
+        ),
         "kubernetes" => assert_eq!(
             scores["runtime"]["workload:production/payments/Deployment/payments-worker"]["rules"]["runs"],
             "fail"

@@ -1,6 +1,6 @@
 ---
 title: Show documentation and APIs
-description: Display existing Backstage TechDocs folders and OpenAPI files in a portal, searchable by the people who may read them.
+description: Display existing Backstage TechDocs folders, decision records, READMEs and OpenAPI files in a portal, searchable by the people who may read them.
 availability:
   requires: [entity-documents]
 ---
@@ -11,14 +11,15 @@ You need a portal with the [Git files connector](/connectors/git-files/reference
 
 ## Check what a repository provides
 
-The connector looks at two places in each catalog file.
+The connector looks at three places in each catalog file.
 
 | In `catalog-info.yaml` | What the portal shows |
 |---|---|
 | The annotation `backstage.io/techdocs-ref: dir:.` | Every Markdown page and image in `docs`, in the order `nav` gives in `mkdocs.yml` |
+| The annotation `backstage.io/adr-location: docs/adr` | Every Markdown file in that folder, under **Decisions**. The value can also be the folder's address on GitHub, if it is in the same repository |
 | An API's `spec.definition`, written inline or as `$text: ./openapi.yaml` | Each operation with its parameters, bodies and responses, for OpenAPI 3 and Swagger 2 |
 
-AsyncAPI, GraphQL and gRPC definitions show as text. A `url:` TechDocs reference is skipped with a warning in the connector's log.
+A Mermaid block in a page shows as a diagram, with its source below it. AsyncAPI, GraphQL and gRPC definitions show as text. A `url:` TechDocs reference is skipped with a warning in the connector's log.
 
 ## Read the documents
 
@@ -36,6 +37,8 @@ connectors:
       documents: true
     records: [component, api, system, domain, resource, document]
 ```
+
+To show each repository's `README.md` as well, set `readmes: true` beside `documents`. The README appears first, and only for a catalog file that declares one component.
 
 ## Attach them to entities
 
@@ -78,6 +81,7 @@ If a page is missing, look for `documents.no-entity` or `documents.error` under 
 
 - MkDocs plugins, themes, macros and snippets do not run. A page that needs one shows its source text.
 - HTML inside a page keeps its text and loses its layout. Scripts, frames and styles are dropped.
+- Every Markdown file in a decision folder shows, whatever its format. Images and links between files in a README or a decision record do not work.
 - An image on another site shows as a link, so opening a page tells no other site who reads it.
 - A page can have up to 1 MiB of text, an image 2 MiB and an API definition 3 MiB. The connector logs what it skips.
 - Each portal process keeps the documents in memory.
