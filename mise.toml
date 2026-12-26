@@ -1094,10 +1094,10 @@ run = "python3 scripts/scale-gate.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:report-ui"]
-description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
+description = "Unit-test the UI packages' scripts: every *.test.mjs in npm/ui/scripts and npm/report-ui/scripts"
 # Node expands the quoted glob, so a new test file runs without editing this line (#493).
 # Double quotes, not single: cmd.exe passes them through, so the line stays portable.
-run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
+run = 'node --test "npm/ui/scripts/*.test.mjs" "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
@@ -1222,6 +1222,7 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "test:report-ui",
   "lint:js",
   "check:fmt",
   "check:pins",

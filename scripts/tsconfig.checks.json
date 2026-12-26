@@ -16,6 +16,7 @@
     "check-browser-waits.test.mts",
     "check-coupling.test.mjs",
     "check-ui-packages.mjs",
+    "embedded-sources.mjs",
     "eslint.checks.mjs",
     "js-coverage.mjs",
     "js-coverage.test.mjs",
