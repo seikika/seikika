@@ -16,6 +16,8 @@ Everyone who signs in to a portal has an inbox. The **Notifications** link shows
 | An announcement | Everyone who can sign in. |
 | A message from a connector | The people, groups or owners the message names. |
 
+The home page also lists approvals, runs that did not succeed and unread messages with severity `high` or `critical`, under **Needs your attention**.
+
 People see a message only while they may view the catalog entity it is about. Group membership and ownership are read each time someone opens the inbox.
 
 ## Announce something to everyone

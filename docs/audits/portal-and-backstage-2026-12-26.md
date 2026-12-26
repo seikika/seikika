@@ -1,8 +1,8 @@
 # The portal beside Backstage, 26 December 2026
 
-*Status:* three rounds of review by agents, on the same catalog and tasks for both portals. No person outside the project took part.
+*Status:* four rounds of review by agents, on the same catalog and tasks for both portals. No person outside the project took part.
 
-**Result.** Before this change the portal lost to Backstage on 12 of 14 dimensions. It led on accessibility and tied on voice. After the fixes, three new reviewers scored it ahead on 13 and level on one. We then closed the four gaps they named, and three more reviewers scored it ahead on all 14. All six would use it every day. The [tasks and rules](../../experiments/backstage-ux/README.md) were committed before either portal was opened with this catalog.
+**Result.** Before this change the portal lost to Backstage on 12 of 14 dimensions. It led on accessibility and tied on voice. After the fixes, three new reviewers scored it ahead on 13 and level on one. We then closed the four gaps they named, and three more reviewers scored it ahead on all 14. All six would use it every day. A fourth round, after the home page began to show what needs attention, gave the same result. The [tasks and rules](../../experiments/backstage-ux/README.md) were committed before either portal was opened with this catalog.
 
 This is about the box: the hosted portal of an operator, as developers, team leads and operators use it.
 
@@ -113,6 +113,15 @@ The browser suites of the compiled portal ran only after round 2, and found four
 - **Fixed after the round, not scored:** missing owners in Operations, the heading above a team's members, and the phone header, where search and the account menu now share a row.
 
 Some problems from round 2 were fixed after it: old text in the search box, the team heading, the form's suggestion, the notice when the server is down, the operations summary, and the loading line. The recordings and checks ran again afterwards. The scores did not, so they describe the version before these last fixes.
+
+## Round 4: what needs attention
+
+The home page now starts with what waits for the reader: approvals, requests that failed, urgent messages, failing rules, and entities of their teams that refer to something missing or deprecated. Everything comes from facts the portal already had. Three new reviewers got the same instructions, and one more picture of Seikika: the home page of somebody who approves requests. One request already waited when the pictures were taken.
+
+- **Scores.** Seikika is ahead on all 14 dimensions. Its medians equal those of round 3, except U7 Wayfinding, which went from 3 to 4. The median of J3 Progress and pride stayed at 2, although this change was made for it.
+- **Tasks.** All three counted all 12 as success on Seikika. On Backstage O2 failed again, two counted L1 as partial and one counted D6 as partial.
+- **Fixed after the round, not scored.** Two waiting requests looked the same, so each now has the name it asked for and its time. The page also says what was checked and found in good order. Lifecycles stand out in lists and on entity pages, not only at home. Operations lists each problem on its own line.
+- **Still open.** On a phone, the filters of the components page fill the first screen, and a table in Operations is cut off. When the server is down, the page no longer says when its data was read. Operations uses internal words, and two search results with one name are hard to tell apart.
 
 ## Limits
 

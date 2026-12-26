@@ -12,6 +12,8 @@ export const pages = {
   api: at("#docs?entity=api:default/refunds"), docs: at("#docs?entity=component:default/order-placement&page=on-call.md"),
   create: at("#actions"), broken: entity("component:default/legacy-importer"), notifications: at("#notifications"),
   operations: (page) => page.goto(base + "/?as=grace@acme.example#operations"),
+  // The landing page of somebody who approves requests, and administers the portal.
+  "landing-approver": (page) => page.goto(base + "/?as=grace@acme.example"),
 };
 export const states = {
   "empty-search": (page) => page.goto(base + at("#search?q=zeppelin")),

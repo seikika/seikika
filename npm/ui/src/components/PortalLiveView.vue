@@ -252,8 +252,8 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       <SectionCard title="Diagnostics" heading="h3">
         <p v-if="!problemCount" class="sub">No diagnostics to show.</p>
         <ul v-else>
-          <li v-for="entity in broken" :key="'broken ' + entity.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
-            <template v-for="(item, at) in entity.missing" :key="item.label + item.id">{{ at ? ", " : "" }}{{ item.label.toLowerCase() }} <code>{{ item.id }}</code></template>. Correct its source file, or add what is missing.</li>
+          <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
+            {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id">Unverified ownership claim · <a :href="entityLink(id)">{{ id }}</a></li>
           <li v-for="id in body.orphans" :key="id">Orphan (no identity source) · <code>{{ id }}</code></li>
           <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic.code }} · {{ diagnostic.location }} — {{ diagnostic.message }}</li>
