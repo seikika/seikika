@@ -2974,6 +2974,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:assurance-resilience": {
+        "level": "gold"
+      },
       "benchmark:assurance-signals": {
         "level": "gold"
       },
@@ -5036,6 +5039,9 @@
       "doc:experiments/assessment-replay/README.md": {
         "level": "silver"
       },
+      "doc:experiments/assurance-resilience/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/assurance-signals/README.md": {
         "level": "silver"
       },
@@ -5433,6 +5439,9 @@
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/assurance-resilience/README.md": {
         "level": "gold"
       },
       "example:experiments/assurance-signals/README.md": {

@@ -1,0 +1,40 @@
+records:
+  - id: assurance-resilience
+    title: Does assurance predict resilience to later faults?
+    question: >-
+      Does verifying automatic enrollment improve ranking beyond baseline
+      enrollment and boundary fixtures?
+    layers: [operator, package-author]
+    stages: [operator/monitor]
+    hypotheses: [future-detection, ranking-gain, top-escapes]
+    rival: Score baseline enrollment and boundary fixtures alone.
+    repos:
+    - sindresorhus/ky@1feef4d0774c3704a5bf1e36f3c9f4e10367b72a
+    - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
+    - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
+    - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
+    status: complete
+    ran: 2026-12-26
+    outcome: >-
+      Escapes fell from 59.4% to 12.5%. Verified refresh improved ranking on
+      all trees but gained only 3.8 points on anyhow against a five-point
+      target.
+    changed:
+    - >-
+      Extend existing inventory and fixture checks. Surface verified refresh
+      as implementation evidence.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/assurance-resilience/README.md
+    results: experiments/assurance-resilience/RESULTS.md
+    protocol: 2
+    deterministic: true
+    measure: >-
+      Pairwise concordance within each tree and policy, targeted escapes and
+      clean alarms.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Profiles frozen before seed generation. Two packages share seeded edits
+      and synthetic approvals. Fault families were known.
+    frozenAt: bfeaedf3e740dec50c74a9c80d3c97fcee34d3dd
