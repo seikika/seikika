@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 2efbea8f84c5
+subjectHash: 513f38502b9a
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -19,7 +19,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T15:06:31Z
+at: 2026-12-26T19:24:39Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -32,33 +32,31 @@ verdicts:
       script and crates/seikika-api/tests/actions_republish.rs count the
       effects of such a request. scripts/connector-ha-acceptance.py kills and
       freezes the leading instance during connector runs and checks that none
-      starts again.
+      starts again. When the next leader's connector lists other effects than
+      the approved ones, the run is refused, and the script requires that it
+      had no effect.
     quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 273
       text: >-
         sql("ALTER TABLE seikika.runs ADD CONSTRAINT test_no_admission CHECK
         (false) NOT VALID")
     - path: scripts/action-durability-acceptance.py
-      line: 304
       text: peers[owner].close()
     - path: crates/seikika-api/tests/actions_republish.rs
-      line: 205
       text: >-
         async fn
         requests_overtaken_by_a_publication_are_prepared_again_and_take_effect_once()
         {
     - path: scripts/connector-ha-acceptance.py
-      line: 337
       text: 'def leader_dies_during_a_run(p):'
     - path: scripts/connector-ha-acceptance.py
-      line: 393
       text: 'def a_frozen_leader_changes_nothing(p):'
     - path: scripts/connector-ha-acceptance.py
-      line: 427
       text: >-
         assert not p.events("run", second), "a run that was failed must not
         start later"
+    - path: scripts/connector-ha-acceptance.py
+      text: assert run not in took_effect, f"{run} was refused but had an effect"
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -71,19 +69,14 @@ verdicts:
       must say that its effect is unknown.
     quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 278
       text: assert sql("SELECT count(*) FROM seikika.spent_tokens") == "0"
     - path: scripts/action-durability-acceptance.py
-      line: 289
       text: assert sorted(status for status, _ in results) == [202, 409], results
     - path: scripts/action-durability-acceptance.py
-      line: 294
       text: assert effects.read_text().splitlines() == [run_id]
     - path: scripts/action-durability-acceptance.py
-      line: 312
       text: assert "unknown" in restored["error"].lower(), restored
     - path: scripts/connector-ha-acceptance.py
-      line: 509
       text: assert len(p.events("run", run)) <= 1, f"{run} ran twice"
   - criterion: reliable-execution
     revision: 2
@@ -92,24 +85,26 @@ verdicts:
       scripts/m2-acceptance.sh gives the replicas one PostgreSQL database, so
       they contend for the same token row and lease. The instances are
       separate processes that are killed or stopped by signals. Losing the
-      database itself during an action is not covered. The M2 and M5 suites
-      passed at this commit, the first with 86 approved runs while leaders
-      were killed.
+      database itself during an action is not covered, nor a commit of an
+      action that PostgreSQL holds back: unlike a catalog change, it has no
+      time limit in crates/seikika-store/src/pg.rs. The run is stored before
+      its effect starts, so this delays an answer and does not repeat an
+      effect. The M2 and M5 suites passed at this commit, the first with 80
+      approved runs while leaders were killed.
     quotes:
     - path: scripts/m2-acceptance.sh
-      line: 166
       text: >-
         PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py
         "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"
     - path: scripts/m2-acceptance.sh
-      line: 169
       text: >-
         python3 scripts/connector-ha-acceptance.py "$SEIKIKA"
         "postgres://postgres@127.0.0.1:$PORT/connector_control"
     - path: scripts/action-durability-acceptance.py
-      line: 358
       text: check_revision_fences(reader, work, peers=(recovered,))
+    - path: crates/seikika-store/src/pg.rs
+      text: pub async fn save_authorized(
 summary: >-
   Requests that are prepared again and runs that change leader take effect
-  at most once in these tests. Losing the database during an action has no
-  test.
+  at most once in these tests. Losing the database during an action, or
+  its standby, has no test.

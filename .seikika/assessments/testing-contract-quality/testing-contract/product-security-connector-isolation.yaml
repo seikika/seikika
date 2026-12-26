@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 8547e73080f5
+subjectHash: e826e73d4ac3
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
-at: 2026-12-26T15:06:31Z
+at: 2026-12-26T19:24:39Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -31,29 +31,24 @@ verdicts:
       crates/seikika-api/src/confine.rs tries a sibling's environment and
       memory, crates/seikika-cli/tests/serve.rs the server's environment and a
       mounted secret directory, and scripts/security-smoke.py the refusal and
-      the visible fallback. The previous review missed that only the names of
-      inherited variables were tested: a connector started with the server's
-      whole environment would have passed. A test in
-      crates/seikika-api/src/connectors.rs now reads what a started connector
-      has. It failed when the environment was no longer cleared.
+      the visible fallback. A test in crates/seikika-api/src/connectors.rs
+      reads the variables that a started connector really has, not only the
+      list it should have. Since the last review connectors.rs changed how
+      reads are grouped and which warnings are kept, not how a connector
+      starts.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 220
       text: async fn a_confined_connector_cannot_read_a_sibling() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 51
       text: fn a_same_user_process_cannot_read_the_server_environment() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 93
       text: >-
         fn
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1218
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: scripts/security-smoke.py
-      line: 86
       text: >-
         expected = {"confinement": mode, "refused": connectors * (mode ==
         "required"),
@@ -68,17 +63,13 @@ verdicts:
       port closed and must not print the key.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 255
       text: '"the control could not open a same-user environment"'
     - path: crates/seikika-api/src/confine.rs
-      line: 263
       text: |-
         "a confined connector opened a sibling's memory"
     - path: crates/seikika-api/src/connectors.rs
-      line: 1232
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
-      line: 111
       text: assert!(!stderr.contains("sibling-key"), "{stderr}");
   - criterion: reliable-execution
     revision: 2
@@ -87,20 +78,19 @@ verdicts:
       The sibling test needs Landlock and a user other than root, and in CI it
       fails instead of skipping without them. It starts a shell through the
       production function, not a connector through a server. To check that
-      difference I ran the built server as an unprivileged user in required
-      mode with OpenFGA and two connectors. One connector could open neither
-      the environment nor the memory of the server, OpenFGA or the other,
-      while the same program without confinement could read the last two. That
-      run is not part of the committed tests.
+      difference I ran an earlier build (5bc9a728) as an unprivileged user in
+      required mode with OpenFGA and two connectors. One connector could open
+      neither the environment nor the memory of the server, OpenFGA or the
+      other, while the same program without confinement could read the last
+      two. That run is not part of the committed tests. The tests skip
+      themselves for root, so at this commit I ran them as another user, and
+      they passed.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 224
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel has no Landlock"'
     - path: crates/seikika-api/src/confine.rs
-      line: 235
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-api/src/confine.rs
-      line: 212
       text: spawn(&mut cmd, Confinement::Required).unwrap().0
 summary: >-
   Process isolation, inherited variables, refused secret mounts and both

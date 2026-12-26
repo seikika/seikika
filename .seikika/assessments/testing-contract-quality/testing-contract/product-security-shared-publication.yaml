@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 3962c5282040
+subjectHash: db34f8305b97
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -21,35 +21,35 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T15:06:31Z
+at: 2026-12-26T19:24:39Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
       crates/seikika-store/tests/publication.rs covers concurrent writers, the
-      watermark and competing publications. scripts/m3-acceptance.sh blocks a
-      publication that removes a member. Since 0.19.0 an instance can answer
-      permission checks from its own snapshot, so a stale instance could show
-      a revoked entity without asking OpenFGA.
-      crates/seikika-api/tests/snapshot_checks.rs covers that with two
-      instances while membership changes, and a second case covers permissions
-      that another release installed.
+      watermark and competing publications. An instance that publishes after
+      another one now writes only the permissions that differ from the
+      installed ones, so a wrong comparison would leave a revoked member. The
+      same test publishes from a stale base and requires the exact members
+      afterwards. scripts/m3-acceptance.sh blocks a publication that removes a
+      member. Since 0.19.0 an instance can answer permission checks from its
+      own snapshot, so a stale instance could show a revoked entity without
+      asking OpenFGA. crates/seikika-api/tests/snapshot_checks.rs covers that
+      with two instances while membership changes, and a second case covers
+      permissions that another release installed.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
-      line: 32
       text: async fn watermark_covers_every_committed_writer() {
     - path: crates/seikika-store/tests/publication.rs
-      line: 115
       text: async fn publication_head_and_permissions_advance_atomically() {
+    - path: crates/seikika-store/tests/publication.rs
+      text: assert_eq!(subjects(&db).await, ["user:hold", "user:late"]);
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 420
       text: async fn no_instance_shows_a_revoked_entity_while_permissions_change() {
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 475
       text: async fn tuples_another_release_installed_are_left_to_openfga() {
     - path: scripts/m3-acceptance.sh
-      line: 133
       text: >-
         sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
         CHECK (input_version <= $V) NOT VALID"
@@ -66,16 +66,11 @@ verdicts:
       with a running OpenFGA for random models.
     quotes:
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 410
       text: '!sees || allowed,'
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 468
       text: seen > 50 && served - seen > 50,
-    - path: scripts/m3-acceptance.sh
-      line: 146
-      text: if [ "$seen" != "$V" ]; then
+    - {path: scripts/m3-acceptance.sh, text: 'if [ "$seen" != "$V" ]; then'}
     - path: crates/seikika-authz/tests/graph.rs
-      line: 303
       text: async fn random_portals_are_answered_as_openfga_answers_them() {
   - criterion: reliable-execution
     revision: 2
@@ -84,24 +79,25 @@ verdicts:
       scripts/m3-acceptance.sh runs two server processes on one PostgreSQL and
       one OpenFGA store each. The revocation case runs two instances in one
       process, each with its own connections, so they still contend in the
-      database. Neither stops the database or freezes an instance. Default
-      recomputation is covered; the incremental mode needs separate evidence.
-      Both suites passed at this commit.
+      database. crates/seikika-store/tests/publication.rs also cuts the
+      connections to the database and holds a commit back, against a real
+      PostgreSQL. No committed test publishes a revocation while the database
+      fails over. Default recomputation is covered; the incremental mode needs
+      separate evidence. All three passed at this commit.
     quotes:
     - path: scripts/m3-acceptance.sh
-      line: 67
       text: >-
         "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log"
         2>&1 &
     - path: scripts/m3-acceptance.sh
-      line: 225
       text: >-
         contract revocation seikika-api snapshot_checks
         no_instance_shows_a_revoked_entity_while_permissions_change
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 372
       text: let portals = [first, instance().await];
+    - path: crates/seikika-store/tests/publication.rs
+      text: async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
 summary: >-
-  Local permission answers are now part of this contract and are tested
-  against revocation on two instances. Database failover is outside these
-  tests.
+  Local permission answers and publications from a stale base are tested
+  against revocation. A revocation during a database failover is outside
+  these tests.
