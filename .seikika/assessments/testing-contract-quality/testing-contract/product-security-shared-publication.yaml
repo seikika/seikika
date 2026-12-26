@@ -112,6 +112,7 @@ verdicts:
       line: 137
       text: grep -q m3_publication_gate "$PGDIR/pg.log" && break
 contributors:
+  - Claude Code effort branch maintainer (citations only)
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
