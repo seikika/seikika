@@ -418,6 +418,26 @@ fn known_id(root: &std::path::Path, id: &str) -> bool {
     word(&read("docs/questions.md"))
 }
 
+/// The checkout a portal lives in, where the paths its assessments quote and cite start: the
+/// nearest directory at or above the portal with a `.git`. Outside Git it is the directory that
+/// holds a `.seikika` portal, or else the portal's own directory. It doesn't depend on the
+/// directory a command runs in, so every reader of an assessment resolves the same file.
+pub fn checkout_root(portal: &std::path::Path) -> std::path::PathBuf {
+    let portal = portal
+        .canonicalize()
+        .unwrap_or_else(|_| portal.to_path_buf());
+    let portal = match portal.parent() {
+        Some(dir) if portal.is_file() => dir, // a manifest file
+        _ => &portal,
+    };
+    portal
+        .ancestors()
+        .find(|dir| dir.join(".git").exists())
+        .or_else(|| portal.parent().filter(|_| portal.ends_with(".seikika")))
+        .unwrap_or(portal)
+        .to_path_buf()
+}
+
 /// Shortest quote, whitespace squeezed, that can locate evidence: a word or two matches anywhere.
 const MIN_QUOTE: usize = 8;
 
@@ -430,7 +450,8 @@ fn squeeze(text: &str) -> String {
 /// root and the text occurs in it verbatim, a run of whitespace counting as one space. `line` says
 /// where the text was when the verdict was written; it locates the quote for a reader and isn't
 /// checked, so an edit that shifts lines doesn't falsify a verdict, and one that removes the text
-/// does.
+/// does. An unreadable path names the root, since its author may have written it from another
+/// directory, such as a portal nested in the repository (#788).
 fn quote_problem(quote: &Value, root: &std::path::Path) -> Option<String> {
     let path = quote["path"].as_str().unwrap_or_default();
     let text = squeeze(quote["text"].as_str().unwrap_or_default());
@@ -443,7 +464,13 @@ fn quote_problem(quote: &Value, root: &std::path::Path) -> Option<String> {
         return Some(format!("{path} is not a path inside the repository"));
     };
     let Ok(body) = std::fs::read_to_string(&file) else {
-        return Some(format!("{path} is not a readable text file"));
+        let from = match root.file_name() {
+            Some(name) if !root.join(".git").exists() => format!("`{}/`", name.to_string_lossy()),
+            _ => "the root of the Git checkout".into(),
+        };
+        return Some(format!(
+            "{path} is not a readable text file; quote paths start at {from}"
+        ));
     };
     (!squeeze(&body).contains(&text)).then(|| format!("{path} does not contain the quoted text"))
 }
@@ -625,6 +652,13 @@ pub fn participants(primary: Option<&str>, contributors: Option<&Value>) -> BTre
 /// disjoint set of named assessors and contributors. An empty string means no qualifying review
 /// was found.
 pub fn link_reviews(records: &mut [(String, Value)]) {
+    link_reviews_at(records, &str::to_owned);
+}
+
+/// [`link_reviews`] for records whose `path` starts at another directory than their `cited`:
+/// `locate` turns a `path` into the form `cited` uses, so that a review citing its subject's file
+/// is still grounded.
+pub fn link_reviews_at(records: &mut [(String, Value)], locate: &dyn Fn(&str) -> String) {
     let names = |d: &Value| participants(d["assessor"]["name"].as_str(), d.get("contributors"));
     let strings = |v: &Value| -> Vec<String> {
         v.as_array()
@@ -638,7 +672,7 @@ pub fn link_reviews(records: &mut [(String, Value)]) {
         .iter()
         .map(|(id, d)| {
             let mut s = strings(&d["cited"]);
-            s.extend(d["path"].as_str().map(str::to_owned));
+            s.extend(d["path"].as_str().map(locate));
             (id.clone(), s)
         })
         .collect();
