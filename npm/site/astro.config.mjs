@@ -5,6 +5,7 @@ import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import vue from '@astrojs/vue';
+import { createProcessor } from './src/lib/markdown.mjs';
 import routes from './src/data/site-routes.json' with { type: 'json' };
 import { docsChannel, readInventory, releaseProvides, stableRelease } from './src/lib/doc-availability.mjs';
 
@@ -41,6 +42,7 @@ export default defineConfig({
   base: mountedNext ? '/next' : '/',
   outDir: mountedNext ? './.generated/next' : './dist',
   cacheDir: `./node_modules/.astro-cache/${channel}`,
+  markdown: { processor: createProcessor() },
   integrations: [
     vue(),
     sitemap({

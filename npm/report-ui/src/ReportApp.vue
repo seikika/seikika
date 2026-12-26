@@ -14,7 +14,7 @@ import "@seikika/ui/theme.css";
 import "./report.css";
 import type { CatalogFilter, ReportData } from "./types";
 import { aliasLevels } from "./lib/levels";
-import { canonicalDetailHash, kindListPath, metaRoute, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
+import { canonicalDetailHash, kindList, kindListPath, metaRoute, parseHash, RAIL_PARTS, reportRoute } from "./lib/routes";
 import { kindGroupsOf, kindTitle, unusedMetaKinds } from "./lib/kinds";
 import { configureRouting, currentRoute, go as openRoute, hrefTo, onRouteChange, replaceRoute, type Routing } from "./lib/nav";
 import { registerIds } from "./lib/rings";
@@ -36,7 +36,7 @@ import FederationExplorer from "./FederationExplorer.vue";
 import PublicationTrace from "./views/PublicationTrace.vue";
 import { flaggedSources, publicationTrace } from "./model/subjects";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
-import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
+import { assessmentRole, campaignRole, entitySide, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
 import { modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
@@ -275,7 +275,12 @@ const active = computed(() => {
     // standards' Scorecards item rather than the meta-catalog.
     const kind = s.kinds[current.id ?? ""];
     if (bothRoles.value && ["scorecard", "rule"].includes(modelPart(kind, located.value.kinds) ?? "")) return sided("scorecards", sideOf(roleForEntity(located.value, current.id ?? "")));
-    return sided("catalog", s.kind(kind));
+    // A track, campaign, rubric or assessment lights its own list, on the side that holds it. A hub
+    // whose children bring tracks it has none of has no such list, and lights the catalog.
+    const full = located.value;
+    const list = bothRoles.value && kind ? kindList(kind, full.kinds) : undefined;
+    const held = list === "assessments" || Object.keys((list && full[list as "tracks" | "campaigns" | "rubrics"]) || {}).length > 0;
+    return list && held ? sided(list, entitySide(full, current.id ?? "", kind) ?? "standard") : sided("catalog", s.kind(kind));
   }
   if (current.mode === "catalog") return sided("catalog", current.kind ? s.kind(current.kind) : side);
   if (current.mode === "tracks") return sided("tracks", current.name ? s.track(current.name) : side);

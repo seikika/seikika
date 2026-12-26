@@ -72,8 +72,8 @@ import EntityLanguages from "./views/EntityLanguages.vue";
 import EntityLevelChips from "./views/EntityLevelChips.vue";
 import KindRoster from "./views/KindRoster.vue";
 import { finish } from "./lib/portfolio";
-import { campaignRole, hasBothRoles, sideReport } from "./lib/roles";
-import { kindRole, scorecardRole } from "@seikika/ui/standard-role";
+import { campaignRole, entitySide, hasBothRoles, sideReport } from "./lib/roles";
+import { scorecardRole } from "@seikika/ui/standard-role";
 import EntityScores from "./views/EntityScores.vue";
 import ScorecardBody from "./views/ScorecardBody.vue";
 import ScorecardIntro from "./views/ScorecardIntro.vue";
@@ -279,7 +279,6 @@ const blockContext = computed<BlockContext | undefined>(() => entity.value ? {
   data: props.data, summary: props.summary, id: entity.value.id, kind: entity.value.kind,
   title: entity.value.title, query: props.route.query, service: service.value,
 } : undefined);
-// A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
 // A campaign's score as a standards document is independent of progress toward its goal.
 const goal = computed(() => {
   const detail = entity.value && props.data.metaDetails?.[entity.value.id];
@@ -289,7 +288,7 @@ const goal = computed(() => {
   const meta = hasBothRoles(props.data) && campaignRole(props.data, detail.name) === "meta";
   return { meta, plan: finish(campaign) };
 });
-const rosterRole = computed(() => entity.value && hasBothRoles(props.data) && kindRole(entity.value.kind, props.data.kinds) === "meta" ? "meta" : undefined);
+const rosterRole = computed(() => entity.value ? entitySide(props.data, entity.value.id, entity.value.kind) : undefined);
 const scoredBy = computed(() => {
   const id = entity.value?.id;
   return id ? Object.keys(props.data.scores).filter(name => props.data.scores[name][id]) : [];

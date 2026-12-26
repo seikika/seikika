@@ -12,8 +12,7 @@ import { enc } from "../../lib/href";
 import { kindCount, kindTitle } from "../../lib/kinds";
 import { title } from "../../lib/rings";
 import { kindListPath } from "../../lib/routes";
-import { hasBothRoles } from "../../lib/roles";
-import { kindRole } from "@seikika/ui/standard-role";
+import { entitySide } from "../../lib/roles";
 import { isComparative } from "../../lib/rules";
 import { aboutOf } from "../about";
 import { definitionOf } from "../definition";
@@ -24,8 +23,8 @@ const props = defineProps<{ ctx: BlockContext; params: Record<string, unknown> }
 const about = computed(() => aboutOf(props.ctx, props.params));
 // A scorecard or rule says what it is itself; what every scorecard is becomes a note under it.
 const definition = computed(() => definitionOf(props.ctx));
-// A kind of the portal's own model is listed in the meta-catalog, as the breadcrumb links it.
-const role = computed(() => hasBothRoles(props.ctx.data) && kindRole(props.ctx.kind, props.ctx.data.kinds) === "meta" ? "meta" : undefined);
+// The kind links to the list that holds this entity, as the breadcrumb does.
+const role = computed(() => entitySide(props.ctx.data, props.ctx.id, props.ctx.kind));
 const members = computed(() => props.ctx.data.catalog?.[props.ctx.kind]?.length ?? 0);
 const cards = computed(() => {
   const D = props.ctx.data;

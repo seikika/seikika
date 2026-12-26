@@ -127,7 +127,7 @@ impl AppState {
                 "shared access requires an authorization model",
             ));
         }
-        let user = self.user_for(&id).ok_or_else(|| {
+        let (user, subject) = self.user_for(&id).ok_or_else(|| {
             problem(
                 StatusCode::FORBIDDEN,
                 "identity-unmapped",
@@ -137,21 +137,30 @@ impl AppState {
         let admin = self.is_admin(&user).await;
         Ok(Caller {
             user,
-            subject: id.subject,
+            subject,
             method: id.method,
             admin,
         })
     }
 
-    fn user_for(&self, id: &seikika_authz::authn::Identity) -> Option<String> {
+    /// The catalog user an identity maps to, and the subject to know them by.
+    ///
+    /// An email matches in any ASCII case, since a provider may return it as the person typed it
+    /// (#839), and the subject takes the catalog's spelling: policies and hearings tell people
+    /// apart by it, so one person must not have two. An exact match stands, which keeps users
+    /// whose emails differ only in case apart. Unicode case does not fold, because that can turn
+    /// one address into another person's.
+    fn user_for(&self, id: &seikika_authz::authn::Identity) -> Option<(String, String)> {
         let subject = id.subject.as_str();
         // Core resolved this user when it minted the credential (crate::surfaces).
         if id.method == "surface" {
-            return subject.starts_with("user:").then(|| subject.to_owned());
+            return subject
+                .starts_with("user:")
+                .then(|| (subject.to_owned(), subject.to_owned()));
         }
         let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
         if id.method == "session" && github {
-            return self.only_user(|fields| {
+            let user = self.only_user(|fields| {
                 let ids = fields.get("externalIds").and_then(Value::as_array);
                 ids.into_iter()
                     .flatten()
@@ -160,7 +169,8 @@ impl AppState {
                         // The subject is the account's ids, never empty ones.
                         subject.split(' ').any(|id| id == held)
                     })
-            });
+            })?;
+            return Some((user, subject.to_owned()));
         }
         let external = matches!(id.method, "iap" | "oidc" | "session");
         let email = if external {
@@ -169,8 +179,20 @@ impl AppState {
             subject.contains('@')
         };
         if email {
-            return self
-                .only_user(|fields| fields.get("email").and_then(Value::as_str) == Some(subject));
+            let snapshot = self.snapshot()?;
+            let entities = snapshot.derived.entities.iter();
+            let held: Vec<(&String, &str)> = entities
+                .filter(|(_, entity)| entity.kind == "User")
+                .filter_map(|(user, entity)| Some((user, entity.fields.get("email")?.as_str()?)))
+                .filter(|(_, email)| email.eq_ignore_ascii_case(subject))
+                .collect();
+            let exact: Vec<_> = held.iter().filter(|(_, e)| *e == subject).collect();
+            let (user, email) = match (exact.as_slice(), held.as_slice()) {
+                ([one], _) => **one,
+                ([], [one]) => *one,
+                _ => return None,
+            };
+            return Some((user.clone(), email.to_owned()));
         }
         let login = if external {
             subject
@@ -184,7 +206,7 @@ impl AppState {
         if external && self.snapshot()?.derived.entities.get(&user)?.kind != "User" {
             return None;
         }
-        Some(user)
+        Some((user, subject.to_owned()))
     }
 
     /// The one catalog `User` whose fields match. Two that do are nobody: guessing between them

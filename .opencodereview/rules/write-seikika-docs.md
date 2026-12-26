@@ -105,6 +105,7 @@ The [connector publishing standard](https://github.com/seikika/seikika/blob/main
 3. Show what success looks like and what to do if the most likely step fails. Teach in fixtures or a disposable checkout. Explain data changes and add cleanup steps when needed.
 4. Run new or changed examples from the stated starting point. Record the command, version, result, and any limits in the pull request or [research log](https://github.com/seikika/seikika/tree/main/docs/research-log).
 5. Set `availability.requires` for a guide that depends on a release capability. Connector and package guides inherit their corresponding requirement from the route. For a section on a shared page, use `AvailableDocs` with the same requirement. A Stable build includes the material once the public release contains its required artifacts. Link to the release, schema, source, or acceptance test that supports the claim. Use clearly fake secrets and keep real credentials out of commands, logs, screenshots, and commits. [Documentation publishing](https://github.com/seikika/seikika/blob/main/docs/RELEASING.md#publish-stable-and-next-documentation)
+6. Put a command in a Markdown code span or block. In a card written as HTML in an MDX page, write `<code>{'seikika report --title "Weekly"'}</code>`. Without the braces its straight quotes turn into curly ones, and the command a reader copies fails.
 
 ## Write for accessibility
 
