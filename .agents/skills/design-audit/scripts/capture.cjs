@@ -5,23 +5,61 @@
 // Prerequisite: playwright (with chromium) and axe-core resolvable from NODE_PATH. In the Seikika
 // repository, use pnpm install --frozen-lockfile and NODE_PATH=npm/report-ui/node_modules. Elsewhere:
 //   npm i --prefix /tmp/audit playwright@1.66.0 axe-core@4.14.1 && npx --prefix /tmp/audit playwright install chromium
-//   NODE_PATH=/tmp/audit/node_modules node capture.cjs --url URL --routes '#a,#b' --out DIR
-// or, from a served Storybook build, the stories whose ids contain any of --stories:
-//   NODE_PATH=... node capture.cjs --storybook http://127.0.0.1:6006 --stories pages-openfga,states --out DIR
+//   NODE_PATH=/tmp/audit/node_modules node capture.cjs --dir BUILD --routes '#a,#b' --out DIR
+// or, from a Storybook build, the stories whose ids contain any of --stories:
+//   NODE_PATH=... node capture.cjs --dir STORYBOOK_BUILD --stories pages-openfga,states --out DIR
+// --dir serves that directory itself, so the evidence is always of the build it names; --page picks
+// a page in it (default index.html). For a page that needs its own server, pass --url URL, or
+// --storybook URL with --stories, and check first that it serves the build you mean.
 //
 // Writes DIR/<route>-<viewport>-<scheme>.png, DIR/<route>-desktop-light-full.png and
-// DIR/metrics.json. Exit 1 when the page never renders the --ready selector.
+// DIR/metrics.json. Exit 1 on any error, or when a page never renders the --ready
+// selector.
 const fs = require("fs");
+const http = require("http");
 const path = require("path");
-const { chromium } = require("playwright");
-const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 function args() {
   const a = { routes: "", ready: "main", out: "audit-evidence" };
   for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
-  if (!a.url && !a.storybook) throw new Error("--url or --storybook is required");
+  if ([a.dir, a.url, a.storybook].filter(Boolean).length !== 1) throw new Error("pass one of --dir, --url or --storybook");
   a.routes = a.routes ? a.routes.split(",") : [""];
   return a;
+}
+
+const TYPES = {
+  ".css": "text/css", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json",
+  ".mjs": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".wasm": "application/wasm",
+  ".webp": "image/webp", ".woff2": "font/woff2",
+};
+
+// Serves the files under `dir`, a directory request as its index.html, on a loopback port the
+// kernel picks, so nothing left over from an earlier round can answer in its place (#648).
+// Resolves to {url, close}.
+async function serve(dir) {
+  const root = fs.realpathSync(dir);
+  const server = http.createServer((request, response) => {
+    const fail = (status) => response.writeHead(status).end();
+    let file;
+    try {
+      file = path.join(root, decodeURIComponent(new URL(request.url, "http://localhost").pathname));
+      if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+      file = fs.realpathSync(file);
+    } catch {
+      return fail(404);
+    }
+    if (!file.startsWith(root + path.sep)) return fail(404);
+    response.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream");
+    fs.createReadStream(file).on("error", () => fail(500)).pipe(response);
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
 }
 
 // Each target is a page to capture: a route of --url, or a story of --storybook.
@@ -32,9 +70,12 @@ async function targets(a) {
   const base = a.storybook.replace(/\/(index\.html)?$/, "");
   const index = await (await fetch(base + "/index.json")).json();
   const want = (a.stories || "").split(",").filter(Boolean);
-  return Object.values(index.entries)
-    .filter((e) => e.type === "story" && (!want.length || want.some((w) => e.id.includes(w))))
-    .map((e) => ({ slug: e.id, url: base + "/iframe.html?viewMode=story&id=" + e.id }));
+  const stories = Object.values(index.entries)
+    .filter((e) => e.type === "story" && (!want.length || want.some((w) => e.id.includes(w))));
+  const missing = want.filter((w) => !stories.some((e) => e.id.includes(w)));
+  if (missing.length) throw new Error(`no story id contains ${missing.join(" or ")}`);
+  if (!stories.length) throw new Error("the Storybook has no stories");
+  return stories.map((e) => ({ slug: e.id, url: base + "/iframe.html?viewMode=story&id=" + e.id }));
 }
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } };
@@ -102,7 +143,17 @@ async function settle(page) {
 }
 
 async function main() {
+  const { chromium } = require("playwright");
+  const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
   const a = args();
+  // Opened as a page, a Storybook build shows Storybook's own controls around the first story.
+  const storybook = a.dir && ["index.json", "iframe.html"].every((f) => fs.existsSync(path.join(a.dir, f)));
+  if (storybook && !a.stories && !a.page) throw new Error(`${a.dir} is a Storybook build: name its stories with --stories`);
+  if (a.dir && a.stories && !storybook) throw new Error(`${a.dir} is not a Storybook build`);
+  const server = a.dir && (await serve(a.dir));
+  if (server) a[a.stories ? "storybook" : "url"] = server.url + (a.stories ? "" : "/" + (a.page || "index.html"));
+  // On the terminal only: metrics.json goes to blind auditors, and a path can name the round.
+  if (server) console.error(`capturing ${path.resolve(a.dir)}`);
   fs.mkdirSync(a.out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   const metrics = {};
@@ -148,6 +199,7 @@ async function main() {
     }
   }
   await browser.close();
+  server?.close();
   const summary = Object.fromEntries(Object.entries(metrics).map(([k, m]) => [k, {
     monoShare: m.monoShare, distinctFontSizes: m.distinctFontSizes, distinctHues: m.distinctHues,
     foldWords: m.foldWords, headings: m.headings, interactive: m.interactive, smallTargets: m.smallTargets,
@@ -155,11 +207,15 @@ async function main() {
     axeSeriousNodes: m.axe.filter((v) => v.impact === "serious" || v.impact === "critical").reduce((n, v) => n + v.nodes, 0),
     axe: m.axe.map((v) => `${v.id}:${v.impact}x${v.nodes}`).join(" "),
   }]));
-  fs.writeFileSync(path.join(a.out, "metrics.json"), JSON.stringify({ url: a.url || a.storybook, summary, metrics }, null, 2) + "\n");
+  fs.writeFileSync(path.join(a.out, "metrics.json"), JSON.stringify({ url: server ? undefined : a.url || a.storybook, summary, metrics }, null, 2) + "\n");
   console.log(JSON.stringify(summary, null, 2));
 }
 
-main().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+module.exports = { serve };
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}

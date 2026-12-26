@@ -553,18 +553,20 @@ jobs:
         if: >-
           github.event_name == 'pull_request' && github.repository ==
           'seikika/seikika'
-        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -eo pipefail
           if git diff --quiet HEAD^1 HEAD -- .github/workflows; then exit 0; fi
           # Use live main even on a rerun of an older PR. An unrelated workflow
           # edit can prevent the release token from tagging the approved merge.
-          repo="repos/$GITHUB_REPOSITORY"
-          tag=$(gh api "$repo/contents/Cargo.toml?ref=main" --jq .content | base64 -d |
+          # Git reads both, because it does not draw on the API rate limit (friction #835).
+          remote="https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --quiet --no-tags "$remote" refs/heads/main
+          tag=$(git show FETCH_HEAD:Cargo.toml |
             python3 -c 'import sys,tomllib; print("v" + tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          refs=$(gh api "$repo/git/matching-refs/tags/$tag")
-          if ! jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+          refs=$(git ls-remote --refs "$remote" "refs/tags/$tag")
+          # ls-remote also matches a longer name that ends the same way.
+          if ! cut -f2 <<< "$refs" | grep -Fxq "refs/tags/$tag"; then
             echo "::error::Main awaits $tag. Hold workflow changes until tagging, then rerun this check."
             exit 1
           fi
@@ -1136,7 +1138,7 @@ jobs:
       - run: mise run lint:js
       - name: Find browser-test reads that can see the previous page
         run: mise run check:browser-waits
-      - name: Test the coupling and browser-wait checks
+      - name: Test the coupling and browser-wait checks and the design-audit server
         run: mise run test:check-scripts
       - run: mise run build:ui
       - name: Embedded assets stay out of Git

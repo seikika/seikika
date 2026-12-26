@@ -50,6 +50,64 @@ async function checkReferenceGroups(page) {
   return reference;
 }
 
+// A snapshot published between loading the report and filtering it: the page says so, and
+// updating applies the filter.
+async function checkSnapshotAdvance(browser, portalOrigin, catalog) {
+  const records = (await readFile(join(fixture, "fixtures/github.ndjson"), "utf8")).split("\n").filter(Boolean).map(JSON.parse);
+  const record = records.find(({ kind, data }) => kind === "repository" && data.name === "checkout-web");
+  record.data.default_branch_protected = !record.data.default_branch_protected;
+  const page = await browser.newPage();
+  page.setDefaultTimeout(15_000); // the page looks for a newer snapshot every 10 seconds
+  page.on("response", recordSnapshots);
+  // Hold the filter's request here, where a failed check ends the run through its cleanup.
+  let held;
+  const filtering = new Promise(resolve => { held = resolve; });
+  await page.route("**/v1/entities?*", route => held(route), { times: 1 });
+  // This wait ends at the page's time limit, so a page that never filters fails here.
+  await Promise.all([page.waitForRequest("**/v1/entities?*"), page.goto(catalog)]);
+  const request = await filtering;
+  const pushed = await fetch(portalOrigin + "/v1/ingest", {
+    method: "POST", headers: { "x-seikika-connector": "github" }, body: JSON.stringify(record),
+  });
+  assert(pushed.ok, `The fixture update was accepted: ${pushed.status}`);
+  const { input_version: version } = await pushed.json();
+  const published = await fetch(`${portalOrigin}/v1/entities/${encodeURIComponent(id)}?min_snapshot=${version}`, { headers: { "x-seikika-user": "alice" } });
+  assert(published.ok, `The updated snapshot was published: ${published.status}`);
+  await request.continue();
+  await page.getByRole("alert").getByText("Update to the newer snapshot to apply this filter.").waitFor();
+  await page.getByRole("button", { name: "Newer data — update" }).click();
+  await page.getByText(/^1 repositor(y|ies)$/).waitFor(); // of five, so the filter applied
+  await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
+  assert.equal(await page.getByRole("alert").count(), 0);
+  await page.close();
+}
+
+// When a check fails: what each open page shows, and the snapshot each portal read asked for and got.
+const reads = [];
+async function recordSnapshots(response) {
+  const url = new URL(response.url());
+  if (!url.pathname.startsWith("/v1/")) return;
+  const read = { path: url.pathname, status: response.status(), expected: url.searchParams.get("min_snapshot") };
+  reads.push(read);
+  // The report carries its snapshot in the body, as npm/ui/src/api.ts reads it.
+  read.returned = response.headers()["x-seikika-snapshot"] ??
+    await response.json().then(body => body?.snapshot, () => undefined);
+}
+async function describePages(browser) {
+  for (const page of browser?.contexts().flatMap(context => context.pages()) ?? []) {
+    // A page that is stuck must not hold up the failure.
+    const shown = await Promise.race([
+      page.locator('[role="alert"], [role="status"], h1, h2').allTextContents().catch(() => []),
+      new Promise(resolve => setTimeout(resolve, 2_000, ["no answer from the page"])),
+    ]);
+    console.error(`page ${page.url()}\n  shows: ${shown.map(text => text.trim()).filter(Boolean).slice(0, 12).join(" | ")}`);
+  }
+  console.error("last portal reads:");
+  for (const { path, status, expected, returned } of reads.slice(-10)) {
+    console.error(`  ${status} ${path} expected ${expected ?? "any"}, returned ${returned ?? "none"}`);
+  }
+}
+
 let portal, browser;
 try {
   await listen(site);
@@ -60,7 +118,9 @@ try {
   await new Promise(resolve => keeper.close(resolve));
   const portalOrigin = "http://127.0.0.1:" + port;
   portal = spawn(seikika, ["serve", fixture, "--fixtures", "--listen", "127.0.0.1:" + port], {
-    env: { ...process.env, SEIKIKA_AUTH_MODE: "dev" },
+    // The portal's connectors would publish newer snapshots for seconds after /readyz, while these
+    // checks read (#660). Only checkSnapshotAdvance changes the data.
+    env: { ...process.env, SEIKIKA_AUTH_MODE: "dev", SEIKIKA_CONNECTORS: "off" },
     stdio: ["ignore", "ignore", "inherit"],
   });
   execFileSync(seikika, ["report", fixture, "--fixtures", "-o", "html", "--out", join(temp, "index.html")]);
@@ -85,6 +145,7 @@ try {
   await checkInventoryExport(browser, new URL("/offline-inventory", docsOrigin));
   const page = await browser.newPage();
   page.setDefaultTimeout(10_000);
+  page.on("response", recordSnapshots);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(entityUrl);
@@ -100,12 +161,14 @@ try {
   await page.getByRole("heading", { name: "No assessment runs yet" }).waitFor();
   await page.getByRole("link", { name: "Rubrics 0" }).click();
   await page.getByText("This snapshot has no rubric definitions.").waitFor();
-  await page.goto(portalOrigin + "/c/Repository?as=alice&filter=" + encodeURIComponent('entity.id == "' + id + '"'));
+  const filtered = portalOrigin + "/c/Repository?as=alice&filter=" + encodeURIComponent('entity.id == "' + id + '"');
+  await page.goto(filtered);
   await page.getByRole("heading", { name: /Repositor/ }).last().waitFor();
   await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
   assert.match(new URL(page.url()).hash, /^#catalog\/Repository\?filter=/);
   await page.getByRole("button", { name: "Clear CEL filter" }).click();
   await page.waitForURL(url => url.hash === "#catalog/Repository");
+  await checkSnapshotAdvance(browser, portalOrigin, filtered);
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
   await page.keyboard.press("Home");
@@ -433,6 +496,9 @@ try {
   }
   assert.deepEqual(errors, []);
   console.log("Hosted portal, offline report, Pages report, Storybook, reference navigation, CLI and MCP references, and npm, connector, and package directories passed.");
+} catch (error) {
+  await describePages(browser);
+  throw error;
 } finally {
   await browser?.close();
   portal?.kill();

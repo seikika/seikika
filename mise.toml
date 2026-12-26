@@ -1040,8 +1040,8 @@ run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
-description = "Unit-test the module-coupling and browser-wait checks"
-run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts"]
+description = "Unit-test the module-coupling and browser-wait checks and the design-audit server"
+run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts", "node --test scripts/design-audit-capture.test.mjs"]
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:portal-regression"]
