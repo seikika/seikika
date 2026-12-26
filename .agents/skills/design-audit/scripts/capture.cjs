@@ -15,10 +15,8 @@
 // Writes DIR/<route>-<viewport>-<scheme>.png, DIR/<route>-desktop-light-full.png and
 // DIR/metrics.json. Exit 1 when the page never renders the --ready selector.
 const fs = require("fs");
+const http = require("http");
 const path = require("path");
-const { chromium } = require("playwright");
-const { serve } = require("./serve.cjs");
-const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 function args() {
   const a = { routes: "", ready: "main", out: "audit-evidence" };
@@ -26,6 +24,41 @@ function args() {
   if ([a.dir, a.url, a.storybook].filter(Boolean).length !== 1) throw new Error("pass one of --dir, --url or --storybook");
   a.routes = a.routes ? a.routes.split(",") : [""];
   return a;
+}
+
+const TYPES = {
+  ".css": "text/css", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json",
+  ".mjs": "text/javascript", ".png": "image/png", ".svg": "image/svg+xml", ".wasm": "application/wasm",
+  ".webp": "image/webp", ".woff2": "font/woff2",
+};
+
+// Serves the files under `dir`, a directory request as its index.html, on a loopback port the
+// kernel picks, so nothing left over from an earlier round can answer in its place (#648).
+// Resolves to {url, close}.
+async function serve(dir) {
+  const root = fs.realpathSync(dir);
+  const server = http.createServer((request, response) => {
+    const fail = (status) => response.writeHead(status).end();
+    let file;
+    try {
+      file = path.join(root, decodeURIComponent(new URL(request.url, "http://localhost").pathname));
+      if (fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
+      file = fs.realpathSync(file);
+    } catch {
+      return fail(404);
+    }
+    if (!file.startsWith(root + path.sep)) return fail(404);
+    response.setHeader("content-type", TYPES[path.extname(file)] || "application/octet-stream");
+    fs.createReadStream(file).on("error", () => fail(500)).pipe(response);
+  });
+  await new Promise((resolve, reject) => server.once("error", reject).listen(0, "127.0.0.1", resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}`,
+    close: () => {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
 }
 
 // Each target is a page to capture: a route of --url, or a story of --storybook.
@@ -36,9 +69,10 @@ async function targets(a) {
   const base = a.storybook.replace(/\/(index\.html)?$/, "");
   const index = await (await fetch(base + "/index.json")).json();
   const want = (a.stories || "").split(",").filter(Boolean);
-  return Object.values(index.entries)
-    .filter((e) => e.type === "story" && (!want.length || want.some((w) => e.id.includes(w))))
-    .map((e) => ({ slug: e.id, url: base + "/iframe.html?viewMode=story&id=" + e.id }));
+  const stories = Object.values(index.entries)
+    .filter((e) => e.type === "story" && (!want.length || want.some((w) => e.id.includes(w))));
+  if (!stories.length) throw new Error(want.length ? `no story id contains ${want.join(" or ")}` : "the Storybook has no stories");
+  return stories.map((e) => ({ slug: e.id, url: base + "/iframe.html?viewMode=story&id=" + e.id }));
 }
 
 const VIEWPORTS = { desktop: { width: 1280, height: 800 }, mobile: { width: 390, height: 844 } };
@@ -106,6 +140,8 @@ async function settle(page) {
 }
 
 async function main() {
+  const { chromium } = require("playwright");
+  const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
   const a = args();
   // Opened as a page, a Storybook build shows Storybook's own controls around the first story.
   const storybook = a.dir && ["index.json", "iframe.html"].every((f) => fs.existsSync(path.join(a.dir, f)));
@@ -171,7 +207,11 @@ async function main() {
   console.log(JSON.stringify(summary, null, 2));
 }
 
-main().catch((e) => {
-  console.error(e.message);
-  process.exit(1);
-});
+module.exports = { serve };
+
+if (require.main === module) {
+  main().catch((e) => {
+    console.error(e.message);
+    process.exit(1);
+  });
+}

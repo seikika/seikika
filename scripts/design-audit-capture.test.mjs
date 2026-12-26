@@ -1,9 +1,9 @@
-const assert = require("node:assert/strict");
-const fs = require("fs");
-const os = require("os");
-const path = require("path");
-const test = require("node:test");
-const { serve } = require("./serve.cjs");
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { serve } from "../.agents/skills/design-audit/scripts/capture.cjs";
 
 test("each server serves its own directory and nothing outside it", async (t) => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "serve-"));

@@ -207,6 +207,7 @@ JOBS = {
         "scripts/check-browser-waits*",
         "scripts/check-coupling*",
         "scripts/check-ui-packages.mjs",
+        "scripts/design-audit-capture.test.mjs",
         "scripts/lint-language-files.mjs",
         "eslint.config.mjs",
         "eslint-suppressions.json",

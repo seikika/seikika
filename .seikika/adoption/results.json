@@ -52,6 +52,14 @@
         },
         "level": "silver"
       },
+      "source:scripts/design-audit-capture.test.mjs": {
+        "failing": {
+          "checked": null,
+          "converted": null,
+          "types-clean": 0
+        },
+        "level": "bronze"
+      },
       "source:scripts/eslint.checks.mjs": {
         "failing": {
           "converted": null
