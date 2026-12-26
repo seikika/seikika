@@ -5,21 +5,25 @@
 // Prerequisite: playwright (with chromium) and axe-core resolvable from NODE_PATH. In the Seikika
 // repository, use pnpm install --frozen-lockfile and NODE_PATH=npm/report-ui/node_modules. Elsewhere:
 //   npm i --prefix /tmp/audit playwright@1.66.0 axe-core@4.14.1 && npx --prefix /tmp/audit playwright install chromium
-//   NODE_PATH=/tmp/audit/node_modules node capture.cjs --url URL --routes '#a,#b' --out DIR
-// or, from a served Storybook build, the stories whose ids contain any of --stories:
-//   NODE_PATH=... node capture.cjs --storybook http://127.0.0.1:6006 --stories pages-openfga,states --out DIR
+//   NODE_PATH=/tmp/audit/node_modules node capture.cjs --dir BUILD --routes '#a,#b' --out DIR
+// or, from a Storybook build, the stories whose ids contain any of --stories:
+//   NODE_PATH=... node capture.cjs --dir STORYBOOK_BUILD --stories pages-openfga,states --out DIR
+// --dir serves that directory itself, so the evidence is always of the build it names; --page picks
+// a page in it (default index.html). For a page that needs its own server, pass --url URL, or
+// --storybook URL with --stories, and check first that it serves the build you mean.
 //
 // Writes DIR/<route>-<viewport>-<scheme>.png, DIR/<route>-desktop-light-full.png and
 // DIR/metrics.json. Exit 1 when the page never renders the --ready selector.
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
+const { serve } = require("./serve.cjs");
 const axeSource = fs.readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 
 function args() {
   const a = { routes: "", ready: "main", out: "audit-evidence" };
   for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].replace(/^--/, "")] = process.argv[i + 1];
-  if (!a.url && !a.storybook) throw new Error("--url or --storybook is required");
+  if ([a.dir, a.url, a.storybook].filter(Boolean).length !== 1) throw new Error("pass one of --dir, --url or --storybook");
   a.routes = a.routes ? a.routes.split(",") : [""];
   return a;
 }
@@ -103,6 +107,10 @@ async function settle(page) {
 
 async function main() {
   const a = args();
+  const server = a.dir && (await serve(a.dir));
+  if (server) a[a.stories ? "storybook" : "url"] = server.url + (a.stories ? "" : "/" + (a.page || "index.html"));
+  // On the terminal only: metrics.json goes to blind auditors, and a path can name the round.
+  if (server) console.error(`capturing ${path.resolve(a.dir)}`);
   fs.mkdirSync(a.out, { recursive: true });
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   const metrics = {};
@@ -148,6 +156,7 @@ async function main() {
     }
   }
   await browser.close();
+  server?.close();
   const summary = Object.fromEntries(Object.entries(metrics).map(([k, m]) => [k, {
     monoShare: m.monoShare, distinctFontSizes: m.distinctFontSizes, distinctHues: m.distinctHues,
     foldWords: m.foldWords, headings: m.headings, interactive: m.interactive, smallTargets: m.smallTargets,

@@ -203,6 +203,7 @@ JOBS = {
         "scripts/playwright-ci/package*.json",
         "extensions/connectors/node/package.json",
         "scripts/assessment-pr.py",
+        ".agents/skills/design-audit/scripts/**",
         "scripts/check-browser-waits*",
         "scripts/check-coupling*",
         "scripts/check-ui-packages.mjs",
