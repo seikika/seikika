@@ -37,7 +37,7 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { entitySourceKeys, sourceLabel } from "./lib/federation";
 import EntityPage from "@seikika/ui/components/EntityPage.vue";
 import ScorecardPage from "@seikika/ui/components/ScorecardPage.vue";
-import { entityOverview, lifecycleTone } from "@seikika/ui/entity";
+import { entityOverview, lifecycleTone, reviewTitle } from "@seikika/ui/entity";
 import { withViewFacts } from "./lib/view";
 import EntityBody from "./entity-page/EntityBody.vue";
 import ItemChecks from "./views/ItemChecks.vue";
@@ -81,7 +81,7 @@ import ScorecardSidebar from "./views/ScorecardSidebar.vue";
 import { basisCounts } from "./lib/basis";
 import { hasStandards, useWorkspace } from "./lib/workspace";
 import { entityNamer } from "./lib/entity-relations";
-import { factText, factValue, fieldValue, kindDisplay, names, numericField } from "./lib/kind-display";
+import { factText, factValue, fieldValue, kindDisplay, numericField } from "./lib/kind-display";
 
 const workspace = useWorkspace();
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; filterCatalog?: CatalogFilter }>();
@@ -121,7 +121,7 @@ const entity = computed(() => {
     overview.links = overview.links.map(link => ({ ...link, label: link.label !== "Source" ? link.label
       : link.href === fields.repositoryUrl ? "Repository" : link.href === fields.sourceUrl ? "Scanned revision" : link.label }));
   }
-  return overview.title === id ? { ...overview, title: shortId(id) } : overview;
+  return overview.title === id ? { ...overview, title: reviewTitle(id, fields, subject => entityNamer(props.data)(subject) ?? shortId(subject)) ?? shortId(id) } : overview;
 });
 const decision = computed(() => entity.value && decisionFor(props.data, entity.value.id));
 const mapId = computed(() => props.route.query?.view === "map" ? entity.value?.id : undefined);
@@ -248,8 +248,8 @@ const headerFacts = computed(() => {
     const value = fieldValue(fields, fact.field);
     const shown = factValue(fact, value);
     if (shown === undefined || shown === "") return [];
-    const peer = names(fact, value) && props.summary.kindOf[value] ? hrefTo(catalogEntityPath(props.data, value)) : undefined;
-    const text = factText(fact, value, entityNamer(props.data));
+    const peer = typeof value === "string" && props.summary.kindOf[value] ? hrefTo(catalogEntityPath(props.data, value)) : undefined;
+    const text = (peer && entityNamer(props.data)(String(value))) || factText(fact, value, entityNamer(props.data));
     return [{ label: fact.label, text, tone: fact.field === "lifecycle" ? lifecycleTone(value) : undefined, href: peer ?? (MAILBOX.test(text) ? "mailto:" + text : undefined) }];
   });
 });

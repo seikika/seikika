@@ -9,6 +9,7 @@
 import { computed } from "vue";
 import { hrefTo } from "../../lib/nav";
 import { enc } from "../../lib/href";
+import RichText from "../../components/RichText.vue";
 import { kindCount, kindTitle } from "../../lib/kinds";
 import { title } from "../../lib/rings";
 import { kindListPath } from "../../lib/routes";
@@ -37,7 +38,7 @@ const cards = computed(() => {
 
 <template>
   <DefinitionAbout v-if="definition" :ctx="ctx" :def="definition" />
-  <p class="entity-about" :class="{ 'entity-about-note': definition }"><b>{{ kindTitle(ctx.data, ctx.kind) }}.</b> {{ about.text }}
+  <p class="entity-about" :class="{ 'entity-about-note': definition }"><b>{{ kindTitle(ctx.data, ctx.kind) }}.</b> <RichText v-if="about.text" :text="about.text" />
     <a v-if="about.link" :href="about.link" rel="noopener">Read more</a></p>
   <dl class="entity-about-facts">
     <div><dt>Kind</dt><dd><a :href="hrefTo(kindListPath(ctx.kind, role, ctx.data.kinds))">{{ kindTitle(ctx.data, ctx.kind) }}</a><template v-if="members > 1"> · one of {{ kindCount(ctx.data, ctx.kind, members) }}</template></dd></div>

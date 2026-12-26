@@ -18,12 +18,28 @@ import { evidenceItems } from "../../lib/entity-scores";
 import { enc } from "../../lib/href";
 import { ownLevel } from "../../lib/levels";
 import { hrefTo } from "../../lib/nav";
+import { catalogEntityPath } from "../../lib/routes";
 import { title } from "../../lib/rings";
 import { fixFor } from "../../lib/standing";
 import { plural } from "../../lib/words";
 import type { BlockContext } from "../types";
 
 const props = defineProps<{ ctx: BlockContext; params: Record<string, unknown> }>();
+/** A judged rule names the criteria that failed. Each has a page with the reason and what to change. */
+const findings = computed(() => {
+  const { data, id } = props.ctx;
+  const out = new Map<string, string>();
+  for (const [finding, entity] of Object.entries(data.entities ?? {})) {
+    const { subject, criterion } = entity.fields ?? {};
+    if (finding.startsWith("finding:") && subject === id && typeof criterion === "string") out.set(criterion, finding);
+  }
+  return out;
+});
+/** What follows the criterion in brackets says how old the review is. */
+function findingOf(item: string) {
+  const finding = findings.value.get(item.split(" (")[0]);
+  return finding && hrefTo(catalogEntityPath(props.ctx.data, finding));
+}
 const steps = computed(() => {
   const { data, id, kind } = props.ctx;
   return Object.entries(data.views?.[id]?.next ?? {})
@@ -59,7 +75,7 @@ const steps = computed(() => {
         <li v-for="r in s.rules" :key="r.rule" :class="s.state === 'unrun' ? 'unrun' : 'fail'">
           <span class="next-step-rule"><span class="ladder-mark" aria-hidden="true">{{ s.state === "unrun" ? "?" : "✕" }}</span><RuleLink :card="s.card" :rule="r.rule" /><span class="sr">{{ s.state === "unrun" ? ": didn't run" : ": fails" }}</span>{{ " " }}<BasisBadge :basis="r.basis" mini="tip" /></span>
           <span v-if="r.fix" class="next-step-fix"><RichText :text="fixFor(r.fix, ctx.id)" /></span>
-          <details v-if="r.evidence.length" class="next-step-evidence"><summary>{{ s.state === "unrun" ? "Why it didn't run" : "Where: " + plural(r.evidence.length, "item") }}</summary><EvidenceList :items="r.evidence" /></details>
+          <details v-if="r.evidence.length" class="next-step-evidence"><summary>{{ s.state === "unrun" ? "Why it didn't run" : "Where: " + plural(r.evidence.length, "item") }}</summary><EvidenceList :items="r.evidence" :link-of="findingOf" /></details>
         </li>
       </ul>
     </li>

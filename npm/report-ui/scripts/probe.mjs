@@ -290,7 +290,7 @@ const contracts = {
   },
   "hosted-portal--home-without-scorecards": async (page) => {
     const body = page.locator("#report-body");
-    await body.getByRole("heading", { name: "Your teams’ entities" }).waitFor();
+    await body.getByRole("heading", { name: "What your teams own" }).waitFor();
     assert.deepEqual(await body.locator("tbody a").allTextContents(), ["Importer", "Ledger"]);
     assert.equal(await body.getByText("No campaigns or scorecards", { exact: false }).count(), 0, "no verdict where nothing is rated");
     // The reader finds an entity by typing its name, with the keyboard alone.
@@ -448,6 +448,11 @@ const contracts = {
     assert.equal(await page.getByText("Unable to connect", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Retry" }).click();
     await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
+  },
+  "hosted-portal--tokens-only": async (page) => {
+    const alert = page.getByRole("alert");
+    await alert.getByText("This portal cannot be opened in a browser yet", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Sign in", exact: true }).count(), 0);
   },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");

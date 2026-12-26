@@ -130,6 +130,17 @@ export function reviewTitle(id: string, fields: Record<string, unknown>, titleOf
   return typeof criterion === "string" && criterion ? title + ": " + words(criterion) : title;
 }
 
+/**
+ * Who can give one approval, in words. A portal writes `user:ann|group:platform` when either may.
+ *
+ * @param approvers - One entry of a run's `pending_approvers`.
+ * @param nameOf - The name of an entity id. A name without a kind is a user's.
+ * @returns The names joined with "or".
+ */
+export function anyOf(approvers: string, nameOf: (id: string) => string): string {
+  return [...new Set(approvers.split("|").map(one => one.trim()).filter(Boolean).map(one => nameOf(one.includes(":") ? one : "user:" + one)))].join(" or ");
+}
+
 const EARLY = new Set(["experimental", "alpha", "beta", "preview", "development"]);
 const LEAVING = new Set(["deprecated", "decommissioned", "retired"]);
 

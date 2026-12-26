@@ -513,7 +513,9 @@ function rememberScroll() {
 function rememberPlace(event: Event) {
   const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
   if (props.initialRoute === undefined && link && content.value?.contains(link)) {
-    history.replaceState({ ...history.state, from: link.getAttribute("href") }, "");
+    const from = link.getAttribute("href");
+    const same = Array.from(content.value.querySelectorAll<HTMLElement>("a[href]")).filter(one => one.getAttribute("href") === from);
+    history.replaceState({ ...history.state, from, nth: same.indexOf(link), of: same.length }, "");
   }
   rememberScroll();
 }
@@ -533,7 +535,9 @@ function returnTo(y: number, from: unknown) {
     if (typeof from !== "string") return reached;
     const links = Array.from(view.querySelectorAll<HTMLElement>("a[href]")).filter(link => link.getAttribute("href") === from);
     const distance = (link: HTMLElement) => Math.abs(link.getBoundingClientRect().top - innerHeight / 2);
-    const link = links.sort((a, b) => distance(a) - distance(b))[0];
+    // The page can link twice to the same address. With as many links as before, it is the same one.
+    const { nth, of } = history.state ?? {};
+    const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];
     if (reached) link?.focus({ preventScroll: true });
     return reached && Boolean(link);
   };

@@ -102,7 +102,7 @@ const leftOut = ref<HTMLElement>();
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
 const entries = (record: Record<string, Json> | undefined) => Object.entries(record ?? {});
 interface Failure { failures: number; status: string; at: string; retry_after?: string | null; error?: { message?: string } | null }
-interface Source { warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure> }
+interface Source { /** Why it ended before it registered. */ not_started?: { message: string; at: string } | null; warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure> }
 /** One line for each thing that went wrong with a source: its record kinds often fail for the same reason. */
 function failures(source: Source) {
   const said = new Map<string, { kinds: string[]; failure: Failure }>();
@@ -119,18 +119,28 @@ const connectors = computed<Source[]>(() => {
   const all: Source[] = body.value?.connectors ?? [];
   return [...all.filter(source => failures(source).length), ...all.filter(source => !failures(source).length)];
 });
+/** Some sources were not read yet, or nobody has said so far. What is missing may still come. */
+const filling = computed(() => props.reading !== 0);
 interface Unlisted { prefix: string; kind: string | null; listed_by: string[]; facts_from: string[]; ids: string[] }
 /**
  * Things with facts but no page, because the source that lists their kind leaves them out. That can be
  * meant, so they are not counted as problems. While sources are being read, theirs may be next.
  */
-const unlisted = computed(() => props.reading ? [] : ((body.value?.unlisted ?? []) as Unlisted[])
+const unlisted = computed(() => filling.value ? [] : ((body.value?.unlisted ?? []) as Unlisted[])
   .map(group => ({ ...group, title: group.kind ? kindTitle(props.projected, group.kind) : words(group.prefix) }))
   .sort((a, b) => b.ids.length - a.ids.length));
 const LISTED = 200;
 /** Registered, never failed and never delivered anything: what it would add is missing. */
-const silent = computed(() => search.value || props.reading ? [] : connectors.value.filter(source => !failures(source).length
+const silent = computed(() => search.value || filling.value ? [] : connectors.value.filter(source => !failures(source).length && !source.not_started
   && entries(source.last_read).length && !Object.values(source.last_read).some(Boolean)));
+/** It ended before it registered, so nothing of it can be read. */
+const stopped = computed(() => search.value ? [] : connectors.value.filter(source => source.not_started));
+/** Several can miss the same thing, which is said once. */
+const stoppedBy = computed(() => {
+  const causes = new Map<string, Source[]>();
+  for (const source of stopped.value) causes.set(source.not_started!.message, [...causes.get(source.not_started!.message) ?? [], source]);
+  return [...causes];
+});
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
 /** A connector's reads in one line. The oldest one says how old its data can be. */
@@ -142,9 +152,9 @@ function reads(record: Record<string, Json>) {
 }
 /** Entities that name something the catalog lacks, which the catalog on screen shows more plainly than a dropped relation. */
 /** What a source has not listed yet reads as missing, so nothing is said until all of them were read. */
-const broken = computed(() => !search.value && !props.reading && props.projected ? brokenEntities(props.projected) : []);
+const broken = computed(() => !search.value && !filling.value && props.projected ? brokenEntities(props.projected) : []);
 const diagnostics = computed<{ code: string; location: string; message: string }[]>(() => {
-  const all = props.reading ? [] : body.value?.diagnostics ?? [];
+  const all = filling.value ? [] : body.value?.diagnostics ?? [];
   const named = broken.value.some(entity => entity.missing.some(item => item.label !== "Owner"));
   return named ? all.filter((item: { code: string }) => item.code !== "relation.dropped") : all;
 });
@@ -162,7 +172,7 @@ const diagnosed = computed(() => {
   return [...codes];
 });
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+  ? stoppedBy.value.length + failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
@@ -174,6 +184,7 @@ interface SearchRow {
   label: string;
   kind: string;
   description: string;
+  kindMeans?: string;
   href: string;
   context?: string;
   role: StandardRole | null;
@@ -224,6 +235,8 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
     label: name,
     // The results can arrive before the report that knows the kinds' titles.
     kind: kind ? kindTitle(catalog.value, kind) : "",
+    // What the kind is, for telling apart rows of the same name.
+    kindMeans: (kind && catalog.value?.kinds?.[kind]?.description?.replace(/`/g, "").trim().split(/(?<=\.)\s/)[0]) || undefined,
     description: fieldText(fields.description),
     href: entityLink(entity.id),
     role,
@@ -239,7 +252,7 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
 const repeated = computed(() => {
   const seen = new Set<string>();
   const twice = new Set<string>();
-  for (const row of searchRows.value) (seen.has(row.kind + " " + row.label) ? twice : seen).add(row.kind + " " + row.label);
+  for (const row of searchRows.value) (seen.has(row.label) ? twice : seen).add(row.label);
   return twice;
 });
 const mixedRoles = computed(() => searchRows.value.some(row => row.role === "standard") && searchRows.value.some(row => row.role === "meta"));
@@ -261,7 +274,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   <div class="view">
     <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
       <template v-if="result?.status === 200 && !search" #meta>
-        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) }} seconds</p>
+        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ body.recompute_ms < 1000 ? "less than a second" : (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + " seconds" }}</p>
       </template>
     </PageHeader>
     <p v-if="search && !query.trim()">Type a name, or a word from a description, in the search box at the top. The <a href="#catalog">catalog</a> lists everything by kind.</p>
@@ -278,8 +291,8 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-if="!guest" scope="col">Owner</th></tr></thead>
           <tbody>
             <tr v-for="row in searchRows" :key="row.id">
-              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.kind + ' ' + row.label)" class="sub">{{ row.id }}</code></td>
-              <td data-label="Kind">{{ row.kind }}<span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
+              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.label)" class="sub">{{ row.id }}</code></td>
+              <td data-label="Kind">{{ row.kind }}<span v-if="repeated.has(row.label) && row.kindMeans" class="sub">{{ row.kindMeans }}</span><span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
               <td v-if="!guest" data-label="Owner" :data-empty="row.owner ? undefined : ''">
                 <a v-if="typeof row.ownerValue === 'string' && known(row.ownerValue)" :href="entityLink(row.ownerValue)">{{ row.owner }}</a><template v-else>{{ row.owner }}</template>
                 <span v-if="row.ownerContext" class="sub">{{ row.ownerContext }}</span>
@@ -299,6 +312,8 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
         <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
+          <li v-for="[cause, sources] in stoppedBy" :key="'stopped ' + cause"><strong>{{ listed(sources.map(source => source.name), sources.length) }}</strong> could not be started, so nothing {{ sources.length === 1 ? "it adds" : "they add" }} is here. Correct {{ sources.length === 1 ? "its" : "their" }} settings under <code>connectors</code>, or a secret that is not set where the portal runs.
+            <div><code>{{ cause }}</code><span class="sub">Tried {{ ago(sources.map(source => source.not_started!.at).sort().at(-1)!) }}.</span></div></li>
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
             <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
@@ -321,7 +336,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in connectors" :key="connector.name">
-              <td><strong>{{ connector.name }}</strong> <span v-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
+              <td><strong>{{ connector.name }}</strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
               <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
               <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>

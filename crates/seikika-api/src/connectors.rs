@@ -18,7 +18,7 @@ use std::io;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
 /// The portal version a `welcome` names.
@@ -686,6 +686,7 @@ pub(crate) fn start(
     name: &str,
     program: &str,
     config: &Value,
+    stderr: Stdio,
 ) -> Option<std::io::Result<tokio::process::Child>> {
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
@@ -695,7 +696,7 @@ pub(crate) fn start(
             .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stderr(stderr)
             .kill_on_drop(true),
         s.config.connector_confinement,
     );
@@ -726,21 +727,31 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15)
     };
     loop {
-        let mut child = match start(&s, &name, &program, &config) {
+        let mut child = match start(&s, &name, &program, &config, Stdio::piped()) {
             None => return,
             Some(Ok(c)) => c,
             Some(Err(e)) => {
                 tracing::error!(connector = %name, error = %e, program = %program, "cannot start connector");
+                not_started(&s, &name, &e.to_string());
                 tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter()))).await;
                 continue;
             }
         };
         let started = tokio::time::Instant::now();
+        let said = tokio::spawn(last_words(
+            child.stderr.take().expect("piped connector stderr"),
+        ));
         let session = run_session(&s, &name, &mut child).await;
         s.hub.disconnect(&name);
         // A process can close a pipe while it is still alive. Reap it before restarting.
         let _ = child.start_kill();
         let status = child.wait().await;
+        if let Err(Ended::Unregistered(error)) = &session {
+            // A child of the connector can keep the pipe open, and then the error has to do.
+            let said = tokio::time::timeout(Duration::from_secs(1), said).await;
+            let said = said.ok().and_then(Result::ok).filter(|s| !s.is_empty());
+            not_started(&s, &name, &said.unwrap_or_else(|| error.to_string()));
+        }
         let wait = Duration::from_millis(
             backoff.next_delay(started.elapsed().as_millis() as u64, jitter()),
         );
@@ -749,13 +760,61 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
     }
 }
 
+/// Keep why a connector never registered, for the operator's page. The server's log has it too.
+fn not_started(s: &AppState, name: &str, why: &str) {
+    let why = (why.chars().take(500).collect(), seikika_connect::hub::now());
+    s.not_started.lock().unwrap().insert(name.to_owned(), why);
+}
+
+/// Pass a connector's standard error on to the server's own, and return the last line of it.
+async fn last_words(mut from: tokio::process::ChildStderr) -> String {
+    const KEPT: usize = 4096;
+    let (mut tail, mut chunk) = (Vec::new(), [0; KEPT]);
+    while let Ok(read @ 1..) = from.read(&mut chunk).await {
+        let _ = tokio::io::stderr().write_all(&chunk[..read]).await;
+        tail.extend_from_slice(&chunk[..read]);
+        let extra = tail.len().saturating_sub(KEPT);
+        tail.drain(..extra);
+    }
+    let text = String::from_utf8_lossy(&tail);
+    let last = text.lines().rev().map(str::trim).find(|l| !l.is_empty());
+    last.unwrap_or_default().to_owned()
+}
+
+/// How a session ended: before the connector registered, or after.
+#[derive(Debug)]
+enum Ended {
+    Unregistered(io::Error),
+    #[allow(dead_code)] // Read through `Debug`, in the log.
+    Broken(io::Error),
+}
+
 type ConnectorFrames = FrameReader<BufReader<ChildStdout>>;
 
-async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Result<()> {
+async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> Result<(), Ended> {
     let stdin = child.stdin.take().expect("piped connector stdin");
     let mut frames = FrameReader::new(BufReader::new(
         child.stdout.take().expect("piped connector stdout"),
     ));
+    register(s, name, &mut frames)
+        .await
+        .map_err(Ended::Unregistered)?;
+    s.not_started.lock().unwrap().remove(name);
+    s.hub.begin_session(name);
+    let mut stdin = stdin;
+    let welcome = welcome(s, name);
+    let session = async {
+        stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
+        tokio::select! {
+            result = watch_deadlines(s, name) => result,
+            result = write_commands(s, name, stdin) => result,
+            result = read_messages(s, name, &mut frames) => result,
+        }
+    };
+    session.await.map_err(Ended::Broken)
+}
+
+async fn register(s: &Arc<AppState>, name: &str, frames: &mut ConnectorFrames) -> io::Result<()> {
     use seikika_connect::core::session;
     let first = tokio::time::timeout(
         Duration::from_millis(session::REGISTER_TIMEOUT_MS),
@@ -767,16 +826,7 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
         return Err(io::Error::other("expected connector registration"));
     };
     session::open(&register).map_err(io::Error::other)?;
-    ingest_batch(s, name, vec![register]).await?;
-    s.hub.begin_session(name);
-    let mut stdin = stdin;
-    let welcome = welcome(s, name);
-    stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
-    tokio::select! {
-        result = watch_deadlines(s, name) => result,
-        result = write_commands(s, name, stdin) => result,
-        result = read_messages(s, name, &mut frames) => result,
-    }
+    ingest_batch(s, name, vec![register]).await
 }
 
 async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
@@ -1391,6 +1441,39 @@ mod tests {
     /// gives this process its `CARGO_…` variables, which stand for the server's credentials.
     #[cfg(unix)]
     #[tokio::test]
+    async fn operations_says_why_a_connector_never_registered() {
+        use std::os::unix::fs::PermissionsExt;
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        let program = std::env::temp_dir().join(format!("seikika-stops-{}", std::process::id()));
+        let script = "#!/bin/sh\necho first >&2\necho 'auth: is its secret set?' >&2\nexit 1\n";
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let at = program.display().to_string();
+        let task = tokio::spawn(supervise(state.clone(), "github".into(), at, json!({})));
+        let mut why = None;
+        for _ in 0..200 {
+            why = state.not_started.lock().unwrap().get("github").cloned();
+            if why.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        task.abort();
+        std::fs::remove_file(&program).unwrap();
+        assert_eq!(why.unwrap().0, "auth: is its secret set?");
+    }
+
+    #[tokio::test]
     async fn a_started_connector_has_only_the_listed_variables() {
         assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
         let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -1404,7 +1487,13 @@ mod tests {
             None,
             crate::Config::default(),
         );
-        let started = start(&state, "github", "env", &json!({"own": "value"}));
+        let started = start(
+            &state,
+            "github",
+            "env",
+            &json!({"own": "value"}),
+            Stdio::inherit(),
+        );
         let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
         let out = String::from_utf8(out.stdout).unwrap();
         let names: Vec<&str> = out

@@ -20,7 +20,7 @@ import { kindTitle } from "./lib/kind-title";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import ActionDefinitions from "./views/ActionDefinitions.vue";
 import { useWorkspace } from "./lib/workspace";
-import { principalLabel, words } from "@seikika/ui/entity";
+import { anyOf, principalLabel, words } from "@seikika/ui/entity";
 import RunProgress from "./RunProgress.vue";
 import type { FollowedRun } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
@@ -239,7 +239,8 @@ function show(v: unknown) {
 
 /** People by the names the catalog gives them. The offline report keeps their ids, which its readers search for. */
 function approvers(ids: unknown[]) {
-  return ids.map(id => typeof id === "string" && workspace() ? (entityLabel(props.data, id) === id ? principalLabel(id) : entityLabel(props.data, id)) : show(id)).join(", ");
+  const name = (id: string) => entityLabel(props.data, id) === id ? principalLabel(id) : entityLabel(props.data, id);
+  return ids.map(id => typeof id === "string" && workspace() ? anyOf(id, name) : show(id)).join(", ");
 }
 
 function reviewPreview() {

@@ -18,18 +18,21 @@ onUnmounted(() => giveBack?.(props.next));
 watch(() => props.result, (result) => { if (result) void giveBack?.(() => again.value); });
 /** The server's own refusal names a permission. A refusal with a title of its own says it better. */
 const refused = computed(() => props.result?.status === 403 && props.result.body?.title === "forbidden");
+/** No browser can sign in to this portal, so a link would only lead back here. */
+const tokensOnly = computed(() => props.result?.status === 401 && props.result.body?.sign_in === null);
 </script>
 
 <template>
   <p v-if="!result" class="sub" role="status" aria-busy="true">{{ loading }} <progress :aria-label="loading" /></p>
   <div v-else class="portal-problem" :data-status="result.status" role="alert">
-    <strong v-if="result.status === 401">Sign in to continue</strong>
+    <strong v-if="result.status === 401">{{ tokensOnly ? "This portal cannot be opened in a browser yet" : "Sign in to continue" }}</strong>
     <strong v-else-if="missing && result.status === 404">{{ missing }}</strong>
     <strong v-else-if="refused">You cannot open this page</strong>
     <strong v-else>{{ result.body?.title ?? (result.status === 0 ? "Unable to connect" : "HTTP " + result.status) }}</strong>
     <p v-if="result.body?.detail && result.status !== 401 && !refused && !(missing && result.status === 404)">{{ result.body.detail }}</p>
     <p v-if="result.status === 403">Your account does not have access to this view. Contact your portal operator if you need access.</p>
-    <template v-if="result.status === 401">
+    <p v-if="tokensOnly">It accepts access tokens only, which the command line and other programs send. Whoever runs the portal can <a href="https://seikika.com/operators/browser-sign-in/">set up browser sign-in</a>.</p>
+    <template v-else-if="result.status === 401">
       <p><SignInLink class="portal-sign-in" :result="result" /></p>
       <p>If you cannot sign in, contact your portal operator.</p>
     </template>

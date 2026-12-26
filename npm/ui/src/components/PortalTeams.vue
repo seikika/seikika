@@ -131,14 +131,14 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
 </script>
 
 <template>
-  <SectionCard title="Your teams’ entities" heading="h2" class="portal-teams">
-    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also {{ count === 1 ? "answers" : "answer" }} for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "thing" : "things" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
-    <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
+  <SectionCard title="What your teams own" heading="h2" class="portal-teams">
+    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also {{ count === 1 ? "answers" : "answer" }} for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "item" : "items" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
+    <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading what your teams own…" @retry="emit('retry')" />
     <p v-else-if="!owned" class="sub" role="status">The catalog changed while this page loaded. Loading the newer one…</p>
     <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
-    <p v-else-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
+    <p v-else-if="!owned.length" class="sub">You see nothing yet that your teams own.</p>
     <template v-else-if="!scorecards.length">
-      <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "entity" : "entities" }}<template v-if="summary">: {{ summary }}</template></p>
+      <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "item" : "items" }}<template v-if="summary">: {{ summary }}</template></p>
       <table class="portal-list">
         <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-for="column in factColumns" :key="column.field" scope="col">{{ column.label }}</th></tr></thead>
         <tbody>
@@ -159,8 +159,8 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
       <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"
-        :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
-        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
+        :caption="rows.length + (rows.length === 1 ? ' owned item' : ' owned items')"
+        leaf-noun="items" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
     </template>
   </SectionCard>
 </template>

@@ -65,7 +65,7 @@ export const tasks = {
   },
   L1: async (h) => {
     if (after) { await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first()); return true; }
-    await main(h.page).getByText(/owned entities/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText("17 owned entities").isVisible(); // settled: each step waits until the page stops changing
+    await main(h.page).getByText(/owned (entities|items)/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText(/17 owned (entities|items)/).isVisible(); // settled: each step waits until the page stops changing
   },
   L2: async (h) => {
     if (after) await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first());

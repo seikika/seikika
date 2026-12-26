@@ -12,9 +12,11 @@ import OutcomeHighlights from "./OutcomeHighlights.vue";
 import { enc } from "../lib/href";
 import { share, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
+import { useReading } from "../lib/workspace";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; brief: Brief; meta?: Brief["sum"]; scope?: string; repo: Summary["repo"]; full: boolean }>();
+const reading = useReading();
 const category = computed(() => props.brief.rows.every(row => scorecardRole(props.data.scorecards[row.name]) === "meta")
   ? "Meta-standards" : "Work standards");
 const campaignLine = computed(() => {
@@ -70,7 +72,11 @@ function printBrief() { window.print(); }
         <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded. <template v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but its evidence is missing.</template></p>
       </div>
       <div class="priority">
-        <template v-if="repo">
+        <template v-if="repo && reading()">
+          <h3>Repository</h3>
+          <p>Its level appears here once the sources have been read.</p>
+        </template>
+        <template v-else-if="repo">
           <h3>Repository · {{ repo.floor }}</h3>
           <p v-if="repo.next && !full"><a :href="modeLink">{{ nextCount }} of {{ repo.constituents.length }} standards at {{ repo.next }} or above →</a></p>
           <p>The lowest standard sets the level.

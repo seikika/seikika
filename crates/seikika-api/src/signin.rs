@@ -61,6 +61,20 @@ pub(crate) fn required() -> Response {
     r
 }
 
+/// 401 of a portal that no browser can sign in to, so that its pages offer no way to.
+pub(crate) fn token_needed() -> Response {
+    let detail = "this portal accepts access tokens only, which browsers cannot send";
+    let body = json!({"type": "https://seikika.com/problems/unauthenticated",
+        "title": "unauthenticated", "status": 401, "code": "unauthenticated", "detail": detail,
+        "sign_in": null});
+    let mut r = (StatusCode::UNAUTHORIZED, Json(body)).into_response();
+    r.headers_mut().insert(
+        header::CONTENT_TYPE,
+        HeaderValue::from_static("application/problem+json"),
+    );
+    r
+}
+
 /// 403 for a request that carries a session's cookie but not the proof that a portal page sent it.
 pub(crate) fn forged() -> Response {
     problem(

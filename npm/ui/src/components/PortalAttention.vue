@@ -4,6 +4,7 @@ import { computed, ref, shallowReactive, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { fromCatalog, fromInbox, fromStandards, inOrder, listed, runLink, runTitle, subjectOf, wholeInbox, type Attention, type Notice, type Waiting } from "../attention";
+import { anyOf } from "@seikika/ui/entity";
 import { ago, brokenEntities, titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
@@ -94,7 +95,7 @@ function toResults() {
   results.focus({ preventScroll: true });
 }
 const good = computed(() => loading.value ? "" : listed(inOrder(props.data, props.owned ?? [])).replace(/^./, letter => letter.toUpperCase()));
-const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).flatMap(one => one.split("|")).map(one => titleOf(props.data, one.trim())))]);
+const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).map(one => anyOf(one, id => titleOf(props.data, id))))]);
 </script>
 
 <template>
@@ -111,7 +112,7 @@ const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ??
       <strong>Nothing right now.</strong> No request waits for your approval.
     </p>
     <p v-if="good" class="portal-attention-good"><span class="sk-badge" data-tone="success">In order</span> <span>{{ good }}.</span></p>
-    <p v-if="Object.keys(data.scorecards).length && !reading" class="sub">These are your teams’ own things. <button type="button" class="link" @click="toResults">Results for the whole catalog</button> are further down.</p>
+    <p v-if="Object.keys(data.scorecards).length && !reading" class="sub">These are your teams’ own items. <button type="button" class="link" @click="toResults">Results for the whole catalog</button> are further down.</p>
     <p v-if="readAt" class="sub">What your teams own was last read from its sources <time :datetime="readAt" :title="readAt">{{ ago(readAt) }}</time>.</p>
     <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button ref="again" type="button" class="sk-button" data-size="sm" @click="retry">Try again</button></p>
     <p v-if="older" class="sub" role="status">Only your newest {{ notices?.length }} messages were checked. An older one may still wait for you in <a href="#notifications?view=all">Notifications</a>.</p>
