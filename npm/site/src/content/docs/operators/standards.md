@@ -54,7 +54,7 @@ Ask whether the team would still reject this requirement if it had enough time t
 
 ### Configure a source and delegate for this checkout
 
-Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the authenticated subject for each role.
+Run `seikika rebellion identity` and use the returned principal in the charter. Place this sample in `.seikika/rebellion-policy.json` and replace the identifiers with the exact rule, revision, entity and principals you operate. The issuer can identify a local, external, package or federated source. For a served portal use the `subject` that `GET /v1/me` returns to each person, spelled the same way.
 
 ```json
 {
