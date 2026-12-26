@@ -207,6 +207,8 @@ JOBS = {
         "scripts/check-coupling*",
         "scripts/check-ui-packages.mjs",
         "scripts/lint-language-files.mjs",
+        "eslint.config.mjs",
+        "eslint-suppressions.json",
     ],
     # Windows and macOS runners: build-embedded-ui (a local action, followed below) and what it builds.
     "embedded-ui-portability": EMBEDDED_UI,
