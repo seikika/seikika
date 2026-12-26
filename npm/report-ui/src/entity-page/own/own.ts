@@ -68,7 +68,7 @@ export function groupOwn(c: BlockContext) {
   const members = list(f.members).map(login => "user:" + login).map(id => c.summary.kindOf[id] ? row(c, id) : { id, label: id.slice(5) });
   const memberGroups = list(f.memberGroups).filter(id => c.summary.kindOf[id]).map(id => row(c, id));
   // Things that name no owner of their own fall to their kind's or the portal's.
-  const byDefault = Object.values(c.data.views ?? {}).filter(({ owner }) => owner?.owner === c.id && (owner.source === "kind" || owner.source === "portal")).length;
+  const byDefault = Object.entries(c.data.views ?? {}).filter(([id, { owner }]) => !c.data.metaDetails[id] && owner?.owner === c.id && (owner.source === "kind" || owner.source === "portal")).length;
   return { byDefault, owned: ownedBy(c, new Set([c.id])), subgroups: weakestFirst(subgroups), members, memberGroups };
 }
 

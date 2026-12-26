@@ -33,7 +33,7 @@ import type { Summary } from "../lib/summary";
 import { firstSentence, fmt, plural, unscoredSentence } from "../lib/words";
 import type { CatalogReport } from "../types";
 
-import { modelTitle, useWorkspace } from "../lib/workspace";
+import { modelTitle, useReading, useWorkspace } from "../lib/workspace";
 
 type Group = ReturnType<typeof kindGroupsOf>[number];
 const props = defineProps<{
@@ -50,6 +50,7 @@ const props = defineProps<{
 const D = computed(() => props.data);
 const meta = computed(() => props.side === "meta");
 const workspace = useWorkspace();
+const reading = useReading();
 /** Levels mean nothing where no scorecard rates anything. */
 const anyScored = computed(() => Object.values(props.scored).some(Boolean));
 const states = computed(() => [...props.summary.worstState.values()]);
@@ -200,6 +201,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
         <ReportSearch v-if="query.trim()" :data="data" :query="query" />
         <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
       </template>
+      <template v-if="reading() && !query.trim() && !view.total" #empty><p class="sk-collection-empty">No kind has been read yet. The list fills in by itself.</p></template>
       <template #cards>
         <div v-for="g in visible" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span v-if="!preview" class="sub kgs">{{ groupSub(g) }}</span></div>

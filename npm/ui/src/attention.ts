@@ -84,8 +84,8 @@ export function fromStandards(data: ReportData, owned: { id: string; failing: st
   const failing = owned.filter(entity => entity.failing.length);
   if (!failing.length) return [];
   return [{ key: "standards", href: "#scorecards", tag: "Standards", tone: "warning",
-    label: `${failing.length} of ${owned.length} ${owned.length === 1 ? "entity fails" : "entities fail"} a rule`,
-    detail: "The table below starts with them and names the rules." }];
+    label: `${failing.length} of ${owned.length} ${owned.length === 1 ? "thing" : "things"} your teams own by name ${failing.length === 1 ? "fails" : "fail"} a rule`,
+    detail: "The table below names the rules." }];
 }
 
 export const lifecycleOf = (data: ReportData, id: string) => {

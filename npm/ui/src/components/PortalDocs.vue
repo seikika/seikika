@@ -37,7 +37,7 @@ const shelves = computed(() => {
   const kinds = [...new Set(entities.value.map(item => item.kind))].map(kind => {
     const of = entities.value.filter(item => item.kind === kind)
       .sort((a, b) => b.documents - a.documents || a.title.localeCompare(b.title));
-    return { kind, title: kindTitle(props.data, kind), items: of, most: of[0].documents };
+    return { kind, title: kindTitle(props.data, kind), items: of, most: of[0].documents, of: props.data.catalog[kind]?.length ?? 0 };
   });
   return kinds.sort((a, b) => b.most - a.most || a.title.localeCompare(b.title));
 });
@@ -103,16 +103,17 @@ watch(() => props.snapshot, (_, before) => {
     <template v-if="!entity">
       <PageHeader heading="h2" title="Documentation" />
       <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" @retry="reloadIndex" />
-      <SectionCard v-else title="Documented entities" heading="h3">
+      <SectionCard v-else title="What has documentation" heading="h3">
         <p v-if="!entities.length && reading == null" class="sub" role="status">Loading documentation…</p>
         <p v-else-if="!entities.length && reading" class="sub" role="status">No documentation has been read yet. The list fills in by itself.</p>
         <p v-else-if="!entities.length" class="sub">No documentation is available to you. Portal operators add it with a kind's <code>documents</code> rules.</p>
-        <template v-for="shelf in shelves" v-else :key="shelf.kind">
-          <h4>{{ shelf.title }} <small class="sub">{{ shelf.items.length }}</small></h4>
+        <p v-if="entities.length" class="sub">The pages that the portal shows for each item. The <a href="#catalog">catalog</a> lists every item, also those without pages.</p>
+        <template v-for="shelf in shelves" :key="shelf.kind">
+          <h4>{{ shelf.title }} <small class="sub">{{ shelf.of > shelf.items.length ? `${shelf.items.length} of ${shelf.of.toLocaleString()} have pages` : shelf.items.length }}</small></h4>
           <ul class="docs-entities">
             <li v-for="item in shelf.items" :key="item.entity">
               <a :href="documentHref(item.entity)">{{ item.title }}</a>
-{{ " " }}<span class="sub">{{ item.documents }} {{ item.documents === 1 ? "document" : "documents" }}</span>
+{{ " " }}<span class="sub">{{ item.documents }} {{ item.documents === 1 ? "page" : "pages" }}</span>
             </li>
           </ul>
         </template>
@@ -124,7 +125,7 @@ watch(() => props.snapshot, (_, before) => {
           <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ titleOf(data, entity) }}</a><template v-if="lifecycle"> · <span :class="{ 'sk-badge': lifecycleTone(lifecycle) }" :data-tone="lifecycleTone(lifecycle)">{{ words(lifecycle) }}</span></template><template v-if="owner"> · Owned by <a :href="'#entity/' + encodeURIComponent(owner)">{{ titleOf(data, owner) }}</a></template><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
         </template>
       </PageHeader>
-      <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" @retry="reloadIndex" />
+      <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" :missing="reading ? 'This has not been read yet. The page fills in by itself.' : 'Nothing in the catalog you can see has this address. It may have been renamed. Search, or choose from the list of documentation.'" @retry="reloadIndex" />
       <p v-else-if="!items.length" class="sub" role="status">This entity has no documentation available to you.</p>
       <div v-else class="docs-layout">
         <nav aria-label="Pages">

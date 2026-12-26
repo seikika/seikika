@@ -62,7 +62,7 @@ async function owner(browser) {
   await page.getByRole("link", { name: "Payments service" }).waitFor();
   assert.equal(await page.getByText(/ledger/i).count(), 0);
   await open(docs("component:ledger", "index.md"));
-  await page.getByText(/no entity component:ledger/).waitFor();
+  await page.getByText("Nothing in the catalog you can see has this address.").waitFor();
   assert.equal(await page.getByText("heliotrope").count(), 0);
   await open("#search?q=heliotrope");
   await page.getByText("No documentation or API operations match").waitFor();

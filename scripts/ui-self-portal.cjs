@@ -94,6 +94,26 @@ async function backKeepsThePlace(context) {
   }
 }
 
+/** A long table on Home comes back scrolled to the row that the reader opened. */
+async function backFindsTheRow(context) {
+  const page = await context.newPage();
+  await open(page, "overview");
+  const rows = page.locator(".portal-teams .grid-scroll");
+  await rows.locator("tbody a").first().waitFor({ timeout: PATIENCE });
+  await rows.evaluate((box) => { box.scrollTop = box.scrollHeight / 2; });
+  // The grid mounts the rows in view, and keeps the place a moment after the scroll ends.
+  await page.waitForTimeout(500);
+  const middle = await rows.evaluate((box) => {
+    const view = box.getBoundingClientRect();
+    return [...box.querySelectorAll("tbody a")].find((a) => a.getBoundingClientRect().top > view.top + view.height / 2).getAttribute("href");
+  });
+  await rows.locator(`tbody a[href="${middle}"]`).press("Enter");
+  await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });
+  await page.goBack();
+  await page.waitForFunction((href) => document.activeElement?.getAttribute("href") === href, middle, { timeout: PATIENCE })
+    .catch(() => assert.fail(`Home: Back does not return to ${middle}`));
+}
+
 /** Whoever types a whole name finds that thing first, however many ids hold the same word. */
 async function searchFindsTheName(context) {
   const page = await context.newPage();
@@ -109,7 +129,7 @@ async function failuresAreNamed(context) {
   const { connectors } = await (await fetch(`${base}/v1/views/ops`, { headers: { "x-seikika-user": "maintainer" } })).json();
   const page = await context.newPage();
   await open(page, "operations");
-  const problems = await page.locator(".ops-list").innerText().catch(() => "");
+  const problems = await page.locator(".ops-list").first().innerText().catch(() => "");
   for (const { name, failed_reads: failed } of connectors) {
     if (Object.keys(failed).length) assert.ok(problems.includes(`${name} could not be read`), `Operations does not say that ${name} failed`);
   }
@@ -129,6 +149,7 @@ async function failuresAreNamed(context) {
       await searchFindsTheName(context);
       await backKeepsThePlace(context);
       await failuresAreNamed(context);
+      await backFindsTheRow(context);
     }
     await context.close();
   }

@@ -10,6 +10,7 @@
 import { computed, ref, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import { safeWebHref } from "@seikika/ui/entity";
+import { keptInPlace } from "@seikika/ui/place";
 import type { ApiResult } from "../api";
 import { titleOf } from "../catalog";
 import { holdFocus } from "../focus";
@@ -42,14 +43,24 @@ const api = usePortalApi();
 const path = (before?: number) => "/v1/notifications?" + new URLSearchParams({
   unread: String(!props.all), ...(before ? { before: String(before) } : {}),
 });
-const { result, reload, unavailable } = usePortalRequest(() => props.settings || props.announce ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
+const { result, reload, unavailable, loading } = usePortalRequest(() => props.settings || props.announce ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
 const items = ref<Notification[]>([]);
 const next = ref<number | null>(null);
 const problem = ref("");
+/** Older ones did not come. It is said beside the button that asked for them. */
+const stuck = ref(false);
 const busy = ref(false);
 const heading = ref<HTMLElement>();
 
-watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; });
+const again = ref<HTMLElement>();
+let refreshed: ReturnType<typeof holdFocus> | undefined;
+function refresh() {
+  refreshed = holdFocus();
+  reload();
+}
+/** How far the reader had gone, so that going back shows the same rows. */
+const depth = keptInPlace("notifications", 0);
+watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
 watch(() => props.tick, reload);
 watch(result, (response) => {
   if (response?.status !== 200) return;
@@ -59,8 +70,30 @@ watch(result, (response) => {
   // What was read here stays in place until the reader leaves. What is gone from the server goes.
   const kept = items.value.filter((n) => !fresh.some((f) => f.id === n.id) && (n.read || n.revision < oldest));
   items.value = [...fresh, ...kept].sort((a, b) => b.revision - a.revision);
-  if (first) next.value = response.body.next;
+  if (first) {
+    next.value = response.body.next;
+    void deeper();
+  }
 });
+watch(loading, (now) => {
+  if (now || !refreshed) return;
+  void refreshed(() => again.value ?? heading.value);
+  refreshed = undefined;
+});
+/** Read on to where the reader was. A page that fails leaves the button to do it. */
+async function deeper() {
+  for (let page = 0; page < 5 && next.value != null && items.value.length < depth.value; page++) {
+    const all = props.all;
+    const response = await api(path(next.value)).catch((): ApiResult => ({ status: 0, body: null, snapshot: null }));
+    if (response.status !== 200 || all !== props.all) return;
+    append(response);
+  }
+}
+function append(response: ApiResult) {
+  const held = new Set(items.value.map((n) => n.id));
+  items.value.push(...response.body.notifications.filter((n: Notification) => !held.has(n.id)));
+  next.value = response.body.next;
+}
 
 const unread = computed(() => items.value.filter((n) => !n.read && !n.muted));
 const time = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -133,18 +166,19 @@ async function older() {
   const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
+  stuck.value = false;
   const all = props.all;
   const response = await api(path(next.value)).catch((): ApiResult => ({ status: 0, body: null, snapshot: null }));
   busy.value = false;
   if (all !== props.all) return;
   if (response.status !== 200) {
-    problem.value = "Older notifications could not be loaded. Try again.";
+    stuck.value = true;
+    void giveBack();
     return;
   }
-  const held = new Set(items.value.map((n) => n.id));
   const from = items.value.length;
-  items.value.push(...response.body.notifications.filter((n: Notification) => !held.has(n.id)));
-  next.value = response.body.next;
+  append(response);
+  depth.value = items.value.length;
   // The new ones follow the last one that was read.
   void giveBack(() => rowAt(from) ?? heading.value);
 }
@@ -167,7 +201,7 @@ async function older() {
     <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
     <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
     <template v-else>
-      <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button type="button" @click="reload">Try again</button></p>
+      <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button ref="again" type="button" @click="refresh">Try again</button></p>
       <ul v-if="items.length" ref="list" class="portal-inbox-list">
         <li v-for="n in items" :key="n.id" :class="{ unread: !n.read && !n.muted }">
           <div>
@@ -194,6 +228,7 @@ async function older() {
       </ul>
       <p v-else-if="all">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
       <p v-else>Nothing unread. <a href="#notifications?view=all">Show all notifications</a></p>
+      <p v-if="stuck" class="portal-failure" role="alert">Older notifications could not be loaded. Try again.</p>
       <button v-if="next != null" type="button" :disabled="busy" @click="older">Show older</button>
     </template>
   </section>

@@ -1513,6 +1513,21 @@ async fn relation_conflict_evidence_is_limited_to_operators() {
     let url = listen(state).await;
     let (code, ops) = get(&format!("{url}/v1/views/ops"), "dave").await;
     assert_eq!(code, 200, "{ops}");
+    // Facts about a repository that the kind's own source does not list, and who said what.
+    let unlisted = ops["unlisted"].as_array().unwrap();
+    let repositories = unlisted
+        .iter()
+        .find(|group| group["prefix"] == "repository")
+        .expect("one repository is not listed");
+    assert_eq!(repositories["ids"], json!(["repository:ghost-service"]));
+    assert_eq!(repositories["kind"], "Repository");
+    let sources = |key: &str| repositories[key].as_array().unwrap().clone();
+    assert!(!sources("listed_by").is_empty(), "{repositories}");
+    assert!(
+        sources("facts_from")
+            .iter()
+            .all(|name| !sources("listed_by").contains(name))
+    );
     let diagnostic = ops["diagnostics"]
         .as_array()
         .unwrap()

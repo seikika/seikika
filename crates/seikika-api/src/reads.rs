@@ -1280,8 +1280,43 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
                 "notifications": crate::notifications::delivery_status(&s).await,
-                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
+                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
+                "unlisted": unlisted(&s.manifest, &p.derived)}))
     .into_response()
+}
+
+/// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those
+/// that only add facts to them. A kind is known by the id prefix that its listed items share.
+fn unlisted(manifest: &seikika_model::Manifest, derived: &seikika_derive::Derived) -> Vec<Value> {
+    let prefix = |id: &str| id.split_once(':').map_or(id, |(kind, _)| kind).to_owned();
+    let mut kinds: BTreeMap<String, &str> = BTreeMap::new();
+    for (id, entity) in &derived.entities {
+        kinds.entry(prefix(id)).or_insert(&entity.kind);
+    }
+    let mut ids: BTreeMap<String, Vec<&String>> = BTreeMap::new();
+    for id in &derived.orphans {
+        ids.entry(prefix(id)).or_default().push(id);
+    }
+    let connector = |label: &str| label.strip_prefix("connector:").map(str::to_owned);
+    ids.into_iter()
+        .map(|(prefix, ids)| {
+            let kind = kinds
+                .get(&prefix)
+                .and_then(|name| manifest.kinds.iter().find(|kind| kind.name == **name));
+            let listed_by: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.identity_from)
+                .filter_map(|label| connector(label))
+                .collect();
+            let facts_from: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.map)
+                .filter_map(|rule| connector(&rule.source_label()))
+                .filter(|name| !listed_by.contains(name))
+                .collect();
+            json!({"prefix": prefix, "kind": kind.map(|kind| &kind.name), "listed_by": listed_by, "facts_from": facts_from, "ids": ids})
+        })
+        .collect()
 }
 
 #[cfg(test)]

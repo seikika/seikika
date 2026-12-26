@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="T">
-import { computed, nextTick, ref, useId, watch } from "vue";
+import { computed, nextTick, onMounted, ref, useId, watch } from "vue";
 import { useVirtualizer } from "@tanstack/vue-virtual";
 import {
   aggregationFn_count,
@@ -30,6 +30,7 @@ import GridColumnMenu, { type ColumnCommand } from "./GridColumnMenu.vue";
 import GridFilterBuilder from "./GridFilterBuilder.vue";
 import LevelBadge from "./LevelBadge.vue";
 import Tooltip from "./Tooltip.vue";
+import { keptInPlace } from "./place";
 import { filterNeedsValue, filterRows, gridSort, type DataGridColumn, type DataGridFilter, type DataGridMatch, type DataGridSort } from "./data-grid";
 import { summarize, summaryDetail, summaryText, type GridSummary } from "./grid-aggregate";
 
@@ -65,6 +66,8 @@ interface Props {
   pinned?: string[];
   /** Sort applied on the first render. Header clicks replace it. */
   initialSort?: DataGridSort[];
+  /** Names this grid among those of its page, so that going back finds it scrolled as it was. */
+  place?: string;
   /** Current sort. Bind it with `v-model:sorting` to keep it; it then replaces `initialSort`. */
   sorting?: DataGridSort[];
   /** Filter conditions. Bind with `v-model:filters` to keep them. */
@@ -90,6 +93,7 @@ const props = withDefaults(defineProps<Props>(), {
   leafNoun: "entities",
   height: "min(70vh, 32rem)",
   pageSize: undefined,
+  place: undefined,
 });
 const emit = defineEmits<{
   "update:grouping": [value: string[]];
@@ -326,6 +330,30 @@ watch([filteredRows, sorting, grouping, pageSize], () => {
   if (pageSize.value) goToPage(1);
 });
 watch(pageCount, count => { if (page.value > count) goToPage(count); });
+/** Rows outside the scrollport are not mounted, so the reader's row is only there again once the scroll is. */
+const seen = props.place ? keptInPlace(props.place + " row", { row: "", left: 0 }) : undefined;
+onMounted(() => {
+  const target = seen?.value;
+  const at = target?.row ? visibleRows.value.findIndex(row => row.id === target.row) : -1;
+  if (!target || (at < 0 && !target.left)) return;
+  // By row and not by distance: the rows above it are only estimated until they were shown.
+  void nextTick(() => {
+    if (at >= 0) virtualizer.value.scrollToIndex(at, { align: "start" });
+    if (scroller.value) scroller.value.scrollLeft = target.left;
+  });
+});
+let settled: ReturnType<typeof setTimeout> | undefined;
+function keepRow() {
+  if (!seen) return;
+  clearTimeout(settled);
+  // Browsers limit how often a page may write to its history entry.
+  settled = setTimeout(() => {
+    const box = scroller.value;
+    if (!box) return;
+    const first = box.scrollTop > 0 ? virtualRows.value.find(item => item.end > box.scrollTop) : undefined;
+    seen.value = { row: first ? visibleRows.value[first.index]?.id ?? "" : "", left: box.scrollLeft };
+  }, 150);
+}
 const headerGroups = computed(() => props.compact ? table.getHeaderGroups().slice(-1) : table.getHeaderGroups());
 const leafColumns = computed(() => table.getVisibleLeafColumns());
 const virtualizer = useVirtualizer(computed(() => ({
@@ -550,7 +578,7 @@ const columnsOpen = ref(false);
       </PopoverRoot>
     </div>
     <GridFilterBuilder v-if="filtersOpen" :id="filterId" ref="builder" :columns="filterableColumns" :rows="rows" :filters="filterState" :match="matchState" @update:filters="setFilters" @update:match="setMatch" />
-    <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }">
+    <div ref="scroller" class="grid-scroll" tabindex="0" :aria-label="caption + ' rows'" :style="height === 'none' ? undefined : { maxBlockSize: height }" @scroll.passive="keepRow">
       <table :style="{ width: table.getTotalSize() + 'px' }">
         <caption :class="{ 'sk-sr': compact }">{{ caption }}</caption>
         <thead>

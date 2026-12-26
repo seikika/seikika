@@ -6,7 +6,7 @@ import { documentHref } from "../document-nodes";
 import PortalStatus from "./PortalStatus.vue";
 
 /** Pages and API operations that match a search, below the entities that do. */
-const props = defineProps<{ query: string; within?: Set<string> | null }>();
+const props = defineProps<{ query: string; within?: Set<string> | null; /** Sources not read yet. */ reading?: number }>();
 interface Found { type: string; entity: string; entityTitle: string; path: string; pageTitle: string; focus?: string; title: string; excerpt: { text: string; match: boolean }[] }
 const LIMIT = 50;
 const { result, reload } = usePortalRequest(() => props.query.trim()
@@ -22,6 +22,7 @@ const place = (item: Found) => [...new Set([item.pageTitle, item.entityTitle])].
 <template>
   <SectionCard v-if="query.trim()" title="Documentation and APIs" heading="h3">
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Searching documentation…" @retry="reload" />
+    <p v-else-if="!items.length && reading" class="sub" role="status">No documentation read so far matches “{{ query }}”.</p>
     <p v-else-if="!items.length" class="sub" role="status">No documentation or API operations match “{{ query }}”.</p>
     <template v-else>
       <p v-if="result.body.total > LIMIT" class="sub" role="status">The best {{ LIMIT }} of {{ result.body.total }} matches. Add a word to narrow them.</p>
