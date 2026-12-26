@@ -1,0 +1,152 @@
+{
+  "inventory": {
+    "01.lint": [
+      [],
+      []
+    ],
+    "01.types": [
+      [
+        "npm:type"
+      ],
+      []
+    ],
+    "02.lint": [
+      [],
+      []
+    ],
+    "02.types": [
+      [],
+      []
+    ],
+    "03.lint": [
+      [
+        "npm:lint"
+      ],
+      [
+        "direct",
+        "npm:lint"
+      ]
+    ],
+    "03.types": [
+      [],
+      []
+    ],
+    "04.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ],
+    "05.clippy": [
+      [],
+      []
+    ],
+    "06.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ]
+  },
+  "legacy": {
+    "01.lint": [
+      [],
+      []
+    ],
+    "01.types": [
+      [
+        "npm:type"
+      ],
+      []
+    ],
+    "02.lint": [
+      [],
+      []
+    ],
+    "02.types": [
+      [],
+      []
+    ],
+    "03.lint": [
+      [
+        "npm:lint"
+      ],
+      [
+        "direct",
+        "npm:lint"
+      ]
+    ],
+    "03.types": [
+      [],
+      []
+    ],
+    "04.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ],
+    "05.clippy": [
+      [],
+      []
+    ],
+    "06.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ]
+  },
+  "reference": {
+    "01.lint": [
+      [],
+      []
+    ],
+    "01.types": [
+      [
+        "npm:type"
+      ],
+      []
+    ],
+    "02.lint": [
+      [],
+      []
+    ],
+    "02.types": [
+      [],
+      []
+    ],
+    "03.lint": [
+      [
+        "npm:lint"
+      ],
+      [
+        "direct",
+        "npm:lint"
+      ]
+    ],
+    "03.types": [
+      [
+        "npm:test:module:cjs",
+        "npm:test:module:esm"
+      ],
+      []
+    ],
+    "04.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ],
+    "05.clippy": [
+      [],
+      []
+    ],
+    "06.clippy": [
+      [
+        "direct"
+      ],
+      []
+    ]
+  }
+}
