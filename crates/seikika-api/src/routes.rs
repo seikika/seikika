@@ -6,7 +6,6 @@ use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use crate::turns::Turn;
 use aws_lc_rs::constant_time::verify_slices_are_equal;
-use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -1202,12 +1201,22 @@ const INGEST_ANSWER: Duration = Duration::from_secs(27);
 /// How long a batch waits until it may change anything. After that it is refused for good.
 const INGEST_TURN: Duration = Duration::from_secs(20);
 
-async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
+/// The largest batch: one record can take as much as a frame of a connector in the image.
+const MAX_BATCH: usize = seikika_connect::stdio::MAX_FRAME_BYTES;
+
+async fn ingest(State(s): S, headers: HeaderMap, body: axum::body::Body) -> Response {
     let Some(connector) = connector_of(&s, &headers) else {
         return problem(
             StatusCode::UNAUTHORIZED,
             "unauthenticated",
             "ingest needs a connector token",
+        );
+    };
+    let Ok(body) = axum::body::to_bytes(body, MAX_BATCH).await else {
+        return problem(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "batch-too-large",
+            format!("a batch takes at most {MAX_BATCH} bytes; send it in parts"),
         );
     };
     let mut messages = match seikika_connect::core::check::parse_batch(&body) {
@@ -1585,6 +1594,26 @@ mod coherent_read_tests {
         // A write is not fenced: it asks for the permissions as they are now.
         assert_eq!(state.decide(&checks).await, Ok(vec![true]));
         assert_eq!(asked.load(Ordering::SeqCst), 2);
+    }
+
+    /// Reads that can cost as much as the catalog is large wait behind their caller's others.
+    #[tokio::test(start_paused = true)]
+    async fn a_search_takes_a_turn_of_its_caller() {
+        let state = portal(Allow::default());
+        state.current.send_replace(Some(published("1.a")));
+        let limit = state.config.filter_page;
+        let mut costly = state.turns.start("user:ann", limit).await.unwrap();
+        costly.ask(1_000_000);
+        costly.resume().await.unwrap();
+        for path in ["/v1/search?q=x", "/v1/docs", "/v1/entities?filter=true"] {
+            let get = async |user: &str| {
+                let request = axum::http::Request::get(path).header("x-seikika-user", user);
+                let request = request.body(axum::body::Body::empty()).unwrap();
+                let answer = tower::ServiceExt::oneshot(router(state.clone()), request).await;
+                answer.unwrap().status().as_u16()
+            };
+            assert_eq!((get("ann").await, get("bob").await), (429, 200), "{path}");
+        }
     }
 
     #[tokio::test]

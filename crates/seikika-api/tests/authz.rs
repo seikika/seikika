@@ -2159,6 +2159,22 @@ async fn a_team_page_gathers_the_panels_of_what_the_team_owns() {
     assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
     let (status, _) = get(&of("/runs"), "erin").await;
     assert_eq!(status, 404);
+
+    // Nor does a public panel, where who owns an entity is for its owners only.
+    let public = edit(None);
+    let hidden_owner = move |doc: &mut Value| {
+        public(doc);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
+    };
+    let (url, state) = start_with_state(None, hidden_owner).await.unwrap();
+    put_runs(&state).await;
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+    let (_, seen) = get(&of("/runs"), "alice").await;
+    assert!(seen["total"].as_u64() > Some(0), "{seen}");
+    let (status, list) = get(&of(""), "erin").await;
+    assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
 }
 
 #[cfg(unix)]

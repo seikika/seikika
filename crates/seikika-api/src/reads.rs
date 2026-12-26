@@ -116,6 +116,24 @@ fn readable_edge(
         .is_some_and(|v| v.allows_facet(caller.admin, facet))
 }
 
+/// Whether the caller may see who owns `id`, and so find it among what a team owns.
+pub(crate) fn owner_is_visible(
+    s: &AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> bool {
+    let kind = p.derived.entities.get(id).map(|e| &e.kind);
+    let Some(kind) = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind) else {
+        return false;
+    };
+    ["owner", "ownership"].iter().all(|field| {
+        let facet = kind.fields.get(*field).and_then(|f| f.facet.as_deref());
+        vis.allows_facet(caller.admin, facet)
+    })
+}
+
 /// Catalog reads and portable views show declared inbound relations. The
 /// interactive page and graph also follow references stored on other entities.
 pub(crate) enum Incoming {
@@ -830,14 +848,13 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
     };
     let mut items = Vec::new();
     let mut reads = Vec::new();
-    for (id, v) in ids.iter().zip(vis) {
-        if v.view {
-            reads.extend(
-                connector_freshness(&s, &p, id)
-                    .iter()
-                    .map(|f| f["last_read"].as_str().map(String::from)),
-            );
-        }
+    let owned = ids.iter().zip(vis);
+    for (id, v) in owned.filter(|(id, v)| owner_is_visible(&s, &p, &caller, id, *v)) {
+        reads.extend(
+            connector_freshness(&s, &p, id)
+                .iter()
+                .map(|f| f["last_read"].as_str().map(String::from)),
+        );
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
             .iter()

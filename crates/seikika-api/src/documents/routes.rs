@@ -4,9 +4,10 @@
 use super::markdown::{self, Target};
 use super::search::{self, Query as Search};
 use super::{Document, Format, openapi};
-use crate::access::Caller;
+use crate::access::{Caller, Visibility};
 use crate::routes::{problem, snapshot_for, with_snapshot};
 use crate::state::{AppState, Published};
+use crate::turns::{TooMany, Turn};
 use axum::Router;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
@@ -96,6 +97,25 @@ fn listed(document: &Document) -> Option<Value> {
     })
 }
 
+/// What the caller may see of each of `ids`, which can be most of the catalog.
+async fn visible<'a>(
+    s: &AppState,
+    caller: &Caller,
+    turn: &mut Turn<'_>,
+    ids: BTreeSet<&'a str>,
+) -> Result<HashMap<&'a str, Visibility>, Response> {
+    let ids: Vec<&str> = ids.into_iter().collect();
+    let mut out = HashMap::with_capacity(ids.len());
+    for ids in ids.chunks(500) {
+        turn.ask(ids.len());
+        out.extend(ids.iter().copied().zip(s.visibility(caller, ids).await?));
+        turn.resume().await.map_err(TooMany::answer)?;
+        // Answers that are known already let nothing else run.
+        tokio::task::yield_now().await;
+    }
+    Ok(out)
+}
+
 /// `GET /v1/docs`: the entities with documents the caller may read.
 async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response {
     let caller = match s.caller(&headers).await {
@@ -106,8 +126,12 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         Ok(p) => p,
         Err(r) => return r,
     };
-    let ids: BTreeSet<String> = p.documents.iter().map(|(id, _)| id.clone()).collect();
-    let visible = match crate::reads::visibilities(&s, &caller, &ids).await {
+    let mut turn = match s.turns.start(&caller.user, s.config.filter_page).await {
+        Ok(turn) => turn,
+        Err(refused) => return refused.answer(),
+    };
+    let ids: BTreeSet<&str> = p.documents.iter().map(|(id, _)| id.as_str()).collect();
+    let visible = match visible(&s, &caller, &mut turn, ids).await {
         Ok(v) => v,
         Err(r) => return r,
     };
@@ -115,7 +139,7 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         .documents
         .iter()
         .filter_map(|(id, documents)| {
-            let vis = *visible.get(id)?;
+            let vis = *visible.get(id.as_str())?;
             let shown: Vec<&Arc<Document>> = documents
                 .iter()
                 .filter(|d| d.format() != Format::Image && d.readable(caller.admin, vis))
@@ -350,31 +374,34 @@ async fn find(State(s): S, headers: HeaderMap, Query(q): Query<SearchQuery>) -> 
             "the search could not be completed",
         )
     };
+    let mut turn = match s.turns.start(&caller.user, s.config.filter_page).await {
+        Ok(turn) => turn,
+        Err(refused) => return refused.answer(),
+    };
     let (state, snapshot, wanted) = (s.clone(), p.clone(), query.clone());
-    let mut found = match tokio::task::spawn_blocking(move || {
-        search::matches(&state.manifest, &snapshot, &wanted)
-    })
-    .await
-    {
+    let matches = turn.work(move || search::matches(&state.manifest, &snapshot, &wanted));
+    let found = match matches.await {
         Ok(found) => found,
         Err(error) => return failed(error),
     };
-    let ids: BTreeSet<String> = found.iter().map(|m| m.entity.clone()).collect();
-    let visible = match crate::reads::visibilities(&s, &caller, &ids).await {
-        Ok(v) => v,
+    let ids: BTreeSet<&str> = found.iter().map(|m| m.entity.as_str()).collect();
+    let readable: Vec<bool> = match visible(&s, &caller, &mut turn, ids).await {
+        Ok(visible) => {
+            let readable = |m: &search::Match| {
+                let vis = visible[m.entity.as_str()];
+                vis.view && m.document().is_none_or(|d| d.readable(caller.admin, vis))
+            };
+            found.iter().map(readable).collect()
+        }
         Err(r) => return r,
     };
-    found.retain(|m| {
-        visible.get(&m.entity).is_some_and(|vis| {
-            vis.view && m.document().is_none_or(|d| d.readable(caller.admin, *vis))
-        })
+    let (state, snapshot) = (s.clone(), p.clone());
+    let rank = turn.work(move || {
+        let found = found.into_iter().zip(readable);
+        let found = found.filter_map(|(m, readable)| readable.then_some(m));
+        search::rank(&state.manifest, &snapshot, &query, found.collect(), limit)
     });
-    let snapshot = p.clone();
-    match tokio::task::spawn_blocking(move || {
-        search::rank(&s.manifest, &snapshot, &query, found, limit)
-    })
-    .await
-    {
+    match rank.await {
         Ok((total, items)) => private(
             &p,
             json!({"snapshot": p.snapshot_id, "total": total, "items": items}),

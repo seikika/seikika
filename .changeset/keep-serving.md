@@ -26,7 +26,12 @@ A portal keeps serving through stops, outages, load and upgrades.
 - A text search in `/v1/entities` compares a title only for callers who may read it.
 - A filter on `/v1/entities` and in the MCP tool `query` can no longer hold up other requests. One that does too much work for one entity gets HTTP 422 with the code `filter-too-expensive`. Patterns of `matches` must be literal strings, and lists written inside `all`, `exists`, `map` and `filter` hold only literals. A slow filter's page may end early with a `next_cursor`.
 - Filters nest brackets at most 9 deep.
-- A caller who sends many costly filters at once waits for their own, and gets HTTP 429 with the code `too-many-filters` and `Retry-After` when too many wait.
+- A caller who sends many costly filters at once waits for their own, and gets HTTP 429 with the code `too-many-filters` and `Retry-After` when too many wait. The same holds for `/v1/search`, `/v1/docs` and tool panels.
+- One person uses at most 4 of the 8 live reads that an instance runs at once. That it was busy is no longer repeated to later readers of a panel.
+- A stored panel reads at most 5,000 records and says when there are more.
+- A team's panels and `/v1/views/home` leave out entities whose owner the caller may not see.
+- The Rust SDK sends a remote connector's large result in several requests, and `/v1/ingest` accepts a batch of up to 8 MiB instead of 2 MiB.
+- With the `backstage` setting, what one repository's `Location` names on GitHub can no longer fail the read of the other repositories. The connector keeps at most 64 MiB of descriptor files for each repository, and a repository without commits counts as empty.
 - Each instance's OpenFGA opens at most 10 database connections instead of 30. `OPENFGA_DATASTORE_MAX_OPEN_CONNS` changes that. The server warns at start when the database accepts too few.
 - The database keeps the newest 500 input versions and snapshot summaries. Migration 0011 runs at the first start.
 - `/metrics` reports HTTP requests, database connections, failed publications, permission decisions, action runs and connector lag. `seikika_snapshot_lag_seconds` is now 0 while nothing waits to be published, so an alert on it no longer fires on a quiet portal.
