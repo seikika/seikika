@@ -272,6 +272,19 @@ pub fn binary() -> String {
         .map_or(name, |p| p.display().to_string())
 }
 
+/// How many connections an OpenFGA on Postgres opens at most. Its own default is 30, which for
+/// three instances is nearly all that a default Postgres accepts.
+const MAX_CONNECTIONS: u32 = 10;
+
+/// The connections that each instance's OpenFGA may open: `OPENFGA_DATASTORE_MAX_OPEN_CONNS` if the
+/// operator sets it, which OpenFGA prefers over its configuration file.
+pub fn max_connections() -> u32 {
+    std::env::var("OPENFGA_DATASTORE_MAX_OPEN_CONNS")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(MAX_CONNECTIONS)
+}
+
 /// The server's environment variables OpenFGA inherits: its own `OPENFGA_*` settings, Postgres TLS
 /// settings and system basics. Not `DATABASE_URL` or `SEIKIKA_*`: in-image connectors run as the
 /// same user and can read the environment of any process they share it with.
@@ -304,7 +317,10 @@ impl ConfigDir {
         let quote = |s: &str| serde_json::to_string(s).expect("a string serialises");
         let mut config = match datastore {
             Datastore::Postgres(uri) => {
-                format!("datastore:\n  engine: postgres\n  uri: {}\n", quote(uri))
+                format!(
+                    "datastore:\n  engine: postgres\n  maxOpenConns: {MAX_CONNECTIONS}\n  uri: {}\n",
+                    quote(uri)
+                )
             }
             Datastore::Memory => "datastore:\n  engine: memory\n".to_owned(),
         };

@@ -314,6 +314,27 @@ fn validate_model_policy(
     Ok(())
 }
 
+/// Say when the database accepts too few connections for this instance and the one that replaces it.
+async fn warn_of_few_connections(pg: &seikika_store::PgStore, openfga: bool) {
+    let fga = if openfga {
+        seikika_authz::openfga::max_connections()
+    } else {
+        0
+    };
+    let used = pg.connections_used() + fga;
+    if let Ok(accepted) = pg.connections_accepted().await
+        && accepted < 2 * used
+    {
+        tracing::warn!(
+            accepted,
+            used,
+            "the database accepts fewer connections than two instances may open; raise its \
+             max_connections, or lower SEIKIKA_POSTGRES_MAX_CONNECTIONS or \
+             OPENFGA_DATASTORE_MAX_OPEN_CONNS"
+        );
+    }
+}
+
 /// Start OpenFGA for the portal's model: on Postgres with the tuple view, else in memory.
 async fn start_authz(
     root: &Path,
@@ -606,6 +627,9 @@ pub fn serve(
             }
         };
         let openfga_available = std::process::Command::new(seikika_authz::openfga::binary()).arg("version").output().is_ok();
+        if let Some(pg) = &pg {
+            warn_of_few_connections(pg, manifest.authz.is_some()).await;
+        }
         let authz = if manifest.authz.is_none() {
             None
         } else if openfga_available {

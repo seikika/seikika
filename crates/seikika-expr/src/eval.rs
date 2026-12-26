@@ -259,6 +259,14 @@ impl Expr {
             .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_owned())
     }
 
+    pub(crate) fn ast(&self) -> &cel::common::ast::IdedExpr {
+        self.program.expression()
+    }
+
+    pub(crate) fn execute(&self, scope: &Scope<'_>) -> Result<ExprValue, ExecutionError> {
+        self.program.execute(scope.0).map(ExprValue)
+    }
+
     /// Required literal score comparisons, for test coverage reporting.
     pub fn score_assertions(&self) -> Vec<crate::analysis::ScoreAssertion> {
         crate::analysis::score_assertions(self.program.expression())
@@ -328,10 +336,7 @@ impl Expr {
 
     /// Evaluate in a caller-provided scope (e.g. one with test functions registered).
     pub fn eval_in(&self, scope: &Scope<'_>) -> Result<ExprValue, String> {
-        self.program
-            .execute(scope.0)
-            .map(ExprValue)
-            .map_err(|e| e.to_string())
+        self.execute(scope).map_err(|e| e.to_string())
     }
 
     /// Evaluate and convert the result to JSON.

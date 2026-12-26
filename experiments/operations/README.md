@@ -8,7 +8,8 @@ backup has to be restored?
 
 `rehearse.py` serves the catalog and the authorization model of the
 [Backstage comparison](../backstage-compare/README.md) from a release build, breaks one thing at a
-time and measures it. The bars below were set before the first run.
+time and measures it. The bars below were set before the first run, except `two_instances`, which was added
+after a load test found that fault. [Results](RESULTS.md)
 
 | Check | What it does | Bar |
 |---|---|---|
@@ -18,6 +19,7 @@ time and measures it. The bars below were set before the first run.
 | `postgres_read_only` | A failover leaves the portal on a read-only standby | Reads go on; a write gets a 503 with `Retry-After` |
 | `openfga_killed` | The authorization process dies while it answers every check | Failed reads are 503s; none takes over 5 s; all succeed 10 s later |
 | `slow_clients` | 1,500 connections never finish their request | Others read with a p95 of at most 50 ms; the slow ones are let go within 60 s |
+| `two_instances` | Clients read from two instances on one database while the catalog changes twice a second | Every read is answered with 200, within 2 s |
 | `growth` | 2,000 small changes, one after another | At most 1,000 rows of history stay in `input_versions` and in `snapshots`; memory in the second half peaks at most 15% over the first |
 | `restore` | `pg_dump` while the portal is written to, restored for a new instance | The same catalog, and an issued token still works |
 | `upgrade` | The previous release's database under this build, then the previous release again | Each serves the same catalog and accepts writes |
@@ -33,3 +35,11 @@ SEIKIKA_OPENFGA_BIN=/path/to/openfga python3 rehearse.py --previous /path/to/0.1
 ```
 
 Name checks to run only those. The exit status is 1 when a bar is missed.
+
+`upgrade_policy.py` upgrades five portals from each release that you name with `--previous`. The same files
+must become ready without a setting. A changed policy must wait until exactly the active one is approved.
+
+```sh
+SEIKIKA_OPENFGA_BIN=/path/to/openfga python3 upgrade_policy.py --seikika ../../target/release/seikika \
+  --previous /path/to/0.17.0/seikika --previous /path/to/0.19.0/seikika
+```

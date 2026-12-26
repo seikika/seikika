@@ -52,6 +52,15 @@ def wait(condition, what, seconds=60):
     raise AssertionError(f"{what}: not within {seconds} s")
 
 
+def workspace(prefix):
+    """A new directory that the postgres user can use too."""
+    work = Path(tempfile.mkdtemp(prefix=prefix))
+    if os.geteuid() == 0:
+        shutil.chown(work, "postgres")
+    work.chmod(0o755)
+    return work
+
+
 class Postgres:
     def __init__(self, work):
         self.data, self.port = work / "pg", port()
@@ -87,12 +96,12 @@ class Postgres:
 
 
 class Portal:
-    def __init__(self, binary, url, log, **environ):
+    def __init__(self, binary, url, log, directory=COMPARE / "portal", **environ):
         self.port = port()
         self.log = log
         with log.open("a") as out:
             self.process = subprocess.Popen(
-                [binary, "serve", str(COMPARE / "portal"), "--listen", f"127.0.0.1:{self.port}"],
+                [binary, "serve", str(directory), "--listen", f"127.0.0.1:{self.port}"],
                 stdout=out, stderr=out,
                 env={**os.environ, "DATABASE_URL": url, "SEIKIKA_AUTH_MODE": "token", "NO_COLOR": "1",
                      "SEIKIKA_CONNECTORS": "off", "RUST_LOG": "warn",
@@ -370,6 +379,24 @@ class Rehearsal:
         return {"reads": readers.counts(), "p95ms": round(p95, 1), "releasedAfterSeconds": released}, (
             set(readers.counts()) == {"200"} and p95 <= 50 and released is not None)
 
+    def two_instances(self):
+        """Clients read from two instances on one database while the catalog changes twice a second."""
+        with self.loaded("shared") as first, self.portal("shared") as second:
+            second.ready()
+            with Readers(first, self.reads(), clients=4) as one, Readers(second, self.reads(), clients=4) as other:
+                for n in range(20):
+                    version = (first, second)[n % 2].ingest(system(f"change {n}"))
+                    time.sleep(0.5)
+                first.published(version)
+                second.published(version)
+        answers = one.answers + other.answers
+        counts = {}
+        for r in (one, other):
+            for outcome, count in r.counts().items():
+                counts[outcome] = counts.get(outcome, 0) + count
+        slowest = round(max(took for _, took, _, _ in answers), 2)
+        return {"reads": counts, "slowestSeconds": slowest}, set(counts) == {"200"} and slowest < 2
+
     def growth(self):
         """Many small changes: what stays behind in the database and in memory."""
         with self.loaded("growth") as portal:
@@ -428,10 +455,12 @@ class Rehearsal:
         """The previous release's database under this build, then the previous release again."""
         if not self.options.previous:
             return {"skipped": "no --previous binary"}, None
-        steps, want = {}, None
+        steps, want, served = {}, None, None
         for step, binary in (("previous", self.options.previous), ("this build", self.options.seikika),
                              ("rolled back", self.options.previous)):
-            portal = self.portal("upgrade", binary) if steps else self.loaded("upgrade", binary)
+            # The documented way back: approve the digest that is served now for the older release.
+            approve = {"SEIKIKA_REPLACES_POLICY": served} if step == "rolled back" else {}
+            portal = self.portal("upgrade", binary, **approve) if steps else self.loaded("upgrade", binary)
             with portal:
                 began = time.monotonic()
                 try:
@@ -442,6 +471,7 @@ class Rehearsal:
                 portal.published(portal.ingest(system(f"under {step}")))
                 items = json.loads(portal.call(OWNED)[2])["items"]
                 want = want or items
+                served = json.loads(portal.call("/v1/snapshot")[2])["manifest_hash"]
                 steps[step] = {"ready": True, "seconds": round(time.monotonic() - began, 2), "sameCatalog": items == want}
         return steps, all(s["sameCatalog"] for s in steps.values())
 
@@ -475,7 +505,7 @@ class Rehearsal:
 
 
 CHECKS = ["stop", "postgres_down", "postgres_frozen", "postgres_read_only", "openfga_killed", "slow_clients",
-          "growth", "restore", "upgrade", "signals"]
+          "two_instances", "growth", "restore", "upgrade", "signals"]
 
 
 def main():
@@ -489,10 +519,7 @@ def main():
     options = parser.parse_args()
     if unknown := set(options.checks) - set(CHECKS):
         parser.error(f"unknown checks: {', '.join(sorted(unknown))}")
-    work = Path(tempfile.mkdtemp(prefix="operations-"))
-    if os.geteuid() == 0:
-        shutil.chown(work, "postgres")
-    work.chmod(0o755)
+    work = workspace("operations-")
     results, rehearsal = {}, Rehearsal(options, work)
     try:
         for name in options.checks or CHECKS:

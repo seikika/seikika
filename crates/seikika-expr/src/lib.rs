@@ -7,6 +7,8 @@
 //!   Type checking is out of scope (cel-rust has no checker; see Q10).
 //! - **Compile and evaluate** ([`Expr`], [`eval`]): JSON in and out through [`ExprValue`], variables
 //!   bound once per entity with [`with_vars`], and extra functions through [`Env`].
+//! - **Questions** ([`question`]): expressions that callers send, which may take only so much time and
+//!   memory.
 //! - **Lazy lists** ([`lazy`]): `inbound.<relation>` converts only the elements an expression
 //!   visits.
 //! - **Analysis** ([`analysis`]): node count, depth, loop nesting and the fields an expression
@@ -20,9 +22,11 @@ pub mod analysis;
 pub mod eval;
 pub mod known;
 pub mod lazy;
+pub mod question;
 
 pub use eval::{Env, Expr, ExprValue, Lazy, Scope, with_vals, with_vars};
 pub use lazy::lazy_map;
+pub use question::{Question, Unanswered};
 
 use std::fmt;
 

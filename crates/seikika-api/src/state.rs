@@ -97,6 +97,8 @@ enum Attempt {
     Failed,
 }
 
+/// How long an instance may be behind the published catalog and still count as catching up.
+const CATCH_UP: Duration = Duration::from_secs(30);
 /// Input versions and snapshots to keep, newest first, for an operator who asks what happened.
 const KEEP_HISTORY: u32 = 500;
 /// How many input versions pass between two removals of old history.
@@ -206,6 +208,12 @@ pub struct AppState {
     pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
     /// Since when an input waits to be published, or the database cannot say whether one does.
     pub(crate) behind_since: Mutex<Option<Instant>>,
+    /// Places for lists whose filter takes long: half the processors, so other requests have some.
+    pub(crate) slow_filters: tokio::sync::Semaphore,
+    /// Whether this instance has served a snapshot.
+    pub(crate) served: std::sync::atomic::AtomicBool,
+    /// Whether the database serves a policy that this deployment may not replace.
+    pub(crate) policy_refused: std::sync::atomic::AtomicBool,
     /// The input version at which this instance last removed old history.
     pub(crate) pruned: std::sync::atomic::AtomicU64,
     /// Reads asking Postgres for the installed publication, `None` if it could not say.
@@ -250,6 +258,8 @@ pub struct Config {
     pub debounce: Duration,
     pub max_lag: Duration,
     pub poll: Duration,
+    /// How long one page of a list may spend on the caller's filter.
+    pub filter_page: Duration,
     /// The portal's own address, for links in notifications sent outside it.
     pub public_url: Option<String>,
     /// Internal hosts and ports that notification webhooks may reach.
@@ -273,6 +283,7 @@ impl Default for Config {
             debounce: Duration::from_millis(500),
             max_lag: Duration::from_secs(5),
             poll: Duration::from_secs(1),
+            filter_page: Duration::from_secs(2),
             public_url: None,
             notify_internal: Vec::new(),
             connector_confinement: Default::default(),
@@ -409,6 +420,19 @@ impl AppState {
             local: Arc::new(local),
             database,
         })
+    }
+
+    /// Whether the database serves a policy that this deployment may not replace.
+    pub(crate) fn refused(&self) -> bool {
+        self.policy_refused.load(Ordering::Relaxed)
+    }
+
+    /// Whether this instance, which has served before, will have the published snapshot in moments.
+    pub(crate) fn catching_up(&self) -> bool {
+        let since = *self.behind_since.lock().unwrap();
+        self.served.load(Ordering::Relaxed)
+            && !self.refused()
+            && since.is_none_or(|since| since.elapsed() < CATCH_UP)
     }
 
     /// Whether the published snapshot is behind the inputs, as far as this instance knows.
@@ -640,6 +664,7 @@ impl AppState {
             panels,
         });
         self.current.send_replace(Some(published.clone()));
+        self.served.store(true, Ordering::Relaxed);
         // Read new pages for search now, or the first search after a large change waits for them.
         tokio::task::spawn_blocking(move || published.documents.prepare_search());
         Attempt::Published
@@ -719,6 +744,7 @@ impl AppState {
                 continue;
             };
             let mut needs_publication = current != Some(latest);
+            let mut published_elsewhere = false;
             if let Some(pg) = &self.pg
                 && let Ok(Some(head)) = pg.published_snapshot().await
             {
@@ -737,6 +763,7 @@ impl AppState {
                         );
                         reported_policy = Some(current_policy.map(str::to_owned));
                     }
+                    self.policy_refused.store(true, Ordering::Relaxed);
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.
                     if published.is_some() {
@@ -746,12 +773,17 @@ impl AppState {
                     continue;
                 }
                 reported_policy = None;
-                needs_publication |=
+                self.policy_refused.store(false, Ordering::Relaxed);
+                published_elsewhere =
                     published.is_none_or(|p| p.permission_generation != head.generation);
+                needs_publication |= published_elsewhere;
             }
             self.set_behind(needs_publication);
             if needs_publication {
-                self.debounce_inputs(latest, current.is_some()).await;
+                // Reads here wait for what another instance has published already.
+                if !published_elsewhere {
+                    self.debounce_inputs(latest, current.is_some()).await;
+                }
                 let attempt = self
                     .recompute_and_publish(
                         engine.clone(),

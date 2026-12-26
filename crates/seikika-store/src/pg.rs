@@ -132,6 +132,23 @@ impl PgStore {
         Ok((connection, slot))
     }
 
+    /// How many connections the database accepts from ordinary users, all clients together.
+    pub async fn connections_accepted(&self) -> Result<u32, StoreError> {
+        let accepted: i32 = sqlx::query_scalar(
+            "SELECT current_setting('max_connections')::int
+                    - current_setting('superuser_reserved_connections')::int",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(accepted.unsigned_abs())
+    }
+
+    /// How many connections this store opens at most: its pool, and as many for leases.
+    pub fn connections_used(&self) -> u32 {
+        2 * self.pool.options().get_max_connections()
+    }
+
     /// Connect and apply migrations.
     pub async fn connect(url: &str) -> Result<Self, StoreError> {
         Self::connect_with_max_connections(url, NonZeroU32::new(10).unwrap()).await

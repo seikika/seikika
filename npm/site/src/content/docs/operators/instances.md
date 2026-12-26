@@ -26,13 +26,13 @@ More instances serve more readers. They do not make a sync faster, because one i
 2. Set the same `SEIKIKA_CONNECTORS` value on every instance, or leave it unset.
 3. Send traffic only to instances whose `/readyz` returns 200. Use `/healthz` to decide whether to restart one.
 4. Keep CPU allocated between requests, because the leader works in the background.
-5. Allow for each instance's database connections. Each one can open up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS`, plus those of OpenFGA.
+5. Allow for each instance's database connections. Each one can open up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS`, which is 10 by default. Its OpenFGA can open 10 more, or the number in `OPENFGA_DATASTORE_MAX_OPEN_CONNS`. With the defaults that is 30 for each instance, and an upgrade runs one instance more. A Postgres with default settings accepts 97.
 
 A connector that runs outside the portal can use the load balancer's address. Each of its requests can reach a different instance.
 
 ## Set the stop time
 
-An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It waits for the actions it is running, then hands the connectors over. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default.
+An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It answers the requests that arrive meanwhile and asks clients to open a new connection. It waits for the actions it is running, then hands the connectors over, answers what is left and exits. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default.
 
 Set your platform to wait longer than that before it kills the process. On Kubernetes, `terminationGracePeriodSeconds` must cover the `preStop` delay, the grace period and a few seconds more.
 
@@ -40,7 +40,7 @@ An action that runs longer than the grace period is stopped, and its effect is u
 
 ## Upgrade
 
-Replace instances one at a time, and wait for each new one to be ready. Two cases need another step.
+Replace instances one at a time, and wait for each new one to be ready. Two cases need another step. [Back up first, and know how to go back](/operators/recover/)
 
 | Upgrade | What to do |
 |---|---|
@@ -78,4 +78,4 @@ If a connector has not read its source, `failed_reads` in the same response show
 ## Know the limits
 
 - Without Postgres, run one instance. This includes a portal that stores its actions in files.
-- The portal needs its database. Use one with a standby, or a database failure stops every instance.
+- The portal needs its database. Use one with a standby, or a database failure stops every instance. [What happens during an outage](/operators/recover/#what-the-portal-does-during-an-outage)

@@ -91,6 +91,11 @@ pub fn app_state_with(
         current,
         publication: Default::default(),
         behind_since: Default::default(),
+        policy_refused: Default::default(),
+        served: Default::default(),
+        slow_filters: tokio::sync::Semaphore::new(
+            std::thread::available_parallelism().map_or(1, |n| (n.get() / 2).max(1)),
+        ),
         pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),

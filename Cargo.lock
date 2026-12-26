@@ -3818,6 +3818,7 @@ name = "seikika-expr"
 version = "0.19.0"
 dependencies = [
  "cel",
+ "regex",
  "serde_json",
 ]
 

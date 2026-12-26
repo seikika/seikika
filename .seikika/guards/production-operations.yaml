@@ -1,0 +1,33 @@
+# Guards of the decisions on how a portal keeps serving (experiments/operations).
+records:
+  - id: policy-digest-without-core-kinds
+    name: policy-digest.core-kinds
+    decision: D01MARYC6RBCAS0DKXAB322W0MW
+    decisionDoc: docs/decisions/D01MARYC6RBCAS0DKXAB322W0MW.md
+    statement: >-
+      The digest of a portal's policy covers none of the kinds that Seikika
+      adds, so a release that changes one leaves every portal's digest alone.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs, crates/seikika-model/src/reserved.rs]
+  - id: policy-replaced-only-with-approval
+    name: policy-digest.approval
+    decision: D01MARYC6RBCAS0DKXAB322W0MW
+    decisionDoc: docs/decisions/D01MARYC6RBCAS0DKXAB322W0MW.md
+    statement: >-
+      A deployment replaces the policy a database serves only if the operator
+      approved that digest, or it is the one an earlier release gave the same
+      document.
+    basis: measured
+    check: crates/seikika-api/src/state.rs
+    scope: [crates/seikika-api/src/state.rs, crates/seikika-cli/src/server.rs]
+  - id: history-is-trimmed
+    name: history.bounded
+    decision: D01MARYC7RH0AF66Y1XAKZE0K30
+    decisionDoc: docs/decisions/D01MARYC7RH0AF66Y1XAKZE0K30.md
+    statement: >-
+      Trimming keeps the newest rows, the published snapshot and every
+      record.
+    basis: measured
+    check: crates/seikika-store/tests/publication.rs
+    scope: [crates/seikika-store/src/pg.rs]
