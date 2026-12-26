@@ -1,8 +1,11 @@
 """Compare typed editions and independently replay every concrete witness."""
 
+import argparse
 from itertools import product
 import json
+from pathlib import Path
 from random import Random
+import subprocess
 
 import impact
 from reference import decide, load_clause, read_json, valid_facts
@@ -138,14 +141,20 @@ def python_reports(cases):
     return [impact.compare(**case) for case in cases]
 
 
-def check(cases, oracle, engine=python_reports):
+def external(binary, cases):
+    payload = b"".join(json.dumps(case, ensure_ascii=False).encode() + b"\n" for case in cases)
+    raw = subprocess.check_output([binary], input=payload, timeout=60)
+    return [read_json(line) for line in raw.splitlines()]
+
+
+def check(cases, oracle, engine=python_reports, *, costs=True):
     def first(batch):
         expected, actual = oracle(batch), engine(batch)
         if len(expected) != len(batch) or len(actual) != len(batch):
             raise ValueError("incomplete differential batch")
         for case, reference, report in zip(batch, expected, actual, strict=True):
             try:
-                if canonical(case, reference, costs=True) != canonical(case, report):
+                if canonical(case, reference, costs=costs) != canonical(case, report):
                     return case, f"{reference} != {report}"
             except (ValueError, TypeError, KeyError) as error:
                 return case, str(error)
@@ -164,3 +173,15 @@ def check(cases, oracle, engine=python_reports):
             problem = reduced
         case, reason = problem
         raise ValueError(f"{reason}\nReplay pair: {json.dumps(case, ensure_ascii=False)}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("engine", type=Path)
+    parser.add_argument("--standards", type=Path)
+    args = parser.parse_args()
+    batch = list(generated())
+    if args.standards:
+        batch.extend(internal(args.standards))
+    check(batch, python_reports, lambda cases: external(args.engine.resolve(), cases), costs=False)
+    print(f"Matched {len(batch)} comparisons with independent witness replay")
