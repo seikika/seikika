@@ -196,8 +196,8 @@ impl GitFiles {
                 ))
                 .await?
             else {
-                // A wrong name, or a credential that lost access. An empty list would delete
-                // every entity read before.
+                // A wrong name, or a credential that lost access: not an organization without
+                // repositories.
                 return Err(format!("GET /orgs/{}/repos: HTTP 404", self.org));
             };
             let items = list.as_array().cloned().unwrap_or_default();

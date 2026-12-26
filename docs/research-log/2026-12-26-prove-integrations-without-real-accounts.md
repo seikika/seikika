@@ -17,6 +17,12 @@ needs the real service is [integration evidence](../design/integration-evidence.
 | `experiments/real-integrations/messages/run.py` | PASS, with docker-mailserver 15.1.0 (Postfix 3.7.11, Dovecot 2.3.19.1) and Mattermost 11.2 |
 | `experiments/real-integrations/cloud-clusters/run.py` | PASS in 34 seconds, with k3s v1.34.1, aws-iam-authenticator 0.7.25, Keycloak 26.4, moto and google-auth 2.63.7 |
 
+**The 404 fault in a portal.** On main at 7d1883b2, `seikika serve` read the reference portal from its GitHub
+mock, which then answered 404 for the organization. With five repositories the portal kept every record,
+logged `held resync deletes`, and moved `last_read` forward. With one repository, the `github` connector's
+read deleted it, and the `git-files` connector's read deleted its catalog file, so it lost its owner and
+tier. With the fix, both kept the record and the old `last_read`.
+
 **Answers from real services.** All were public and needed no account.
 
 - GitHub.com, reading this repository: `GET /commits/v9-nope` answers 422 with `No commit found for SHA`.

@@ -262,7 +262,7 @@ test('an invalid token fails the refresh with GitHub HTTP status', async () => {
   assertFailedRefresh(messages, `GET /repositories/${activeId}: HTTP 401`);
 });
 
-test('a listing GitHub answers with 404 fails the read and deletes nothing', async () => {
+test('a listing GitHub answers with 404 fails the read', async () => {
   // GitHub answers 404 for a wrong name, and for a credential that lost access.
   const server = await serve(() => ({ status: 404, body: { message: 'Not Found' } }));
   try {

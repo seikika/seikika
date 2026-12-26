@@ -153,8 +153,7 @@ impl GitHub {
     }
 
     /// GET every page of a list endpoint (`per_page=100`). A 404 is an error: GitHub answers it
-    /// for a wrong name and for a credential that lost access, and an empty list would delete
-    /// every record read before.
+    /// for a wrong name and for a credential that lost access, and neither is an empty list.
     async fn list(&self, path: &str, key: Option<&str>) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
         for page in 1..=1000 {
