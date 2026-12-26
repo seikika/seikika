@@ -136,6 +136,8 @@ EMBEDDED_UI = NPM_ROOT + [
     "npm/report-ui/**",
     "npm/ui/**",
     "npm/ui-kit/**",
+    "scripts/check-embedded-assets.sh",
+    "scripts/embedded-sources.mjs",
 ]
 
 JOBS = {

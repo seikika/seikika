@@ -51,4 +51,9 @@ fn a_stale_build_names_a_changed_source_and_the_command() {
     assert_eq!(warnings.len(), 1);
     assert!(!watched.contains(&root.join(theme)));
     assert!(watched.contains(&root.join("npm/ui-kit/src")));
+    // The checkout holds Cargo's own output, so watching it would do the same.
+    write(root, "npm/ui/.embedded-sources", "0  pnpm-lock.yaml\n");
+    let (watched, warnings) = build::check(root);
+    assert_eq!(warnings.len(), 1);
+    assert!(!watched.contains(&root.to_path_buf()));
 }

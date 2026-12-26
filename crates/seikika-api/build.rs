@@ -30,10 +30,14 @@ pub fn check(root: &Path) -> (Vec<PathBuf>, Vec<String>) {
             "crates/seikika-cli/report-dist/report.html",
         ),
     ] {
-        // A new build writes the output again, so the record needs no watching.
-        watched.extend(Some(root.join(output)).filter(|path| path.exists()));
+        let file = root.join(package).join(".embedded-sources");
+        watched.extend(
+            [root.join(output), file.clone()]
+                .into_iter()
+                .filter(|path| path.exists()),
+        );
         // No record: a build older than this check, or one restored from a CI artifact.
-        let Ok(record) = std::fs::read(root.join(package).join(".embedded-sources")) else {
+        let Ok(record) = std::fs::read(file) else {
             continue;
         };
         let record = String::from_utf8_lossy(&record);
@@ -41,8 +45,10 @@ pub fn check(root: &Path) -> (Vec<PathBuf>, Vec<String>) {
             let path = root.join(file);
             let bytes = std::fs::read(&path).ok();
             // Cargo reruns this script on every build if it watches a missing file. Its folder
-            // changes when the file comes back.
-            watched.extend(path.ancestors().find(|p| p.exists()).map(Path::to_path_buf));
+            // changes when the file comes back. The checkout itself holds `target`, which always
+            // changes.
+            let mut inside = path.ancestors().take_while(|p| *p != root);
+            watched.extend(inside.find(|p| p.exists()).map(Path::to_path_buf));
             bytes
         };
         let changed: Vec<&str> = record

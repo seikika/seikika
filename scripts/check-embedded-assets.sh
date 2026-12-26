@@ -15,13 +15,16 @@ for asset in \
   fi
 done
 
+sha256=(sha256sum)
+command -v sha256sum >/dev/null || sha256=(shasum -a 256)
 [ "$#" -gt 0 ] || set -- npm/ui npm/report-ui
 for package in "$@"; do
   record="$package/.embedded-sources"
   # A build restored from a CI artifact has no record.
-  if [[ -f "$record" ]] && ! changed=$(sha256sum --check --quiet "$record" 2>/dev/null); then
+  if [[ -f "$record" ]] && ! changed=$("${sha256[@]}" --check "$record" 2>&1); then
     echo "The embedded build of $package is out of date: run mise run build. Changed since it was built:" >&2
-    head -n 5 <<<"$changed" >&2
+    # Leave out the unchanged files. Not every sha256sum has --quiet.
+    grep -v ': OK$' <<<"$changed" | head -n 5 >&2
     exit 1
   fi
 done
