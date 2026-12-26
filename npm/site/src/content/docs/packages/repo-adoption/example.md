@@ -28,7 +28,10 @@ Run `python3 -B scripts/repo-adoption-trial.py` from the same checkout with
 Git, the CLI, its connectors, `seikika-facts` and `seikika-meta-signals`
 on PATH. The trial vendors packages in temporary copies of the starter and
 nested monorepo. Watch the TypeScript assignment close the file gap while a
-synthetic review keeps the skipped web check visible. After two identical gold reports, the trial adds an unassigned Python file.
+synthetic review keeps the skipped web check visible. After reaching gold,
+the trial narrows the file selector. The web file still has an assignment,
+but its missing score reopens execution coverage. Restoring the selector
+recovers gold. The trial then adds an unassigned Python file.
 It then breaks a quote to verify that the earlier approval loses credit.
 
 [Package overview](/packages/repo-adoption/) · [Parameter reference](/packages/repo-adoption/reference/)

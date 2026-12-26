@@ -370,3 +370,34 @@ fn unused_template_contracts_can_be_packaged_but_a_standard_requires_an_implemen
     }
     validated(&doc);
 }
+
+#[test]
+fn execution_observer_needs_evidence_and_refreshes_without_changing_source_scores() {
+    let inputs = InputSnapshot {
+        records: vec![record("service", "service:one", true, Some("api"))],
+        ..Default::default()
+    };
+    let mut doc = portal();
+    let source = validated(&doc);
+    let mut plain = FullRecompute.recompute(&source, &inputs);
+    FullRecompute.apply_execution_gaps(&source, &mut plain, &[]);
+    let mut observer = doc["scorecards"][0].clone();
+    observer["name"] = json!("observations");
+    observer["facets"] = json!({"summary":"operator","details":"operator"});
+    observer["rules"][0]["check"] = json!("executionGaps.size() == 0");
+    observer["rules"][0]["evidence"] = json!("executionGaps");
+    doc["scorecards"].as_array_mut().unwrap().push(observer);
+    let manifest = validated(&doc);
+    let mut state = FullRecompute.recompute(&manifest, &inputs);
+    let id = "service:one";
+    assert_eq!(state.scores["observations"][id].level, "none");
+    FullRecompute.apply_execution_gaps(&manifest, &mut state, &[]);
+    assert_eq!(state.scores["observations"][id].level, "bronze");
+    let gap = "source-link: 1 missing";
+    FullRecompute.apply_execution_gaps(&manifest, &mut state, &[gap.into()]);
+    assert_eq!(
+        state.scores["observations"][id].evidence["path-set"],
+        json!([gap])
+    );
+    assert_eq!(state.scores["source-link"], plain.scores["source-link"]);
+}
