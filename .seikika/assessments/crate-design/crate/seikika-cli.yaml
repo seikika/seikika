@@ -47,7 +47,9 @@ verdicts:
         &local.manifest.tests)
     - path: crates/seikika-cli/src/fixture_sets.rs
       line: 20
-      text: FullRecompute.recompute(&local.manifest, &store.snapshot())
+      text: >-
+        crate::portal::derive_fixtures(&local.root, &local.manifest,
+        &store.snapshot())
     - path: crates/seikika-cli/src/authoring/preflight/collection.rs
       line: 82
       text: >-

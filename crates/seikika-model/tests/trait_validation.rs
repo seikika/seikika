@@ -281,3 +281,35 @@ fn bounded_relation_targets_round_trip_without_changing_legacy_multiplicity() {
         "Unknown",
     );
 }
+
+#[test]
+fn independent_inventory_has_one_resolved_target_and_no_observer_cycle() {
+    let mut doc = portal();
+    let path = "/portal/expectedInventories/source-link";
+    doc["portal"]["expectedInventories"] = json!({"source-link":""});
+    issue(&doc, "schema", path, "");
+    doc["portal"]["expectedInventories"] = json!({"typo":"ids.json"});
+    issue(
+        &doc,
+        "xref.inventory",
+        "/portal/expectedInventories/typo",
+        "unknown scorecard",
+    );
+    doc["portal"]["expectedInventories"] = json!({"source-link":"ids.json"});
+    doc["scorecards"][0]["rules"][0]["check"] = json!("entity.path != 'executionGaps'");
+    assert_eq!(
+        valid(&doc).portal.expected_inventories["source-link"],
+        "ids.json"
+    );
+    doc["scorecards"][0]["expectedInventory"] = json!("other.json");
+    issue(&doc, "xref.inventory", path, "already declares");
+    doc["portal"]["expectedInventories"] = json!({});
+    doc["scorecards"][0]["rules"][0]["evidence"] = json!("executionGaps");
+    issue(&doc, "xref.inventory", "/scorecards/0", "cannot observe");
+    issue(
+        &doc,
+        "trait.facet",
+        "/scorecards/0/rules/0/evidence",
+        "execution coverage",
+    );
+}

@@ -13,7 +13,7 @@ struct Inventory {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-pub(super) struct Coverage {
+pub(crate) struct Coverage {
     source: String,
     revision: Option<String>,
     pub(super) status: &'static str,
@@ -22,13 +22,14 @@ pub(super) struct Coverage {
     observed_expected: Option<usize>,
     missing: Vec<String>,
     skipped: Vec<String>,
+    unknown: Vec<String>,
     error: Option<String>,
 }
 
 impl Coverage {
     pub(super) fn summary(&self, card: &str) -> String {
         format!(
-            "coverage {}: {} ({}/{} expected subjects evaluated){}{}{}\n",
+            "coverage {}: {} ({}/{} expected subjects evaluated){}{}{}{}\n",
             card,
             self.status,
             self.observed_expected
@@ -44,6 +45,11 @@ impl Coverage {
             } else {
                 format!(", skipped {}", self.skipped.join(", "))
             },
+            if self.unknown.is_empty() {
+                String::new()
+            } else {
+                format!(", unknown {}", self.unknown.join(", "))
+            },
             self.error
                 .as_ref()
                 .map_or_else(String::new, |message| format!(
@@ -52,6 +58,13 @@ impl Coverage {
                 ))
         )
     }
+}
+
+fn undecided(score: &Score) -> bool {
+    score.scope_unknown
+        || score.rules.as_ref().is_none_or(|rules| {
+            rules.is_empty() || rules.values().any(|outcome| outcome == "unknown")
+        })
 }
 
 fn read(root: &Path, source: &str) -> Result<Vec<u8>, String> {
@@ -80,6 +93,7 @@ fn compare(root: &Path, source: &str, scores: Option<&BTreeMap<String, Score>>) 
         observed_expected: None,
         missing: vec![],
         skipped: vec![],
+        unknown: vec![],
         error: None,
     };
     let inventory = read(root, source).and_then(|bytes| {
@@ -112,6 +126,7 @@ fn compare(root: &Path, source: &str, scores: Option<&BTreeMap<String, Score>>) 
                 match scores.and_then(|scores| scores.get(&id)) {
                     None => row.missing.push(id),
                     Some(score) if score.level == "skipped" => row.skipped.push(id),
+                    Some(score) if undecided(score) => row.unknown.push(id),
                     Some(_) => {}
                 }
             }
@@ -128,22 +143,41 @@ fn compare(root: &Path, source: &str, scores: Option<&BTreeMap<String, Score>>) 
     row
 }
 
-pub(super) fn evaluate(
+pub(crate) fn evaluate(
     root: &Path,
     manifest: &seikika_model::Manifest,
-    derived: &Derived,
+    derived: &mut Derived,
 ) -> BTreeMap<String, Coverage> {
-    manifest
-        .scorecards
-        .iter()
-        .filter_map(|card| {
-            let source = card.expected_inventory.as_ref()?;
-            Some((
-                card.name.clone(),
-                compare(root, source, derived.scores.get(&card.name)),
-            ))
-        })
-        .collect()
+    let mut rows = BTreeMap::new();
+    let mut gaps = Vec::new();
+    for card in &manifest.scorecards {
+        let Some(source) = card
+            .expected_inventory
+            .as_ref()
+            .or_else(|| manifest.portal.expected_inventories.get(&card.name))
+        else {
+            continue;
+        };
+        let row = compare(root, source, derived.scores.get(&card.name));
+        // Checklist evidence may be public. Keep IDs, paths and OS errors in the local report.
+        if row.error.is_some() {
+            gaps.push(format!("{}: inventory unavailable", card.name));
+        } else if row.status != "complete" || !row.unknown.is_empty() {
+            gaps.push(format!(
+                "{}: {} missing, {} skipped, {} unknown",
+                card.name,
+                row.missing.len(),
+                row.skipped.len(),
+                row.unknown.len()
+            ));
+        }
+        rows.insert(card.name.clone(), row);
+    }
+    if rows.is_empty() {
+        gaps.push("No expected inventory configured for this portal".into());
+    }
+    seikika_derive::FullRecompute.apply_execution_gaps(manifest, derived, &gaps);
+    rows
 }
 
 #[cfg(test)]

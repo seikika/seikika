@@ -103,6 +103,7 @@ include:
     assert first["level"] == "bronze"
     assert first["evidence"]["assigned-files"] == ["Python at main.py"], first
     assert first["rules"]["standards-for-standards"] == "fail"
+    assert first["rules"]["execution-coverage"] == "fail"
     install(root, "meta-scoring")
     with manifest.open("a") as stream:
         stream.write("  - package: packages/meta-scoring\n")
@@ -116,6 +117,12 @@ def nested(root):
     run(root, "git", "init", "-q")
     run(root, "git", "add", ".")
     install(root, "repo-adoption", "file-size", "meta-scoring")
+    # The helpers ship verbatim in the vendored package. Keep local Python in scope.
+    with (root / ".gitattributes").open("a") as attributes:
+        attributes.write(
+            "\n.seikika/packages/file-size/inventory.py linguist-vendored\n.seikika/packages/file-size/tests/coverage.py linguist-vendored\n"
+        )
+    run(root, "git", "add", ".gitattributes")
     manifest = root / ".seikika/seikika.yaml"
     with manifest.open("a") as stream:
         stream.write("""
@@ -129,6 +136,18 @@ languages:
   profiles:
     Rust: {standards: {viaLanguage: [file-size]}}
 """)
+    manifest.write_text(
+        manifest.read_text().replace(
+            "name: acme,",
+            "name: acme, expectedInventories: {file-size: enrolled.json},",
+        )
+    )
+    roster = manifest.with_name("enrolled.json")
+    subjects = [
+        "file-size:services/payments/runtime/src/lib.rs",
+        "file-size:web/src/app.ts",
+    ]
+    roster.write_text(json.dumps({"subjects": subjects}))
     first = report(root, "missing web", "acme")
     assert first["evidence"]["assigned-files"] == ["TypeScript at web/src/app.ts"], (
         first
@@ -157,6 +176,24 @@ languages:
     path = review(root, False)
     healthy = report(root, "reviewed", "acme")
     assert healthy["level"] == "gold", healthy
+    # A real review cannot mask a narrowed selector. Both paths remain assigned.
+    original = manifest.read_text()
+    manifest.write_text(original.replace(', "web/**/*.ts"', ""))
+    missed = subprocess.run(
+        ["seikika", "report", ".seikika", "-o", "json"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert missed.returncode == 1, missed.stderr
+    result = json.loads(missed.stdout)
+    assert result["coverage"]["file-size"]["missing"] == ["file-size:web/src/app.ts"]
+    card = result["scores"]["repo-adoption"]["portal:acme"]
+    assert card["rules"]["assigned-files"] == "pass", card
+    assert card["rules"]["execution-coverage"] == "fail", card
+    assert card["level"] == "silver", card
+    manifest.write_text(original)
     assert report(root, "repeat", "acme") == healthy
     # A new language must block completion even while the graph hash is unchanged.
     (root / "importer.py").write_text("print(1)\n")

@@ -105,9 +105,15 @@ impl Checker {
         let card = &manifest.scorecards[index];
         let mut required = Facet::Public;
         let mut origin = String::new();
-        if analysis.identifiers.contains("cards") {
+        if analysis.identifiers.contains("cards") || analysis.identifiers.contains("executionGaps")
+        {
             required = Facet::Operator;
-            origin = "cross-entity score summaries in cards".into();
+            origin = if analysis.identifiers.contains("cards") {
+                "cross-entity score summaries in cards"
+            } else {
+                "execution coverage in executionGaps"
+            }
+            .into();
         } else {
             let fields = contract.fields.keys().filter(|name| {
                 analysis.value_identifiers.contains("entity") || analysis.fields.contains(name)
