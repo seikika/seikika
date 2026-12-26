@@ -8,6 +8,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/fixtures/write-when-ready.sh
+bash scripts/check-embedded-assets.sh npm/ui
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m4}
 # A fixed port in the ephemeral range can already be taken on a shared runner (#649), so the kernel
