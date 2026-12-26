@@ -1252,6 +1252,23 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
+/// Add a catalog user and return the input version that holds it.
+async fn add_user(url: &str, login: &str, email: &str) -> u64 {
+    let user = json!({"type": "record", "kind": "user", "externalId": format!("idp:user/{login}"),
+        "data": {"login": login, "name": login, "email": email}});
+    let response = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(&vec![user])
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), 202);
+    response.json::<Value>().await.unwrap()["input_version"]
+        .as_u64()
+        .unwrap()
+}
+
 #[tokio::test]
 async fn email_identity_requires_one_exact_catalog_mapping() {
     let Some(url) = start().await else { return };
@@ -1263,27 +1280,33 @@ async fn email_identity_requires_one_exact_catalog_mapping() {
     assert_eq!(status, 200);
     assert_eq!(caller["user"], "user:alice");
     assert_eq!(get(&me, "nobody@unmapped.example").await.0, 403);
-    let duplicate = json!({"type":"record","kind":"user","externalId":"idp:user/alias","data":{"login":"alias","name":"Alias","email":"alice@acme.example"}});
-    let response = reqwest::Client::new()
-        .post(format!("{url}/v1/ingest"))
-        .header("x-seikika-connector", "idp")
-        .json(&vec![duplicate])
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(response.status(), 202);
-    let version = response.json::<Value>().await.unwrap()["input_version"]
-        .as_u64()
-        .unwrap();
-    assert_eq!(
-        get(
-            &format!("{me}?min_snapshot={version}"),
-            "alice@acme.example"
-        )
-        .await
-        .0,
-        403
-    );
+    // A provider may return the email as the person typed it (#839).
+    let (status, caller) = get(&me, "Alice@ACME.example").await;
+    assert_eq!(status, 200);
+    assert_eq!(caller["user"], "user:alice");
+    // Policies and hearings tell people apart by the subject, so it has one spelling.
+    assert_eq!(caller["subject"], "alice@acme.example");
+    // A user added later is found the same way.
+    let kim = add_user(&url, "kim", "kim@acme.example").await;
+    let kim = format!("{me}?min_snapshot={kim}");
+    assert_eq!(get(&kim, "KIM@acme.example").await.1["user"], "user:kim");
+
+    // Two people whose emails differ only in case each need their exact spelling.
+    let version = add_user(&url, "upper", "Alice@acme.example").await;
+    let me = format!("{url}/v1/me?min_snapshot={version}");
+    for (email, user) in [
+        ("alice@acme.example", "user:alice"),
+        ("Alice@acme.example", "user:upper"),
+    ] {
+        let (status, caller) = get(&me, email).await;
+        assert_eq!((status, &caller["user"]), (200, &json!(user)));
+        assert_eq!(caller["subject"], email);
+    }
+    assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
+
+    let version = add_user(&url, "alias", "alice@acme.example").await;
+    let me = format!("{url}/v1/me?min_snapshot={version}");
+    assert_eq!(get(&me, "alice@acme.example").await.0, 403);
 }
 
 #[tokio::test]
@@ -1295,7 +1318,7 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
     signer.kid = Some("test-rsa".into());
     let key =
         EncodingKey::from_rsa_pem(&std::fs::read(keys.join("test-rsa.pem")).unwrap()).unwrap();
-    for unrestricted in [false, true] {
+    for (unrestricted, claim) in [(false, "sub"), (true, "sub"), (true, "email")] {
         let src = seikika_model::load::load(&portal()).unwrap();
         let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
         let config = seikika_api::Config {
@@ -1310,7 +1333,7 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
                 jwks: Some(format!("file://{}", keys.join("test-jwks.json").display())),
                 issuer: Some("https://issuer.example".into()),
                 audience: Some("portal".into()),
-                subject_claim: "sub".into(),
+                subject_claim: claim.into(),
                 static_pats: [(
                     seikika_authz::authn::pat_hash("tbx_fixture"),
                     "user:alice".into(),
@@ -1321,12 +1344,18 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
             },
             None,
         );
+        let mut store = seikika_store::load_fixtures(&portal()).unwrap();
+        store.ingest(
+            "idp",
+            &[
+                json!({"type": "record", "kind": "user", "externalId": "idp:user/kim",
+                    "data": {"login": "kim", "name": "Kim", "email": "kim@acme.example"}}),
+            ],
+        );
         let state = seikika_api::app_state_with(
             manifest.unwrap(),
             &src.document,
-            Arc::new(SharedMem(Mutex::new(
-                seikika_store::load_fixtures(&portal()).unwrap(),
-            ))),
+            Arc::new(SharedMem(Mutex::new(store))),
             None,
             config,
             authn,
@@ -1334,13 +1363,28 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
         );
         let task = tokio::spawn(state.clone().run_snapshot_loop());
         state.wait_for(0, Duration::from_secs(5)).await.unwrap();
-        for login in ["alice", "alice@acme.example", "user:alice", "org:alice"] {
-            let claims = json!({"sub":login, "iss":"https://issuer.example", "aud":"portal", "exp":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()+300});
+        // The Kelvin sign lowercases to an ASCII k, but the address that holds it is another one.
+        for login in [
+            "alice",
+            "alice@acme.example",
+            "Alice@ACME.example",
+            "\u{212a}im@acme.example",
+            "user:alice",
+            "org:alice",
+        ] {
+            let claims = json!({(claim):login, "iss":"https://issuer.example", "aud":"portal", "exp":std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()+300});
             let jwt = encode(&signer, &claims, &key).unwrap();
             let mut headers = axum::http::HeaderMap::new();
             headers.insert("authorization", format!("Bearer {jwt}").parse().unwrap());
             let caller = state.caller(&headers).await;
-            match (unrestricted, login) {
+            if claim == "email" && login.eq_ignore_ascii_case("alice@acme.example") {
+                let caller = caller.unwrap();
+                assert_eq!(caller.user, "user:alice");
+                assert_eq!(caller.subject, "alice@acme.example");
+                continue;
+            }
+            match (unrestricted && claim == "sub", login) {
+                (false, _) if unrestricted => assert_eq!(caller.err().unwrap().status(), 403),
                 (false, _) => assert_eq!(caller.err().unwrap().status(), 503),
                 (true, "alice") => assert_eq!(caller.unwrap().user, "user:alice"),
                 _ => assert_eq!(caller.err().unwrap().status(), 403),
