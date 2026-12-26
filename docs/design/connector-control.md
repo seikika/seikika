@@ -335,7 +335,8 @@ with 503 `stopping`, which leaves the confirmation token unspent. It delivers no
 to `SEIKIKA_SHUTDOWN_GRACE_SECONDS` (8 by default) for runs in progress, and releases the lease.
 
 **A connector that ends.** An in-image connector is started again when its process ends. The kinds
-without a freshness policy are then read once more, as after a takeover.
+without a freshness policy are then read once more, as after a takeover. So are those of a remote
+connector that registers as another instance. Two copies that start together may cause two reads.
 
 **Failed reads.** A full read that fails is tried again after 10 s, with waits that double up to 10
 minutes, with or without a freshness policy

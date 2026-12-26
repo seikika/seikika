@@ -150,8 +150,18 @@ async fn ingest(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
+    let instance = || s.hub.registration(connector).map(|r| r.instance);
+    let before = instance();
     let version = apply_control(s, lead, connector, &messages, version).await;
     if registered {
+        // Another instance does not know what changed at the source before it started.
+        let mut declared = s.manifest.connectors.iter();
+        if before.is_some()
+            && before != instance()
+            && let Some(c) = declared.find(|c| c.name == connector)
+        {
+            s.hub.update(|h| h.read_again(connector, unscheduled(c)));
+        }
         initial_resync(s, connector);
     }
     s.changed.notify_one();
@@ -1455,6 +1465,63 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// A remote connector that starts again may have missed a change. One that only registers again,
+    /// as after a lost answer, has not.
+    #[tokio::test]
+    async fn a_remote_connector_that_restarted_reads_again_what_only_it_watched() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "remote", "owner": "group:maintainers", "seikika": "0.1"},
+            "connectors": [{"name": "files", "package": "acme/files", "runtime": "remote",
+                "records": ["watched", "planned"], "freshness": {"planned": "1h"}}],
+            "kinds": [{"name": "Thing", "identityFrom": ["connector:files"], "fields": {},
+                "sources": {"default": ["connector:files"]},
+                "map": [{"from": "files/watched", "id": "'thing:a'", "set": "{}"}]}],
+        });
+        let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        // The kinds that the portal asks for after `instance` registers, all of them answered.
+        let register = async |instance: &str| {
+            let register = json!({"type": "register", "connector": "files", "version": "1",
+                "instance": instance, "capabilities": {"resync": ["watched", "planned"]}});
+            ingest_messages(&state, "files", vec![register])
+                .await
+                .unwrap();
+            let mut kinds = Vec::new();
+            loop {
+                let commands = state.hub.take("files", Duration::ZERO).await;
+                if commands.is_empty() {
+                    break;
+                }
+                for command in commands {
+                    let id = &command["command_id"];
+                    let mut answer = Vec::new();
+                    for kind in command["kinds"].as_array().unwrap() {
+                        kinds.push(kind.as_str().unwrap().to_owned());
+                        answer.push(
+                            json!({"type": "snapshot_complete", "kind": kind, "command_id": id}),
+                        );
+                    }
+                    answer
+                        .push(json!({"type": "complete", "command_id": id, "status": "succeeded"}));
+                    ingest_messages(&state, "files", answer).await.unwrap();
+                }
+            }
+            kinds.sort();
+            kinds
+        };
+        assert_eq!(register("one").await, ["planned", "watched"]);
+        assert!(register("one").await.is_empty());
+        assert_eq!(register("two").await, ["watched"], "its policy says when");
     }
 
     /// A connector that reads once and then ends. A kind without a freshness policy is read again by

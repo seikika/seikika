@@ -229,7 +229,9 @@ impl GitFiles {
             let base = root.join(repo);
             let file = base.join(path);
             self.watch.saw_in(&base, &file);
-            return Ok(std::fs::read_to_string(file).ok());
+            // A link in the checkout must not reach outside it.
+            let own = documents::inside(&base, &file);
+            return Ok(own.then(|| std::fs::read_to_string(file).ok()).flatten());
         }
         // A catalog file can name the path. Whatever it holds, it stays one path in this repository.
         let path = path
@@ -915,6 +917,30 @@ metadata:
         for dir in [root, outside, unsplit.root.unwrap()] {
             std::fs::remove_dir_all(dir).unwrap();
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_catalog_file_that_links_out_of_its_checkout_is_not_read() {
+        let mut src = split_checkout("link");
+        let web = src.root.clone().unwrap().join("web");
+        let id = "git:acme/web/catalog-info.yaml#component:alpha";
+        let file = web.join("catalog-info.yaml");
+        // Moved inside the checkout, it is still the repository's own.
+        std::fs::rename(&file, web.join("moved.yaml")).unwrap();
+        std::os::unix::fs::symlink("moved.yaml", &file).unwrap();
+        assert_eq!(
+            refresh(&mut src, "component", &[id]).await[0]["type"],
+            "record"
+        );
+        std::fs::rename(web.join("moved.yaml"), web.join("../outside.yaml")).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink("../outside.yaml", &file).unwrap();
+        assert_eq!(
+            refresh(&mut src, "component", &[id]).await[0]["type"],
+            "not_found"
+        );
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
     }
 
     #[test]

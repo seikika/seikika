@@ -433,6 +433,25 @@ impl Drop for Delegation {
     }
 }
 
+/// Whether the provider says that the email in `claims` is not verified. One that says nothing is
+/// trusted, because several providers never say, and the log tells the operator once.
+pub(crate) fn unverified(claims: &Value) -> bool {
+    static SILENT: std::sync::Once = std::sync::Once::new();
+    match claims.get("email_verified") {
+        Some(verified) => verified != &Value::Bool(true),
+        None => {
+            SILENT.call_once(|| {
+                tracing::warn!(
+                    "the identity provider does not say whether it verified an email \
+                     (`email_verified`): make sure that nobody can choose their own there, or set \
+                     another subject claim"
+                );
+            });
+            false
+        }
+    }
+}
+
 impl Authenticator {
     /// Create an authenticator; `pats` adds a persistent lookup alongside configured static PATs.
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
@@ -639,10 +658,7 @@ impl Authenticator {
         let data = decode::<Value>(token, &key, &v).map_err(|e| format!("JWT rejected: {e}"))?;
         if self.config.mode == Mode::Oidc
             && self.config.subject_claim == "email"
-            && data
-                .claims
-                .get("email_verified")
-                .is_some_and(|verified| verified != &Value::Bool(true))
+            && unverified(&data.claims)
         {
             return Err("OIDC provider marked email unverified".into());
         }

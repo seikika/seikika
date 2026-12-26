@@ -13,7 +13,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. For t
 | Setting | Default or requirement | How to use it |
 | --- | --- | --- |
 | `tool` | Required | The product’s name in messages, such as `SonarQube`. |
-| `url` | Required | Base address of the API. Every request goes to this origin and path, and a redirect is refused. |
+| `url` | Required | Base address of the API. Every request goes to this origin and path, and a redirect is refused. Use `https`: over `http`, anyone on the network between the portal and the tool can read the credential. |
 | `auth` | Omitted | [How to sign in](#sign-in). |
 | `headers` | Omitted | Headers for every request, such as `Accept`. |
 | `ca` | Omitted | A certificate authority to trust as well as the system’s, as PEM. |

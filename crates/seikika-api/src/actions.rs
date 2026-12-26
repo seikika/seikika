@@ -1393,12 +1393,8 @@ async fn start_approved(
     };
     let released = match result {
         // After a crash the next leader's connector takes a moment to register. Until it does,
-        // its effects cannot be compared with the approved ones: they have not changed.
-        Ok(p)
-            if p.blockers.is_empty() && p.preview.unreached && p.preview.effects != run.effects =>
-        {
-            return Ok(unreached());
-        }
+        // nobody knows the effects, also when nobody knew them at the request.
+        Ok(p) if p.blockers.is_empty() && p.preview.unreached => return Ok(unreached()),
         Ok(p) => release(&s.manifest, &p, &mut run).map(|grant| (p, grant)),
         // What could not be asked refuses nothing: the approval is not recorded, and the
         // approver sends it again.

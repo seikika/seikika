@@ -319,3 +319,32 @@ async fn a_run_waits_for_its_connector_and_for_a_preview_that_asked_it() {
     let listed: Value = listed.json().await.unwrap();
     assert_eq!(listed["runs"].as_array().unwrap().len(), 1, "{listed}");
 }
+
+/// Nobody saw what the run would do, so nobody can have approved it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_requested_without_its_connector_is_not_approved_without_it() {
+    let p = Portal::start(Value::Null).await;
+    let body = json!({"entity": "thing:x"});
+    let (code, preview) = p.post("ann", "/v1/actions/remote/previews", body).await;
+    assert_eq!(code, 200, "{preview}");
+    let body = json!({"entity": "thing:x", "confirm_token": preview["confirm_token"]});
+    let (code, run) = p.post("ann", "/v1/actions/remote/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (code, refused) = p.post("bob", &path, json!({})).await;
+    assert_eq!(code, 503, "{refused}");
+    assert_eq!(refused["code"], "connector-unavailable");
+    // With the connector back, its effects are not those of the request.
+    let approve = async {
+        until("the registration", || {
+            p.state.hub.registration("things").is_some()
+        })
+        .await;
+        p.post("bob", &path, json!({})).await
+    };
+    let (_, stale) = tokio::select! {
+        answer = approve => answer,
+        () = p.play_things(usize::MAX) => unreachable!(),
+    };
+    assert_eq!(stale["state"], "failed", "{stale}");
+}

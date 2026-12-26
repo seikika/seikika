@@ -141,6 +141,14 @@ fn valid_name(name: &str) -> bool {
         && !name.to_ascii_lowercase().ends_with(".git")
 }
 
+/// Whether GitHub uses a repository of `org` with this name for the whole organization: its default
+/// files and profile, or its website.
+fn special(org: &str, name: &str) -> bool {
+    let name = name.to_ascii_lowercase();
+    [".github", ".github-private"].contains(&name.as_str())
+        || name == format!("{}.github.io", org.to_ascii_lowercase())
+}
+
 /// A ref that is safe in a URL path. Git allows more; a template tag has no need for it.
 fn valid_ref(reference: &str) -> bool {
     valid_path(reference)
@@ -402,6 +410,12 @@ impl GitHub {
         if !valid_name(name) {
             return Err(Stop::Blocked(vec![format!(
                 "{name:?} is not a repository name: use up to 100 letters, digits, `-`, `_` or `.`"
+            )]));
+        }
+        if special(&self.org, name) {
+            return Err(Stop::Blocked(vec![format!(
+                "GitHub gives a repository called {name} a meaning for all of {}; create it by hand",
+                self.org
             )]));
         }
         let team = match &t.team {
@@ -757,6 +771,16 @@ mod tests {
 
     fn values(v: Value) -> Map<String, Value> {
         v.as_object().unwrap().clone()
+    }
+
+    #[test]
+    fn a_name_with_a_meaning_for_the_organization_is_refused() {
+        for name in [".github", ".GitHub-private", "acme.github.io"] {
+            assert!(special("Acme", name), "{name}");
+        }
+        for name in ["github", "other.github.io", ".github-actions"] {
+            assert!(!special("Acme", name), "{name}");
+        }
     }
 
     #[test]

@@ -840,12 +840,13 @@ impl AppState {
         if !waits {
             *reported = None;
         } else if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
+            let policy = active.unwrap_or("unknown");
             tracing::warn!(
-                active_policy = active.unwrap_or("unknown"),
+                active_policy = policy,
                 candidate_policy = %self.manifest_hash,
                 "permission publication waiting for an authorized predecessor: the database serves another \
-                 policy. To replace it with this one, restart with \
-                 SEIKIKA_REPLACES_POLICY set to active_policy"
+                 manifest or access model. If you changed yours, restart with \
+                 SEIKIKA_REPLACES_POLICY={policy}"
             );
             *reported = Some(active.map(str::to_owned));
         }
