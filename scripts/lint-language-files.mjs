@@ -7,6 +7,7 @@ import { ESLint } from "eslint";
 import { NpmPackageJsonLint } from "npm-package-json-lint";
 import stylelint from "stylelint";
 
+/** @param {string[]} pathspecs */
 async function files(pathspecs) {
   const raw = execFileSync("git", [
     "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...pathspecs,
@@ -16,7 +17,8 @@ async function files(pathspecs) {
     try {
       if ((await lstat(path)).isFile() && await realpath(path) === resolve(path)) result.push(path);
     } catch (error) {
-      if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
+      if (!(error instanceof Error) || !("code" in error) ||
+          error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
     }
   }
   return result.sort();
@@ -34,6 +36,7 @@ for (const path of styles) {
   if (receipt) {
     const [row] = result.results;
     assert.equal(result.results.length, 1);
+    assert.ok(row.source);
     assert.equal(resolve(row.source), resolve(path));
     const rules = [...new Set(row.warnings.map(warning => warning.rule))].sort();
     const state = row.ignored ? "skipped" : rules.length ? "findings" : "evaluated";
@@ -71,6 +74,12 @@ if (manifests.length) {
 console.log(`npm-package-json-lint checked ${manifests.length} maintained manifests.`);
 
 // Each engine writes outcomes only for the files it actually processed.
+/**
+ * @param {string[]} scripts
+ * @param {ESLint.Options} options
+ * @param {Record<string, Record<string, {count: number}>>} suppressions
+ * @param {string} label
+ */
 async function lintScripts(scripts, options, suppressions, label) {
   const eslint = new ESLint(options);
   const subjects = [];
@@ -96,7 +105,7 @@ async function lintScripts(scripts, options, suppressions, label) {
       subjects.push(state === "findings" ? { path, state, rules } : { path, state });
     }
   }
-  const report = (await eslint.loadFormatter("stylish")).format(results);
+  const report = await (await eslint.loadFormatter("stylish")).format(results);
   if (report) process.stderr.write(report);
   if (results.some(row => row.errorCount || row.warningCount)) process.exitCode = 1;
   if (stale.length) {
