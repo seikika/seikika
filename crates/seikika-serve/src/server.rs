@@ -564,7 +564,7 @@ pub fn serve(
         eprintln!("error: authorization: {error}");
         return ExitCode::from(2);
     }
-    let manifest = crate::portal::manifest_from(&src).expect("validated above");
+    let manifest = crate::manifest::manifest_from(&src).expect("validated above");
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let database_url_for_fga = database_url.clone();
     rt.block_on(async move {

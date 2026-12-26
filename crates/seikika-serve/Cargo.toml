@@ -1,0 +1,37 @@
+[package]
+name = "seikika-serve"
+description = "Seikika: runs a portal, without the standards tooling the `seikika` command also carries."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage = "https://seikika.com/operators/deploy/"
+documentation = "https://docs.rs/seikika-serve"
+rust-version.workspace = true
+# A prototype: publishing needs the crate's name reserved first (docs/RELEASING.md).
+publish.workspace = true
+include = ["/LICENSE", "/README.md", "/src/**", "/tests/**"]
+
+[dependencies]
+seikika-api.workspace = true
+seikika-authz.workspace = true
+seikika-connect.workspace = true
+seikika-derive.workspace = true
+seikika-model.workspace = true
+seikika-store = { workspace = true, features = ["postgres", "exec"] }
+seikika-telemetry.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+async-trait.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+tracing.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+rustix.workspace = true
+
+[dev-dependencies]
+mimalloc.workspace = true
+
+[lints]
+workspace = true

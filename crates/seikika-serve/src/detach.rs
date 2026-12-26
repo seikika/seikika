@@ -24,7 +24,7 @@ fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
         return Err(ExitCode::from(1));
     }
     let src = seikika_model::load::load(path).expect("validated above");
-    Ok(crate::portal::manifest_from(&src).expect("validated above"))
+    Ok(crate::manifest::manifest_from(&src).expect("validated above"))
 }
 
 fn files(m: &seikika_model::Manifest) -> (PathBuf, PathBuf, PathBuf) {
