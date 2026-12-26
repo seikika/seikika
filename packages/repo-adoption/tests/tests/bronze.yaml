@@ -6,3 +6,8 @@ assert:
       score('repo-adoption', 'portal:healthy').level == 'bronze' &&
       score('repo-adoption', 'portal:healthy').evidence['current-assessment']
       == ['repo-adoption-review is missing']
+  - name: A checked Go subject cannot replace the missing Rust subject
+    expect: >-
+      score('repo-adoption', 'portal:healthy').rules['execution-coverage'] ==
+      'fail' && score('repo-adoption',
+      'portal:healthy').evidence['execution-coverage'][0].contains('hygiene')

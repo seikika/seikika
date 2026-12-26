@@ -10192,6 +10192,9 @@
       "field:seikika/Portal.adoption.languageGaps": {
         "level": "gold"
       },
+      "field:seikika/Portal.adoption.local": {
+        "level": "gold"
+      },
       "field:seikika/Portal.adoption.metaKinds": {
         "level": "gold"
       },
@@ -12637,6 +12640,9 @@
         "level": "gold"
       },
       "rule:seikika/repo-adoption/current-assessment": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/execution-coverage": {
         "level": "gold"
       },
       "rule:seikika/repo-adoption/inventory": {
