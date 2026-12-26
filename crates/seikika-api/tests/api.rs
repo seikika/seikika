@@ -682,7 +682,14 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
     }
 }
 
-async fn graph_fixture() -> String {
+fn service(name: &str, peer: &str, targets: &[&str]) -> Value {
+    serde_json::json!({
+        "type": "record", "kind": "service", "externalId": format!("service:{name}"),
+        "data": {"name": name, "peer": peer, "targets": targets}
+    })
+}
+
+async fn graph_fixture(records: &[Value]) -> String {
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(
         dir.path().join("seikika.yaml"),
@@ -712,23 +719,11 @@ kinds:
     )
     .unwrap();
     let url = start_at(dir.path()).await;
-    let service = |name: &str, peer: &str, targets: &[&str]| {
-        serde_json::json!({
-            "type": "record", "kind": "service", "externalId": format!("service:{name}"),
-            "data": {"name": name, "peer": peer, "targets": targets}
-        })
-    };
     let client = reqwest::Client::new();
     let result: Value = client
         .post(format!("{url}/v1/ingest"))
         .header("x-seikika-connector", "local")
-        .json(&[
-            service("a", "a", &["a", "b", "c"]),
-            service("b", "d", &[]),
-            service("c", "d", &[]),
-            service("d", "missing", &["e"]),
-            service("e", "a", &[]),
-        ])
+        .json(records)
         .send()
         .await
         .unwrap()
@@ -738,21 +733,31 @@ kinds:
         .await
         .unwrap();
     let version = result["input_version"].as_u64().unwrap();
-    let root = format!("{url}/v1/entities/service:a");
+
     client
-        .get(format!("{root}?min_snapshot={version}"))
+        .get(format!(
+            "{url}/v1/entities?kind=Service&min_snapshot={version}"
+        ))
         .header("x-seikika-user", "dave")
         .send()
         .await
         .unwrap()
         .error_for_status()
         .unwrap();
-    root
+    url
 }
 
 #[tokio::test]
 async fn graph_expands_each_depth_in_both_directions() {
-    let root = graph_fixture().await;
+    let url = graph_fixture(&[
+        service("a", "a", &["a", "b", "c"]),
+        service("b", "d", &[]),
+        service("c", "d", &[]),
+        service("d", "missing", &["e"]),
+        service("e", "a", &[]),
+    ])
+    .await;
+    let root = format!("{url}/v1/entities/service:a");
     let client = reqwest::Client::new();
     // b and c converge at d. Incoming references exclude implicit self-links,
     // while declared self-links are visible in both directions.
@@ -812,4 +817,52 @@ async fn graph_expands_each_depth_in_both_directions() {
         assert_eq!(graph["nodes"], serde_json::json!(expected), "{query}");
         assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
     }
+}
+
+#[tokio::test]
+async fn relation_views_keep_their_inbound_scope_and_limits() {
+    let names: Vec<_> = (0..51).map(|i| format!("leaf{i:02}")).collect();
+    let mut records: Vec<_> = names
+        .iter()
+        .map(|name| service(name, "other", &["hub"]))
+        .collect();
+    records.push(service(
+        "hub",
+        "other",
+        &names.iter().map(String::as_str).collect::<Vec<_>>(),
+    ));
+    records.push(service("other", "missing", &[]));
+    let url = graph_fixture(&records).await;
+    let client = reqwest::Client::new();
+    let read = async |path: &str| {
+        client
+            .get(format!("{url}/v1/{path}"))
+            .header("x-seikika-user", "dave")
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json::<Value>()
+            .await
+            .unwrap()
+    };
+    let hub = read("entities/service:hub/view").await;
+    let page = read("views/entity/service:hub").await;
+    for direction in ["in", "out"] {
+        let full = hub["relations"][direction].as_array().unwrap();
+        assert_eq!(full.len(), if direction == "in" { 51 } else { 52 });
+        assert_eq!(
+            page["relations"][direction].as_array().unwrap(),
+            &full[..50]
+        );
+    }
+    let other = read("entities/service:other").await;
+    assert_eq!(other["inbound"]["uses"], serde_json::json!([]));
+    let view = read("entities/service:other/view").await;
+    assert_eq!(view["relations"]["in"], serde_json::json!([]));
+    let page = read("views/entity/service:other").await;
+    let refs = page["relations"]["in"].as_array().unwrap();
+    assert_eq!(refs.len(), 50);
+    assert!(refs.iter().all(|e| e["relation"] == "peer"));
 }

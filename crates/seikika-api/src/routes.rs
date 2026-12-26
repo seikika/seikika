@@ -2,6 +2,7 @@
 //! snapshot info, health, metrics and the operator export used for differential checks.
 
 use crate::access::{Caller, Visibility};
+use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use aws_lc_rs::constant_time::verify_slices_are_equal;
 use axum::body::Bytes;
@@ -856,9 +857,7 @@ async fn page(
     )
 }
 
-/// Add `inbound` and `outbound` to each listed entity. A relation is kept only when the caller
-/// may view the entity at its other end and, for one read from a field of its source, that
-/// field's facet, so a relation never reveals what a direct read would refuse.
+/// Group visible relations by name, retaining empty declared inbound lists.
 async fn with_relations(
     s: &AppState,
     p: &Published,
@@ -870,38 +869,26 @@ async fn with_relations(
         .filter_map(|item| item["id"].as_str())
         .filter(|id| p.derived.entities.contains_key(*id))
         .collect();
-    let mut outbound = crate::reads::outgoing_many(s, p, &ids, None);
-    let mut inbound: BTreeMap<String, BTreeMap<String, Vec<String>>> = ids
-        .iter()
-        .map(|id| ((*id).to_owned(), p.derived.entities[*id].inbound.clone()))
-        .collect();
-    let ends: std::collections::BTreeSet<String> = outbound
-        .values()
-        .flatten()
-        .map(|(_, t)| t.clone())
-        .chain(inbound.values().flat_map(|m| m.values().flatten().cloned()))
-        .chain(ids.iter().map(|id| (*id).to_owned()))
-        .collect();
-    drop(ids);
-    let vis = crate::reads::visibilities(s, caller, &ends).await?;
-    let sees = |id: &str| vis.get(id).is_some_and(|v| v.view);
-    for item in items.iter_mut() {
-        let Some(id) = item["id"].as_str().map(str::to_owned) else {
+    let mut relations = readable_relations(s, p, caller, &ids, Incoming::Declared).await?;
+    for item in items {
+        let Some(id) = item["id"].as_str() else {
             continue;
         };
         let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for (rel, target) in outbound.remove(&id).unwrap_or_default() {
-            if sees(&target) && crate::reads::reads_field(s, p, caller, &vis, &id, &rel) {
-                out.entry(rel).or_default().push(target);
-            }
+        for (rel, target) in relations.outbound.remove(id).unwrap_or_default() {
+            out.entry(rel.into_name()).or_default().push(target);
         }
-        let mut into = inbound.remove(&id).unwrap_or_default();
-        for (rel, sources) in into.iter_mut() {
-            sources.retain(|source| {
-                sees(source) && crate::reads::reads_field(s, p, caller, &vis, source, rel)
-            });
+        let mut into: BTreeMap<String, Vec<String>> = p
+            .derived
+            .entities
+            .get(id)
+            .into_iter()
+            .flat_map(|entity| entity.inbound.keys())
+            .map(|rel| (rel.clone(), Vec::new()))
+            .collect();
+        for (rel, source) in relations.inbound.remove(id).unwrap_or_default() {
+            into.entry(rel.into_name()).or_default().push(source);
         }
-        // A declared relation keeps its (possibly empty) list, as the derived state has it.
         item["inbound"] = json!(into);
         item["outbound"] = json!(out);
     }
@@ -1078,27 +1065,15 @@ async fn entity_view(
         );
     };
     let scores = s.shape_scores(&p, &caller, &id, vis);
-    let relations = view_relations(&s, &p, &id);
+    let (outbound, inbound) =
+        match relation_arrays(&s, &p, &caller, &id, Incoming::Declared, None).await {
+            Ok(r) => r,
+            Err(r) => return r,
+        };
+    let relations = json!({"in": inbound, "out": outbound});
     let mut body = crate::view::entity_view(&s.manifest, &entity, &scores, relations);
     body["snapshot"] = json!(p.snapshot_id);
     with_snapshot(&p, body)
-}
-
-/// Relations in and out of an entity, as `GET /v1/entities/{id}` reports them.
-fn view_relations(s: &AppState, p: &Published, id: &str) -> Value {
-    let inbound: Vec<Value> = p.derived.entities[id]
-        .inbound
-        .iter()
-        .flat_map(|(rel, from)| {
-            from.iter()
-                .map(move |f| json!({"relation": rel, "from": f}))
-        })
-        .collect();
-    let outbound: Vec<Value> = crate::reads::outgoing(s, p, id)
-        .into_iter()
-        .map(|(rel, to)| json!({"relation": rel, "to": to}))
-        .collect();
-    json!({"in": inbound, "out": outbound})
 }
 
 #[derive(Deserialize)]
