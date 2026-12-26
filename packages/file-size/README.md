@@ -65,6 +65,7 @@ The baseline records only files that violate, so adding clean files never makes 
 |---|---|---|
 | `files` | required | Globs of the files measured. `**` spans directories, `*` doesn't |
 | `limit` | required | More lines than this is a violation. Raising it shows in review, and the ratchet reports the files it lets pass as improvements |
+| `expectedInventory` | unset | Portal-relative JSON roster of required subject IDs |
 | `exclude` | `[]` | Globs never measured: tests, generated or vendored code |
 | `exempt` | `{}` | Files measured but exempt, path → reason. The reason stays in the manifest, next to the path |
 | `name` | `file-size` | Names the connector, scorecard and campaign |
@@ -118,3 +119,27 @@ line count. [Run the receipt consumer example](https://github.com/seikika/seikik
 Use `seikika skills publish NAME --portal PORTAL` to view the procedure with the
 consumer's actual limit, where NAME is the consumer's scorecard name. Add
 `--format skill` or `--format json` for the corresponding agent entry point.
+
+## Verify execution coverage
+
+The portal owner can require a score for every tracked source file. Set
+`expectedInventory: roster.json` under `with`. With the default name and root,
+generate the roster from the Git index at checkout root before each report.
+Choose Git pathspecs from your maintenance policy independently of the collector globs.
+
+```sh
+python3 .seikika/packages/file-size/inventory.py '*.ts' ':!vendor/**' > .seikika/roster.json
+seikika report .seikika --baseline .seikika/results.json --ci
+```
+
+For a committed roster, run the same generator with `--check .seikika/roster.json`
+instead of redirecting its output. Use `--name` for a renamed scorecard.
+The JSON shape is `{"subjects":["file-size:src/a.ts"]}`.
+Stage new files first. Omit approved exemptions from the required list.
+Missing or skipped subjects make coverage incomplete and block baseline updates.
+A failing size check still counts as execution. Extra rows, untracked paths and
+an outdated policy can escape this test. Review the pathspecs when ownership changes.
+
+The command assumes a vendored package at `.seikika/packages/file-size` and a
+CLI with inventory support. In a Seikika source checkout, run
+`python3 packages/file-size/tests/coverage.py` to rehearse the baseline gate.

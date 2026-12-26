@@ -33,6 +33,7 @@ kinds:
 
 scorecards:
   - name: ${param:name}
+    expectedInventory: ${param:expectedInventory}
     title: ${param:title}
     guidance:
       id: file-size/within-limit
