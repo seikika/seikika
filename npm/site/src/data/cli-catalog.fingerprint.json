@@ -89,7 +89,7 @@
           "positional": false
         },
         {
-          "name": "entity",
+          "name": "entities",
           "long": null,
           "positional": true
         },
@@ -119,7 +119,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika assess brief [OPTIONS] <ENTITY>"
+      "usage": "seikika assess brief [OPTIONS] <ENTITY>..."
     },
     {
       "name": "assess calibrate",

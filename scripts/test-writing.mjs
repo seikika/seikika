@@ -41,6 +41,12 @@ import Aside from "./Simply";
 assert.deepEqual(lint("npm/site/src/content/docs/maintainers/writing.md",
   "Avoid “simply.” Simply run the command."), ["Readers.Ease"]);
 
+// Vale passes a path no profile covers. The task a person runs says that nothing was checked.
+const uncovered = spawnSync("python3", ["scripts/check-writing.py", "docs/research-log/README.md"],
+  { encoding: "utf8" });
+assert.equal(uncovered.status, 1);
+assert.match(uncovered.stderr, /nothing was checked/);
+
 // Compare machine output with the native alerts, including clean files and locations.
 if (process.argv.includes("--portal")) {
   const run = (program, ...args) => execFileSync(program, args, { encoding: "utf8", maxBuffer: 16 << 20 });

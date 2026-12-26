@@ -100,7 +100,7 @@ SH
 #!/bin/sh
 n=$(cat "$UPDATES" 2>/dev/null || echo 0)
 case " $* " in
-  *' --update '*) echo $((n + 1)) >"$UPDATES" ;;
+  *' --update '*) echo $((n + 1)) | tee "$UPDATES" >.seikika/results.json ;;
   *' --ci '*) [ "$n" -ge "$SETTLES_AFTER" ] || { echo 'baseline: no regressions, but it is out of date' >&2; exit 1; } ;;
 esac
 SH
@@ -108,11 +108,13 @@ SH
   mkdir "$checkout/.seikika"
   for settles in 1 2; do
     rm -f "$UPDATES"
+    echo recorded >"$checkout/.seikika/results.json"
     SETTLES_AFTER=$settles run "$checkout/scripts/check-generated.sh" --write
     [[ "$output" == *'wrote   .seikika/results.json'* ]]
     [ "$(cat "$UPDATES")" -eq "$settles" ]
   done
   rm -f "$UPDATES"
+  echo recorded >"$checkout/.seikika/results.json"
   SETTLES_AFTER=9 run "$checkout/scripts/check-generated.sh" --write
   [ "$status" -eq 1 ]
   [[ "$output" == *'FAIL    ratchet: baseline: no regressions, but it is out of date (after updating .seikika/results.json)'* ]]
