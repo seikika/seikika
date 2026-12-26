@@ -386,7 +386,11 @@ async fn a_server_creates_its_missing_database_once_and_leaves_others_alone() {
         seikika_store::create_missing_database(&missing)
     );
     let made: Vec<_> = [one.unwrap(), two.unwrap()].into_iter().flatten().collect();
-    assert_eq!(made, [name.clone()], "two instances may start together");
+    assert_eq!(
+        made,
+        std::slice::from_ref(&name),
+        "two instances may start together"
+    );
     assert!(seikika_store::PgStore::connect(&missing).await.is_ok());
     let again = seikika_store::create_missing_database(&missing).await;
     assert_eq!(again.unwrap(), None);

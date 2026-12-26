@@ -1,3 +1,7 @@
+---
+date: 2026-12-26
+---
+
 # Fresh agents set up a portal with sign-in, before and after four fixes (2026-12-26)
 
 **This was a pilot, with one run in each case. It finds friction and supports no claim about which product is easier.** A scored comparison needs five runs per
