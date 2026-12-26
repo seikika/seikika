@@ -70,7 +70,11 @@ portal's owner is a group the catalog lacks. No agent has measured their effect.
 
 ## Corrections to the frozen files
 
-The README and harness stay as they were frozen. These statements in them are wrong:
+The README stays as it was frozen, and so does the harness except for one edit made on 2026-12-26, after the round. `mirror.py` now removes line
+breaks from the address it redirects to, because code scanning reported them. The frozen and the edited file answered six requests alike, two of them
+with a line break in the address, so no run could have gone differently. The harness as it ran is at `76dbf0ee`.
+
+These statements in the frozen files are wrong:
 
 - README §2 and `hostlog.py` say that the host log records every process. It missed no agent call, but it hides the text of six calls in four scored runs. The runtime
   moves a command's text into an environment variable when the command contains `pgrep` or `pkill`. For one call each in b2 and b4r and two in b5, the
