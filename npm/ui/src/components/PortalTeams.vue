@@ -131,7 +131,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
     <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.</p>
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
     <div v-else-if="!owned" role="status">
-      <p class="sub">Team data could not be matched to the displayed snapshot. Update the portal data to see it here.</p>
+      <p class="sub">The catalog changed since this page was loaded. Update it to see what your teams own.</p>
       <button type="button" @click="emit('retry'); emit('update')">Update portal data</button>
     </div>
     <p v-else-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>

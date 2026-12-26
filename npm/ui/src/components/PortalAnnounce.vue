@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref } from "vue";
 import type { ApiResult } from "../api";
+import { holdFocus } from "../focus";
 import { usePortalApi } from "../requests";
 
 const emit = defineEmits<{ sent: [] }>();
@@ -11,6 +12,7 @@ const problem = ref("");
 const busy = ref(false);
 
 async function announce() {
+  const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
   const response = await api("/v1/announcements", { method: "POST", body: JSON.stringify({
@@ -25,6 +27,7 @@ async function announce() {
     Object.assign(form, blank);
     emit("sent");
   } else problem.value = response.body?.detail ?? "The announcement was not sent. Try again.";
+  void giveBack();
 }
 </script>
 

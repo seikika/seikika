@@ -9,6 +9,7 @@
 import { computed, ref, watch } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import type { ApiResult } from "../api";
+import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalAnnounce from "./PortalAnnounce.vue";
 import PortalNotificationSettings from "./PortalNotificationSettings.vue";
@@ -43,6 +44,7 @@ const items = ref<Notification[]>([]);
 const next = ref<number | null>(null);
 const problem = ref("");
 const busy = ref(false);
+const heading = ref<HTMLElement>();
 
 watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; });
 watch(() => props.tick, reload);
@@ -69,6 +71,7 @@ const host = (link?: string) => {
 const urgent = (n: Notification) => n.source.type === "portal" ? "" : n.severity === "critical" ? "Critical" : n.severity === "high" ? "High" : "";
 
 async function send(body: unknown, done: () => void, route = "/v1/notifications/read") {
+  const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
   const response = await api(route, { method: "POST", body: JSON.stringify(body) })
@@ -78,6 +81,7 @@ async function send(body: unknown, done: () => void, route = "/v1/notifications/
     done();
     emit("changed");
   } else problem.value = response.body?.detail ?? "Your change was not saved. Try again.";
+  void giveBack(() => heading.value);
 }
 function mark(n: Notification, read: boolean) {
   if (n.read === read) return;
@@ -93,6 +97,7 @@ function mute(name: string, muted: boolean) {
   }, "/v1/notifications/settings");
 }
 async function withdraw(n: Notification) {
+  const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
   const response = await api("/v1/announcements/" + encodeURIComponent(n.announcement!), { method: "DELETE" })
@@ -102,6 +107,7 @@ async function withdraw(n: Notification) {
     items.value = items.value.filter((i) => i.id !== n.id);
     emit("changed");
   } else problem.value = response.body?.detail ?? "The announcement was not taken back. Try again.";
+  void giveBack(() => heading.value);
 }
 function announced() {
   location.hash = "notifications?view=all";
@@ -109,6 +115,7 @@ function announced() {
 }
 async function older() {
   if (next.value == null) return;
+  const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
   const all = props.all;
@@ -122,12 +129,14 @@ async function older() {
   const known = new Set(items.value.map((n) => n.id));
   items.value.push(...response.body.notifications.filter((n: Notification) => !known.has(n.id)));
   next.value = response.body.next;
+  // The new ones follow the last one that was read.
+  void giveBack(() => heading.value);
 }
 </script>
 
 <template>
   <section class="view portal-inbox" aria-labelledby="notifications-heading">
-    <h2 id="notifications-heading">Notifications</h2>
+    <h2 id="notifications-heading" ref="heading" tabindex="-1">Notifications</h2>
     <div class="portal-inbox-tools">
       <nav aria-label="Filter notifications">
         <a href="#notifications" :aria-current="all || settings || announce ? undefined : 'page'">Unread</a>

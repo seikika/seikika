@@ -87,7 +87,9 @@ async function hostile(browser) {
     assert.equal(await article.getByRole("link", { name }).count(), 0, `${name} must not be a link`);
   }
   const found = await article.evaluate((root) => {
-    const all = [...root.querySelectorAll("*")];
+    // The portal adds one Copy button beside each code block. Any other button came from the page.
+    const own = new Set([...root.querySelectorAll(".doc-code > pre + .doc-code-copy:last-child > button:last-child")]);
+    const all = [...root.querySelectorAll("*")].filter((e) => !own.has(e));
     return {
       elements: all.map((e) => e.localName).filter((n) => ["script", "style", "iframe", "svg", "form", "button", "img", "object", "embed"].includes(n)),
       handlers: all.flatMap((e) => e.getAttributeNames()).filter((n) => n.startsWith("on") || n === "style"),

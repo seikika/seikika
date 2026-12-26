@@ -45,7 +45,7 @@ import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
 import FederalStandards from "./views/FederalStandards.vue";
 import type { ActionRequest } from "./action-request";
-import { catalogSide, hasStandards, splitCatalog, workspaceKey, type HostTab } from "./lib/workspace";
+import { catalogSide, hasStandards, modelTitle, splitCatalog, workspaceKey, type HostTab } from "./lib/workspace";
 import { readBranding, useBrandingColors } from "./lib/branding";
 
 /** Inputs for mounting a static report or a host-backed live view. */
@@ -337,12 +337,12 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   if (workspace.value) {
     const standards = side("standard");
     const rated = hasStandards(full) || s.runs.length > 0 || standards.some(tab => tab.id === active.value);
-    const model: Tab = { id: "meta-catalog", label: "Portal model", count: catalogCount("meta"), path: "catalog?role=meta", kinds: "meta" };
+    const model: Tab = { id: "meta-catalog", label: modelTitle(true), path: "catalog?role=meta", kinds: "meta" };
     return [
       { label: "Portal", tabs: [{ id: "overview", label: "Home" }, ...hosted("portal"), props.pending ? { ...catalog, count: undefined } : catalog] },
       { label: "Standards", tabs: [...rated && !props.pending ? standards : [], ...hosted("standards"), ...comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []] },
       ...(both ? [{ label: "Meta-standards", tabs: side("meta") }] : []),
-      { label: "Administration", tabs: [...both || props.pending ? [] : [model], ...hosted("admin")] },
+      { label: "Administration", tabs: [...both || props.pending || !(hosted("admin").length || active.value === model.id) ? [] : [model], ...hosted("admin")] },
     ].filter(group => group.tabs.length);
   }
   return [
@@ -600,6 +600,9 @@ async function ready() {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
+    } else if (lastHash !== undefined && document.activeElement === document.body) {
+      // The link that was followed is gone, and a page without a heading has nothing better to continue at.
+      view.focus({ preventScroll: true });
     }
     if (!section && lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
   }
@@ -721,7 +724,7 @@ onUnmounted(() => {
         </header>
         <div v-if="!pending" class="report-bar-actions">
           <button v-if="!data.publicCatalog && !actionsMode && !extra" type="button" aria-haspopup="dialog" class="sk-button" data-size="sm" @click="openShare()">Share</button>
-          <button v-if="pageMembers?.size" type="button" class="sk-button" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
+          <button v-if="pageMembers?.size" type="button" class="sk-button report-explore-page" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
           <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.5 1.5h4.5v4.5H1.5zm6.5 0h4.5v4.5H8zM1.5 8h4.5v4.5H1.5zm6.5 0h4.5v4.5H8z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
             {{ exploreLabel }}
@@ -762,7 +765,7 @@ onUnmounted(() => {
               </div>
               <RailKinds v-if="segment.kinds && !pending" :groups="railKinds[segment.kinds]" :current="railKind"
                 :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')" :default-open="segment.kinds !== 'meta'"
-                :storage-key="'seikika.rail.kinds.v2:' + segment.kinds" :label="segment.kinds === 'meta' ? (workspace ? 'Portal model kinds' : 'Meta-catalog kinds') : 'Catalog kinds'" />
+                :storage-key="'seikika.rail.kinds.v2:' + segment.kinds" :label="segment.kinds === 'meta' ? (workspace ? modelTitle(true) + ' kinds' : 'Meta-catalog kinds') : 'Catalog kinds'" />
             </template>
             </div>
           </div>

@@ -40,6 +40,16 @@ export function externalLinks(run: Execution | null | undefined) {
   return [...links].map(([href, label]) => ({ href, label }));
 }
 
+/** How long a finished run took from the request to its result, as a person would say it. */
+export function timeTaken(run: { started?: string; events?: RunEvent[] }): string | undefined {
+  const from = Date.parse(run.started ?? run.events?.[0]?.at ?? "");
+  const minutes = Math.round((Date.parse(run.events?.at(-1)?.at ?? "") - from) / 60_000);
+  if (!Number.isFinite(minutes) || minutes < 0) return;
+  if (minutes < 1) return "less than a minute";
+  const [count, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 2880 ? [Math.round(minutes / 60), "hour"] : [Math.round(minutes / 1440), "day"];
+  return `${count} ${unit}${count === 1 ? "" : "s"}`;
+}
+
 export type StepState = "done" | "current" | "todo" | "stopped";
 export interface ProgressStep { id: "sent" | "approval" | "change" | "check"; label: string; state: StepState; detail?: string }
 

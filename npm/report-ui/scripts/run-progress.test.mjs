@@ -5,7 +5,7 @@ import { createServer } from "vite";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
 after(() => vite.close());
-const { externalLinks, progressHeading, progressSteps } = await vite.ssrLoadModule("/npm/report-ui/src/lib/run-progress.ts");
+const { externalLinks, progressHeading, progressSteps, timeTaken } = await vite.ssrLoadModule("/npm/report-ui/src/lib/run-progress.ts");
 const people = ids => ids.map(id => id.replace(/^\w+:/, "")).join(", ");
 const steps = run => progressSteps({ id: "run", ...run }, people).map(({ id, state }) => id + " " + state);
 const detail = (run, id) => progressSteps({ id: "run", ...run }, people).find(step => step.id === id)?.detail;
@@ -55,4 +55,11 @@ test("links come from every portal the run passed through, once, and only to the
   assert.deepEqual(externalLinks({ outputs: { review: { url: href }, pipeline: "javascript:void(0)" }, child: { outputs: { workflow_run: href, external: { url: "https://forge.example/repo" } } } }),
     [{ href, label: "Open change proposal" }, { href: "https://forge.example/repo", label: "Open result in source system" }]);
   assert.deepEqual(externalLinks(undefined), []);
+});
+
+test("a finished run says how long it took", () => {
+  const run = (minutes) => ({ started: "2026-12-26T09:00:00Z", events: [{ at: new Date(Date.parse("2026-12-26T09:00:00Z") + minutes * 60_000).toISOString(), state: "succeeded" }] });
+  assert.deepEqual([0, 1, 59, 60, 300, 4320].map(minutes => timeTaken(run(minutes))),
+    ["less than a minute", "1 minute", "59 minutes", "1 hour", "5 hours", "3 days"]);
+  assert.equal(timeTaken({}), undefined);
 });

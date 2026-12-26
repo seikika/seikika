@@ -47,3 +47,6 @@ export function splitCatalog(data: CatalogReport, workspace: boolean): boolean {
 export function hasStandards(data: CatalogReport): boolean {
   return [data.scorecards, data.campaigns, data.tracks, data.rubrics].some(items => Object.keys(items ?? {}).length > 0);
 }
+
+/** The kinds that describe the portal itself: its scorecards, rules and kinds. Readers of a workspace did not build one. */
+export const modelTitle = (workspace: boolean) => workspace ? "Portal setup" : "Meta-catalog";

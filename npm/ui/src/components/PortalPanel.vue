@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import Badge from "@seikika/ui/components/Badge.vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { holdFocus } from "../focus";
 import { usePortalRequest } from "../requests";
 import { plain, time, withheld, type Listed, type Panel } from "../panels";
 
@@ -13,6 +14,13 @@ const all = ref(false);
 const fresh = ref(false);
 const { result, loading, reload } = usePortalRequest(() =>
   "/v1/entities/" + encodeURIComponent(props.id) + "/panels/" + encodeURIComponent(props.panel.name) + (fresh.value ? "?fresh=true" : ""));
+const button = ref<HTMLElement>();
+let giveBack: ReturnType<typeof holdFocus> | undefined;
+watch(loading, (busy) => { if (!busy) { void giveBack?.(() => button.value); giveBack = undefined; } });
+function readAgain() {
+  giveBack = holdFocus();
+  again();
+}
 function again() {
   if (props.panel.live && !fresh.value) fresh.value = true;
   else reload();
@@ -60,7 +68,7 @@ const empty = computed(() => body.value && !redacted.value && !items.value.lengt
       <a v-for="link in body?.links" :key="link.key" :href="link.url" rel="noopener noreferrer">Open {{ link.key }}</a>
       <span v-if="panel.team">Everything this team owns</span>
       <span v-if="readAt">Read <time :datetime="readAt">{{ time(readAt) }}</time><strong v-if="stale">, older than it should be</strong></span>
-      <button v-if="panel.live && result" type="button" :disabled="loading" :aria-label="'Read ' + panel.title + ' again'" @click="again">{{ loading ? "Reading…" : "Read again" }}</button>
+      <button v-if="panel.live && result" ref="button" type="button" :disabled="loading" :aria-label="(loading ? 'Reading… ' : 'Read again: ') + panel.title" @click="readAgain">{{ loading ? "Reading…" : "Read again" }}</button>
     </p>
   </SectionCard>
 </template>

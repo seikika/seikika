@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { ApiResult } from "../api";
+import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
 import PortalStatus from "./PortalStatus.vue";
 
@@ -17,10 +18,12 @@ const { result, reload } = usePortalRequest(() => route);
 const settings = ref<Settings | null>(null);
 const problem = ref("");
 const busy = ref(false);
+const muted = ref<HTMLElement>();
 
 watch(result, (response) => { if (response?.status === 200) settings.value = response.body; });
 
 async function change(body: { unmute?: string[]; email?: boolean }) {
+  const giveBack = holdFocus();
   busy.value = true;
   problem.value = "";
   const response = await api(route, { method: "POST", body: JSON.stringify(body) })
@@ -34,6 +37,7 @@ async function change(body: { unmute?: string[]; email?: boolean }) {
     settings.value = settings.value && { ...settings.value };
     problem.value = response.body?.detail ?? "Your change was not saved. Try again.";
   }
+  void giveBack(() => muted.value);
 }
 function setEmail(event: Event) {
   const box = event.target as HTMLInputElement;
@@ -51,7 +55,7 @@ function setEmail(event: Event) {
       <label><input type="checkbox" :checked="settings.email" :disabled="busy" @change="setEmail" /> Email me notifications</label>
       <p class="sub">An email has the title and a link. You read the rest here. Less important notifications may not be emailed.</p>
     </template>
-    <h3>Muted senders</h3>
+    <h3 ref="muted" tabindex="-1">Muted senders</h3>
     <ul v-if="settings.muted.length">
       <li v-for="name in settings.muted" :key="name">{{ name }}
         <button type="button" :disabled="busy" @click="change({ unmute: [name] })">Unmute {{ name }}</button></li>

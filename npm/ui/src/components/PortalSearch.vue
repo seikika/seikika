@@ -10,7 +10,7 @@ const props = defineProps<{ data?: ReportData; guest?: boolean; within?: Readonl
 const query = defineModel<string>({ required: true });
 const api = usePortalApi();
 
-interface Option { key: string; title: string; note: string; href: string }
+interface Option { key: string; title: string; type?: string; note: string; href: string }
 interface Found { type: string; entity: string; entityTitle: string; path: string; pageTitle: string; focus?: string; title: string; excerpt: { text: string }[] }
 const documents = ref<Found[]>([]);
 const open = ref(false);
@@ -43,10 +43,11 @@ const everything = computed(() => "#search?" + new URLSearchParams({ q: term.val
 const options = computed<Option[]>(() => {
   if (!term.value || !props.data) return [];
   const entities = findEntities(props.data, term.value, 6, props.within)
-    .map(({ id, title, kind, detail }) => ({ key: id, title, note: [kind, detail].filter(Boolean).join(" · "), href: "#entity/" + encodeURIComponent(id) }));
+    .map(({ id, title, kind, detail }) => ({ key: id, title, type: kind, note: detail, href: "#entity/" + encodeURIComponent(id) }));
   const pages = documents.value.map(item => ({
     key: item.entity + " " + item.path + " " + (item.focus ?? ""), title: item.title,
-    note: (item.type === "operation" ? item.excerpt.map(run => run.text).join("") + " · " : "") + [...new Set([item.pageTitle, item.entityTitle])].filter(name => name !== item.title).join(" · ") || "Documentation",
+    type: item.type === "operation" ? "API operation" : "Document",
+    note: (item.type === "operation" ? item.excerpt.map(run => run.text).join("") + " · " : "") + [...new Set([item.pageTitle, item.entityTitle])].filter(name => name !== item.title).join(" · "),
     href: documentHref(item.entity, item.path, item.focus),
   }));
   return [...entities, ...pages, { key: "all", title: "See all results", note: "for “" + term.value + "”", href: everything.value }];
@@ -87,7 +88,7 @@ function close(event: KeyboardEvent) {
     <ul v-show="shown" id="portal-suggestions" role="listbox" aria-label="Suggestions">
       <li v-for="(option, at) in options" :id="'portal-suggestion-' + at" :key="option.key" role="option" :aria-selected="at === active"
         @mousedown.prevent @mousemove="active = at" @click="follow(option.href)">
-        <span>{{ option.title }}</span>{{ " " }}<small>{{ option.note }}</small>
+        <span>{{ option.title }}</span>{{ " " }}<small><b v-if="option.type">{{ option.type }}</b>{{ option.type && option.note ? " · " : "" }}{{ option.note }}</small>
       </li>
     </ul>
   </form>

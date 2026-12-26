@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
+import { holdFocus } from "../focus";
 import { usePortalApi } from "../requests";
 
 /** The newest announcement that the reader has not read. */
 export interface Banner { id: string; revision: number; title: string; body?: string; link?: string }
 
 const props = defineProps<{ banner: Banner }>();
-const emit = defineEmits<{ dismissed: [] }>();
+const emit = defineEmits<{ dismissed: [giveBack: ReturnType<typeof holdFocus>] }>();
 const api = usePortalApi();
 const busy = ref(false);
 const link = computed(() => {
@@ -16,11 +17,12 @@ const link = computed(() => {
 });
 
 async function dismiss() {
+  const giveBack = holdFocus();
   busy.value = true;
   const { id, revision } = props.banner;
   await api("/v1/notifications/read", { method: "POST", body: JSON.stringify({ notifications: [{ id, revision }] }) }).catch(() => null);
   busy.value = false;
-  emit("dismissed");
+  emit("dismissed", giveBack);
 }
 </script>
 

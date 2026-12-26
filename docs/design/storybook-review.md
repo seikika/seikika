@@ -22,11 +22,11 @@ Reviewers should try a complete task rather than only inspect a static frame. Ch
 
 ## Current scope and gaps
 
-The **Start here / Review Map** story groups the portal's existing stories into service discovery, standards progress, access or availability, and assessment evidence. It includes Seikika for Seikika and OpenFGA fixtures, and a simulated action preview and dispatch. These are local fixtures, not production data. Open the linked story to interact with it; the embedded previews are visual orientation, not the interactive test surface.
+The **Start here / Review Map** story groups the portal's existing stories into ten journeys: finding an entity, reviewing a standard, access and availability, assessments, responsibility across teams, starting without a score, inspecting one standard, comparing publications, notifications, and deciding on a request. It includes Seikika for Seikika and OpenFGA fixtures, a simulated action preview and dispatch, and the ways a request ends. These are local fixtures, not production data. Open the linked story to interact with it; the embedded previews are visual orientation, not the interactive test surface.
 
 The docs site's interactive pages are outside this Storybook: the report's packages may not import the site. They are tested on the built site instead ([frontend.md](./frontend.md#interactive-docs-pages), [D01M93JVAV12TTB7CKM6G1D0P96](../decisions/D01M93JVAV12TTB7CKM6G1D0P96.md)).
 
-The map is an initial review set, not a full product inventory. In particular, real approval decisions and representative research with real readers remain open. The assessment comparison story shows interactive wide and narrow frames; the wide frame is constrained on smaller screens and neither frame emulates device hardware. Individual stories may cover additional states outside the map. A future review should compare the map against the live product and add or explicitly defer missing journeys.
+The map is an initial review set, not a full product inventory. In particular, representative research with real readers remains open. Approval stories answer from fixtures. `examples/create-service/acceptance.mjs --browser` approves a request in a running portal. The assessment comparison story shows interactive wide and narrow frames; the wide frame is constrained on smaller screens and neither frame emulates device hardware. Individual stories may cover additional states outside the map. Two surfaces have no story yet: the hosted GitHub Actions page, and the logs and pods of a workload. No browser check reads their content either. A future review should compare the map against the live product and add or explicitly defer missing journeys.
 
 ## Journey coverage and next review
 
@@ -34,9 +34,15 @@ This inventory compares the review map with the hosted portal and published repo
 
 | Reader task | Current review coverage | Gap or boundary |
 |---|---|---|
-| Find a service and understand its owner | Home, search, no results, entity and redacted entity | Verify discovery and ownership language with service owners; relationship navigation also has a separate story. |
+| Find a service and understand its owner | Home, search, no results, entity, redacted entity, tool panels, a documentation page and tech radar | Verify discovery and ownership language with service owners; relationship navigation also has a separate story. |
 | Understand standards and progress | Report overview and scorecard, campaign, independent portal fixture | Review dense or long content with real readers and follow a failure to its source. |
-| Request a review | Inputs, preview, simulated dispatch, pending and preview error | Approval decisions are not represented; the examples do not execute a real approval. |
+| Request a review | Inputs, preview, simulated dispatch, pending, preview error and an unconfirmed submission | The examples do not reach a real approver. |
+| Decide on a request and follow it | Approve or reject, history, proposed change, cancelling, and requests that were verified, unverified, rejected, cancelled, failed or timed out | Approving, rejecting and cancelling complete against a fixture. Review the wording with people who approve requests. |
+| Act on what waits | Home with approvals and incidents, inbox, settings, announcements, empty and unavailable | Messages come from fixtures; the acceptance scripts send real ones. |
+| Trace responsibility across teams | Declared relationships, workflow dependency, federated source, restricted viewer | Review with the owners of more than one portal. |
+| Start without a score | Empty run, unmeasured comparison, commands and packages | Watch a new operator start from nothing. |
+| Inspect one standard | Definition, results, missing review, quality of the scorecard | Ask a maintainer to explain the difference between a standard and its own rating. |
+| Compare two publications | Practices, sources, evidence of both, stale link | Two fixture publications stand in for real ones. |
 | Understand access and availability | Public, sign-in, restricted, unavailable, operator failure and recovery | Examples are controlled states; review actual permission differences with operators. |
 | Investigate an assessment | Runs, detail, recorded review, rubric, failed review, no runs and missing link | Review the complete task with readers; the failed review is a fixture and its cited paths are snapshot evidence. |
 

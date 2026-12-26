@@ -181,7 +181,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   <div class="view">
     <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
       <template v-if="result?.status === 200 && !search" #meta>
-        <p class="sub">Snapshot <code>{{ body.snapshot }}</code> · input version {{ body.input_version }} · last recompute {{ body.recompute_ms }} ms</p>
+        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ body.recompute_ms }} ms</p>
       </template>
     </PageHeader>
     <PortalStatus v-if="!guestSearch && result?.status !== 200" :result="result"
@@ -216,19 +216,16 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       <SectionCard title="Connectors" heading="h3">
         <p v-if="!body.connectors.length" class="sub">No connectors are registered.</p>
         <template v-else>
-        <p class="sub portal-table-hint">Scroll horizontally to see all columns.</p>
-        <div class="portal-table-wrap" role="region" aria-label="Connectors" tabindex="0">
-        <table class="portal-table">
-          <thead><tr><th>Connector</th><th>Last full read</th><th>Runtime</th><th>Registered</th></tr></thead>
+        <table class="portal-list" aria-label="Connectors">
+          <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in body.connectors" :key="connector.name">
-              <td>{{ connector.name }}</td>
-              <td><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
-              <td>{{ connector.runtime }}</td><td>{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
+              <td><strong>{{ connector.name }}</strong></td>
+              <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
+              <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>
           </tbody>
         </table>
-        </div>
         </template>
       </SectionCard>
       <SectionCard v-if="body.notifications?.length" title="Notifications outside the portal" heading="h3">

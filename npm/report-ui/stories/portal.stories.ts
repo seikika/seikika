@@ -36,10 +36,15 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; inboxUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
+    let banner: unknown = options.announces ? { id: "ntf_9", revision: 1, title: "Payments moves to the new cluster on Sunday", body: "Expect two short interruptions between 08:00 and 09:00 UTC.", link: "https://status.example.com/payments" } : null;
+    let panelReads = 0;
+    let inboxReads = 0;
+    let decided: Record<string, unknown> | undefined;
+    let withdrawn: Record<string, unknown> | undefined;
     let dispatchAttempts = 0;
     let detailAttempts = 0;
     let inbox = (options.inbox ?? []) as { id: string; read: boolean }[];
@@ -53,6 +58,9 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
         return json(data, status);
       }
+      if (url.pathname === "/v1/entities" && url.searchParams.get("kind") === "Technology") return json({
+        items: technologies.map(fields => ({ id: "technology:" + fields.title.toLowerCase(), fields })),
+      });
       if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity] });
       if (url.pathname === "/v1/views/home") {
         if (url.searchParams.has("public_catalog")) {
@@ -80,6 +88,12 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         ],
         pending_commands: [], unverified_ownership: [], orphans: [], diagnostics: [],
       });
+      if (url.pathname.endsWith("/panels") && options.panelsUnavailable && panelReads++ === 0) return json({ detail: "Unavailable" }, 503);
+      if (url.pathname.endsWith("/panels") && options.panels) return json({
+        items: Object.entries(options.panels).map(([name, { title, live }]) => ({ name, title, live, team: false })),
+      });
+      const panel = options.panels?.[url.pathname.split("/panels/")[1]];
+      if (panel) return json(url.searchParams.get("fresh") === "true" && panel.live ? { ...panel, sources: [read()] } : panel);
       if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
       if (url.pathname.startsWith("/v1/views/entity/")) return json({
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
@@ -98,24 +112,40 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
-      if (url.pathname === "/v1/runs/run%3Ademo") return json(reviewRun);
+      if (url.pathname === "/v1/runs/run%3Ademo/approvals") {
+        const { decision, note } = JSON.parse(String(init?.body));
+        const event = { at: "2026-11-25T12:10:00Z", state: decision === "approve" ? "approved" : "rejected", by: "user:alex", note };
+        decided = { state: event.state, can_review: false, pending_approvers: [], events: [...reviewRun.events, event] };
+        return json({ ...reviewRun, ...decided });
+      }
+      if (url.pathname === "/v1/runs/run%3Adelegated/cancel") {
+        withdrawn = { state: "cancelled", can_cancel: false, events: [...delegatedRun.events, { at: "2026-11-25T12:10:00Z", state: "cancelled", by: "user:alex" }] };
+        return json({ ...delegatedRun, ...withdrawn });
+      }
+      if (url.pathname === "/v1/runs/run%3Ademo") return json({ ...reviewRun, ...decided });
       if (url.pathname === "/v1/runs/run%3Aproposal") return json(proposedRun);
-      if (url.pathname === "/v1/runs/run%3Adelegated") return json(delegatedRun);
+      if (url.pathname === "/v1/runs/run%3Adelegated") return json({ ...delegatedRun, ...withdrawn });
       if (url.pathname === "/v1/runs/run%3Averified") return json(verifiedRun);
-      if (url.pathname === "/v1/runs") return json({ runs: [reviewRun, verifiedRun] });
+      if (url.pathname === "/v1/runs") return json({
+        runs: [reviewRun, verifiedRun, ...stoppedRuns].filter(run => [null, run.state].includes(url.searchParams.get("state"))),
+      });
+      const stopped = stoppedRuns.find(run => url.pathname === "/v1/runs/" + encodeURIComponent(run.id));
+      if (stopped) return json(stopped);
       if (url.pathname === "/v1/rebellion" && init?.method === "POST") return json({ detail: "This review example cannot record decisions." }, 403);
       if (url.pathname === "/v1/rebellion") return json({
         assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
           issuer: "group:platform", revision: "demo-1" }, actions: ["challenge"] }], cases: [],
       });
-      if (url.pathname === "/v1/notifications/unread") return json({ unread: inbox.filter((n) => !n.read).length, more: false });
+      if (url.pathname === "/v1/notifications/unread") return json({ unread: inbox.filter((n) => !n.read).length, more: false, announcement: banner, announces: options.announces === true });
+      if (url.pathname === "/v1/announcements") return json({}, 201);
       if (url.pathname === "/v1/notifications/read") {
         const body = JSON.parse(String(init?.body));
+        if (body.notifications?.some((seen: { id: string }) => seen.id === "ntf_9")) banner = null;
         inbox = inbox.map((n) => body.through || body.notifications.some((seen: { id: string }) => seen.id === n.id)
           ? { ...n, read: body.read ?? true } : n);
         return json(null, 204);
       }
-      if (url.pathname === "/v1/notifications" && options.inboxUnavailable) return json({ title: "Notifications unavailable", detail: "The inbox is unavailable; try again." }, 502);
+      if (url.pathname === "/v1/notifications" && inboxReads++ < (options.inboxUnavailable ?? 0)) return json({ title: "Notifications unavailable", detail: "The inbox is unavailable; try again." }, 502);
       if (url.pathname === "/v1/notifications") return json({
         notifications: inbox.filter((n) => url.searchParams.get("unread") !== "true" || !n.read), next: null,
       });
@@ -125,7 +155,12 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         email = body.email ?? email;
         return json({ muted, email });
       }
-      if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }] });
+      if (url.pathname === "/v1/search") return json({ items: !/checkout|runbook/i.test(url.searchParams.get("q") ?? "") ? [] : [
+        { type: "page", entity: id, entityTitle: "Checkout", path: "runbook.md", pageTitle: "Checkout runbook", title: "Checkout runbook", excerpt: [{ text: "What to do when payments stop." }] },
+      ] });
+      if (url.pathname === "/v1/docs") return json({ items: [{ entity: id, title: "Checkout", kind: "Service", documents: 1, first: "openapi.yaml" }] });
+      if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }, { path: "runbook.md", title: "Checkout runbook", section: [], format: "markdown" }] });
+      if (url.pathname === docsBase + "/runbook.md") return json(runbook);
       if (url.pathname === docsBase + "/openapi.yaml") return json({ title: "Refunds API", operation: refundOperation });
       if (url.pathname === "/v1/me") return json({ user: "user:alex", admin: !options.opsForbidden });
       if (url.pathname === "/v1/snapshot") return json({ snapshot });
@@ -156,8 +191,53 @@ const refundOperation = {
     { status: "404", description: [], content: [] },
   ],
 };
+const words = (text: string) => [{ type: "text", text }];
+const heading = (level: number, id: string, text: string) => ({ type: "heading", level, id, children: words(text) });
+const row = (type: string, ...cells: string[]) => ({ type, children: cells.map(cell => ({ type: "tableCell", children: words(cell) })) });
+const runbook = {
+  title: "Checkout runbook",
+  contents: [{ level: 2, id: "restart", title: "Restart the service" }, { level: 2, id: "alerts", title: "Alerts" }, { level: 2, id: "contact", title: "Contact" }],
+  body: [
+    heading(1, "checkout-runbook", "Checkout runbook"),
+    { type: "paragraph", children: words("What to do when payments stop.") },
+    { type: "admonition", kind: "warning", children: [{ type: "paragraph", children: words("Tell the payments team before you restart during the day.") }] },
+    heading(2, "restart", "Restart the service"),
+    { type: "codeBlock", language: "sh", text: "kubectl rollout restart deployment/checkout" },
+    heading(2, "alerts", "Alerts"),
+    { type: "table", align: [], children: [row("tableHead", "Alert", "First step"), row("tableRow", "Slow refunds", "Check the queue"), row("tableRow", "No payments", "Restart the service")] },
+    heading(2, "contact", "Contact"),
+    { type: "paragraph", children: words("Ask in the payments channel.") },
+  ],
+};
 const entityRoute = "entity/" + encodeURIComponent(id);
 export const Home = story("overview");
+const read = (more = {}) => ({ connector: "ci", key: "acme/checkout", state: "read", read_at: "2026-11-25T12:00:00Z", stale: false, ...more });
+const panel = (title: string, more = {}) => ({ title, live: false, team: false, empty: null, links: [], sources: [read()], items: [], total: 0, ...more });
+const builds = ["Release 214", "Release 213", "Release 212", "Release 211"].map((title, at) => ({
+  key: "acme/checkout", title, url: "https://ci.example.com/checkout/" + (214 - at), status: at === 1 ? "Failed" : "Passed", tone: at === 1 ? "danger" : "success",
+  at: "2026-11-25T1" + (1 - Math.min(at, 1)) + ":0" + at + ":00Z", detail: null, facts: [{ label: "Duration", value: 4 + at + " min" }],
+}));
+const toolPanels = {
+  builds: panel("Builds", { live: true, items: builds, total: 12, links: [{ key: "acme/checkout", url: "https://ci.example.com/checkout" }] }),
+  incidents: panel("Incidents", { empty: "No open incidents" }),
+  quality: panel("Code quality", { sources: [read({ connector: "quality", stale: true, read_at: "2026-11-20T12:00:00Z" })],
+    items: [{ key: "acme/checkout", title: "Quality gate", url: null, status: "Passed", tone: "success", at: null, detail: null, facts: [{ label: "Coverage", value: "81%" }] }], total: 1 }),
+  alerts: panel("Security alerts", { items: { redacted: true } }),
+  errors: panel("Errors", { live: true, sources: [read({ connector: "errors", state: "failed", problem: "The tool refused the portal's token", read_at: null })] }),
+};
+export const EntityToolPanels = story(entityRoute, report, 200, { panels: toolPanels });
+export const EntityToolPanelsUnavailable = story(entityRoute, report, 200, { panels: toolPanels, panelsUnavailable: true });
+const technologies = [
+  { title: "Rust", ring: "Adopt", quadrant: "Languages", ringOrder: 0, quadrantOrder: 0, moved: "stayed", description: "Use it for services that must stay fast under load." },
+  { title: "Perl", ring: "Hold", quadrant: "Languages", ringOrder: 2, quadrantOrder: 0, moved: "out", description: "Do not start new work with it." },
+  { title: "Postgres", ring: "Adopt", quadrant: "Data", ringOrder: 0, quadrantOrder: 1, moved: "stayed", description: "The default database." },
+  { title: "DuckDB", ring: "Trial", quadrant: "Data", ringOrder: 1, quadrantOrder: 1, moved: "in", description: "Try it for reports on one machine." },
+];
+export const TechRadar = story("tech-radar", {
+  ...report, catalog: { ...report.catalog, Technology: technologies.map(({ title }) => "technology:" + title.toLowerCase()) },
+  entities: { ...report.entities, ...Object.fromEntries(technologies.map(fields => ["technology:" + fields.title.toLowerCase(), { fields, provenance: {} }])) },
+  kinds: { ...report.kinds, Technology: { fields: { ringOrder: { type: "integer" }, quadrantOrder: { type: "integer" } } } },
+});
 const refunds = "service:refunds";
 const ledger = "service:ledger";
 const teamReport: ReportData = {
@@ -221,7 +301,7 @@ export const HomeInGoodOrder = {
 };
 /** The inbox cannot be read, which must not look like an empty one. */
 export const HomeWithoutInbox = {
-  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }], inboxUnavailable: true }),
+  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }], inboxUnavailable: 1 }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByText(/could not be read/);
@@ -230,6 +310,7 @@ export const HomeWithoutInbox = {
 };
 /** Its owner and a dependency are not in the catalog, and the page says so. */
 export const EntityWithMissingReferences = story("entity/" + encodeURIComponent("component:importer"), plainReport);
+export const ComponentCards = story("catalog/Component?view=cards", plainReport);
 export const ComponentList = story("catalog/Component?view=grid", plainReport);
 export const Catalog = story("catalog/Service");
 export const Search = story("search?q=checkout");
@@ -267,6 +348,9 @@ const inbox = [
 export const HomeNeedsAttention = story("overview", plainReport, 200, {
   inbox, owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+export const DocumentationPage = story("docs?entity=" + encodeURIComponent(id) + "&page=runbook.md", {
+  ...report, views: { [id]: { owner: { owner: "group:payments", source: "ownership" } } },
+});
 export const ApiOperation = {
   ...story("docs?" + new URLSearchParams({ entity: id, page: "openapi.yaml", focus: "POST /payments/{id}/refunds" })),
   play: async ({ canvasElement }) => {
@@ -280,8 +364,10 @@ export const ApiOperation = {
 export const Notifications = story("notifications", report, 200, { inbox });
 export const NotificationsAll = story("notifications?view=all", report, 200, { inbox });
 export const NotificationsSettings = story("notifications?view=settings", report, 200, { inbox });
+export const AnnouncementBanner = story("overview", plainReport, 200, { announces: true });
+export const AnnouncementForm = story("notifications?view=announce", report, 200, { inbox, announces: true });
 export const NotificationsEmpty = story("notifications");
-export const NotificationsUnavailable = story("notifications", report, 200, { inboxUnavailable: true });
+export const NotificationsUnavailable = story("notifications", report, 200, { inbox, inboxUnavailable: 2 });
 // The fixture is local: preview and dispatch demonstrate the UI without starting a real run.
 const actionReport = {
   ...report,
@@ -321,6 +407,22 @@ const verifiedRun = {
     { at: "2026-11-25T12:01:00Z", state: "succeeded" },
   ],
 };
+const stoppedRun = (state: string, by: string, note: string, more = {}) => ({
+  ...reviewRun, id: "run:" + state, state, can_review: false, requested_by: "user:alex", ...more,
+  events: [...reviewRun.events, { at: "2026-11-25T12:05:00Z", state, by, note }],
+});
+const stoppedRuns = [
+  stoppedRun("rejected", "user:sam", "Finish the runbook first."),
+  stoppedRun("cancelled", "user:alex", "Asked for the wrong service."),
+  stoppedRun("failed", "system", "", { error: "The review service refused the request: the token has expired." }),
+  stoppedRun("timed_out", "system", ""),
+  stoppedRun("unverified", "system", "", { verification: { held: false, held_before: false, postcondition: "entity.reviewRecorded", snapshot } }),
+];
+export const ActionRunRejected = story("actions?run=run%3Arejected", actionReport);
+export const ActionRunCancelled = story("actions?run=run%3Acancelled", actionReport);
+export const ActionRunFailed = story("actions?run=run%3Afailed", actionReport);
+export const ActionRunTimedOut = story("actions?run=run%3Atimed_out", actionReport);
+export const ActionRunUnverified = story("actions?run=run%3Aunverified", actionReport);
 export const ActionRunHistory = story("actions?view=runs", actionReport);
 export const ActionRunForReview = story("actions?run=run%3Ademo", actionReport);
 export const ActionRunVerified = story("actions?run=run%3Averified", actionReport);
@@ -357,7 +459,24 @@ export const ActionAwaitingApproval = {
     await canvas.findByText("Waiting for payments. Nothing has changed yet.");
   },
 };
-export const ActionDispatchUncertain = story("actions", actionReport, 200, { dispatchUncertain: true });
+/** The portal cannot tell whether the request arrived, so it must not invite a second one. */
+export const ActionDispatchUncertain = {
+  ...story("actions", actionReport, 200, { dispatchUncertain: true }),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const send = async () => {
+      await userEvent.type(await canvas.findByLabelText(/Reason/), "Review the service before launch.");
+      await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+      await userEvent.click(await canvas.findByRole("button", { name: "Submit for approval" }));
+    };
+    // The first request arrives, so that its run could be mistaken for the second one's.
+    await send();
+    await canvas.findByText("Waiting for payments. Nothing has changed yet.");
+    await userEvent.click(canvas.getByRole("button", { name: "Request something else" }));
+    await send();
+    await canvas.findByRole("alert");
+  },
+};
 export const ActionPreviewError = {
   ...story("actions", actionReport, 200, { previewFails: true }),
   play: async ({ canvasElement }) => {
@@ -422,7 +541,7 @@ export const ScopedSearchChanged = {
         return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
       };
       provide(portalApi, request);
-      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+      return () => h("main", { id: "report-body", tabindex: -1 }, h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true }));
     },
   }),
 };
@@ -437,7 +556,7 @@ export const ScopedSearchInvalidCursor = {
         return { status: 200, snapshot: "demo-1", body: { items: [entity] } };
       };
       provide(portalApi, request);
-      return () => h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true });
+      return () => h("main", { id: "report-body", tabindex: -1 }, h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true }));
     },
   }),
 };

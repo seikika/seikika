@@ -35,6 +35,7 @@ import { countsFor } from "../lib/roles";
 import { useWorkspace } from "../lib/workspace";
 import type { CatalogReport } from "../types";
 import CatalogKindCard from "./CatalogKindCard.vue";
+import KindPicks from "./KindPicks.vue";
 import type { CatalogCell, KindRow } from "./catalog-types";
 
 const props = defineProps<{
@@ -151,7 +152,7 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
     visible: field.featured,
     type: numericField(field) ? "number" : field.type === "boolean" ? "boolean" : "text",
     value: row => factText(field, fieldValue(row.fields, field.field), entityNamer(props.data)),
-    ...(field.field === "lifecycle" && workspace() ? { presentation: "status" as const, status: (row: KindRow) => lifecycleTone(fieldValue(row.fields, field.field)) ? "unsure" : "recorded" } : {}),
+    ...(field.field === "lifecycle" && workspace() ? { presentation: "status" as const, status: (row: KindRow) => lifecycleTone(fieldValue(row.fields, field.field)) ?? "plain" } : {}),
     // A reference filters and sorts by the name it shows, not the id behind it.
     filterValue: row => shownValue(field, row),
     sortValue: row => {
@@ -165,6 +166,8 @@ const columns = computed<DataGridColumn<KindRow>[]>(() => [
 
 // A workspace compares its entities by the facts their kind features, which a table shows best. A phone has no room for one.
 const roomy = typeof matchMedia === "function" && matchMedia("(min-width: 900px)").matches;
+/** A phone has room for the search and one button before the first result, so the filters open under it. */
+const narrow = workspace() && typeof matchMedia === "function" && matchMedia("(max-width: 600px)").matches;
 const layout = useListLayout(() => props.route, () => "catalog:" + props.kind, workspace() && roomy ? "grid" : "cards");
 const view = useGridView(() => "seikika.grid.v1:kind:" + props.kind, () => ({
   grouping: display.value.groupBy ? ["f:" + display.value.groupBy] : sources.value.length > 1 ? ["source"] : [],
@@ -280,12 +283,9 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
 <template>
   <CollectionView v-model:layout="layout" v-model:query="query" :noun="kindNoun(data, kind)" :shown="matched.length" :keep-empty-grid="searched.length > 0" :total="rows.length" :search-label="'Search ' + kindNoun(data, kind) + ' by name'">
     <template #filters>
-      <label v-for="item in picks" :key="item.id" class="kind-source kind-pick"><span class="sr">{{ item.label }}</span><select :value="picked(item.id)" @change="pick(item.id, $event)">
-        <option value="">{{ item.label + ": any" }}</option>
-        <option v-for="option in item.values" :key="option" :value="option">{{ option }}</option>
-      </select></label>
-      <button v-if="layout === 'cards'" type="button" class="sk-button kind-filter-toggle" data-size="sm" :aria-expanded="filtersOpen" aria-controls="kind-card-filter" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
-        Filter<template v-if="activeFilters"> · {{ activeFilters }}</template>
+      <KindPicks v-if="!narrow" :picks="picks" :picked="picked" @pick="pick" />
+      <button v-if="layout === 'cards' || narrow" type="button" class="sk-button kind-filter-toggle" data-size="sm" :aria-expanded="filtersOpen" :aria-controls="narrow ? 'kind-picks' : 'kind-card-filter'" :data-active="activeFilters ? '' : undefined" @click="filtersOpen = !filtersOpen">
+        {{ narrow ? "Filters" : "Filter" }}<template v-if="activeFilters"> · {{ activeFilters }}</template>
       </button>
       <label v-if="sources.length > 1" class="kind-source"><span class="sr">Source</span><select :value="source" :aria-label="repositoriesOnly ? 'Source repository' : 'Catalog source'" @change="pickSource">
         <option value="">{{ repositoriesOnly ? "All repositories" : "All sources" }}</option>
@@ -293,6 +293,7 @@ const paged = computed(() => filtered.value.slice(0, limit.value));
       </select></label>
     </template>
     <template #notice>
+      <div v-if="narrow && filtersOpen" id="kind-picks" class="kind-picks"><KindPicks :picks="picks" :picked="picked" @pick="pick" /></div>
       <p v-if="lowestFilter" class="kind-level-chip"><span class="sub">Lowest level</span>
         <button type="button" class="kind-chip" :aria-label="'Stop filtering to lowest level ' + levelLabel" @click="filters = withLevel(filters, '')">
           <span :class="['dot', { unscored: lowestFilter === 'unscored' }]" :style="lowestFilter === 'unscored' ? undefined : { background: fill(lowestFilter) }" aria-hidden="true"></span>{{ levelLabel }} <span aria-hidden="true">×</span></button>
