@@ -25,9 +25,11 @@
     "./distribution": "./src/distribution.ts",
     "./share-bar": "./src/share-bar.ts",
     "./grid-aggregate": "./src/grid-aggregate.ts",
+    "./flow-map": "./src/flow-map.ts",
+    "./layer-map": "./src/layer-map.ts",
     "./components.css": "./src/components.css"
   },
-  "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs distribution.test.mjs grid-aggregate.test.mjs grid-view.test.mjs share-bar.test.mjs standard-role.test.mjs" },
+  "scripts": { "check": "vue-tsc --noEmit && node --test data-grid.test.mjs distribution.test.mjs flow-map.test.mjs grid-aggregate.test.mjs grid-view.test.mjs layer-map.test.mjs share-bar.test.mjs standard-role.test.mjs" },
   "peerDependencies": { "vue": "^3.5.0" },
   "dependencies": {
     "@ark-ui/vue": "5.40.3",

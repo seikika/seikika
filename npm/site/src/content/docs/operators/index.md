@@ -20,6 +20,7 @@ For a first rollout, choose the deliverable your team needs. A CI gate gives a r
 | Learn how a running catalog works | [Explore a portal](/start/portal/) |
 | Define catalog data and rules | [Portal manifest reference](/operators/manifest/) |
 | Import repositories, tool results, or group membership | [Choose a connector](/connectors/) |
+| Understand how a portal works and what a move from Backstage involves | [How Seikika works and how you switch](/operators/how-it-works/) |
 | Take over a Backstage catalog | [Move from Backstage to Seikika](/operators/migrate-from-backstage/) |
 | Apply existing checks to a repository or service | [Choose a standards package](/packages/) |
 | Review a configuration change | [Change a portal](/operators/portal/) |

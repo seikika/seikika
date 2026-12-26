@@ -1,0 +1,65 @@
+---
+title: What belongs in the core
+description: See which parts of Seikika's core each capability uses, where its code lives, and how to decide where your change goes.
+sidebar:
+  order: 2
+---
+
+import CoreExplorer from '../../../components/explainers/CoreExplorer.vue';
+import CapabilityCost from '../../../components/explainers/CapabilityCost.astro';
+import CoreExceptions from '../../../components/explainers/CoreExceptions.astro';
+
+Seikika’s core turns records into a catalog, checks permission and runs actions. Knowledge of a product, such as Backstage or Jenkins, belongs in a connector, a surface or a package. This page is for maintainers who are about to add something and need to know where it goes.
+
+## See what a capability uses
+
+Pick a capability. The filled blocks are the ones it needs.
+
+<CoreExplorer client:load />
+
+The core never links a connector or a surface. It starts each one as a separate program, or accepts it from another machine, and talks to it through the [connector protocol](/reference/connector-protocol/) or the portal’s HTTP API. You can therefore write one in any language and release it without changing the core.
+
+## Compare what each capability cost
+
+A shared part, such as the permission check, is not counted here. The table counts code that would go away with the capability.
+
+<CapabilityCost />
+
+Read the table from the top. A capability with no lines in the core reuses the parts that were already there. Tool panels cost the core one rule, and every further tool is a package. Notifications and sign-in are the opposite case, because all of their code is in the core.
+
+## Know where the core falls short of this
+
+<CoreExceptions />
+
+Smaller mentions, such as the settings for two sign-in proxies, are not counted. Each entry is a candidate to move out, and a new one needs a reason in a [decision file](https://github.com/seikika/seikika/tree/main/docs/decisions).
+
+## Decide where your change goes
+
+| You want to | Put it in | Change the core? |
+|---|---|---|
+| Read a product that answers `GET` requests with JSON | A package that configures the `http` connector | No |
+| Read a product that needs its own protocol, paging or sign-in | A [connector](/authors/connectors/) | No |
+| Show a tool’s data on a component’s page | A `panels` rule in a package | No |
+| Add a kind, a field, a relation or a score | A [package](/authors/) or the portal’s own manifest | No |
+| Let another product’s clients read the portal | A [surface](/operators/surfaces/) | No |
+| Change something in another system | An [action](/operators/actions/) that a connector or command carries out | No |
+| Decide who may see or do something | The permission check, in the core | Yes |
+| Offer a new kind of rule to every package | The manifest schema and one part of the core | Yes, with a decision file |
+
+Before you add a rule to the core, name two products that would use it. If you can name only one, start with a connector or a package.
+
+## Keep this page true
+
+The names, sizes and links between parts are measured when the site is built. [`architecture.json`](https://github.com/seikika/seikika/blob/main/npm/site/src/data/architecture.json) holds the words, and says which code belongs to which part and capability. The build stops in these cases:
+
+- a connector or surface becomes a dependency of the core
+- a new core crate or server module has no part
+- a file that a capability names was moved or removed
+
+To check your change before you push it, run this from the repository root:
+
+```sh
+node npm/site/scripts/architecture-data.mjs --check
+```
+
+The command prints the number of core crates, programs and packages. On a failure, it prints the crate, module or path to correct.

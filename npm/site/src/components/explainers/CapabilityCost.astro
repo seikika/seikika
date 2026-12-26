@@ -1,0 +1,39 @@
+---
+// Where the code of each capability lives, measured from the checkout at build time.
+import data from '../../../.generated/architecture.json';
+const max = Math.max(...data.capabilities.map(c => c.lines.core + c.lines.programs + c.lines.settings));
+const rows = [...data.capabilities].sort((a, b) => a.lines.core - b.lines.core);
+const columns = [['core', 'Core'], ['programs', 'Connector or surface'], ['settings', 'Package']] as const;
+const n = (x: number) => x.toLocaleString('en-US');
+---
+<figure class="cost not-content">
+  <table>
+    <caption>Lines of code that only this capability needs</caption>
+    <thead><tr><th scope="col">Capability</th>{columns.map(([id, label]) => <th scope="col"><i class={id} aria-hidden="true"></i>{label}</th>)}</tr></thead>
+    <tbody>
+      {rows.map(c => (
+        <tr>
+          <th scope="row">{c.label}
+            <span class="bar" aria-hidden="true">{columns.map(([id]) => c.lines[id] > 0 && <i class={id} style={`width:${c.lines[id] / max * 100}%`}></i>)}</span>
+          </th>
+          {columns.map(([id]) => <td>{n(c.lines[id])}</td>)}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</figure>
+<style>
+  .cost { margin: 1.5rem 0; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  caption { text-align: start; font-weight: 600; padding-bottom: .5rem; }
+  th, td { padding: .6rem .5rem; border-bottom: 1px solid var(--color-line-strong); text-align: end; vertical-align: top; font-variant-numeric: tabular-nums; }
+  th:first-child { text-align: start; padding-inline-start: 0; width: 46%; }
+  thead th { font-weight: 600; line-height: 1.25; vertical-align: bottom; }
+  thead i { display: inline-block; width: .75em; height: .75em; margin-inline-end: .35em; }
+  tbody th { font-weight: 500; }
+  .bar { display: flex; gap: 1px; height: .75rem; margin-top: .4rem; }
+  .bar i { display: block; }
+  .core { background: var(--color-brand); }
+  .programs { background: var(--color-accent); }
+  .settings { background: var(--color-warning); }
+</style>

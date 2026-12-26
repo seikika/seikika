@@ -9,6 +9,8 @@ sidebar:
 
 This guide is for a platform engineer who runs one Backstage deployment and wants Seikika to serve its catalog. You run both products side by side, compare them, and move readers when the comparison is clean. Backstage stays the source of the catalog until the last section, so you can stop at any step.
 
+To see the whole move as a sequence first, open [How Seikika works and how you switch](/operators/how-it-works/).
+
 To read several Backstage deployments into one portal, use the [Backstage package](/packages/backstage/) instead. To decide whether to move at all, read [Seikika vs Backstage](/compare/backstage/).
 
 ## Check what carries over
@@ -34,7 +36,8 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Frontend and backend plugins | No | Seikika loads no Backstage plugins. The Next edition [shows twelve tools and a tech radar](https://seikika.com/next/operators/tool-panels/) mostly from the annotations their plugins read. Check the [connector directory](/connectors/) for the data each one showed. |
 | Registering an entity from the portal | No | The catalog is read-only through Seikika. People change the source files. |
 | Search across docs | Only in the Next edition | The latest release searches entity names and titles. |
-| Stars, notifications, user settings | No | Seikika has no equivalent. |
+| Notifications | Only in the Next edition | Everyone gets [an inbox](https://seikika.com/next/operators/notifications/) for approvals, run results and messages from connectors. Messages in Backstage stay there. |
+| Stars, user settings | No | Seikika has no equivalent. |
 
 ## Before you start
 

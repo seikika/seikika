@@ -231,6 +231,34 @@ Parts of a whole as one bar with a legend, such as what a repository is written 
 
 `SharePart` is one part: a `label`, a `share` from 0 to 100, an optional `color` and `href`. `ShareSegment` is a part as the bar draws it, with a safe colour and `rest` on the folded segment. `shareSegments(parts, max, restLabel, keep)` sorts the parts largest first, drops those with no share, rounds to two decimal places and folds the parts past `max`, never the one labelled `keep`. `segmentName(segment)` is a segment's name in the legend, such as `4 other languages` for the folded one, and `shareSummary(segments)` is the bar's text alternative. `formatShare(share)` writes `71.2%`, a hundredth below 0.1% such as `0.05%`, and `<0.01%` below that. `safeColor(color)` returns a `#RGB` or `#RRGGBB` colour or `undefined`, and `categoryColor(index)` the token colour for a part with none of its own.
 
+### `@seikika/ui/components/FlowMap.vue`
+
+Boxes and labelled arrows that show who asks whom, and for what. Pass `nodes` and `edges` (see `@seikika/ui/flow-map`) and a `label` for the drawing's accessible name. It runs left to right, and top to bottom in a container narrower than 36rem. It measures nothing, so it renders on the server. The drawing is hidden from assistive technology, which reads the nodes' details and the arrows as a list. Keep it to about four columns and two rows, because three nodes side by side are too narrow on a phone. For entities and relations from a catalog, use `RelationGraph`.
+
+### `@seikika/ui/flow-map`
+
+`FlowNode` is one place: an `id`, a `label`, an optional `detail`, its `col` along the flow and `row` across it (a half sits between two rows), and a `state` of `active` (the default), `quiet` or `off`. `FlowEdge` joins `from` and `to` with a `label`. An `idle` edge is a dashed line without a label. `flowLayout(nodes, edges, direction)` returns a `FlowLayout`: each node as a `FlowBox` and each edge as a `FlowLine`, in percent of the drawing, for `wide` or `tall`. It throws when an edge names a missing node or two nodes share an id. `flowSentences(nodes, edges)` writes the edges in use as text.
+
+### `@seikika/ui/components/StepPlayer.vue`
+
+Walks a reader through a sequence, such as the stages of a migration. Pass `steps`, each with a unique `title`, and a `label`. `v-model` is the current position, from 0. Every step is a button, Previous and Next walk in order, and the arrow keys, Home and End move between the step buttons. A container narrower than 36rem shows the numbers and keeps the titles for assistive technology.
+
+| Slot | Content |
+|---|---|
+| `default` | The current step. It receives `step`, the whole object you passed, and `index`. |
+
+### `@seikika/ui/components/LayerMap.vue`
+
+A system as stacked layers of blocks. Pass `layers` (see `@seikika/ui/layer-map`), a `label`, and `lit`, the ids of the blocks that one feature uses. Lit blocks are filled, the others are dashed, and each layer counts how many are used. An empty `lit` shows every block alike.
+
+| Slot | Content |
+|---|---|
+| `after` | Content under a layer's blocks. It receives `layer`. |
+
+### `@seikika/ui/layer-map`
+
+`Layer` has an `id`, a `label`, an optional `detail`, its `blocks`, and `dense` to draw many small blocks as chips. `LayerBlock` has an `id` unique in the whole map, a `label` and an optional `note`. `litCount(layer, lit)` is the layer's count in words. `unknownBlocks(layers, lit)` lists lit ids that no layer has.
+
 ### `@seikika/ui/components/DataValue.vue`
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, arrays as lists, and objects as key-value pairs. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. Supply `entityName` to show a reference by its name, such as `Rust` for `language:rust`, with the id as the link's title. `limit` (default 12) shows that many array items and a button for the rest. Set `tables` to show a list of similar scalar records as a table. Pass `field` with an optional `type` or `unit` to format the outer value with readable numbers, units, enum chips, short list chips, dates, or web links.

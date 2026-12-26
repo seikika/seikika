@@ -6817,6 +6817,9 @@
       "site-page:npm/site/src/content/docs/index.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/maintainers/architecture.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/maintainers/blog.md": {
         "level": "gold"
       },
@@ -6869,6 +6872,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/how-it-works.mdx": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/index.md": {
@@ -8028,6 +8034,9 @@
         "level": "silver"
       },
       "testing-contract:docs-connector-sandbox": {
+        "level": "silver"
+      },
+      "testing-contract:docs-explainers": {
         "level": "silver"
       },
       "testing-contract:docs-federation-simulators": {

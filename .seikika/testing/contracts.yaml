@@ -392,6 +392,31 @@
       - mise run build:docs:editions
       - mise run test:docs-simulators
 
+- id: docs-explainers
+  title: Pictures of the core and of a move from Backstage
+  contract: >-
+    The maintainer picture shows the crates, programs and packages the
+    checkout has, and the build fails when code has no place in it. The
+    operator checklist shows the migration guide's own answers. Readers can
+    step through both from the keyboard and use them at phone width.
+  specification: docs/design/frontend.md#explainers
+  implementation:
+  - npm/site/src/components/explainers/CoreExplorer.vue
+  - npm/site/src/components/explainers/FlowExplorer.vue
+  - npm/site/src/components/explainers/MoveExplorer.vue
+  - npm/site/src/components/explainers/CarryOver.vue
+  - npm/site/scripts/architecture-data.mjs
+  - npm/site/scripts/backstage-move-data.mjs
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/explainers.test.mjs
+  ci: .github/workflows/pages.yml
+  ciCommands:
+    build:
+      - mise run build:docs:inputs
+      - mise run build:docs:editions
+      - mise run test:docs-simulators
+
 - id: docs-cli-reference
   title: CLI reference filter
   contract: >-
