@@ -790,9 +790,14 @@ def first_error(log):
     # mise's own "task failed" line and a passing test whose name has "error" in it say nothing.
     sign = re.compile(
         r"^(?i:error|fail|fatal)\b|^not ok |\bFAILED\b|\bpanicked at\b|No space left|\w*Error\b.*:|::error"
-        r"|Permission denied"
+        r"|Permission denied|^✗|regression\(s\) against"
     )
-    first = next((line for line in lines if sign.search(line) and not line.endswith("task failed")), None)
+    found = (n for n, line in enumerate(lines) if sign.search(line) and not line.endswith("task failed"))
+    at = next(found, None)
+    if at is None:
+        return None, lines[-3:]
+    # A ratchet names what got worse on one line and why on the next.
+    first = " ".join(line.strip() for line in lines[at:at + (2 if lines[at].startswith("✗") else 1)])
     return first, lines[-3:]
 
 
