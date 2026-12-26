@@ -37,7 +37,7 @@ class Adoption(unittest.TestCase):
         (root / "AGENTS.md").write_text("Run `npm run check`.")
         workflow = root / ".github/workflows/ci.yml"
         workflow.parent.mkdir(parents=True)
-        workflow.write_text("jobs: {ci: {steps: [{run: npm run check}]}}")
+        workflow.write_text("on: pull_request\njobs: {ci: {steps: [{run: npm run check}]}}")
         project = root / "tsconfig.json"
         options = {"allowJs": True, "checkJs": True, "noEmit": True, "types": [],
                    "target": "ES2022", "module": "NodeNext"}
@@ -70,9 +70,13 @@ class Adoption(unittest.TestCase):
         lint.write_text("export default [{ignores:['second.js']}," + rules + "]")
         report(1)
         lint.write_text("export default [" + rules + "]")
-        workflow.write_text("jobs: {ci: {steps: [{run: npm run absent}]}}")
-        report(1)
         workflow.write_text("jobs: {ci: {steps: [{run: npm run check}]}}")
+        report(1)
+        workflow.write_text("on: pull_request\njobs: {ci: {steps: [{run: npm run check, continue-on-error: true}]}}")
+        report(1)
+        workflow.write_text("on: pull_request\njobs: {ci: {steps: [{run: npm run absent}]}}")
+        report(1)
+        workflow.write_text("on: pull_request\njobs: {ci: {steps: [{run: npm run check}]}}")
         lib.write_text("pub fn empty(s: &str) -> bool { s.len() == 0 }")
         report(1)
         # Use the real report writer for all three failures. Hand-built

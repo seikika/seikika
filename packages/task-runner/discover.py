@@ -7,6 +7,7 @@ import re
 import runpy
 import shlex
 import sys
+import tomllib
 
 HERE = Path(__file__).resolve().parent
 TASKS = runpy.run_path(str(HERE / "list-tasks.py"))
@@ -43,7 +44,6 @@ def tasks(root):
     if len(configs) > 1:
         raise ValueError("multiple mise configurations require review")
     if configs:
-        import tomllib
         config = configs[0]
         for name, spec in tomllib.loads(read(root, config).decode()).get("tasks", {}).items():
             if not isinstance(spec, dict):
@@ -54,6 +54,52 @@ def tasks(root):
                 body = [None]
             entries["mise:" + name] = (config, deps, body)
     return entries
+
+
+def flag(value):
+    # Do not evaluate Actions expressions, including arbitrary Boolean algebra.
+    if isinstance(value, str):
+        value = value.strip()
+        if value.startswith("${{") and value.endswith("}}"):
+            value = value[3:-2].strip()
+        value = value.lower()
+    if value in (True, "true"):
+        return "true"
+    if value in (False, "false"):
+        return "false"
+    return "expression"
+
+
+def disabled(condition):
+    if flag(condition) == "false":
+        return True
+    # Only reject a complete event comparison. A negation or disjunction
+    # around the same comparison could enable the step on a pull request.
+    expr = str(condition).strip()
+    if expr.startswith("${{") and expr.endswith("}}"):
+        expr = expr[3:-2].strip()
+    return bool(TASKS["EVENT_TEST"].fullmatch(expr)) and not TASKS["_runs_on_pull_requests"](expr)
+
+
+def context(doc, job, step):
+    events = doc.get("on", doc.get(True))
+    spec = events.get("pull_request") if isinstance(events, dict) else None
+    conditions = [flag(obj["if"]) for obj in (job, step) if "if" in obj]
+    ignores = [flag(obj.get("continue-on-error", False)) for obj in (job, step)]
+    if any(disabled(obj["if"]) for obj in (job, step) if "if" in obj):
+        trigger = "disabled"
+    elif not events:
+        trigger = "unknown"
+    elif not TASKS["_on_pull_request"](doc):
+        names = [events] if isinstance(events, str) else list(events)
+        trigger = "manual" if names == ["workflow_dispatch"] else "no-direct-pr"
+    elif ("expression" in conditions or job.get("needs") or
+          spec and (set(spec) - {"types"} or "synchronize" not in spec.get("types", []))):
+        trigger = "conditional"
+    else:
+        trigger = "pr-declared"
+    tolerance = "allowed" if "true" in ignores else "unknown" if "expression" in ignores else "default"
+    return {"trigger": trigger, "continue-on-error": tolerance}
 
 
 def callers(root):
@@ -70,7 +116,7 @@ def callers(root):
                 scoped = "working-directory" in step or any(
                     "working-directory" in obj.get("defaults", {}).get("run", {})
                     for obj in (doc, job))
-                yield "ci", where, None if scoped else step["run"]
+                yield "ci", where, None if scoped else step["run"], context(doc, job, step)
     for name in TASKS["AGENT_DOCS"]:
         raw = read(root, name)
         if raw:
@@ -79,7 +125,7 @@ def callers(root):
                 if re.search(r"\b(?:do not|don't|never|avoid|deprecated|instead of)\b", line, re.I):
                     continue
                 for cmd in TASKS["command_spans"](line):
-                    yield "agent", f"{name}:{number}", cmd
+                    yield "agent", f"{name}:{number}", cmd, None
 
 
 def split(script):
@@ -116,6 +162,20 @@ def reference(argv, entries):
     return None
 
 
+def compiler_excluded(argv, excluded):
+    # tsc accepts one or two dashes. Build mode reassigns -d and -v.
+    build = len(argv) > 1 and re.fullmatch(r"--?(b|build)", argv[1], re.I)
+    aliases = {"d": "dry", "v": "verbose"} if build else {}
+    blocked = {"all", "?"} | {flag.lstrip("-").lower() for flag in excluded}
+    for i, arg in enumerate(argv[1:], 1):
+        if not arg.startswith("-") or argv[i + 1:i + 2] == ["false"]:
+            continue
+        name = arg.lstrip("-").lower()
+        if aliases.get(name, name) in blocked:
+            return True
+    return False
+
+
 def classify(argv, checks):
     if argv[0] in MANAGERS and argv[1:2] == ["exec"]:
         argv = argv[2:]
@@ -127,7 +187,10 @@ def classify(argv, checks):
         argv = [Path(argv[0]).name, *argv[1:]]
     for key, rules in checks.items():
         if any(argv[:len(prefix)] == prefix for prefix in rules["commands"]):
-            if FLAGS.intersection(argv[1:]) or set(rules["exclude"]).intersection(argv[1:]):
+            excluded = FLAGS.union(rules["exclude"])
+            if argv[0] in {"tsc", "vue-tsc"}:
+                return "" if compiler_excluded(argv, excluded) else key
+            if excluded.intersection(argv[1:]):
                 return ""
             return key
     if argv[0] in {"echo", "printf", "true", "false", ":", "pwd"}:
@@ -154,7 +217,7 @@ def inventory(root, checks, annotations):
     routes = []
     visits = 0
 
-    def visit(caller, location, script, chain=(), evidence=()):
+    def visit(caller, location, script, gate=None, chain=(), evidence=()):
         nonlocal visits
         visits += 1
         if visits > 20000:
@@ -162,7 +225,7 @@ def inventory(root, checks, annotations):
 
         def record(status, check=None, trace=chain, sources=evidence):
             routes.append(dict(caller=caller, location=location, chain=trace,
-                               sources=sources, status=status, check=check))
+                               sources=sources, status=status, check=check, context=gate))
 
         if isinstance(script, str) and ("<<" in script or re.search(
                 r"(?:^|[;&|\n])\s*(?:cd|pushd|popd)\b", script)):
@@ -189,7 +252,7 @@ def inventory(root, checks, annotations):
                         source, deps, body = entries[task]
                         commands = ["mise run " + shlex.quote(d) if d else None for d in deps]
                         for cmd in commands + body or [None]:
-                            visit(caller, location, cmd, trail, (*evidence, source))
+                            visit(caller, location, cmd, gate, trail, (*evidence, source))
                     continue
                 binding = reviewed.get(tuple(argv))
                 if binding:
@@ -209,14 +272,19 @@ def inventory(root, checks, annotations):
     for name in sorted(entries):
         runner, task = name.split(":", 1)
         visit("local", name, f"{runner} run {shlex.quote(task)}")
-    for caller, location, script in callers(root):
-        visit(caller, location, script)
+    for row in callers(root):
+        visit(*row)
     return routes
 
 
 def summaries(routes, checks):
     for check in sorted(checks):
-        paths = [r for r in routes if r["check"] == check]
+        # Keep every declaration in routes for review. Only PR candidates
+        # with normal failure handling count towards shared routing.
+        paths = [r for r in routes if r["check"] == check and
+                 (r["caller"] != "ci" or
+                  (r["context"]["trigger"] in {"pr-declared", "conditional"} and
+                   r["context"]["continue-on-error"] == "default"))]
         by = {role: sorted({r["chain"][-1] for r in paths if r["caller"] == role and r["chain"]})
               for role in ("local", "ci", "agent")}
         shared = sorted(set(by["ci"]) & set(by["agent"]))
