@@ -13,9 +13,18 @@ Everyone who signs in to a portal has an inbox. The **Notifications** link shows
 |---|---|
 | An action run waits for approval | Each person who can still approve it. The message disappears when the run moves on. |
 | An action run ended | The person who requested it, unless they cancelled it. |
+| An announcement | Everyone who can sign in. |
 | A message from a connector | The people, groups or owners the message names. |
 
 People see a message only while they may view the catalog entity it is about. Group membership and ownership are read each time someone opens the inbox.
+
+## Announce something to everyone
+
+Portal administrators can tell everyone something, such as a planned outage. Open **Notifications**, choose **Announce**, and write a title. You can add a text, a link and a time when the banner ends.
+
+Each person sees a banner on every page until they dismiss it. The announcement then stays in their inbox. To remove it for everyone, choose **Take back** beside it.
+
+A program can do the same with an administrator’s sign-in: `POST /v1/announcements` with `title`, and optionally `body`, `link` and `until`.
 
 ## Let a connector send messages
 

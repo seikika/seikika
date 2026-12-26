@@ -28,7 +28,7 @@ const refusal = computed(() => result.value && result.value.status !== 200
 const problems = computed(() => (body.value?.sources ?? []).filter(s => s.state !== "read"));
 const readAt = computed(() => (body.value?.sources ?? []).map(s => s.read_at).filter(at => at != null).sort()[0]);
 const stale = computed(() => (body.value?.sources ?? []).some(s => s.stale));
-const several = computed(() => new Set(items.value.map(i => i.key)).size > 1);
+const several = computed(() => props.panel.team || new Set(items.value.map(i => i.key)).size > 1);
 const empty = computed(() => body.value && !redacted.value && !items.value.length && !problems.value.length && !body.value.problem);
 </script>
 
@@ -58,6 +58,7 @@ const empty = computed(() => body.value && !redacted.value && !items.value.lengt
     </template>
     <p class="portal-panel-foot sub">
       <a v-for="link in body?.links" :key="link.key" :href="link.url" rel="noopener noreferrer">Open {{ link.key }}</a>
+      <span v-if="panel.team">Everything this team owns</span>
       <span v-if="readAt">Read <time :datetime="readAt">{{ time(readAt) }}</time><strong v-if="stale">, older than it should be</strong></span>
       <button v-if="panel.live && result" type="button" :disabled="loading" :aria-label="'Read ' + panel.title + ' again'" @click="again">{{ loading ? "Reading…" : "Read again" }}</button>
     </p>

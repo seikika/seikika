@@ -812,6 +812,9 @@ pub struct PanelRule {
     /// Who may see it, as a field's facet: anyone who can view the entity unless this says less.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub facet: Option<String>,
+    /// Whether the page of an entity that owns some of these shows the lines of all it owns.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub team: bool,
 }
 
 impl PanelRule {

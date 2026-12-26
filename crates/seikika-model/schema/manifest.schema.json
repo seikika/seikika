@@ -1250,6 +1250,11 @@
         "facet": {
           "$ref": "#/$defs/name",
           "description": "Who may see the panel, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        },
+        "team": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show it on the page of each entity that owns entities of these kinds, such as a team, with the lines of everything it owns. A reader gets the lines of the entities whose panel they may see."
         }
       }
     },

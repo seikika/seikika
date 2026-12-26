@@ -735,20 +735,12 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         })
         .map(|(id, _)| id.clone())
         .collect();
-    let owned: Vec<&String> = p
-        .derived
-        .entities
+    let owned: BTreeSet<&str> = teams
         .iter()
-        .filter(|(_, e)| {
-            e.fields
-                .get("ownership")
-                .and_then(|o| o.get("owner"))
-                .and_then(Value::as_str)
-                .is_some_and(|o| teams.iter().any(|t| t == o))
-        })
-        .map(|(id, _)| id)
+        .flat_map(|team| p.by_field.owned_by(&p.derived, team))
+        .map(String::as_str)
         .collect();
-    let ids: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
+    let ids: Vec<&str> = owned.into_iter().collect();
     let vis = match s.visibility(&caller, &ids).await {
         Ok(v) => v,
         Err(r) => return r,

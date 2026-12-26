@@ -50,4 +50,5 @@ panels:
       record.severity]]}
     link: "'${param:url}/alerting/list'"
     empty: No alert is firing
+    team: true
     facet: ${param:facet}

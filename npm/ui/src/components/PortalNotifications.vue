@@ -10,6 +10,7 @@ import { computed, ref, watch } from "vue";
 import { safeWebHref } from "@seikika/ui/entity";
 import type { ApiResult } from "../api";
 import { usePortalApi, usePortalRequest } from "../requests";
+import PortalAnnounce from "./PortalAnnounce.vue";
 import PortalNotificationSettings from "./PortalNotificationSettings.vue";
 import PortalStatus from "./PortalStatus.vue";
 
@@ -26,15 +27,18 @@ interface Notification {
   severity?: string;
   link?: string;
   run?: string;
+  /** The id of an announcement, and who made it. */
+  announcement?: string;
+  by?: string;
 }
 
-const props = defineProps<{ all?: boolean; settings?: boolean; tick: number }>();
+const props = defineProps<{ all?: boolean; settings?: boolean; announce?: boolean; announces?: boolean; tick: number }>();
 const emit = defineEmits<{ changed: [] }>();
 const api = usePortalApi();
 const path = (before?: number) => "/v1/notifications?" + new URLSearchParams({
   unread: String(!props.all), ...(before ? { before: String(before) } : {}),
 });
-const { result, reload } = usePortalRequest(() => props.settings ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
+const { result, reload } = usePortalRequest(() => props.settings || props.announce ? null : path(), { retryUnavailable: true, retainOnUnavailable: () => true, revalidate: true });
 const items = ref<Notification[]>([]);
 const next = ref<number | null>(null);
 const problem = ref("");
@@ -88,6 +92,21 @@ function mute(name: string, muted: boolean) {
     for (const n of items.value) if (n.source.name === name) n.muted = muted;
   }, "/v1/notifications/settings");
 }
+async function withdraw(n: Notification) {
+  busy.value = true;
+  problem.value = "";
+  const response = await api("/v1/announcements/" + encodeURIComponent(n.announcement!), { method: "DELETE" })
+    .catch((): ApiResult => ({ status: 0, body: null, snapshot: null }));
+  busy.value = false;
+  if (response.status === 204) {
+    items.value = items.value.filter((i) => i.id !== n.id);
+    emit("changed");
+  } else problem.value = response.body?.detail ?? "The announcement was not taken back. Try again.";
+}
+function announced() {
+  location.hash = "notifications?view=all";
+  emit("changed");
+}
 async function older() {
   if (next.value == null) return;
   busy.value = true;
@@ -111,14 +130,16 @@ async function older() {
     <h2 id="notifications-heading">Notifications</h2>
     <div class="portal-inbox-tools">
       <nav aria-label="Filter notifications">
-        <a href="#notifications" :aria-current="all || settings ? undefined : 'page'">Unread</a>
+        <a href="#notifications" :aria-current="all || settings || announce ? undefined : 'page'">Unread</a>
         <a href="#notifications?view=all" :aria-current="all ? 'page' : undefined">All</a>
         <a href="#notifications?view=settings" :aria-current="settings ? 'page' : undefined">Settings</a>
+        <a v-if="announces" href="#notifications?view=announce" :aria-current="announce ? 'page' : undefined">Announce</a>
       </nav>
-      <button v-if="unread.length && !settings" type="button" :disabled="busy" @click="markAll">Mark all as read</button>
+      <button v-if="unread.length && !settings && !announce" type="button" :disabled="busy" @click="markAll">Mark all as read</button>
     </div>
     <p v-if="problem" class="portal-failure" role="alert">{{ problem }}</p>
     <PortalNotificationSettings v-if="settings" @changed="emit('changed')" />
+    <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
     <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
     <template v-else>
       <ul v-if="items.length" class="portal-inbox-list">
@@ -132,14 +153,15 @@ async function older() {
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
             <p v-if="host(n.link)"><a :href="host(n.link)?.href" target="_blank" rel="noopener noreferrer" @click="mark(n, true)">Open on {{ host(n.link)?.name }}</a></p>
             <p class="sub">
-              {{ n.source.type === "connector" ? "Sent by " + n.source.name + (n.muted ? " (muted)" : "") : "This portal" }} ·
-              <a :href="entityHref(n.entity)">{{ n.entity }}</a> ·
+              {{ n.source.type === "connector" ? "Sent by " + n.source.name + (n.muted ? " (muted)" : "") : n.announcement ? "Announced by " + n.by : "This portal" }} ·
+              <template v-if="!n.announcement"><a :href="entityHref(n.entity)">{{ n.entity }}</a> · </template>
               <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time>
             </p>
           </div>
           <div class="portal-inbox-actions">
             <button type="button" :aria-label="(n.read ? 'Mark as unread: ' : 'Mark as read: ') + n.title"
               @click="mark(n, !n.read)">{{ n.read ? "Mark as unread" : "Mark as read" }}</button>
+            <button v-if="n.announcement && announces" type="button" :disabled="busy" :aria-label="'Take back: ' + n.title" @click="withdraw(n)">Take back</button>
             <button v-if="n.source.name" type="button" :disabled="busy" @click="mute(n.source.name, !n.muted)">{{ n.muted ? "Unmute" : "Mute" }} {{ n.source.name }}</button>
           </div>
         </li>

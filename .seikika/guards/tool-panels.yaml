@@ -39,3 +39,13 @@ records:
     - npm/ui/src/diagrams.ts
     - npm/ui/src/diagram-frame.js
     - crates/seikika-api/src/ui.rs
+  - id: only-administrators-announce
+    name: only a portal administrator puts a banner on every page
+    decision: D01MAR58W2J9DMQ1Y4KE8GQ3B1B
+    decisionDoc: docs/decisions/D01MAR58W2J9DMQ1Y4KE8GQ3B1B.md
+    statement: >-
+      Only a portal administrator can announce to everyone or take an
+      announcement back, and that route reaches no other notification.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope: [crates/seikika-api/src/notifications/announce.rs]

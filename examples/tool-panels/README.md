@@ -1,6 +1,6 @@
 # Components and the tools around them
 
-A component with the annotations of twelve Backstage plugins, and one [tool package](../../packages/tools/README.md)
+A component with an annotation for each of twelve tools, and one [tool package](../../packages/tools/README.md)
 for each tool they name. The component's page shows its builds, pull requests, incidents, errors and code
 quality. The portal also has a tech radar, and shows the component's README and decision records.
 [Set this up in your portal](https://seikika.com/next/operators/tool-panels/) ·

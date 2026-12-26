@@ -61,6 +61,7 @@ const weakestLine = computed(() => rows.value.filter(row => row.worst === "none"
   const cards = Object.entries(row.levels).filter(([, level]) => level === "none").map(([name]) => cardLabel(name));
   return row.id + (cards.length ? " is none on " + cards.join(" and ") : " has no level");
 }).join(". "));
+const teams = computed<string[]>(() => result.value?.status === 200 ? (result.value.body.teams as string[]).filter(id => Object.hasOwn(props.visibleEntities, id)) : []);
 const scorecards = computed(() => {
   const names = new Set<string>();
   for (const entity of owned.value ?? []) for (const name of Object.keys(entity.levels)) names.add(name);
@@ -109,6 +110,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
 
 <template>
   <SectionCard title="Your teams’ entities">
+    <p v-if="teams.length" class="sub">Members, tools and open work: <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ id }}</a></template></p>
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="reload" />
     <div v-else-if="!owned" role="status">
       <p class="sub">Team data could not be matched to the displayed snapshot. Update the portal data to see it here.</p>

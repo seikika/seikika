@@ -412,104 +412,42 @@
     "service": {
      "id": "PIJ90N7",
      "type": "service",
-     "summary": "My Application Service",
-     "self": "https://api.pagerduty.com/services/PIJ90N7",
-     "html_url": "https://subdomain.pagerduty.com/service-directory/PIJ90N7",
-     "name": "My Application Service",
-     "auto_resolve_timeout": 14400,
-     "acknowledgement_timeout": 600,
-     "created_at": "2015-11-06T11:12:51-05:00",
+     "summary": "Payments",
+     "html_url": "https://acme.pagerduty.com/service-directory/PIJ90N7",
+     "name": "Payments",
      "status": "active",
-     "alert_creation": "create_alerts_and_incidents",
-     "integrations": [
-      {
-       "id": "PQ12345",
-       "type": "generic_email_inbound_integration_reference",
-       "summary": "Email Integration",
-       "self": "https://api.pagerduty.com/services/PIJ90N7/integrations/PQ12345",
-       "html_url": "https://subdomain.pagerduty.com/services/PIJ90N7/integrations/PQ12345"
-      }
-     ],
      "escalation_policy": {
       "id": "PT20YPA",
       "type": "escalation_policy_reference",
-      "summary": "Another Escalation Policy",
+      "summary": "Payments",
       "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
-      "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA"
-     },
-     "teams": [
-      {
-       "id": "PQ9K7I8",
-       "type": "team_reference",
-       "summary": "Engineering",
-       "self": "https://api.pagerduty.com/teams/PQ9K7I8",
-       "html_url": "https://subdomain.pagerduty.com/teams/PQ9K7I8"
-      }
-     ],
-     "incident_urgency_rule": {
-      "type": "use_support_hours",
-      "during_support_hours": {
-       "type": "constant",
-       "urgency": "high"
-      },
-      "outside_support_hours": {
-       "type": "constant",
-       "urgency": "low"
-      }
-     },
-     "support_hours": {
-      "type": "fixed_time_per_day",
-      "time_zone": "America/Lima",
-      "start_time": "09:00:00",
-      "end_time": "17:00:00",
-      "days_of_week": [
-       1,
-       2,
-       3,
-       4,
-       5
-      ]
-     },
-     "scheduled_actions": [
-      {
-       "type": "urgency_change",
-       "at": {
-        "type": "named_time",
-        "name": "support_hours_start"
-       },
-       "to_urgency": "high"
-      }
-     ],
-     "auto_pause_notifications_parameters": {
-      "enabled": true,
-      "timeout": 300
+      "html_url": "https://acme.pagerduty.com/escalation_policies/PT20YPA"
      }
     }
    },
-   "/oncalls?earliest=true&escalation_policy_ids%5B%5D=PT20YPA&include%5B%5D=users&limit=100": {
+   "/oncalls?earliest=true&escalation_policy_ids%5B%5D=PT20YPA&limit=100": {
     "oncalls": [
      {
       "user": {
        "id": "PT23IWX",
-       "type": "user",
-       "summary": "Tim Wright",
+       "type": "user_reference",
+       "summary": "Ann Reyes",
        "self": "https://api.pagerduty.com/users/PT23IWX",
-       "html_url": "https://subdomain.pagerduty.com/users/PT23IWX",
-       "name": "Tim Wright"
+       "html_url": "https://acme.pagerduty.com/users/PT23IWX"
       },
       "schedule": {
        "id": "PI7DH85",
        "type": "schedule_reference",
-       "summary": "Daily Engineering Rotation",
+       "summary": "Payments weekdays",
        "self": "https://api.pagerduty.com/schedules/PI7DH85",
-       "html_url": "https://subdomain.pagerduty.com/schedules/PI7DH85"
+       "html_url": "https://acme.pagerduty.com/schedules/PI7DH85"
       },
       "escalation_policy": {
        "id": "PT20YPA",
        "type": "escalation_policy_reference",
-       "summary": "Engineering Escalation Policy",
+       "summary": "Payments",
        "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
-       "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA"
+       "html_url": "https://acme.pagerduty.com/escalation_policies/PT20YPA"
       },
       "escalation_level": 1,
       "start": "2015-03-06T15:28:51-05:00",
@@ -518,19 +456,18 @@
      {
       "user": {
        "id": "PXPGF42",
-       "type": "user",
-       "summary": "Earline Greenholt",
+       "type": "user_reference",
+       "summary": "Ben Okafor",
        "self": "https://api.pagerduty.com/users/PT23IWX",
-       "html_url": "https://subdomain.pagerduty.com/users/PXPGF42",
-       "name": "Earline Greenholt"
+       "html_url": "https://acme.pagerduty.com/users/PXPGF42"
       },
       "schedule": null,
       "escalation_policy": {
        "id": "PT20YPA",
        "type": "escalation_policy_reference",
-       "summary": "Engineering Escalation Policy",
+       "summary": "Payments",
        "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
-       "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA"
+       "html_url": "https://acme.pagerduty.com/escalation_policies/PT20YPA"
       },
       "escalation_level": 2,
       "start": "2015-03-06T15:28:51-05:00",
@@ -547,99 +484,33 @@
      {
       "id": "PT4KHLK",
       "type": "incident",
-      "summary": "[#1234] The server is on fire.",
-      "self": "https://api.pagerduty.com/incidents/PT4KHLK",
-      "html_url": "https://subdomain.pagerduty.com/incidents/PT4KHLK",
+      "summary": "[#1234] Refunds are failing",
+      "html_url": "https://acme.pagerduty.com/incidents/PT4KHLK",
       "incident_number": 1234,
-      "title": "The server is on fire.",
+      "title": "Refunds are failing",
       "created_at": "2015-10-06T21:30:42Z",
-      "updated_at": "2015-10-06T21:40:23Z",
       "status": "triggered",
-      "incident_key": "baf7cf21b1da41b4b0221008339ff357",
+      "urgency": "high",
       "service": {
        "id": "PIJ90N7",
        "type": "service_reference",
-       "summary": "My Mail Service",
+       "summary": "Payments",
        "self": "https://api.pagerduty.com/services/PIJ90N7",
-       "html_url": "https://subdomain.pagerduty.com/service-directory/PIJ90N7"
+       "html_url": "https://acme.pagerduty.com/service-directory/PIJ90N7"
       },
       "assignments": [
        {
         "at": "2015-10-06T21:30:42Z",
         "assignee": {
          "id": "PT23IWX",
-         "type": "user",
-         "summary": "Tim Wright",
+         "type": "user_reference",
+         "summary": "Ann Reyes",
          "self": "https://api.pagerduty.com/users/PT23IWX",
-         "html_url": "https://subdomain.pagerduty.com/users/PT23IWX",
-         "name": "Tim Wright"
+         "html_url": "https://acme.pagerduty.com/users/PT23IWX"
         }
        }
       ],
-      "assigned_via": "escalation_policy",
-      "last_status_change_at": "2015-10-06T21:38:23Z",
-      "resolved_at": null,
-      "first_trigger_log_entry": {
-       "id": "Q02JTSNZWHSEKV",
-       "type": "trigger_log_entry_reference",
-       "summary": "Triggered through the API",
-       "self": "https://api.pagerduty.com/log_entries/Q02JTSNZWHSEKV?incident_id=PT4KHLK",
-       "html_url": "https://subdomain.pagerduty.com/incidents/PT4KHLK/log_entries/Q02JTSNZWHSEKV"
-      },
-      "alert_counts": {
-       "all": 2,
-       "triggered": 0,
-       "resolved": 2
-      },
-      "is_mergeable": true,
-      "incident_type": {
-       "name": "incident_default"
-      },
-      "escalation_policy": {
-       "id": "PT20YPA",
-       "type": "escalation_policy_reference",
-       "summary": "Another Escalation Policy",
-       "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
-       "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA"
-      },
-      "teams": [
-       {
-        "id": "PQ9K7I8",
-        "type": "team_reference",
-        "summary": "Engineering",
-        "self": "https://api.pagerduty.com/teams/PQ9K7I8",
-        "html_url": "https://subdomain.pagerduty.com/teams/PQ9K7I8"
-       }
-      ],
-      "pending_actions": [],
-      "acknowledgements": [],
-      "alert_grouping": {
-       "grouping_type": "advanced",
-       "started_at": "2015-10-06T21:30:42Z",
-       "ended_at": null,
-       "alert_grouping_active": true
-      },
-      "last_status_change_by": {
-       "id": "PXPGF42",
-       "type": "user_reference",
-       "summary": "Earline Greenholt",
-       "self": "https://api.pagerduty.com/users/PXPGF42",
-       "html_url": "https://subdomain.pagerduty.com/users/PXPGF42"
-      },
-      "priority": {
-       "id": "P53ZZH5",
-       "type": "priority_reference",
-       "summary": "P2",
-       "self": "https://api.pagerduty.com/priorities/P53ZZH5"
-      },
-      "resolve_reason": null,
-      "conference_bridge": {
-       "conference_number": "+1-415-555-1212,,,,1234#",
-       "conference_url": "https://example.com/acb-123"
-      },
-      "incidents_responders": [],
-      "responder_requests": [],
-      "urgency": "high"
+      "resolved_at": null
      }
     ],
     "limit": 1,
@@ -937,6 +808,133 @@
      }
     ]
    }
+  }
+ },
+ "github-security": {
+  "credential": [
+   "authorization",
+   "Bearer github-security-canary-token"
+  ],
+  "answers": {
+   "/repos/acme/payments/dependabot/alerts?per_page=20&state=open": [
+    {
+     "number": 12,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/dependabot/12",
+     "created_at": "2026-12-22T08:00:00Z",
+     "dependency": {
+      "package": {
+       "ecosystem": "npm",
+       "name": "left-pad"
+      },
+      "manifest_path": "package-lock.json",
+      "scope": "runtime"
+     },
+     "security_advisory": {
+      "ghsa_id": "GHSA-xxxx-xxxx-xxxx",
+      "cve_id": null,
+      "summary": "Padding can loop for ever",
+      "severity": "high"
+     },
+     "security_vulnerability": {
+      "severity": "high",
+      "vulnerable_version_range": "< 1.3.0",
+      "first_patched_version": {
+       "identifier": "1.3.0"
+      }
+     }
+    },
+    {
+     "number": 9,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/dependabot/9",
+     "created_at": "2026-12-10T08:00:00Z",
+     "dependency": {
+      "package": {
+       "ecosystem": "npm",
+       "name": "right-pad"
+      },
+      "manifest_path": "package-lock.json",
+      "scope": "development"
+     },
+     "security_advisory": {
+      "ghsa_id": "GHSA-yyyy-yyyy-yyyy",
+      "cve_id": null,
+      "summary": "Padding reads one character too many",
+      "severity": "low"
+     },
+     "security_vulnerability": {
+      "severity": "low",
+      "vulnerable_version_range": "<= 2.0.0",
+      "first_patched_version": null
+     }
+    }
+   ],
+   "/repos/acme/payments/code-scanning/alerts?per_page=20&state=open": [
+    {
+     "number": 4,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/code-scanning/4",
+     "created_at": "2026-12-20T12:29:18Z",
+     "rule": {
+      "id": "js/zipslip",
+      "severity": "error",
+      "security_severity_level": "high",
+      "description": "Arbitrary file write during zip extraction"
+     },
+     "tool": {
+      "name": "CodeQL",
+      "version": "2.23.0"
+     },
+     "most_recent_instance": {
+      "ref": "refs/heads/main",
+      "location": {
+       "path": "src/import.ts",
+       "start_line": 17
+      }
+     }
+    }
+   ]
+  }
+ },
+ "datadog": {
+  "credential": [
+   "dd-application-key",
+   "datadog-app-canary-token"
+  ],
+  "answers": {
+   "/api/v1/monitor?monitor_tags=service%3Apayments&page=0&page_size=100": [
+    {
+     "id": 101,
+     "name": "Refund latency",
+     "overall_state": "Alert",
+     "priority": 2,
+     "tags": [
+      "service:payments"
+     ],
+     "type": "metric alert"
+    },
+    {
+     "id": 102,
+     "name": "Queue depth",
+     "overall_state": "OK",
+     "priority": null,
+     "tags": [
+      "service:payments"
+     ],
+     "type": "metric alert"
+    },
+    {
+     "id": 103,
+     "name": "Card provider",
+     "overall_state": "No Data",
+     "priority": null,
+     "tags": [
+      "service:payments"
+     ],
+     "type": "service check"
+    }
+   ]
   }
  }
 }

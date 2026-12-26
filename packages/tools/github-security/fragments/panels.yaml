@@ -1,0 +1,61 @@
+connectors:
+  - name: github-security-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: GitHub
+      url: ${param:url}
+      auth: ${param:auth}
+      headers:
+        Accept: application/vnd.github+json
+        X-GitHub-Api-Version: 2022-11-28
+      kinds:
+        dependabot-alert:
+          key: &repository '[A-Za-z0-9-]+/[A-Za-z0-9._-]+'
+          get: {path: '/repos/{{+ key }}/dependabot/alerts', query: {state: open, per_page: '20'}}
+          record: >-
+            {'number': item.number, 'title': item.security_advisory.summary, 'url':
+            item.html_url, 'severity': item.security_advisory.severity, 'package':
+            item.dependency.package.name, 'fix':
+            item.security_vulnerability.first_patched_version == null ? null :
+            item.security_vulnerability.first_patched_version.identifier, 'at':
+            item.created_at}
+        code-scanning-alert:
+          key: *repository
+          get: {path: '/repos/{{+ key }}/code-scanning/alerts', query: {state: open, per_page: '20'}}
+          record: >-
+            {'number': item.number, 'title': item.rule.description, 'url':
+            item.html_url, 'severity': has(item.rule.security_severity_level) &&
+            item.rule.security_severity_level != null ?
+            item.rule.security_severity_level : item.rule.severity, 'tool':
+            item.tool.name, 'file': item.most_recent_instance.location.path, 'at':
+            item.created_at}
+    records: [dependabot-alert, code-scanning-alert]
+
+panels:
+  - name: dependabot-alerts
+    title: Vulnerable dependencies
+    kinds: ${param:kinds}
+    from: github-security-panels/dependabot-alert
+    select: ${param:select}
+    show: >-
+      {'title': record.title, 'url': record.url, 'status': record.severity,
+      'tone': record.severity in ['critical', 'high'] ? 'danger' : 'warning',
+      'at': record.at, 'facts': [['Package', record.package], ['Fixed in',
+      record.fix]]}
+    empty: No open Dependabot alerts
+    team: true
+    facet: ${param:facet}
+  - name: code-scanning-alerts
+    title: Code scanning
+    kinds: ${param:kinds}
+    from: github-security-panels/code-scanning-alert
+    select: ${param:select}
+    show: >-
+      {'title': record.title, 'url': record.url, 'status': record.severity,
+      'tone': record.severity in ['critical', 'high', 'error'] ? 'danger' :
+      'warning', 'at': record.at, 'facts': [['File', record.file], ['Tool',
+      record.tool]]}
+    empty: No open code scanning alerts
+    team: true
+    facet: ${param:facet}

@@ -93,12 +93,39 @@ pub struct FieldIndex {
     by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
     /// See [`FieldIndex::declared_edges`].
     declared: OnceLock<HashMap<String, Vec<(String, String)>>>,
+    /// See [`FieldIndex::owned_by`].
+    owned: OnceLock<IdsByValue>,
 }
 
 /// Entity ids, in id order, by a field's string value.
 pub type IdsByValue = HashMap<String, Vec<String>>;
 
 impl FieldIndex {
+    /// The ids that `owner` owns, in id order, for a page to list. Permissions follow `ownership`
+    /// alone. A catalog imported from Backstage has the owner in `owner`, which counts here when
+    /// it is the id of a group or user: in other catalogs it can name anything.
+    pub fn owned_by(&self, derived: &Derived, owner: &str) -> &[String] {
+        let owned = self.owned.get_or_init(|| {
+            let principal = |id: &&str| {
+                let entity = derived.entities.get(*id);
+                entity.is_some_and(|e| matches!(e.kind.as_str(), "Group" | "User"))
+            };
+            let mut owned = IdsByValue::new();
+            for (id, e) in &derived.entities {
+                let named = e.fields.get("owner").and_then(Value::as_str);
+                let owner = match e.fields.get("ownership") {
+                    Some(ownership) => ownership["owner"].as_str(),
+                    None => named.filter(principal),
+                };
+                if let Some(owner) = owner {
+                    owned.entry(owner.to_owned()).or_default().push(id.clone());
+                }
+            }
+            owned
+        });
+        owned.get(owner).map_or(&[], Vec::as_slice)
+    }
+
     /// The `(relation, target)` of each declared relation `source` has, in target order. The
     /// derived state holds them on the target, so finding them there reads every entity.
     pub fn declared_edges(&self, derived: &Derived, source: &str) -> &[(String, String)] {

@@ -15,8 +15,12 @@ include:
   - package: ../../packages/tools/argocd
   - package: ../../packages/tools/azure-devops
     with: {url: http://127.0.0.1:8090/azure-devops}
+  - package: ../../packages/tools/datadog
+    with: {url: http://127.0.0.1:8090/datadog}
   - package: ../../packages/tools/github
     with: {url: http://127.0.0.1:8090/github}
+  - package: ../../packages/tools/github-security
+    with: {url: http://127.0.0.1:8090/github-security}
   - package: ../../packages/tools/gitlab
     with: {url: http://127.0.0.1:8090/gitlab}
   - package: ../../packages/tools/grafana

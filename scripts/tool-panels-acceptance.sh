@@ -2,7 +2,7 @@
 # Tool panels acceptance (docs/design/tool-panels.md): what other tools know about a component, on
 # its page. It validates examples/tool-panels and runs the http connector's conformance kit, then
 # serves the example and checks that:
-#   - each of the ten tool packages finds the component by the annotation its Backstage plugin
+#   - each of the twelve tool packages finds the component by the annotation its Backstage plugin
 #     reads, asks the tool the request the stand-in recorded, and gives lines with their status;
 #   - a tool with nothing by that name says so, and a tool that is down stops no other panel;
 #   - the tech radar reads the file Backstage's plugin reads;
@@ -52,6 +52,9 @@ TOOLS_URL=$(cat "$WORK/mock-tools.url")
 ARGOCD_URL=$(cat "$WORK/mock-argocd.url")
 export ARGOCD_URL SEIKIKA_SECRET_ARGOCD_TOKEN=argocd-canary-token-7f3a9c
 export SEIKIKA_SECRET_AZURE_DEVOPS_TOKEN=azure-canary-token \
+  SEIKIKA_SECRET_DATADOG_API_KEY=datadog-api-canary-token \
+  SEIKIKA_SECRET_DATADOG_APPLICATION_KEY=datadog-app-canary-token \
+  SEIKIKA_SECRET_GITHUB_SECURITY_TOKEN=github-security-canary-token \
   SEIKIKA_SECRET_GITHUB_TOKEN=github-canary-token \
   SEIKIKA_SECRET_GITLAB_TOKEN=gitlab-canary-token \
   SEIKIKA_SECRET_GRAFANA_TOKEN=grafana-canary-token \
@@ -89,7 +92,7 @@ echo "== each tool is asked about the component"
 # Connectors register and the catalog is read in the first seconds.
 for _ in $(seq 100); do
   get "$payments/panels" >"$WORK/panels.json"
-  if [ "$(jq '.items | length' "$WORK/panels.json")" = 16 ] &&
+  if [ "$(jq '.items | length' "$WORK/panels.json")" = 19 ] &&
     get "$payments/panels/argocd?fresh=true" | jq -e '.total == 1' >/dev/null &&
     get "$payments/panels/sonarqube?fresh=true" | jq -e '.total == 1' >/dev/null; then break; fi
   sleep 0.1
@@ -104,6 +107,9 @@ shows() { # panel, the lines' titles with their status and tone
 shows argocd "guestbook [Healthy, OutOfSync warning]"
 shows azure-builds "payments-ci 20261225.2 [failed danger]; payments-ci 20261225.8 [failed danger]"
 shows azure-pull-requests "!12 Refund in parts [active accent]"
+shows code-scanning-alerts "Arbitrary file write during zip extraction [high danger]"
+shows datadog-monitors "Refund latency [Alert danger]; Card provider [No Data neutral]"
+shows dependabot-alerts "Padding can loop for ever [high danger]; Padding reads one character too many [low warning]"
 shows github-actions "Retry refunds [success success]; Raise the charge limit [cancelled neutral]; Log less [success success]"
 shows github-pull-requests "#41 Refund in parts [open accent]; #40 Update openssl [open accent]"
 shows github-releases "0.17.0 [null neutral]; 0.15.0 [null neutral]"
@@ -113,12 +119,22 @@ shows grafana-dashboards "Payments latency [null neutral]"
 shows grafana-alerts "Queue is growing [firing danger]"
 shows jenkins "Build 3 [SUCCESS success]; Build 2 [FAILURE danger]; Build 1 [SUCCESS success]"
 shows jira "PAY-7 Refunds arrive twice [In Progress accent]; PAY-9 Say why a card was refused [To Do neutral]"
-shows pagerduty-on-call "Tim Wright [level 1 accent]; Earline Greenholt [level 2 neutral]"
-shows pagerduty-incidents "#1234 The server is on fire. [triggered danger]"
+shows pagerduty-on-call "Ann Reyes [level 1 accent]; Ben Okafor [level 2 neutral]"
+shows pagerduty-incidents "#1234 Refunds are failing [triggered danger]"
 shows sentry "This is an example Python exception [error danger]"
 shows sonarqube "payments [gate passed success]"
 jq -e '.items[0].facts | map({(.label): .value}) | add | .Bugs == "2" and .Coverage == "0.0%"' \
   "$WORK/panel-sonarqube.json" >/dev/null || fail "measures: $(cat "$WORK/panel-sonarqube.json")"
+
+echo "== the team's page gathers what the team owns"
+team=entities/group:default%2Fpayments
+get "$team/panels" >"$WORK/team.json"
+[ "$(jq -r '[.items[] | select(.team) | .name] | sort | join(" ")' "$WORK/team.json")" = \
+  "azure-pull-requests code-scanning-alerts datadog-monitors dependabot-alerts github-pull-requests gitlab-merge-requests grafana-alerts jira pagerduty-incidents sentry" ] ||
+  fail "the team shows $(cat "$WORK/team.json")"
+get "$team/panels/github-pull-requests" >"$WORK/team-pulls.json"
+jq -e '.total == 2 and all(.items[]; .key == "acme/payments")' "$WORK/team-pulls.json" >/dev/null ||
+  fail "the team's pull requests: $(cat "$WORK/team-pulls.json")"
 
 echo "== a component without the annotation, a name the tool does not know, and no session"
 get entities/component:default%2Fweb/panels >"$WORK/web.json"

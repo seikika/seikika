@@ -68,6 +68,7 @@ panels:
       record.reviewers == 0 ? null : record.reviewers]]}
     link: "'${param:web}/' + key + '/pulls'"
     empty: No open pull requests
+    team: true
     facet: ${param:facet}
   - name: github-releases
     title: Releases
