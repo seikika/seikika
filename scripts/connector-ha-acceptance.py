@@ -509,11 +509,15 @@ def approved_actions_while_leaders_die(p):
         assert len(p.events("run", run)) <= 1, f"{run} ran twice"
         if doc["state"] == "unverified":
             assert run in took_effect, f"{run} reported an effect it did not have"
+        elif "preview_stale" in doc["error"]:
+            # The next leader's connector registered between the confirmation and the run, so the
+            # effects that were approved are not the ones it lists now. Refused, and nothing ran.
+            assert run not in took_effect, f"{run} was refused but had an effect"
         else:
             assert "unknown" in json.dumps(doc), doc
     failed = sum(doc["state"] == "failed" for _, doc in runs)
     assert len(runs) - failed >= 10, f"only {len(runs) - failed} runs finished"
-    return f"{len(runs)} runs, {failed} cut off by a kill and reported so, {len(refused)} requests sent again after a 503"
+    return f"{len(runs)} runs, {failed} cut off by a kill or refused, and reported so, {len(refused)} requests sent again after a 503"
 
 
 def a_rolling_upgrade(p):

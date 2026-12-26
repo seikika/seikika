@@ -85,7 +85,9 @@ def check_exports(directory, public):
             raise ValueError(f"Unexpected public metric {name}")
         points = metric.get(required_metrics.get(name), {}).get("dataPoints", [])
         if name == "seikika_snapshot_lag_seconds":
-            points = [point for point in points if point.get("asDouble", 0) > 0]
+            # A lag of 0 is a real value: no input waits. The point that only announces the name at
+            # startup has an attribute that says so.
+            points = [point for point in points if attr(point, "seikika.touch") is None]
         if points:
             exported_metrics.add(name)
     missing = required_metrics.keys() - exported_metrics
