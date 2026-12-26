@@ -127,6 +127,10 @@ A waiver needs an `expires:` day, and `seikika validate` rejects a waiver withou
 | `bounded` | silver | It ends at most `waiverMaxDays` (180) after its decision's `decided:` day |
 | `mitigated-is-checked` | gold | A `category: mitigated` waiver's `mitigations` all pass on the entity |
 
+A new waiver usually meets results from before the failure it accepts. If those results already score another waiver of the same portal, `still-needed` passes until you update them, then judges the new one. For a portal's first waiver, update the results twice.
+
+Keep `newEntitiesAtLeast` for **meta-waiver** below `gold`, as the package sets it. At `gold` the results leave out waivers that pass, so an unneeded one looks new each time and is never reported.
+
 ## Check that teams can contest a standard
 
 The **meta-voice** card reads the portal's rebellion charter (`rebellion-policy.json`) and case journal. The card is advisory and is left out of the ratchet, because whether a case is overdue depends on the date.

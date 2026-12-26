@@ -201,7 +201,18 @@ elif grep -q "out of date" "$tmp/ratchet"; then
     stale+=(".seikika/results.json")
     echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
   elif "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1; then
-    echo "wrote   .seikika/results.json"
+    # The portal also scores what the baseline says, such as whether a waiver is still needed, so
+    # an update can change a score that it has just recorded. One more records that (#843).
+    if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
+      "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1 &&
+        "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
+    }; then
+      echo "wrote   .seikika/results.json"
+    else
+      stale+=("ratchet")
+      echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
+      show_regressions "$tmp/ratchet"
+    fi
   else
     # --update refuses what --ci accepts under a local hold: say so rather than stop silently.
     stale+=("ratchet")
