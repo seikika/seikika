@@ -1,6 +1,7 @@
 """Check the standalone Lean models against the pinned standard library."""
 
 import argparse
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -26,10 +27,12 @@ History.success_changed History.newer History.tombstone History.compose History.
 
 def audit(output, env):
     query = output / "Audit.lean"
-    checks = [Path("Statements.lean").read_text()]
+    checks = ["import Statements"]
+    roots = []
     for name in CLAIMS:
         namespace, theorem = name.split(".")
         obligation = f"{namespace}.reviewed_{theorem}"
+        roots.extend([name, obligation])
         checks.extend([
             f"example : {obligation} := @{name}",
             # A vacuous replacement must fail even with a valid proof of True.
@@ -50,14 +53,24 @@ def audit(output, env):
         if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
             raise ValueError(f"unapproved assumptions for {name}: {line}")
 
+    terms = subprocess.run(
+        ["lean", "-DwarningAsError=true", "--run", "Model.lean", *roots],
+        env=env, stdout=subprocess.PIPE)
+    if terms.returncode:
+        raise SystemExit(terms.stdout.decode() or "Lean model inspection failed")
+    terms = terms.stdout
+    if not terms:
+        raise ValueError("empty Lean model")
+    return sha256(terms).hexdigest()
+
 
 def check(output, write):
     env = dict(os.environ, LEAN_PATH=str(output))
-    for module in MODULES:
+    for module in (*MODULES, "Statements"):
         subprocess.run(["lean", "-DwarningAsError=true", "-o", output / (module + ".olean"),
                         module + ".lean"], env=env, check=True)
 
-    audit(output, env)
+    model = audit(output, env)
     # Check the checked-in vectors even when only the proof target runs.
     rows = subprocess.check_output(["lean", "-DwarningAsError=true", "--run", "Generate.lean"], env=env)
     corpus = Path("generated.json")
@@ -72,11 +85,12 @@ def check(output, write):
         corpus.write_bytes(data)
     elif data != corpus.read_bytes():
         raise SystemExit("Stale decisions. Review Generate.lean and run python3 proof.py --write")
+    return model
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--write", action="store_true")
     with tempfile.TemporaryDirectory() as folder:
-        check(Path(folder), parser.parse_args().write)
-    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS)))
+        digest = check(Path(folder), parser.parse_args().write)
+    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest)))

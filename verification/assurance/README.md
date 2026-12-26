@@ -55,6 +55,9 @@ the variable unset for a fresh local run. Never reuse a previous run's directory
 
 Lean checks each theorem against the proposition in `openclausespec/Statements.lean`.
 The same check must reject a proof of `True` for every obligation. The portal pins
-the reviewed file and sorted theorem names in `score.py`. Inspect any statement
-change and the definitions it refers to before approving a new digest. The pin
-does not cover changes to the bodies of those definitions.
+the reviewed file, sorted theorem names and model in `score.py`. The model
+digest covers the types and definitions reachable from both the reviewed
+obligations and the theorem types, including constructors. It excludes proof
+bodies and trusts the pinned Lean standard library. Review the definitions
+before updating the pin. A digest change calls for inspection even when the
+new definition has the same meaning.
