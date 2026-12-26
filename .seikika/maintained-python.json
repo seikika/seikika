@@ -212,6 +212,7 @@
     "maintainer-python:scripts/test_data_release.py",
     "maintainer-python:scripts/test_friction.py",
     "maintainer-python:scripts/test_line_coverage.py",
+    "maintainer-python:scripts/test_starter_portal.py",
     "maintainer-python:scripts/user-contracts.py",
     "maintainer-python:scripts/validate-parity.py",
     "maintainer-python:verification/assurance/check.py",

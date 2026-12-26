@@ -566,6 +566,12 @@ description = "Compare runner checkout inspections against the frozen protocol t
 run = "python3 -B scripts/test_checkout.py target/debug/seikika-connector-runner"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:starter-portal"]
+description = "Install the portal `seikika init --yes` writes from a clean clone with an empty cache, and compare the reviews it inherits with the meta-scoring package's definitions"
+depends = ["build:rust"]
+run = "python3 -B scripts/test_starter_portal.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:connector"]
 description = "Run the connector conformance kit against one built connector"
 usage = '''
