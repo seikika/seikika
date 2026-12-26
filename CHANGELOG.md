@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.20.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Check expected subjects for imported scorecards and surface execution gaps in the repository onboarding checklist.
+
+### Patch Changes
+
+- When GitHub's API refuses a dataset's artifact download, the error now gives the HTTP status it reports and says whether the cause was a rate limit, the token's access, a missing artifact or an expired one. It said only `dataset adapter failed` before.
+- Assessment quotes and citations in a portal nested in its repository now resolve from the root of the Git checkout everywhere. Before, a report run from inside the portal looked for them under the portal, so its `quotes-hold` check rejected quotes that `seikika assess check` accepted. Briefs and quote errors now say where the paths start.
+  
+  Outside Git, the report now resolves them from the portal directory, as `seikika assess check` already did, or from its parent when the portal is `.seikika`. A report from an exported tree without `.git` can therefore stop finding files outside a nested portal.
+- `seikika assess check --queue` no longer runs connectors that no rubric reads, as the plain check already did. With `--with-briefs`, it still runs them, because a brief can include their facts. It first names them and prints the `--skip` option that leaves them out. Campaign queues run every connector as before.
+  
+  `seikika assess check --rubric` no longer reports valid assessments of other rubrics as invalid because it left out the connector behind their subjects. It can run more connectors than before. A run manifest now records the connectors a check left out as skipped.
+- Entity views in the REST API and MCP now apply the same relationship visibility rules as catalog and graph reads.
+
 ## 0.19.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
