@@ -1,0 +1,164 @@
+{
+  "A1": {
+    "author": {
+      "bytes": 1143,
+      "elapsedSeconds": 21
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1243,
+      "elapsedSeconds": 25
+    },
+    "sha256": "5674c69fde7cc265a6d05b5ea77e0f27ad57a8446c486554fa5b22af02bd5f70"
+  },
+  "A2": {
+    "author": {
+      "bytes": 1075,
+      "elapsedSeconds": 35
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1204,
+      "elapsedSeconds": 35
+    },
+    "sha256": "e30848f978dce086f5e5dcfa8e947bb7baf513c20e074c8f1268f0c22bd89426"
+  },
+  "A3": {
+    "author": {
+      "bytes": 1062,
+      "elapsedSeconds": 37
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1165,
+      "elapsedSeconds": 30
+    },
+    "sha256": "f46d6d539233178a48d65d7be4ed43c2e93b99eb5591ee7e525593dab385d02c"
+  },
+  "B1": {
+    "author": {
+      "bytes": 1130,
+      "elapsedSeconds": 26
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1280,
+      "elapsedSeconds": 31
+    },
+    "sha256": "e6619d5266abfb8fd0da6d818d8c12db9a1efadaaef6a7d06e8c44582130d996"
+  },
+  "B2": {
+    "author": {
+      "bytes": 1140,
+      "elapsedSeconds": 30
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1276,
+      "elapsedSeconds": 27
+    },
+    "sha256": "971142f0a7753525c467b20f22faf43c25e73f04e5089c6a399100b5c0eaa0ac"
+  },
+  "B3": {
+    "author": {
+      "bytes": 1171,
+      "elapsedSeconds": 42
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1294,
+      "elapsedSeconds": 36
+    },
+    "sha256": "f3c754e6381eaaabf3beae9dcd8bbcc1b944b9da8dd567b087a2b262f5506a91"
+  },
+  "C1": {
+    "author": {
+      "bytes": 1237,
+      "elapsedSeconds": 34
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1437,
+      "elapsedSeconds": 40
+    },
+    "sha256": "fc9e9d10f4cd0450db0741e037a919642306d598f5a12d59cd9a4cebc8cae15b"
+  },
+  "C2": {
+    "author": {
+      "bytes": 1288,
+      "elapsedSeconds": 35
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1490,
+      "elapsedSeconds": 34
+    },
+    "sha256": "05acb0f18e590e876b680867a1106e742e8306265790524b51c1a215a17b245d"
+  },
+  "C3": {
+    "author": {
+      "bytes": 1263,
+      "elapsedSeconds": 37
+    },
+    "exits": {
+      "js": 0,
+      "lint": 0,
+      "rust": 0,
+      "strict": 0,
+      "targets": 0
+    },
+    "handoff": {
+      "bytes": 1457,
+      "elapsedSeconds": 27
+    },
+    "sha256": "c9169ef3ecd9f6f64453617b9ffbe8697a56c943af3b01f9814dfe7ef1ccaa72"
+  }
+}

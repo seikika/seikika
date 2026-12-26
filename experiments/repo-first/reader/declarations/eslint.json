@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "eslint",
+  "kind": "practice",
+  "practice": "lint",
+  "commands": [
+    [
+      "eslint"
+    ],
+    [
+      "biome",
+      "check"
+    ],
+    [
+      "biome",
+      "lint"
+    ],
+    [
+      "biome",
+      "ci"
+    ]
+  ],
+  "exclude": [
+    "-v",
+    "--print-config",
+    "--init",
+    "--inspect-config"
+  ],
+  "limits": "Confirm the effective rules for each file and inspect suppressions."
+}
