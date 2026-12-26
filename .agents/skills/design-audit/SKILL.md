@@ -32,8 +32,9 @@ story probes in `report-ui` must pass before an auditor is spent (D01M87PSM9YQGG
    renders every story over the fixture portals at both viewports and schemes, and fails on
    script errors, serious axe violations and sideways scroll. Fix those before step 4: an
    auditor's time is for what a probe cannot judge.
-3. **Capture evidence.** Serve the page or a Storybook build, and run the capture script over
-   every route or story a task touches. It writes screenshots (desktop and mobile, light and dark), a full-page desktop
+3. **Capture evidence.** Run the capture script over every route or story a task touches. Give it
+   the built page or Storybook directory with `--dir`: it serves that build itself, so a server left
+   from an earlier round cannot stand in for it. It writes screenshots (desktop and mobile, light and dark), a full-page desktop
    shot, and `metrics.json` with axe-core violations (WCAG 2.0 to 2.2 AA and best practice, so
    `target-size` counts), visual-variety counts and
    `mobileOverflow` (pixels a 390 px page scrolls sideways; anything above 0 is a defect). It waits for
@@ -69,11 +70,11 @@ install them at pinned versions.
 pnpm install --frozen-lockfile && pnpm --filter @seikika/astro-report exec playwright install chromium
 export NODE_PATH="$PWD/npm/report-ui/node_modules"   # elsewhere: npm i --prefix /tmp/audit playwright@1.66.0 axe-core@4.14.1
 node .agents/skills/design-audit/scripts/capture.cjs \
-  --url http://127.0.0.1:8765/index.html \
+  --dir /tmp/audit/report \
   --routes '#overview,#catalog,#campaigns,#scorecards' --ready section --out /tmp/audit/before
-# or from a Storybook build served on 6006 (pnpm storybook:build)
+# or from a Storybook build (pnpm storybook:build)
 node .agents/skills/design-audit/scripts/capture.cjs \
-  --storybook http://127.0.0.1:6006 --stories pages-openfga--overview,pages-seikika-for-seikika--compare \
+  --dir npm/report-ui/storybook-static --stories pages-openfga--overview,pages-seikika-for-seikika--compare \
   --out /tmp/audit/before
 ```
 
