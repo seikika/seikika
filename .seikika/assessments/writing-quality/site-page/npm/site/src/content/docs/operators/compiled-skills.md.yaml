@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: f38373cdd6c7
+subjectHash: b4574f3bcc45
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -16,7 +16,8 @@ contributors:
   - Codex v0.12.1 release assessor
   - Codex v0.13.0 writing assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+  - Codex 0.19 release assessor
+at: 2026-12-26T01:54:14Z
 verdicts:
   - criterion: audience-fit
     verdict: pass
@@ -45,14 +46,17 @@ verdicts:
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      I used the 0.17 preparation checkout at 37355fb1, whose CLI still
-      reports 0.16.0 before versioning. The file-size fragment calls
-      seikika-facts through Runner. The rehearsal compared source and binding
-      digests across reference, skill and JSON output, and distinguished
-      exempt and absent files. The preflight job selector test also passed for
-      separate roots.
+      The 0.19.0 CLI, Runner and Facts binaries exercised the consumer
+      example. The new file-size guide lets owners opt into a roster of
+      required files. The guide’s skill example still works without one. The
+      consumer distinguished exempt and absent files, and the separate
+      coverage exercise rejected a stale roster and checked the default when
+      no roster was configured.
     revision: 1
     quotes:
+    - path: packages/file-size/README.md
+      line: 125
+      text: The portal owner can require a score for every tracked source file. Set
     - path: packages/file-size/fragments/file-size.yaml
       line: 11
       text: "command: [seikika-facts, files, --json]"
@@ -62,11 +66,12 @@ verdicts:
   - criterion: accessibility
     verdict: pass
     reason: >-
-      I rendered the edited page in an isolated Starlight build. Chromium at
-      375 × 812 reported a 375 pixel document. Tab reached four main links
-      before the preflight copy button, and Enter put the command on the
-      clipboard. This checks keyboard use in that layout. Screen reader
-      comprehension remains untested.
+      The page source is unchanged from 0.17.0. On the public Stable page in
+      Chromium at 375 × 812, the document width was 375 pixels. From the main
+      landmark, seven Tab presses reached Copy. Enter copied the exact
+      preflight command including the portal argument. This checks the
+      published layout and keyboard path. The new rendering and screen reader
+      comprehension need separate checks.
     revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md

@@ -4,7 +4,9 @@
 
 ## 0.18.0
 
-[Install the CLI and matching connectors](https://seikika.com/start/install/).
+**No portable release.** Only the Node connector shipped. The CLI and
+matching connectors stayed at [0.17.0](https://github.com/seikika/seikika/releases/tag/v0.17.0).
+See the [release review](.seikika/release-retrospectives/reviews/815.json).
 
 ### Minor Changes
 

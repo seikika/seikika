@@ -18,8 +18,10 @@ class Mirror(http.server.SimpleHTTPRequestHandler):
         if pathlib.Path(self.translate_path(self.path)).exists():
             super().do_GET()
             return
+        # A line break would end the header and start another.
+        path = self.path.replace("\r", "").replace("\n", "")
         self.send_response(302)
-        self.send_header("Location", "https://github.com" + self.path)
+        self.send_header("Location", "https://github.com" + path)
         self.send_header("Content-Length", "0")
         self.end_headers()
 
