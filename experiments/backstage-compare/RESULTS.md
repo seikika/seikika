@@ -112,8 +112,35 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   re-reads its catalog from the `file` location on start, so for Backstage the catalog comes from the
   file, not the restored database. A full backup is the databases **plus** the portal/config directory
   and secrets for both. The authorization probe is narrow (anonymous and forged refused, client token
-  reads); per-user visibility is not exercised. Still to come: real upgrade execution, failure drills,
-  and a sustained-load soak.
+  reads); per-user visibility is not exercised.
+
+- **In-place upgrade execution** ([upgrade-exec.py](./upgrade-exec.py), 10k, on the fixed head b6de8913
+  with PR #900, [research log](../../docs/research-log/2026-12-26-seikika-in-place-upgrade-execution.md)):
+  load the catalog with a runtime canary on the old binary, stop it cleanly, then start the new binary
+  on the **same** database with **nothing extra**. Both **released 0.17.0 → fixed and released 0.19.0 →
+  fixed come ready on their own** (no `SEIKIKA_REPLACES_POLICY`) in **0.62 s**, **~2.6–2.9 s**
+  single-instance downtime, catalog + canary + authz survive, schema migrated in place (50 → 106
+  columns). This benchmark earlier found that a naive upgrade **never became ready** — the policy digest
+  covered the core's own reserved kinds, whose text drifts between releases, so the new binary refused
+  to publish its policy; **PR #900 fixes it** by accepting the digest the released versions wrote, and
+  both runs confirm the stall is gone (matching the production thread's 10/10 released upgrades). An
+  *unreleased* build whose `kinds.yaml` differs from the released one would still ask for the variable,
+  but that is an unreleased-build artifact, not a released-to-released concern. Backstage cross-version
+  *execution* is not measured (only v1.58.0 installed); `upgrade.py` scores change *size* for both.
+
+- **Rollback: in-place downgrade vs restore-from-backup** ([rollback-exec.py](./rollback-exec.py), 10k,
+  fixed head → released 0.19.0,
+  [research log](../../docs/research-log/2026-12-26-seikika-rollback-restore-from-backup.md)): load on
+  the old binary with a runtime canary, take a pre-upgrade dump, upgrade, then try the ways back. An
+  **in-place downgrade with nothing extra stalls** on the policy guard; restarted with
+  `SEIKIKA_REPLACES_POLICY` set to the hash the warning names, **the old binary comes ready in 1.09 s**
+  with catalog + canary + authz intact — even though the database carries migration 0011 and the new
+  tables. So **migration 0011 does not block the old binary; the policy guard is the only gate**, and it
+  is satisfiable with the one variable. **Restore-from-backup** needs nothing extra: the old binary
+  comes ready **on its own** in **1.20 s** and the schema reverts. Rule: an in-place downgrade needs the
+  variable; restore-from-backup needs only the dump. Backstage has no symmetric story to execute here
+  (one version installed); its rollback is forward Knex migrations with ~1.5 manual steps per release
+  (`upgrade.py`). Failure drills and sustained-load soak are with the self-use thread.
 
 ## Verdict
 
