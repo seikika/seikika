@@ -51,12 +51,19 @@ These come from three instances behind HAProxy with 10,000 components, on the sa
   the same way. Use the default unless the portal is small.
 - **A slow link to the database.** With 25 ms added in each direction and a change every 2 s, the p99
   was 2.5 s and 3.1 s in two runs. A read then took three round trips and an instance that follows
-  another about twenty. After removing most of them the p99 was 0.37 s to 0.71 s in four runs, but
-  that does not hold in general: in nine independent runs it was below 1 s only three times, and 2.4 s
-  to 5.0 s in the others. Two instances that publish at the same time can still make one of them write
-  every permission again, and the others wait for it. No read failed.
+  another about twenty. After most of them were removed, four runs gave 0.37 s to 0.71 s, but nine
+  independent ones stayed below 1 s only three times and took 2.4 s to 5.0 s in the others. Two
+  instances that published at the same time could make one of them write every permission again. It
+  now writes only those that differ, and nine of nine independent runs gave 0.57 s to 0.84 s. No read
+  failed.
 - **A lost database host.** Another host takes over after 5 s, while the old connections stay open
   and silent. Changes were accepted again 1.7 s later in three of four runs. In the other run that
   took 17.5 s, because a query that was under way waited for an answer without a limit. Such work now
   ends once another question has found the silence. All four runs since then met the bar of 15 s.
+- **A synchronous standby that is away.** Postgres then holds every commit. With four changes a second
+  for 34 s, the waiting ones took all connections, and 24 of 1,262 reads failed. Two connections are
+  now kept for reads: none of 2,003 failed, and each change that waited got a 503 within 26 s.
+- **Reads while the catalog changes every 2 s.** They wait for an instance that has not worked out
+  the change yet. The p99 was 429 ms and 446 ms. Since all instances start on a change together it was
+  209 ms and 218 ms, measured in turns with the build before.
 - **One machine.** Nothing here was measured on separate hosts or over a real network.

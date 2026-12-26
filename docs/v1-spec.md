@@ -167,7 +167,8 @@ prose and the model disagree, fix one of them in the same commit.
 - Every committed ingest batch or native write obtains an **input version** from a Postgres sequence while holding a transaction lock through commit. Aborted transactions may leave gaps. Stop older writers before upgrading a shared database to this protocol.
 - The derive loop takes a `REPEATABLE READ` snapshot, recomputes everything, and swaps the result in
   memory atomically. Recompute is debounced (default 500 ms after the last change, at most 5 s
-  behind under continuous change).
+  behind under continuous change). Instances that share a database look for changes ten times a
+  second. They start on one together, so reads wait less for an instance that is not done yet.
 - **Snapshot id** = `<input version>.<manifest hash prefix>`. Every response carries it
   (`X-Seikika-Snapshot`, MCP `_meta`); reads accept `min_snapshot` and wait up to 10 s for it.
 

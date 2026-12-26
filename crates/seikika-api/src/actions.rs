@@ -922,7 +922,7 @@ fn start(
         })
         .await;
         if let Ok(run) = result
-            && let Err(e) = lease.save(&run).await
+            && let Err(e) = lease.save_outcome(&run).await
         {
             tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
         }
