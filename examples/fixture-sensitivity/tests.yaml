@@ -1,0 +1,18 @@
+name: sensitivity
+assert:
+  - name: unseen
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/unseen/true').level ==
+      'none'
+  - name: survived
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/survived/true').level ==
+      'bronze'
+  - name: error
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/error/true').level ==
+      'silver'
+  - name: caught
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/caught/true').level ==
+      'gold'

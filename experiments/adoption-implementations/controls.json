@@ -1,0 +1,125 @@
+{
+  "partial": false,
+  "silent": false,
+  "overbroad": false,
+  "float": false,
+  "complete": true,
+  "runs": {
+    "partial": {
+      "dtolnay/anyhow": {
+        "rows": 13,
+        "expected": 41,
+        "scope": false,
+        "initial": "pass"
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 1,
+        "expected": 109,
+        "scope": false,
+        "initial": "pass"
+      },
+      "napi-rs/node-rs": {
+        "rows": 1,
+        "expected": 32,
+        "scope": false,
+        "initial": "pass"
+      }
+    },
+    "silent": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "pass",
+        "missing": [],
+        "passed": false
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "pass",
+        "missing": [],
+        "passed": false
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "pass",
+        "missing": [],
+        "passed": false
+      }
+    },
+    "overbroad": {
+      "dtolnay/anyhow": {
+        "rows": 40,
+        "expected": 41,
+        "scope": false,
+        "initial": "incomplete"
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 108,
+        "expected": 109,
+        "scope": false,
+        "initial": "incomplete"
+      },
+      "napi-rs/node-rs": {
+        "rows": 31,
+        "expected": 32,
+        "scope": false,
+        "initial": "incomplete"
+      }
+    },
+    "float": {
+      "dtolnay/anyhow": {
+        "invalid": true
+      },
+      "BurntSushi/ripgrep": {
+        "invalid": true
+      },
+      "napi-rs/node-rs": {
+        "invalid": true
+      }
+    },
+    "complete": {
+      "dtolnay/anyhow": {
+        "rows": 41,
+        "expected": 41,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "BurntSushi/ripgrep": {
+        "rows": 109,
+        "expected": 109,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      },
+      "napi-rs/node-rs": {
+        "rows": 32,
+        "expected": 32,
+        "scope": true,
+        "initial": "pass",
+        "drift": "incomplete",
+        "missing": [
+          "file-size:new workspace/src/sub/lib.rs"
+        ],
+        "passed": true
+      }
+    }
+  },
+  "benchmarkSha256": "07bb33110a58d528e252215ad497211cd533b802f1971632e76ce82c338860f3"
+}
