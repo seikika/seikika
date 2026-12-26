@@ -1834,3 +1834,76 @@ fn an_assessor_qualifies_on_the_calibration_cases() {
     assert_eq!(row["qualified"], false);
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+/// `slow` isn't installed, so a run that starts it fails and one that leaves it out succeeds.
+#[test]
+fn a_queue_leaves_out_a_connector_only_when_its_output_cannot_change() {
+    let manifest = MANIFEST.replace(
+        "\nkinds:\n",
+        "\n  - {name: slow, package: ./missing-connector, runtime: in-image, records: [test]}\ncampaigns:\n  - {name: rollout, title: Rollout, owner: group:maintainers, includes: [{scorecard: reviewed, atLeast: bronze}]}\nkinds:\n",
+    );
+    let dir = portal_with("queue-skip", &manifest);
+    let check = |args: &[&str]| {
+        let portal = dir.to_str().unwrap();
+        // The reserved connectors' programs may not be built beside this test.
+        let base = [
+            "assess",
+            "check",
+            portal,
+            "--skip",
+            "seikika,seikika-assessments",
+        ];
+        let out = seikika(&[&base, args].concat());
+        let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
+        (!stderr.contains("cannot start"), stderr)
+    };
+    let record = dir.join("run.json");
+    let (left_out, notes) = check(&["--queue", "--run-manifest", record.to_str().unwrap()]);
+    assert!(left_out, "{notes}");
+    let record: Value = serde_json::from_slice(&std::fs::read(record).unwrap()).unwrap();
+    assert_eq!(record["connectors"]["slow"]["status"], "skipped");
+    assert!(notes.contains("not running slow (no rubric"), "{notes}");
+
+    // Briefs carry its facts, so it runs, after a note that says how to go without.
+    let (left_out, notes) = check(&["--queue", "--with-briefs"]);
+    assert!(!left_out, "{notes}");
+    let note = notes.find("add --skip slow\n").expect(&notes);
+    assert!(note < notes.find("cannot start").unwrap(), "{notes}");
+    let (left_out, notes) = check(&["--queue", "--with-briefs", "--skip", "slow"]);
+    assert!(left_out && !notes.contains("slow"), "{notes}");
+
+    // Skipping it could change whether a campaign's gate passes, so no note suggests it.
+    let (left_out, notes) = check(&["--queue", "--campaign", "rollout"]);
+    assert!(!left_out && !notes.contains("no rubric"), "{notes}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// `--rubric` limits the listing, but each recorded assessment is still checked against its subject,
+/// so the connector behind another rubric's subjects has to run.
+#[test]
+fn a_rubric_scope_keeps_the_connectors_behind_other_rubrics() {
+    let manifest = MANIFEST
+        .replace(
+            "\nkinds:\n",
+            "\n  - {name: slow, package: ./missing-connector, runtime: in-image, records: [other]}\nkinds:\n  - name: Other\n    identityFrom: [connector:slow]\n    fields: {hash: {type: string}}\n    sources: {default: [connector:slow]}\n    map:\n      - {from: slow/other, id: \"'other:' + record.name\", set: \"{'hash': record.hash}\"}\n",
+        )
+        .replace(
+            "\nrubrics:\n",
+            "\nrubrics:\n  - {name: other-review, kind: Other, criteria: [{name: useful, question: Is it useful?}]}\n",
+        );
+    let dir = portal_with("rubric-scope", &manifest);
+    let portal = dir.to_str().unwrap();
+    for mode in [&["--queue"][..], &[]] {
+        let scope = [
+            "--rubric",
+            "thing-review",
+            "--skip",
+            "seikika,seikika-assessments",
+        ];
+        let out = seikika(&[&["assess", "check", portal], &scope[..], mode].concat());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(stderr.contains("cannot start"), "{mode:?} {stderr}");
+        assert!(stderr.contains("missing-connector"), "{mode:?} {stderr}");
+    }
+    std::fs::remove_dir_all(&dir).unwrap();
+}

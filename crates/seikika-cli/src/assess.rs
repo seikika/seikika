@@ -601,12 +601,14 @@ pub fn check(mut options: Check) -> ExitCode {
     if let Err(error) = check_scope(&mut options) {
         return check_error(&options, started, "scope", None, error);
     }
-    let options = &options;
     let mut trace = crate::report::portable::Trace::default();
-    let (root, m, inputs) = match check_inputs(options, started, &mut trace) {
+    let (root, m, inputs, skipped) = match check_inputs(&options, started, &mut trace) {
         Ok(inputs) => inputs,
         Err(code) => return code,
     };
+    // The run manifest records every connector left out, not only those `--skip` names.
+    options.skip = skipped;
+    let options = &options;
     let collected = Instant::now();
     let d = crate::report::derive_live(&m, &inputs);
     let derived = Instant::now();
@@ -661,6 +663,7 @@ fn check_inputs(
         PathBuf,
         seikika_model::Manifest,
         seikika_store::InputSnapshot,
+        Vec<String>,
     ),
     ExitCode,
 > {
@@ -670,6 +673,7 @@ fn check_inputs(
         Ok(plan) => plan,
         Err(error) => return Err(check_error(options, started, "evidence", None, error)),
     };
+    let mut skipped = options.skip.clone();
     let (root, m, inputs) =
         match options
             .replay
@@ -682,7 +686,10 @@ fn check_inputs(
                 options.fixtures,
                 &plan,
                 &options.skip,
-                |m| check_skip(options, m),
+                |m| {
+                    skipped = check_skip(options, m);
+                    skipped.clone()
+                },
             ) {
                 Ok(inputs) => inputs,
                 Err(error) => {
@@ -696,7 +703,7 @@ fn check_inputs(
                 }
             },
         };
-    Ok((root, m, inputs))
+    Ok((root, m, inputs, skipped))
 }
 
 fn check_scope(options: &mut Check) -> Result<(), String> {
@@ -706,59 +713,72 @@ fn check_scope(options: &mut Check) -> Result<(), String> {
     read_entity_file(options)
 }
 
-/// The connectors `assess check` leaves out: those `--skip` names, and, for a plain listing
-/// (no queue or campaign, which read scorecard results and briefs), every in-image connector
-/// none of the in-scope rubrics needs. A slow one, such as a runner that tests every crate, then
-/// costs nothing when no rubric's subjects or versions come from it.
+/// The connectors `assess check` leaves out: those `--skip` names, and every in-image connector
+/// the output doesn't need. A slow one, such as a runner that tests every crate, then costs
+/// nothing when no rubric's subjects or versions come from it.
+///
+/// - A listing needs what its rubrics read. A queue also routes reviews by the facts of the
+///   reserved connectors and names each subject's `path`.
+/// - Briefs carry every field of the entity, and a computed one can turn wrong without its source,
+///   so they run them all. The ones no rubric reads are named first, with the option to skip them.
+/// - A campaign's progress and gate read scorecards, so it runs them all.
 fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
     let mut skip = options.skip.clone();
-    if options.fixtures || options.queue || options.campaign.is_some() {
+    if options.fixtures || options.campaign.is_some() {
         return skip;
     }
-    let Some(needed) = needed_connectors(m, options.rubric.as_deref()) else {
+    let Some(needed) = needed_connectors(m, options.queue) else {
         return skip;
     };
     let unneeded: Vec<String> = m
         .connectors
         .iter()
         .filter(|c| c.runtime == "in-image" && !needed.contains(&c.name))
-        .filter(|c| !skip.contains(&c.name))
+        .filter(|c| !(options.queue && c.reserved) && !skip.contains(&c.name))
         .map(|c| c.name.clone())
         .collect();
-    if !unneeded.is_empty() {
-        eprintln!(
-            "seikika assess check: not running {} (no rubric in scope reads them)",
-            unneeded.join(", ")
-        );
+    if unneeded.is_empty() {
+        return skip;
     }
+    if options.with_briefs {
+        eprintln!(
+            "seikika assess check: no rubric reads {}, but briefs can include \
+             their facts. To save the time and do without those facts, and any computed from \
+             them, add --skip {}",
+            unneeded.join(", "),
+            unneeded.join(",")
+        );
+        return skip;
+    }
+    eprintln!(
+        "seikika assess check: not running {} (no rubric reads them)",
+        unneeded.join(", ")
+    );
     skip.extend(unneeded);
     skip
 }
 
-/// The connectors a rubric listing reads: for each rubric in scope, those that create its kind's
-/// entities (`identityFrom`) and those that supply the fields its freshness depends on (the
-/// subject, the scope field and each criterion's evidence fields), from the kind's `sources`. A
-/// computed field needs what its expression reads. `None` when that can't be told from the
-/// manifest (an undeclared field, or an expression that reads related entities), so every
-/// connector runs.
-fn needed_connectors(
-    m: &seikika_model::Manifest,
-    rubric: Option<&str>,
-) -> Option<BTreeSet<String>> {
+/// The connectors a rubric listing reads: those that create the entities of each rubric's kind
+/// (`identityFrom`) and those that supply the fields its freshness depends on (the subject, the
+/// scope field and each criterion's evidence fields), from the kind's `sources`. A computed field
+/// needs what its expression reads. With `path`, also where a kind's `path` comes from.
+///
+/// Every rubric counts, whatever `--rubric` names, because each recorded assessment is checked
+/// against its subject. `None` when the manifest can't tell (an undeclared field, or an expression
+/// that reads related entities or an entity by index), so every connector runs.
+fn needed_connectors(m: &seikika_model::Manifest, path: bool) -> Option<BTreeSet<String>> {
     let mut needed = BTreeSet::new();
-    for r in m
-        .rubrics
-        .iter()
-        .filter(|r| rubric.is_none_or(|n| n == r.name))
-    {
+    for r in &m.rubrics {
         let kind = m.kinds.iter().find(|k| k.name == r.kind)?;
         needed.extend(kind.identity_from.iter().filter_map(|id| connector_of(id)));
         let evidence = r
             .criteria
             .iter()
             .flat_map(|c| c.evidence_fields.iter().map(String::as_str));
+        let path = (path && kind.fields.contains_key("path")).then_some("path");
         for field in std::iter::once(r.subject())
             .chain(r.scope_field.as_deref())
+            .chain(path)
             .chain(evidence)
         {
             field_connectors(kind, field, 0, &mut needed)?;
@@ -789,7 +809,7 @@ fn field_connectors(
         return Some(());
     };
     if depth > 8
-        || ["inbound", "outbound", "related"]
+        || ["inbound", "outbound", "related", "entity["]
             .iter()
             .any(|w| expr.contains(w))
     {
@@ -1324,29 +1344,43 @@ mod check_skip_tests {
     #[test]
     fn a_listing_needs_only_the_connectors_its_subjects_and_versions_come_from() {
         let m = manifest("", "entity.hash != ''");
-        let needed = needed_connectors(&m, None).unwrap();
+        let needed = needed_connectors(&m, false).unwrap();
         assert_eq!(needed, BTreeSet::from(["files".to_owned()]));
     }
 
     #[test]
     fn evidence_fields_bring_in_their_connector() {
         let m = manifest(", evidenceFields: [hash, tests]", "entity.hash != ''");
-        let needed = needed_connectors(&m, Some("doc-review")).unwrap();
+        let needed = needed_connectors(&m, false).unwrap();
         assert_eq!(
             needed,
             BTreeSet::from(["files".to_owned(), "slow".to_owned()])
         );
         // A computed scope field needs what it reads.
         let m = manifest("", "has(entity.tests)");
-        assert!(needed_connectors(&m, None).unwrap().contains("slow"));
+        assert!(needed_connectors(&m, false).unwrap().contains("slow"));
+    }
+
+    #[test]
+    fn a_queue_needs_the_connector_that_supplies_the_path() {
+        let mut m = manifest("", "entity.hash != ''");
+        let kind = m.kinds.iter_mut().find(|k| k.name == "Doc").unwrap();
+        let tests = kind.fields["tests"].clone();
+        kind.fields.insert("path".into(), tests);
+        let slow = vec!["connector:slow".to_owned()];
+        kind.sources.fields.insert("path".into(), slow);
+        assert!(!needed_connectors(&m, false).unwrap().contains("slow"));
+        assert!(needed_connectors(&m, true).unwrap().contains("slow"));
     }
 
     #[test]
     fn what_the_manifest_cannot_tell_runs_every_connector() {
         let m = manifest("", "inbound.reviews.size() > 0");
-        assert_eq!(needed_connectors(&m, None), None);
+        assert_eq!(needed_connectors(&m, false), None);
+        let m = manifest("", "entity['tests'] != null");
+        assert_eq!(needed_connectors(&m, false), None);
         let m = manifest(", evidenceFields: [notDeclared]", "true");
-        assert_eq!(needed_connectors(&m, None), None);
+        assert_eq!(needed_connectors(&m, false), None);
     }
 
     #[test]
