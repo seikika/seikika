@@ -59,6 +59,7 @@ let refreshed: ReturnType<typeof holdFocus> | undefined;
 function refresh() {
   refreshed = holdFocus();
   reload();
+  approvals.reload();
 }
 /** How far the reader had gone, so that going back shows the same rows. */
 const depth = keptInPlace("notifications", 0);
@@ -213,7 +214,7 @@ async function older() {
     <p v-if="problem" class="portal-failure portal-inbox-problem" role="alert">{{ problem }}</p>
     <PortalNotificationSettings v-if="settings" @changed="emit('changed')" />
     <PortalAnnounce v-else-if="announce && announces" @sent="announced" />
-    <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload" />
+    <PortalStatus v-else-if="!result || result.status !== 200" :result="result" loading="Loading notifications…" @retry="reload(); approvals.reload()" />
     <template v-else>
       <p v-if="unavailable" class="portal-failure" role="alert">The list could not be updated, so newer notifications may be missing. <button ref="again" type="button" @click="refresh">Try again</button></p>
       <p v-if="unchecked" class="portal-failure" role="alert">Requests that wait for your approval could not be checked. <button type="button" @click="approvals.reload">Check again</button></p>

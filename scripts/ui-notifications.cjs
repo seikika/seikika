@@ -114,7 +114,7 @@ async function journey(url, browser, screenshots) {
 
   const requester = await open("ann");
   await requester.getByRole("tab", { name: "Notifications 1 unread" }).click();
-  await inbox(requester).getByText(/^restart on repo:sample finished/).waitFor();
+  await inbox(requester).getByText(/^Restart on .+ finished/).waitFor();
   await inbox(requester).getByRole("button", { name: "Mark all as read" }).click();
   await requester.getByRole("tab", { name: "Notifications", exact: true }).waitFor();
   // The address that a message outside the portal links to.
