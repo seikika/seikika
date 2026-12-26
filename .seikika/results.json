@@ -10243,6 +10243,9 @@
       "field:seikika/Portal.adoption.accepted": {
         "level": "gold"
       },
+      "field:seikika/Portal.adoption.assuranceGaps": {
+        "level": "gold"
+      },
       "field:seikika/Portal.adoption.inScope": {
         "level": "gold"
       },
@@ -10641,6 +10644,9 @@
         "level": "gold"
       },
       "field:seikika/Rubric.meta.reviewVerified": {
+        "level": "gold"
+      },
+      "field:seikika/Rule.meta.boundaryGaps": {
         "level": "gold"
       },
       "field:seikika/Rule.meta.evidenceTracksCheck": {
@@ -12585,6 +12591,9 @@
       "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
         "level": "gold"
       },
+      "rule:seikika/meta-rule/boundary-fixtures": {
+        "level": "gold"
+      },
       "rule:seikika/meta-rule/decided-on-fixtures": {
         "level": "gold"
       },
@@ -12694,6 +12703,9 @@
         "level": "gold"
       },
       "rule:seikika/repo-adoption/assigned-files": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/assurance": {
         "level": "gold"
       },
       "rule:seikika/repo-adoption/component-coverage": {

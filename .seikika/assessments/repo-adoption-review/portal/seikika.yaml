@@ -4,7 +4,7 @@ rubric: repo-adoption-review
 subjectHash: 222817d549ab
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
 assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
-at: 2026-12-25T01:46:02Z
+at: 2026-12-26T22:35:00Z
 verdicts:
   - criterion: scope
     revision: 1
@@ -103,9 +103,11 @@ verdicts:
       shared repository package instead of copying its rules. Both nested
       teams use the file-size fragment with different local limits. I traced
       the command to the package and confirmed that the trial reuses the
-      runtime controls for the same boundary. CI and publication share the
-      self-report setup. The trial is outside the distributed package so
-      consumers do not inherit a new Python tool.
+      runtime assertions while moving the passing input to five lines. I saw
+      the same two subjects reach Silver with a fixed list and Gold after
+      restoring Git discovery. CI and publication share the self-report setup.
+      The trial is outside the distributed package so consumers do not inherit
+      a new Python tool.
     quotes:
     - path: .seikika/seikika.yaml
       line: 867
@@ -114,10 +116,16 @@ verdicts:
       line: 11
       text: 'command: [seikika-facts, files, --json]'
     - path: scripts/repo-adoption-trial.py
-      line: 140
+      line: 160
+      text: inputs = runtime / "fixtures/file-size.ndjson"
+    - path: scripts/repo-adoption-trial.py
+      line: 162
+      text: rows[0]["data"]["lines"] = 5
+    - path: scripts/repo-adoption-trial.py
+      line: 189
       text: >-
-        shutil.copy(runtime / "fixtures/file-size.ndjson", root /
-        ".seikika/fixtures")
+        assert fixed["rules"]["assurance"] == "fail" and fixed["level"] ==
+        "silver"
     - path: scripts/self-report.sh
       line: 2
       text: >-
