@@ -243,17 +243,15 @@ fn own_kinds(fed_languages: bool) -> impl Iterator<Item = Value> {
 /// in. A release may word or extend its kinds without the portal having changed.
 pub(crate) fn remove_kinds(doc: &mut Value) {
     let core: Vec<Value> = own_kinds(doc.get("languages").is_some()).collect();
-    let Some(Value::Array(kinds)) = doc.get_mut("kinds") else {
-        return;
-    };
-    kinds.retain(|k| !core.contains(k));
-    for kind in kinds.iter_mut().filter(|k| k["reserved"] == true) {
-        let decl = declarations().iter().find(|d| d["name"] == kind["name"]);
-        let (Some(decl), Some(entry)) = (decl, kind.as_object_mut()) else {
-            continue;
-        };
-        entry.retain(|key, v| !FILLED.contains(&key.as_str()) || decl.get(key) != Some(v));
-        entry.remove("reserved");
+    if let Some(Value::Array(kinds)) = doc.get_mut("kinds") {
+        kinds.retain(|k| !core.contains(k));
+        for kind in kinds.iter_mut().filter(|k| k["reserved"] == true) {
+            let decl = declarations().iter().find(|d| d["name"] == kind["name"]);
+            if let (Some(decl), Some(entry)) = (decl, kind.as_object_mut()) {
+                entry.retain(|key, v| !FILLED.contains(&key.as_str()) || decl.get(key) != Some(v));
+                entry.remove("reserved");
+            }
+        }
     }
 }
 
@@ -376,6 +374,18 @@ pub const FILE: &str = "seikika:reserved/kinds.yaml";
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_kinds_of_the_core_are_taken_out() {
+        let mut none = json!({"portal": {}});
+        remove_kinds(&mut none);
+        assert_eq!(none, json!({"portal": {}}));
+        // A kind that a later release stopped declaring is not the core's any more.
+        let gone = json!({"kinds": [{"name": "Gone", "reserved": true}]});
+        let mut kept = gone.clone();
+        remove_kinds(&mut kept);
+        assert_eq!(kept, gone);
+    }
 
     #[test]
     fn declarations_parse_and_are_marked() {

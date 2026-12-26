@@ -495,12 +495,14 @@ fn list_candidates<'a>(
 /// A filter did more work for one entity than it may.
 struct TooMuchWork;
 
-fn too_expensive() -> Response {
-    problem(
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "filter-too-expensive",
-        "the filter does too much work for one entity; use fewer nested loops or a simpler pattern",
-    )
+impl From<TooMuchWork> for Response {
+    fn from(_: TooMuchWork) -> Self {
+        problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "filter-too-expensive",
+            "the filter does too much work for one entity; use fewer nested loops or a simpler pattern",
+        )
+    }
 }
 
 /// A list filter, evaluated against what the caller may see of each entity.
@@ -704,11 +706,6 @@ async fn list_authenticated_entities(
             );
         }
     };
-    let fields: Option<Vec<&str>> = q
-        .fields
-        .as_deref()
-        .map(|f| f.split(',').map(str::trim).collect());
-    let limit = q.limit.unwrap_or(100).clamp(1, 1000);
     let candidates = list_candidates(&s, &p, &q, filter.as_ref());
     let matcher = filter.map(|question| ListFilter {
         s: &s,
@@ -719,82 +716,126 @@ async fn list_authenticated_entities(
         truthy: ExprValue::from_json(&Value::Bool(true)),
         wants_scores: q.filter.as_deref().is_some_and(|f| f.contains("scores")),
     });
-    let mut work = Work::new(&s);
-    let mut candidates = candidates.into_iter();
-    let mut scanned: Vec<&str> = Vec::new();
-    let mut items: Vec<Value> = Vec::new();
-    let mut next = None;
-    'outer: loop {
-        // Few at a time, so a page stops reading candidates once it is full.
-        let mut ids: Vec<&str> = Vec::new();
-        let before = scanned.len();
-        for id in candidates.by_ref() {
-            match matcher.as_ref().map_or(Ok(true), |m| m.may_match(id)) {
+    let mut listing = Listing {
+        s: &s,
+        p: &p,
+        caller: &caller,
+        fields: q
+            .fields
+            .as_deref()
+            .map(|f| f.split(',').map(str::trim).collect()),
+        limit: q.limit.unwrap_or(100).clamp(1, 1000),
+        matcher,
+        work: Work::new(&s),
+        items: Vec::new(),
+    };
+    let next = match listing.fill(candidates.into_iter()).await {
+        Ok(next) => next,
+        Err(r) => return r,
+    };
+    let items = listing.items;
+    page(&s, &p, &caller, items, next, relations).await
+}
+
+/// One page of a list while it is filled.
+struct Listing<'a> {
+    s: &'a AppState,
+    p: &'a Published,
+    caller: &'a Caller,
+    fields: Option<Vec<&'a str>>,
+    limit: usize,
+    matcher: Option<ListFilter<'a>>,
+    work: Work<'a>,
+    items: Vec<Value>,
+}
+
+impl<'a> Listing<'a> {
+    /// Fill the page from `candidates`. Returns the cursor of the next one, if there is more.
+    async fn fill(
+        &mut self,
+        mut candidates: impl Iterator<Item = &'a String>,
+    ) -> Result<Option<String>, Response> {
+        let mut scanned: Vec<&str> = Vec::new();
+        loop {
+            let before = scanned.len();
+            let ids = self.pick(&mut candidates, &mut scanned).await;
+            for (id, v) in ids.iter().zip(self.s.visibility(self.caller, &ids).await?) {
+                if !v.view || !self.matches(id, v)? {
+                    continue;
+                }
+                // What is left is no more than `pick` has done, so it is finished here.
+                self.work.pause().await;
+                if self.items.len() == self.limit {
+                    let last = self.items.last();
+                    return Ok(last.and_then(|v| v["id"].as_str().map(str::to_owned)));
+                }
+                self.add(id, v);
+            }
+            if scanned.len() == before {
+                return Ok(None);
+            }
+            if self.work.spent == Spent::All {
+                return self.stop_early(&scanned, &mut candidates).await;
+            }
+        }
+    }
+
+    /// The next candidates that may match. Few at a time, so a page stops reading candidates once
+    /// it is full. Every candidate read is added to `scanned`.
+    async fn pick(
+        &mut self,
+        candidates: &mut impl Iterator<Item = &'a String>,
+        scanned: &mut Vec<&'a str>,
+    ) -> Vec<&'a str> {
+        let mut ids = Vec::new();
+        for id in candidates {
+            match self.matcher.as_ref().map_or(Ok(true), |m| m.may_match(id)) {
                 // Saying that it is too much would tell the caller about an entity that may be
-                // hidden from them. Below, only what they may view can.
-                Ok(true) | Err(TooMuchWork) => ids.push(id),
+                // hidden from them. In `fill`, only what they may view can.
+                Ok(true) | Err(TooMuchWork) => ids.push(id.as_str()),
                 Ok(false) => {}
             }
             scanned.push(id);
-            if ids.len() == 200 || (matcher.is_some() && work.pause().await == Spent::All) {
+            if ids.len() == 200 || (self.matcher.is_some() && self.work.pause().await == Spent::All)
+            {
                 break;
             }
         }
-        let vis = match s.visibility(&caller, &ids).await {
-            Ok(v) => v,
-            Err(r) => return r,
-        };
-        for (id, v) in ids.iter().zip(vis) {
-            if !v.view {
-                continue;
-            }
-            match matcher.as_ref().map_or(Ok(true), |m| m.matches(id, v)) {
-                Ok(true) => {}
-                Ok(false) => continue,
-                Err(TooMuchWork) => return too_expensive(),
-            }
-            // What is left is no more than the loop above has done, so it is finished here.
-            work.pause().await;
-            if items.len() == limit {
-                next = items
-                    .last()
-                    .and_then(|v| v["id"].as_str().map(str::to_owned));
-                break 'outer;
-            }
-            items.push(
-                s.shape_entity(&p, &caller, id, v, fields.as_deref())
-                    .unwrap(),
-            );
-        }
-        if scanned.len() == before {
-            break;
-        }
-        if work.spent == Spent::All {
-            // A page that is not full, with a cursor: the caller goes on from here. The cursor is
-            // an entity they may view, since it must not name a hidden one.
-            next = match last_viewable(&s, &caller, &scanned).await {
-                Ok(Some(id)) => Some(id),
-                Ok(None) => match first_viewable(&s, &caller, &mut candidates).await {
-                    Ok(None) => None,
-                    Ok(Some((id, v))) => {
-                        match matcher.as_ref().map_or(Ok(true), |m| m.matches(id, v)) {
-                            Ok(true) => items.push(
-                                s.shape_entity(&p, &caller, id, v, fields.as_deref())
-                                    .unwrap(),
-                            ),
-                            Ok(false) => {}
-                            Err(TooMuchWork) => return too_expensive(),
-                        }
-                        Some(id.to_owned())
-                    }
-                    Err(r) => return r,
-                },
-                Err(r) => return r,
-            };
-            break;
-        }
+        ids
     }
-    page(&s, &p, &caller, items, next, relations).await
+
+    /// End a page that is not full, with a cursor: the caller goes on from there. The cursor is an
+    /// entity they may view, since it must not name a hidden one.
+    async fn stop_early(
+        &mut self,
+        scanned: &[&str],
+        candidates: &mut impl Iterator<Item = &'a String>,
+    ) -> Result<Option<String>, Response> {
+        if let Some(id) = last_viewable(self.s, self.caller, scanned).await? {
+            return Ok(Some(id));
+        }
+        let Some((id, v)) = first_viewable(self.s, self.caller, candidates).await? else {
+            return Ok(None);
+        };
+        if self.matches(id, v)? {
+            self.add(id, v);
+        }
+        Ok(Some(id.to_owned()))
+    }
+
+    fn matches(&self, id: &str, v: Visibility) -> Result<bool, TooMuchWork> {
+        let Some(matcher) = &self.matcher else {
+            return Ok(true);
+        };
+        matcher.matches(id, v)
+    }
+
+    fn add(&mut self, id: &str, v: Visibility) {
+        let shaped = self
+            .s
+            .shape_entity(self.p, self.caller, id, v, self.fields.as_deref());
+        self.items.push(shaped.unwrap());
+    }
 }
 
 /// A list page, with each item's relations when asked for.

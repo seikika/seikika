@@ -414,6 +414,10 @@ mod tests {
             unguarded_null_comparisons("entity.items.all(i, entity.x != null)"),
             ["x"]
         );
+        assert_eq!(
+            unguarded_null_comparisons("[{'none': entity.x == null}, P{a: entity.y == null}]"),
+            ["x", "y"]
+        );
         for none in [
             "has(entity.system)",
             "entity.system != ''",

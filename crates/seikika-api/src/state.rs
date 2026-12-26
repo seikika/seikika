@@ -87,6 +87,14 @@ pub struct Published {
     pub panels: crate::panels::Panels,
 }
 
+/// What [`AppState::compute`] makes of the store's inputs.
+type Computed = (
+    Derived,
+    Documents,
+    crate::workloads::Workloads,
+    crate::panels::Panels,
+);
+
 /// How an attempt to publish the current inputs ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Attempt {
@@ -520,6 +528,30 @@ impl AppState {
             .ok()
     }
 
+    /// Everything a snapshot serves, computed from `inputs` off the async threads; `None` (logged)
+    /// if that panicked, so the last snapshot stays.
+    async fn compute(
+        &self,
+        engine: Option<Arc<Incremental>>,
+        inputs: seikika_store::InputSnapshot,
+    ) -> Option<Computed> {
+        let manifest = self.manifest.clone();
+        let previous = self.snapshot();
+        tokio::task::spawn_blocking(move || {
+            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            let (derived, documents) =
+                with_documents(&manifest, &inputs, derived, previous.as_deref());
+            let panels = crate::panels::Panels::index(&manifest, &inputs);
+            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
+            (derived, documents, workloads, panels)
+        })
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "computing the snapshot failed; the last one is still served");
+        })
+        .ok()
+    }
+
     async fn recompute_and_publish(
         &self,
         engine: Option<Arc<Incremental>>,
@@ -532,23 +564,9 @@ impl AppState {
             return Attempt::Failed;
         };
         let as_of = seikika_store::oldest_observation(&inputs);
-        let manifest = self.manifest.clone();
-        let previous = self.snapshot();
-        let computed = tokio::task::spawn_blocking(move || {
-            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
-            let (derived, documents) =
-                with_documents(&manifest, &inputs, derived, previous.as_deref());
-            let panels = crate::panels::Panels::index(&manifest, &inputs);
-            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
-            (derived, documents, workloads, panels)
-        })
-        .await;
-        let (derived, documents, workloads, panels) = match computed {
-            Ok(computed) => computed,
-            Err(error) => {
-                tracing::error!(%error, "computing the snapshot failed; the last one is still served");
-                return Attempt::Failed;
-            }
+        let Some((derived, documents, workloads, panels)) = self.compute(engine, inputs).await
+        else {
+            return Attempt::Failed;
         };
         let input_version: u64 = derived.snapshot.parse().unwrap_or(0);
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
@@ -713,6 +731,49 @@ impl AppState {
         }
     }
 
+    /// The permissions that an in-memory OpenFGA holds already. A loop that starts again after a
+    /// failure has written tuples that it no longer knows of.
+    async fn installed_tuples(&self) -> BTreeSet<seikika_authz::Tuple> {
+        let Some(authz) = &self.authz else {
+            return BTreeSet::new();
+        };
+        if self.snapshot().is_none() || self.pg.is_some() {
+            return BTreeSet::new();
+        }
+        loop {
+            match authz.stored_tuples().await {
+                Ok(stored) => return stored.unwrap_or_default(),
+                Err(error) => tracing::error!(error, "cannot read installed permissions"),
+            }
+            tokio::time::sleep(self.config.poll).await;
+        }
+    }
+
+    /// Whether the database serves another policy, `active`, that this deployment may not replace.
+    /// Says so in the log once for each policy: `reported` is the last one.
+    fn waits_for_approval(
+        &self,
+        active: Option<&str>,
+        reported: &mut Option<Option<String>>,
+    ) -> bool {
+        let waits =
+            active != Some(&self.manifest_hash) && self.config.may_replace(active).is_none();
+        if !waits {
+            *reported = None;
+        } else if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
+            tracing::warn!(
+                active_policy = active.unwrap_or("unknown"),
+                candidate_policy = %self.manifest_hash,
+                "permission publication waiting for an authorized predecessor: the database serves another \
+                 policy. To replace it with this one, restart with \
+                 SEIKIKA_REPLACES_POLICY set to active_policy"
+            );
+            *reported = Some(active.map(str::to_owned));
+        }
+        self.policy_refused.store(waits, Ordering::Relaxed);
+        waits
+    }
+
     /// The snapshot loop. Runs until the process exits.
     pub async fn run_snapshot_loop(self: Arc<Self>) {
         let mode = std::env::var("SEIKIKA_DERIVATION").ok();
@@ -720,17 +781,7 @@ impl AppState {
         // Bind an authorized rollout to the lifetime of the policy first observed.
         let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
-        // A loop that starts again after a failure has written tuples that it no longer knows of.
-        let mut synced = match &self.authz {
-            Some(authz) if self.snapshot().is_some() && self.pg.is_none() => loop {
-                match authz.stored_tuples().await {
-                    Ok(stored) => break stored.unwrap_or_default(),
-                    Err(error) => tracing::error!(error, "cannot read installed permissions"),
-                }
-                tokio::time::sleep(self.config.poll).await;
-            },
-            _ => BTreeSet::new(),
-        };
+        let mut synced = self.installed_tuples().await;
         let mut reported_policy: Option<Option<String>> = None;
         loop {
             let published = self.snapshot();
@@ -748,22 +799,7 @@ impl AppState {
             if let Some(pg) = &self.pg
                 && let Ok(Some(head)) = pg.published_snapshot().await
             {
-                let current_policy = head.policy_hash();
-                let same_policy = current_policy == Some(&self.manifest_hash);
-                if !same_policy && self.config.may_replace(current_policy).is_none() {
-                    if reported_policy.as_ref().map(|policy| policy.as_deref())
-                        != Some(current_policy)
-                    {
-                        tracing::warn!(
-                            active_policy = current_policy.unwrap_or("unknown"),
-                            candidate_policy = %self.manifest_hash,
-                            "permission publication waiting for an authorized predecessor: the database serves another \
-                             policy. To replace it with this one, restart with \
-                             SEIKIKA_REPLACES_POLICY set to active_policy"
-                        );
-                        reported_policy = Some(current_policy.map(str::to_owned));
-                    }
-                    self.policy_refused.store(true, Ordering::Relaxed);
+                if self.waits_for_approval(head.policy_hash(), &mut reported_policy) {
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.
                     if published.is_some() {
@@ -772,8 +808,6 @@ impl AppState {
                     tokio::time::sleep(self.config.poll).await;
                     continue;
                 }
-                reported_policy = None;
-                self.policy_refused.store(false, Ordering::Relaxed);
                 published_elsewhere =
                     published.is_none_or(|p| p.permission_generation != head.generation);
                 needs_publication |= published_elsewhere;

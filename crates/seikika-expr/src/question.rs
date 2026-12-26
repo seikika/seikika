@@ -251,6 +251,13 @@ mod tests {
     }
 
     #[test]
+    fn what_a_filter_requires_is_known_before_it_runs() {
+        let question = Question::compile("entity.kind == 'API' && entity.title != ''").unwrap();
+        let kind = ("kind".to_owned(), "API".to_owned());
+        assert_eq!(question.required_equalities(), [kind]);
+    }
+
+    #[test]
     fn a_question_that_loops_too_often_ends() {
         let ten = "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]";
         let mut source = "a0 >= 0".to_owned();
@@ -300,6 +307,7 @@ mod tests {
             ("entity.tags.map(t, [t, t]).size() > 0", "only literals"),
             ("entity.tags.map(t, {'a': t}).size() > 0", "a map"),
             ("{'a': entity.title.matches(entity.title)} == {}", "literal"),
+            ("Point{x: 1} == entity.title", "a struct"),
             (
                 "entity.title.matches('(a?){1000}(a?){1000}a{1000}')",
                 "too large",

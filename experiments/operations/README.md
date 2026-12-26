@@ -9,7 +9,9 @@ backup has to be restored?
 `rehearse.py` serves the catalog and the authorization model of the
 [Backstage comparison](../backstage-compare/README.md) from a release build, breaks one thing at a
 time and measures it. The bars below were set before the first run, except `two_instances`, which was added
-after a load test found that fault. [Results](RESULTS.md)
+after a load test found that fault. [Results](RESULTS.md) · Design:
+[history](../../docs/decisions/D01MARYC7RH0AF66Y1XAKZE0K30.md),
+[maintainer SDLC](../../docs/design/maintainer-sdlc.md)
 
 | Check | What it does | Bar |
 |---|---|---|
