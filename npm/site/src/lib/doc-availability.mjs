@@ -5,14 +5,14 @@ export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', '
 export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
-  'catalog-files': ['cli:0.19.0', 'connector:git-files'],
-  'entity-documents': ['cli:0.19.0', 'connector:git-files'],
-  'repository-templates': ['cli:0.19.0', 'connector:github'],
-  'portal-notifications': ['cli:0.19.0'],
-  'browser-sign-in': ['cli:0.19.0'],
+  'catalog-files': ['cli:0.20.0', 'connector:git-files'],
+  'entity-documents': ['cli:0.20.0', 'connector:git-files'],
+  'repository-templates': ['cli:0.20.0', 'connector:github'],
+  'portal-notifications': ['cli:0.20.0'],
+  'browser-sign-in': ['cli:0.20.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
-  'several-instances': ['cli:0.19.0'],
-  'snapshot-checks': ['cli:0.19.0'],
+  'several-instances': ['cli:0.20.0'],
+  'snapshot-checks': ['cli:0.20.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
   'port-federation': ['connector:port', 'surface:port', 'package:port'],
