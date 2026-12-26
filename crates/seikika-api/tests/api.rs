@@ -658,3 +658,135 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
         assert_eq!(read.status(), expected, "entity {id}");
     }
 }
+
+async fn graph_fixture() -> String {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("seikika.yaml"),
+        r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: edge-test, title: Graph probe, owner: "group:platform", seikika: "0.1"}
+connectors:
+  - name: local
+    package: local
+    runtime: remote
+    config: {jobs: []}
+    records: [service]
+kinds:
+  - name: Service
+    identityFrom: [connector:local]
+    fields:
+      title: {type: string}
+      peer: {type: ref, to: Service}
+    relations: {uses: {to: Service, many: true}}
+    sources: {default: [connector:local]}
+    map:
+      - from: local/service
+        id: "'service:' + record.name"
+        set: "{'title': record.name, 'peer': 'service:' + record.peer}"
+        relations: {uses: "record.targets.map(t, 'service:' + t)"}
+"#,
+    )
+    .unwrap();
+    let url = start_at(dir.path()).await;
+    let service = |name: &str, peer: &str, targets: &[&str]| {
+        serde_json::json!({
+            "type": "record", "kind": "service", "externalId": format!("service:{name}"),
+            "data": {"name": name, "peer": peer, "targets": targets}
+        })
+    };
+    let client = reqwest::Client::new();
+    let result: Value = client
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "local")
+        .json(&[
+            service("a", "a", &["a", "b", "c"]),
+            service("b", "d", &[]),
+            service("c", "d", &[]),
+            service("d", "missing", &["e"]),
+            service("e", "a", &[]),
+        ])
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let version = result["input_version"].as_u64().unwrap();
+    let root = format!("{url}/v1/entities/service:a");
+    client
+        .get(format!("{root}?min_snapshot={version}"))
+        .header("x-seikika-user", "dave")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap();
+    root
+}
+
+#[tokio::test]
+async fn graph_expands_each_depth_in_both_directions() {
+    let root = graph_fixture().await;
+    let client = reqwest::Client::new();
+    // b and c converge at d. Incoming references exclude implicit self-links,
+    // while declared self-links are visible in both directions.
+    let edge = |from: &str, relation: &str, to: &str| serde_json::json!({"from": format!("service:{from}"), "relation": relation, "to": format!("service:{to}")});
+    let self_ref = &edge("a", "peer", "a");
+    let aa = &edge("a", "uses", "a");
+    let ab = &edge("a", "uses", "b");
+    let ac = &edge("a", "uses", "c");
+    let bd = &edge("b", "peer", "d");
+    let cd = &edge("c", "peer", "d");
+    let de = &edge("d", "uses", "e");
+    let ea = &edge("e", "peer", "a");
+    for (query, nodes, edges) in [
+        ("direction=out&depth=1", "abc", vec![self_ref, aa, ab, ac]),
+        (
+            "direction=out&depth=2",
+            "abcd",
+            vec![self_ref, aa, ab, ac, bd, cd],
+        ),
+        (
+            "direction=out&depth=3",
+            "abcde",
+            vec![self_ref, aa, ab, ac, bd, cd, de],
+        ),
+        ("direction=in&depth=1", "ae", vec![aa, ea]),
+        ("direction=in&depth=2", "ade", vec![aa, de, ea]),
+        ("direction=in&depth=3", "abcde", vec![aa, bd, cd, de, ea]),
+        (
+            "direction=both&depth=2",
+            "abcde",
+            vec![self_ref, aa, ab, ac, bd, cd, de, ea],
+        ),
+        ("relation=uses&depth=3", "abc", vec![aa, ab, ac]),
+        ("relation=peer&depth=3", "ae", vec![self_ref, ea]),
+        ("relation=absent", "a", vec![]),
+    ] {
+        let graph: Value = client
+            .get(format!("{root}/graph?{query}"))
+            .header("x-seikika-user", "dave")
+            .send()
+            .await
+            .unwrap()
+            .error_for_status()
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let expected: Vec<_> = nodes
+            .chars()
+            .map(|name| {
+                serde_json::json!({
+                    "id": format!("service:{name}"), "kind": "Service", "title": name.to_string()
+                })
+            })
+            .collect();
+        assert_eq!(graph["root"], "service:a", "{query}");
+        assert_eq!(graph["nodes"], serde_json::json!(expected), "{query}");
+        assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
+    }
+}
