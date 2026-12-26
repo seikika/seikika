@@ -79,6 +79,14 @@ class StepFiles(unittest.TestCase):
         self.assertIn("No space left", first)
         self.assertEqual(last, ["y", "Finished", "task failed"])
 
+    def test_a_ratchet_regression_is_the_first_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "log"
+            log.write_text("· same    a\n✗ worse   ui · gradual-rust\n    clean: + clippy::redundant_closure\n"
+                           "every scorecard: add -o md\nFinished in 74.96s\n")
+            first, _ = ci.first_error(log)
+        self.assertEqual(first, "✗ worse   ui · gradual-rust clean: + clippy::redundant_closure")
+
 
 class Jobs(unittest.TestCase):
     """Whole jobs, run for real in a temporary checkout."""
