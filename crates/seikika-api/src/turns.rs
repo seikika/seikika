@@ -1,13 +1,17 @@
-//! Turns for reads that take work, such as filters that callers send, searches and tool panels. Each
-//! keeps a processor busy, so it happens in short slices or off the threads that answer, fewer at
-//! once than there are processors, and one at a time for a caller whose reads have taken long. Other
-//! reads always find a processor.
+//! Turns for reads that take work, such as filters that callers send, searches, tool panels and pages
+//! over the whole catalog. Each keeps a processor busy, so it happens in short slices or off the
+//! threads that answer, fewer at once than there are processors, and one at a time for a caller
+//! whose reads have taken long. Other reads always find a processor.
 
+use crate::state::AppState;
+use axum::extract::{Request, State};
 use axum::http::{HeaderValue, StatusCode, header};
+use axum::middleware::Next;
 use axum::response::Response;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tokio::runtime::RuntimeFlavor;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use tokio::task::JoinError;
 
@@ -21,6 +25,8 @@ const ASKED: usize = 1000;
 const COSTLY: Duration = Duration::from_secs(10);
 /// How long a request waits for the turn without which it has no answer.
 const PATIENCE: Duration = Duration::from_secs(4);
+/// How long a page waits for its only turn. In a large portal each takes seconds.
+const PAGE: Duration = Duration::from_secs(10);
 /// How many requests of a costly caller may wait. More are refused.
 const WAITING: usize = 8;
 
@@ -29,6 +35,17 @@ struct Lane {
     until: Instant,
     place: Arc<Semaphore>,
     waiting: usize,
+}
+
+/// A layer for pages that read as much of the catalog as their caller may see: each has one turn,
+/// for as long as it takes. Callers who are not known share one.
+pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
+    let caller = s.caller(req.headers()).await;
+    let caller = caller.map_or_else(|_| String::new(), |caller| caller.user);
+    match s.turns.start(&caller, PAGE).await {
+        Ok(turn) => turn.whole(next.run(req)).await,
+        Err(refused) => refused.answer(),
+    }
 }
 
 /// The places of one instance.
@@ -74,7 +91,7 @@ impl TooMany {
         let mut response = crate::routes::problem(
             StatusCode::TOO_MANY_REQUESTS,
             "too-many-filters",
-            "your filters and searches take long, and several wait already; send one after another",
+            "your requests take long, and several wait already; send one after another",
         );
         let headers = response.headers_mut();
         headers.insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
@@ -246,6 +263,25 @@ impl Turn<'_> {
         Ok(out)
     }
 
+    /// Do all of `read` here, while other tasks move to other threads. It runs in the same task, so
+    /// it still knows which request it answers.
+    async fn whole<T>(mut self, read: impl Future<Output = T>) -> T {
+        let runtime = tokio::runtime::Handle::current();
+        // A runtime with one thread has no other to move them to.
+        let out = match runtime.runtime_flavor() {
+            RuntimeFlavor::CurrentThread => read.await,
+            _ => {
+                self.begin();
+                tokio::task::block_in_place(|| runtime.block_on(read))
+            }
+        };
+        self.used += self.slice().unwrap_or_default();
+        if self.used > QUICK {
+            self.turns.costly.add(self.caller);
+        }
+        out
+    }
+
     /// Give the processor's place back while permission for `entities` is asked. Asking is work for
     /// OpenFGA or for a processor, so who asks for many counts as costly and keeps their own place.
     pub(crate) fn ask(&mut self, entities: usize) {
@@ -379,6 +415,32 @@ mod tests {
         go.send(()).unwrap();
         turns.start("bob", 10 * LIMIT).await.unwrap();
         assert!(turns.costly.0.lock().unwrap().contains_key("ann"));
+    }
+
+    /// The runtime has one thread, so the other task runs only if the page gives that up.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn a_page_that_computes_leaves_other_tasks_a_thread() {
+        tokio::task_local!(static REQUEST: u8);
+        let page = async {
+            let turns = turns(1);
+            let turn = turns.start("ann", LIMIT).await.unwrap();
+            let (answered, answer) = std::sync::mpsc::channel();
+            let request = turn.whole(async move {
+                tokio::task::yield_now().await;
+                tokio::spawn(async move { answered.send(()).unwrap() });
+                work(QUICK + SLICE);
+                (
+                    answer.recv_timeout(10 * LIMIT).is_ok(),
+                    REQUEST.with(|r| *r),
+                )
+            });
+            let seen = request.await;
+            assert!(turns.costly.0.lock().unwrap().contains_key("ann"));
+            assert_eq!(turns.places.available_permits(), 1);
+            seen
+        };
+        let page = tokio::spawn(REQUEST.scope(7, page));
+        assert_eq!(page.await.unwrap(), (true, 7));
     }
 
     #[tokio::test]
