@@ -648,6 +648,19 @@ impl Store for PgStore {
 /// A tuple triple: (object, relation, subject).
 pub type Tuple = (String, String, String);
 
+/// A personal access token as stored. The token itself is not kept, only its hash.
+#[derive(Clone, Debug)]
+pub struct StoredToken {
+    pub hash: String,
+    pub subject: String,
+    pub label: Option<String>,
+    pub scope: Option<String>,
+    /// Unix seconds, like `expires_at`.
+    pub created_at: u64,
+    pub expires_at: Option<u64>,
+    pub revoked: bool,
+}
+
 /// Durable identity of one installation of a snapshot's permissions. Reinstalling an
 /// earlier snapshot after a policy change advances the generation.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -957,6 +970,50 @@ impl PgStore {
         .await
         .map_err(err)?;
         Ok(())
+    }
+
+    /// Every stored token, or one subject's, oldest first.
+    pub async fn tokens(&self, subject: Option<&str>) -> Result<Vec<StoredToken>, StoreError> {
+        let rows = sqlx::query(
+            "SELECT token_hash, subject, label, scope,
+                    EXTRACT(EPOCH FROM created_at)::bigint AS created,
+                    EXTRACT(EPOCH FROM expires_at)::bigint AS expires,
+                    revoked_at IS NOT NULL AS revoked
+             FROM seikika.tokens WHERE $1::text IS NULL OR lower(subject) = lower($1)
+             ORDER BY created_at, token_hash",
+        )
+        .bind(subject)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)?;
+        let seconds = |at: i64| u64::try_from(at).unwrap_or(0);
+        rows.iter()
+            .map(|row| {
+                Ok(StoredToken {
+                    hash: row.try_get("token_hash")?,
+                    subject: row.try_get("subject")?,
+                    label: row.try_get("label")?,
+                    scope: row.try_get("scope")?,
+                    created_at: seconds(row.try_get("created")?),
+                    expires_at: row.try_get::<Option<i64>, _>("expires")?.map(seconds),
+                    revoked: row.try_get("revoked")?,
+                })
+            })
+            .collect::<Result<_, sqlx::Error>>()
+            .map_err(err)
+    }
+
+    /// Refuse a token from the next request on. False when it is unknown or already revoked.
+    pub async fn revoke_token(&self, hash: &str) -> Result<bool, StoreError> {
+        let done = sqlx::query(
+            "UPDATE seikika.tokens SET revoked_at = now()
+             WHERE token_hash = $1 AND revoked_at IS NULL",
+        )
+        .bind(hash)
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(done.rows_affected() > 0)
     }
 
     /// The subject, scope and expiry (Unix seconds) of an unrevoked token hash. An expired

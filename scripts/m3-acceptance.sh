@@ -121,6 +121,14 @@ json '(d["user"], d["method"])' <"$f"
 rm -f "$f"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_a_token" "$URL/v1/me")
 [ "$CODE" = 401 ] && echo "  unknown token: 401"
+ID=$("$SEIKIKA" token list --user alice | awk -F '\t' '$3 == "m3" && $7 == "active" { print $1 }')
+"$SEIKIKA" token revoke "$ID"
+"$SEIKIKA" token list --user alice | grep -q "^$ID.*revoked$"
+for endpoint in "$URL" "$REPLICA_URL"; do
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $TOKEN" "$endpoint/v1/me")
+  [ "$CODE" = 401 ] || exit 1
+done
+echo "  revoked token: 401 on both replicas"
 
 echo "7. both replicas retain a coherent snapshot through a failed permission publication"
 SCORES=/v1/entities/repository:payments-api/scorecards
