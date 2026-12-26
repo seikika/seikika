@@ -28,7 +28,7 @@ and assess the evidence for high-consequence behaviors.
 |---|---|---|
 | **Orient** | Read [AGENTS.md](../../AGENTS.md), [decisions.md](../decisions/README.md) and the milestone in [v1-spec.md](../v1-spec.md) §3 | `CLAUDE.md` → `AGENTS.md` |
 | **Plan** | Turn exit criteria into checks *before* coding: a test, an acceptance-script step, or a reference-model case | §4 |
-| **Build** | Small changes in a crate of the [workspace](../v1-spec.md) §4 | `pnpm build` prepares embedded UI assets for `cargo build` |
+| **Build** | Small changes in a crate of the [workspace](../v1-spec.md) §4 | `pnpm build` prepares embedded UI assets for `cargo build`, which warns when their sources changed since |
 | **Test** | Unit and integration tests, the differential tests, the relevant acceptance script | §4 |
 | **Review** | `cargo fmt --check`, `cargo clippy -D warnings`; read your own diff | CI |
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |

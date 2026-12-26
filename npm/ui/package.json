@@ -6,7 +6,7 @@
   "type": "module",
   "engines": { "node": ">=24" },
   "scripts": {
-    "build": "astro build && node scripts/assets.mjs",
+    "build": "astro build && node scripts/assets.mjs && node ../../scripts/embedded-sources.mjs ui report-ui ui-kit",
     "check": "vue-tsc --noEmit",
     "dev": "astro dev"
   },

@@ -103,7 +103,8 @@ runs:
             sha256sum Cargo.toml Cargo.lock rust-toolchain.toml package.json pnpm-lock.yaml pnpm-workspace.yaml
             find crates npm/ui npm/ui-kit npm/report-ui \
               \( -name target -o -name node_modules -o -name .astro -o -name dist \
-                -o -name storybook-static -o -name ui-dist -o -name report-dist \) -prune \
+                -o -name storybook-static -o -name ui-dist -o -name report-dist \
+                -o -name .embedded-sources \) -prune \
               -o -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
           } | sha256sum | cut -c1-16
         )

@@ -18,6 +18,11 @@ PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.
   exit 2
 }
 T=${T:-target/debug}
+bash scripts/check-embedded-assets.sh npm/ui
+if [ crates/seikika-api/ui-dist/index.html -nt "$T/seikika" ]; then
+  echo "$T/seikika is older than the UI build it should embed: run mise run build:rust" >&2
+  exit 1
+fi
 PORTAL=examples/reference-portal
 WORK=$(mktemp -d)
 RUNAS=""
