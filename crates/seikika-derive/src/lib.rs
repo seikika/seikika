@@ -341,62 +341,60 @@ impl<'m> Pipeline<'m> {
         &self,
         r: &seikika_store::Record,
         rule: &seikika_model::manifest::MapRule,
+        connector: Option<&ExprValue>,
         relation_maps: &[(&String, &String, Option<usize>)],
     ) -> Result<Mapped, String> {
         let record = ExprValue::from_json(&r.data);
         // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
         let observed_at =
             ExprValue::from_json(&r.observed_at.as_deref().map_or(Value::Null, Value::from));
-        let connector = ExprValue::from_json(&Value::from(r.connector.as_str()));
-        with_vars(
-            &[
-                ("record", &record),
-                ("observedAt", &observed_at),
-                ("connector", &connector),
-                ("policy", &self.policy),
-            ],
-            |ctx| {
-                let id = match self.json_in(&rule.id, ctx)? {
-                    Value::String(s) => s,
-                    other => {
-                        return Err(format!(
-                            "{}: id must be a string, got {other}",
-                            r.external_id
-                        ));
-                    }
-                };
-                let values = match self.json_in(&rule.set, ctx)? {
-                    // An extension's rule sets its own namespace's fields.
-                    Value::Object(m) => match &rule.namespace {
-                        Some(ns) => m
-                            .into_iter()
-                            .map(|(k, v)| (format!("{ns}.{k}"), v))
-                            .collect(),
-                        None => m,
-                    },
-                    other => {
-                        return Err(format!("{}: set must be a map, got {other}", r.external_id));
-                    }
-                };
-                let mut rels = Vec::new();
-                for (rel, e, slot) in relation_maps {
-                    match self.json_in(e, ctx)? {
-                        Value::Array(ts) => {
-                            if let Some(slot) = slot {
-                                rels.extend(ts.into_iter().filter_map(|t| match t {
-                                    Value::String(t) => Some((*slot, t)),
-                                    _ => None,
-                                }));
-                            }
+        let mut vars = vec![
+            ("record", &record),
+            ("observedAt", &observed_at),
+            ("policy", &self.policy),
+        ];
+        vars.extend(connector.map(|name| ("connector", name)));
+        with_vars(&vars, |ctx| {
+            let id = match self.json_in(&rule.id, ctx)? {
+                Value::String(s) => s,
+                other => {
+                    return Err(format!(
+                        "{}: id must be a string, got {other}",
+                        r.external_id
+                    ));
+                }
+            };
+            let values = match self.json_in(&rule.set, ctx)? {
+                // An extension's rule sets its own namespace's fields.
+                Value::Object(m) => match &rule.namespace {
+                    Some(ns) => m
+                        .into_iter()
+                        .map(|(k, v)| (format!("{ns}.{k}"), v))
+                        .collect(),
+                    None => m,
+                },
+                other => {
+                    return Err(format!("{}: set must be a map, got {other}", r.external_id));
+                }
+            };
+            let mut rels = Vec::new();
+            for (rel, e, slot) in relation_maps {
+                match self.json_in(e, ctx)? {
+                    Value::Array(ts) => {
+                        if let Some(slot) = slot {
+                            rels.extend(ts.into_iter().filter_map(|t| match t {
+                                Value::String(t) => Some((*slot, t)),
+                                _ => None,
+                            }));
                         }
-                        other => {
-                            return Err(format!("relation {rel} must be a list, got {other}"));
-                        }
+                    }
+                    other => {
+                        return Err(format!("relation {rel} must be a list, got {other}"));
                     }
                 }
-                Ok((id, values, rels))
-            },
-        )
+            }
+            Ok((id, values, rels))
+        })
     }
 
     fn run(
@@ -448,6 +446,12 @@ impl<'m> Pipeline<'m> {
                 let at = self.m.map_rule_at(ki, ri).0;
                 let (conn, rkind) = rule.from_parts();
                 let source = rule.source_label();
+                // Each bound variable costs every record a little, and few rules name this one.
+                let connector = [&rule.id, &rule.set]
+                    .into_iter()
+                    .chain(rule.relations.values())
+                    .any(|e| e.contains("connector"))
+                    .then(|| ExprValue::from_json(&Value::from(conn)));
                 let relation_maps: Vec<_> = rule
                     .relations
                     .iter()
@@ -461,7 +465,8 @@ impl<'m> Pipeline<'m> {
                 let mapped: Vec<Result<Mapped, String>> = recs
                     .par_iter()
                     .map(|r| {
-                        let evaluate = || self.map_record(r, rule, &relation_maps);
+                        let evaluate =
+                            || self.map_record(r, rule, connector.as_ref(), &relation_maps);
                         match pass {
                             Some(pass) => pass.mapping(ki, ri, r, evaluate),
                             None => evaluate(),
