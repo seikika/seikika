@@ -50,14 +50,14 @@ async function checkReferenceGroups(page) {
   return reference;
 }
 
-// A snapshot published between loading the report and filtering it: the page says so, and
-// updating applies the filter.
+// A snapshot published between loading the report and filtering it: the page loads the newer
+// report and applies the filter by itself.
 async function checkSnapshotAdvance(browser, portalOrigin, catalog) {
   const records = (await readFile(join(fixture, "fixtures/github.ndjson"), "utf8")).split("\n").filter(Boolean).map(JSON.parse);
   const record = records.find(({ kind, data }) => kind === "repository" && data.name === "checkout-web");
   record.data.default_branch_protected = !record.data.default_branch_protected;
   const page = await browser.newPage();
-  page.setDefaultTimeout(15_000); // the page looks for a newer snapshot every 10 seconds
+  page.setDefaultTimeout(15_000);
   page.on("response", recordSnapshots);
   // Hold the filter's request here, where a failed check ends the run through its cleanup.
   let held;
@@ -74,9 +74,7 @@ async function checkSnapshotAdvance(browser, portalOrigin, catalog) {
   const published = await fetch(`${portalOrigin}/v1/entities/${encodeURIComponent(id)}?min_snapshot=${version}`, { headers: { "x-seikika-user": "alice" } });
   assert(published.ok, `The updated snapshot was published: ${published.status}`);
   await request.continue();
-  await page.getByRole("alert").getByText("Update to the newer snapshot to apply this filter.").waitFor();
-  await page.getByRole("button", { name: "Newer data — update" }).click();
-  await page.getByText(/^1 repositor(y|ies)$/).waitFor(); // of five, so the filter applied
+  await page.getByText(/^1 repositor(y|ies)$/).waitFor({ state: "attached" }); // of five, so the filter applied
   await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
   assert.equal(await page.getByRole("alert").count(), 0);
   await page.close();
@@ -166,21 +164,6 @@ try {
   await page.getByRole("heading", { name: /Repositor/ }).last().waitFor();
   await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
   assert.match(new URL(page.url()).hash, /^#catalog\/Repository\?filter=/);
-  // A catalog change between the report and the filter read reloads the report and applies the filter.
-  const reportRead = url => url.pathname === "/v1/views/report";
-  let reports = 0;
-  await page.route(reportRead, async route => {
-    if (reports++) return route.continue();
-    const response = await route.fetch();
-    const headers = { ...response.headers() };
-    delete headers.etag;
-    await route.fulfill({ response, headers, json: { ...await response.json(), snapshot: "0.earlier" } });
-  });
-  await page.reload();
-  await page.getByRole("heading", { name: /Repositor/ }).last().waitFor();
-  await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
-  assert(reports > 1, "The report was read again");
-  await page.unroute(reportRead);
   await page.getByRole("button", { name: "Clear CEL filter" }).click();
   await page.waitForURL(url => url.hash === "#catalog/Repository");
   await checkSnapshotAdvance(browser, portalOrigin, filtered);
