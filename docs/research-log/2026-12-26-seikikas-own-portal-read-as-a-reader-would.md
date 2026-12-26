@@ -2,6 +2,8 @@
 date: 2026-12-26
 ---
 
+# Seikika's own portal, read as a reader would
+
 Hands-on, in a cloud container with four CPU cores and a debug build, on 2026-12-26. I served `.seikika`
 without its test, lint and coverage jobs and opened it in Chromium at 1280 and 390 CSS pixels.
 
