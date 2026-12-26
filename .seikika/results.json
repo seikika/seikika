@@ -279,7 +279,6 @@
           "f1ed5fb6"
         ],
         "short-functions": [
-          "04b5ea5e",
           "0fc05491",
           "1b87e5fa",
           "2f5e6208",
@@ -3683,7 +3682,7 @@
         "failing": {
           "bounded-complexity": 2,
           "no-huge-functions": 3,
-          "short-functions": 7,
+          "short-functions": 6,
           "simple-functions": 2
         },
         "level": "bronze",
