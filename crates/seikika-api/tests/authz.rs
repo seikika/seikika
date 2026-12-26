@@ -549,6 +549,30 @@ async fn facets_actions_and_revocation() {
     eprintln!("revocation enforced after {:?}", started.elapsed());
 }
 
+/// The portable entity view has the same relations over REST and MCP.
+async fn entity_view_relations(url: &str, id: &str, user: &str) -> Value {
+    let (status, view) = get(&format!("{url}/v1/entities/{id}/view"), user).await;
+    assert_eq!(status, 200, "{view}");
+    let rpc: Value = reqwest::Client::new()
+        .post(format!("{url}/mcp"))
+        .header("x-seikika-user", user)
+        .json(&json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "entity_view", "arguments": {"id": id}}}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let relations = &view["relations"];
+    assert!(relations["in"].is_array() && relations["out"].is_array());
+    assert_eq!(
+        &rpc["result"]["structuredContent"]["relations"], relations,
+        "{user}: {rpc}"
+    );
+    relations.clone()
+}
+
 /// `include=relations` (D01M96X8TGAM7WXTFXRARRX1PCQ) names only entities the caller may view, so
 /// a relation never reveals what a direct read refuses. Here repositories are visible to their
 /// owners and portal admins only.
@@ -660,8 +684,56 @@ async fn listed_relations_name_only_what_the_caller_may_view() {
         "{one}"
     );
 
+    let id = both["id"].as_str().unwrap();
+    let relations = entity_view_relations(&url, id, "alice").await;
+    assert_eq!(
+        relations["out"],
+        json!([{"relation":"installedOn","to":"repository:payments-api"}])
+    );
+    assert_eq!(
+        entity_view_relations(&url, id, "erin").await["out"],
+        json!([])
+    );
+
     let (status, bad) = get(&format!("{url}/v1/entities?include=everything"), "dave").await;
     assert_eq!((status, bad["code"].as_str()), (400, Some("bad-include")));
+}
+
+#[tokio::test]
+async fn hidden_sources_leave_declared_inbound_relations_empty() {
+    // The same repository stays visible as installation access changes.
+    let id = "repository:payments-api";
+    for restricted in [false, true] {
+        let Some(state) = build_state_with_model(
+            None,
+            |_| {},
+            |_| {},
+            |mut dsl| {
+                if restricted {
+                    dsl.push_str("\ntype installation\n  relations\n    define can_view: [user]\n");
+                }
+                dsl
+            },
+        )
+        .await
+        else {
+            return;
+        };
+        let url = listen(state).await;
+        let (status, entity) = get(&format!("{url}/v1/entities/{id}"), "alice").await;
+        assert_eq!(status, 200);
+        let incoming = entity["inbound"]["installedOn"].as_array().unwrap();
+        assert_eq!(incoming.is_empty(), restricted);
+        let view = entity_view_relations(&url, id, "alice").await;
+        let sources: Vec<_> = view["in"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|e| e["relation"] == "installedOn")
+            .map(|e| e["from"].clone())
+            .collect();
+        assert_eq!(&sources, incoming);
+    }
 }
 
 #[tokio::test]
@@ -729,20 +801,22 @@ async fn a_relation_read_from_a_hidden_field_is_not_listed() {
         let (status, graph) =
             get(&format!("{url}/v1/entities/{id}/graph?direction=out"), user).await;
         assert_eq!(status, 200, "{graph}");
-        let named = graph["edges"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
-        assert_eq!(named, shown, "{user}: {graph}");
-        let (status, view) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
-        assert_eq!(status, 200, "{view}");
-        let named = view["relations"]["out"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|e| e["relation"] == "ownerClaim" || e["relation"] == "ownedBy");
-        assert_eq!(named, shown, "{user}: {view}");
+        let (status, page) = get(&format!("{url}/v1/views/entity/{id}"), user).await;
+        assert_eq!(status, 200, "{page}");
+        let view = entity_view_relations(&url, id, user).await;
+        for edges in [&graph["edges"], &page["relations"]["out"], &view["out"]] {
+            for name in ["ownerClaim", "ownedBy"] {
+                let targets: Vec<_> = edges
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .filter(|e| e["relation"] == name)
+                    .map(|e| e["to"].as_str().unwrap())
+                    .collect();
+                let expected: &[&str] = if shown { &["group:payments"] } else { &[] };
+                assert_eq!(targets, expected, "{user} {name}: {edges}");
+            }
+        }
     }
 }
 
