@@ -173,4 +173,6 @@ def main(binary):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(f"usage: {sys.argv[0]} SEIKIKA_BINARY, for example target/debug/seikika")
     main(sys.argv[1])
