@@ -8071,6 +8071,9 @@
       "task:mise:test:shell": {
         "level": "gold"
       },
+      "task:mise:test:starter-portal": {
+        "level": "gold"
+      },
       "task:mise:test:task-runner": {
         "level": "gold"
       },

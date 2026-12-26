@@ -83,8 +83,9 @@ async function backKeepsThePlace(context) {
     const href = await link.getAttribute("href");
     await link.press("Enter");
     await page.waitForFunction((hash) => location.hash === hash, href);
-    // The page that was opened has to be there before the reader leaves it.
-    await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });
+    // The page that was opened has to be there before the reader leaves it. A result can lead to a
+    // section, which then has the focus in place of the page's own heading.
+    await page.waitForFunction(() => document.activeElement?.matches("h2, h3, h4"), null, { timeout: PATIENCE });
     await page.goBack();
     await page.waitForFunction((href) => document.activeElement?.getAttribute("href") === href, href, { timeout: PATIENCE })
       .catch(() => assert.fail(`${from}: Back does not return to ${href}`));

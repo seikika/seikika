@@ -440,6 +440,7 @@ jobs:
       - name: Seikika for Seikika (D65) — the standards' own tests
         run: |
           mise run seikika:check
+          mise run test:starter-portal
           mise run test:portal examples/repo-portal-starter
           mise run test:portal examples/mixed-software-inventory
           mise run test:portal examples/backstage-migration
