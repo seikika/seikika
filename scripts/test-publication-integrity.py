@@ -148,21 +148,41 @@ class PreparedArchives(unittest.TestCase):
         ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
         steps = ci["jobs"]["rust-self-portal"]["steps"]
         guard, = [step["run"] for step in steps if step.get("name", "").startswith("Hold workflow edits")]
-        fake = """
-git() { return "$WORKFLOW_EDIT"; }
-gh() {
-  case "$2" in
-    repos/test/contents/Cargo.toml?ref=main) printf '[workspace.package]\nversion = "0.17.0"\n' | base64 ;;
-    repos/test/git/matching-refs/tags/v0.17.0) echo "$REFS" ;;
-    *) return 1 ;;
-  esac
-}
-"""
-        for changed, ref, ok in [(1, "v0.17.0", True), (1, "v0.17.01", False), (0, "", True)]:
-            env = dict(os.environ, GITHUB_REPOSITORY="test", WORKFLOW_EDIT=str(changed),
-                       REFS=json.dumps([{"ref": "refs/tags/" + ref}]))
-            result = subprocess.run(["bash", "-c", fake + guard], env=env, capture_output=True)
-            self.assertEqual(result.returncode == 0, ok, result.stderr)
+        def git(cwd, *args):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                           cwd=cwd, check=True, capture_output=True)
+
+        # workflow edited, tag on the remote, remote present, exit status, message
+        for edited, tag, reachable, ok, message in [
+            (True, "v0.17.0", True, True, ""),
+            (True, "v0.17.01", True, False, "Main awaits v0.17.0"),
+            (True, "x/refs/tags/v0.17.0", True, False, "Main awaits v0.17.0"),
+            (False, "v0.17.01", True, True, ""),
+            (True, "v0.17.0", False, False, ""),
+        ]:
+            with self.subTest(edited=edited, tag=tag, reachable=reachable), tempfile.TemporaryDirectory() as tmp:
+                main, pr = Path(tmp, "o/r.git"), Path(tmp, "pr")
+                main.mkdir(parents=True)
+                git(main, "init", "-q", "-b", "main")
+                (main / "Cargo.toml").write_text('[workspace.package]\nversion = "0.16.0"\n')
+                git(main, "add", ".")
+                git(main, "commit", "-qm", "old")
+                git(tmp, "clone", "-q", str(main), str(pr))
+                # Main moves on after the pull request's checkout was made.
+                (main / "Cargo.toml").write_text('[workspace.package]\nversion = "0.17.0"\n')
+                git(main, "commit", "-qam", "release")
+                git(main, "tag", tag)
+                change = pr / (".github/workflows/ci.yml" if edited else "README.md")
+                change.parent.mkdir(parents=True, exist_ok=True)
+                change.write_text("changed")
+                git(pr, "add", ".")
+                git(pr, "commit", "-qm", "change")
+                env = dict(os.environ, GITHUB_REPOSITORY="o/r" if reachable else "o/missing", GIT_CONFIG_COUNT="1",
+                           GIT_CONFIG_KEY_0=f"url.{tmp}/.insteadOf", GIT_CONFIG_VALUE_0="https://github.com/")
+                result = subprocess.run(["bash", "-c", guard], cwd=pr, env=env, capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, ok, result.stderr)
+                self.assertIn(message, result.stdout)
+                self.assertEqual("Main awaits" in result.stdout, bool(message))
 
     def test_parallel_work_cannot_authorize_publication(self):
         workflows = ROOT / ".github/workflows"
