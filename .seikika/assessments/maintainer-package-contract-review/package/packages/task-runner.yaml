@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 575478a6a51a
+subjectHash: 33c63cfce984
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
-at: 2026-12-25T21:37:09Z
+assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
+at: 2026-12-26T01:54:14Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -66,9 +66,9 @@ verdicts:
       3.11.18, PyYAML 6.0.4 and the 0.18.0 candidate CLI. The guide identifies
       the required package substitution feature and keeps renamed parameters
       through the next major release boundary. Only the manifest version
-      changed since the 0.18.0 candidate. All 19 package assertions passed on
-      0.18.1. The charter covers published fields and rules as well as
-      parameters.
+      changed since the 0.18.1 candidate. All 19 package assertions passed
+      with the 0.19.0 CLI. The charter covers published fields and rules as
+      well as parameters.
     quotes:
     - path: packages/task-runner/README.md
       line: 30
@@ -139,3 +139,4 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
+  - Codex 0.19 release assessor
