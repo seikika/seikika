@@ -371,7 +371,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
-| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56) |
+| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |

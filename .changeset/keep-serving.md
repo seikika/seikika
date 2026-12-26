@@ -10,6 +10,9 @@ A portal keeps serving through stops, outages, load and upgrades.
 - OpenFGA is started again when it ends.
 - A connection whose request stops arriving is closed after 30 seconds.
 - With several instances, a read waits for a change that another instance has published. It used to get a 503.
+- A read that reaches an instance before its first catalog is loaded waits up to 5 seconds for it.
+- When the database host is lost, work that waits for an answer from it ends within seconds, so the portal goes on as soon as another host takes over. Reads and catalog changes need fewer round trips to the database.
+- `/v1/views/home` counts only the entities that the caller may see.
 - A search that races a catalog change starts again at once. It could take over 10 seconds.
 - An instance stays ready while the catalog keeps changing, as long as it keeps publishing.
 - A text search in `/v1/entities` compares a title only for callers who may read it.

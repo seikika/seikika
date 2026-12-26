@@ -349,7 +349,8 @@ async fn installed_the_same(
     head: &PublicationHead,
     tuples: &BTreeSet<(String, String, String)>,
 ) -> bool {
-    let same = pg.installed_tuples(head.generation).await.ok().as_ref() == Some(tuples);
+    let installed = pg.in_reach(pg.installed_tuples(head.generation)).await;
+    let same = installed.ok().as_ref() == Some(tuples);
     if !same {
         tracing::warn!(
             snapshot = %head.snapshot_id,
@@ -418,10 +419,12 @@ impl AppState {
         }
         let database = match &self.pg {
             Some(pg) => Some(
-                pg.lock_publication(&snapshot.snapshot_id, snapshot.permission_generation)
-                    .await
-                    .map_err(|_| unavailable)?
-                    .ok_or(unavailable)?,
+                pg.in_reach(
+                    pg.lock_publication(&snapshot.snapshot_id, snapshot.permission_generation),
+                )
+                .await
+                .map_err(|_| unavailable)?
+                .ok_or(unavailable)?,
             ),
             None => None,
         };
@@ -429,6 +432,17 @@ impl AppState {
             local: Arc::new(local),
             database,
         })
+    }
+
+    /// What `work` in the shared database gives, or an error soon after the database falls silent.
+    pub(crate) async fn in_reach<T>(
+        &self,
+        work: impl Future<Output = Result<T, seikika_store::StoreError>>,
+    ) -> Result<T, seikika_store::StoreError> {
+        match &self.pg {
+            Some(pg) => pg.in_reach(work).await,
+            None => work.await,
+        }
     }
 
     /// Whether the database serves a policy that this deployment may not replace.
@@ -442,6 +456,11 @@ impl AppState {
         self.served.load(Ordering::Relaxed)
             && !self.refused()
             && since.is_none_or(|since| since.elapsed() < CATCH_UP)
+    }
+
+    /// Whether a snapshot is likely in moments: the first one, or the next.
+    pub(crate) fn preparing(&self) -> bool {
+        self.catching_up() || !(self.served.load(Ordering::Relaxed) || self.refused())
     }
 
     /// Whether the published snapshot is behind the inputs, as far as this instance knows.
@@ -490,7 +509,7 @@ impl AppState {
         if version < self.pruned.load(Ordering::Relaxed) + PRUNE_EVERY {
             return;
         }
-        match pg.prune_history(KEEP_HISTORY).await {
+        match pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
             Ok(()) => self.pruned.store(version, Ordering::Relaxed),
             Err(error) => tracing::warn!(%error, "could not remove old history"),
         }
@@ -518,13 +537,9 @@ impl AppState {
     /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
     /// fails, so the publication stays as it was.
     async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
-        let read = async {
-            Ok::<_, seikika_store::StoreError>((
-                self.store.snapshot().await?,
-                self.store.epoch().await?,
-            ))
-        };
-        read.await
+        let read = async { futures_util::try_join!(self.store.snapshot(), self.store.epoch()) };
+        self.in_reach(read)
+            .await
             .map_err(|e| tracing::error!(error = %e, "reading the store failed"))
             .ok()
     }
@@ -613,7 +628,7 @@ impl AppState {
                 all: &all,
                 previous_snapshot: previous_snapshot.as_ref(),
             };
-            match pg.publish_installing(&publication).await {
+            match pg.in_reach(pg.publish_installing(&publication)).await {
                 Ok(Some((head, installed))) => {
                     let ours = installed || installed_the_same(pg, &head, &tuples).await;
                     graph = graph.filter(|_| ours);
@@ -792,16 +807,16 @@ impl AppState {
             // A store that can't be read has not changed: treating it as version 0 recomputed and
             // republished the unchanged catalog as soon as it came back, which replaced the
             // snapshot under every read in flight and emptied the decision cache.
-            let Ok(latest) = self.store.input_version().await else {
+            let head = async { self.pg.as_ref()?.published_snapshot().await.ok()? };
+            let (latest, head) = tokio::join!(self.store.input_version(), head);
+            let Ok(latest) = latest else {
                 self.set_behind(true);
                 tokio::time::sleep(self.config.poll).await;
                 continue;
             };
             let mut needs_publication = current != Some(latest);
             let mut published_elsewhere = false;
-            if let Some(pg) = &self.pg
-                && let Ok(Some(head)) = pg.published_snapshot().await
-            {
+            if let Some(head) = head {
                 if self.waits_for_approval(head.policy_hash(), &mut reported_policy) {
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.

@@ -3,6 +3,7 @@ use seikika_store::{NativeValue, PgStore, Store, StoreError};
 use serde_json::json;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, timeout};
 
 fn database_url() -> String {
@@ -580,4 +581,81 @@ async fn only_a_database_that_may_answer_later_is_unavailable() {
     db.pool.close().await;
     let closed = ingest().await.unwrap_err();
     assert!(matches!(closed, StoreError::Unavailable(_)), "{closed:?}");
+}
+
+/// A way to the database that can lose what is sent over it, as when a host is gone.
+struct Line {
+    url: String,
+    /// Raised to lose what is sent over the connections that are open.
+    cut: tokio::sync::watch::Sender<u32>,
+}
+
+impl Line {
+    async fn new() -> Self {
+        let database = database_url().parse::<PgConnectOptions>().unwrap();
+        let to = (database.get_host().to_owned(), database.get_port());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cut = tokio::sync::watch::Sender::new(0);
+        let (cuts, database) = (cut.clone(), to.clone());
+        tokio::spawn(async move {
+            while let Ok((mut near, _)) = listener.accept().await {
+                let (mut cut, to) = (cuts.subscribe(), database.clone());
+                tokio::spawn(async move {
+                    let mut far = tokio::net::TcpStream::connect(to).await.unwrap();
+                    tokio::select! {
+                        _ = tokio::io::copy_bidirectional(&mut near, &mut far) => return,
+                        _ = cut.changed() => {}
+                    }
+                    // Nothing says that the other side is gone.
+                    let mut lost = [0; 1024];
+                    while near.read(&mut lost).await.is_ok_and(|n| n > 0) {}
+                    let _ = far.shutdown().await;
+                });
+            }
+        });
+        let url = database_url().replace(
+            &format!("{}:{}/", to.0, to.1),
+            &format!("127.0.0.1:{port}/"),
+        );
+        assert_ne!(url, database_url());
+        Self { url, cut }
+    }
+
+    fn cut(&self) {
+        self.cut.send_modify(|n| *n += 1);
+    }
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
+    let line = Line::new().await;
+    let db = PgStore::connect(&line.url).await.unwrap();
+    // Connections that were used just now, which a question may use without a test.
+    let ask = || db.input_version();
+    tokio::try_join!(ask(), ask(), ask(), ask()).unwrap();
+    let begun = std::time::Instant::now();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(60)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let lost = async {
+        sleep(Duration::from_millis(300)).await;
+        line.cut();
+        let answered = db.input_version().await;
+        assert!(
+            answered.is_ok(),
+            "put again on a new connection: {answered:?}"
+        );
+        assert!(begun.elapsed() < Duration::from_secs(5));
+    };
+    let (ended, ()) = tokio::join!(work, lost);
+    assert!(
+        matches!(ended, Err(StoreError::Unavailable(_))),
+        "{ended:?}"
+    );
+    assert!(begun.elapsed() < Duration::from_secs(15));
 }
