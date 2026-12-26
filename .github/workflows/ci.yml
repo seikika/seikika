@@ -1186,6 +1186,8 @@ jobs:
           routes
         run: mise run test:report-ui
       - run: mise run check:coupling
+      # Repeats part of the language coverage step, so that CI runs every task `mise run check` does.
+      - run: mise run lint:js
       - name: Find browser-test reads that can see the previous page
         run: mise run check:browser-waits
       - name: Test the coupling and browser-wait checks

@@ -4,6 +4,7 @@
 # native tier through the API. The derived outputs must be byte-identical to the reference model's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/write-when-ready.sh
 T=${T:-target/debug}
 T=$(cd "$T" && pwd)
 PORTAL=${SEIKIKA_REFERENCE_PORTAL:-examples/reference-portal}
@@ -79,7 +80,7 @@ done
   cat "$WORK/server.log" "$WORK/scim.log" >&2
   exit 1
 }
-curl -fs -X PUT -H x-seikika-user:dave -H content-type:application/json \
+write_when_ready -X PUT -H x-seikika-user:dave -H content-type:application/json \
   --data '{"value":"1","reason":"Runs shared CI and DNS; tier agreed in the platform review"}' \
   "$URL/v1/entities/repository:platform-infra/native/tier" >"$WORK/tier-write.json"
 V=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["input_version"])' <"$WORK/tier-write.json")
