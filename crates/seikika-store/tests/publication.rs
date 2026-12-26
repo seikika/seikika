@@ -329,8 +329,8 @@ async fn publication_head_and_permissions_advance_atomically() {
     let updated_again = db.publish(&restore_updated).await.unwrap().unwrap();
     assert!(updated_again.generation > restored.generation);
 
-    // Inject a storage failure *after* the full replacement has deleted the
-    // prior tuples. The entire transaction, including that deletion, must roll back.
+    // Inject a storage failure *after* the prior tuples have been deleted. The entire
+    // transaction, including that deletion, must roll back.
     sqlx::query("ALTER TABLE seikika.derived_tuples ADD CONSTRAINT fault_gate CHECK (subject <> 'user:hold')")
         .execute(&db.pool).await.unwrap();
     let held = [tuple("user:hold")];
@@ -403,7 +403,35 @@ async fn publication_head_and_permissions_advance_atomically() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(deletes, 3, "one replacement and two delta batches");
+    assert_eq!(
+        deletes, 2,
+        "two delta batches: nothing had to go for the full one"
+    );
+
+    // Another instance published first, so this one's delta has a stale base. What is
+    // installed already stays as it is: only the transaction that wrote it is on the row.
+    let written = async || -> String {
+        sqlx::query_scalar(
+            "SELECT xmin::text FROM seikika.derived_tuples WHERE subject = 'user:hold'",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap()
+    };
+    let before = written().await;
+    let both = [tuple("user:hold"), tuple("user:late")];
+    let late = Publication {
+        snapshot_id: "16.updated",
+        input_version: 16,
+        previous_snapshot: Some(&recovered),
+        added: &[],
+        removed: &[],
+        all: &both,
+        ..delta
+    };
+    db.publish(&late).await.unwrap().unwrap();
+    assert_eq!(subjects(&db).await, ["user:hold", "user:late"]);
+    assert_eq!(written().await, before);
 }
 
 #[tokio::test]
