@@ -30,9 +30,11 @@ ENV SEIKIKA_OPENFGA_BIN=/usr/local/bin/openfga
 ENV PORT=8080
 # Where `seikika install` puts what a portal's image adds. The server only reads it.
 ENV SEIKIKA_CACHE_DIR=/var/cache/seikika
-RUN install -d -o 65532 -g 65532 "$SEIKIKA_CACHE_DIR"
+RUN install -d -o 65532 -g 65532 "$SEIKIKA_CACHE_DIR" /portal
 # Without a database, the runs of actions are kept in files here, and go with the container.
 ENV SEIKIKA_STATE_DIR=/tmp/seikika
+# A connector's relative path, such as `root: ./catalog`, starts at the portal.
+WORKDIR /portal
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["seikika"]
