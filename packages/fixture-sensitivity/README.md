@@ -1,5 +1,8 @@
 # Fixture sensitivity
 
+On Next, [Check whether fixtures reject a rule change](https://seikika.com/next/packages/fixture-sensitivity/).
+After release, [Check whether fixtures reject a rule change](https://seikika.com/packages/fixture-sensitivity/) on Stable.
+
 Package authors can check whether their fixtures reject a changed decision.
 A level assertion can keep passing after a rule changes. The owner of the
 fixture suite should inspect each missed edit before adding a test.
