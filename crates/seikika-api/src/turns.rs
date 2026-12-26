@@ -73,27 +73,8 @@ impl Drop for Waiting<'_> {
     }
 }
 
-/// Processor time that this thread has used. Not the time that passed: on a busy machine a quick
-/// filter waits long for a processor, which is not its caller's doing. The difference of two values
-/// means something only without an `await` between them that lets the task change threads.
-fn worked() -> Duration {
-    #[cfg(unix)]
-    {
-        let time = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
-        Duration::new(
-            u64::try_from(time.tv_sec).unwrap_or_default(),
-            u32::try_from(time.tv_nsec).unwrap_or_default(),
-        )
-    }
-    #[cfg(not(unix))]
-    {
-        static START: std::sync::LazyLock<Instant> = std::sync::LazyLock::new(Instant::now);
-        START.elapsed()
-    }
-}
-
 struct Place<'a> {
-    /// [`worked`] when it was taken.
+    /// [`seikika_expr::worked`] when it was taken.
     since: Duration,
     _all: SemaphorePermit<'a>,
     own: Option<OwnedSemaphorePermit>,
@@ -201,14 +182,14 @@ impl Turn<'_> {
     /// Count from here, on the thread that goes on.
     fn begin(&mut self) {
         if let Some(place) = &mut self.place {
-            place.since = worked();
+            place.since = seikika_expr::worked();
         }
     }
 
     /// Processor time since the place was taken.
     fn slice(&self) -> Option<Duration> {
         let since = self.place.as_ref()?.since;
-        Some(worked().saturating_sub(since))
+        Some(seikika_expr::worked().saturating_sub(since))
     }
 
     /// Called after each entity, with no other `await` since the last call. Lets others go first now
@@ -274,8 +255,8 @@ mod tests {
     }
 
     fn work(time: Duration) {
-        let began = worked();
-        while worked() - began < time {
+        let began = seikika_expr::worked();
+        while seikika_expr::worked() - began < time {
             std::hint::spin_loop();
         }
     }

@@ -8,7 +8,7 @@ use cel::{Context, Env, ExecutionError, RuntimeOptions};
 use regex::Regex;
 use std::cell::RefCell;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// The longest expression, in bytes: a list of a hundred ids fits.
 const LONGEST: usize = 8_000;
@@ -23,8 +23,8 @@ const WRITTEN_IN_LOOPS: usize = 100;
 const PATTERNS: usize = 10;
 /// The largest compiled pattern, in bytes. Compiling one of these takes about a millisecond.
 const PATTERN: usize = 64 * 1024;
-/// How long one evaluation may take. Ordinary ones take microseconds, but a busy machine can pause
-/// them.
+/// How much processor time one evaluation may take. Ordinary ones take microseconds. Time on the
+/// clock would not do: a busy machine pauses them.
 const LONGEST_RUN: Duration = Duration::from_millis(100);
 /// What a call of `matches` becomes: the same with the pattern compiled already. The library would
 /// compile it again for each entity. No expression can name it, because of the space.
@@ -43,6 +43,26 @@ thread_local! {
     };
     /// The patterns of the question that this thread evaluates.
     static PATTERNS_IN_USE: RefCell<Arc<[Regex]>> = RefCell::new(Arc::new([]));
+}
+
+/// Processor time that this thread has used. Not the time that passed: on a busy machine a quick
+/// filter waits long for a processor, which is not its caller's doing. The difference of two values
+/// means something only without an `await` between them that lets the task change threads.
+pub fn worked() -> Duration {
+    #[cfg(unix)]
+    {
+        let time = rustix::time::clock_gettime(rustix::time::ClockId::ThreadCPUTime);
+        Duration::new(
+            u64::try_from(time.tv_sec).unwrap_or_default(),
+            u32::try_from(time.tv_nsec).unwrap_or_default(),
+        )
+    }
+    #[cfg(not(unix))]
+    {
+        static START: std::sync::LazyLock<std::time::Instant> =
+            std::sync::LazyLock::new(std::time::Instant::now);
+        START.elapsed()
+    }
 }
 
 /// Why a question has no answer.
@@ -87,10 +107,11 @@ impl Question {
 
     /// Evaluate it with `vars` bound.
     pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, Unanswered> {
-        let deadline = cel::Deadline::at(Instant::now() + LONGEST_RUN);
+        let began = worked();
+        let too_long = || worked().saturating_sub(began) >= LONGEST_RUN;
         let answer = ROOT.with(|root| {
             let mut ctx = root.new_inner_scope();
-            ctx.set_interrupt(&deadline);
+            ctx.set_interrupt(&too_long);
             for (name, value) in vars {
                 ctx.add_variable_from_value(*name, value.0.clone());
             }
@@ -290,6 +311,27 @@ mod tests {
             ask("entity.title < 3"),
             Err(Unanswered::Failed(_))
         ));
+    }
+
+    #[test]
+    fn a_busy_machine_does_not_make_a_filter_too_much_work() {
+        let list = format!("[{}]", vec!["0"; 16].join(","));
+        let source = format!("{list}.all(a, {list}.all(b, {list}.all(c, true)))");
+        let done = std::sync::atomic::AtomicBool::new(false);
+        let busy = || {
+            while !done.load(std::sync::atomic::Ordering::Relaxed) {
+                std::hint::spin_loop()
+            }
+        };
+        std::thread::scope(|scope| {
+            let threads = std::thread::available_parallelism().unwrap().get() * 16;
+            for _ in 0..threads {
+                scope.spawn(busy);
+            }
+            let answers: Vec<_> = (0..5).map(|_| ask(&source)).collect();
+            done.store(true, std::sync::atomic::Ordering::Relaxed);
+            assert_eq!(answers, vec![Ok(true); 5]);
+        });
     }
 
     #[test]

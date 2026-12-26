@@ -26,7 +26,7 @@ pub mod question;
 
 pub use eval::{Env, Expr, ExprValue, Lazy, Scope, with_vals, with_vars};
 pub use lazy::lazy_map;
-pub use question::{Question, Unanswered};
+pub use question::{Question, Unanswered, worked};
 
 use std::fmt;
 
