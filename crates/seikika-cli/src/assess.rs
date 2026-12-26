@@ -19,6 +19,7 @@ pub(crate) use frozen::{
 pub use impact::{Impact, impact};
 
 use seikika_api::assess;
+use seikika_connect::assessment::checkout_root;
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -432,19 +433,6 @@ struct LocalAssessments {
     by_key: BTreeMap<AssessmentKey, AssessmentFile>,
     invalid: BTreeMap<String, Vec<String>>,
     digest: Option<String>,
-}
-
-/// The checkout a portal lives in, which quotes' paths are relative to: the nearest directory at
-/// or above the portal with a `.git`, else the portal itself.
-fn checkout_root(portal: &Path) -> PathBuf {
-    let portal = portal
-        .canonicalize()
-        .unwrap_or_else(|_| portal.to_path_buf());
-    portal
-        .ancestors()
-        .find(|dir| dir.join(".git").exists())
-        .unwrap_or(&portal)
-        .to_path_buf()
 }
 
 fn local_assessments(
