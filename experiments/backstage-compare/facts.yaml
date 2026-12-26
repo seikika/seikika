@@ -112,7 +112,9 @@ seikika:
     evidence: an OpenFGA model in the manifest (docs/authorization.md)
   capMcpRead:
     value: true
-    evidence: 25 MCP tools, 22 read-only (surface.py, effort branch)
+    evidence: >-
+      27 MCP tools, 24 read-only (surface.py, effort branch 72b2424d), adding
+      panels, workload_activity and workload_logs
   contributors:
     value: 4
     evidence: >-
