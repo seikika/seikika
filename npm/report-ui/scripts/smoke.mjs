@@ -136,6 +136,8 @@ try {
   const livePages = await browser.newPage();
   await livePages.goto(portalOrigin + "/?as=dave#scorecards");
   await livePages.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
+  // The page says its name while it loads. The menu is whole once the data is there.
+  await livePages.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).waitFor();
   const liveTabs = await livePages.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id));
   await livePages.close();
 
