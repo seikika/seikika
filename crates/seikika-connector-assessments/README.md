@@ -18,7 +18,7 @@ next to `seikika`. It reads files only and never uses the network.
 
 | Key | Meaning |
 | --- | --- |
-| `root` | The checkout. Default `.` |
+| `root` | The directory the globs and each `path` start at. Default `.`. Quotes and citations start at the root of the Git checkout that holds the portal |
 | `exclude` | Globs never read |
 | `assessments` | Globs of assessment files. Without one, it reports nothing |
 | `assessmentManifest` | The portal manifest, to check each file against the portal's rubrics |

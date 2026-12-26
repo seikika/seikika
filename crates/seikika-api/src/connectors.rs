@@ -1211,6 +1211,45 @@ mod tests {
         );
     }
 
+    /// The list above is only a promise: this reads what a started connector really has. Cargo
+    /// gives this process its `CARGO_…` variables, which stand for the server's credentials.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_started_connector_has_only_the_listed_variables() {
+        assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        let started = start(&state, "github", "env", &json!({"own": "value"}));
+        let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
+        let out = String::from_utf8(out.stdout).unwrap();
+        let names: Vec<&str> = out
+            .lines()
+            .filter_map(|l| Some(l.split_once('=')?.0))
+            .collect();
+        assert!(
+            names.contains(&"PATH") && out.contains(r#"SEIKIKA_CONNECTOR_CONFIG={"own":"value"}"#)
+        );
+        let own = [
+            "SEIKIKA_CONNECTOR_CONFIG",
+            seikika_connect::STDIO_PROTOCOL.0,
+        ];
+        for name in names {
+            assert!(
+                CONNECTOR_ENV.contains(&name) || own.contains(&name),
+                "{name}"
+            );
+        }
+    }
+
     #[test]
     fn connectors_inherit_no_server_credentials() {
         for k in CONNECTOR_ENV {

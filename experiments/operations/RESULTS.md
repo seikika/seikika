@@ -54,7 +54,7 @@ These come from three instances behind HAProxy with 10,000 components, on the sa
   another about twenty. After removing most of them the p99 was 0.37 s, 0.68 s and 0.71 s, and no
   read failed.
 - **A lost database host.** Another host takes over after 5 s, while the old connections stay open
-  and silent. Changes were accepted again 1.7 s later in three of four runs. In the other one that
+  and silent. Changes were accepted again 1.7 s later in three of four runs. In the other run that
   took 17.5 s, because a query that was under way waited for an answer without a limit. Such work now
-  ends once another question has found the silence, and all four runs since then met the bar of 15 s.
-- **One machine. Nothing here was measured on separate hosts or over a real network.
+  ends once another question has found the silence. All four runs since then met the bar of 15 s.
+- **One machine.** Nothing here was measured on separate hosts or over a real network.
