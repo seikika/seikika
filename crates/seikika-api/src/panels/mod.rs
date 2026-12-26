@@ -10,8 +10,10 @@ mod answers;
 mod markdown;
 
 use crate::access::{Caller, Visibility, facet_needs, redacted};
+use crate::reads::owner_is_visible;
 use crate::routes::{coherent, problem, snapshot_for, with_snapshot};
 use crate::state::{AppState, Published};
+use crate::turns::Turn;
 use crate::workloads::{RecordId, last_read, unkept, withheld};
 pub(crate) use answers::Answers;
 use axum::extract::{Path, Query, State};
@@ -40,6 +42,8 @@ const MAX_KEYS: usize = 10;
 const MAX_TEAM_KEYS: usize = 30;
 /// Keys of one panel that are read at once, so a large team leaves turns for other readers.
 const AT_ONCE: usize = 3;
+/// Records that one answer reads. Those it leaves out are counted.
+const MAX_RECORDS: usize = 5000;
 
 const PANELS: &str = "/v1/entities/{id}/panels";
 /// It waits on a tool, and checks permission against one snapshot itself.
@@ -288,9 +292,11 @@ impl<'a, 'b> Finder<'a, 'b> {
         };
         let ids: Vec<&str> = owned.iter().map(String::as_str).filter(shown).collect();
         let mut found: BTreeMap<&str, (&'a PanelRule, BTreeSet<String>)> = BTreeMap::new();
+        // Who owns an entity is not for everyone who may view it.
+        let owner = |id: &str, vis| owner_is_visible(self.s, self.p, self.caller, id, vis);
         for ids in ids.chunks(500) {
             let vis = self.s.visibility(self.caller, ids).await?;
-            for (id, vis) in ids.iter().zip(vis) {
+            for (id, vis) in ids.iter().zip(vis).filter(|(id, vis)| owner(id, *vis)) {
                 for (rule, one) in self.on(team(), id, vis) {
                     if let Found::Keys { keys, .. } = one {
                         let all = found.entry(&rule.name).or_insert((rule, BTreeSet::new()));
@@ -433,6 +439,7 @@ struct Asked {
 
 /// A panel the caller may see: its keys, and the records a stored one already has.
 struct Allowed<'a> {
+    reader: String,
     rule: &'a PanelRule,
     keys: BTreeSet<String>,
     team: bool,
@@ -466,6 +473,7 @@ async fn allowed<'a>(
             let of = |key: &String| (key.clone(), p.panels.of(rule, key).to_vec());
             let stored = keys.iter().map(of).collect();
             Ok(Allowed {
+                reader: caller.user,
                 rule,
                 keys,
                 team,
@@ -510,25 +518,20 @@ async fn panel(
     let linked = keys.iter().filter(|_| !to.team);
     let links = linked.filter_map(|k| Some(json!({"key": k, "url": display.link(k)?})));
     body["links"] = links.collect();
-    let (sources, records) = if to.rule.key.is_none() {
-        live(&s, to.rule, &keys, q.fresh).await
-    } else {
-        stored(&s, &to)
+    // Waiting for the tool is not work, and reading what it says is.
+    let asked = match to.rule.key {
+        None => Some(live(&s, &to, &keys, q.fresh).await),
+        Some(_) => None,
     };
-    let mut unreadable = Vec::new();
-    let mut items = Vec::new();
-    for (key, record) in &records {
-        match display.line(record, key) {
-            Ok(line) => items.extend(line),
-            Err(why) => unreadable.push(why),
-        }
-    }
-    if let Some(why) = unreadable.first() {
-        body["problem"] = json!(format!(
-            "{} of {} records could not be shown: {why}",
-            unreadable.len(),
-            records.len()
-        ));
+    let mut turn = match s.turns.start(&to.reader, s.config.filter_page).await {
+        Ok(turn) => turn,
+        Err(refused) => return unkept(refused.answer()),
+    };
+    let read = asked.unwrap_or_else(|| stored(&s, &to));
+    let sources = read.sources.clone();
+    let (mut items, problem) = lines(&display, read, &mut turn).await;
+    if let Some(problem) = problem {
+        body["problem"] = json!(problem);
     }
     if to.rule.key.is_some() || to.team {
         // Stored records and several tools' lists have no order: newest first, then by title. A
@@ -544,7 +547,38 @@ async fn panel(
     unkept(Json(body).into_response())
 }
 
-type Read = (Vec<Value>, Vec<(String, Value)>);
+/// What the tool knows: where it was read, and records with their keys.
+struct Read {
+    sources: Vec<Value>,
+    records: Vec<(String, Value)>,
+    /// Records there are, with those left out.
+    total: usize,
+}
+
+/// The records as lines, as far as the reader's turn goes, and what is wrong with them.
+async fn lines(display: &Display, from: Read, turn: &mut Turn<'_>) -> (Vec<Value>, Option<String>) {
+    let mut unreadable = Vec::new();
+    let mut items = Vec::new();
+    let mut read = 0;
+    for (key, record) in from.records.iter().take(MAX_RECORDS) {
+        match display.line(record, key) {
+            Ok(line) => items.extend(line),
+            Err(why) => unreadable.push(why),
+        }
+        read += 1;
+        if !turn.goes_on().await {
+            break;
+        }
+    }
+    let problem = match unreadable.first() {
+        Some(why) => Some(format!(
+            "{} of {read} records could not be shown: {why}",
+            unreadable.len()
+        )),
+        None => (read < from.total).then(|| format!("showing {read} of {} records", from.total)),
+    };
+    (items, problem)
+}
 
 /// What the snapshot has, and when each connector entry last read all of it.
 fn stored(s: &AppState, to: &Allowed) -> Read {
@@ -555,22 +589,29 @@ fn stored(s: &AppState, to: &Allowed) -> Read {
                    "read_at": last.map(rfc3339), "stale": late})
         })
         .collect();
-    let mut records = Vec::new();
-    for (key, found) in &to.stored {
-        records.extend(found.iter().map(|r| (key.clone(), r.data.clone())));
+    let found = to.stored.iter();
+    let found = found.flat_map(|(key, found)| found.iter().map(move |r| (key, r)));
+    Read {
+        sources,
+        total: found.clone().count(),
+        records: found
+            .take(MAX_RECORDS)
+            .map(|(key, r)| (key.clone(), r.data.clone()))
+            .collect(),
     }
-    (sources, records)
 }
 
 /// What each connector entry says now about each key.
-async fn live(s: &AppState, rule: &PanelRule, keys: &[&String], fresh: bool) -> Read {
+async fn live(s: &AppState, to: &Allowed<'_>, keys: &[&String], fresh: bool) -> Read {
+    let rule = to.rule;
     let kind = rule.record_kind();
     let asks = sources(s, rule).flat_map(|c| keys.iter().map(move |k| (c, k.as_str())));
     let asks: Vec<_> = asks.collect();
     let turns = Semaphore::new(AT_ONCE);
     let answers = asks.iter().map(async |(c, key)| {
         let _turn = turns.acquire().await;
-        s.panel_answers.get(s, c, kind, key, fresh).await
+        let answers = &s.panel_answers;
+        answers.get(s, &to.reader, c, kind, key, fresh).await
     });
     let answers = join_all(answers).await;
     let mut sources = Vec::new();
@@ -590,7 +631,11 @@ async fn live(s: &AppState, rule: &PanelRule, keys: &[&String], fresh: bool) -> 
         }
         sources.push(source);
     }
-    (sources, records)
+    Read {
+        sources,
+        total: records.len(),
+        records,
+    }
 }
 
 #[cfg(test)]

@@ -141,12 +141,13 @@ In place of Backstage’s Announcements plugin, a portal administrator [writes a
 | The tool does not know the name | Compare the annotation with the tool. Some tools give the same answer for a project that the account may not see. |
 | HTTP 401 or 403 | The secret is wrong, has expired, or lacks a permission in the table above. |
 | The connector does not answer live reads now | It has not started. Open **Operations** and read its error. A secret that is not set stops it. |
-| Many people are reading now | Eight reads run at once on each instance. Try again. |
+| Too many reads are running now | Eight reads run at once on each instance, and at most four for one person. Try again. |
 
 Agents get the same lines from the `panels` tool of the portal’s [MCP server](/users/api/).
 
 ## Know the limits
 
+- A stored panel reads up to 5,000 records of an entity and says when there are more.
 - A panel is read when someone opens the page, and its answer is repeated for one minute. **Refresh** reads again. The portal stores none of it, so search and scorecards do not include it.
 - Each package can be included once, so it reads one instance of its tool.
 - `seikika report` pages have no panels, because they are files without a portal’s permissions.

@@ -12,14 +12,18 @@ use seikika_connect::stdio::FrameReader;
 use seikika_exec::line::{Call, Reply, message, welcome};
 use seikika_model::manifest::Connector;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::io;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::process::Child;
-use tokio::sync::Semaphore;
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 /// Processes for live reads that may run at once.
 const AT_ONCE: usize = 8;
+/// How many of them one reader may use, so that others always get their turn.
+const EACH: usize = 4;
 /// How long a reader waits for a turn.
 const TURN: Duration = Duration::from_secs(5);
 /// How long the connector has to answer, and how much longer until it is given up on.
@@ -28,11 +32,41 @@ const GRACE: Duration = Duration::from_secs(3);
 const ID: &str = "cmd_1";
 
 /// Turns to start a process.
-pub(crate) struct Turns(Semaphore);
+pub(crate) struct Turns {
+    all: Semaphore,
+    /// By reader, for those who read now.
+    each: Mutex<HashMap<String, Arc<Semaphore>>>,
+}
 
 impl Default for Turns {
     fn default() -> Self {
-        Turns(Semaphore::new(AT_ONCE))
+        Turns {
+            all: Semaphore::new(AT_ONCE),
+            each: Mutex::default(),
+        }
+    }
+}
+
+impl Turns {
+    fn of(&self, reader: &str) -> Arc<Semaphore> {
+        let mut each = self.each.lock().unwrap();
+        // One that nobody waits for or holds is only in this map.
+        each.retain(|_, own| Arc::strong_count(own) > 1);
+        let own = each.entry(reader.to_owned());
+        own.or_insert_with(|| Arc::new(Semaphore::new(EACH)))
+            .clone()
+    }
+
+    /// One of the turns that `reader` may use, if it is free now.
+    pub(crate) fn free(&self, reader: &str) -> Option<OwnedSemaphorePermit> {
+        self.of(reader).try_acquire_owned().ok()
+    }
+
+    /// Wait for one of the turns that `reader` may use. [`ask`] then waits for its process.
+    pub(crate) async fn own(&self, reader: &str) -> Result<OwnedSemaphorePermit, Unanswered> {
+        let own = tokio::time::timeout(TURN, self.of(reader).acquire_owned()).await;
+        own.map_err(|_| Unanswered::Busy)?
+            .map_err(|_| Unanswered::Busy)
     }
 }
 
@@ -71,9 +105,13 @@ pub(crate) enum Unanswered {
     Failed,
 }
 
-/// Asks the connector, and returns the `outputs` it completed with.
-pub(crate) async fn ask(s: &AppState, q: &Question<'_>) -> Result<Value, Unanswered> {
-    let turn = tokio::time::timeout(TURN, s.live.0.acquire()).await;
+/// Asks the connector, and returns the `outputs` it completed with. `_own` is the reader's turn.
+pub(crate) async fn ask(
+    s: &AppState,
+    _own: OwnedSemaphorePermit,
+    q: &Question<'_>,
+) -> Result<Value, Unanswered> {
+    let turn = tokio::time::timeout(TURN, s.live.all.acquire()).await;
     let Ok(Ok(_turn)) = turn else {
         return Err(Unanswered::Busy);
     };
@@ -144,5 +182,25 @@ async fn exchange(q: &Question<'_>, child: &mut Child) -> io::Result<Reply> {
         if done {
             return Reply::from_messages(ID, &replies).map_err(io::Error::other);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn one_reader_leaves_turns_for_the_others() {
+        let turns = Turns::default();
+        let ann: Vec<_> = (0..EACH).map(|_| turns.free("ann").unwrap()).collect();
+        assert!(turns.free("ann").is_none());
+        let mut next = Box::pin(turns.own("ann"));
+        assert!(futures_util::poll!(next.as_mut()).is_pending());
+        assert!(turns.free("bob").is_some());
+        drop(ann);
+        drop(next.await.unwrap());
+        // Who reads nothing now is not remembered.
+        turns.free("bob");
+        assert_eq!(turns.each.lock().unwrap().len(), 1);
     }
 }

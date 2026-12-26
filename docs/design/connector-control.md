@@ -380,7 +380,7 @@ the same config and confinement as its session, and stops it after `complete`. T
 
 | Limit | Value |
 |---|---|
-| Processes at once, per instance | 8. A reader waits up to 5 s for a turn, then gets 503 |
+| Processes at once, per instance | 8, of which one reader uses at most 4. A reader waits up to 5 s for each of the two turns, then gets 503 |
 | Time to answer | 15 s, and 3 s more before the process is killed |
 | Answer | One frame, 8 MiB |
 

@@ -853,9 +853,42 @@ impl std::fmt::Display for PostError {
     }
 }
 
+/// How much one request to a portal holds, in bytes, unless a single message takes more. Releases
+/// before 0.20 refuse a body over 2 MiB.
+const MAX_BATCH: usize = 1536 * 1024;
+
+/// `msgs` in order, in parts of about [`MAX_BATCH`].
+fn batches(msgs: Vec<Value>) -> Vec<Vec<Value>> {
+    let mut parts = vec![Vec::new()];
+    let mut size = 0;
+    for m in msgs {
+        let more = encoded_len(&m) + 1;
+        if size > 0 && size + more > MAX_BATCH {
+            parts.push(Vec::new());
+            size = 0;
+        }
+        size += more;
+        parts.last_mut().expect("never empty").push(m);
+    }
+    parts
+}
+
 impl Emit for &Remote {
-    /// Retries with jittered backoff; a batch the portal rejects as invalid (4xx) is not retried.
+    /// Sends the messages in as many requests as they need. When one of them does not arrive, the
+    /// rest is not sent: a completion must not vouch for records that the portal never got.
     async fn emit(&mut self, msgs: Vec<Value>) {
+        for part in batches(msgs) {
+            if !self.deliver(part).await {
+                return;
+            }
+        }
+    }
+}
+
+impl Remote {
+    /// Whether the portal has the batch. Retries with jittered backoff, except a batch that the
+    /// portal rejects as invalid (4xx).
+    async fn deliver(&self, msgs: Vec<Value>) -> bool {
         let mut backoff = seikika_connect_core::backoff::Backoff::new(500, 30_000, 60_000);
         // One number per batch, kept across retries, so the portal applies a resend once.
         let mut seq = self
@@ -864,10 +897,10 @@ impl Emit for &Remote {
             .map(|(_, n)| n.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1);
         for _ in 0..6 {
             match self.post(&msgs, seq).await {
-                Ok(_) => return,
+                Ok(_) => return true,
                 Err(PostError::Rejected(e)) => {
                     eprintln!("seikika: the portal rejected a batch: {e}");
-                    return;
+                    return false;
                 }
                 // An earlier batch was dropped: this one takes its number, so later ones apply.
                 Err(PostError::Expected(n)) if seq.is_some_and(|s| n < s) => {
@@ -885,6 +918,7 @@ impl Emit for &Remote {
         eprintln!(
             "seikika: dropped a batch after 6 attempts; the command will time out or be delivered again"
         );
+        false
     }
 }
 
@@ -1483,6 +1517,74 @@ mod tests {
             remote.numbered.as_ref().unwrap().1.load(Ordering::SeqCst),
             3
         );
+    }
+
+    /// A portal that answers its requests with `statuses` in turn, and what it was sent.
+    async fn recorded(statuses: &'static [u16], msgs: Vec<Value>) -> Vec<Vec<Value>> {
+        use std::sync::atomic::AtomicU64;
+        use tokio::io::{AsyncBufReadExt as _, AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            for status in statuses {
+                let (sock, _) = listener.accept().await.unwrap();
+                let mut sock = BufReader::new(sock);
+                let mut length = 0;
+                loop {
+                    let mut line = String::new();
+                    sock.read_line(&mut line).await.unwrap();
+                    let line = line.to_lowercase();
+                    if let Some(n) = line.strip_prefix("content-length: ") {
+                        length = n.trim().parse().unwrap();
+                    }
+                    if line.trim().is_empty() {
+                        break;
+                    }
+                }
+                let mut body = vec![0; length];
+                sock.read_exact(&mut body).await.unwrap();
+                tx.send(serde_json::from_slice(&body).unwrap()).unwrap();
+                let reply = format!(
+                    "HTTP/1.1 {status} X\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}"
+                );
+                sock.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        let remote = Remote {
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+            url,
+            name: "c".into(),
+            token: None,
+            numbered: Some(("c-1".into(), AtomicU64::new(0))),
+        };
+        (&remote).emit(msgs).await;
+        server.abort();
+        let mut seen = Vec::new();
+        while let Ok(batch) = rx.try_recv() {
+            seen.push(batch);
+        }
+        seen
+    }
+
+    #[tokio::test]
+    async fn much_to_send_goes_in_several_requests_or_not_at_all() {
+        let record = |id: usize, size: usize| json!({"id": id, "text": "x".repeat(size)});
+        let msgs = vec![
+            record(0, MAX_BATCH / 2),
+            record(1, MAX_BATCH / 3),
+            record(2, 2 * MAX_BATCH),
+            record(3, 1),
+        ];
+        let ids = |sent: Vec<Vec<Value>>| -> Vec<Vec<u64>> {
+            let ids = |b: &Vec<Value>| b.iter().map(|m| m["id"].as_u64().unwrap()).collect();
+            sent.iter().map(ids).collect()
+        };
+        let sent = recorded(&[202, 202, 202], msgs.clone()).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2], vec![3]]);
+        // The last says that all of it was sent, so it does not go out alone.
+        let sent = recorded(&[202, 413, 202], msgs).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2]]);
     }
 
     /// Without a `welcome`, everything the SDK writes is valid for the oldest host a connector

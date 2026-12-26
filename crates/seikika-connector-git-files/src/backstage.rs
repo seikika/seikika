@@ -291,11 +291,11 @@ async fn read(
         }
         // What an ordinary repository gets wrong costs it an entry. What an organization
         // repository gets wrong could take people out of their groups, so it stops the read.
-        for problem in problems {
+        for problem in problems.said() {
             if trusted {
-                org_problem.get_or_insert(problem);
+                org_problem.get_or_insert_with(|| problem.clone());
             } else {
-                out.log("warn", &problem);
+                out.log("warn", problem);
             }
         }
     }
