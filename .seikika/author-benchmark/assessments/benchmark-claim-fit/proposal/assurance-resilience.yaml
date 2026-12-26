@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:assurance-resilience
+rubric: benchmark-claim-fit
+subjectHash: e6b6738158e8
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-26T21:30:02Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In experiments/assurance-resilience/run.py the baseline checks both
+      rules against source and probes enrollment with a disposable new path.
+      The revised candidate uses that probe. It can now predict recovery of
+      new IDs, which synthetic approval alone could not do in the first draft.
+      A rule exception far from the tested boundary can escape even at the top
+      level. This measures targeted detection, leaving the choice of where to
+      display the checks open.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced experiments/assurance-resilience/controls.json from
+      grade.py. In an extra control the right path prefix with a wrong suffix
+      and a sibling rule failure together earned no detection. Three distinct
+      outcomes with one inverted pair gave two thirds concordance. A blocked
+      batch can still have silent individual omissions under this grader.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The sixteen profiles use fresh copies of each verified tree. Challenge
+      draws depend on the seed and repository only. The protocol requires the
+      baseline commit before sampling. Check commit order and recompute the
+      seed draws during adjudication. I reviewed the design openly before the
+      trials. Fault families are known and the two packages share
+      interventions. Their results cannot count as independent field
+      replications.
+summary: >-
+  The revised comparison supports a prospective ranking on the stated
+  seeded tasks. A gain for verified refresh would support the signal
+  itself regardless of which scorecard contains it.
