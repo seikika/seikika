@@ -46,3 +46,7 @@ run = [
   { task = "replay" },
   { task = "handbook" },
 ]
+
+[tasks.shadow]
+description = "Replay an absolute amendment report path with Python and the Rust trial (or --python-only)"
+run = "python3 -B assurance/shadow.py"
