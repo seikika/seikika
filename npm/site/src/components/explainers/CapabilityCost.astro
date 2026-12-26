@@ -36,4 +36,11 @@ const n = (x: number) => x.toLocaleString('en-US');
   .core { background: var(--color-brand); }
   .programs { background: var(--color-accent); }
   .settings { background: var(--color-warning); }
+  /* A 320px phone fits the four columns only without the room around them. */
+  @media (max-width: 30rem) {
+    table { font-size: .82rem; }
+    th, td { padding: .5rem .2rem; }
+    th:first-child { width: 38%; }
+    thead i { display: block; margin: 0 0 .2rem auto; }
+  }
 </style>
