@@ -608,3 +608,164 @@ fn check_guidance_versions(mut m: seikika_model::Manifest, file: &Path) {
         .push_str(" Changed.");
     assert_eq!(reviews(&m).unwrap().len(), 20);
 }
+
+/// The example's repositories: `org` defines the groups and users, and `web` tries to add mallory
+/// to the administrators' group.
+fn example_catalog() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/backstage-files")
+}
+
+fn init_catalog(temp: &Scratch, args: &[&str]) -> Output {
+    let repos = example_catalog().join("repos");
+    let mut all = vec!["init", "portal", "--from-catalog", repos.to_str().unwrap()];
+    all.extend(args);
+    temp.command(&all, "")
+}
+
+#[test]
+fn init_writes_a_valid_shared_portal_from_catalog_files() {
+    let temp = Scratch::new();
+    let admin = ["--org-from", "org", "--admin", "Grace@acme.example"];
+    let output = init_catalog(&temp, &[&admin[..], &["--name", "acme"]].concat());
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("Administrator: user:grace@acme.example."),
+        "{said}"
+    );
+    assert!(said.contains("seikika token create --user catalog-reader --scope read"));
+
+    let portal = temp.0.join("portal");
+    let written = fs::read_to_string(portal.join("seikika.yaml")).unwrap();
+    assert!(!written.contains("__NAME__") && !written.contains("__ADMIN__"));
+    let manifest: Value = serde_norway::from_str(&written).unwrap();
+    assert_eq!(manifest["portal"]["owner"], "group:default/platform");
+    let config = &manifest["connectors"][0]["config"];
+    assert_eq!(config["backstage"]["orgFrom"], json!(["org"]));
+    assert_eq!(
+        config["paths"],
+        json!(["catalog-info.yaml"]),
+        "a Location names the rest"
+    );
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    assert_eq!(tuples[1]["user"], "user:grace@acme.example");
+    let model = fs::read_to_string(portal.join("authz/model.fga")).unwrap();
+    let example = fs::read_to_string(example_catalog().join("authz/model.fga")).unwrap();
+    assert_eq!(model, example, "the example's tests cover this policy");
+
+    // The published package, from the checkout, so that the test needs no network.
+    let local = written.replace(
+        "package: github:seikika/seikika/packages/backstage@v0.17.0",
+        "package: ./packages/backstage",
+    );
+    let package = example_catalog().join("../../packages/backstage");
+    copy_package(&package, &portal.join("packages/backstage"));
+    fs::write(portal.join("seikika.yaml"), local).unwrap();
+    temp.ok(&["validate", "portal"], "");
+}
+
+#[test]
+fn init_from_catalog_files_never_guesses_who_gets_access() {
+    let temp = Scratch::new();
+    let refused = |args: &[&str], expected: &[&str]| {
+        let output = init_catalog(&temp, args);
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {said}");
+        for text in expected {
+            assert!(said.contains(text), "{args:?} should say {text}: {said}");
+        }
+        assert!(!temp.0.join("portal").exists(), "nothing is written");
+    };
+    refused(
+        &[],
+        &[
+            "--org-from is needed",
+            "org (2 groups, 2 people)",
+            "web (1 groups",
+        ],
+    );
+    refused(
+        &["--org-from", "org", "--admin", "grace"],
+        &[
+            "no group or person",
+            "ada@acme.example, grace@acme.example",
+            "every member an administrator",
+            "group:default/platform",
+        ],
+    );
+    refused(
+        &["--org-from", "payments", "--admin", "ada@acme.example"],
+        &["defines no groups or users"],
+    );
+    // `web` lists mallory as a member, but no repository the operator trusts defines that person.
+    refused(
+        &["--org-from", "org", "--admin", "mallory@acme.example"],
+        &["no group or person"],
+    );
+}
+
+#[test]
+fn init_from_catalog_files_names_no_administrator_by_itself() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(said.contains("Administrator: none"), "{said}");
+    let owner = "Portal owner: group:maintainers, a group that org does not define.";
+    assert!(said.contains(owner), "{said}");
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    let tuples = tuples.as_array().unwrap();
+    assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
+    assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[cfg(unix)]
+#[test]
+fn init_writes_files_that_strangers_cannot_change() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let temp = Scratch::new();
+    let repos = example_catalog().join("repos");
+    let init = "umask 0000; exec \"$0\" init portal --from-catalog \"$1\" --org-from org";
+    let output = Command::new("sh")
+        .args(["-c", init, env!("CARGO_BIN_EXE_seikika")])
+        .arg(repos)
+        .current_dir(&temp.0)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    for name in ["", "seikika.yaml", "authz", "authz/model.fga"] {
+        let file = temp.0.join("portal").join(name);
+        let mode = fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o002, 0, "{} has mode {mode:o}", file.display());
+    }
+}
+
+#[test]
+fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
+    let temp = Scratch::new();
+    let org = temp.0.join("repos/people");
+    fs::create_dir_all(&org).unwrap();
+    let team = "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: 'Core # 1', namespace: ops}\n";
+    fs::write(org.join("org.yaml"), team).unwrap();
+    fs::write(org.join("ci.yaml"), "on: push\n").unwrap();
+    let admin = ["--admin", "group:default/ops/core # 1"];
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    // One repository with people is still the operator's to name: its writers decide access.
+    let output = temp.command(&[&args[..], &admin[..]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(said.contains("--org-from is needed"), "{said}");
+    assert!(!temp.0.join("portal").exists(), "nothing is written");
+    let org = ["--org-from", "people"];
+    temp.ok(&[&args[..], &org[..], &admin[..]].concat(), "");
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["paths"],
+        json!(["org.yaml"])
+    );
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");
+    assert_eq!(manifest["portal"]["owner"], "group:default/ops/core # 1");
+}

@@ -94,6 +94,9 @@ pub trait Source {
     /// for them: answer a preview with [`Out::effect`], [`Out::warning`], [`Out::blocker`] and
     /// [`Out::plan`], changing nothing; carry out a run, report what it wrote as records and its
     /// values with [`Out::output`], and treat a repeated `run_id` as the same run.
+    /// A connector that lists `capabilities.reads` also gets `read`, about the one record in
+    /// `external_ids`: answer with [`Out::output`], or [`Out::not_found`]. Seikika starts a
+    /// process for each `read` and stores nothing of the answer.
     /// Finish a full read with [`Out::snapshot_complete`]. For an external ID refresh, report
     /// each requested ID even when the source cannot find it.
     ///
@@ -109,6 +112,17 @@ pub trait Source {
     /// `state`. A portal without `welcome` never calls this. The default does nothing.
     fn welcome(&mut self, welcome: &Value) {
         let _ = welcome;
+    }
+
+    /// Waits until the source has changed, and returns the kinds to read again in full.
+    ///
+    /// The SDK polls this between commands, if the portal's `welcome` lists `open`. It then opens
+    /// a `resync` of the kinds itself, and passes that to [`Source::handle`]. The future is
+    /// dropped whenever a command arrives, so keep what it learned in `self`. Name only kinds
+    /// that `capabilities.resync` lists. The default never returns, for a source that is read
+    /// only when the portal asks.
+    async fn changed(&mut self) -> Vec<String> {
+        std::future::pending().await
     }
 }
 
@@ -217,6 +231,7 @@ impl Out {
     }
 
     /// For a `run`: one value it produced, readable as `outputs.<name>` by the postcondition.
+    /// For a `read`: one part of the answer.
     pub fn output(&mut self, name: &str, value: Value) {
         let outputs = self.result.entry("outputs").or_insert_with(|| json!({}));
         outputs[name] = value;
@@ -328,6 +343,35 @@ impl Out {
         }
     }
 
+    /// Sends people a notification in the portal, if its `welcome` lists `notifications` (the
+    /// manifest sets `notify: true` on this connector); returns whether it was sent.
+    ///
+    /// `id` is the connector's own id for what this is about: the same one again updates that
+    /// notification instead of sending another. Only people who may view `entity` see it. Put
+    /// the optional fields, such as `body`, `to`, `severity`, `topic` and `link`, in `more`.
+    pub fn notify(&mut self, id: &str, entity: &str, title: &str, more: Value) -> bool {
+        if !self.has("notifications") {
+            return false;
+        }
+        let mut m = json!({"type": "notification", "id": id, "entity": entity, "title": title});
+        for (key, value) in more.as_object().into_iter().flatten() {
+            m[key] = value.clone();
+        }
+        self.lines.push(m);
+        true
+    }
+
+    /// Takes back the notification this connector sent with `id`, such as when an incident is
+    /// over; returns whether the portal accepts notifications.
+    pub fn withdraw_notification(&mut self, id: &str) -> bool {
+        if !self.has("notifications") {
+            return false;
+        }
+        self.lines
+            .push(json!({"type": "notification", "id": id, "withdrawn": true}));
+        true
+    }
+
     /// Adds a diagnostic log message to the command's output.
     ///
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.
@@ -383,7 +427,8 @@ fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
 /// instead. Write results to [`Opened::out`] as in [`Source::handle`], then send what
 /// [`Opened::finish`] returns, in order and in one batch, with [`push`]. Seikika tracks the work
 /// like a command it sent, but never delivers it again: if the connector stops first, the work
-/// fails and the connector opens it again. The stdio transport cannot send it yet.
+/// fails and the connector opens it again. A connector that [`run_stdio`] runs has no [`push`]: it
+/// says what to read again through [`Source::changed`].
 pub struct Opened {
     open: Value,
     out: Out,
@@ -489,6 +534,25 @@ fn deadline_of(cmd: &Value) -> Option<tokio::time::Instant> {
     Some(tokio::time::Instant::now() + Duration::from_millis(left))
 }
 
+/// The next message from the portal, or the `open` of a full read once the source has changed.
+/// `None` when `rx` closes.
+async fn next(
+    src: &mut impl Source,
+    rx: &mut mpsc::Receiver<Value>,
+    may_open: bool,
+) -> Option<Value> {
+    loop {
+        tokio::select! {
+            biased;
+            message = rx.recv() => return message,
+            kinds = src.changed(), if may_open => if !kinds.is_empty() {
+                return Some(json!({"type": "open", "command": "resync",
+                    "command_id": opened_id(), "kinds": kinds, "reason": "the source changed"}));
+            },
+        }
+    }
+}
+
 /// Serves commands from `rx` one at a time, acknowledging each on arrival and honouring
 /// deadlines and `cancel`. Returns when `rx` closes and the queue is empty.
 async fn serve(
@@ -503,13 +567,17 @@ async fn serve(
         let cmd = match queue.pop_front() {
             Some(c) => c,
             None if closed => return,
-            None => match rx.recv().await {
-                Some(c) => match accept(c, &mut queue, emit).await {
-                    Some(c) => c,
-                    None => continue,
-                },
-                None => return,
-            },
+            None => {
+                let may_open = features.iter().flatten().any(|f| f == "open");
+                match next(src, rx, may_open).await {
+                    Some(c) if c["type"] == "open" => c,
+                    Some(c) => match accept(c, &mut queue, emit).await {
+                        Some(c) => c,
+                        None => continue,
+                    },
+                    None => return,
+                }
+            }
         };
         // A `welcome` read while a command ran waits its turn in the queue, so commands after
         // it see its features.
@@ -554,6 +622,10 @@ async fn serve(
             }
         };
         let mut lines = std::mem::take(&mut out.lines);
+        // Work the source asked for is announced in the batch that holds its results.
+        if cmd["type"] == "open" {
+            lines.insert(0, cmd);
+        }
         lines.push(match interrupt {
             Ok(result) => outcome(&id, &out, result),
             Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
@@ -1129,6 +1201,63 @@ mod tests {
                 seikika_connect_core::check::problems(m, Some(&["item".into()])).is_empty(),
                 "{m}"
             );
+        }
+    }
+
+    /// A source whose files changed once.
+    struct Edited(bool);
+    impl Source for Edited {
+        fn name(&self) -> &str {
+            "edited"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"resync": ["item"]})
+        }
+        async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
+            assert_eq!(cmd["kinds"], json!(["item"]));
+            out.record("item", "item:1", json!({}));
+            out.snapshot_complete("item");
+            Ok(())
+        }
+        async fn changed(&mut self) -> Vec<String> {
+            if std::mem::take(&mut self.0) {
+                return vec!["item".into()];
+            }
+            std::future::pending().await
+        }
+    }
+
+    #[tokio::test]
+    async fn a_changed_source_opens_its_own_resync_if_the_portal_allows_it() {
+        for (features, expected) in [
+            (
+                json!(["open"]),
+                vec!["open", "record", "snapshot_complete", "complete"],
+            ),
+            (json!(["progress"]), vec![]),
+        ] {
+            let (tx, mut rx) = mpsc::channel(8);
+            tx.send(json!({"type": "welcome", "features": features}))
+                .await
+                .unwrap();
+            let mut out = Collect(vec![]);
+            let mut src = Edited(true);
+            let served = serve(&mut src, &mut rx, &mut out, None);
+            let _ = tokio::time::timeout(Duration::from_millis(300), served).await;
+            let types: Vec<_> = out.0.iter().map(|m| m["type"].as_str().unwrap()).collect();
+            assert_eq!(types, expected);
+            let ids: std::collections::BTreeSet<_> =
+                out.0.iter().map(|m| m["command_id"].as_str()).collect();
+            assert!(ids.len() <= 1, "one command: {ids:?}");
+            for m in &out.0 {
+                assert!(
+                    seikika_connect_core::check::problems(m, Some(&["item".into()])).is_empty(),
+                    "{m}"
+                );
+            }
         }
     }
 

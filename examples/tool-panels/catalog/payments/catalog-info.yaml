@@ -1,0 +1,23 @@
+# Every annotation here but datadoghq.com/monitor-tag is one that a Backstage plugin reads.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  title: Payments
+  description: Takes and refunds payments.
+  annotations:
+    argocd/app-name: guestbook
+    backstage.io/adr-location: adr
+    backstage.io/techdocs-ref: dir:.
+    dev.azure.com/project-repo: Shop/payments
+    datadoghq.com/monitor-tag: service:payments
+    github.com/project-slug: acme/payments
+    gitlab.com/project-slug: acme/shop/payments
+    grafana/alert-label-selector: service=payments
+    grafana/dashboard-selector: payments
+    jenkins.io/job-full-name: shop/payments
+    jira/project-key: PAY
+    pagerduty.com/service-id: PIJ90N7
+    sentry.io/project-slug: payments
+    sonarqube.org/project-key: acme_payments
+spec: {type: service, lifecycle: production, owner: payments}

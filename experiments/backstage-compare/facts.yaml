@@ -24,18 +24,6 @@ seikika:
     evidence: >-
       a connector is its own process, supervised or remote, and writes only
       through /v1/ingest (docs/design/connector-control.md)
-  extensionCredentialIsolated:
-    value: false
-    evidence: >-
-      a supervised connector starts with a cleared environment plus an
-      allowlist (crates/seikika-api/src/connectors.rs:
-      connectors_inherit_no_server_credentials), and the server is
-      non-dumpable (crates/seikika-cli/tests/serve.rs). But an in-image
-      connector runs as the same user as OpenFGA, and OpenFGA is dumpable: on
-      the measurement VM, which has no Yama, a same-user process read
-      OpenFGA's memory and got the datastore password and the per-start
-      OpenFGA key, which OpenFGA accepted (ADJUDICATION.md R3.3). The image
-      cannot choose the host kernel's ptrace policy
   offlineValidate:
     value: true
     evidence: >-
@@ -75,24 +63,58 @@ seikika:
   capOwnership: {value: true, evidence: "`seikika owner`, the owner MCP tool"}
   capGraph: {value: true, evidence: "`seikika graph`, /v1/entities/{id}/graph"}
   capDocsSearch:
-    value: false
+    value: true
     evidence: >-
-      search finds entities by name or title (crates/seikika-api/src/mcp.rs);
-      it does not index documentation
-  capDocs: {value: false, evidence: no documentation site per component}
+      /v1/search and the search page find documentation pages and API
+      operations the caller may read (crates/seikika-api/tests/documents.rs;
+      added after round 3)
+  capDocs:
+    value: true
+    evidence: >-
+      a component's TechDocs folder shows beside its entity without a build;
+      MkDocs plugins do not run (scripts/docs-acceptance.sh; added after round
+      3)
   capTemplates:
-    value: false
-    evidence: self-service actions (M5) are paused (D64)
+    value: true
+    evidence: >-
+      an action creates a repository from a versioned template, with a preview
+      and approval, and the catalog lists it
+      (examples/create-service/acceptance.mjs, against Emulate, with each
+      request checked against GitHub's API description, not github.com; added
+      after round 4)
   capScorecards:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)
-  capApiDocs: {value: false, evidence: no OpenAPI or AsyncAPI rendering}
-  capKubernetes: {value: false, evidence: no Kubernetes connector or view}
-  capNotifications: {value: false, evidence: no notifications}
+  capApiDocs:
+    value: true
+    evidence: >-
+      OpenAPI 3 and Swagger 2 operations with their schemas; AsyncAPI and
+      GraphQL show as text (scripts/docs-acceptance.sh; added after round 3)
+  capKubernetes:
+    value: true
+    evidence: >-
+      a component's page lists its workloads from Backstage's annotations,
+      with events, current CPU and memory use, and logs where the operator
+      allows them; no shell or custom resources
+      (scripts/kubernetes-acceptance.sh; added after round 3); not tried on
+      EKS, GKE or AKS (docs/design/integration-evidence.md)
+  capNotifications:
+    value: true
+    evidence: >-
+      /v1/notifications (+ /read, /unread, /settings), the PortalNotifications
+      and PortalNotificationSettings UI, the list_notifications MCP tool
+      (surface.py) and scripts/notification-delivery-acceptance.py; on the
+      effort branch, not yet on a release (added after round 4); tried with
+      Postfix and Mattermost, not with a mail provider or Slack
+      (docs/design/integration-evidence.md)
   capPermissionRule:
     value: true
     evidence: an OpenFGA model in the manifest (docs/authorization.md)
-  capMcpRead: {value: true, evidence: "14 MCP tools, 13 read-only (surface.py)"}
+  capMcpRead:
+    value: true
+    evidence: >-
+      27 MCP tools, 24 read-only (surface.py, effort branch 72b2424d), adding
+      panels, workload_activity and workload_logs
   contributors:
     value: 4
     evidence: >-

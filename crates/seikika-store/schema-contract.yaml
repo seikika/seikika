@@ -36,3 +36,30 @@ migrations:
     description: token scopes
     minWriter: 1
     minReader: 1
+  - id: 7
+    file: migrations/0007_sessions.sql
+    description: browser sessions, stored as hashes
+    minWriter: 1
+    minReader: 1
+  - id: 8
+    file: migrations/0008_connector_control.sql
+    description: >-
+      the connector control lease, its shared state and the calls instances
+      pass to it
+    minWriter: 1
+    minReader: 1
+  - id: 9
+    file: migrations/0009_notifications.sql
+    description: the notification inbox and what each person has read
+    minWriter: 1
+    minReader: 1
+  - id: 10
+    file: migrations/0010_notification_delivery.sql
+    description: each person's notification settings and what was sent outside the portal
+    minWriter: 1
+    minReader: 1
+  - id: 11
+    file: migrations/0011_history.sql
+    description: input versions may be trimmed while the records of a version stay
+    minWriter: 1
+    minReader: 1

@@ -2,15 +2,24 @@
 import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import PortalPanels from "./PortalPanels.vue";
+import { holdFocus } from "../focus";
+import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
+import { documentHref } from "../document-nodes";
+import { ago, type MissingReference } from "../catalog";
+import SignInLink from "./SignInLink.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
+const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
+const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
+const SHOWN = 6;
 const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
 const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
   .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
@@ -18,22 +27,61 @@ const restricted = computed(() => Object.entries(current.value?.scorecards ?? {}
 const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
 
+/** The latest time a connector read this entity. Kept when the server stops answering. */
+const read = ref<string>();
+watch(current, shown => {
+  if (shown) read.value = ((shown.freshness ?? []) as { last_read?: string | null }[]).map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop();
+}, { immediate: true });
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const offline = computed(() => "The portal cannot be reached. This page shows the catalog as it was " + (props.loaded ? "at " + clock(props.loaded) : "when it last answered")
+  + ". Documentation and live details are missing until it answers again.");
 function availability(result: ApiResult | null, label: string) {
   if (!result) return null;
   if (result.status === 200 && result.snapshot === String(props.snapshot)) return null;
-  if (result.status === 200) return { text: label + " is not available for the displayed snapshot. Update the portal data and try again.", action: "update" };
+  if (result.status === 200) return catchingUp.value ? null : { text: "The catalog changed since this page was loaded. Update it to see " + label.charAt(0).toLowerCase() + label.slice(1) + ".", action: "update" };
   if (result.status === 401) return { text: label + " requires sign-in.", action: "sign-in" };
   if (result.status === 403) return { text: label + " is restricted for your account. Contact your portal operator if you need access.", action: "none" };
+  if (result.status === 0) return { text: offline.value, action: "retry" };
   return { text: label + " could not be loaded.", action: "retry" };
 }
 const detailProblem = computed(() => availability(detail.value, "Connector freshness and action access"));
-const ownershipProblem = computed(() => availability(explanation.value, "Ownership explanation"));
+// Many entities have no ownership claim to explain, and one lost connection needs one message.
+const ownershipProblem = computed(() => explanation.value?.status === 404 || (explanation.value?.status === 0 && detail.value?.status === 0)
+  ? null : availability(explanation.value, "Ownership explanation"));
 
-watch(() => props.snapshot, () => { reload(); reloadExplanation(); });
+/** The details are read after the page and can be newer. The page then catches up once by itself, before it asks the reader to. */
+const catchingUp = ref(false);
+let caughtUp = false;
+watch(detail, result => {
+  if (result?.status !== 200 || result.snapshot === String(props.snapshot)) { catchingUp.value = false; return; }
+  if (caughtUp) return;
+  caughtUp = catchingUp.value = true;
+  emit("refreshed");
+  setTimeout(() => { catchingUp.value = false; }, 3_000);
+});
+watch(() => props.snapshot, () => { reload(); reloadExplanation(); reloadDocuments(); });
 
 const running = ref(false);
 const failed = ref(false);
+const refreshes = ref(0);
 const message = ref("");
+const tools = ref<HTMLElement>();
+const again = ref<HTMLElement>();
+let giveBack: ReturnType<typeof holdFocus> | undefined;
+// The button goes away once the details are there. The focus stays with them, not at the top of the page.
+watch(detail, (result) => {
+  if (!result) return;
+  void giveBack?.(() => again.value ?? tools.value);
+  giveBack = undefined;
+});
+/** One lost connection fails every request on the page, so one button asks them all again. */
+function retry() {
+  giveBack = holdFocus();
+  reload();
+  reloadExplanation();
+  reloadDocuments();
+  refreshes.value++;
+}
 let refreshController: AbortController | undefined;
 async function refresh() {
   if (running.value) return;
@@ -83,29 +131,44 @@ async function refresh() {
     }
   } finally {
     running.value = false;
+    refreshes.value++;
   }
 }
 onUnmounted(() => refreshController?.abort());
 </script>
 
 <template>
-  <div class="portal-entity-tools">
+  <div ref="tools" class="portal-entity-tools" tabindex="-1">
+    <div v-if="missing?.length" class="portal-notice" role="note">
+      <strong>This page names {{ missing.length === 1 ? "something" : missing.length + " things" }} that {{ missing.length === 1 ? "is" : "are" }} not in the catalog</strong>
+      <ul><li v-for="item in missing" :key="item.label + item.id">{{ item.label }}: <code>{{ item.id }}</code></li></ul>
+      <p>{{ missing.length === 1 ? "It" : "They" }} may have been renamed or removed, or you may not have access. Correct the entity’s source file if the name is out of date.</p>
+    </div>
     <div class="portal-tools">
-      <a :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button type="button" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
+      <a v-if="rated" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
+      <button type="button" class="sk-button" data-size="sm" :disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
+    <SectionCard v-if="pages.length" title="Documentation" heading="h3">
+      <ul>
+        <li v-for="page in pages.slice(0, SHOWN)" :key="page.path">
+          <a :href="documentHref(id, page.path)">{{ page.title }}</a>{{ " " }}<span v-if="page.format === 'openapi'" class="sub">API reference</span>
+        </li>
+      </ul>
+      <p v-if="pages.length > SHOWN"><a :href="documentHref(id)">All {{ pages.length }} documents</a></p>
+    </SectionCard>
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
-      <a v-if="ownershipProblem.action === 'sign-in'" href="/report">Sign in to view ownership</a>
-      <button v-else-if="ownershipProblem.action === 'retry'" type="button" @click="reloadExplanation">Retry ownership explanation</button>
-      <button v-else-if="ownershipProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for ownership</button>
+      <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>
+      <button v-else-if="ownershipProblem.action === 'retry'" type="button" class="sk-button" data-size="sm" @click="reloadExplanation">Retry ownership explanation</button>
+      <button v-else-if="ownershipProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for ownership</button>
     </div>
-    <div v-if="detailProblem" class="sub">
+    <div v-if="detailProblem" :class="detail?.status === 0 ? 'portal-notice' : 'sub'">
       <p role="status">{{ detailProblem.text }}</p>
-      <a v-if="detailProblem.action === 'sign-in'" href="/report">Sign in to view details</a>
-      <button v-else-if="detailProblem.action === 'retry'" type="button" @click="reload">Retry connector details</button>
-      <button v-else-if="detailProblem.action === 'update'" type="button" @click="emit('refreshed')">Update portal data for details</button>
+      <SignInLink v-if="detailProblem.action === 'sign-in'" :result="detail">Sign in to view details</SignInLink>
+      <button v-else-if="detailProblem.action === 'retry'" ref="again" type="button" class="sk-button" data-size="sm" @click="retry">{{ detail?.status === 0 ? "Try again" : "Retry connector details" }}</button>
+      <button v-else-if="detailProblem.action === 'update'" type="button" class="sk-button" data-size="sm" @click="emit('refreshed')">Update portal data for details</button>
     </div>
     <p v-if="ownership" class="sub">
       <strong>Ownership · {{ ownership.status }}</strong> {{ ownership.explanation }}
@@ -117,10 +180,11 @@ onUnmounted(() => refreshController?.abort());
       </li>
     </ul>
     <details v-if="current?.actions?.length || current?.freshness?.length">
-      <summary>Connector freshness and action access</summary>
+      <summary>Where this was read from, and what you can request</summary>
+      <p v-if="snapshot != null" class="sub portal-snapshot">This page shows snapshot <code>{{ snapshot }}</code> of the catalog.</p>
       <SectionCard v-if="current.freshness?.length" title="Freshness" heading="h3">
         <ul>
-          <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ?? 'never read by a connector' }}</li>
+          <li v-for="source in current.freshness" :key="source.connector + '/' + source.kind">{{ source.connector }}/{{ source.kind }} · {{ source.last_read ? "read " + ago(source.last_read) : "never read by a connector" }}</li>
         </ul>
       </SectionCard>
       <SectionCard v-if="current.actions?.length" title="Action access" heading="h3">
@@ -132,5 +196,7 @@ onUnmounted(() => refreshController?.abort());
         </ul>
       </SectionCard>
     </details>
+    <PortalPanels :id="id" :snapshot="snapshot" :refreshes="refreshes" />
+    <PortalWorkloads :id="id" :snapshot="snapshot" :refreshes="refreshes" />
   </div>
 </template>

@@ -1,14 +1,14 @@
 //! The one policy enforcement point (docs/v1-spec.md §6.5, §9): who the caller is, what they may
 //! see, and facet shaping with redaction markers. Every read path goes through here.
 
-use crate::routes::problem;
+use crate::routes::{problem, unanswered};
 use crate::state::{AppState, Published};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
 use seikika_derive::Derived;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
 
 /// An authenticated caller, mapped to a catalog user.
 #[derive(Debug, Clone)]
@@ -21,12 +21,12 @@ pub struct Caller {
 }
 
 tokio::task_local! {
-    /// The snapshot (id and permission generation) a read was checked against before it ran, and
-    /// is checked against again after (`routes::coherent_read`). In a portal that shares Postgres,
-    /// the publication head only moves forward, so every authorization answer such a read gets
-    /// is one that snapshot's permissions give, and only such a read may use or keep the
+    /// The snapshot (id and permission generation) a read is made against, and is checked against
+    /// before its answer is served (`routes::coherent_read`). In a portal that shares Postgres,
+    /// the publication head only moves forward, so every authorization answer in a read that is
+    /// served is one that snapshot's permissions give, and only such a read may use or keep the
     /// snapshot's decisions. A read that raced a newer publication may keep a newer answer under
-    /// the old snapshot, but no later read can be fenced to that snapshot again.
+    /// the old snapshot, but no read of that snapshot can be served again.
     pub(crate) static FENCE: (String, i64);
 }
 
@@ -56,14 +56,12 @@ impl AppState {
     /// Authenticate the request and map the subject to a `user:` entity (by email for email
     /// subjects, else by login).
     pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
-        let get = |name: &str| {
-            headers
-                .get(name)
-                .and_then(|v| v.to_str().ok())
-                .map(str::to_owned)
-        };
+        let get = |name: &str| crate::signin::header(headers, name);
         let id = match self.authn.authenticate(get).await {
             Ok(id) => id,
+            Err(AuthError::Missing) if self.authn.sign_in().is_some() => {
+                return Err(crate::signin::required());
+            }
             Err(AuthError::Missing) => {
                 return Err(problem(
                     StatusCode::UNAUTHORIZED,
@@ -91,6 +89,14 @@ impl AppState {
                 ));
             }
         };
+        // A browser sends a session's cookie by itself, so a request that may change something must
+        // also prove that one of the portal's own pages made it.
+        if id.method == "session"
+            && !crate::scope::reads_only()
+            && !crate::signin::from_this_portal(&self.authn, headers)
+        {
+            return Err(crate::signin::forged());
+        }
         self.caller_for_identity(id).await
     }
 
@@ -140,20 +146,28 @@ impl AppState {
         if id.method == "surface" {
             return subject.starts_with("user:").then(|| subject.to_owned());
         }
-        let external = matches!(id.method, "iap" | "oidc");
+        let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
+        if id.method == "session" && github {
+            return self.only_user(|fields| {
+                let ids = fields.get("externalIds").and_then(Value::as_array);
+                ids.into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .any(|held| {
+                        // The subject is the account's ids, never empty ones.
+                        subject.split(' ').any(|id| id == held)
+                    })
+            });
+        }
+        let external = matches!(id.method, "iap" | "oidc" | "session");
         let email = if external {
             self.authn.config.subject_claim == "email"
         } else {
             subject.contains('@')
         };
         if email {
-            let snapshot = self.snapshot()?;
-            let mut matches = snapshot.derived.entities.iter().filter(|(_, entity)| {
-                entity.kind == "User"
-                    && entity.fields.get("email").and_then(Value::as_str) == Some(subject)
-            });
-            let (user, _) = matches.next()?;
-            return matches.next().is_none().then(|| user.clone());
+            return self
+                .only_user(|fields| fields.get("email").and_then(Value::as_str) == Some(subject));
         }
         let login = if external {
             subject
@@ -168,6 +182,19 @@ impl AppState {
             return None;
         }
         Some(user)
+    }
+
+    /// The one catalog `User` whose fields match. Two that do are nobody: guessing between them
+    /// could sign a person in as someone else.
+    fn only_user(&self, matches: impl Fn(&Map<String, Value>) -> bool) -> Option<String> {
+        let snapshot = self.snapshot()?;
+        let mut users = snapshot
+            .derived
+            .entities
+            .iter()
+            .filter(|(_, entity)| entity.kind == "User" && matches(&entity.fields));
+        let (user, _) = users.next()?;
+        users.next().is_none().then(|| user.clone())
     }
 
     /// The OpenFGA object for this portal, `portal:<name>`.
@@ -191,7 +218,15 @@ impl AppState {
     /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A
     /// portal that shares Postgres uses them only inside a read fenced to that same snapshot
     /// ([`FENCE`]): its permissions can move on under it, and only the fence proves they had not.
+    /// Any other read there asks OpenFGA, which reads the permissions as they are now.
     async fn decide(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+        let answers = self.answer(checks).await?;
+        let allowed = answers.iter().filter(|allowed| **allowed).count();
+        seikika_telemetry::catalog::record_authz(allowed as u64, (answers.len() - allowed) as u64);
+        Ok(answers)
+    }
+
+    async fn answer(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
         let Some(authz) = &self.authz else {
             return Ok(vec![true; checks.len()]);
         };
@@ -212,12 +247,7 @@ impl AppState {
         else {
             return authz.batch_check(checks).await;
         };
-        cache
-            .resolve(
-                checks,
-                |misses| async move { authz.batch_check(&misses).await },
-            )
-            .await
+        cache.decide(checks, authz.as_ref()).await
     }
 
     /// Which of `groups` the caller belongs to, by this portal's own model (`member` on
@@ -244,10 +274,7 @@ impl AppState {
                 )
             })
             .collect();
-        let answers = self
-            .decide(&checks)
-            .await
-            .map_err(|e| problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e))?;
+        let answers = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
         Ok(groups
             .iter()
             .zip(answers)
@@ -290,10 +317,7 @@ impl AppState {
             let details = slot("can_view_details", caller.admin);
             plan.push((view, details));
         }
-        let results = self
-            .decide(&checks)
-            .await
-            .map_err(|e| problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e))?;
+        let results = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
         let pick = |s: &Result<usize, bool>| match s {
             Ok(i) => results[*i],
             Err(f) => *f,
@@ -323,11 +347,8 @@ impl AppState {
         }
         let check = (caller.user.clone(), relation.to_owned(), object.to_owned());
         match self.decide(&[check]).await.map(|r| r[0]) {
-            Ok(ok) => {
-                seikika_telemetry::catalog::record_authz(if ok { "allow" } else { "deny" });
-                Ok(ok)
-            }
-            Err(e) => Err(problem(StatusCode::BAD_GATEWAY, "authz-unavailable", e)),
+            Ok(ok) => Ok(ok),
+            Err(e) => Err(unanswered(&e)),
         }
     }
 }

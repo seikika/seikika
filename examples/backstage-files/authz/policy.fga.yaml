@@ -1,0 +1,28 @@
+# Who may read what, over the relationships this portal derives from its fixtures.
+name: catalog-files
+model_file: ./model.fga
+tuple_file: ./tuples.expected.json
+tests:
+  - name: every signed-in person reads the catalog, and owners read the details
+    check:
+    - user: user:ada@acme.example # payments
+      object: component:default/payments
+      assertions: {can_view: true, can_view_details: true}
+    - user: user:ada@acme.example
+      object: component:default/web
+      assertions: {can_view: true, can_view_details: false}
+  - name: members of the platform group are administrators
+    check:
+    - user: user:grace@acme.example
+      object: resource:default/ledger-db
+      assertions: {can_view_details: true}
+  - name: >-
+      a group file outside `orgFrom` gives nobody access (`web` adds mallory
+      to platform)
+    check:
+    - user: user:mallory@acme.example
+      object: portal:acme
+      assertions: {admin: false}
+    - user: user:mallory@acme.example
+      object: resource:default/ledger-db
+      assertions: {can_view_details: false}

@@ -33,6 +33,8 @@ import type { Summary } from "../lib/summary";
 import { firstSentence, fmt, plural, unscoredSentence } from "../lib/words";
 import type { CatalogReport } from "../types";
 
+import { modelTitle, useWorkspace } from "../lib/workspace";
+
 type Group = ReturnType<typeof kindGroupsOf>[number];
 const props = defineProps<{
   data: CatalogReport; summary: Summary; route: Route; groups: Group[];
@@ -47,6 +49,9 @@ const props = defineProps<{
 }>();
 const D = computed(() => props.data);
 const meta = computed(() => props.side === "meta");
+const workspace = useWorkspace();
+/** Levels mean nothing where no scorecard rates anything. */
+const anyScored = computed(() => Object.values(props.scored).some(Boolean));
 const states = computed(() => [...props.summary.worstState.values()]);
 const LEGEND = ["none", "bronze", "silver", "gold", "unscored"];
 const layout = useListLayout(() => props.route, () => meta.value ? "meta-kinds" : "kinds");
@@ -134,7 +139,7 @@ function tile(k: string, group: Group, q = "") {
     href: hrefTo(list),
     levelHref,
     quiet: !scored && !props.compared[k],
-    count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : " · not scored"),
+    count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : workspace() && !anyScored.value ? "" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,
     mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l), href: levelHref(l) })),
     weakest: weakest ?? "",
@@ -177,10 +182,10 @@ const COLUMNS: DataGridColumn<Tile>[] = [
 
 <template>
   <section :class="{ 'meta-catalog': meta }">
-    <div class="head"><h2>{{ heading ?? (meta ? "Meta-catalog" : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
+    <div class="head"><h2>{{ heading ?? (meta ? modelTitle(workspace()) : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
     <p v-if="preview" class="lede">Search the whole inventory and its standards. <a :href="catalogLink">Open the full catalog →</a></p>
-    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : "Everything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
-    <div v-if="!data.publicCatalog && !preview" class="legend" style="margin:0 0 12px">
+    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : workspace() && !anyScored ? "Everything in this portal, by kind. Pick a kind to list and filter it." : "Everything the portal derived from this repository, grouped by what it is about. The bar under a kind shows each entity's lowest level across the scorecards that rate it; pick a kind to list its entities." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : workspace() ? "See how this portal is set up →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
+    <div v-if="!data.publicCatalog && !preview && (anyScored || !workspace())" class="legend" style="margin:0 0 12px">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>hatched: not assessed by an agent yet</span>
       <span v-if="states.includes('unrun')"><span class="dot dots" :style="'--seg:' + fill('silver')"></span>◌ dotted: provisional, checks not run in this build</span>

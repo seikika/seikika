@@ -1,0 +1,647 @@
+//! Tool panels (docs/design/tool-panels.md): what another tool knows about an entity, such as its
+//! builds, shown beside it. A manifest's `panels` rule finds the entity's key in the tool and says
+//! how one record reads.
+//!
+//! A panel's records are shown only through the entity, to whoever may view it and the rule's
+//! facet. A stored panel shows records from the snapshot. A live one asks its connector when
+//! someone looks ([`answers`]).
+
+mod answers;
+mod markdown;
+
+use crate::access::{Caller, Visibility, facet_needs, redacted};
+use crate::routes::{coherent, problem, snapshot_for, with_snapshot};
+use crate::state::{AppState, Published};
+use crate::workloads::{RecordId, last_read, unkept, withheld};
+pub(crate) use answers::Answers;
+use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::routing::get;
+use axum::{Json, Router};
+use futures_util::future::join_all;
+pub(crate) use markdown::markdown;
+use seikika_connect::hub::rfc3339;
+use seikika_expr::{Expr, ExprValue};
+use seikika_model::Manifest;
+use seikika_model::manifest::{Connector, PanelRule};
+use seikika_store::{InputSnapshot, Record};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::sync::Arc;
+use tokio::sync::Semaphore;
+
+/// Lines in one answer; `total` counts the rest.
+const MAX_SHOWN: usize = 50;
+/// Keys of one entity that a panel reads.
+const MAX_KEYS: usize = 10;
+/// Keys of what a team owns that a panel reads.
+const MAX_TEAM_KEYS: usize = 30;
+/// Keys of one panel that are read at once, so a large team leaves turns for other readers.
+const AT_ONCE: usize = 3;
+
+const PANELS: &str = "/v1/entities/{id}/panels";
+/// It waits on a tool, and checks permission against one snapshot itself.
+pub(crate) const PANEL: &str = "/v1/entities/{id}/panels/{panel}";
+
+/// The records of one snapshot that stored panels show: by panel, then by key.
+#[derive(Debug, Default)]
+pub struct Panels(HashMap<String, HashMap<String, Vec<Arc<Record>>>>);
+
+impl Panels {
+    pub(crate) fn index(manifest: &Manifest, inputs: &InputSnapshot) -> Self {
+        let mut panels = HashMap::new();
+        for rule in &manifest.panels {
+            let Some(key) = rule.key.as_deref().and_then(|k| Expr::compile(k).ok()) else {
+                continue;
+            };
+            let mut by_key: HashMap<String, Vec<Arc<Record>>> = HashMap::new();
+            for r in &inputs.records {
+                if !rule.reads(&r.connector, &r.kind) {
+                    continue;
+                }
+                let data = ExprValue::from_json(&r.data);
+                let given = key.eval(&[("record", &data)]).and_then(|v| v.to_json());
+                // A record that lacks what `key` reads belongs to nothing.
+                let keys = given.and_then(|v| keys(&v)).unwrap_or_default();
+                let record = Arc::new(r.clone());
+                for k in keys {
+                    by_key.entry(k).or_default().push(record.clone());
+                }
+            }
+            panels.insert(rule.name.clone(), by_key);
+        }
+        Panels(panels)
+    }
+
+    fn of(&self, rule: &PanelRule, key: &str) -> &[Arc<Record>] {
+        let records = self.0.get(&rule.name).and_then(|p| p.get(key));
+        records.map_or(&[], Vec::as_slice)
+    }
+}
+
+/// The keys a `select` or `key` gave: a string, a list of strings, or null for none.
+fn keys(given: &Value) -> Result<BTreeSet<String>, String> {
+    let one = |v: &Value| match v {
+        Value::Null => Ok(None),
+        Value::String(s) => Ok(Some(s.trim().to_owned()).filter(|s| !s.is_empty())),
+        Value::Number(n) => Ok(Some(n.to_string())),
+        _ => Err("a key must be text or a number".to_owned()),
+    };
+    match given {
+        Value::Array(list) => list.iter().filter_map(|v| one(v).transpose()).collect(),
+        v => Ok(one(v)?.into_iter().collect()),
+    }
+}
+
+/// One line of a panel, as `show` gives it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Line {
+    title: String,
+    url: Option<String>,
+    status: Option<String>,
+    #[serde(default)]
+    tone: Tone,
+    at: Option<At>,
+    detail: Option<String>,
+    #[serde(default)]
+    facts: Vec<(String, Value)>,
+}
+
+/// A time as the tool writes it: text, or a number of seconds or milliseconds since 1970.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum At {
+    Text(String),
+    Unix(f64),
+}
+
+impl At {
+    fn text(self) -> String {
+        match self {
+            At::Text(text) => text,
+            // In seconds, this many is the year 5138.
+            At::Unix(n) if n >= 1e11 => rfc3339((n / 1000.0) as u64),
+            At::Unix(n) => rfc3339(n as u64),
+        }
+    }
+}
+
+#[derive(Debug, Default, Clone, Copy, Deserialize, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+enum Tone {
+    Success,
+    Accent,
+    Warning,
+    Danger,
+    #[default]
+    Neutral,
+}
+
+/// Only a web address becomes a link: the tool's data is not the portal's to trust.
+fn web(url: Option<String>) -> Option<String> {
+    url.filter(|u| u.starts_with("https://") || u.starts_with("http://"))
+}
+
+impl Line {
+    fn shown(self, key: &str) -> Value {
+        let facts: Vec<Value> = self
+            .facts
+            .into_iter()
+            .filter(|(_, v)| !matches!(v, Value::Null | Value::Array(_) | Value::Object(_)))
+            .map(|(label, value)| json!({"label": label, "value": value}))
+            .collect();
+        json!({"key": key, "title": self.title, "url": web(self.url), "status": self.status,
+               "tone": self.tone, "at": self.at.map(At::text), "detail": self.detail, "facts": facts})
+    }
+}
+
+/// The rule's `show` and `link`, ready to evaluate.
+struct Display {
+    show: Expr,
+    link: Option<Expr>,
+}
+
+impl Display {
+    fn of(rule: &PanelRule) -> Result<Self, String> {
+        Ok(Display {
+            show: Expr::compile(&rule.show)?,
+            link: rule.link.as_deref().map(Expr::compile).transpose()?,
+        })
+    }
+
+    /// The line for one record, or `None` when the rule leaves it out.
+    fn line(&self, record: &Value, key: &str) -> Result<Option<Value>, String> {
+        let vars = (
+            ExprValue::from_json(record),
+            ExprValue::from_json(&json!(key)),
+        );
+        let given = self
+            .show
+            .eval_discreet(&[("record", &vars.0), ("key", &vars.1)])?
+            .to_json()?;
+        if given.is_null() {
+            return Ok(None);
+        }
+        // What serde says could quote the record, which holds more than the panel shows.
+        let line: Line = serde_json::from_value(given)
+            .map_err(|_| "`show` gave no map of a panel line's fields".to_owned())?;
+        Ok(Some(line.shown(key)))
+    }
+
+    fn link(&self, key: &str) -> Option<String> {
+        let key = ExprValue::from_json(&json!(key));
+        let given = self.link.as_ref()?.eval(&[("key", &key)]).ok()?;
+        web(given.to_json().ok()?.as_str().map(str::to_owned))
+    }
+}
+
+/// What the caller gets of one panel on one entity.
+enum Found {
+    /// The entity has no key in the tool.
+    None,
+    Withheld(String),
+    /// The rule's `select` cannot be read for this entity.
+    Unreadable(String),
+    /// The entity's keys, or for a `team` those of what it owns.
+    Keys {
+        keys: BTreeSet<String>,
+        team: bool,
+    },
+}
+
+/// Finds the keys of entities for one caller.
+struct Finder<'a, 'b> {
+    s: &'a AppState,
+    p: &'b Published,
+    caller: &'b Caller,
+    policy: ExprValue,
+}
+
+impl<'a, 'b> Finder<'a, 'b> {
+    fn new(s: &'a AppState, p: &'b Published, caller: &'b Caller) -> Self {
+        let policy = ExprValue::from_json(&Value::Object(s.manifest.policies.clone()));
+        Finder {
+            s,
+            p,
+            caller,
+            policy,
+        }
+    }
+
+    /// What the caller gets of `rules`, those that can appear on the entity's kind.
+    fn on(
+        &self,
+        rules: impl Iterator<Item = &'a PanelRule>,
+        id: &str,
+        vis: Visibility,
+    ) -> Vec<(&'a PanelRule, Found)> {
+        let Some(entity) = self.p.derived.entities.get(id).filter(|_| vis.view) else {
+            return Vec::new();
+        };
+        let mut kinds = self.s.manifest.kinds.iter();
+        let Some(kind) = kinds.find(|k| k.name == entity.kind) else {
+            return Vec::new();
+        };
+        let mut rules = rules
+            .filter(|r| r.kinds.contains(&kind.name) && sources(self.s, r).next().is_some())
+            .peekable();
+        if rules.peek().is_none() {
+            return Vec::new();
+        }
+        let mut fields = entity.fields.clone();
+        fields.insert("id".into(), json!(id));
+        let entity = ExprValue::from_json(&Value::Object(fields));
+        rules
+            .map(|rule| {
+                let facet = rule.facet.as_deref();
+                let found = match withheld(kind, &rule.select, facet, self.caller.admin, vis) {
+                    Some(facet) => Found::Withheld(facet.to_owned()),
+                    None => match self.select(rule, &entity) {
+                        Ok(keys) if keys.is_empty() => Found::None,
+                        Ok(keys) => Found::Keys { keys, team: false },
+                        Err(why) => Found::Unreadable(why),
+                    },
+                };
+                (rule, found)
+            })
+            .collect()
+    }
+
+    fn select(&self, rule: &PanelRule, entity: &ExprValue) -> Result<BTreeSet<String>, String> {
+        let given = Expr::compile(&rule.select)?
+            .eval_discreet(&[("entity", entity), ("policy", &self.policy)])?
+            .to_json()?;
+        keys(&given)
+    }
+
+    /// The panels of what `owner` owns, with the keys of the entities whose panel the caller may
+    /// see. What is withheld is left out without a word: that it exists is not for this reader.
+    async fn of_team(&self, owner: &str) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+        let team = || self.s.manifest.panels.iter().filter(|r| r.team);
+        let owned = self.p.by_field.owned_by(&self.p.derived, owner);
+        let shown = |id: &&str| {
+            let kind = &self.p.derived.entities[*id].kind;
+            team().any(|r| r.kinds.contains(kind))
+        };
+        let ids: Vec<&str> = owned.iter().map(String::as_str).filter(shown).collect();
+        let mut found: BTreeMap<&str, (&'a PanelRule, BTreeSet<String>)> = BTreeMap::new();
+        for ids in ids.chunks(500) {
+            let vis = self.s.visibility(self.caller, ids).await?;
+            for (id, vis) in ids.iter().zip(vis) {
+                for (rule, one) in self.on(team(), id, vis) {
+                    if let Found::Keys { keys, .. } = one {
+                        let all = found.entry(&rule.name).or_insert((rule, BTreeSet::new()));
+                        all.1.extend(keys);
+                    }
+                }
+            }
+        }
+        let found = found.into_values();
+        Ok(found
+            .map(|(r, keys)| (r, Found::Keys { keys, team: true }))
+            .collect())
+    }
+}
+
+/// The panels that can appear on an entity's kind, each with what the caller gets of it.
+fn find<'a>(
+    s: &'a AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> Vec<(&'a PanelRule, Found)> {
+    Finder::new(s, p, caller).on(s.manifest.panels.iter(), id, vis)
+}
+
+/// The panels of an entity, then those of what it owns.
+async fn find_all<'a>(
+    s: &'a AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+    let finder = Finder::new(s, p, caller);
+    let mut found = finder.on(s.manifest.panels.iter(), id, vis);
+    found.retain(|(_, f)| !matches!(f, Found::None));
+    for (rule, team) in finder.of_team(id).await? {
+        // An entity with a key of its own shows that.
+        if !found.iter().any(|(r, _)| r.name == rule.name) {
+            found.push((rule, team));
+        }
+    }
+    Ok(found)
+}
+
+/// The connector entries that send what the panel shows.
+fn sources<'a>(s: &'a AppState, rule: &'a PanelRule) -> impl Iterator<Item = &'a Connector> {
+    let connectors = s.manifest.connectors.iter();
+    connectors.filter(|c| c.records.iter().any(|r| rule.reads(&c.name, r)))
+}
+
+/// The records behind the stored panels `caller` may see on `id`, for a refresh of the entity.
+pub(crate) fn records(
+    s: &AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> Vec<RecordId> {
+    let mut out = Vec::new();
+    for (rule, found) in find(s, p, caller, id, vis) {
+        let Found::Keys { keys, .. } = found else {
+            continue;
+        };
+        for key in keys.iter().take(MAX_KEYS) {
+            let records = p.panels.of(rule, key).iter().take(MAX_SHOWN);
+            out.extend(
+                records.map(|r| (r.connector.clone(), r.kind.clone(), r.external_id.clone())),
+            );
+        }
+    }
+    out
+}
+
+pub(crate) fn routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route(PANELS, get(panels))
+        .route(PANEL, get(panel))
+}
+
+/// The caller and what they may see of an entity that exists for them.
+async fn viewed(
+    s: &AppState,
+    headers: &HeaderMap,
+    min: Option<&str>,
+    id: &str,
+) -> Result<(Caller, Arc<Published>, Visibility), Response> {
+    let caller = s.caller(headers).await?;
+    let p = snapshot_for(s, min).await?;
+    let vis = s.visibility(&caller, &[id]).await?[0];
+    if !vis.view || !p.derived.entities.contains_key(id) {
+        return Err(missing(format!("no entity {id}")));
+    }
+    Ok((caller, p, vis))
+}
+
+fn missing(what: String) -> Response {
+    problem(StatusCode::NOT_FOUND, "not-found", what)
+}
+
+#[derive(Deserialize)]
+struct Snap {
+    min_snapshot: Option<String>,
+}
+
+/// `GET /v1/entities/{id}/panels`: which panels the entity has. Reading them is a request each, so
+/// a tool that is slow or down delays no other.
+async fn panels(
+    State(s): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(q): Query<Snap>,
+) -> Response {
+    let (caller, p, vis) = match viewed(&s, &headers, q.min_snapshot.as_deref(), &id).await {
+        Ok(v) => v,
+        Err(r) => return unkept(r),
+    };
+    let found = match find_all(&s, &p, &caller, &id, vis).await {
+        Ok(found) => found,
+        Err(r) => return unkept(r),
+    };
+    let items: Vec<Value> = found
+        .into_iter()
+        .map(|(rule, found)| {
+            json!({"name": rule.name, "title": rule.title, "live": rule.key.is_none(),
+                   "team": matches!(found, Found::Keys { team: true, .. })})
+        })
+        .collect();
+    let body = json!({"snapshot": p.snapshot_id, "entity": id, "items": items});
+    unkept(with_snapshot(&p, body))
+}
+
+#[derive(Deserialize)]
+struct Asked {
+    /// Ask the tool again instead of repeating an answer up to a minute old.
+    #[serde(default)]
+    fresh: bool,
+}
+
+/// A panel the caller may see: its keys, and the records a stored one already has.
+struct Allowed<'a> {
+    rule: &'a PanelRule,
+    keys: BTreeSet<String>,
+    team: bool,
+    stored: HashMap<String, Vec<Arc<Record>>>,
+}
+
+/// `Err` is the whole answer: a refusal, or a panel with nothing to read.
+async fn allowed<'a>(
+    s: &'a AppState,
+    headers: &HeaderMap,
+    id: &str,
+    panel: &str,
+) -> Result<Allowed<'a>, Response> {
+    let (caller, p, vis) = viewed(s, headers, None, id).await?;
+    let found = find_all(s, &p, &caller, id, vis).await?;
+    let found = found.into_iter().find(|(rule, _)| rule.name == panel);
+    match found {
+        None | Some((_, Found::None)) => Err(missing(format!("{id} has no panel {panel}"))),
+        Some((rule, Found::Withheld(facet))) => {
+            let needs = facet_needs(Some(&facet)).unwrap_or("can_view_details");
+            let mut body = empty(id, rule);
+            body["items"] = redacted(&p.derived, id, needs);
+            Err(Json(body).into_response())
+        }
+        Some((rule, Found::Unreadable(why))) => {
+            let mut body = empty(id, rule);
+            body["problem"] = json!(format!("the panel's `select` failed: {why}"));
+            Err(Json(body).into_response())
+        }
+        Some((rule, Found::Keys { keys, team })) => {
+            let of = |key: &String| (key.clone(), p.panels.of(rule, key).to_vec());
+            let stored = keys.iter().map(of).collect();
+            Ok(Allowed {
+                rule,
+                keys,
+                team,
+                stored,
+            })
+        }
+    }
+}
+
+fn empty(id: &str, rule: &PanelRule) -> Value {
+    json!({"entity": id, "name": rule.name, "title": rule.title, "live": rule.key.is_none(),
+           "empty": rule.empty, "team": false, "links": [], "sources": [], "items": [], "total": 0})
+}
+
+/// `GET /v1/entities/{id}/panels/{panel}`: what the tool knows about the entity.
+async fn panel(
+    State(s): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path((id, name)): Path<(String, String)>,
+    Query(q): Query<Asked>,
+) -> Response {
+    let check = || allowed(&s, &headers, &id, &name);
+    let to = match coherent(&s, None, check).await {
+        Ok(Ok(to)) => to,
+        Ok(Err(answer)) | Err(answer) => return unkept(answer),
+    };
+    let mut body = empty(&id, to.rule);
+    let display = match Display::of(to.rule) {
+        Ok(d) => d,
+        Err(why) => {
+            body["problem"] = json!(why);
+            return unkept(Json(body).into_response());
+        }
+    };
+    let most = if to.team { MAX_TEAM_KEYS } else { MAX_KEYS };
+    let keys: Vec<&String> = to.keys.iter().take(most).collect();
+    if keys.len() < to.keys.len() {
+        body["problem"] = json!(format!("showing {most} of {} keys", to.keys.len()));
+    }
+    body["team"] = json!(to.team);
+    // A team's page would have a link for each thing it owns, and every line has its own.
+    let linked = keys.iter().filter(|_| !to.team);
+    let links = linked.filter_map(|k| Some(json!({"key": k, "url": display.link(k)?})));
+    body["links"] = links.collect();
+    let (sources, records) = if to.rule.key.is_none() {
+        live(&s, to.rule, &keys, q.fresh).await
+    } else {
+        stored(&s, &to)
+    };
+    let mut unreadable = Vec::new();
+    let mut items = Vec::new();
+    for (key, record) in &records {
+        match display.line(record, key) {
+            Ok(line) => items.extend(line),
+            Err(why) => unreadable.push(why),
+        }
+    }
+    if let Some(why) = unreadable.first() {
+        body["problem"] = json!(format!(
+            "{} of {} records could not be shown: {why}",
+            unreadable.len(),
+            records.len()
+        ));
+    }
+    if to.rule.key.is_some() || to.team {
+        // Stored records and several tools' lists have no order: newest first, then by title.
+        let text = |v: &Value, field: &str| v[field].as_str().unwrap_or_default().to_owned();
+        items.sort_by_key(|v| (std::cmp::Reverse(text(v, "at")), text(v, "title")));
+    }
+    body["total"] = json!(items.len());
+    items.truncate(MAX_SHOWN);
+    body["items"] = json!(items);
+    body["sources"] = json!(sources);
+    unkept(Json(body).into_response())
+}
+
+type Read = (Vec<Value>, Vec<(String, Value)>);
+
+/// What the snapshot has, and when each connector entry last read all of it.
+fn stored(s: &AppState, to: &Allowed) -> Read {
+    let sources = sources(s, to.rule)
+        .map(|c| {
+            let (last, late) = last_read(s, c, to.rule.record_kind());
+            json!({"connector": c.name, "state": if last.is_some() { "read" } else { "unread" },
+                   "read_at": last.map(rfc3339), "stale": late})
+        })
+        .collect();
+    let mut records = Vec::new();
+    for (key, found) in &to.stored {
+        records.extend(found.iter().map(|r| (key.clone(), r.data.clone())));
+    }
+    (sources, records)
+}
+
+/// What each connector entry says now about each key.
+async fn live(s: &AppState, rule: &PanelRule, keys: &[&String], fresh: bool) -> Read {
+    let kind = rule.record_kind();
+    let asks = sources(s, rule).flat_map(|c| keys.iter().map(move |k| (c, k.as_str())));
+    let asks: Vec<_> = asks.collect();
+    let turns = Semaphore::new(AT_ONCE);
+    let answers = asks.iter().map(async |(c, key)| {
+        let _turn = turns.acquire().await;
+        s.panel_answers.get(s, c, kind, key, fresh).await
+    });
+    let answers = join_all(answers).await;
+    let mut sources = Vec::new();
+    let mut records = Vec::new();
+    for ((c, key), kept) in asks.into_iter().zip(answers) {
+        let mut source = json!({"connector": c.name, "key": key, "state": "read",
+                                "read_at": rfc3339(kept.read_at), "stale": false});
+        match &kept.answer {
+            Ok(Some(found)) => {
+                records.extend(found.iter().map(|r| (key.to_owned(), r.clone())));
+            }
+            Ok(None) => source["state"] = json!("unknown"),
+            Err(why) => {
+                source["state"] = json!("failed");
+                source["problem"] = json!(why);
+            }
+        }
+        sources.push(source);
+    }
+    (sources, records)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_are_text_numbers_or_lists_of_them() {
+        let of = |v: Value| keys(&v).map(|k| k.into_iter().collect::<Vec<_>>());
+        assert_eq!(of(json!(null)).unwrap(), Vec::<String>::new());
+        assert_eq!(of(json!(" a/b ")).unwrap(), ["a/b"]);
+        assert_eq!(of(json!(["b", null, 7, "", "b"])).unwrap(), ["7", "b"]);
+        assert!(of(json!({"a": 1})).is_err());
+        assert!(of(json!([["a"]])).is_err());
+    }
+
+    #[test]
+    fn a_line_keeps_only_web_links_and_plain_facts() {
+        let rule: PanelRule = serde_json::from_value(json!({
+            "name": "p", "title": "P", "kinds": ["K"], "from": "*/r", "select": "null",
+            "show": "record.hide ? null : {'title': record.t, 'url': record.u, 'tone': 'danger',
+                      'facts': [['A', 1.5], ['B', null], ['C', record.list]]}",
+            "link": "'https://tool.example/' + key",
+        }))
+        .unwrap();
+        let d = Display::of(&rule).unwrap();
+        let record = |hide: bool, u: &str| json!({"hide": hide, "t": "x", "u": u, "list": [1]});
+        assert!(d.line(&record(true, ""), "k").unwrap().is_none());
+        let line = d
+            .line(&record(false, "javascript:alert(1)"), "k")
+            .unwrap()
+            .unwrap();
+        assert_eq!(line["url"], Value::Null);
+        assert_eq!(line["tone"], "danger");
+        assert_eq!(line["facts"], json!([{"label": "A", "value": 1.5}]));
+        assert_eq!(d.link("k").unwrap(), "https://tool.example/k");
+        assert!(d.line(&json!({}), "k").is_err());
+        // The record may hold more than the panel shows.
+        for (hide, title) in [
+            (json!("canary"), json!("x")),
+            (json!(false), json!(["canary"])),
+        ] {
+            let record = json!({"hide": hide, "t": title, "u": "", "list": []});
+            let why = d.line(&record, "k").unwrap_err();
+            assert!(!why.contains("canary"), "{why}");
+        }
+        let same = "2026-12-26T00:00:00Z";
+        for at in [
+            json!(same),
+            json!(1_798_243_200),
+            json!(1_798_243_200_000_u64),
+        ] {
+            assert_eq!(serde_json::from_value::<At>(at).unwrap().text(), same);
+        }
+    }
+}

@@ -12,7 +12,9 @@ about tools: the Backstage catalog connector, the publication connector and the 
 standalone tools that work when taken out of the box ([seikika-and-tools.md](./seikika-and-tools.md)).
 It serves the operator SDLC (one manifest over several Backstage deployments), the package author
 SDLC (connectors and adapters are packages) and the user SDLC (apps written against Backstage's
-catalog client). The harness is [experiments/backstage-compat](../../experiments/backstage-compat/README.md).*
+catalog client). The harness is [experiments/backstage-compat](../../experiments/backstage-compat/README.md). Moving one public
+catalog from Backstage to a Seikika portal is tested in
+[experiments/backstage-migration](../../experiments/backstage-migration/README.md).*
 
 ---
 
@@ -80,8 +82,12 @@ inherits the stable part and none of the churn.
 | `catalog-info.yaml` (envelope) | **Read** (git-files already does) and **write** (§7) | 0 breaking changes; every Backstage adopter has these files |
 | Catalog REST API | **Read** from Backstage (§4) and **serve** reads (§7) | One wire break for consumers; Backstage's own client is generated from its OpenAPI spec |
 | EntityProvider | **Host** Backstage providers (§6.1) and **be** one (§6.2) | Unchanged seam; it is where Backstage's integrations live |
-| Processors, Location entities | Not hosted | They resolve files and URLs; git-files does that already |
+| Processors, Location entities | Not hosted | git-files follows a `Location` within its repository (§4.6) |
+| Kubernetes plugin annotations | **Read**: `kubernetes-id`, `kubernetes-label-selector`, `kubernetes-namespace` and `kubernetes-cluster` select a component's workloads ([kubernetes-workloads.md](./kubernetes-workloads.md)) | The catalog stays as it is. Events, CPU and memory show too, and logs once the operator allows them; the plugin's proxy and shell are not provided |
+| Annotations of ten tools' plugins | **Read**: GitHub, GitLab, Azure DevOps, Jenkins, Argo CD, SonarQube, PagerDuty, Sentry, Jira and Grafana, and GitHub's security alerts, by one [package](../../packages/tools/README.md) each ([tool-panels.md](./tool-panels.md)) | The catalog stays as it is, and the plugins' code does not run. Forms with an instance's name, a list or a selector are not read |
+| Tech Radar's JSON, `backstage.io/adr-location` | **Read**, as entities and as documents ([tool-panels.md](./tool-panels.md), [documents.md](./documents.md)) | The files stay as they are |
 | Frontend and backend plugin APIs | **Never** | 54 breaking entries; compatibility here is a treadmill |
+| TechDocs folders, API definitions | **Read**: `mkdocs.yml`, its Markdown and `spec.definition`, without running MkDocs ([documents.md](./documents.md)) | The files stay as they are; plugins' output is lost |
 | Scaffolder actions, TechDocs builds | Not now | Extension APIs; Seikika's actions and docs have their own contracts |
 
 A drop-in replacement here means: the files stay, the integrations (providers) run, and the apps
@@ -201,6 +207,24 @@ Gaps found while building it:
 | `seikika test` cannot assert that an entity does not exist (`entity()` errors) | The package test cannot pin that an aliased duplicate merged away; the acceptance checks the entity set instead | An `exists(id)` function for test assertions |
 | CEL in map rules has no local bindings or functions | The package repeats one reference idiom in every rule | A `let`-style binding, or connector-provided ids |
 | yamark 0.6.1 needs two passes on the package fragment | `format --check` fails after one `format` | Report upstream with the input |
+
+### 4.6 The same records from files
+
+The git-files connector's `backstage` setting reads `catalog-info.yaml` files and sends the records
+of the Backstage connector, so a team can turn Backstage off without a change of id
+(D01MAP68YNBTJ933PX2Z8JJNF41). Both connectors build a record with the same library,
+`seikika_connector_backstage::model`. The files hold no relations, so git-files derives them as
+Backstage's `BuiltinKindsEntityProcessor` does, in both directions and across every file read.
+
+| Choice | Why |
+|---|---|
+| Groups and users only from `orgFrom` | Membership decides access, and any repository can hold a file |
+| A conflict between repositories keeps the one already read, or uses neither | An owner or a tag can decide access too |
+| No refresh by id | An entity's relations come from every file |
+| One look at the files answers each kind once, for up to 60 seconds | The portal asks for each kind in its own command. Reading every repository seven times would spend GitHub's API limit |
+
+It does not run custom processors or fetch URLs. A catalog that depends on either keeps a
+catalog-only Backstage. [Comparison with a running Backstage](../research-log/2026-12-25-reading-backstage-catalog-files-directly.md)
 
 ## 5. One warehouse for every layer
 

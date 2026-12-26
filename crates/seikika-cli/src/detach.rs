@@ -8,6 +8,9 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 const READY_WITHIN: Duration = Duration::from_secs(60);
+/// How long to wait for the connectors' first read once the server is ready. A large source can
+/// take longer, so running out is not an error.
+const READ_WITHIN: Duration = Duration::from_secs(15);
 
 fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
     let report = seikika_model::validate_portal(path).map_err(|e| {
@@ -52,24 +55,66 @@ fn reach(listen: &str) -> String {
     }
 }
 
-/// Whether `GET <path>` on `addr` answers 200.
-fn answers(addr: &str, path: &str) -> bool {
-    let Ok(mut s) = std::net::TcpStream::connect(addr) else {
-        return false;
-    };
+/// The body of `GET <path>` on `addr`, when it answers 200.
+fn get(addr: &str, path: &str) -> Option<String> {
+    let mut s = std::net::TcpStream::connect(addr).ok()?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
-    if s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {addr}\r\n\r\n").as_bytes())
-        .is_err()
-    {
-        return false;
-    }
-    let mut head = [0u8; 12];
-    s.read_exact(&mut head).is_ok() && head.ends_with(b"200")
+    s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {addr}\r\n\r\n").as_bytes())
+        .ok()?;
+    let mut answer = Vec::new();
+    // What arrived before a timeout still says whether the server answered.
+    let _ = s.read_to_end(&mut answer);
+    let answer = String::from_utf8_lossy(&answer);
+    let (head, body) = answer.split_once("\r\n\r\n")?;
+    (head.split(' ').nth(1) == Some("200")).then(|| body.to_owned())
 }
 
-fn tail(log: &Path) -> String {
+/// Whether `GET <path>` on `addr` answers 200.
+fn answers(addr: &str, path: &str) -> bool {
+    get(addr, path).is_some()
+}
+
+/// Wait for the first read of the connectors that define entities, so that the people and entities
+/// they find are there for the next command. Returns how many still read when the time is up.
+fn first_read(addr: &str) -> u64 {
+    let deadline = Instant::now() + READ_WITHIN;
+    loop {
+        let body = get(addr, "/readyz").unwrap_or_default();
+        let ready: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+        let reading = ready["connectors"]["reading"].as_u64().unwrap_or(0);
+        if reading == 0 || Instant::now() > deadline {
+            return reading;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// `line` without the terminal colors that the log keeps.
+fn unstyled(line: &str) -> String {
+    let mut parts = line.split("\x1b[");
+    let first = parts.next().unwrap_or_default().to_owned();
+    parts.fold(first, |plain, part| {
+        plain + part.split_once('m').map_or(part, |(_, rest)| rest)
+    })
+}
+
+/// The end of the log a server wrote from `since` on: its warnings and errors when it has any,
+/// because the requests this command makes while it waits would push them out of sight.
+fn tail(log: &Path, since: u64) -> String {
     let text = std::fs::read_to_string(log).unwrap_or_default();
-    let lines: Vec<&str> = text.lines().collect();
+    let new = text.get(since as usize..).unwrap_or(&text);
+    let mut lines: Vec<&str> = new
+        .lines()
+        .filter(|l| {
+            // The level is the second word: a request that failed says ERROR later in its line.
+            let plain = unstyled(l);
+            let level = plain.split_whitespace().nth(1);
+            matches!(level, Some("WARN" | "ERROR"))
+        })
+        .collect();
+    if lines.is_empty() {
+        lines = new.lines().collect();
+    }
     lines[lines.len().saturating_sub(20)..].join("\n")
 }
 
@@ -138,13 +183,33 @@ fn ready(
         }
         if Instant::now() > deadline {
             return Err(format!(
-                "the server (pid {}) did not answer on {addr} within {}s; its log ends:\n{}",
+                "the server (pid {}) was not ready on {addr} within {}s and still runs, so \
+                 `seikika serve --stop` stops it; its log {} says:\n{}",
                 child.id(),
                 READY_WITHIN.as_secs(),
-                tail(log_file)
+                log_file.display(),
+                unstyled(&tail(log_file, since))
             ));
         }
         std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// Print what else to know about the server that just started: the key that children pin, and any
+/// connector that has not read its entities yet.
+fn notes(m: &seikika_model::Manifest, addr: &str, reading: u64) {
+    if let Some(k) = seikika_api::actions::approval_key_for(m) {
+        println!(
+            "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
+            m.portal.name
+        );
+    }
+    if reading > 0 {
+        println!(
+            "{reading} connector(s) have not finished their first read, so entities, and the people \
+             who may sign in, can still be missing. `connectors.reading` in http://{addr}/readyz \
+             says 0 once they have"
+        );
     }
 }
 
@@ -199,22 +264,22 @@ pub fn start(
         eprintln!("error: {}: {e}", pid_file.display());
     }
     if let Err(e) = ready(&mut child, &addr, &log_file, since) {
-        let _ = std::fs::remove_file(&pid_file);
+        // One that still runs keeps its pid file, so that `--stop` finds it.
+        if running(&pid_file).is_none() {
+            let _ = std::fs::remove_file(&pid_file);
+        }
         eprintln!("error: {e}");
         return ExitCode::from(1);
     }
+    // Fixtures already filled the catalog.
+    let reading = if fixtures { 0 } else { first_read(&addr) };
     println!(
         "seikika: serving {} on http://{addr} (pid {}, log {})",
         m.portal.name,
         child.id(),
         log_file.display()
     );
-    if let Some(k) = seikika_api::actions::approval_key_for(&m) {
-        println!(
-            "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
-            m.portal.name
-        );
-    }
+    notes(&m, &addr, reading);
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }
@@ -262,5 +327,23 @@ mod tests {
     fn a_wildcard_listen_address_is_reached_on_loopback() {
         assert_eq!(super::reach("0.0.0.0:8443"), "127.0.0.1:8443");
         assert_eq!(super::reach("127.0.0.1:8443"), "127.0.0.1:8443");
+    }
+
+    #[test]
+    fn a_server_that_is_not_ready_is_explained_by_its_warnings() {
+        let log = tempfile::NamedTempFile::new().unwrap();
+        let before = "T WARN of an earlier server\n";
+        let requests =
+            "\x1b[2mT\x1b[0m \x1b[32m INFO\x1b[0m GET /readyz status=\"ERROR\"\n".repeat(30);
+        let write = |text: &str| std::fs::write(log.path(), text).unwrap();
+        write(&format!("{before}T INFO listening\n{requests}"));
+        let said = super::tail(log.path(), before.len() as u64);
+        assert_eq!(said.lines().count(), 20);
+        assert!(!said.contains("earlier"));
+        write(&format!(
+            "{before}\x1b[2mT\x1b[0m \x1b[33m WARN\x1b[0m waiting\n{requests}"
+        ));
+        let said = super::tail(log.path(), before.len() as u64);
+        assert_eq!(super::unstyled(&said), "T  WARN waiting");
     }
 }

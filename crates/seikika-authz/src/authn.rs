@@ -4,7 +4,10 @@
 //!    `cloudflare-access`: `cf-access-jwt-assertion`), signature, issuer and audience checked.
 //! 2. **Bearer token**: a personal access token (`tbx_…`), or (mode `oidc`) a JWT from the
 //!    configured issuer.
-//! 3. **Dev mode** only: the `x-seikika-user` header is trusted.
+//! 3. **Session cookie** (mode `oidc` with [browser sign-in](crate::signin)): the session a person
+//!    opened by signing in at the provider. A request that also carries a bearer token is the
+//!    token's.
+//! 4. **Dev mode** only: the `x-seikika-user` header is trusted.
 //!
 //! A **surface credential** (`tbs_…`) is none of these: core mints one for each request it hands
 //! to a surface and forgets it when the response ends ([`Authenticator::delegate`],
@@ -16,6 +19,7 @@
 //! The result is a subject (an email or a login); mapping it to a `user:` entity happens in the
 //! API layer, where the catalog is.
 
+use crate::signin::SignIn;
 use jsonwebtoken::jwk::JwkSet;
 use jsonwebtoken::{DecodingKey, Validation, decode, decode_header};
 use serde_json::Value;
@@ -32,6 +36,8 @@ pub enum Mode {
     IapGoogle,
     CloudflareAccess,
     Oidc,
+    /// Browser sign-in with GitHub.com accounts; tools use personal access tokens.
+    GitHub,
 }
 
 impl Mode {
@@ -43,8 +49,9 @@ impl Mode {
             "iap-google" => Ok(Mode::IapGoogle),
             "cloudflare-access" => Ok(Mode::CloudflareAccess),
             "oidc" => Ok(Mode::Oidc),
+            "github" => Ok(Mode::GitHub),
             other => Err(format!(
-                "unknown auth mode {other} (dev, token, iap-google, cloudflare-access, oidc)"
+                "unknown auth mode {other} (dev, token, iap-google, cloudflare-access, oidc, github)"
             )),
         }
     }
@@ -238,8 +245,18 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
 impl AuthConfig {
     /// Check the trust configuration before accepting shared JWT credentials.
     pub fn validate(&self) -> Result<(), String> {
+        self.validate_beside(false)
+    }
+
+    /// [`Self::validate`], for a server that may also have browser sign-in. That finds its keys
+    /// through the issuer and has an audience of its own, so without `SEIKIKA_AUDIENCE` and
+    /// `SEIKIKA_JWKS_URL` the server accepts no bearer JWT instead of refusing to start.
+    pub fn validate_beside(&self, browser_sign_in: bool) -> Result<(), String> {
         if let Some(e) = self.pat_errors.first() {
             return Err(e.clone());
+        }
+        if browser_sign_in && self.audience.is_none() && self.jwks.is_none() {
+            return Ok(());
         }
         if matches!(
             self.mode,
@@ -304,7 +321,7 @@ impl AuthConfig {
 pub struct Identity {
     /// An email or a login.
     pub subject: String,
-    /// `iap`, `oidc`, `pat`, `surface` or `dev`.
+    /// `iap`, `oidc`, `session`, `pat`, `surface` or `dev`.
     pub method: &'static str,
     /// What the credential may do and until when (a personal access token's scope and expiry).
     pub limits: Limits,
@@ -354,6 +371,15 @@ pub fn new_pat() -> std::io::Result<String> {
     ))
 }
 
+/// The value of the first cookie called `name` in a `Cookie` header.
+pub fn cookie(header: &str, name: &str) -> Option<String> {
+    header
+        .split(';')
+        .filter_map(|pair| pair.trim().split_once('='))
+        .find(|(k, v)| *k == name && !v.is_empty())
+        .map(|(_, v)| v.to_owned())
+}
+
 /// Looks up a PAT hash; implemented over Postgres by the server.
 #[async_trait::async_trait]
 pub trait PatLookup: Send + Sync {
@@ -370,6 +396,7 @@ pub struct Authenticator {
     keys: tokio::sync::Mutex<Option<CachedKeys>>,
     pats: Option<Box<dyn PatLookup>>,
     delegated: Delegated,
+    sign_in: Option<SignIn>,
 }
 
 struct CachedKeys {
@@ -418,7 +445,40 @@ impl Authenticator {
             keys: Default::default(),
             pats,
             delegated: Arc::default(),
+            sign_in: None,
         }
+    }
+
+    /// Accept the sessions of browser sign-in too.
+    pub fn with_sign_in(mut self, sign_in: Option<SignIn>) -> Self {
+        self.sign_in = sign_in;
+        self
+    }
+
+    /// Browser sign-in, when the operator configured it.
+    pub fn sign_in(&self) -> Option<&SignIn> {
+        self.sign_in.as_ref()
+    }
+
+    /// The session a request's cookie names, live or not.
+    pub fn session_token(&self, header: impl Fn(&str) -> Option<String>) -> Option<String> {
+        cookie(&header("cookie")?, self.sign_in()?.session_cookie())
+    }
+
+    /// Who a session cookie signs in. One that ended is no credential, so the caller is asked to
+    /// sign in rather than told that a token is wrong.
+    async fn session(&self, token: &str) -> Result<Identity, AuthError> {
+        let sign_in = self.sign_in().ok_or(AuthError::Missing)?;
+        let subject = sign_in
+            .session_subject(token)
+            .await
+            .map_err(AuthError::Unavailable)?
+            .ok_or(AuthError::Missing)?;
+        Ok(Identity {
+            subject,
+            method: "session",
+            limits: Limits::default(),
+        })
     }
 
     /// Mint a credential that reads `/v1` as `user` (a `user:` id core has already resolved) with
@@ -620,7 +680,7 @@ impl Authenticator {
             if bearer.starts_with("tbs_") {
                 return self.surface_credential(&bearer);
             }
-            if self.config.mode == Mode::Oidc {
+            if self.config.mode == Mode::Oidc && self.config.jwks.is_some() {
                 return self.jwt_subject(&bearer).await.map(|subject| Identity {
                     subject,
                     method: "oidc",
@@ -628,8 +688,11 @@ impl Authenticator {
                 });
             }
             return Err(AuthError::Invalid(
-                "bearer JWTs are accepted only in oidc mode".into(),
+                "bearer JWTs are accepted only in oidc mode, with signing keys configured".into(),
             ));
+        }
+        if let Some(token) = self.session_token(&header) {
+            return self.session(&token).await;
         }
         if self.config.mode == Mode::Dev
             && let Some(u) = header("x-seikika-user")

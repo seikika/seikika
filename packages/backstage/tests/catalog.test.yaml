@@ -28,6 +28,21 @@ assert:
     expect: >-
       entity('group:initech/tps').externalIds ==
       ['backstage:initech:group:default/tps']
+  - name: A team says what it is for and how to reach it
+    expect: >-
+      entity('group:acme/platform').description == 'Runs the paved road that
+      product teams build on.' && entity('group:acme/platform').email ==
+      'platform@acme.example' && entity('group:acme/platform').links ==
+      [{'title': 'Ask in chat', 'url': 'https://chat.acme.example/platform'}]
+  - name: Only the chosen connector says whose GitHub account is whose
+    expect: >-
+      entity('user:ada@acme.example').externalIds ==
+      ['backstage:acme:user:default/ada',
+      'github-node-id:MDQ6VXNlcjU4MzIzMQ=='] &&
+      !entity('user:maria@globex.example').externalIds.exists(id,
+      id.startsWith('github')) &&
+      !entity('user:forged@acme.example').externalIds.exists(id,
+      id.startsWith('github'))
   - name: Every entity links back to the Backstage it came from
     expect: >-
       entity('component:globex/ledger').backstageLink ==
@@ -42,3 +57,28 @@ assert:
       entity('component:initech/tps-reports').apiSuppliers ==
       ['component:acme/identity-service'] &&
       entity('component:acme/identity-service').apiSuppliers == []
+  - name: >-
+      A Kubernetes id selects by Backstage's label, in every namespace and
+      cluster
+    expect: >-
+      entity('component:acme/runs-by-id').kubernetes.selector ==
+      'backstage.io/kubernetes-id=runs-by-id' &&
+      entity('component:acme/runs-by-id').kubernetes.namespace == null &&
+      entity('component:acme/runs-by-id').kubernetes.cluster == null
+  - name: >-
+      A label selector wins over an id, and the namespace and cluster narrow
+      it
+    expect: >-
+      entity('component:acme/runs-by-selector').kubernetes == {'selector':
+      'app=web,tier in (api,job)', 'namespace': 'shop', 'cluster': 'prod'}
+  - name: A component with neither an id nor a selector runs nowhere
+    expect: >-
+      !has(entity('component:acme/runs-nowhere').kubernetes) &&
+      !has(entity('component:acme/design-system').kubernetes)
+  - name: Links keep their address, and one without a title shows it
+    expect: >-
+      entity('component:acme/runs-by-id').links == [{'title': 'Runbook',
+      'url': 'https://runbooks.acme.example/runs'}, {'title':
+      'https://dash.acme.example/runs', 'url':
+      'https://dash.acme.example/runs'}] &&
+      entity('component:acme/runs-nowhere').links == []

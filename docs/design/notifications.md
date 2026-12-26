@@ -3,6 +3,7 @@
 *Status: design. Addresses red-team gap A3 (nobody hears about scorecards). Scope: **GitHub-native
 channels, email and webhooks. Slack and Teams are out of scope for now.** The webhook channel lets
 customers bridge to anything themselves.
+**Built: the portal's inbox ([§8](#8-the-inbox-as-built)).** The rest of this document is design.
 Related: [sdlc.md](./sdlc.md) (Actions for the portal repo), [dashboards.md](./dashboards.md) (reports),
 [meta-catalog.md](./meta-catalog.md) (routing data problems to connector owners).*
 
@@ -148,8 +149,8 @@ a later adapter rather than a redesign.
 
 ## 6. Agents
 
-- Every principal, human or agent, has an **inbox**, exposed as the MCP resource `seikika://inbox` and
-  the tool `inbox_list`. An agent working on a repo sees the same actionable items the team sees.
+- Every principal, human or agent, has an **inbox**, exposed as the MCP tool `list_notifications`
+  ([§8](#8-the-inbox-as-built)). An agent working on a repo sees the same actionable items the team sees.
 - Agent-requested runs report completion to the agent's inbox, and to the human it acts for if that
   human opted in.
 
@@ -157,13 +158,192 @@ a later adapter rather than a redesign.
 
 | Phase | Scope |
 |---|---|
-| 1 | Event model, routing by ownership, inbox, email channel, `shadow` mode, `validate-catalog` + `push` Actions with OIDC |
+| 1 | Inbox and routing by ownership (built, §8); event model, email channel, `shadow` mode, `validate-catalog` + `push` Actions with OIDC |
 | 2 | GitHub App: living dashboard issue, PR check runs, `scorecard-check`, notification-volume estimate + gate in `plan` |
 | 3 | Fix PRs, initiative tracking issues with sub-issues, approvals via GitHub Environments, `run-action` |
 | 4 | `context` Action, digests rendered from report templates, webhook (CloudEvents) channel GA |
 
+## 8. The inbox as built
+
+This section is about the box: the server stores, routes and shows notifications. Tools decide what
+to say ([D01MAP58HX5Q514SG6C4QXXJR30](../decisions/D01MAP58HX5Q514SG6C4QXXJR30.md)).
+
+### 8.1 What sends
+
+| Sender | Notification | Reaches |
+|---|---|---|
+| An action run that waits for approval | "`restart` on `service:web` needs your approval" | Whoever can still approve: the pending approvers, without the requester and those who approved. It goes when the run moves on |
+| An action run that ended | Succeeded, failed, timed out, rejected, cancelled, or finished without verification | The requester, unless they cancelled it themselves |
+| A portal administrator | An announcement (§8.6) | `everyone` |
+| A connector with `notify: true` in the manifest | Its own title, text, severity, topic and link, in a [`notification` message](../../extensions/connectors/v1.md#notifications) | `user:<id>`, `group:<id>`, `owner` (the default) or `everyone` |
+
+An external system sends as a remote connector: it posts the message to `/v1/ingest` with its
+connector token.
+
+### 8.2 Stored once, addressed, resolved when read
+
+A notification is one row, identified by portal, sender and the sender's own key. It holds
+addresses. Nothing is copied per person.
+
+| Property | How it holds |
+|---|---|
+| Nothing is sent twice | The row's id is a digest of portal, sender and key. A retry, a resent batch or a second instance writes the same row. An unchanged message changes nothing |
+| An overtaken instance changes nothing | A connector's notifications are stored only while the instance that took them still leads connector control, as its records are. One that wakes after a takeover cannot put an older message over a newer one |
+| A changed message is new | The row gets the next revision, and a reader's mark covers only the revision they saw. A change of recipients alone notifies nobody again |
+| A run and its notifications agree | With Postgres they commit in one transaction, under the run's lease. Without a database the inbox file follows the run's file, and startup repairs a gap |
+| People see only what they may view | Each read checks `can_view` on the entity against the current snapshot, and leaves out an entity that is not in the catalog. Losing access removes the notification, also when it names the person. A requester always sees how their own run ended, as `GET /v1/runs/{id}` allows |
+| Groups and owners are current | Membership and ownership are resolved on each read, nested groups included |
+| "Mark all as read" covers no surprise | Writers hold one lock until they commit, so revisions become visible in order. Marking applies through the newest revision the reader was shown |
+
+Without an authorization model nobody is known to be in a group, so an approval that waits on a
+group is shown to nobody. The run page treats it the same way.
+
+### 8.3 Untrusted text
+
+A connector's text can come from anyone who can write in the system it reads.
+
+- The server removes control characters and characters that reorder text. The schema limits lengths.
+- The UI renders plain text, shows the sender's name, and labels a link with its host. A link must be
+  `http` or `https` and carry no user name or password.
+- Only the portal sets `event` and `run`, so a connector cannot imitate an approval request.
+- The MCP tool quotes titles and bodies, and its description tells an agent to read them as
+  information.
+- One refused message rejects its batch with 422 before anything is stored.
+
+### 8.4 Limits
+
+The inbox keeps a notification for 90 days, and an approval request for as long as it waits. It keeps
+the newest 2,000 per connector. The unread count stops at 100. The page asks for the count every 30
+seconds while it is visible.
+
+During a rolling upgrade from a version without the inbox, an old instance that settles a run leaves
+the approval request in place. Its link opens the run, which shows the decision.
+
+### 8.5 Compared with Backstage
+
+| Capability | Backstage notifications | Seikika's inbox |
+|---|---|---|
+| Address users, groups, an entity's owner, everyone | Yes | Yes |
+| Read and unread, severity, topic, link, update in place | Yes | Yes |
+| External systems can send | Yes, with a service token | Yes, with a connector token |
+| Hidden from people who may not view the entity | Documentation read does not describe it | Yes, on each read |
+| Approval requests and run results without setup | Through a template step or a plugin | Yes |
+| Push to the open page | Yes, with the signals plugin | No, it polls |
+| Per-person settings | Yes | Mute a sender, turn email off (§9) |
+| Saved notifications | Yes | No |
+| Announcements with a banner | Through the community's Announcements plugin | Yes (§8.6), without categories, a schedule or a page of their own |
+| Email and Slack | Yes, as processors | Email, a Slack incoming webhook and a signed webhook (§9). No Slack app |
+
+### 8.6 Announcements
+
+A portal administrator writes one on the notifications page or with `POST /v1/announcements`
+([D01MAR58W2J9DMQ1Y4KE8GQ3B1B](../decisions/D01MAR58W2J9DMQ1Y4KE8GQ3B1B.md)). It is a notification to `everyone` with a title, and optionally a text, a
+link and an end.
+
+- Everyone who can sign in sees it. It is about no entity, so no entity's permission applies.
+- The newest one that a reader has not read is a banner on each page. Dismissing it marks it as read.
+- After its end the banner goes, and the announcement stays in the inbox.
+- `DELETE /v1/announcements/{id}` takes it back from every inbox. The id leads only to
+  announcements, so an administrator cannot remove an approval request with it.
+- It is not emailed, as nothing to `everyone` is. A webhook with the right severity carries it.
+
+## 9. Outside the portal
+
+This section is about the box: the server carries a notification to a person's mailbox or to another
+system ([D01MAP8Q8W4SFN23K5W7HQYB1HZ](../decisions/D01MAP8Q8W4SFN23K5W7HQYB1HZ.md)). It needs
+Postgres.
+
+```yaml
+notifications:
+  email:
+    from: Portal <portal@acme.example>
+    server: smtps://mail.acme.example
+    username: portal
+    password: ${secret:mail-password}
+    severity: high # the least that is emailed; high is the default
+  webhooks:
+    - {name: events, url: "${secret:events-url}", secret: "${secret:events-key}", inbox: user:events-bot}
+    - {name: chat, url: "${secret:chat-url}", format: slack, inbox: user:chat-bot, severity: high}
+```
+
+### 9.1 Who is sent what
+
+- **Email** goes to each person a notification reaches, at the `email` of their catalog User. An
+  address that two users share is not used, as in sign-in. A notification to `everyone` is not emailed.
+- **A webhook receives one catalog user's inbox.** An operator gives that user the groups and
+  permissions the channel should have. A chat room then sees what its user may see, and no separate
+  routing or permission model exists.
+- Only the title, severity, entity, sender and a link to the portal leave it. The body and a
+  connector's own link stay, because a message that left cannot be hidden from someone who loses
+  access later.
+- The portal checks again just before sending: the same revision must be in the person's inbox now,
+  unread, and its sender not muted. The answers count only if that snapshot is still the published
+  one.
+- A person can mute a connector and turn email off. What a muted sender sends stays under All. The
+  portal's own notifications cannot be muted.
+
+### 9.2 Once, across instances
+
+Each channel keeps a cursor over revisions. A notification rests for 15 seconds before it is queued.
+By then the catalog it arrived with is published, and one that its sender withdraws at once is not
+sent. An instance queues what is new and moves the cursor in one
+transaction, and that transaction fails if another instance moved it first. Each message to one
+person on one channel is one row, claimed for three minutes by one instance.
+
+| What happens | What the portal does |
+|---|---|
+| The receiver certainly did not take it (no connection, 408, 429, 503, an SMTP 4xx) | Tries again after 1 minute, 5 minutes, 30 minutes, 2 hours and 5 hours, or later if the receiver asks |
+| The receiver refuses it (another 4xx, a redirect, an SMTP 5xx) | Records it as failed |
+| Nobody knows (the instance died, the connection broke, another 5xx) | Repeats a signed webhook with the same `webhook-id`, so the receiver can drop a repeat. Does not repeat email or Slack, which cannot tell. Records the result as unknown |
+| An instance is asked to stop | It claims nothing more and finishes what it is sending, within the shutdown grace |
+
+The inbox still holds a notification that failed to leave. A person is sent about 20 emails an hour at most
+and a webhook about 120 requests. A new channel starts with what is sent from then on, and nothing older
+than a day is sent.
+
+### 9.3 Where a request may go
+
+A webhook must not become a way into the network the portal runs in.
+
+- The address must use https. Every address its name resolves to must be public. The request goes to
+  exactly the addresses that were checked, so a second lookup cannot change them.
+- Redirects are not followed, no proxy is used, and the receiver's answer is not read.
+- `SEIKIKA_NOTIFY_INTERNAL=hooks.internal:8443` allows single internal receivers, also over http. It
+  is a deployment setting, so a manifest change alone cannot open the network. Link-local addresses,
+  where cloud providers hand out credentials, are never allowed.
+- The operator names the mail server, which is often internal. It is not restricted. A connection to
+  another machine must use TLS.
+
+A portal that reaches the internet only through a proxy cannot send webhooks.
+
+### 9.4 Signature and text
+
+A `json` request follows [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md):
+`webhook-id`, `webhook-timestamp` and `webhook-signature`, an HMAC-SHA256 of the three parts, so a
+receiver can use an existing library. The `slack` format escapes `&`, `<` and `>`, so a title cannot
+mention a channel or disguise a link. An email is plain text and says that it was generated.
+
+Operators see each channel's last day under **Operations**: counts and the newest problem, without
+people, addresses or secrets.
+
+### 9.5 Limits
+
+Email went through Postfix and the `slack` format through Mattermost, not through a hosted mail provider
+or Slack ([integration evidence](./integration-evidence.md)).
+
+Who a group or an owner is gets decided when the notification is queued. A portal that takes longer
+than 15 seconds to publish a new entity can miss its owners outside the portal, not in the inbox.
+Adding a recipient to an unchanged message shows it in their inbox and sends nothing. Email finds
+group members through the published `group` relations, so a model that computes membership in another
+way emails only people named directly.
+
 ## Sources
 
+- [Standard Webhooks specification](https://github.com/standard-webhooks/standard-webhooks/blob/main/spec/standard-webhooks.md)
+
+- [Backstage notifications](https://github.com/backstage/backstage/blob/master/docs/notifications/index.md),
+  [usage](https://github.com/backstage/backstage/blob/master/docs/notifications/usage.md) and
+  [processors](https://github.com/backstage/backstage/blob/master/docs/notifications/processors.md)
 - [Renovate Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard)
 - [Datadog: service ownership best practices](https://datadoghq.com/blog/service-ownership-best-practices-datadog)
 - [OpsLevel check ownership](https://docs.opslevel.com/docs/checks-and-filters)

@@ -26,7 +26,7 @@ withDefaults(defineProps<{ rows: OwnRow[]; title: string; empty?: string; limit?
 <style scoped>
 .own-rows h3 { margin: 0 0 6px; font-size: 1rem; }
 .own-rows h3 small { color: var(--muted); font-weight: 400; }
-.own-rows ul { list-style: none; margin: 0 0 12px; padding: 0; columns: 2 18rem; column-gap: 24px; }
-.own-rows li { break-inside: avoid; display: flex; gap: 6px; align-items: baseline; padding: 2px 0; }
+.own-rows ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); column-gap: 24px; }
+.own-rows li { min-width: 0; overflow-wrap: anywhere; display: flex; min-height: 28px; gap: 6px; align-items: baseline; padding: 2px 0; }
 .own-rows li .lvl { margin-left: auto; }
 </style>

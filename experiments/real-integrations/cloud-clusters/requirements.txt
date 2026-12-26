@@ -1,0 +1,7 @@
+PyJWT[crypto]
+PyYAML
+azure-identity
+botocore
+google-auth
+moto[server]
+requests

@@ -61,13 +61,34 @@ pub fn auth_mode(
     Ok(mode.into())
 }
 
+/// How many seconds a stopping server waits for the actions it is carrying out.
+pub const SHUTDOWN_GRACE: &str = "SEIKIKA_SHUTDOWN_GRACE_SECONDS";
+
+/// The value of [`SHUTDOWN_GRACE`], 8 seconds by default: container runtimes kill a process 10 to
+/// 30 seconds after they ask it to stop, and connector control must have moved by then.
+pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String> {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(std::time::Duration::from_secs(8));
+    };
+    value
+        .parse()
+        .map(std::time::Duration::from_secs)
+        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+}
+
 fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
 use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
+use seikika_authz::signin::{
+    DEFAULT_SESSION_TTL, MemorySessions, Protocol, SessionStore, SignIn, SignInConfig,
+};
 use seikika_store::{SharedMem, Store};
 use std::process::ExitCode;
 use std::sync::Arc;
+
+const MIN_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(5 * 60);
+const MAX_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 3600);
 
 struct PgPats(seikika_store::PgStore);
 
@@ -88,6 +109,121 @@ impl PatLookup for PgPats {
         };
         Ok(Some((subject, Limits { scope, expires_at })))
     }
+}
+
+struct PgSessions(seikika_store::PgStore);
+
+#[async_trait::async_trait]
+impl SessionStore for PgSessions {
+    async fn create(&self, hash: &str, subject: &str, expires_at: u64) -> Result<(), String> {
+        let created = self.0.create_session(hash, subject, expires_at).await;
+        created.map_err(|e| e.to_string())
+    }
+
+    async fn subject(&self, hash: &str) -> Result<Option<String>, String> {
+        let subject = self.0.session_subject(hash).await;
+        subject.map_err(|e| e.to_string())
+    }
+
+    async fn delete(&self, hash: &str) -> Result<(), String> {
+        self.0.delete_session(hash).await.map_err(|e| e.to_string())
+    }
+}
+
+/// How long a session lasts, from `SEIKIKA_SESSION_TTL`.
+fn session_ttl(value: Option<String>) -> Result<std::time::Duration, String> {
+    let Some(ttl) = value else {
+        return Ok(DEFAULT_SESSION_TTL);
+    };
+    Ok(seikika_model::manifest::parse_duration(&ttl)
+        .filter(|ttl| (MIN_SESSION_TTL..=MAX_SESSION_TTL).contains(ttl))
+        .ok_or("SEIKIKA_SESSION_TTL takes 5m to 30d, like 12h")?)
+}
+
+/// What browser sign-in is configured with, or `None` when neither `github` mode nor
+/// `SEIKIKA_OIDC_CLIENT_ID` asks for it. A setting that would have no effect is an error, so
+/// nobody believes sign-in is on, or matches people another way, when it does not.
+fn sign_in_config(
+    auth: &AuthConfig,
+    env: impl Fn(&str) -> Option<String>,
+) -> Result<Option<SignInConfig>, String> {
+    let get = |key: &str| env(key).filter(|v| !v.trim().is_empty());
+    let first_set = |keys: &[&'static str]| keys.iter().copied().find(|key| get(key).is_some());
+    let github = ["SEIKIKA_GITHUB_CLIENT_ID", "SEIKIKA_GITHUB_CLIENT_SECRET"];
+    if auth.mode == Mode::GitHub {
+        let other = [
+            "SEIKIKA_OIDC_CLIENT_ID",
+            "SEIKIKA_OIDC_CLIENT_SECRET",
+            "SEIKIKA_OIDC_SCOPES",
+            "SEIKIKA_SUBJECT_CLAIM",
+            "SEIKIKA_ISSUER",
+            "SEIKIKA_AUDIENCE",
+            "SEIKIKA_JWKS_URL",
+        ];
+        if let Some(key) = first_set(&other) {
+            return Err(format!("{key} has no effect with SEIKIKA_AUTH_MODE=github"));
+        }
+        return Ok(Some(SignInConfig::github(
+            get(github[0]).unwrap_or_default(),
+            get(github[1]),
+            get("SEIKIKA_PUBLIC_URL").unwrap_or_default(),
+            session_ttl(get("SEIKIKA_SESSION_TTL"))?,
+        )));
+    }
+    if let Some(key) = first_set(&github) {
+        return Err(format!("{key} requires SEIKIKA_AUTH_MODE=github"));
+    }
+    let Some(client_id) = get("SEIKIKA_OIDC_CLIENT_ID") else {
+        let unused = [
+            "SEIKIKA_OIDC_CLIENT_SECRET",
+            "SEIKIKA_OIDC_SCOPES",
+            "SEIKIKA_SESSION_TTL",
+        ];
+        return match first_set(&unused) {
+            Some(key) => Err(format!("{key} needs SEIKIKA_OIDC_CLIENT_ID")),
+            None => Ok(None),
+        };
+    };
+    if auth.mode != Mode::Oidc {
+        return Err("SEIKIKA_OIDC_CLIENT_ID requires SEIKIKA_AUTH_MODE=oidc".into());
+    }
+    Ok(Some(SignInConfig {
+        protocol: Protocol::OpenIdConnect,
+        issuer: auth.issuer.clone().unwrap_or_default(),
+        client_id,
+        client_secret: get("SEIKIKA_OIDC_CLIENT_SECRET"),
+        public_url: get("SEIKIKA_PUBLIC_URL").unwrap_or_default(),
+        scopes: get("SEIKIKA_OIDC_SCOPES")
+            .unwrap_or_else(|| "email profile".into())
+            .split_whitespace()
+            .filter(|scope| *scope != "openid")
+            .map(str::to_owned)
+            .collect(),
+        subject_claim: auth.subject_claim.clone(),
+        session_ttl: session_ttl(get("SEIKIKA_SESSION_TTL"))?,
+    }))
+}
+
+/// The authenticator `serve` uses: the configured mode, tokens and sessions in Postgres when there
+/// is one, and browser sign-in when it is configured.
+fn authenticator(pg: Option<&seikika_store::PgStore>, mode: Mode) -> Result<Authenticator, String> {
+    let auth = AuthConfig::from_env(mode);
+    let browser = sign_in_config(&auth, |key| env::var(key).ok())?;
+    auth.validate_beside(browser.is_some())?;
+    let sign_in = browser
+        .map(|config| {
+            let sessions: Box<dyn SessionStore> = match pg {
+                Some(pg) => Box::new(PgSessions(pg.clone())),
+                None => {
+                    tracing::warn!("browser sessions are kept in memory: a restart signs everyone out, and replicas do not share them; set DATABASE_URL to keep them");
+                    Box::new(MemorySessions::default())
+                }
+            };
+            SignIn::new(config, sessions)
+        })
+        .transpose()?;
+    let pats = pg.map(|pg| Box::new(PgPats(pg.clone())) as Box<dyn PatLookup>);
+    Ok(Authenticator::new(auth, pats).with_sign_in(sign_in))
 }
 
 /// Set the same transport policy for SQLx and OpenFGA. A query can override the authority host.
@@ -178,6 +314,27 @@ fn validate_model_policy(
     Ok(())
 }
 
+/// Say when the database accepts too few connections for this instance and the one that replaces it.
+async fn warn_of_few_connections(pg: &seikika_store::PgStore, openfga: bool) {
+    let fga = if openfga {
+        seikika_authz::openfga::max_connections()
+    } else {
+        0
+    };
+    let used = pg.connections_used() + fga;
+    if let Ok(accepted) = pg.connections_accepted().await
+        && accepted < 2 * used
+    {
+        tracing::warn!(
+            accepted,
+            used,
+            "the database accepts fewer connections than two instances may open; raise its \
+             max_connections, or lower SEIKIKA_POSTGRES_MAX_CONNECTIONS or \
+             OPENFGA_DATASTORE_MAX_OPEN_CONNS"
+        );
+    }
+}
+
 /// Start OpenFGA for the portal's model: on Postgres with the tuple view, else in memory.
 async fn start_authz(
     root: &Path,
@@ -223,8 +380,9 @@ async fn start_authz(
     )
     .await?;
     if let Some(mut tx) = bootstrap {
-        seikika_authz::openfga::install_tuple_view_on(&mut tx, &fga.store).await?;
-        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &fga.store)
+        let store = fga.place()?.store;
+        seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
+        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name, &store)
             .await
             .map_err(|e| e.to_string())?;
         tx.commit().await.map_err(|e| e.to_string())?;
@@ -248,6 +406,13 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
+        authz_checks: seikika_api::decisions::Checks::from_env()?,
+        public_url: env::var("SEIKIKA_PUBLIC_URL")
+            .ok()
+            .filter(|url| !url.is_empty()),
+        notify_internal: seikika_api::notifications::parse_internal(
+            &env::var("SEIKIKA_NOTIFY_INTERNAL").unwrap_or_default(),
+        )?,
         ..Default::default()
     };
     seikika_api::connectors::init_secrets()?;
@@ -430,6 +595,13 @@ pub fn serve(
             },
         };
         let mode = store.kind();
+        let grace = match shutdown_grace(std::env::var(SHUTDOWN_GRACE).ok().as_deref()) {
+            Ok(grace) => grace,
+            Err(e) => {
+                eprintln!("error: {e}");
+                return ExitCode::from(2);
+            }
+        };
         let mut config = match config_from_env(listen) {
             Ok(c) => c,
             Err(e) => {
@@ -445,18 +617,19 @@ pub fn serve(
                 return ExitCode::from(2);
             }
         };
-        let auth_config = AuthConfig::from_env(auth_mode.clone());
-        if let Err(e) = auth_config.validate().and_then(|()| validate_model_policy(
+        let authn = match validate_model_policy(
             &auth_mode, manifest.authz.is_some(), config.allow_unrestricted,
-        )) {
-            eprintln!("error: authorization configuration: {e}");
-            return ExitCode::from(2);
-        }
-        let authn = Authenticator::new(
-            auth_config,
-            pg.clone().map(|p| Box::new(PgPats(p)) as Box<dyn PatLookup>),
-        );
+        ).and_then(|()| authenticator(pg.as_ref(), auth_mode.clone())) {
+            Ok(authn) => authn,
+            Err(e) => {
+                eprintln!("error: authorization configuration: {e}");
+                return ExitCode::from(2);
+            }
+        };
         let openfga_available = std::process::Command::new(seikika_authz::openfga::binary()).arg("version").output().is_ok();
+        if let Some(pg) = &pg {
+            warn_of_few_connections(pg, manifest.authz.is_some()).await;
+        }
         let authz = if manifest.authz.is_none() {
             None
         } else if openfga_available {
@@ -469,15 +642,20 @@ pub fn serve(
             }
         } else if auth_mode == Mode::Dev {
             tracing::warn!(
-                "no `openfga` binary (SEIKIKA_OPENFGA_BIN); running WITHOUT authorization (dev mode only)"
+                "no `openfga` binary (`seikika install` fetches it, or set SEIKIKA_OPENFGA_BIN); running WITHOUT authorization (dev mode only)"
             );
             None
         } else {
-            eprintln!("error: authorization needs the `openfga` binary (SEIKIKA_OPENFGA_BIN); refusing to start in {} mode without it (on {listen}; set SEIKIKA_AUTH_MODE=dev{} to serve without authorization)", config.auth_mode, if is_loopback(listen) { String::new() } else { format!(" and {ALLOW_DEV_OFF_LOOPBACK}=1") });
+            eprintln!("error: authorization needs the `openfga` binary; run `seikika install` on the portal to fetch it, or set SEIKIKA_OPENFGA_BIN; refusing to start in {} mode without it (on {listen}; set SEIKIKA_AUTH_MODE=dev{} to serve without authorization)", config.auth_mode, if is_loopback(listen) { String::new() } else { format!(" and {ALLOW_DEV_OFF_LOOPBACK}=1") });
             return ExitCode::from(2);
         };
         let authz_label = if authz.is_some() { "OpenFGA" } else { "none" };
-        let state = seikika_api::app_state_with(manifest, &src.document, store, pg, config, authn, authz);
+        // Up to 0.19 the policy digest covered the whole document, with the paths and the kinds that
+        // Seikika adds. A database that serves this same policy under that digest may go on under
+        // the new one.
+        let model = authz.as_ref().map(|a| a.model());
+        config.earlier_digests = vec![seikika_api::state::policy_hash(&src.as_loaded_by_0_19(), model)];
+        let state = seikika_api::app_state_with(manifest, &src.declared(), store, pg, config, authn, authz);
         let listener = match tokio::net::TcpListener::bind(listen).await {
             Ok(l) => l,
             Err(e) => {
@@ -496,17 +674,59 @@ pub fn serve(
             authorization = authz_label,
             manifest = state.manifest_hash.as_str(),
         );
-        tokio::select! {
-            r = seikika_api::serve(state, listener) => {
-                if let Err(e) = r { eprintln!("error: {e}"); return ExitCode::from(1); }
-            }
-            _ = shutdown_signal() => tracing::info!("shutting down"),
-        }
-        ExitCode::SUCCESS
+        serve_until_stopped(state, listener, grace).await
     })
 }
 
-/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting this way drops
+/// Clients that keep a connection open learn to open another within this time.
+const LEAVE: std::time::Duration = std::time::Duration::from_millis(500);
+/// Requests get at least this long to be answered, however long the work before them took.
+const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_secs(1);
+
+/// Serve requests until the server is told to stop, the work in progress has ended and the requests
+/// that arrived are answered, or `grace` has passed. A second signal stops it at once.
+async fn serve_until_stopped(
+    state: Arc<seikika_api::AppState>,
+    listener: tokio::net::TcpListener,
+    grace: std::time::Duration,
+) -> ExitCode {
+    let (stopped, stop) = tokio::sync::oneshot::channel::<()>();
+    let stopping = async {
+        shutdown_signal().await;
+        tracing::info!("shutting down");
+        let deadline = tokio::time::Instant::now() + grace;
+        let answer_the_rest = async {
+            // Requests are still taken while the work in progress ends.
+            tokio::join!(
+                seikika_api::control::drain(&state, grace),
+                tokio::time::sleep(LEAVE.min(grace))
+            );
+            let _ = stopped.send(());
+            tokio::time::sleep_until(deadline.max(tokio::time::Instant::now() + LAST_ANSWERS))
+                .await;
+            tracing::warn!("stopping before every request was answered");
+        };
+        tokio::select! {
+            () = answer_the_rest => {}
+            () = shutdown_signal() => {}
+        }
+    };
+    let served = seikika_api::serve_until(state.clone(), listener, async {
+        let _ = stop.await;
+    });
+    tokio::select! {
+        r = served => {
+            if let Err(e) = r {
+                eprintln!("error: {e}");
+                return ExitCode::from(1);
+            }
+        }
+        () = stopping => {}
+    }
+    ExitCode::SUCCESS
+}
+
+/// Ctrl-C, or SIGTERM on Unix (how containers and scripts stop a server). Exiting afterwards drops
 /// the supervised children, so the OpenFGA co-process is killed rather than left running.
 async fn shutdown_signal() {
     #[cfg(unix)]
@@ -737,7 +957,64 @@ pub fn create_token(
 
 #[cfg(test)]
 mod tests {
-    use super::{auth_mode, default_auth_mode, listen_addr, url_on_command_line};
+    use super::{auth_mode, default_auth_mode, listen_addr, shutdown_grace, url_on_command_line};
+
+    #[test]
+    fn the_shutdown_grace_is_whole_seconds() {
+        let seconds = |v| shutdown_grace(v).map(|d| d.as_secs());
+        assert_eq!(seconds(None), Ok(8));
+        assert_eq!(seconds(Some("45")), Ok(45));
+        assert!(seconds(Some("45s")).is_err());
+    }
+
+    #[test]
+    fn browser_sign_in_is_configured_whole_or_not_at_all() {
+        use super::{AuthConfig, Mode, sign_in_config};
+        let configured = |mode, vars: &[(&str, &str)]| {
+            let mut auth = AuthConfig::from_env(mode);
+            auth.issuer = Some("https://id.example".into());
+            sign_in_config(&auth, |key| {
+                let var = vars.iter().find(|(k, _)| *k == key);
+                var.map(|(_, v)| (*v).to_owned())
+            })
+        };
+        assert!(configured(Mode::Oidc, &[]).unwrap().is_none());
+        let client = ("SEIKIKA_OIDC_CLIENT_ID", "portal");
+        let config = configured(Mode::Oidc, &[client]).unwrap().unwrap();
+        assert_eq!(config.scopes, ["email", "profile"]);
+        assert_eq!(config.session_ttl.as_secs(), 12 * 3600);
+        for (mode, vars) in [
+            (Mode::Token, vec![client]),
+            (Mode::Dev, vec![client]),
+            (Mode::Oidc, vec![("SEIKIKA_OIDC_CLIENT_SECRET", "s")]),
+            (Mode::Oidc, vec![("SEIKIKA_SESSION_TTL", "1h")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "soon")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "1m")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_SESSION_TTL", "31d")]),
+            (Mode::Oidc, vec![client, ("SEIKIKA_GITHUB_CLIENT_ID", "g")]),
+            (Mode::Token, vec![("SEIKIKA_GITHUB_CLIENT_SECRET", "s")]),
+            (Mode::GitHub, vec![client]),
+            (Mode::GitHub, vec![("SEIKIKA_SUBJECT_CLAIM", "login")]),
+            (Mode::GitHub, vec![("SEIKIKA_AUDIENCE", "api")]),
+            (Mode::GitHub, vec![("SEIKIKA_SESSION_TTL", "1m")]),
+        ] {
+            assert!(configured(mode, &vars).is_err(), "{vars:?}");
+        }
+        let app = ("SEIKIKA_GITHUB_CLIENT_ID", "g");
+        let secret = ("SEIKIKA_GITHUB_CLIENT_SECRET", "s");
+        let url = ("SEIKIKA_PUBLIC_URL", "https://portal.example");
+        // GitHub mode is sign-in, so a part left out stops the server.
+        for (vars, whole) in [
+            (vec![app, secret, url], true),
+            (vec![app, secret], false),
+            (vec![app, url], false),
+            (vec![secret, url], false),
+        ] {
+            let config = configured(Mode::GitHub, &vars).unwrap().unwrap();
+            let made = super::SignIn::new(config, Box::<super::MemorySessions>::default());
+            assert_eq!(made.is_ok(), whole, "{vars:?}");
+        }
+    }
 
     #[test]
     fn database_clients_verify_remote_certificates_by_default() {

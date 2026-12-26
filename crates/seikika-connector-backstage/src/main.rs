@@ -21,11 +21,9 @@
 //! Backstage's stable seams, not its plugins (D01M96M10XSZJYC4C76G674BR14,
 //! docs/design/backstage-compatibility.md).
 
-mod model;
-
-use model::{DEFAULT_KINDS, EntityRef};
 use reqwest::{Client, RequestBuilder, StatusCode, Url};
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_connector_backstage::model::{self, DEFAULT_KINDS, EntityRef};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;

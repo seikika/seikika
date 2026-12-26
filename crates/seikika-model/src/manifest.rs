@@ -20,11 +20,18 @@ pub struct Manifest {
     /// `/x/<name>/` (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub surfaces: Vec<Surface>,
+    /// Where notifications go besides the portal's inbox (docs/design/notifications.md §9).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notifications: Option<Notifications>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     /// Cross-kind field contracts declared by this portal or an included package.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub traits: Vec<EntityTrait>,
+    /// Other tools' data beside an entity, such as builds or incidents
+    /// (docs/design/tool-panels.md).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub panels: Vec<PanelRule>,
     #[serde(default)]
     pub scorecards: Vec<Scorecard>,
     /// Long-term focus programs that group scorecards and campaigns.
@@ -551,6 +558,9 @@ pub struct Connector {
     pub refresh: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     pub freshness: BTreeMap<String, String>,
+    /// Whether it may send people notifications (docs/design/notifications.md §8).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub notify: bool,
 }
 
 impl Connector {
@@ -603,6 +613,96 @@ pub struct SurfaceTokenExchange {
     pub user: String,
 }
 
+/// Notifications sent outside the portal, besides its inbox.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Notifications {
+    /// Email to the address the catalog has for each person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<NotificationEmail>,
+    /// Requests to other systems, such as a chat channel.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub webhooks: Vec<NotificationWebhook>,
+}
+
+/// How this portal sends email.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotificationEmail {
+    /// The sender, as `portal@example.com` or `Portal <portal@example.com>`.
+    pub from: String,
+    /// `smtps://host[:port]`, or `smtp://host[:port]` with STARTTLS.
+    pub server: String,
+    /// The account on that server, if it needs one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub username: Option<String>,
+    /// Secret reference for the account's password.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub password: Option<String>,
+    /// The least severity that is emailed.
+    #[serde(default = "Severity::high")]
+    pub severity: Severity,
+}
+
+/// A receiver of the notifications in one catalog user's inbox.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotificationWebhook {
+    /// Names the webhook to operators and in the delivery record.
+    pub name: String,
+    /// Secret reference for the address, since chat systems put their credential in it.
+    pub url: String,
+    /// The catalog user whose inbox it receives, so their permissions decide what it is sent.
+    pub inbox: String,
+    /// What the receiver reads.
+    #[serde(default)]
+    pub format: WebhookFormat,
+    /// Secret reference for the key that signs `json` requests.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret: Option<String>,
+    /// The least severity that is sent.
+    #[serde(default)]
+    pub severity: Severity,
+}
+
+/// The body of a webhook request.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum WebhookFormat {
+    /// A signed event, as the Standard Webhooks specification describes.
+    #[default]
+    Json,
+    /// `{"text": …}`, for a Slack incoming webhook and the systems that accept the same.
+    Slack,
+}
+
+/// How much a notification matters to its reader, least first.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Severity {
+    Low,
+    #[default]
+    Normal,
+    High,
+    Critical,
+}
+
+impl Severity {
+    fn high() -> Self {
+        Self::High
+    }
+
+    /// The severity a notification names, `normal` when it names none.
+    pub fn named(name: Option<&str>) -> Self {
+        match name {
+            Some("low") => Self::Low,
+            Some("high") => Self::High,
+            Some("critical") => Self::Critical,
+            _ => Self::Normal,
+        }
+    }
+}
+
 /// Whether a kind holds the work or records about the portal's standards.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -650,9 +750,96 @@ pub struct Kind {
     pub write_back: BTreeMap<String, String>,
     #[serde(default)]
     pub map: Vec<MapRule>,
+    /// Pages, API definitions and images to read beside this kind's entities.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub documents: Vec<DocumentRule>,
+    /// Which running workloads to show beside this kind's entities.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workloads: Option<WorkloadRule>,
     /// What readers see first: the facts on a card, the grid's default columns, an entity page's summary.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub display: Option<KindDisplay>,
+}
+
+/// Finds an entity's running workloads by their labels. Workloads are shown to readers, never
+/// fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct WorkloadRule {
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL over `entity`: a map with `selector`, and optionally `namespace` and `cluster`; or
+    /// null for an entity that runs nowhere.
+    pub select: String,
+    /// Who may see them, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+    /// Who of those may also read the logs, as a facet; `none`, like leaving it out, is nobody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logs: Option<String>,
+}
+
+impl WorkloadRule {
+    /// The facet of the logs, or `None` when the portal shows no logs.
+    pub fn logs_facet(&self) -> Option<&str> {
+        self.logs.as_deref().filter(|f| *f != "none")
+    }
+
+    /// Whether the rule reads this connector entry's records of this kind.
+    pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
+        reads_source(&self.from, connector, record_kind)
+    }
+}
+
+/// Shows what another tool knows about an entity, such as its builds. Panels are shown to readers,
+/// never fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct PanelRule {
+    /// Its name in the API, unique in the portal.
+    pub name: String,
+    /// Its heading on the page.
+    pub title: String,
+    /// The kinds of entity it can appear on.
+    pub kinds: Vec<String>,
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL over `entity`: the key of the entity in the tool, a list of keys, or null for none.
+    pub select: String,
+    /// CEL over `record`: the key or keys a stored record belongs to. Without it the panel is
+    /// live: the connector is asked about the entity's key when someone looks.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// CEL over `record` and `key`: what one line of the panel says, or null to leave it out.
+    pub show: String,
+    /// CEL over `key`: where the tool shows the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    /// What an empty panel says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub empty: Option<String>,
+    /// Who may see it, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+    /// Whether the page of an entity that owns some of these shows the lines of all it owns.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub team: bool,
+}
+
+impl PanelRule {
+    /// Whether the rule reads this connector entry's records of this kind.
+    pub fn reads(&self, connector: &str, record_kind: &str) -> bool {
+        reads_source(&self.from, connector, record_kind)
+    }
+
+    /// The record kind in `from`.
+    pub fn record_kind(&self) -> &str {
+        self.from.split_once('/').map_or("", |(_, kind)| kind)
+    }
+}
+
+/// Whether `from`, as `<connector>/<record kind>` or `*/<record kind>`, names this source.
+fn reads_source(from: &str, connector: &str, record_kind: &str) -> bool {
+    from.split_once('/')
+        .is_some_and(|(c, k)| k == record_kind && (c == "*" || c == connector))
 }
 
 /// A nominal contract over fields shared by multiple concrete entity kinds.
@@ -955,6 +1142,31 @@ impl MapRule {
         self.source
             .clone()
             .unwrap_or_else(|| format!("connector:{}", self.from_parts().0))
+    }
+}
+
+/// Attaches a document to an entity from each record of one kind. Documents are inputs readers
+/// see, never fields: rules, scorecards and publications do not read them.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct DocumentRule {
+    /// `<connector>/<record kind>`, or `*/<record kind>` for every connector entry.
+    pub from: String,
+    /// CEL: the id of the entity the document belongs to.
+    pub id: String,
+    /// CEL: a map with `path`, `format` and `content`, and optionally `title`, `section`,
+    /// `position` and `source`; or null when this record carries no document.
+    pub document: String,
+    /// Who may read it, as a field's facet: anyone who can view the entity unless this says less.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facet: Option<String>,
+}
+
+impl DocumentRule {
+    /// `(connector, record kind)`; the connector is `*` for every entry.
+    pub fn from_parts(&self) -> (&str, &str) {
+        self.from
+            .split_once('/')
+            .unwrap_or((self.from.as_str(), ""))
     }
 }
 
@@ -1626,5 +1838,48 @@ impl Manifest {
             }
         }
         next
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn logs_are_nobodys_until_a_facet_is_named() {
+        let rule = |logs: Option<&str>| WorkloadRule {
+            from: "*/kubernetes-workload".into(),
+            select: "null".into(),
+            facet: None,
+            logs: logs.map(Into::into),
+        };
+        assert_eq!(rule(None).logs_facet(), None);
+        assert_eq!(rule(Some("none")).logs_facet(), None);
+        assert_eq!(rule(Some("owner")).logs_facet(), Some("owner"));
+        assert!(rule(None).reads("east", "kubernetes-workload"));
+    }
+
+    #[test]
+    fn a_panel_reads_the_record_kind_it_names() {
+        let mut rule: PanelRule = serde_json::from_value(serde_json::json!({
+            "name": "builds", "title": "Builds", "kinds": ["Component"], "from": "ci/build",
+            "select": "null", "show": "null"}))
+        .unwrap();
+        assert_eq!(rule.record_kind(), "build");
+        assert!(rule.reads("ci", "build") && !rule.reads("other", "build"));
+        rule.from = "*/build".into();
+        assert!(rule.reads("other", "build") && !rule.reads("other", "release"));
+    }
+
+    #[test]
+    fn severities_are_ordered_and_an_unnamed_one_is_normal() {
+        let names = ["low", "normal", "high", "critical"].map(|n| Severity::named(Some(n)));
+        assert!(names.is_sorted_by(|a, b| a < b));
+        assert_eq!(Severity::named(None), Severity::Normal);
+        assert_eq!(Severity::named(Some("other")), Severity::Normal);
+        let email: NotificationEmail = serde_json::from_value(serde_json::json!({
+            "from": "portal@acme.example", "server": "smtps://mail.acme.example"}))
+        .unwrap();
+        assert_eq!(email.severity, Severity::High);
     }
 }

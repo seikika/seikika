@@ -979,9 +979,39 @@ description = "Argo CD acceptance: the argocd connector and a verified sync agai
 run = "scripts/argocd-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:kubernetes"]
+description = "Kubernetes acceptance: the kubernetes connector and each component's workloads, from annotations and a Backstage catalog (no network)"
+run = "scripts/kubernetes-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:tool-panels"]
+description = "Tool panels acceptance: the http connector, and what each tool package shows on a component's page, against stand-ins (no network)"
+run = "scripts/tool-panels-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:jira-answers"]
+description = "Read the tool panels stand-in's Jira answers with jira.js (after npm ci in experiments/tool-panels)"
+run = "npm --prefix experiments/tool-panels test"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:create-service"]
+description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/create-service/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:sign-in"]
+description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
+run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:docs"]
+description = "Documentation acceptance: a TechDocs folder, OpenAPI files, search, permissions and a hostile page in a browser (no network)"
+run = "scripts/docs-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:port"]

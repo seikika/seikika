@@ -1100,6 +1100,18 @@ kinds:
     identityFrom: [native]
     fields:
       title: {type: string, description: "The group's display name."}
+      description:
+        type: string
+        description: What the group is for, in a sentence or two.
+      email:
+        type: string
+        description: >-
+          The group's shared address, for questions about what it owns. Everybody
+          who sees the group sees it, so do not put a person's own address here.
+      links:
+        type: list
+        items: object
+        description: Pages about the group, such as its chat channel, as title and url.
       type:
         type: string
         description: >-
@@ -1165,6 +1177,9 @@ kinds:
       externalIds:
         type: list
         items: string
-        description: Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.
+        description: >-
+          Their ids elsewhere as `system:id`, such as `github:alice` or a SCIM id.
+          A portal that signs people in with GitHub matches `github-id:` and the
+          account's number, or `github-node-id:` and its node id.
     sources: {default: [native]}
     reserved: true

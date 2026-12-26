@@ -23,6 +23,8 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN` and `SEIKIKA_AUDIENCE` |
 
+The `oidc` mode accepts bearer tokens, for the API and agents. The Next edition also [signs people in from the browser](https://seikika.com/next/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
+
 The default subject claim is `email`. Exactly one catalog User must have that email. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
 
 Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.

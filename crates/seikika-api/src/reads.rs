@@ -54,33 +54,26 @@ impl Relation {
 
 type Neighbors = BTreeMap<String, Vec<(Relation, String)>>;
 
-/// Invert declared inbound relations once per page or graph frontier, then append
-/// each source's implicit references and applied owner.
+/// Outgoing references of each entity: declared relations (inverse of inbound), then its `ref`
+/// fields and applied owner. Unauthorized: a caller sees them through [`visible_outgoing`] only.
 fn outgoing_many(
     s: &AppState,
     p: &Published,
     ids: &BTreeSet<&str>,
     relation: Option<&str>,
 ) -> Neighbors {
-    let mut out: Neighbors = ids.iter().map(|&id| (id.to_owned(), Vec::new())).collect();
-    for (tid, t) in &p.derived.entities {
-        for (rel, srcs) in &t.inbound {
-            if relation.is_some_and(|r| r != rel) {
-                continue;
-            }
-            for src in srcs {
-                if let Some(links) = out.get_mut(src) {
-                    links.push((Relation::Declared(rel.clone()), tid.clone()));
-                }
-            }
-        }
-    }
-    for (id, links) in &mut out {
+    let links = |id: &str| {
+        let declared = p.by_field.declared_edges(&p.derived, id).iter();
+        let wanted = declared.filter(|(rel, _)| relation.is_none_or(|r| r == rel));
+        let mut links: Vec<_> = wanted
+            .map(|(rel, target)| (Relation::Declared(rel.clone()), target.clone()))
+            .collect();
         if let Some(entity) = p.derived.entities.get(id) {
             links.extend(field_edges(s, p, entity, relation));
         }
-    }
-    out
+        links
+    };
+    ids.iter().map(|&id| (id.to_owned(), links(id))).collect()
 }
 
 /// The caller's visibility of each id, asked in batches.
@@ -793,6 +786,13 @@ pub async fn view_home(
     view_authenticated_home(s, headers).await
 }
 
+/// The oldest last full read among several sources: how current a page over them is. Nothing when
+/// one was never read in full, because no time would then be true for all of them.
+fn oldest_read(reads: Vec<Option<String>>) -> Option<String> {
+    let reads: Option<Vec<String>> = reads.into_iter().collect();
+    reads?.into_iter().min()
+}
+
 async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
@@ -818,26 +818,26 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         })
         .map(|(id, _)| id.clone())
         .collect();
-    let owned: Vec<&String> = p
-        .derived
-        .entities
+    let owned: BTreeSet<&str> = teams
         .iter()
-        .filter(|(_, e)| {
-            e.fields
-                .get("ownership")
-                .and_then(|o| o.get("owner"))
-                .and_then(Value::as_str)
-                .is_some_and(|o| teams.iter().any(|t| t == o))
-        })
-        .map(|(id, _)| id)
+        .flat_map(|team| p.by_field.owned_by(&p.derived, team))
+        .map(String::as_str)
         .collect();
-    let ids: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
+    let ids: Vec<&str> = owned.into_iter().collect();
     let vis = match s.visibility(&caller, &ids).await {
         Ok(v) => v,
         Err(r) => return r,
     };
     let mut items = Vec::new();
+    let mut reads = Vec::new();
     for (id, v) in ids.iter().zip(vis) {
+        if v.view {
+            reads.extend(
+                connector_freshness(&s, &p, id)
+                    .iter()
+                    .map(|f| f["last_read"].as_str().map(String::from)),
+            );
+        }
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
             .iter()
@@ -859,7 +859,7 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         *kinds.entry(&e.kind).or_default() += 1;
     }
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
-                "teams": teams, "owned": items, "kinds": kinds,
+                "teams": teams, "owned": items, "read_at": oldest_read(reads), "kinds": kinds,
                 "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()
@@ -1277,6 +1277,21 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
+                "notifications": crate::notifications::delivery_status(&s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
     .into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::oldest_read;
+
+    #[test]
+    fn a_page_is_as_current_as_its_oldest_source() {
+        let at = |time: &str| Some(time.to_owned());
+        let (early, late) = (at("2026-12-26T09:00:00Z"), at("2026-12-26T12:00:00Z"));
+        assert_eq!(oldest_read(vec![late.clone(), early.clone()]), early);
+        assert_eq!(oldest_read(vec![late, None]), None, "one was never read");
+        assert_eq!(oldest_read(vec![]), None);
+    }
 }

@@ -36,6 +36,17 @@ async fn build_state_with_model(
     configure: impl FnOnce(&mut seikika_authz::OpenFga),
     model: impl FnOnce(String) -> String,
 ) -> Option<Arc<seikika_api::AppState>> {
+    build_state_answered_by(Default::default(), root, edit, configure, model).await
+}
+
+/// [`build_state_with_model`] with `checks` choosing who answers permission checks.
+async fn build_state_answered_by(
+    checks: seikika_api::decisions::Checks,
+    root: Option<PathBuf>,
+    edit: impl FnOnce(&mut Value),
+    configure: impl FnOnce(&mut seikika_authz::OpenFga),
+    model: impl FnOnce(String) -> String,
+) -> Option<Arc<seikika_api::AppState>> {
     if std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output()
@@ -68,6 +79,7 @@ async fn build_state_with_model(
     let config = seikika_api::Config {
         debounce: Duration::from_millis(50),
         report_root: root,
+        authz_checks: checks,
         ..Default::default()
     };
     let authn = seikika_authz::authn::Authenticator::new(
@@ -122,9 +134,12 @@ async fn get(url: &str, user: &str) -> (u16, Value) {
     (r.status().as_u16(), r.json().await.unwrap_or(Value::Null))
 }
 
-/// Start only the publisher. The fixture and the test write supply every input revision.
+/// Start only the publisher, with OpenFGA answering every check: that call is where
+/// [`request_across_publication`] parks a request. The fixture and the test write supply every
+/// input revision.
 async fn start_publication_test() -> Option<Arc<seikika_api::AppState>> {
-    let state = build_state(None, |_| {}, |_| {}).await?;
+    let checks = seikika_api::decisions::Checks::OpenFga;
+    let state = build_state_answered_by(checks, None, |_| {}, |_| {}, |dsl| dsl).await?;
     let version = state.store.input_version().await.unwrap();
     tokio::spawn(state.clone().run_snapshot_loop());
     state
@@ -175,9 +190,8 @@ async fn request_across_publication(
 }
 
 /// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
-/// that may publish while a test runs, and a preview a publication overtakes answers 503
-/// `snapshot-not-ready` by design (`stale_preview_preparation_error_is_discarded`), which a
-/// client retries. Any other answer is returned as it came.
+/// that may publish while a test runs. A preview that publications keep overtaking answers 503
+/// `snapshot-not-ready`, which a client retries. Any other answer is returned as it came.
 async fn preview(
     url: &str,
     action: &str,
@@ -255,7 +269,7 @@ async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot
 }
 
 #[tokio::test]
-async fn stale_preview_preparation_error_is_discarded() {
+async fn preview_straddling_publication_is_prepared_again() {
     let Some(state) = start_publication_test().await else {
         return;
     };
@@ -269,12 +283,15 @@ async fn stale_preview_preparation_error_is_discarded() {
             .unwrap()
     };
     // action_context captures the snapshot before the uncached caller check
-    // yields. On resume, prepared returns Err because the action is absent.
+    // yields. On resume, prepared returns Err because the action is absent. That refusal belongs
+    // to the superseded snapshot, so the answer comes from preparing it again on the new one.
+    // (`scripts/action-durability-acceptance.py` checks this with an executor whose first
+    // preview fails and whose second does not.)
     let (stale, before, after) = request_across_publication(&state, request()).await;
     let status = stale.status();
     let problem = response_json(stale).await;
-    assert_eq!(status, 503, "preview across {before} → {after}: {problem}");
-    assert_eq!(problem["code"], "snapshot-not-ready");
+    assert_eq!(status, 404, "preview across {before} → {after}: {problem}");
+    assert_eq!(problem["code"], "not-offered");
     let fresh = seikika_api::routes::router(state)
         .oneshot(request())
         .await
@@ -312,7 +329,8 @@ async fn transient_write_and_inventory_failures_retry_without_an_input_change() 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
     tokio::spawn(async move { axum::serve(listener, endpoint).await.unwrap() });
-    let Some(state) = build_state(None, |_| {}, |fga| fga.base = base).await else {
+    let Some(state) = build_state(None, |_| {}, |fga| fga.move_to(|place| place.base = base)).await
+    else {
         return;
     };
     let version = state.store.input_version().await.unwrap();
@@ -1695,4 +1713,658 @@ async fn operator_paths_hide_other_repositories_sharing_an_installation() {
             .unwrap()
             .contains(&json!("repository:checkout-web"))
     );
+}
+
+/// Adds what the workload tests need: a cluster's records and a rule on Repository.
+fn with_workloads(doc: &mut Value, facet: Option<&str>) {
+    doc["connectors"].as_array_mut().unwrap().push(json!({
+        "name": "prod", "package": "seikika-connector-kubernetes-not-installed",
+        "runtime": "remote", "config": {"cluster": "prod"}, "records": ["kubernetes-workload"],
+    }));
+    let kinds = doc["kinds"].as_array_mut().unwrap();
+    let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+    let mut rule =
+        json!({"from": "*/kubernetes-workload", "select": "{'selector': 'team in (a,b)'}"});
+    if let Some(facet) = facet {
+        rule["facet"] = json!(facet);
+    }
+    repo.unwrap()["workloads"] = rule;
+}
+
+async fn put_workload(state: &seikika_api::AppState) {
+    let record = json!({"type": "record", "kind": "kubernetes-workload",
+        "externalId": "kubernetes:prod/shop/deployment/quiet-otter",
+        "data": {"cluster": "prod", "namespace": "shop", "kind": "Deployment",
+                 "name": "quiet-otter", "status": "healthy", "labels": {"team": "a"}}});
+    let version = state.store.ingest("prod", &[record]).await.unwrap();
+    for _ in 0..200 {
+        if state.snapshot().is_some_and(|p| p.input_version >= version) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the workload was not published");
+}
+
+#[tokio::test]
+async fn workloads_are_shown_to_whoever_may_view_the_entity_and_no_one_else() {
+    let owners_only = |dsl: String| {
+        let open = "define can_view: viewer from portal";
+        assert!(dsl.contains(open));
+        dsl.replace(
+            open,
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| with_workloads(doc, None);
+    let Some(state) = build_state_with_model(None, edit, |_| {}, owners_only).await else {
+        return;
+    };
+    let url = listen(state.clone()).await;
+    put_workload(&state).await;
+    let of = |id: &str| format!("{url}/v1/entities/repository:{id}/workloads");
+
+    // alice's team owns payments-api.
+    let (status, seen) = get(&of("payments-api"), "alice").await;
+    assert_eq!(status, 200, "{seen}");
+    assert_eq!(seen["items"][0]["name"], "quiet-otter", "{seen}");
+    // erin has no team: the answer is the one for an entity that does not exist.
+    let (status, hidden) = get(&of("payments-api"), "erin").await;
+    let (missing_status, missing) = get(&of("no-such-thing"), "erin").await;
+    assert_eq!((status, missing_status), (404, 404));
+    assert_eq!(hidden["code"], missing["code"]);
+    assert!(!hidden.to_string().contains("quiet-otter"), "{hidden}");
+    // No session, no answer.
+    assert_eq!(
+        reqwest::get(of("payments-api")).await.unwrap().status(),
+        401
+    );
+    // The records are not entities, so nothing else lists them.
+    for path in ["search?q=quiet-otter", "entities?kind=Repository&limit=200"] {
+        let (_, listed) = get(&format!("{url}/v1/{path}"), "dave").await;
+        assert!(
+            !listed.to_string().contains("quiet-otter\""),
+            "{path}: {listed}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
+    let on_rule = |doc: &mut Value| with_workloads(doc, Some("owner"));
+    let reading = |doc: &mut Value, select: &str| {
+        with_workloads(doc, None);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        let repo = repo.unwrap();
+        repo["fields"]["ownership"]["facet"] = json!("owner");
+        repo["workloads"]["select"] = json!(select);
+    };
+    let on_field = |doc: &mut Value| {
+        reading(
+            doc,
+            "has(entity.ownership) ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    // The field is read without being named as `entity.<field>`.
+    let on_index = |doc: &mut Value| {
+        reading(
+            doc,
+            "'ownership' in entity ? {'selector': 'team=a'} : {'selector': 'team=b'}",
+        );
+    };
+    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_index];
+    for edit in edits {
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        put_workload(&state).await;
+        let of = format!("{url}/v1/entities/repository:payments-api/workloads");
+        let (status, seen) = get(&of, "alice").await;
+        assert_eq!((status, &seen["total"]), (200, &json!(1)), "{seen}");
+        let (status, withheld) = get(&of, "erin").await;
+        assert_eq!(status, 200, "{withheld}");
+        assert_eq!(withheld["items"]["redacted"], true, "{withheld}");
+        assert_eq!(withheld["items"]["requires"], "can_view_details");
+        // Neither the count nor the selector tells what was withheld.
+        assert_eq!(withheld["total"], 0);
+        assert!(withheld["selection"].is_null(), "{withheld}");
+    }
+}
+
+/// A live read is allowed exactly where the workload is shown, and logs only to the rule's
+/// `logs` facet of those.
+#[cfg(unix)]
+#[tokio::test]
+async fn live_reads_follow_the_workloads_permission_and_logs_need_their_own() {
+    let live = |doc: &mut Value, logs: &str| {
+        with_workloads(doc, None);
+        let connectors = doc["connectors"].as_array_mut().unwrap();
+        let prod = connectors.last_mut().unwrap();
+        prod["runtime"] = json!("in-image");
+        prod["package"] = json!(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/tests/fixtures/live-connector.sh"
+        ));
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["logs"] = json!(logs);
+    };
+    // alice's team owns payments-api, erin has no team, and dave runs the portal.
+    for (logs, readers) in [
+        ("owner", ["alice", "dave"].as_slice()),
+        ("operator", &["dave"]),
+    ] {
+        let edit = |doc: &mut Value| live(doc, logs);
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        let of = format!("{url}/v1/entities/repository:payments-api/workloads");
+        for _ in 0..200 {
+            let registered = state.hub.registration("prod").is_some();
+            if registered && get(&of, "alice").await.1["total"] == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let workload = "workload=kubernetes:prod/shop/deployment/quiet-otter";
+        for user in ["alice", "erin", "dave"] {
+            let may = readers.contains(&user);
+            let (_, page) = get(&of, user).await;
+            assert_eq!(page["total"], 1, "{user}: {page}");
+            assert_eq!(page["logs"] == true, may, "{logs} {user}: {page}");
+            let (status, log) = get(&format!("{of}/logs?{workload}&pod=p"), user).await;
+            assert_eq!(status, if may { 200 } else { 403 }, "{logs} {user}: {log}");
+            // Everyone sees activity; an event that may quote a container needs the logs' facet.
+            let (status, seen) = get(&format!("{of}/activity?{workload}"), user).await;
+            assert_eq!(status, 200, "{seen}");
+            let messages = if may { "all" } else { "safe" };
+            assert_eq!(seen["asked"]["inputs"]["messages"], messages, "{user}");
+        }
+        for read in ["activity", "logs"] {
+            let address = format!("{of}/{read}?{workload}&pod=p");
+            assert_eq!(reqwest::get(address).await.unwrap().status(), 401);
+        }
+    }
+
+    // Who may not view the entity, or not its workloads, gets no live read of them.
+    let hidden = |dsl: String| {
+        dsl.replace(
+            "define can_view: viewer from portal",
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| live(doc, "public");
+    let state = build_state_with_model(None, edit, |_| {}, hidden).await;
+    let url = listen(state.unwrap()).await;
+    let withheld = |doc: &mut Value| {
+        live(doc, "public");
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["facet"] = json!("owner");
+    };
+    let (facet_url, _) = start_with_state(None, withheld).await.unwrap();
+    for (url, want) in [(url, 404), (facet_url, 403)] {
+        for read in ["activity", "logs"] {
+            let of = format!("{url}/v1/entities/repository:payments-api/workloads/{read}");
+            let asked = "workload=kubernetes:prod/shop/deployment/quiet-otter&pod=p";
+            let (status, v) = get(&format!("{of}?{asked}"), "erin").await;
+            assert_eq!(status, want, "{read}: {v}");
+            assert!(!v.to_string().contains("quiet-otter"), "{v}");
+        }
+    }
+}
+
+/// Adds two panels to Repository: `runs` shows stored records, `builds` asks a connector live.
+fn with_panels(doc: &mut Value, facet: Option<&str>, select: &str) {
+    let connectors = doc["connectors"].as_array_mut().unwrap();
+    connectors.push(
+        json!({"name": "ci", "package": "seikika-connector-ci-not-installed",
+        "runtime": "remote", "records": ["ci-run"]}),
+    );
+    connectors.push(
+        json!({"name": "tool", "runtime": "in-image", "records": ["tool-build"],
+        "package": concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/live-panels.sh")}),
+    );
+    let mut stored = json!({"name": "runs", "title": "Runs", "kinds": ["Repository"],
+        "from": "*/ci-run", "select": select, "key": "record.project",
+        "show": "record.hidden ? null : {'title': record.name, 'url': record.url}"});
+    let mut live = json!({"name": "builds", "title": "Builds", "kinds": ["Repository"],
+        "from": "tool/tool-build", "select": select,
+        "show": "{'title': record.key, 'facts': [['Asked', record.asked]]}"});
+    if let Some(facet) = facet {
+        stored["facet"] = json!(facet);
+        live["facet"] = json!(facet);
+    }
+    doc["panels"] = json!([stored, live]);
+}
+
+async fn put_runs(state: &seikika_api::AppState) {
+    let run = |id: &str, project: &str, url: &str, hidden: bool| {
+        json!({"type": "record", "kind": "ci-run", "externalId": format!("run:{id}"),
+            "data": {"project": project, "name": format!("quiet-otter-{id}"), "url": url,
+                     "hidden": hidden}})
+    };
+    let records = [
+        run("1", "payments", "https://ci.example/1", false),
+        run("2", "payments", "javascript:alert(1)", false),
+        run("3", "payments", "https://ci.example/3", true),
+        run("4", "elsewhere", "https://ci.example/4", false),
+    ];
+    let version = state.store.ingest("ci", &records).await.unwrap();
+    for _ in 0..200 {
+        let published = state.snapshot().is_some_and(|p| p.input_version >= version);
+        if published && state.hub.registration("tool").is_some() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the runs were not published, or the connector did not start");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn panels_are_shown_to_whoever_may_view_the_entity_and_no_one_else() {
+    let owners_only = |dsl: String| {
+        dsl.replace(
+            "define can_view: viewer from portal",
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| with_panels(doc, None, "'payments'");
+    let Some(state) = build_state_with_model(None, edit, |_| {}, owners_only).await else {
+        return;
+    };
+    let url = listen(state.clone()).await;
+    put_runs(&state).await;
+    let of = |id: &str, rest: &str| format!("{url}/v1/entities/repository:{id}/panels{rest}");
+
+    let (status, list) = get(&of("payments-api", ""), "alice").await;
+    assert_eq!(status, 200, "{list}");
+    let names: Vec<_> = list["items"].as_array().unwrap().iter().collect();
+    assert_eq!(names[0]["name"], "runs");
+    assert_eq!(
+        (&names[0]["live"], &names[1]["live"]),
+        (&json!(false), &json!(true))
+    );
+    let (_, runs) = get(&of("payments-api", "/runs"), "alice").await;
+    // Only this key's records, without the one `show` leaves out, and no link that is not web.
+    assert_eq!(runs["total"], 2, "{runs}");
+    assert_eq!(runs["items"][0]["url"], "https://ci.example/1");
+    assert!(runs["items"][1]["url"].is_null(), "{runs}");
+    let (_, builds) = get(&of("payments-api", "/builds"), "alice").await;
+    assert_eq!(builds["items"][0]["title"], "payments", "{builds}");
+    // A second reader gets the same answer without another question to the tool.
+    let (_, again) = get(&of("payments-api", "/builds?fresh=true"), "dave").await;
+    assert_eq!(again["items"], builds["items"]);
+
+    for path in ["", "/runs", "/builds", "/no-such-panel"] {
+        // erin has no team: the answer is the one for an entity that does not exist.
+        let (status, hidden) = get(&of("payments-api", path), "erin").await;
+        let (missing_status, missing) = get(&of("no-such-thing", path), "erin").await;
+        assert_eq!((status, missing_status), (404, 404), "{path}");
+        assert_eq!(hidden["code"], missing["code"]);
+        assert!(!hidden.to_string().contains("otter"), "{hidden}");
+        let anonymous = reqwest::get(of("payments-api", path)).await.unwrap();
+        assert_eq!(anonymous.status(), 401, "{path}");
+    }
+    let (status, _) = get(&of("payments-api", "/no-such-panel"), "alice").await;
+    assert_eq!(status, 404);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
+    let on_rule = |doc: &mut Value| with_panels(doc, Some("owner"), "'payments'");
+    let on_field = |doc: &mut Value| {
+        with_panels(
+            doc,
+            None,
+            "'ownership' in entity ? 'payments' : 'elsewhere'",
+        );
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
+    };
+    let edits: [&dyn Fn(&mut Value); 2] = [&on_rule, &on_field];
+    for edit in edits {
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        put_runs(&state).await;
+        for panel in ["runs", "builds"] {
+            let of = format!("{url}/v1/entities/repository:payments-api/panels/{panel}");
+            let (status, seen) = get(&of, "alice").await;
+            assert_eq!(status, 200, "{seen}");
+            assert!(seen["total"].as_u64() > Some(0), "{seen}");
+            let (status, withheld) = get(&of, "erin").await;
+            assert_eq!(status, 200, "{withheld}");
+            assert_eq!(withheld["items"]["redacted"], true, "{withheld}");
+            // Neither the count, the key nor the tool's state tells what was withheld.
+            assert_eq!(withheld["total"], 0);
+            assert_eq!(withheld["links"], json!([]));
+            assert_eq!(withheld["sources"], json!([]));
+        }
+    }
+}
+
+/// A team's page gathers what it owns, for each reader from the entities they may see.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_team_page_gathers_the_panels_of_what_the_team_owns() {
+    let edit = |facet: Option<&'static str>| {
+        move |doc: &mut Value| {
+            with_panels(
+                doc,
+                facet,
+                "entity.id == 'repository:payments-api' ? 'payments' : 'elsewhere'",
+            );
+            for panel in doc["panels"].as_array_mut().unwrap() {
+                panel["team"] = json!(true);
+            }
+        }
+    };
+    let Some((url, state)) = start_with_state(None, edit(None)).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let snapshot = state.snapshot().unwrap();
+    let ownership = |id: &str| &snapshot.derived.entities[id].fields["ownership"]["owner"];
+    let team = ownership("repository:payments-api").as_str().unwrap();
+    let owned = snapshot.by_field.owned_by(&snapshot.derived, team).len();
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+
+    let (status, list) = get(&of(""), "alice").await;
+    assert_eq!(status, 200, "{list}");
+    assert_eq!(list["items"][0]["team"], true, "{list}");
+    let (_, runs) = get(&of("/runs"), "alice").await;
+    assert_eq!(runs["team"], true);
+    assert!(owned > 1 || runs["total"] == 2, "{owned}: {runs}");
+    let (_, builds) = get(&of("/builds"), "alice").await;
+    assert_eq!(builds["sources"][0]["state"], "read", "{builds}");
+
+    // A panel for owners only gives a reader without a team nothing, not even that it exists.
+    let Some((url, state)) = start_with_state(None, edit(Some("owner"))).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+    let (_, seen) = get(&of("/runs"), "alice").await;
+    assert!(seen["total"].as_u64() > Some(0), "{seen}");
+    let (status, list) = get(&of(""), "erin").await;
+    assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
+    let (status, _) = get(&of("/runs"), "erin").await;
+    assert_eq!(status, 404);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
+    let edit = |doc: &mut Value| with_panels(doc, None, "['gone', 'refused', 'payments']");
+    let Some((url, state)) = start_with_state(None, edit).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let of = format!("{url}/v1/entities/repository:payments-api/panels/builds");
+    let (status, seen) = get(&of, "alice").await;
+    assert_eq!(status, 200, "{seen}");
+    let sources: Vec<_> = seen["sources"].as_array().unwrap().iter().collect();
+    let states: Vec<_> = sources
+        .iter()
+        .map(|s| (s["key"].as_str(), s["state"].as_str()))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            (Some("gone"), Some("unknown")),
+            (Some("payments"), Some("read")),
+            (Some("refused"), Some("failed")),
+        ]
+    );
+    assert_eq!(sources[2]["problem"], "the tool may not");
+    assert_eq!(seen["total"], 1, "one key's failure hides no other: {seen}");
+}
+
+/// An administrator's announcement reaches everyone who can sign in, also those who may view
+/// nothing, until each has read it or it is taken back.
+#[tokio::test]
+async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() {
+    let portal = seikika_exec::run::new_id("announce").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let rename = |doc: &mut Value| {
+        let tuples = doc["authz"]["tuples"]
+            .to_string()
+            .replace("portal:acme", &format!("portal:{portal}"));
+        doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+        doc["portal"]["name"] = json!(portal);
+    };
+    let Some((url, _state)) = start_with_state(None, rename).await else {
+        return;
+    };
+    let call = |method: reqwest::Method, path: String, user: &'static str, body: Value| {
+        let request = reqwest::Client::new()
+            .request(method, format!("{url}{path}"))
+            .header("x-seikika-user", user)
+            .json(&body);
+        async move {
+            let r = request.send().await.unwrap();
+            let status = r.status().as_u16();
+            (status, r.json::<Value>().await.unwrap_or_default())
+        }
+    };
+    let unread = format!("{url}/v1/notifications/unread");
+    let mut admins = Vec::new();
+    for user in ["alice", "bob", "dave", "erin"] {
+        if get(&unread, user).await.1["announces"] == true {
+            admins.push(user);
+        }
+    }
+    let [admin] = admins[..] else {
+        panic!("one administrator expected: {admins:?}")
+    };
+    let post = |user, body| {
+        call(
+            reqwest::Method::POST,
+            "/v1/announcements".into(),
+            user,
+            body,
+        )
+    };
+
+    let (status, refused) = post("erin", json!({"title": "Mine"})).await;
+    assert_eq!(status, 403, "{refused}");
+    let (status, bad) = post(admin, json!({"title": "t", "link": "javascript:1"})).await;
+    assert_eq!(status, 422, "{bad}");
+    let (status, made) = post(admin, json!({"title": "Releases stop on Friday"})).await;
+    assert_eq!(status, 201, "{made}");
+
+    let (_, seen) = get(&unread, "erin").await;
+    let banner = &seen["announcement"];
+    assert_eq!(banner["title"], "Releases stop on Friday", "{seen}");
+    let marks = json!({"notifications": [{"id": banner["id"], "revision": banner["revision"]}]});
+    let read = "/v1/notifications/read".to_owned();
+    call(reqwest::Method::POST, read, "erin", marks).await;
+    assert_eq!(get(&unread, "erin").await.1["announcement"], Value::Null);
+    assert_ne!(get(&unread, "bob").await.1["announcement"], Value::Null);
+
+    let path = format!("/v1/announcements/{}", made["id"].as_str().unwrap());
+    let withdraw = |user| call(reqwest::Method::DELETE, path.clone(), user, json!({}));
+    assert_eq!(withdraw("erin").await.0, 403);
+    assert_eq!(withdraw(admin).await.0, 204);
+    assert_eq!(get(&unread, "bob").await.1["announcement"], Value::Null);
+}
+
+/// The inbox under authorization: an address never widens what a person may see, ownership is
+/// followed when the inbox is read, and only a connector the manifest allows may send.
+#[tokio::test]
+async fn notifications_reach_only_people_who_may_view_the_entity() {
+    let portal = seikika_exec::run::new_id("inbox").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let Some(state) = build_state_with_model(
+        None,
+        |doc| {
+            doc["portal"]["name"] = json!(portal);
+            let tuples = doc["authz"]["tuples"]
+                .to_string()
+                .replace("portal:acme", &format!("portal:{portal}"));
+            doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+            for c in doc["connectors"].as_array_mut().unwrap() {
+                if c["name"] == "idp" {
+                    c["notify"] = json!(true);
+                }
+            }
+        },
+        |_| {},
+        |dsl| {
+            dsl.replace(
+                "define can_view: viewer from portal",
+                "define can_view: member from owner or admin from portal",
+            )
+        },
+    )
+    .await
+    else {
+        return;
+    };
+    let url = listen(state).await;
+    let post = |path: &'static str, headers: [(&'static str, &'static str); 1], body: Value| {
+        let request = reqwest::Client::new()
+            .post(format!("{url}{path}"))
+            .header(headers[0].0, headers[0].1)
+            .json(&body);
+        async move {
+            let r = request.send().await.unwrap();
+            (r.status().as_u16(), r.text().await.unwrap())
+        }
+    };
+    let send = |connector: &'static str, body: Value| {
+        post("/v1/ingest", [("x-seikika-connector", connector)], body)
+    };
+    let titles = |user: &'static str| {
+        let url = format!("{url}/v1/notifications");
+        async move {
+            // A read that meets a permission change is asked to come back.
+            let page = loop {
+                match get(&url, user).await {
+                    (200, page) => break page,
+                    (503, _) => tokio::time::sleep(Duration::from_millis(20)).await,
+                    refused => panic!("{refused:?}"),
+                }
+            };
+            page["notifications"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|n| n["title"].as_str().unwrap().to_owned())
+                .collect::<Vec<_>>()
+        }
+    };
+    let about = |id: &str, entity: &str, to: Value| json!({"type": "notification", "id": id, "title": id, "entity": entity, "to": to});
+
+    let (code, body) = send(
+        "idp",
+        json!([
+            about(
+                "named",
+                "repository:checkout-web",
+                json!(["user:erin", "user:bob"])
+            ),
+            about("team", "repository:checkout-web", json!(["group:checkout"])),
+            about(
+                "all",
+                "repository:checkout-web",
+                json!(["everyone", "user:erin"])
+            ),
+            about("owned", "repository:payments-api", json!(["owner"])),
+            about(
+                "missing",
+                "repository:no-such",
+                json!(["everyone", "user:dave"])
+            ),
+        ]),
+    )
+    .await;
+    assert_eq!(code, 202, "{body}");
+    // erin is named twice but may not view the repository; an administrator may, and is not named.
+    assert!(titles("erin").await.is_empty());
+    // bob's team is part of alice's, so he owns what hers does.
+    assert_eq!(titles("bob").await, ["owned", "all", "team", "named"]);
+    assert_eq!(titles("dave").await, ["all"]);
+    // alice's team owns payments-api, whatever the sender knew of it. She may not view the rest.
+    assert_eq!(titles("alice").await, ["owned"]);
+    let (_, count) = get(&format!("{url}/v1/notifications/unread"), "erin").await;
+    assert_eq!(
+        count,
+        json!({"unread": 0, "more": false, "announcement": null, "announces": false}),
+        "the count says nothing more than the list"
+    );
+    assert_eq!(
+        reqwest::get(format!("{url}/v1/notifications"))
+            .await
+            .unwrap()
+            .status(),
+        401
+    );
+
+    // bob reads everything he can see. His marks are his alone.
+    let (_, page) = get(&format!("{url}/v1/notifications?limit=2"), "bob").await;
+    assert_eq!(page["notifications"].as_array().unwrap().len(), 2);
+    let newest = page["notifications"][0]["revision"].clone();
+    let next = &page["next"];
+    let (_, rest) = get(&format!("{url}/v1/notifications?before={next}"), "bob").await;
+    assert_eq!(rest["notifications"][0]["title"], "team");
+    let (code, _) = post(
+        "/v1/notifications/read",
+        [("x-seikika-user", "bob")],
+        json!({"through": newest}),
+    )
+    .await;
+    assert_eq!(code, 204);
+    let (_, unread) = get(&format!("{url}/v1/notifications?unread=true"), "bob").await;
+    assert_eq!(unread["notifications"], json!([]));
+    let (_, unread) = get(&format!("{url}/v1/notifications?unread=true"), "dave").await;
+    assert_eq!(unread["notifications"][0]["title"], "all");
+
+    // A connector the manifest does not allow is refused with its whole batch.
+    let (code, body) = send(
+        "github",
+        json!([about("no", "repository:checkout-web", json!(["everyone"]))]),
+    )
+    .await;
+    assert_eq!(code, 422, "{body}");
+    assert!(body.contains("notify: true"), "{body}");
+    // So is a batch with a link that is not a web address, and nothing in it is delivered.
+    let mut bad = about("bad", "repository:checkout-web", json!(["everyone"]));
+    bad["link"] = json!("https://portal.example@evil.example/");
+    let good = about("good", "repository:checkout-web", json!(["everyone"]));
+    let (code, body) = send("idp", json!([good, bad])).await;
+    assert_eq!(code, 422, "{body}");
+    assert_eq!(titles("dave").await, ["all"]);
+
+    // Leaving the team takes its notifications away, those naming the person included.
+    let (code, body) = send(
+        "idp",
+        json!([{"type": "record", "kind": "group", "externalId": "idp:group/checkout",
+                "data": {"slug": "checkout", "displayName": "Checkout", "parent": "payments",
+                         "githubTeam": "acme/checkout", "members": []}}]),
+    )
+    .await;
+    assert_eq!(code, 202, "{body}");
+    let deadline = Instant::now() + Duration::from_secs(20);
+    while !titles("bob").await.is_empty() {
+        assert!(Instant::now() < deadline, "bob still reads the inbox");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
 }

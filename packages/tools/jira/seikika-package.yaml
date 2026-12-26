@@ -1,0 +1,38 @@
+apiVersion: seikika.com/package/v0
+name: tool-jira
+version: 0.19.0
+description: >-
+  Shows a project's open Jira issues, the most recently changed first. It
+  reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The Jira site, such as https://example.atlassian.net.
+  search:
+    type: string
+    default: /rest/api/3/search/jql
+    description: The search endpoint; /rest/api/2/search on Jira Data Center.
+  auth:
+    type: object
+    default:
+      basic: {user: '${secret:jira-user}', password: '${secret:jira-token}'}
+    description: >-
+      How the portal signs in: an account's email and API token, or {bearer:
+      ...} with a personal access token on Data Center.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'jira/project-key' in entity.annotations ?
+      entity.annotations['jira/project-key'] : null
+    description: CEL over the entity giving its project's key.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

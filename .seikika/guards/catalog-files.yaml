@@ -1,0 +1,34 @@
+# Guards for catalog files that decide who may do what. See reserved-kinds.yaml for the format.
+records:
+  - id: catalog-files-grant-from-named-repositories
+    name: catalog_files_grant_from_named_repositories
+    decision: D01MAP68YNBTJ933PX2Z8JJNF41
+    decisionDoc: docs/decisions/D01MAP68YNBTJ933PX2Z8JJNF41.md
+    statement: >-
+      Groups and users in Backstage catalog files count only from the
+      repositories `backstage.orgFrom` names, and a second repository cannot
+      change an entity another one declared.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/backstage/tests.rs
+    scope: [crates/seikika-connector-git-files/src/backstage.rs]
+  - id: catalog-files-init-never-picks-access
+    name: catalog_files_init_never_picks_access
+    decision: D01MAPQAEXD8QH27C5F1V53771M
+    decisionDoc: docs/decisions/D01MAPQAEXD8QH27C5F1V53771M.md
+    statement: >-
+      `seikika init --from-catalog` writes nothing until the operator names
+      the repositories that may define groups and users. The portal has no
+      administrator unless the operator names one that those files define.
+    basis: measured
+    check: crates/seikika-cli/tests/init.rs
+    scope: [crates/seikika-cli/src/init/catalog_files.rs]
+  - id: install-verifies-what-the-machine-lacks
+    name: install_verifies_what_the_machine_lacks
+    decision: D01MAQGVGVNZBAKN6TP66T6MYNZ
+    decisionDoc: docs/decisions/D01MAQGVGVNZBAKN6TP66T6MYNZ.md
+    statement: >-
+      `seikika install` keeps a fetched connector or OpenFGA server only when
+      its archive has the SHA-256 in `seikika.lock`, the release or the CLI.
+    basis: measured
+    check: crates/seikika-cli/tests/install.rs
+    scope: [crates/seikika-cli/src/install.rs]

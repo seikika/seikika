@@ -1,0 +1,49 @@
+---
+title: How Seikika works and how you switch
+description: Follow a change, a page view and an outage through a portal, then walk through the move from Backstage one stage at a time.
+availability:
+  requires: [backstage-federation]
+sidebar:
+  order: 13
+---
+
+import FlowExplorer from '../../../components/explainers/FlowExplorer.vue';
+import MoveExplorer from '../../../components/explainers/MoveExplorer.vue';
+import CarryOver from '../../../components/explainers/CarryOver.vue';
+
+A Seikika portal keeps its own copy of your catalog. Connectors bring data in, the rules in one file say what it means, and every read passes one permission check. This page is for operators who run Backstage and want that picture before they try a move.
+
+## Follow something through the portal
+
+Choose an event and step through it.
+
+<FlowExplorer client:load />
+
+If you know Backstage, these are the closest matches:
+
+| In Backstage | In Seikika | What is different |
+|---|---|---|
+| Entity providers and processors | Connectors, with rules in `seikika.yaml` | A connector is a separate program. You configure the mapping, and no portal code is rebuilt |
+| `app-config.yaml` and the app’s source | `seikika.yaml` and the packages it includes | The whole portal is configuration in Git |
+| Plugins | Packages, connectors and [surfaces](/operators/surfaces/) | Seikika does not load Backstage plugins |
+| Software Templates | [Actions](/operators/actions/) | Each run has a preview, and can have an approval and a check of the result |
+| Permission policy in TypeScript | An [authorization model](/operators/access/) with tests | One model covers pages, API, search and agents |
+
+## Walk through the move
+
+You run both products side by side until the last stage. Backstage stays the source of the catalog, so you can stop at any stage.
+
+<MoveExplorer client:load base={import.meta.env.BASE_URL} />
+
+## Check what your teams would lose
+
+The answers come from the [migration guide](/operators/migrate-from-backstage/#check-what-carries-over). The first groups in the result need the most planning.
+
+<CarryOver client:load base={import.meta.env.BASE_URL} />
+
+## Decide your next step
+
+- **Something your teams rely on does not carry over.** Plan its replacement first, or keep Backstage for it. [Compare the two products](/compare/backstage/), including the tests that Seikika lost.
+- **Nothing blocks you.** Follow the [migration guide](/operators/migrate-from-backstage/) through step 3. It ends with a comparison of the two catalogs and changes nothing for your readers.
+
+The migration guide’s steps were run on December 25, 2026 with one catalog, Backstage 1.58.0 and Seikika 0.17.0. The last stage uses the Next edition, which is not released. [Results and limits](https://github.com/seikika/seikika/blob/main/experiments/backstage-migration/README.md)

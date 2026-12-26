@@ -347,10 +347,12 @@ impl<'m> Pipeline<'m> {
         // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
         let observed_at =
             ExprValue::from_json(&r.observed_at.as_deref().map_or(Value::Null, Value::from));
+        let connector = ExprValue::from_json(&Value::from(r.connector.as_str()));
         with_vars(
             &[
                 ("record", &record),
                 ("observedAt", &observed_at),
+                ("connector", &connector),
                 ("policy", &self.policy),
             ],
             |ctx| {

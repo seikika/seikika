@@ -17,9 +17,9 @@ with [action-runs.md](./action-runs.md), which uses scoped refreshes to verify a
 > answers `register` with `welcome`, and connectors use the features it lists: `open`,
 > `connector_state`, `retry`, `progress` and `batch_sequence`. Since
 > [D01M93WWPNRQ4ZACJ7HX61CPY54](../decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md) a connector can also
-> carry out actions: `preview` and `run` are commands on its session (§4). Commands are held in memory by
-> design, and one instance runs connector control
-> ([D01M938EYJJEDCA61SXAB3YS1F7](../decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)). **Not yet:** the
+> carry out actions: `preview` and `run` are commands on its session (§4). Since
+> [D01MAP5TP17954JK72MGCES2FCJ](../decisions/D01MAP5TP17954JK72MGCES2FCJ.md) several instances
+> share connector control through Postgres, and one of them leads (§9). **Not yet:** the
 > simulated connector for `seikika dev`. Details: [v1-spec.md](../v1-spec.md) §9 (M4 notes).
 
 ---
@@ -47,8 +47,8 @@ refresh of *specific* records, and a way to know **when the fresh data is visibl
 3. **Works in the single-container deployment (G1):** in-image connectors need no network setup, and
    remote connectors need no inbound ports.
 4. **Bounded:** commands coalesce, respect connector concurrency and rate limits, and time out
-   visibly. They are held in memory: a portal restart ends them, and connectors resync on
-   registration (D01M938EYJJEDCA61SXAB3YS1F7).
+   visibly. With Postgres they outlive the instance that queued them (§9, D01MAP5TP17954JK72MGCES2FCJ).
+   Without it, a portal restart ends them, and connectors resync on registration.
 5. **Safe:** a scoped refresh removes data only with an explicit `delete`. A `not_found`
    resolves the lookup and preserves any stored record.
 6. **Replaceable (G3):** the control messages are transport-independent, so a connector can move from
@@ -127,6 +127,7 @@ expose `on_resync(kind)` but no scoped refresh.
 | `cancel` | `command_id`, `target` | Stop a running command, or a run that carries on |
 | `preview` | `command_id`, `action`, `action_version`, `entity`, `inputs`, `identity`, `related`, `deadline` | Say what the action would do; read-only (`actions`) |
 | `run` | the `preview` fields, `run_id`, `confirmed_effects`, `plan` | Do it (`actions`) |
+| `read` | `command_id`, `kind`, one id in `external_ids[]`, `read`, `inputs`, `deadline` | Answer a question about one record in `complete.outputs`; nothing is stored (§10) |
 
 **Results** (connector → Seikika):
 
@@ -159,7 +160,7 @@ ignored with a warning, never refused, by hosts newer than v0.5.0.
 
 | Feature | Message or field | Meaning |
 |---|---|---|
-| `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook) and sends its results like any other. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
+| `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook, a changed file) and sends its results like any other. In the Rust SDK a source implements `Source::changed` for a full read, on stdio and over HTTP. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
 | `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state` |
 | `retry` | `complete.errors[].retryable`, `retry_after` | A failed command whose every error is retryable is queued again after the wait, up to three attempts and within its deadline. Its scan keeps the ids already reported; its cursors are dropped |
 | `progress` | `progress {command_id, done, total?, unit?, message?}` | Acknowledges the command and shows on it until it ends |
@@ -191,9 +192,7 @@ on the same session, so its credentials, concurrency and rate-limit budget are d
 
 ## 5. Semantics
 
-- **Delivery:** commands are held in memory, not in Postgres (D01M938EYJJEDCA61SXAB3YS1F7, which
-  supersedes D39): a portal restart fails delivered work and connectors resync on registration, so
-  one instance runs connector control. Delivery is
+- **Delivery:** one instance delivers commands and stores each change in Postgres first (§9). Delivery is
   at-least-once; commands are idempotent by `command_id`. Work delivered to a session that ends, to a
   remote connector that registers as a new instance, or to a remote connector that does not
   acknowledge it within 30 s, is delivered again with the same id and an `attempt` number, up to
@@ -278,6 +277,111 @@ serve. Every command is audited with its requester.
   chapter's claim stops holding.
 - A simulated connector in `seikika dev` and preview environments answers commands from fixtures, so
   refresh and action-verification flows run in tests without real SaaS calls.
+
+## 9. Several instances
+
+Status: built (D01MAP5TP17954JK72MGCES2FCJ). This section is about the box: it changes who runs the hub, and
+nothing in the protocol. A portal without Postgres runs as one instance and keeps the hub in memory.
+
+**One instance leads.** It holds the lease in `connector_control`, runs the in-image connectors and the
+freshness loop, and delivers every command. Each other instance reads the stored state into a hub of
+its own, which answers `GET /v1/connectors` and `GET /v1/commands/{id}`. It passes the rest to the
+leader.
+
+| Table | Contents |
+|---|---|
+| `connector_control` | One row per portal: holder, term, expiry, state format, revision |
+| `connector_state` | One document per connector: registration, queue, deliveries, cursors, last reads, failed reads |
+| `connector_commands` | One document per command. Finished commands are kept for 24 hours |
+| `connector_calls` | Requests from other instances to the leader, with the leader's reply |
+
+**The lease.** It lasts 10 s by the database's clock. The leader renews it every 3 s and stops its
+connectors 2 s before it would end. An instance may take a free lease when two conditions hold.
+
+- Its policy is the published one. An upgrade that changes the policy moves connector control to the
+  new release, and one that does not lets either release lead.
+- It can read the stored state. `STATE_FORMAT` in `hub/shared.rs` rises when an older release would
+  misread it.
+
+**The fence.** Each lease has a term one higher than the last. Ingest and state changes lock the lease
+row and check the term in the transaction that makes the change. A claim waits for changes already
+begun, so a new leader reads everything its predecessor stored, and the predecessor's next change
+fails with a conflict. It then drops its hub and follows.
+
+**Order.** The leader stores a command as delivered before it writes it to a connector. A crash between
+the two loses a delivery, which is safe: a read is delivered again, and a run fails with its effect
+unknown. The leader also checks that a run's action is still open before it delivers the run, because
+the instance that asked for it may have died and the action may have failed since.
+
+**Takeover.** The new leader loads the state and settles what its predecessor left.
+
+| Work | What happens |
+|---|---|
+| Queued | Kept |
+| Delivered read, in-image connector | Queued again, up to three deliveries |
+| Delivered run, in-image connector | Failed with its effect unknown, or queued again when the action is idempotent |
+| Work a remote connector holds | Kept. The connector reports it to whichever instance it reaches |
+| A scan in progress | Records stored since the scan's first delivery count as seen. If that version is unknown, its deletes are held |
+| Kinds with a freshness policy | Read again when the policy says so |
+| Kinds without one | Read again once, because nothing else would notice what changed in between |
+| Kinds of a connector whose definition changed | Cursors dropped and every kind read again |
+
+**Calls.** An instance that is not the leader inserts a row and waits up to 20 s. The leader applies
+the request and writes the reply in one transaction. A caller that gives up deletes its row. The
+delete succeeds only if there is no reply, so the caller knows that nothing happened.
+
+**Stopping.** On SIGTERM an instance answers `/readyz` with 503 and refuses new runs and approvals
+with 503 `stopping`, which leaves the confirmation token unspent. It delivers nothing more, waits up
+to `SEIKIKA_SHUTDOWN_GRACE_SECONDS` (8 by default) for runs in progress, and releases the lease.
+
+**Failed reads.** A read that fails is tried again after 10 s, with waits that double up to 10 minutes.
+This covers a kind that has never been read, with or without a freshness policy
+([#837](https://github.com/seikika/seikika/issues/837)). `GET /v1/connectors` lists failed reads with
+their error.
+
+**The first read.** `/readyz` answers 200 once the portal has a snapshot, which on a new database is an empty one.
+`connectors.reading` in its body counts the in-image connectors whose first read of entities is not in that snapshot
+yet. A failed read counts as done. `seikika serve --detach` waits up to 15 s for zero, because until then
+a valid token gets `identity-unmapped`. Connectors that only add check results are not waited for.
+
+**Requests during a change.** A request on an action is prepared on one snapshot and admitted only if
+that snapshot is still the published one. If not, it is prepared again on the new one, up to eight
+times, before anything is saved. A run that needs no approval, or an approval, whose connector has not
+registered with the new leader answers 503 `connector-unavailable` and is not recorded. A preview made in that moment lists no
+effects, so once the connector is back its token answers 409 `preview-stale`.
+
+**Checks.** `hub/shared.rs` and `hub/reads.rs` have unit tests for takeover, scans and retries.
+`crates/seikika-store/tests/control_pg.rs` tests the lease, the fence and calls on Postgres.
+`scripts/connector-ha-acceptance.py` runs three instances and kills, freezes and replaces them, also
+while people request and approve actions. `crates/seikika-api/tests/actions_republish.rs` publishes and
+restarts in the middle of a request.
+
+## 10. Live reads
+
+Status: built (D01MAQJ18FJ068B95VXAW1ER76V). About the box. Some answers must be fresh and must not be
+kept, such as a container's log. A connector lists them per record kind in `capabilities.reads`, for
+example `{"kubernetes-workload": ["activity", "logs"]}`, and gets a `read` for one record.
+
+**The read goes to a process of its own.** The portal starts the connector for that one command, with
+the same config and confinement as its session, and stops it after `complete`. Three things follow.
+
+- **Nothing is stored.** The answer never reaches the hub, whose state is in Postgres on a portal with
+  several instances, or the ingest path.
+- **Nobody waits for a scan.** A session runs one command at a time by default.
+- **Every instance answers its own readers.** The lease in §9 plays no part.
+
+| Limit | Value |
+|---|---|
+| Processes at once, per instance | 8. A reader waits up to 5 s for a turn, then gets 503 |
+| Time to answer | 15 s, and 3 s more before the process is killed |
+| Answer | One frame, 8 MiB |
+
+A reader who goes away stops the process. A `not_found` without `outputs` means the source no longer has
+the record. A message that breaks the schema ends the read, and the portal's log says where, without
+quoting the message. The hub never sends `read`, so a remote connector cannot be asked yet.
+
+The API that asks must check permission itself: the protocol does not know who reads.
+`crates/seikika-api/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
 
 ## Sources
 

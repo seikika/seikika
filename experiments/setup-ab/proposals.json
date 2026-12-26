@@ -1,0 +1,41 @@
+[
+ {
+  "id": "setup-ab",
+  "claim": "For a fresh coding agent with the product's own documentation, compare the wall time, tokens and tool calls to set up a portal over existing catalog-info.yaml files that passes six outcome checks, with Seikika 0.17.0 and Backstage 1.58.0.",
+  "task": "Set up the product in an empty container with PostgreSQL so that its catalog API serves 48 entities to a bearer token, refuses others, stores data in PostgreSQL and follows file changes within five minutes.",
+  "artifact": "The running portal, graded through its catalog API after the agent stops, and the runtime's usage report for the agent.",
+  "measurement": "Wall time from launch to final message (primary), total tokens and tool calls, as the runtime reports them. A run that fails the grader ranks below every run that passes.",
+  "unit": "One fresh agent session in a new container. Five per arm, one at a time, in a fixed interleaved order.",
+  "threshold": "Exact two-sided Mann-Whitney at 0.05 after Holm over three costs. Otherwise inconclusive.",
+  "limits": [
+   "One model, one catalog in Backstage's native format, and one machine. No claim about people.",
+   "No browser sign-in, documentation site, templates or plugins.",
+   "A development server counts as running."
+  ],
+  "heldOut": "The grader, truth file, controls and earlier attempts stay outside the container. The prompt states every outcome the grader checks.",
+  "sharedConditions": [
+   "Same container image, catalog, empty PostgreSQL server, model, tools, prompt template and grader.",
+   "Each arm has its product's documentation and source at the release tag, and its downloads on disk. Neither has a recipe."
+  ],
+  "expected": {"good": true, "memory": false, "snapshot": false, "seikika-good": true, "seikika-memory": false, "seikika-snapshot": false},
+  "controlRoles": {"positive": "good", "targetMiss": "memory", "invalidSuccess": "snapshot"},
+  "observations": {
+   "good": {"pointer": "/backstage-good/pass", "equals": true},
+   "memory": {"pointer": "/backstage-memory/pass", "equals": true},
+   "snapshot": {"pointer": "/backstage-snapshot/pass", "equals": true},
+   "seikika-good": {"pointer": "/seikika-good/pass", "equals": true},
+   "seikika-memory": {"pointer": "/seikika-memory/pass", "equals": true},
+   "seikika-snapshot": {"pointer": "/seikika-snapshot/pass", "equals": true}
+  },
+  "graderFile": "experiments/setup-ab/harness/grade.py",
+  "replayFiles": [
+   "experiments/setup-ab/README.md",
+   "experiments/setup-ab/prompts/template.md",
+   "experiments/setup-ab/harness/build_catalog.py",
+   "experiments/setup-ab/harness/controls.py",
+   "experiments/setup-ab/harness/truth.json"
+  ],
+  "replayCommand": "python3 experiments/setup-ab/harness/controls.py --catalog-source BACKSTAGE_SOURCE --pg POSTGRES_URL",
+  "receipt": "experiments/setup-ab/results/controls.json"
+ }
+]

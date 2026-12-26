@@ -1,0 +1,27 @@
+apiVersion: seikika.com/package/v0
+name: tool-argocd
+version: 0.19.0
+description: >-
+  Shows the Argo CD applications that deploy a component. The records come
+  from an entry of the argocd connector, which the portal declares. It
+  reads argocd/app-name, as Backstage's plugin does.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'argocd/app-name' in entity.annotations ?
+      entity.annotations['argocd/app-name'] : null
+    description: >-
+      CEL over the entity giving the name of its application, or a list of
+      names.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

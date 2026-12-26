@@ -1,0 +1,11 @@
+why: >-
+  A chat webhook's address is its credential, so it must come from the
+  secret provider.
+patch:
+  /notifications:
+    webhooks:
+      - name: chat
+        url: https://chat.example/T0/B0/example
+        format: slack
+        inbox: user:chat
+expect: [schema /notifications/webhooks/0/url]

@@ -17,6 +17,8 @@ contributors:
   - Codex execution evidence review
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
+  - Claude Code effort branch maintainer (citations only)
+  - Claude Code production operations author (citations only)
 at: 2026-12-25T21:37:09Z
 verdicts:
   - criterion: risk-coverage
@@ -56,10 +58,12 @@ verdicts:
         expected = {"confinement": mode, "refused": connectors * (mode ==
         "required"),
     - path: crates/seikika-authz/src/openfga.rs
-      line: 216
-      text: fga.wait_healthy(Duration::from_secs(20)).await?;
+      line: 188
+      text: >-
+        let (base, child) = run_server(http, &config, &bin, &args,
+        ports).await?;
     - path: crates/seikika-authz/src/openfga.rs
-      line: 217
+      line: 189
       text: drop(config);
     - path: crates/seikika-api/src/connectors.rs
       line: 902
@@ -92,13 +96,13 @@ verdicts:
       line: 98
       text: assert!(!ready(&addr), "the server never listened");
     - path: crates/seikika-authz/src/openfga.rs
-      line: 628
+      line: 845
       text: assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
     - path: crates/seikika-authz/src/openfga.rs
-      line: 629
+      line: 846
       text: assert_eq!(mode(&file) & 0o777, 0o600);
     - path: crates/seikika-authz/src/openfga.rs
-      line: 633
+      line: 850
       text: assert!(!path.exists());
   - criterion: reliable-execution
     verdict: pass
@@ -116,7 +120,7 @@ verdicts:
       line: 228
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-authz/src/openfga.rs
-      line: 639
+      line: 856
       text: 'let dirs: Vec<ConfigDir> = (0..1000)'
 summary: >-
   The contract tests sibling process isolation, refusal of connector

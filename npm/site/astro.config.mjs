@@ -11,7 +11,17 @@ import { docsChannel, readInventory, releaseProvides, stableRelease } from './sr
 process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
 const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
+const showNotifications = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-notifications']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
+const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
+const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
+const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
+const showCatalogFiles = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['catalog-files']);
+const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
+const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
+const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
+const showKubernetes = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:kubernetes']);
+const showPanels = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:http']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
 
 const generated = new URL('./.generated/report.json', import.meta.url);
@@ -80,11 +90,18 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
-              'operators/deploy', 'operators/observability', 'operators/access',
-              'operators/secrets', 'operators/actions', 'operators/federate-actions',
+              'operators/deploy', ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
+              ...(showDocuments ? ['operators/documentation'] : []),
+              ...(showChecks ? ['operators/permission-checks'] : []),
+              ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
+              ...(showKubernetes ? ['operators/kubernetes'] : []),
+              ...(showPanels ? ['operators/tool-panels'] : []),
+              'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), 'operators/federate-actions',
+              ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
-              'operators/surfaces',
+              'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
+              'operators/how-it-works', 'operators/migrate-from-backstage',
             ] },
             { label: 'Package authors', collapsed: true, items: [
               'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',

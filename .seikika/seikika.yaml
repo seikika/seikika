@@ -183,6 +183,11 @@ languages:
     - paths:
       - packages/package-contract/tests/repository/pkg-fixture/unnamed/scan.rb
       reason: Synthetic scanner in the package-contract fixture repository
+    - paths: [experiments/backstage-compare/sandbox/portal/connectors/canary.pl]
+      reason: >-
+        Synthetic hostile connector for the published Backstage comparison's
+        credential-isolation sandbox; runs on the Perl the image already carries
+        and is not maintained Seikika code
     - {paths: ['**/LICENSE*', LICENSES/**], reason: license texts}
   units:
     manifests:
@@ -317,6 +322,8 @@ languages:
             - .seikika/standards/*.yaml
             - packages/*/fragments/*.yaml
             - packages/*/seikika-package.yaml
+            - packages/tools/*/fragments/*.yaml
+            - packages/tools/*/seikika-package.yaml
           standards:
             viaLanguage:
               - meta-rule
@@ -396,6 +403,7 @@ languages:
             - examples/*/README.md
             - npm/*/README.md
             - packages/*/README.md
+            - packages/tools/*/README.md
             - plugins/*/README.md
             - docs/design/**/*.md
             - docs/README.md
@@ -537,6 +545,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             docs:
               - "*.md"
               - docs/**/*.md
@@ -587,6 +597,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             # The SDLC layers and their stages, declared as data (D87)
             data:
               - kind: sdlc-layer
@@ -648,6 +660,8 @@ connectors:
               - experiments/connector-repair-ab/**/package.json
               # A fixture repository the task-runner package lists tasks from.
               - packages/*/tests/repository/**
+              # Content of the repositories an action creates. Its acceptance script tests one.
+              - examples/create-service/template/**
             # npm manifests (docs/design/package-standards.md). One record per package.json.
             packages: ["**/package.json"]
     records:
@@ -972,6 +986,7 @@ include:
     with:
       name: maintainer-package-contract
       track: maintainer
+      packages: [packages/*, packages/tools/*]
       guides: npm/site/src/content/docs/packages
   # The Python we maintain, checked by ruff (an existing tool) through the SARIF slot. ruff reads
   # the reviewed root ruff.toml even under a directory with its own overrides.

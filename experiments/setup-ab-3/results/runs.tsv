@@ -1,0 +1,14 @@
+run	scored	product	pass	seconds	tokens	toolCalls	note
+d1	no	seikika	true	91	86420	10	practice run before the freeze
+d2	no	backstage	true	372	78125	7	practice run before the freeze
+d3	no	backstage	true	220	61486	6	practice run before the freeze
+s1	yes	seikika	true	129	83362	12	
+b1	yes	backstage	true	276	66587	8	
+b2	yes	backstage	true	200	66834	6	
+s2	yes	seikika	true	146	78202	11	
+s3	yes	seikika	true	93	88403	11	
+b3	yes	backstage	true	214	66510	7	
+b4	yes	backstage	true	164	61447	6	
+s4	yes	seikika	true	243	78101	11	
+s5	yes	seikika	true	78	84093	12	
+b5	yes	backstage	true	207	65599	6	

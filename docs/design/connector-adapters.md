@@ -15,6 +15,11 @@ trusting them). The protocol it builds on is [connector-control.md](./connector-
 
 ---
 
+> **Partly replaced, 2026-12-26.** On-call, issue, error and quality tools are read for a component's page by the `http`
+> connector and `packages/tools` ([D01MAR2918JH5W2SB8DNP1JS1DK](../decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md),
+> [tool-panels.md](./tool-panels.md)). The adapters remain the way to load a tool's history. SonarQube no longer needs a
+> connector of its own for this.
+
 ## 1. Conclusion
 
 Thread the needle by splitting the work along one line. Extraction is a solved, shared problem,
@@ -442,7 +447,7 @@ No time estimates (D25). Each phase ends in an exit check.
 |---|---|---|
 | P0 | A transcript and catalog captured from MeltanoLabs `tap-csv` 1.2.0 (Singer SDK 0.54.9), committed as `examples/singer/tap/` and golden case 23; the §2.4 rules held on it (below) | A transcript from an Airbyte source |
 | P1 | `crates/seikika-connector-singer`: translator, process driver, 23 golden transcripts (L0), one of them `tap-csv`'s own output, property tests (L1), the conformance kit against a replay tap (L3), fault injection with a shell tap (L7). `scripts/singer-acceptance.sh` reads `examples/singer` live and compares with its fixture. `seikika validate` refuses a refresh by a scope the connector does not declare (`xref.refresh-scope`) | The probe rewrite (§2.4); L5 with `tap-postgres`; target mode (§3.5) |
-| P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research log](../research-log/2026-12-05-the-argo-cd-connector-against-a-real-argo-cd.md)) | Kubernetes, SonarQube |
+| P3 | `crates/seikika-connector-argocd` with the `sync` action, verified against a real Argo CD 2.6.15 ([research log](../research-log/2026-12-05-the-argo-cd-connector-against-a-real-argo-cd.md)); `crates/seikika-connector-kubernetes`, verified against k3s 1.34.1 (D01MAP48TAJWBHMQ4JQ8W2V42N0, [design](./kubernetes-workloads.md)) | SonarQube |
 
 Against `tap-csv` 1.2.0 the adapter passed the conformance kit (12 of 12) and read the example the
 same as its fixture. The SDK sends `ACTIVATE_VERSION` once, before the records, with a version in

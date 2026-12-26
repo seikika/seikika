@@ -4,7 +4,9 @@
   "license": "MIT",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "astro build && node scripts/assets.mjs",
     "check": "vue-tsc --noEmit",
@@ -17,5 +19,9 @@
     "astro": "7.5.1",
     "vue": "^3.5.0"
   },
-  "devDependencies": { "typescript": "5.9.3", "vue-tsc": "^3.4.1" }
+  "devDependencies": {
+    "mermaid": "13.0.0",
+    "typescript": "5.9.3",
+    "vue-tsc": "^3.4.1"
+  }
 }

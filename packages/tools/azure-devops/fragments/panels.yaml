@@ -1,0 +1,75 @@
+connectors:
+  - name: azure-devops-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Azure DevOps
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        azure-build:
+          key: &repository '[^/?#]+/[^/?#]+'
+          get:
+            path: '/{{+ key }}'
+            slash: /_apis/git/repositories/
+            query: {api-version: '7.1'}
+          with:
+            builds:
+              path: '/{{ item.project.id }}/_apis/build/builds'
+              query:
+                repositoryId: '{{ item.id }}'
+                repositoryType: TfsGit
+                queryOrder: queueTimeDescending
+                $top: '10'
+                api-version: '7.1'
+          record: >-
+            with.builds.value.map(b, {'number': b.buildNumber, 'pipeline':
+            b.definition.name, 'status': b.status, 'result': has(b.result) ?
+            b.result : null, 'branch': b.sourceBranch, 'url': b._links.web.href,
+            'at': b.queueTime, 'by': b.requestedFor.displayName})
+        azure-pull-request:
+          key: *repository
+          get:
+            path: '/{{+ key }}/pullrequests'
+            slash: /_apis/git/repositories/
+            query:
+              searchCriteria.status: active
+              $top: '20'
+              api-version: '7.1'
+          items: response.value
+          record: >-
+            {'number': item.pullRequestId, 'title': item.title, 'draft':
+            item.isDraft, 'at': item.creationDate, 'by': item.createdBy.displayName,
+            'base': item.targetRefName, 'project': item.repository.project.name,
+            'repository': item.repository.name}
+    records: [azure-build, azure-pull-request]
+
+panels:
+  - name: azure-builds
+    title: Azure Pipelines
+    kinds: ${param:kinds}
+    from: azure-devops-panels/azure-build
+    select: ${param:select}
+    show: >-
+      {'title': record.pipeline + ' ' + record.number, 'url': record.url,
+      'status': record.result == null ? record.status : record.result, 'tone':
+      record.result == 'succeeded' ? 'success' : record.result == 'failed' ?
+      'danger' : record.result == 'partiallySucceeded' ? 'warning' :
+      record.result == null ? 'accent' : 'neutral', 'at': record.at, 'facts':
+      [['Branch', record.branch], ['By', record.by]]}
+    empty: No build has run
+    facet: ${param:facet}
+  - name: azure-pull-requests
+    title: Active pull requests
+    kinds: ${param:kinds}
+    from: azure-devops-panels/azure-pull-request
+    select: ${param:select}
+    show: >-
+      {'title': '!' + string(record.number) + ' ' + record.title, 'url':
+      '${param:url}/' + record.project + '/_git/' + record.repository +
+      '/pullrequest/' + string(record.number), 'status': record.draft ?
+      'draft' : 'active', 'tone': record.draft ? 'neutral' : 'accent', 'at':
+      record.at, 'facts': [['By', record.by], ['Into', record.base]]}
+    empty: No active pull requests
+    team: true
+    facet: ${param:facet}

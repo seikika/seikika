@@ -112,7 +112,7 @@ derived state by full recompute, and action runs recorded in Postgres while exec
 | **Config (in git, immutable per deploy)** | **State (in Postgres, changes at runtime)** |
 |---|---|
 | Kinds and schemas, relation types, **per-field source of truth** | **Inputs (written once):** raw connector records, native field values with revisions |
-| Connector declarations and mappings | Connector cursors and sync status (held in memory by the connector hub; a restart re-derives them, D01M938EYJJEDCA61SXAB3YS1F7) |
+| Connector declarations and mappings | Connector cursors and sync status (stored by the instance that leads connector control, D01MAP5TP17954JK72MGCES2FCJ) |
 | Scorecards, rules, levels, initiatives, waivers | **Derived views (never written as source data):** entities, relations, authz tuples, rule outcomes; plus an archive of their deltas for history |
 | Actions, executors, approval rules, automations | Action runs, approvals given, logs |
 | Authorization model (OpenFGA DSL), derivation rules, roles | Sessions, tokens, audit log |
@@ -287,8 +287,8 @@ A single binary runs as `seikika serve --role all|api|worker`; `all` is the defa
 - **Every instance recomputes the same snapshot** from Postgres, so state at a given snapshot id is
   identical everywhere.
 - **Any instance can admit and reconcile action runs** under a per-run lease; a split worker role is
-  optional. Connector control runs on one instance, so a portal that runs connectors runs as one
-  instance until a decision says otherwise (D01M938EYJJEDCA61SXAB3YS1F7).
+  optional. One instance at a time leads connector control, and another takes over when it stops
+  (D01MAP5TP17954JK72MGCES2FCJ).
 - **Dependencies:** Postgres only. There is no Redis, Kafka, Elasticsearch or required object storage.
 
 ---
@@ -448,7 +448,9 @@ campaign("tier1-oncall", track = "reliability",
 
 ### 4.4 Knowledge ("context lake"), docs and search
 
-> **v1:** entity search uses Postgres full-text search ([v1-spec.md](./v1-spec.md) §2); tantivy, vectors, docs and the context lake are Phase 4.
+> **v1:** entity search uses Postgres full-text search ([v1-spec.md](./v1-spec.md) §2); tantivy, vectors and the context lake are Phase 4.
+> Component documentation, OpenAPI pages and search over both are built, without a search engine
+> (D01MANV7038F095X46PTNC0SZRP, [documents.md](./design/documents.md)).
 
 - **Sources:**
   - Markdown docs in repos, with `mkdocs.yml` nav honoured for TechDocs migration
@@ -728,7 +730,12 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Observability** | `seikika-telemetry` owns OTel/Prometheus bootstrap, `service.name`, the SemVer metric catalog and the `tracing` log bridge; `/metrics` scrape retained; S4S `maintainer-observability` ratchet (D01M81ADN8C10EA1Z1VNRY3A5JZ) | [observability.md](./design/observability.md) |
 | **Language statistics** | tokei, linked as a library into `seikika-connector-tokei`, counts code, comments and blanks per language and per operator-named directory. The `languages` package adds the counts to the core's `Language` and `Unit` entities (D01M92F2SKX621PH8DS7DBGBWTM, D01M9G7X9HH856F7EC2M41ZZ1SE). | [language-statistics.md](./design/language-statistics.md) |
 | **Service catalog** | Git declares services and environments. Cloudflare rollout history, opt-in Cron Trigger schedules and Grafana metric observations join by explicit runtime and telemetry identities (D01M8FXW9XRMTM2EPQZEZ49HH9F). | [service-catalog.md](./design/service-catalog.md) |
+| **Browser sign-in** | One OpenID Connect provider or GitHub.com through the code flow, a revocable server-side session and CSRF checks, for portals without an identity-aware proxy (D01MAP487Y245V9DAXKZNEXCKNY) | [browser-sign-in.md](./design/browser-sign-in.md) |
+| **Kubernetes workloads** (built) | A read-only connector lists each cluster's workloads, and `kinds[].workloads` shows them on the entity they belong to, under that entity's permission. Backstage's Kubernetes annotations select them unchanged. Events, CPU, memory and logs are read when opened and never stored (D01MAP48TAJWBHMQ4JQ8W2V42N0, D01MAQJ18FJ068B95VXAW1ER76V) | [kubernetes-workloads.md](./design/kubernetes-workloads.md) |
+| **Integration evidence** | What GitHub, email, Slack and managed Kubernetes were tested against without an account, and what still needs the real service | [integration-evidence.md](./design/integration-evidence.md) |
+| **Tool panels** (built) | A `panels` rule shows on an entity's page what another tool knows about it, asked for when someone looks and never stored. One connector reads any JSON API from settings, and `packages/tools` has settings for twelve tools and a tech radar, most of them found by their Backstage plugins' annotations. A team's page gathers what waits for the team (D01MAR2918JH5W2SB8DNP1JS1DK, D01MAR58W2J9DMQ1Y4KE8GQ3B1B) | [tool-panels.md](./design/tool-panels.md) |
 | **Minimal UI** | Built-in read-mostly pages (home, search, catalog, entity, scorecard, action, runs, approvals, ops); composite view endpoints; form-renderable input subset | [minimal-ui.md](./design/minimal-ui.md) |
+| **Documents** | `kinds[].documents[]` attaches TechDocs pages and API definitions to entities, with their permissions; Markdown reaches the browser as a typed tree; search filters before it ranks (D01MANV7038F095X46PTNC0SZRP) | [documents.md](./design/documents.md) |
 | **Action-created entities** | Action scopes (`create`/`day2`/`delete`/`global`), action-sourced fragments, TTL lifecycles with expiry automations, pending overlays for PR-based changes, bulk-edit PRs | [action-entities.md](./design/action-entities.md) |
 
 ## 5. Security model
@@ -804,12 +811,12 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
     Autoscaling can still stop an instance: its action runs are reconciled by the next lease holder,
     and an interrupted non-detached dispatch fails with its effect unknown rather than being replayed
     (Q13, D01M938EYJJEDCA61SXAB3YS1F7).
-  - **Instances:** connector control is held in memory by one instance's connector hub, so a portal
-    that runs connectors runs as **one instance** (min = max = 1) until a decision says otherwise.
-    A portal fed only by `POST /v1/ingest` can run several instances, because snapshot publication and
-    action runs are fenced by Postgres advisory locks.
-  - **Reference sizes:** *small*: 1 instance + Postgres. Larger sizes (more instances, a read replica, a
-    split worker role) wait for multi-instance connector control.
+  - **Instances:** a portal can run several instances that share Postgres. Snapshot publication and
+    action runs are fenced by advisory locks, and connector control by a lease that one instance holds
+    (D01MAP5TP17954JK72MGCES2FCJ). [`examples/high-availability`](../examples/high-availability/README.md)
+    has manifests for Docker Compose and Kubernetes.
+  - **Reference sizes:** *small*: 1 instance + Postgres. *Available*: 3 instances + a managed Postgres
+    with failover. Larger sizes (a read replica, a split worker role) are not measured yet.
 - **Dependencies:**
   - **Postgres ≥ 15** for production (pgvector optional).
   - **In-memory store** for `seikika dev` (SQLite mode cut, D44).
@@ -818,7 +825,7 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
   - No other required services.
 - **Scale-out:** every instance recomputes its in-memory snapshot from Postgres (about 3 s and ~0.6 GB at
   100k entities). Readiness waits for the first snapshot. Any instance can admit and reconcile action
-  runs; connector control stays on one instance (above).
+  runs; one instance leads connector control (above), so instances add read capacity, not faster syncs.
 - **Config changes:** a new image recomputes derived state under the new manifest before it takes
   traffic; rollback = the previous image.
 - **Database migrations:** expand/contract only, so rolling deploys are always safe across N → N+1.
@@ -1236,6 +1243,10 @@ fences them with leases and verifies them; executors carry long, multi-step or r
 interrupted dispatch fails with its effect unknown and is never replayed. Connector commands stay in
 memory, and a portal that runs connectors runs as one instance. This supersedes the DBOS lines above
 (D22, D39) and closes Q4 ([D01M938EYJJEDCA61SXAB3YS1F7](./decisions/D01M938EYJJEDCA61SXAB3YS1F7.md)).
+
+**Decided (2026-12-25):** several instances share connector control through Postgres, and one leads
+under a fenced lease. A portal that runs connectors no longer runs as one instance
+([D01MAP5TP17954JK72MGCES2FCJ](./decisions/D01MAP5TP17954JK72MGCES2FCJ.md)).
 
 **Still open:** see [questions.md](./questions.md) for the current list (Q3, Q5–Q8, Q10–Q13). Items 1 and 4
 below are updated there (Q2 resolved by D42; Q4 closed by D01M938EYJJEDCA61SXAB3YS1F7).

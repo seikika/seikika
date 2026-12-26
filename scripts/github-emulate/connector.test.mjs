@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { createServer } from 'node:http';
-import { after, before, beforeEach, test } from 'node:test';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createEmulator } from 'emulate';
+import { example, forward, serve } from './contract.mjs';
 
 const binary = fileURLToPath(new URL('../../target/debug/seikika-connector-github', import.meta.url));
 const org = 'seikika-fixture';
@@ -21,6 +22,7 @@ const preferredOwners = {
   ],
 };
 let github;
+let checked;
 let activeId;
 let archivedId;
 let preferredSha;
@@ -80,6 +82,12 @@ before(async () => {
       },
     },
   });
+  // The connector reaches Emulate through this check of each request.
+  checked = await serve(forward(github.url));
+});
+
+afterEach(() => {
+  assert.deepEqual(checked.wrong.splice(0), [], 'requests that GitHub does not document');
 });
 
 beforeEach(async () => {
@@ -94,10 +102,11 @@ beforeEach(async () => {
 });
 
 after(async () => {
+  await checked?.close();
   await github?.close();
 });
 
-async function refresh(kind, externalIds, credentials = { token }, apiUrl = github.url, selector) {
+async function refresh(kind, externalIds, credentials = { token }, apiUrl = checked.url, selector) {
   const command = { type: 'command', command: 'refresh', command_id: 'refresh', kind, external_ids: externalIds };
   if (selector) command.selector = selector;
   const { registration, messages } = await exchange(command, credentials, apiUrl);
@@ -253,11 +262,55 @@ test('an invalid token fails the refresh with GitHub HTTP status', async () => {
   assertFailedRefresh(messages, `GET /repositories/${activeId}: HTTP 401`);
 });
 
-test('missing installation and app IDs are reported by scoped refresh', async () => {
-  const missingInstallation = `github:installation/${installationId + 1}`;
-  assertRefresh(await refresh('installation', [missingInstallation]), 'installation', [], [missingInstallation]);
-  const missingApp = 'github:app/missing-fixture-app';
-  assertRefresh(await refresh('app', [missingApp]), 'app', [], [missingApp]);
+test('a listing GitHub answers with 404 fails the read', async () => {
+  // GitHub answers 404 for a wrong name, and for a credential that lost access.
+  const server = await serve(() => ({ status: 404, body: { message: 'Not Found' } }));
+  try {
+    for (const [kind, listing] of [['repository', 'repos'], ['codeowners', 'repos'], ['installation', 'installations']]) {
+      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'all', kinds: [kind] },
+        { token }, server.url);
+      assert.deepEqual(messages.map((m) => m.type), ['ack', 'complete'], kind);
+      assert.match(messages.at(-1).errors[0].message, new RegExp(`GET /orgs/${org}/${listing}: HTTP 404`));
+    }
+  } finally {
+    await server.close();
+  }
+});
+
+test("GitHub's published answers become records of every kind", async () => {
+  const server = await serve((method, url) => example(method, new URL(url, 'http://github').pathname));
+  const { total_count: _, installations: [installation] } = example('GET', '/orgs/o/installations').body;
+  const repository = example('GET', '/orgs/o/repos').body[0];
+  const missing = `github:installation/${installation.id + 1}`;
+  try {
+    const read = async (kind, config = {}) => {
+      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'all', kinds: [kind] },
+        { token, ...config }, server.url);
+      assert.equal(messages.at(-1).status, 'succeeded', JSON.stringify(messages.at(-1)));
+      return messages.filter((m) => m.type === 'record').map((m) => [m.externalId, m.data]);
+    };
+    assert.deepEqual(await read('repository'), [[`github:repo/${repository.id}`, {
+      id: repository.id, name: repository.name, archived: false, default_branch_protected: example('GET', '/repos/o/r/branches/main').body.protected, admins: ['octocat'],
+    }]]);
+    assert.deepEqual(await read('repository-inventory', { inventory: ['repository-inventory'] }),
+      [[`github:repo/${repository.id}`, {
+        id: repository.id, path: repository.full_name, web_url: repository.html_url,
+      }]]);
+    assert.deepEqual(await read('installation'), [[`github:installation/${installation.id}`, {
+      id: installation.id, app_slug: installation.app_slug, repository_selection: installation.repository_selection,
+      repositories: [repository.name],
+    }]]);
+    assertRefresh(await refresh('installation', [missing], { token }, server.url), 'installation', [], [missing]);
+    const app = example('GET', '/apps/x').body;
+    assert.deepEqual(await read('app'), [[`github:app/${installation.app_slug}`,
+      { slug: app.slug, owner: app.owner.login, permissions: app.permissions }]]);
+    const runs = await read('workflow-runs', { actions: { repos: ['octo-repo'] } });
+    assert.deepEqual(runs.map(([, data]) => data.path),
+      example('GET', '/repos/o/r/actions/workflows').body.workflows.map((w) => w.path));
+    assert.deepEqual(server.wrong, []);
+  } finally {
+    await server.close();
+  }
 });
 
 test('installation selectors and explicit app IDs retain their record shapes', async () => {
@@ -286,5 +339,120 @@ test('installation selectors and explicit app IDs retain their record shapes', a
     }]]);
   } finally {
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  }
+});
+
+const templates = { create: { repository: `${org}/active`, ref: 'trunk', path: 'skeleton', team: { input: 'owner' } } };
+const binaryFile = Buffer.from([0xff, 0x00, 0x89, 0x50]);
+
+/** One action command. `entity` and `identity` are what Seikika sends for any action. */
+async function act(command, inputs, extra = {}, credentials = {}) {
+  const { registration, messages } = await exchange({
+    type: 'command', command, command_id: command, action: 'create', action_version: 'v1',
+    entity: { id: 'template:create' }, identity: { mode: 'service', principal: 'user:ann' }, inputs, ...extra,
+  }, { token, inventory: false, templates, ...credentials }, checked.url);
+  assert.deepEqual(registration.capabilities.actions, { create: { preview: true, cancel: false } });
+  return messages.at(-1);
+}
+
+async function writeTemplate(files) {
+  for (const [path, content] of Object.entries(files)) {
+    await api(`${activeRepo}/contents/skeleton/${path}`, 'PUT', {
+      message: `Add ${path}`, content: Buffer.from(content).toString('base64'),
+    });
+  }
+}
+
+const createdFile = async (path) =>
+  Buffer.from((await api(`/repos/${org}/ledger/contents/${path}`)).content, 'base64');
+
+test('a run creates the previewed repository, and a refresh reads its template back', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({
+    'README.md': '# ${{ values.name }}\n${{ secrets.KEPT }}\n',
+    'docs/${{ values.name }}.md': 'port ${{ values.port }}\n',
+    'logo.png': binaryFile,
+  });
+  const inputs = { name: 'ledger', owner: 'payments', port: 8080 };
+  const preview = await act('preview', inputs);
+  assert.equal(preview.blockers, undefined);
+  assert.deepEqual(preview.effects[1].after.files.toSorted(),
+    ['.seikika-template.json', 'README.md', 'docs/ledger.md', 'logo.png']);
+
+  // The template moves on after the preview: the run still creates what was confirmed.
+  await writeTemplate({ 'later.md': 'added after the preview' });
+  const run = await act('run', inputs, { run_id: 'run_1', plan: preview.plan, confirmed_effects: preview.effects });
+  assert.equal(run.status, 'succeeded', JSON.stringify(run));
+  assert.deepEqual(run.effects, preview.effects);
+  assert.equal(String(await createdFile('README.md')), '# ledger\n${{ secrets.KEPT }}\n');
+  assert.equal(String(await createdFile('docs/ledger.md')), 'port 8080\n');
+  assert.deepEqual(await createdFile('logo.png'), binaryFile);
+  await assert.rejects(createdFile('later.md'), /HTTP 404/);
+
+  const messages = await refresh('generated-repository', [run.outputs.generatedId, `github:generated/${activeId}`],
+    { token, templates });
+  const records = messages.filter((m) => m.type === 'record');
+  assert.deepEqual(records.map((r) => [r.externalId, r.data.template.commit, r.data.values.port]),
+    [[run.outputs.generatedId, preview.plan.commit, 8080]]);
+  assert.deepEqual(messages.filter((m) => m.type === 'not_found').map((m) => m.externalId),
+    [`github:generated/${activeId}`]);
+});
+
+test('a preview blocks what would fail, and a run without its preview creates nothing', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({ 'README.md': '${{ values.name }}' });
+  const blocked = async (inputs, credentials) => (await act('preview', inputs, {}, credentials)).blockers.join();
+  const good = { name: 'ledger', owner: 'payments' };
+  assert.match(await blocked({ ...good, name: 'archived' }), /archived already exists/);
+  assert.match(await blocked({ ...good, name: '../x' }), /not a repository name/);
+  assert.match(await blocked({ ...good, owner: 'nobody' }), /has no team nobody/);
+  const missingRef = { templates: { create: { ...templates.create, ref: 'v9' } } };
+  assert.match(await blocked(good, missingRef), /was not found/);
+  // GitHub.com answers 422 for a ref that does not exist, where Emulate answers 404.
+  const server = await serve(async (method, url, body, headers) => (url.endsWith('/commits/v9')
+    ? { status: 422, body: { message: 'No commit found for SHA: v9', status: '422' } }
+    : forward(github.url)(method, url, body, headers)));
+  assert.match(await blocked(good, { ...missingRef, apiUrl: server.url }), /@v9 was not found/);
+  await server.close();
+  await writeTemplate({ 'filter.md': '${{ values.name | upper }}' });
+  assert.match(await blocked(good), /filter\.md: .*is not a plain value/);
+
+  const preview = await act('preview', good, {}, { templates: { create: { ...templates.create, path: '.github' } } });
+  for (const plan of [undefined, preview.plan]) {
+    const run = await act('run', good, { run_id: 'run_2', plan, confirmed_effects: [] });
+    assert.equal(run.status, 'failed');
+  }
+  await assert.rejects(api(`/repos/${org}/ledger`), /HTTP 404/);
+});
+
+test('a run that stops halfway names the repository it left behind', async () => {
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+  await writeTemplate({ 'README.md': '${{ values.name }}' });
+  const server = createServer(async (req, res) => {
+    const chunks = await Array.fromAsync(req);
+    if (req.method === 'POST' && req.url.endsWith('/git/trees')) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Resource not accessible by integration' }));
+      return;
+    }
+    const upstream = await fetch(github.url + req.url, {
+      method: req.method, headers: { authorization: req.headers.authorization, 'Content-Type': 'application/json' },
+      body: chunks.length ? Buffer.concat(chunks) : undefined,
+    });
+    res.writeHead(upstream.status, { 'Content-Type': 'application/json' });
+    res.end(await upstream.text());
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const inputs = { name: 'ledger', owner: 'payments' };
+    const preview = await act('preview', inputs);
+    const run = await act('run', inputs, { run_id: 'run_3', plan: preview.plan, confirmed_effects: preview.effects },
+      { apiUrl: `http://127.0.0.1:${server.address().port}` });
+    assert.equal(run.status, 'failed');
+    assert.match(run.errors[0].message, /ledger was created but is incomplete: .*HTTP 403 Resource not accessible/);
+    assert.equal(run.outputs.repository, `${org}/ledger`);
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
   }
 });

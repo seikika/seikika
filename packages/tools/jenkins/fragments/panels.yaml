@@ -1,0 +1,38 @@
+connectors:
+  - name: jenkins-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Jenkins
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        jenkins-build:
+          key: '[^/?#]+(/[^/?#]+)*'
+          get:
+            path: '/job/{{+ key }}/api/json'
+            slash: /job/
+            query:
+              tree: jobs[name,url],builds[number,url,building,result,timestamp,duration]{0,10}
+          items: "has(response.builds) ? response.builds : []"
+          record: >-
+            {'number': item.number, 'url': item.url, 'building': item.building,
+            'result': item.result, 'at': item.timestamp, 'seconds': item.duration /
+            1000}
+    records: [jenkins-build]
+
+panels:
+  - name: jenkins
+    title: Jenkins builds
+    kinds: ${param:kinds}
+    from: jenkins-panels/jenkins-build
+    select: ${param:select}
+    show: >-
+      {'title': 'Build ' + string(record.number), 'url': record.url, 'status':
+      record.building ? 'building' : record.result, 'tone': record.building ?
+      'accent' : record.result == 'SUCCESS' ? 'success' : record.result ==
+      'FAILURE' ? 'danger' : record.result == 'UNSTABLE' ? 'warning' :
+      'neutral', 'at': record.at, 'facts': [['Seconds', record.building ? null
+      : record.seconds]]}
+    empty: The job has no builds
+    facet: ${param:facet}

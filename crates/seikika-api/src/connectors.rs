@@ -3,6 +3,7 @@
 //! endpoint for remote connectors, refresh requests, command status, initial and freshness-driven
 //! resyncs, and resync reconciliation with the deletion safety valve.
 
+use crate::control::Lead;
 use crate::routes::problem;
 use crate::state::AppState;
 use axum::Json;
@@ -23,13 +24,54 @@ use tokio::process::{Child, ChildStdin, ChildStdout};
 /// The portal version a `welcome` names.
 pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+/// The `welcome` for `connector`: the hub's, and `notifications` when the manifest lets it send
+/// them.
+pub(crate) fn welcome(s: &AppState, connector: &str) -> Value {
+    let mut welcome = s.hub.welcome(connector, SEIKIKA_VERSION);
+    let declared = s.manifest.connectors.iter().find(|c| c.name == connector);
+    if declared.is_some_and(|c| c.notify)
+        && let Some(features) = welcome["features"].as_array_mut()
+    {
+        features.push(json!("notifications"));
+    }
+    welcome
+}
+
 /// Validate and apply one batch of connector messages (records, deletes and control messages).
 pub async fn ingest_messages(
     s: &Arc<AppState>,
     connector: &str,
     messages: Vec<Value>,
 ) -> Result<u64, Response> {
-    ingest(s, connector, messages, false).await
+    let Some(lead) = s.control.lead().await else {
+        return Err(not_leading());
+    };
+    // Records are found again by their input version. Anything else must be stored before the
+    // connector goes on, because another instance may have to.
+    let control = messages
+        .iter()
+        .any(|m| !matches!(m["type"].as_str(), Some("record" | "delete" | "progress")));
+    let version = ingest(s, &lead, connector, messages, false).await?;
+    if control {
+        stored(s, &lead, connector).await?;
+    }
+    Ok(version)
+}
+
+/// The answer of an instance that may not change connector state.
+pub(crate) fn not_leading() -> Response {
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "connector-control",
+        "no instance leads connector control right now: try again shortly",
+    )
+}
+
+/// Store what `connector`'s messages changed, or say that they must be sent again.
+pub(crate) async fn stored(s: &AppState, lead: &Lead<'_>, connector: &str) -> Result<(), Response> {
+    crate::control::flush_connector(s, lead, connector)
+        .await
+        .map_err(|e| problem(StatusCode::SERVICE_UNAVAILABLE, "connector-control", e))
 }
 
 /// Applies a remote batch after checking its tagged data results against dispatched work.
@@ -42,11 +84,12 @@ pub async fn ingest_messages(
 /// Rejects an invalid batch or a raw-store failure as an HTTP problem response.
 pub async fn ingest_numbered(
     s: &Arc<AppState>,
+    lead: &Lead<'_>,
     connector: &str,
     messages: Vec<Value>,
     numbered: Option<(&str, u64)>,
 ) -> Result<u64, Response> {
-    let result = ingest(s, connector, messages, true).await?;
+    let result = ingest(s, lead, connector, messages, true).await?;
     if let Some((instance, seq)) = numbered {
         s.hub.commit_batch(connector, instance, seq);
     }
@@ -55,6 +98,7 @@ pub async fn ingest_numbered(
 
 async fn ingest(
     s: &Arc<AppState>,
+    lead: &Lead<'_>,
     connector: &str,
     messages: Vec<Value>,
     remote: bool,
@@ -70,6 +114,8 @@ async fn ingest(
     let _ingest = s.connector_ingest[connector].lock().await;
     let messages = validate_batch(s, connector, messages, &declared.records, remote)
         .map_err(|error| *error)?;
+    let notifications = crate::notifications::from_messages(connector, declared.notify, &messages)
+        .map_err(|e| problem(StatusCode::UNPROCESSABLE_ENTITY, "invalid-notification", e))?;
     let records = messages
         .iter()
         .filter(|m| m.get("type").and_then(Value::as_str) == Some("record"))
@@ -83,16 +129,20 @@ async fn ingest(
     // Control-only batches (register, ack, complete, …) don't change inputs, so they don't create
     // an input version: the snapshot id changes only when data does.
     let version = if changes_inputs {
-        s.store
-            .ingest(connector, &messages)
+        crate::control::store_batch(s, lead, connector, &messages)
             .await
-            .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
+            .map_err(|e| crate::routes::store_problem(&e))?
     } else {
         s.store
             .input_version()
             .await
-            .map_err(|e| problem(StatusCode::INTERNAL_SERVER_ERROR, "store", e.to_string()))?
+            .map_err(|e| crate::routes::store_problem(&e))?
     };
+    // After the records they may be about, and before a completion says the batch is done. If this
+    // fails the connector sends the batch again, which stores the same records and notifications.
+    crate::control::store_notifications(s, lead, notifications)
+        .await
+        .map_err(|e| crate::routes::store_problem(&e))?;
     seikika_telemetry::catalog::record_ingest(records as u64);
     let registered = messages.iter().any(|m| m["type"] == "register");
     for m in messages.iter().filter(|m| m["type"] == "register") {
@@ -100,7 +150,7 @@ async fn ingest(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
-    let version = apply_control(s, connector, &messages, version).await;
+    let version = apply_control(s, lead, connector, &messages, version).await;
     if registered {
         initial_resync(s, connector);
     }
@@ -180,7 +230,13 @@ fn check_opens(s: &Arc<AppState>, connector: &str, messages: &[Value]) -> Result
 }
 
 /// Reconcile each marker before exposing a later completion, even when they share a batch.
-async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut version: u64) -> u64 {
+async fn apply_control(
+    s: &AppState,
+    lead: &Lead<'_>,
+    connector: &str,
+    messages: &[Value],
+    mut version: u64,
+) -> u64 {
     if !messages.iter().any(|m| m["type"] == "snapshot_complete") {
         s.hub.on_messages(connector, messages, version);
         return version;
@@ -203,7 +259,7 @@ async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut ve
                     .get(&(snapshot.kind.as_str(), id))
                     .is_some_and(|index| *index >= end)
             };
-            match reconcile(s, connector, &snapshot, reported_later).await {
+            match reconcile(s, lead, connector, &snapshot, reported_later).await {
                 Ok(Some(committed)) => version = committed,
                 Ok(None) => {}
                 Err(error) => {
@@ -224,6 +280,7 @@ async fn apply_control(s: &AppState, connector: &str, messages: &[Value], mut ve
 /// message hid an id.
 async fn reconcile(
     s: &AppState,
+    lead: &Lead<'_>,
     connector: &str,
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
@@ -251,13 +308,16 @@ async fn reconcile(
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            return s.store.ingest(connector, &deletes).await.map(Some);
+            return crate::control::store_batch(s, lead, connector, &deletes)
+                .await
+                .map(Some);
         }
     }
     Ok(None)
 }
 
-/// A connector that registers and has never been read gets a resync of its declared kinds.
+/// A connector that registers gets a resync of its declared kinds that were never read, or are
+/// due again ([`seikika_connect::core::hub::HubCore::define`]).
 fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let Some(c) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return;
@@ -265,7 +325,7 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let kinds: Vec<String> = c
         .records
         .iter()
-        .filter(|k| s.hub.can_resync(connector, k) && s.hub.last_read(connector, k).is_none())
+        .filter(|k| s.hub.can_resync(connector, k) && s.hub.read(|h| h.needs_read(connector, k)))
         .cloned()
         .collect();
     let grouped = if is_github_org(c) {
@@ -311,28 +371,46 @@ fn parse_duration(s: &str) -> Option<Duration> {
 }
 
 /// Freshness policies (manifest `connectors[].freshness`): resync a kind when its last full read
-/// is older than its policy. Runs every 5 s.
+/// is older than its policy. A kind without one is read again only until its first read succeeds.
+/// Runs every 5 s.
 pub async fn freshness_loop(s: Arc<AppState>) {
     loop {
         tokio::time::sleep(Duration::from_secs(5)).await;
-        if let Some(lag) = s.snapshot_lag_seconds() {
-            seikika_telemetry::catalog::set_snapshot_lag(lag);
-        }
         for c in &s.manifest.connectors {
-            for (kind, policy) in &c.freshness {
-                let Some(max) = parse_duration(policy) else {
-                    continue;
+            for kind in &c.records {
+                let policy = c.freshness.get(kind);
+                let policy = policy.and_then(|p| Some((p, parse_duration(p)?)));
+                let request = match policy {
+                    Some((p, max)) => s.hub.freshness_request(&c.name, kind, max.as_secs(), p),
+                    None => s.hub.retry_request(&c.name, kind),
                 };
-                // `refresh … since` the connector's cursor when it offers one, else a resync.
-                if let Some(r) = s
-                    .hub
-                    .freshness_request(&c.name, kind, max.as_secs(), policy)
-                {
-                    s.hub.enqueue(r);
+                let Some(r) = request else { continue };
+                if let Some(f) = s.hub.read(|h| h.failed_read(&c.name, kind).cloned()) {
+                    let error = f.error.as_ref().and_then(|e| e["message"].as_str());
+                    tracing::warn!(connector = %c.name, kind, status = f.status.as_str(),
+                        failures = f.failures, error, "the last read did not succeed; reading again");
+                }
+                if let Err(e) = crate::control::enqueue(&s, r).await {
+                    tracing::warn!(connector = %c.name, kind, error = %e, "could not schedule a read");
                 }
             }
         }
     }
+}
+
+/// The kinds of `c` whose latest reads did not succeed, for `/v1/connectors`.
+fn failed_reads(s: &AppState, c: &seikika_model::manifest::Connector) -> Value {
+    let time = |ms: u64| seikika_connect::hub::rfc3339(ms / 1000);
+    let failed = c.records.iter().filter_map(|kind| {
+        let f = s.hub.read(|h| h.failed_read(&c.name, kind).cloned())?;
+        let retry = (f.failures > 0).then(|| time(f.retry_at_ms()));
+        Some((
+            kind.clone(),
+            json!({"failures": f.failures, "status": f.status, "at": time(f.at_ms),
+                "retry_after": retry, "error": f.error}),
+        ))
+    });
+    Value::Object(failed.collect())
 }
 
 /// Resolve `${env:X}` and `${secret:Y}` in connector config. Unresolvable keys are dropped (with a
@@ -382,33 +460,21 @@ pub fn program_for(package: &str, prefix: &str) -> String {
     let Some(name) = package.strip_prefix("builtin:") else {
         return package.to_owned();
     };
-    let file = format!("{prefix}{name}{}", std::env::consts::EXE_SUFFIX);
+    let program = format!("{prefix}{name}");
+    let file = format!("{program}{}", std::env::consts::EXE_SUFFIX);
     // SEIKIKA_CONNECTORS_DIR, then next to seikika, then PATH: release installers put each
     // connector app in the same bin directory, but a separately installed one may live elsewhere.
-    let path = std::env::var_os("PATH")
-        .map(|p| std::env::split_paths(&p).collect::<Vec<_>>())
-        .unwrap_or_default();
-    let dirs = std::env::var("SEIKIKA_CONNECTORS_DIR")
-        .ok()
-        .map(std::path::PathBuf::from)
-        .into_iter()
-        .chain(
-            std::env::current_exe()
-                .ok()
-                .and_then(|p| p.parent().map(|d| d.to_path_buf())),
-        )
-        .chain(path);
-    for d in dirs {
-        let candidate = d.join(&file);
-        if candidate.is_file() {
-            // The selected connector may start in a component's working directory.
-            return std::path::absolute(&candidate)
-                .unwrap_or(candidate)
-                .display()
-                .to_string();
-        }
-    }
-    file
+    // Last, the copy `seikika install` fetched because the machine had none.
+    let configured = std::env::var_os("SEIKIKA_CONNECTORS_DIR")
+        .map(|dir| std::path::PathBuf::from(dir).join(&file))
+        .filter(|candidate| candidate.is_file());
+    let fetched = || Some(crate::artifacts::first_party(&program).installed());
+    configured
+        .or_else(|| crate::artifacts::on_this_machine(&file))
+        .or_else(|| fetched().filter(|candidate| candidate.is_file()))
+        // The selected connector may start in a component's working directory.
+        .map(|candidate| std::path::absolute(&candidate).unwrap_or(candidate))
+        .map_or(file, |found| found.display().to_string())
 }
 
 pub(crate) fn disabled() -> bool {
@@ -424,6 +490,42 @@ pub fn reads_children(s: &AppState) -> bool {
             .is_some_and(|f| !f.children.is_empty())
 }
 
+/// Whether records of `record` from `connector` bring entities into being, rather than only
+/// adding fields or check results to them. The kinds every portal has do not count.
+fn brings_entities(s: &AppState, connector: &str, record: &str) -> bool {
+    s.manifest.kinds.iter().filter(|k| !k.reserved).any(|kind| {
+        kind.map.iter().any(|rule| {
+            rule.from_parts() == (connector, record)
+                && kind.identity_from.contains(&rule.source_label())
+        })
+    })
+}
+
+/// How many of the connectors that this portal runs have a first read of entities that is not in
+/// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
+/// down for long. So does a connector that confinement refused, since it never runs.
+pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
+    if disabled() {
+        return 0;
+    }
+    let waiting = |c: &&seikika_model::manifest::Connector| {
+        c.runtime == "in-image"
+            && s.confinement.lock().unwrap().get(&c.name) != Some(&crate::confine::Started::Refused)
+            && c.records.iter().any(|kind| {
+                let unread = s.hub.read(|h| {
+                    h.failed_read(&c.name, kind).is_none()
+                        && match h.first_sync(&c.name, kind) {
+                            Some(version) => input_version < version,
+                            // A restarted portal keeps what an earlier server read.
+                            None => h.last_read(&c.name, kind).is_none(),
+                        }
+                });
+                unread && brings_entities(s, &c.name, kind)
+            })
+    };
+    s.manifest.connectors.iter().filter(waiting).count()
+}
+
 pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> bool {
     connector.package == "builtin:federation"
         && connector
@@ -432,8 +534,26 @@ pub(crate) fn is_github_org(connector: &seikika_model::manifest::Connector) -> b
             .is_some_and(|config| config["githubOrg"].is_object())
 }
 
+/// The resolved config an in-image connector starts with.
+pub(crate) fn config_of(c: &seikika_model::manifest::Connector) -> Value {
+    let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
+    // Forward only the existing GitHub credential, and only to the trusted organization reader.
+    if is_github_org(c)
+        && let Some(org) = config["githubOrg"].as_object_mut()
+        && org.get("token").is_none_or(Value::is_null)
+        && let Some(token) = ["GH_TOKEN", "GITHUB_TOKEN"].iter().find_map(|name| {
+            std::env::var(name)
+                .ok()
+                .filter(|value| !value.trim().is_empty())
+        })
+    {
+        org.insert("token".into(), token.into());
+    }
+    config
+}
+
 /// Start a supervisor for every in-image connector (unless `SEIKIKA_CONNECTORS=off`).
-pub fn spawn_in_image(s: &Arc<AppState>) {
+pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
     if disabled() {
         tracing::info!("in-image connectors disabled (SEIKIKA_CONNECTORS=off)");
         return;
@@ -453,21 +573,8 @@ pub fn spawn_in_image(s: &Arc<AppState>) {
     }
     for c in in_image {
         let (state, name) = (s.clone(), c.name.clone());
-        let program = connector_program(c);
-        let mut config = resolve_config(&c.name, c.config.as_ref().unwrap_or(&Value::Null));
-        // Forward only the existing GitHub credential, and only to the trusted organization reader.
-        if is_github_org(c)
-            && let Some(org) = config["githubOrg"].as_object_mut()
-            && org.get("token").is_none_or(Value::is_null)
-            && let Some(token) = ["GH_TOKEN", "GITHUB_TOKEN"].iter().find_map(|name| {
-                std::env::var(name)
-                    .ok()
-                    .filter(|value| !value.trim().is_empty())
-            })
-        {
-            org.insert("token".into(), token.into());
-        }
-        tokio::spawn(async move { supervise(state, name, program, config).await });
+        let (program, config) = (connector_program(c), config_of(c));
+        tasks.spawn(async move { supervise(state, name, program, config).await });
     }
 }
 
@@ -506,7 +613,7 @@ pub fn connector_env() -> Vec<(String, String)> {
 
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
-fn start(
+pub(crate) fn start(
     s: &AppState,
     name: &str,
     program: &str,
@@ -595,7 +702,7 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     ingest_batch(s, name, vec![register]).await?;
     s.hub.begin_session(name);
     let mut stdin = stdin;
-    let welcome = s.hub.welcome(name, SEIKIKA_VERSION);
+    let welcome = welcome(s, name);
     stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
     tokio::select! {
         result = watch_deadlines(s, name) => result,
@@ -620,7 +727,7 @@ async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
 
 async fn write_commands(s: &Arc<AppState>, name: &str, mut stdin: ChildStdin) -> io::Result<()> {
     loop {
-        for cmd in s.hub.take(name, Duration::from_secs(30)).await {
+        for cmd in crate::control::take(s, name, Duration::from_secs(30)).await {
             stdin.write_all(format!("{cmd}\n").as_bytes()).await?;
         }
     }
@@ -664,11 +771,21 @@ async fn read_messages(
         }
         let pushed = batcher.push(message, size).map_err(io::Error::other)?;
         if let Some(log) = pushed.log {
-            tracing::info!(connector = %name, msg = log["message"].as_str().unwrap_or(""));
+            told(name, &log);
         }
         for batch in pushed.batches {
             ingest_batch(s, name, batch).await?;
         }
+    }
+}
+
+/// Repeats a connector's `log` message in the server's own log.
+pub(crate) fn told(name: &str, log: &Value) {
+    let msg = log["message"].as_str().unwrap_or("");
+    match log["level"].as_str() {
+        Some("error") => tracing::error!(connector = %name, msg),
+        Some("warn") => tracing::warn!(connector = %name, msg),
+        _ => tracing::info!(connector = %name, msg),
     }
 }
 
@@ -704,11 +821,15 @@ pub async fn poll_commands(
             );
         }
     }
-    let cmds = s
-        .hub
-        .take(&name, Duration::from_secs(q.wait.unwrap_or(25).min(60)))
-        .await;
-    Json(json!({"commands": cmds})).into_response()
+    let until = tokio::time::Instant::now() + Duration::from_secs(q.wait.unwrap_or(25).min(60));
+    loop {
+        // An instance that is stopping does not keep a connector waiting: another one answers it.
+        let left = until.saturating_duration_since(tokio::time::Instant::now());
+        let commands = crate::control::take(&s, &name, left.min(Duration::from_secs(1))).await;
+        if !commands.is_empty() || left <= Duration::from_secs(1) || s.control.draining() {
+            return Json(json!({"commands": commands})).into_response();
+        }
+    }
 }
 
 /// `GET /v1/connectors` — registrations and pending commands (operators).
@@ -734,11 +855,12 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
+                "failed_reads": failed_reads(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
     Json(json!({"connectors": connectors, "pending": s.hub.pending(),
-        "confinement": confinement_summary(&s)}))
+        "control": s.control.describe().await, "confinement": confinement_summary(&s)}))
     .into_response()
 }
 
@@ -770,16 +892,24 @@ pub async fn refresh_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let snapshot = s.snapshot();
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = snapshot else {
-        return crate::routes::synchronizing();
-    };
-    let Ok(_guard) = s.guard_permissions(&p).await else {
-        return crate::routes::synchronizing();
+    // The catalog can be published again while the request arrives. Nothing is queued yet, so it
+    // starts over on the new snapshot.
+    let mut moves = crate::actions::Moves::default();
+    let (caller, p, _guard) = loop {
+        let snapshot = s.snapshot();
+        let caller = match s.caller(&headers).await {
+            Ok(c) => c,
+            Err(r) => return r,
+        };
+        let Some(p) = snapshot else {
+            return crate::routes::synchronizing();
+        };
+        if let Ok(guard) = s.guard_permissions(&p).await {
+            break (caller, p, guard);
+        }
+        if !moves.again(&s, &p).await {
+            return crate::routes::synchronizing();
+        }
     };
     let visible = match s.visibility(&caller, &[id.as_str()]).await {
         Ok(v) => v[0].view,
@@ -812,7 +942,16 @@ pub async fn refresh_entity(
         );
     }
     let mut groups: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
-    for (connector, kind, ext) in &e.records {
+    // What the entity runs and its panels show is re-read with it, for a caller who may see it.
+    let beside = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => {
+            let mut records = crate::workloads::records(&s, &p, &caller, &id, v[0]);
+            records.extend(crate::panels::records(&s, &p, &caller, &id, v[0]));
+            records
+        }
+        Err(r) => return r,
+    };
+    for (connector, kind, ext) in e.records.iter().chain(&beside) {
         if s.hub.can_refresh(connector, kind, "external_ids") {
             groups
                 .entry((connector.clone(), kind.clone()))
@@ -827,27 +966,20 @@ pub async fn refresh_entity(
             format!("no registered connector can refresh {id}"),
         );
     }
-    let commands: Vec<String> = groups
-        .into_iter()
-        .map(|((connector, kind), ids)| {
-            s.hub.enqueue(Request {
-                connector,
-                command: "refresh",
-                kind: Some(kind),
-                kinds: vec![],
-                external_ids: ids,
-                reason: format!("refresh {id}"),
-                priority: "interactive",
-                timeout_ms: 60_000,
-                selector: None,
-                since: None,
-                requested_by: caller.user.clone(),
-                body: None,
-                idempotent: false,
-                keep_records: false,
-            })
-        })
-        .collect();
+    let mut commands: Vec<String> = Vec::new();
+    for ((connector, kind), ids) in groups {
+        let request = Request {
+            kind: Some(kind),
+            external_ids: ids,
+            reason: format!("refresh {id}"),
+            requested_by: caller.user.clone(),
+            ..Request::new(&connector, "refresh", "interactive", 60_000)
+        };
+        match crate::control::enqueue(&s, request).await {
+            Ok(command) => commands.push(command),
+            Err(e) => return problem(StatusCode::SERVICE_UNAVAILABLE, "connector-control", e),
+        }
+    }
     (
         StatusCode::ACCEPTED,
         Json(json!({"entity": id, "commands": commands})),
@@ -929,12 +1061,43 @@ mod tests {
                 records: vec!["federated-repo".into()],
                 refresh: BTreeMap::new(),
                 freshness: BTreeMap::new(),
+                notify: false,
             };
         let org = serde_json::json!({"githubOrg": {"organization": "acme"}});
         assert!(is_github_org(&connector("builtin:federation", org.clone())));
         assert!(!is_github_org(&connector("builtin:workspace", org)));
         let children = serde_json::json!({"portals": ["*/.seikika/seikika.yaml"]});
         assert!(!is_github_org(&connector("builtin:federation", children)));
+    }
+
+    #[tokio::test]
+    async fn a_refresh_that_meets_a_publication_waits_for_it() {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &src.document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        tokio::spawn(state.clone().run_snapshot_loop());
+        let wait = Duration::from_secs(20);
+        assert!(state.wait_for(0, wait).await.is_some());
+
+        let publishing = state.publication.clone().write_owned().await;
+        let mut headers = HeaderMap::new();
+        headers.insert("x-seikika-user", "alice".parse().unwrap());
+        let path = Path("repository:none".to_owned());
+        let mut request = Box::pin(refresh_entity(State(state.clone()), headers, path));
+        let early = tokio::time::timeout(Duration::from_millis(200), &mut request).await;
+        assert!(early.is_err(), "answered {early:?} while publishing");
+        drop(publishing);
+        let answer = tokio::time::timeout(wait, request).await.unwrap();
+        assert_eq!(answer.status(), StatusCode::NOT_FOUND);
     }
 
     #[tokio::test]
@@ -1012,9 +1175,15 @@ mod tests {
         let miss = json!({"type":"not_found", "command_id":command, "kind":"repository", "externalId":"repo:0"});
         let done = json!({"type":"complete", "command_id":command, "status":"succeeded"});
         assert!(
-            ingest_numbered(&state, "github", vec![good, bad, miss, done], None)
-                .await
-                .is_ok()
+            ingest_numbered(
+                &state,
+                &state.control.lead().await.unwrap(),
+                "github",
+                vec![good, bad, miss, done],
+                None
+            )
+            .await
+            .is_ok()
         );
         let c = state.hub.get(&command).unwrap();
         assert_eq!(c.status, seikika_connect::Status::Partial);

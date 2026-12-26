@@ -1,0 +1,11 @@
+---
+// The product-specific code inside the core, and the size of each side, measured at build time.
+import data from '../../../.generated/architecture.json';
+const outside = data.programs.reduce((n, p) => n + p.lines, 0);
+const n = (x: number) => x.toLocaleString('en-US');
+---
+<p>The core is large. It has {n(data.core.lines)} lines of Rust in {data.core.crates} crates, and the {data.programs.length} connectors and surfaces have {n(outside)} lines together. What should stay small is the list of products it knows by name. This table lists the largest entries.</p>
+<table>
+  <thead><tr><th>Product the core knows</th><th>Lines</th></tr></thead>
+  <tbody>{data.exceptions.map(e => <tr><td>{e.label}</td><td>{n(e.lines)}</td></tr>)}</tbody>
+</table>

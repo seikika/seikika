@@ -1,11 +1,14 @@
 //! Seikika's storage layer (docs/v1-spec.md §6.1, §8). The [`Store`] trait exposes raw connector
 //! records and native values through a consistent [`InputSnapshot`]. [`MemStore`] and the NDJSON
 //! fixture loader support local development and tests. [`PgStore`] persists inputs, published
-//! snapshots and authorization tuples, personal access tokens, action runs, and spent confirmation
-//! tokens.
+//! snapshots and authorization tuples, personal access tokens, action runs, spent confirmation
+//! tokens and [`notifications`].
 
+#[cfg(feature = "postgres")]
+pub mod control;
 #[cfg(feature = "exec")]
 pub mod exec;
+pub mod notifications;
 #[cfg(feature = "postgres")]
 pub mod pg;
 pub mod schema_contract;
@@ -64,6 +67,10 @@ pub struct InputSnapshot {
 pub enum StoreError {
     #[error("{0}")]
     Io(String),
+    /// The database cannot take this now, and may later: it is unreachable, full, read-only or
+    /// busy.
+    #[error("{0}")]
+    Unavailable(String),
     #[error("conflict: {0}")]
     Conflict(String),
     #[error("{file}:{line}: {message}")]

@@ -1,0 +1,71 @@
+connectors:
+  - name: pagerduty-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: PagerDuty
+      url: ${param:url}
+      auth: ${param:auth}
+      headers: {Accept: application/vnd.pagerduty+json;version=2}
+      kinds:
+        pagerduty-on-call:
+          key: &service '[A-Z0-9]+'
+          get: {path: '/services/{{ key }}'}
+          items: response.service
+          with:
+            policy:
+              path: /oncalls
+              query:
+                escalation_policy_ids[]: '{{ item.escalation_policy.id }}'
+                earliest: 'true'
+                limit: '100'
+          record: >-
+            with.policy.oncalls.map(o, {'level': o.escalation_level, 'name':
+            o.user.summary, 'url': o.user.html_url, 'until': o.end, 'schedule':
+            o.schedule == null ? null : o.schedule.summary, 'policy':
+            o.escalation_policy.summary})
+        pagerduty-incident:
+          key: *service
+          get:
+            path: /incidents
+            query:
+              service_ids[]: '{{ key }}'
+              statuses[]: "{{ ['triggered', 'acknowledged'] }}"
+              sort_by: created_at:desc
+              limit: '25'
+          items: response.incidents
+          limit: 25
+          record: >-
+            {'title': item.title, 'number': item.incident_number, 'status':
+            item.status, 'urgency': item.urgency, 'url': item.html_url, 'at':
+            item.created_at, 'assigned': item.assignments.map(a,
+            a.assignee.summary)}
+    records: [pagerduty-on-call, pagerduty-incident]
+
+panels:
+  - name: pagerduty-on-call
+    title: On call
+    kinds: ${param:kinds}
+    from: pagerduty-panels/pagerduty-on-call
+    select: ${param:select}
+    show: >-
+      {'title': record.name, 'url': record.url, 'status': 'level ' +
+      string(record.level), 'tone': record.level == 1 ? 'accent' : 'neutral',
+      'facts': [['Schedule', record.schedule], ['Until', record.until],
+      ['Policy', record.policy]]}
+    empty: Nobody is on call
+    facet: ${param:facet}
+  - name: pagerduty-incidents
+    title: Open incidents
+    kinds: ${param:kinds}
+    from: pagerduty-panels/pagerduty-incident
+    select: ${param:select}
+    show: >-
+      {'title': '#' + string(record.number) + ' ' + record.title, 'url':
+      record.url, 'status': record.status, 'tone': record.status ==
+      'triggered' ? 'danger' : 'warning', 'at': record.at, 'facts':
+      [['Urgency', record.urgency], ['Assigned to', size(record.assigned) == 0
+      ? null : record.assigned[0]]]}
+    empty: No open incidents
+    team: true
+    facet: ${param:facet}

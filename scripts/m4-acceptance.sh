@@ -144,7 +144,15 @@ python3 -c 'import json,sys; ids=[e["id"] for e in json.load(sys.stdin)["items"]
 rm -f "$f"
 echo "8. A11 (UI refresh in a browser)"
 SCREENSHOT="${SCREENSHOT:-$WORK/a11.png}" node scripts/ui-a11.cjs "$URL" "http://127.0.0.1:$GH"
+echo "   the inbox in a browser, on its own portal"
+node scripts/ui-notifications.cjs "$T/seikika"
 echo "9. SCIM revocation through the connector"
+curl -fs -H x-seikika-user:alice "$URL/v1/views/home" >"$WORK/home.json"
+jq -e '(.owned | length) > 0 and (.read_at | fromdateiso8601) <= now' "$WORK/home.json" >/dev/null || {
+  jq -c '{teams, owned: [.owned[].id], read_at}' "$WORK/home.json"
+  echo "FAIL: home does not say when what the teams of alice own was last read" >&2
+  exit 1
+}
 curl -fs -X PUT -H content-type:application/scim+json --data '{"displayName":"Payments","members":[],"urn:ietf:params:scim:schemas:extension:seikika:2.0:Group":{"slug":"payments","parent":"engineering","githubTeam":"acme/payments"}}' "http://$SCIM/scim/v2/Groups/g-payments" >/dev/null
 START=$(date +%s.%N)
 until ask score repository:payments-api --as alice | grep -q 'rule details: 🔒'; do

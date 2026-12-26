@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 80" width="480" height="80" font-family="sans-serif" font-size="14">
+  <rect width="480" height="80" fill="#fff"/>
+  <g fill="#eef3fb" stroke="#36558f"><rect x="10" y="20" width="110" height="40" rx="6"/><rect x="185" y="20" width="110" height="40" rx="6"/><rect x="360" y="20" width="110" height="40" rx="6"/></g>
+  <g stroke="#36558f" stroke-width="2"><path d="M120 40h65M295 40h65"/></g>
+  <g text-anchor="middle" fill="#1c2b4a"><text x="65" y="45">Checkout</text><text x="240" y="45">Payments</text><text x="415" y="45">Processor</text></g>
+</svg>

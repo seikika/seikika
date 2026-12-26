@@ -27,12 +27,12 @@ In the fixture response, `scorecards.ownership.level` is `bronze`. The `snapshot
 
 ## Common reads
 
-All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal.
+All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal. In an entity ID, write each slash as `%2F`: `component:default/web` becomes `component:default%2Fweb`.
 
 | Path | Result |
 |---|---|
 | `/v1/me` | The identity the portal uses for this caller |
-| `/v1/entities?kind=Repository` | Visible entities. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results. |
+| `/v1/entities?kind=Repository` | Visible entities. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
 | `/v1/entities/{id}/graph` | Related entities and edges |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |
@@ -65,5 +65,6 @@ Many catalog reads include an `x-seikika-snapshot` response header. To ask for n
 | 401 with `unauthenticated` or `invalid-credentials` | Check how your operator expects clients to authenticate, then check the credential. |
 | 404 with `not-found` | Check the ID and your access. An entity you cannot see can return 404. |
 | 503 with `starting` or `snapshot-not-ready` | Check [readiness](/operators/deploy/#verify-the-rollout) and retry. |
+| 503 with `connector-unavailable` | The action's connector is not connected yet, for example after a restart. Nothing was recorded. Retry the request. |
 
 Errors from the portal use `application/problem+json` and include a `code` and human-readable `detail`. Use the status and code for client logic.

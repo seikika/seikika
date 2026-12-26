@@ -1,0 +1,10 @@
+{
+  "name": "tool-panels-experiment",
+  "private": true,
+  "license": "MIT",
+  "description": "A Jira client that nobody here wrote, for jira.mjs.",
+  "type": "module",
+  "scripts": { "test": "node jira.mjs" },
+  "engines": { "node": ">=24" },
+  "devDependencies": { "jira.js": "6.6.0" }
+}

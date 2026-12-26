@@ -5,6 +5,7 @@
   "fileTypeReviews": {
     ".lean": "mise run openclausespec:proof checks the standalone models with Lean 4.19.0 (Apache-2.0) and treats warnings as errors. CI checks changes to the proof and the model it describes. The models state their own assumptions. Reference tests check the Python implementation separately.",
     ".ini": "Vale reads .vale.ini for check:writing and test:writing. CI exercises the selected profiles against real paths. Review other INI consumers separately.",
+    ".cfg": "The high-availability example ships one HAProxy configuration (examples/high-availability/haproxy.cfg). haproxy -c accepts it and rejects a misspelled keyword (HAProxy 2.8.30, run by hand). The example also served traffic through HAProxy 3.2 while instances were stopped. CI does not run either check, so repeat haproxy -c after an edit. Review other .cfg formats separately.",
     ".tmpl": "Vale renders the SARIF Go template in test:writing. CI checks the output against native alerts and the maintainer-writing scorecard. Other template engines need separate review.",
     ".sarif": "The portable observations example reads a Ruff SARIF 2.1.0 fixture. CI runs examples/portable-observations/smoke.py through the evidence rehearsal. Its adapter checks the producer, exit status and finding locations. Controls exercise clean and failing results and reject an unsuccessful scan. Revisit the checks before admitting other tools or SARIF features.",
     ".sha256": "Conformance and governance compare the behavior clause against its approved digest. The migration source and context lists document historical input bytes from the foundation trial and require that working tree for revalidation.",
@@ -43,7 +44,7 @@
     {
       "scorecard": "maintainer-package",
       "files": ["**/package.json"],
-      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json"],
+      "exclude": ["experiments/connector-ab/**/package.json", "experiments/connector-repair-ab/**/package.json", "examples/create-service/template/package.json"],
       "prefix": "package-json:"
     },
     {

@@ -391,6 +391,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-outcome { margin-bottom: 1rem; padding: .85rem 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
 .action-outcome p { margin: 0; }
 .action-outcome p + p { margin-top: .5rem; }
+.action-outcome:has([data-state="succeeded"]) { background: var(--color-success-bg, var(--tint)); border-color: var(--pass); }
 .action-state-pill { display: inline-block; justify-self: start; border: 1px solid var(--line); border-radius: 1rem; padding: .2rem .55rem; font-weight: 650; }
 .action-state-pill[data-state="succeeded"] { color: var(--pass); border-color: currentcolor; }
 .action-state-pill:is([data-state="failed"], [data-state="unverified"], [data-state="timed_out"]) { color: var(--fail); border-color: currentcolor; }
@@ -437,12 +438,16 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   color: var(--fg);
   font: inherit;
 }
+.report-field .action-problem { color: var(--fail); font-weight: 600; }
+.report-actions .report-field [aria-invalid="true"] { border-color: var(--fail); }
 .report-field input[type="checkbox"] { width: 1.5rem; height: 1.5rem; }
 .report-actions button { min-height: 44px; padding-inline: .75rem; font: inherit; }
 .report-filters :is(input, select), .kind-source select { min-height: 2rem; }
 /* Source names are long: the picker shrinks to the bar rather than widening the page. */
 .kind-source { flex: 0 1 16rem; min-width: 8rem; }
 .kind-source select { width: 100%; }
+.kind-pick { flex: 0 1 9.5rem; min-width: 7rem; }
+
 /* A level bar whose segments open the list at their level: a target that grows on hover and focus. */
 .bar.bar-linked { overflow: visible; }
 .bar.bar-linked > [data-href] { position: relative; border-radius: inherit; cursor: pointer; }
@@ -893,5 +898,33 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   /* Only the overview has a standalone executive print edition. */
   @media print {
     :scope:has(.report-overview > .briefing):not(:has(.include-inventory:checked)) :is(.sk-shell-bar,.report-main > :not(#report-body),#report-body > :not(.report-overview),.report-overview > :not(.briefing)) { display:none; }
+  }
+}
+
+/* In a workspace the relations are one list under their question, not cards inside cards. */
+@scope (.seikika-report[data-workspace]) {
+  [data-block="relations"] .seikika-section { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+  [data-block="relations"] .seikika-section > :is(h3, h4):first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-block="relations"] .related-direction { margin: 0 0 12px; padding: 0; background: none; border: 0; box-shadow: none; }
+  [data-block="relations"] .related-compact .catalog-field { grid-template-columns: minmax(6rem, 12rem) minmax(0, 2fr); }
+  [data-block="relations"] .related-compact :is(dd, ul) { justify-content: flex-start; text-align: start; }
+  .entity-question > h3, details.entity-question > summary > h3 { letter-spacing: normal; text-transform: none; color: var(--fg); }
+  .kind-card-facts dd { font-weight: 400; }
+  .kind-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* The table says how many rows it shows, so its search, filters and switch fit on one line. */
+  .sk-collection[data-layout="grid"] .sk-collection-status { display: none; }
+  .sk-collection[data-layout="grid"] .sk-view-switch { margin-inline-start: auto; }
+  @media (min-width: 901px) {
+    .sk-collection-bar .kind-pick { flex: 1 1 7.25rem; }
+    .sk-collection-bar .sk-collection-search { flex: 1 1 12rem; }
+    .sk-collection-bar .sk-collection-search input { inline-size: 100%; }
+    .sk-collection-bar :is(.kind-pick select, .sk-collection-search input) { padding-inline: 8px; font-size: .8125rem; }
+  }
+  @media (max-width: 600px) {
+    .kind-pick { flex: 1 1 calc(50% - 1rem); }
+    .report-explore-page { display: none; }
+    .report-main { padding-block-start: 0; }
+    .kind-pick select { min-height: 2.75rem; }
+    .picker > .sub { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
 }

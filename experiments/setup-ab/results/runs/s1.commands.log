@@ -1,0 +1,34 @@
+1798179785 exec_create: bash -lc head -c 9000 /source/AGENTS.md; ls -R /downloads | head -50; ls /source/npm/site/src/content/docs /source/npm/site/src/content/docs/operators /work; grep -rlEi "catalog-info|git-files" /source/npm/site/src/content/docs /source/docs /source/examples | head -40
+1798179786 exec_create: bash -lc cd /catalog; ls | wc -l; ls | head -80; find . -name "*.yaml" -not -path "*/.git/*" | wc -l; find . -name "catalog-info*" | head -5; cat org/org.yaml | head -60; head -80 platform/catalog-info.yaml; for f in $(find . -name catalog-info.yaml|head -4); do echo "== $f"; cat $f; done; find . -name ".git" | head; find . -type f -not -path "*/.git/*" | sed "s|.*/||" | sort | uniq -c | sort -rn | head -20; grep -rhE "^kind:" . | sort | uniq -c
+1798179790 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat operators/deploy.md | head -c 14000; echo; echo =====GITFILES; cat connectors/git-files/index.mdx | head -c 9000
+1798179790 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat connectors/git-files/reference.md | head -c 9000; echo; echo =====EX; cat connectors/git-files/example.md | head -c 5000; echo ====BS; ls connectors connectors/backstage start; head -c 7000 connectors/backstage/index.md*
+1798179790 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat operators/access.md | head -c 10000; echo =====; cat operators/portal.md | head -c 8000; cd /catalog; ls -la . org petstore; git status 2>&1 | head -5; grep -rhE "^kind:" . | sort | uniq -c; grep -rhE "^  (owner|lifecycle|namespace):" . | sort | uniq -c
+1798179794 exec_create: bash -lc cd /source; wc -l crates/seikika-connector-git-files/src/*; cat crates/seikika-connector-git-files/src/main.rs | head -c 28000
+1798179794 exec_create: bash -lc cd /source; ls examples examples/acme-live; head -c 16000 examples/acme-live/seikika.yaml
+1798179794 exec_create: bash -lc cd /source; head -c 28000 npm/site/src/content/docs/operators/manifest.md
+1798179794 exec_create: bash -lc cd /source; ls -R examples/reference-portal/authz; cat examples/reference-portal/authz/*.fga | head -150; cat npm/site/src/content/docs/start/troubleshooting.md | head -c 9000; cat /catalog/org/org.yaml | grep -v picture | tail -60; cat /catalog/petstore/*.yaml
+1798179800 exec_create: bash -lc cd /source; ls -R examples/connector-scaffold examples/openfga-portal examples/service-catalog | head -60; cat examples/connector-scaffold/README.md | head -c 9000; head -c 12000 npm/site/src/content/docs/connectors/runner/reference.md
+1798179801 exec_create: bash -lc cd /source; grep -vE "^\s*#" examples/service-catalog/seikika.yaml 2>/dev/null | head -c 7000; echo; echo ===REF; head -c 14000 examples/reference-portal/seikika.yaml
+1798179801 exec_create: bash -lc mkdir -p /work/bin /work/x; cd /work/x; for t in cli connector-git-files connector-runner connector-assessments connector-backstage; do mkdir -p $t; tar -xJf /downloads/seikika-$t-x86_64-unknown-linux-gnu.tar.xz -C $t; done; find . -type f | head -40; find . -type f -perm -u+x -name "seikika*" -exec cp {} /work/bin/ \;; ls /work/bin; /work/bin/seikika --version; /work/bin/seikika serve --help; /work/bin/seikika token create --help; /downloads/openfga version
+1798179808 exec_create: bash -lc cd /source; ls crates crates/seikika-server/src crates/seikika-authz/src; grep -rnE "freshness" crates/*/src --include=*.rs | grep -v test | head -30; echo; grep -rniE "landlock" crates/*/src --include=*.rs -l; grep -rn "can_view" crates/*/src --include=*.rs | head -40; cat docs/design/reserved-kinds.md | head -120
+1798179808 exec_create: bash -lc cd /source; grep -rlE "model:.*fga" --include=*.yaml . | head -20; cat examples/cloudflare-containers/*.fga examples/enterprise-federation/*/*.fga 2>/dev/null | head -60; find . -name "*.fga" | head; grep -nE "resync|confinement|LANDLOCK|allow" npm/site/src/content/docs/connectors/index.mdx docs/design/connector-control.md | head -50
+1798179813 exec_create: bash -lc cd /source; sed -n 200,350p crates/seikika-api/src/access.rs; cat examples/cloudflare-containers/portal/model.fga; grep -n -A25 "^authz" examples/cloudflare-containers/portal/seikika.yaml; sed -n 1,140p crates/seikika-api/src/confine.rs; sed -n 60,110p docs/design/connector-control.md; sed -n 205,230p docs/design/connector-control.md
+1798179813 exec_create: bash -lc cd /source; sed -n 305,350p crates/seikika-api/src/connectors.rs; sed -n 1925,1985p crates/seikika-connect-core/src/hub.rs; ls crates/seikika-model/src/reserved/; grep -rn "name: User" -A45 crates/seikika-model/src/reserved/ | head -120; sed -n 120,200p crates/seikika-model/src/reserved/authz.rs; head -c 5000 docs/reference/runner-connector.md; /work/bin/seikika init --help | head -40
+1798179824 exec_create: bash -lc cd /source; ls crates/seikika-connector-runner/src; grep -n -i "ndjson\|requested\|kinds\|snapshot" crates/seikika-connector-runner/src/main.rs | head -80; python3 - <<E
+import json
+s=json.load(open("crates/seikika-model/schema/manifest.schema.json"))
+d=s.get("\$defs",{})
+print(list(s["properties"]),list(d))
+for k in d:
+  if k.lower() in ("kind","map","mapping","maprule","field","relation","connector","duration"): print(k,json.dumps(d[k])[:4500])
+E
+1798179825 exec_create: bash -lc cd /source; grep -n -B3 -A45 "\"Group\"\|name: Group" crates/seikika-model/src/reserved.rs crates/seikika-model/reserved/* crates/seikika-model/src/reserved/contract.rs 2>/dev/null | head -170; cat npm/site/src/content/docs/users/api.md | head -c 7000; ls packages | tr "\n" " "; grep -rln "kind: *User\|user.*backstage" packages --include=*.yaml | head
+1798179829 exec_create: bash -lc cd /source; head -40 packages/backstage/README.md; grep -rnE "rule\.id|\.id_expr|map.*id.*null|skips? " crates/seikika-derive/src --include=*.rs | head -30; ls crates/seikika-derive/src; sed -n 1185,1235p crates/seikika-model/reserved/kinds.yaml; grep -n "User" crates/seikika-model/reserved/kinds.yaml | head; sed -n 80,120p crates/seikika-model/src/reserved/authz.rs; grep -rnE "0\.9|90" crates/seikika-connect-core/src/hub.rs | head
+1798179831 exec_create: bash -lc cd /source; sed -n 300,420p crates/seikika-derive/src/lib.rs; grep -rn -i "threshold\|hold.*delet\|percent" crates/seikika-connect-core/src crates/seikika-api/src/connectors.rs crates/seikika-store/src --include=*.rs | head -20; sed -n 1158,1184p crates/seikika-model/reserved/kinds.yaml; grep -n "manifest_hash\|SEIKIKA_ALLOW_UNRESTRICTED\|SEIKIKA_OPENFGA" -r crates/seikika-api/src crates/seikika-cli/src crates/seikika-authz/src --include=*.rs | head -20
+1798179864 exec_create: bash -l
+1798179881 exec_create: bash -l
+1798179897 exec_create: bash -l
+1798179908 exec_create: bash -l
+1798179921 exec_create: bash -l
+1798180176 exec_create: bash -l
+1798180253 exec_create: bash -l

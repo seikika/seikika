@@ -1558,6 +1558,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - `../packages/package-contract`
   - `guides`: `"npm/site/src/content/docs/packages"`
   - `name`: `"maintainer-package-contract"`
+  - `packages`: `["packages/*","packages/tools/*"]`
   - `track`: `"maintainer"`
 - `../packages/sarif`
   - `campaignEnd`: `"2026-12-18"`

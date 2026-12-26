@@ -1,0 +1,66 @@
+{
+  "nodes": [
+    { "id": "files", "label": "Catalog files", "col": 0, "row": 0 },
+    { "id": "tools", "label": "Your tools", "col": 0, "row": 1 },
+    { "id": "connector", "label": "Connectors", "col": 1, "row": 0 },
+    { "id": "portal", "label": "Portal", "col": 2, "row": 0 },
+    { "id": "settings", "label": "seikika.yaml", "col": 2, "row": 1 },
+    { "id": "people", "label": "People and agents", "col": 3, "row": 0 }
+  ],
+  "ways": [
+    { "from": "files", "to": "connector" },
+    { "from": "tools", "to": "connector" },
+    { "from": "connector", "to": "portal" },
+    { "from": "settings", "to": "portal" },
+    { "from": "portal", "to": "people" }
+  ],
+  "journeys": [
+    { "id": "edit", "label": "A team edits its catalog file", "steps": [
+      { "title": "Read the file", "text": "A connector reads your catalog files on the interval you set. Each connector is a program of its own and receives only its own credentials.",
+        "details": { "files": "owner: payments", "connector": "reads and sends records" },
+        "edges": [{ "from": "files", "to": "connector", "label": "new owner" }] },
+      { "title": "Build a snapshot", "text": "The rules in seikika.yaml say how records become components, teams and scores. The portal builds the whole catalog and then publishes it at once, so nobody sees half a change.",
+        "details": { "portal": "publishes a snapshot", "settings": "kinds, rules, packages" },
+        "edges": [{ "from": "connector", "to": "portal", "label": "records" }, { "from": "settings", "to": "portal", "label": "rules" }] },
+      { "title": "Show the change", "text": "Everyone who may view the component sees the new owner. If your permission model gives owners more access, that access moves with the same snapshot.",
+        "details": { "portal": "checks permission", "people": "see the new owner" },
+        "edges": [{ "from": "portal", "to": "people", "label": "page" }] }
+    ] },
+    { "id": "open", "label": "Someone opens a component", "steps": [
+      { "title": "Check permission", "text": "The portal checks who is asking before it answers. Someone who may not view the component gets the same answer as for one that does not exist.",
+        "details": { "people": "ask for a component", "portal": "checks permission" },
+        "edges": [{ "from": "people", "to": "portal", "label": "asks" }] },
+      { "title": "Answer from the snapshot", "text": "The catalog is already in the portal, so the page needs no other service for its owner, relations and scores. Browsers, scripts and agents go through the same check.",
+        "details": { "portal": "answers from its copy", "people": "see owner and scores" },
+        "edges": [{ "from": "portal", "to": "people", "label": "page" }] },
+      { "title": "Ask a tool", "text": "In the Next edition, panels for builds, incidents or errors are read when someone looks. Each answer is kept for one minute, and a slow tool delays only its own panel.",
+        "details": { "tools": "builds, incidents", "connector": "asks about one component", "portal": "keeps it a minute" },
+        "edges": [{ "from": "tools", "to": "connector", "label": "latest builds" }, { "from": "connector", "to": "portal", "label": "answer" }, { "from": "portal", "to": "people", "label": "panel" }] }
+    ] },
+    { "id": "change", "label": "Someone asks for a change", "steps": [
+      { "title": "Preview", "text": "A person or an agent fills in the action’s form. The portal checks the input and shows what would change. Nothing has changed yet.",
+        "details": { "people": "fill in a form", "portal": "shows the effect", "settings": "defines the action" },
+        "edges": [{ "from": "people", "to": "portal", "label": "request" }, { "from": "settings", "to": "portal", "label": "action" }] },
+      { "title": "Approve", "text": "If the action needs approval, the run waits for someone who may give it. Nobody can approve their own request.",
+        "details": { "people": "a second person approves", "portal": "waits" },
+        "edges": [{ "from": "people", "to": "portal", "label": "approval" }] },
+      { "title": "Carry it out", "text": "The portal hands the approved change to what the action names, such as a connector, a command or a CI workflow. This example uses a connector.",
+        "details": { "portal": "starts the run", "connector": "makes the change", "tools": "changed" },
+        "edges": [{ "from": "portal", "to": "connector", "label": "run" }, { "from": "connector", "to": "tools", "label": "change" }] },
+      { "title": "Check the result", "text": "A run counts as succeeded only when the portal observed the expected result. Without a check that can show it, the run ends as unverified.",
+        "details": { "tools": "changed", "connector": "reads it back", "portal": "succeeded" },
+        "edges": [{ "from": "tools", "to": "connector", "label": "result" }, { "from": "connector", "to": "portal", "label": "evidence" }, { "from": "portal", "to": "people", "label": "outcome" }] }
+    ] },
+    { "id": "outage", "label": "A tool goes down", "steps": [
+      { "title": "The read fails", "text": "One connector cannot reach its tool. It is a separate program, so the portal and the other connectors keep running.",
+        "details": { "tools": "not answering", "connector": "reports an error" }, "off": ["tools"],
+        "edges": [{ "from": "files", "to": "connector", "label": "still read" }] },
+      { "title": "Keep the last copy", "text": "A failed read removes nothing. The portal keeps the last good records from that connector until a read succeeds.",
+        "details": { "connector": "tries again later", "portal": "keeps the last good read" }, "off": ["tools"],
+        "edges": [{ "from": "connector", "to": "portal", "label": "error" }] },
+      { "title": "Keep answering", "text": "People still see the catalog. What came from the tool that is down can be out of date, so watch connector errors as part of running the portal.",
+        "details": { "portal": "answers from its copy", "people": "see the last good data" }, "off": ["tools"],
+        "edges": [{ "from": "portal", "to": "people", "label": "page" }] }
+    ] }
+  ]
+}

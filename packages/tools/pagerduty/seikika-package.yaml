@@ -1,0 +1,33 @@
+apiVersion: seikika.com/package/v0
+name: tool-pagerduty
+version: 0.19.0
+description: >-
+  Shows who is on call for a service, and its open incidents. It reads the
+  annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://api.pagerduty.com
+    description: The REST API; https://api.eu.pagerduty.com in the EU service region.
+  auth:
+    type: object
+    default: {bearer: '${secret:pagerduty-token}', scheme: Token token=}
+    description: 'How the portal signs in: a read-only REST API key.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'pagerduty.com/service-id' in
+      entity.annotations ? entity.annotations['pagerduty.com/service-id'] :
+      null
+    description: CEL over the entity giving its service's id.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

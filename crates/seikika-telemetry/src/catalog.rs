@@ -18,9 +18,10 @@ pub mod names {
     pub const RECOMPUTES_TOTAL: &str = "seikika_recomputes_total";
     /// Last recompute duration (gauge). Histogram migration is a later SemVer minor.
     pub const RECOMPUTE_SECONDS: &str = "seikika_recompute_seconds";
-    /// Canonical snapshot lag (v1-spec §10.5).
+    /// How long the newest input has waited to be published (v1-spec §10.5): 0 when none waits.
     pub const SNAPSHOT_LAG_SECONDS: &str = "seikika_snapshot_lag_seconds";
-    /// Deprecated alias for [`SNAPSHOT_LAG_SECONDS`]; dual-exported while `TELEMETRY_PROM_ALIASES` is on.
+    /// Time since the last publication, which grows while nothing changes. Exported while
+    /// `TELEMETRY_PROM_ALIASES` is on.
     pub const SNAPSHOT_AGE_SECONDS: &str = "seikika_snapshot_age_seconds";
     /// CLI and admin command durations, labelled by status.
     pub const COMMAND_DURATION_SECONDS: &str = "seikika_command_duration_seconds";
@@ -39,6 +40,13 @@ pub mod names {
     /// Index freshness in seconds, labelled by index.
     pub const INDEX_FRESHNESS_SECONDS: &str = "seikika_index_freshness_seconds";
 
+    /// Answered HTTP requests and how long each took, by method, route and status.
+    pub const HTTP_REQUEST_SECONDS: &str = "seikika_http_request_seconds";
+    /// Database connections, by state: `busy`, `idle` or `limit`.
+    pub const POSTGRES_CONNECTIONS: &str = "seikika_postgres_connections";
+    /// Snapshots that could not be computed or stored.
+    pub const PUBLICATION_FAILURES_TOTAL: &str = "seikika_publication_failures_total";
+
     /// Every v1 required name that must appear in a scrape (stubs included).
     pub const REQUIRED: &[&str] = &[
         INGEST_RECORDS_TOTAL,
@@ -54,6 +62,9 @@ pub mod names {
         SCORING_BACKLOG,
         ACTION_RUNS_TOTAL,
         INDEX_FRESHNESS_SECONDS,
+        HTTP_REQUEST_SECONDS,
+        POSTGRES_CONNECTIONS,
+        PUBLICATION_FAILURES_TOTAL,
     ];
 }
 
@@ -61,7 +72,7 @@ fn cat() -> Arc<Catalog> {
     global().expect("seikika-telemetry::init must run before catalog metrics")
 }
 
-/// Whether the deprecated `seikika_snapshot_age_seconds` alias is emitted (default on).
+/// Whether `seikika_snapshot_age_seconds` is emitted (default on).
 pub fn prom_aliases_enabled() -> bool {
     match std::env::var("TELEMETRY_PROM_ALIASES") {
         Ok(v) => v != "0" && !v.eq_ignore_ascii_case("false"),
@@ -89,12 +100,12 @@ pub fn recompute_seconds() -> prometheus::Gauge {
     cat().recompute_seconds.clone()
 }
 
-/// Return the published snapshot age gauge in seconds.
+/// Return the gauge for how long the newest input has waited, in seconds.
 pub fn snapshot_lag_seconds() -> prometheus::Gauge {
     cat().snapshot_lag_seconds.clone()
 }
 
-/// Return the deprecated snapshot-age alias when aliases are enabled.
+/// Return the gauge for the time since the last publication, when it is emitted.
 pub fn snapshot_age_seconds() -> Option<prometheus::Gauge> {
     cat().snapshot_age_seconds.clone()
 }
@@ -156,21 +167,85 @@ pub fn record_recompute(duration_secs: f64) {
     }
 }
 
-/// Set snapshot lag (and the deprecated age alias when enabled).
+/// Set how long the newest input has waited to be published.
 pub fn set_snapshot_lag(seconds: f64) {
     if let Some(c) = global() {
         c.snapshot_lag_seconds.set(seconds);
-        if let Some(age) = &c.snapshot_age_seconds {
-            age.set(seconds);
-        }
     }
     crate::otlp_meters::set_snapshot_lag(seconds);
 }
 
-/// Count an authz decision (`allow` | `deny`).
-pub fn record_authz(decision: &str) {
+/// Set the time since the last publication.
+pub fn set_snapshot_age(seconds: f64) {
+    if let Some(c) = global()
+        && let Some(age) = &c.snapshot_age_seconds
+    {
+        age.set(seconds);
+    }
+}
+
+/// Count a snapshot that could not be computed or stored.
+pub fn record_publication_failure() {
     if let Some(c) = global() {
-        c.authz_checks_total.with_label_values(&[decision]).inc();
+        c.publication_failures.inc();
+    }
+}
+
+/// Count authorization decisions.
+pub fn record_authz(allowed: u64, denied: u64) {
+    if let Some(c) = global() {
+        for (decision, count) in [("allow", allowed), ("deny", denied)] {
+            if count > 0 {
+                let decided = c.authz_checks_total.with_label_values(&[decision]);
+                decided.inc_by(count);
+            }
+        }
+    }
+}
+
+/// Count a state that an action run reached.
+pub fn record_run(action: &str, state: &str) {
+    if let Some(c) = global() {
+        c.run_transitions_total.with_label_values(&[state]).inc();
+        let runs = c.action_runs_total.with_label_values(&[action, state]);
+        runs.inc();
+    }
+}
+
+/// Set how long ago a connector last read all records of a kind.
+pub fn set_connector_lag(connector: &str, kind: &str, seconds: u64) {
+    if let Some(c) = global() {
+        let lag = c
+            .connector_lag_seconds
+            .with_label_values(&[connector, kind]);
+        lag.set(i64::try_from(seconds).unwrap_or(i64::MAX));
+    }
+}
+
+/// Set how long the search index has been behind the published snapshot.
+pub fn set_index_freshness(index: &str, seconds: u64) {
+    if let Some(c) = global() {
+        let behind = c.index_freshness_seconds.with_label_values(&[index]);
+        behind.set(i64::try_from(seconds).unwrap_or(i64::MAX));
+    }
+}
+
+/// Observe one answered HTTP request. `route` is the matched pattern, never the path.
+pub fn record_http(method: &str, route: &str, status: u16, seconds: f64) {
+    if let Some(c) = global() {
+        c.http_request_seconds
+            .with_label_values(&[method, route, &status.to_string()])
+            .observe(seconds);
+    }
+}
+
+/// Set the database pool's connections.
+pub fn set_postgres_connections(busy: u32, idle: u32, limit: u32) {
+    if let Some(c) = global() {
+        for (state, count) in [("busy", busy), ("idle", idle), ("limit", limit)] {
+            let connections = c.postgres_connections.with_label_values(&[state]);
+            connections.set(i64::from(count));
+        }
     }
 }
 

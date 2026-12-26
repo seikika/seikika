@@ -98,4 +98,8 @@
 :where(.seikika-ui) .seikika-status[data-status="fail"] { color: var(--fail); }
 :where(.seikika-ui) .seikika-status:is([data-status="unsure"], [data-status="unknown"]) { color: var(--unknown); }
 :where(.seikika-ui) .seikika-status[data-status="recorded"] { color: var(--muted); }
+/* A lifecycle looks the same in a grid as in a list: a badge when it stands out, plain text when it is the usual one. */
+:where(.seikika-ui) .seikika-status[data-status="warning"] { color: var(--color-warning); background: var(--color-warning-bg); }
+:where(.seikika-ui) .seikika-status[data-status="accent"] { color: var(--accent); background: var(--accent-bg); }
+:where(.seikika-ui) .seikika-status[data-status="plain"] { padding: 0; color: inherit; background: none; font: inherit; }
 @media (max-width: 600px) { :where(.seikika-ui) .seikika-frame { padding-inline: 12px; } }

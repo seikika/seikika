@@ -4,6 +4,7 @@ use crate::init::{TelemetryMode, TelemetryOptions};
 use opentelemetry::trace::TracerProvider as _;
 use opentelemetry_sdk::logs::SdkLoggerProvider;
 use opentelemetry_sdk::trace::SdkTracerProvider;
+use std::io::IsTerminal;
 use tracing_subscriber::EnvFilter;
 use tracing_subscriber::prelude::*;
 
@@ -46,7 +47,10 @@ pub(crate) fn install_subscriber(
             .with_target(true)
             .boxed()
     } else {
+        // Colour codes make a log file hard to read and to search.
+        let plain = std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty());
         tracing_subscriber::fmt::layer()
+            .with_ansi(std::io::stderr().is_terminal() && !plain)
             .with_writer(std::io::stderr)
             .with_target(true)
             .boxed()

@@ -194,8 +194,25 @@ jobs:
           ARGOCD_URL: http://127.0.0.1:9
           ARGOCD_PUBLIC_URL: http://127.0.0.1:9
           ACME_BACKSTAGE_URL: http://127.0.0.1:9
+          BACKSTAGE_URL: http://127.0.0.1:9
+          BACKSTAGE_UI_URL: http://127.0.0.1:9
           GLOBEX_BACKSTAGE_URL: http://127.0.0.1:9
           INITECH_BACKSTAGE_URL: http://127.0.0.1:9
+          KUBERNETES_URL: http://127.0.0.1:9
+          SEIKIKA_SECRET_AZURE_DEVOPS_TOKEN: fixture
+          SEIKIKA_SECRET_DATADOG_API_KEY: fixture
+          SEIKIKA_SECRET_DATADOG_APPLICATION_KEY: fixture
+          SEIKIKA_SECRET_GITHUB_SECURITY_TOKEN: fixture
+          SEIKIKA_SECRET_GITHUB_TOKEN: fixture
+          SEIKIKA_SECRET_GITLAB_TOKEN: fixture
+          SEIKIKA_SECRET_GRAFANA_TOKEN: fixture
+          SEIKIKA_SECRET_JENKINS_USER: fixture
+          SEIKIKA_SECRET_JENKINS_TOKEN: fixture
+          SEIKIKA_SECRET_JIRA_USER: fixture
+          SEIKIKA_SECRET_JIRA_TOKEN: fixture
+          SEIKIKA_SECRET_PAGERDUTY_TOKEN: fixture
+          SEIKIKA_SECRET_SENTRY_TOKEN: fixture
+          SEIKIKA_SECRET_SONARQUBE_TOKEN: fixture
           GITLAB_URL: http://127.0.0.1:9
           GITLAB_GROUP: example
           GITLAB_TOKEN: fixture
@@ -419,6 +436,8 @@ jobs:
           mise run seikika:check
           mise run test:portal examples/repo-portal-starter
           mise run test:portal examples/mixed-software-inventory
+          mise run test:portal examples/backstage-migration
+          mise run test:portal examples/backstage-files
           for t in examples/github-org-federation examples/github-org-federation/children/*; do
             mise run test:portal "$t"
           done
@@ -430,7 +449,7 @@ jobs:
           cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
           mise run check:adoption
           mise run test:retrospectives
-          for t in packages/*/tests; do
+          for t in packages/*/tests packages/tools/*/tests; do
             mise run test:portal "$t"
           done
           mise run test:portal packages/repository-catalog/tests/github
@@ -553,18 +572,19 @@ jobs:
         if: >-
           github.event_name == 'pull_request' && github.repository ==
           'seikika/seikika'
-        env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set -eo pipefail
           if git diff --quiet HEAD^1 HEAD -- .github/workflows; then exit 0; fi
           # Use live main even on a rerun of an older PR. An unrelated workflow
           # edit can prevent the release token from tagging the approved merge.
-          repo="repos/$GITHUB_REPOSITORY"
-          tag=$(gh api "$repo/contents/Cargo.toml?ref=main" --jq .content | base64 -d |
+          # Git reads don't spend the API quota that a burst of runs exhausts (#505).
+          remote="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch --quiet --no-tags "$remote" refs/heads/main
+          tag=$(git show FETCH_HEAD:Cargo.toml |
             python3 -c 'import sys,tomllib; print("v" + tomllib.load(sys.stdin.buffer)["workspace"]["package"]["version"])')
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          refs=$(gh api "$repo/git/matching-refs/tags/$tag")
-          if ! jq -e --arg ref "refs/tags/$tag" 'any(.[]; .ref == $ref)' <<< "$refs" >/dev/null; then
+          refs=$(git ls-remote --tags "$remote" "refs/tags/$tag")
+          if [[ -z "$refs" ]]; then
             echo "::error::Main awaits $tag. Hold workflow changes until tagging, then rerun this check."
             exit 1
           fi
@@ -774,6 +794,21 @@ jobs:
           sync through seikika run, against the stand-in Argo CD; no network)
         run: mise run acceptance:argocd
       - name: >-
+          Kubernetes acceptance (the kubernetes connector's conformance, each
+          component's workloads through a served portal, and no value a container
+          was given or printed; against a stand-in API server)
+        run: mise run acceptance:kubernetes
+      - name: >-
+          Tool panels acceptance (the http connector's conformance, and what each
+          tool package asks its tool and shows on a component's page through a
+          served portal; against stand-ins, no network)
+        run: mise run acceptance:tool-panels
+      - name: Install the Jira client that the stand-in's answers are tested against
+        working-directory: experiments/tool-panels
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read the stand-in's Jira answers with jira.js
+        run: mise run test:jira-answers
+      - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)
         run: mise run acceptance:singer
@@ -839,6 +874,25 @@ jobs:
           M4 acceptance (real connectors only, A1–A5, A11 in a browser, SCIM
           revocation, conformance kit)
         run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
+      - name: Install the OpenID provider that sign-in is tested against
+        working-directory: experiments/browser-sign-in
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: >-
+          Sign-in and permissions (a moved Backstage permission policy, and
+          browser sign-in against a certified provider with two replicas)
+        run: mise run acceptance:sign-in
+      - name: >-
+          Documentation (a TechDocs folder, OpenAPI files, search, permissions and
+          a hostile page in a browser)
+        run: mise run acceptance:docs
+      - name: >-
+          Create a service (a repository from a template: preview, approval, the
+          repository and its catalog entry, against Emulate and in a browser)
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          PLAYWRIGHT_CHROMIUM_EXECUTABLE=$(node -p 'require("playwright").chromium.executablePath()')
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          mise run acceptance:create-service
       - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)

@@ -10,6 +10,18 @@
         "state": "populated"
       },
       {
+        "id": "hosted-portal--home-needs-attention",
+        "name": "See what waits for you",
+        "note": "Home \u00b7 approvals, incidents and broken references first",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--component-cards",
+        "name": "Browse on a phone",
+        "note": "Component list \u00b7 filters behind one button",
+        "state": "populated"
+      },
+      {
         "id": "hosted-portal--search",
         "name": "Find a service",
         "note": "Search \u00b7 matching result",
@@ -67,6 +79,42 @@
         "id": "pages-seikika-for-seikika--software-guide",
         "name": "Explore a workspace",
         "note": "Find the boundaries of a project with many units.",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--entity-with-missing-references",
+        "name": "See what an entity names in vain",
+        "note": "Entity \u00b7 owner and dependency not in the catalog",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--api-operation",
+        "name": "Learn how to call an API",
+        "note": "Documentation \u00b7 operation with examples",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--entity-tool-panels",
+        "name": "See what other tools know",
+        "note": "Entity \u00b7 builds, incidents, an old reading, a restricted and a failed panel",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--entity-tool-panels-unavailable",
+        "name": "Retry the tool panels",
+        "note": "Entity \u00b7 tool panels unavailable and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--tech-radar",
+        "name": "Choose a technology",
+        "note": "Tech radar \u00b7 rings and moves",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--documentation-page",
+        "name": "Read a page of documentation",
+        "note": "Documentation \u00b7 owner, contents, commands to copy and a table",
         "state": "populated"
       }
     ]
@@ -452,6 +500,126 @@
         "name": "Recover a stale link",
         "note": "Choose a replacement without silently widening scope",
         "state": "unavailable"
+      }
+    ]
+  },
+  {
+    "title": "Act on what waits for you",
+    "purpose": "A person sees approvals, run results and messages, and clears what they have read.",
+    "scenarios": [
+      {
+        "id": "hosted-portal--notifications",
+        "name": "Unread notifications",
+        "note": "Inbox \u00b7 an approval and a connector message",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--notifications-all",
+        "name": "All notifications",
+        "note": "Inbox \u00b7 read and unread",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--notifications-settings",
+        "name": "Notification settings",
+        "note": "Inbox \u00b7 a muted sender and email",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--notifications-empty",
+        "name": "Nothing unread",
+        "note": "Inbox \u00b7 empty state",
+        "state": "empty"
+      },
+      {
+        "id": "hosted-portal--notifications-unavailable",
+        "name": "Inbox unavailable",
+        "note": "Inbox \u00b7 error and retry",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--announcement-banner",
+        "name": "Read an announcement",
+        "note": "Banner \u00b7 shown on each page until dismissed",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--announcement-form",
+        "name": "Announce something to everyone",
+        "note": "Notifications \u00b7 form for people who may announce",
+        "state": "interactive"
+      },
+      {
+        "id": "hosted-portal--home-without-inbox",
+        "name": "Home without the inbox",
+        "note": "Home \u00b7 requests and messages could not be read",
+        "state": "error"
+      }
+    ]
+  },
+  {
+    "title": "Decide on a request and follow it",
+    "purpose": "An approver judges a request, and its sender sees how it ended.",
+    "scenarios": [
+      {
+        "id": "hosted-portal--action-run-for-review",
+        "name": "Approve or reject",
+        "note": "Request \u00b7 effects, inputs and the decision",
+        "state": "pending"
+      },
+      {
+        "id": "hosted-portal--action-run-history",
+        "name": "Find an earlier request",
+        "note": "Requests \u00b7 filters and every outcome",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-run-proposed",
+        "name": "Review a proposed change",
+        "note": "Request \u00b7 links to the change outside the portal",
+        "state": "pending"
+      },
+      {
+        "id": "hosted-portal--action-cancel-delegated-run",
+        "name": "Cancel a running request",
+        "note": "Request \u00b7 what cancelling cannot stop",
+        "state": "interactive"
+      },
+      {
+        "id": "hosted-portal--action-run-verified",
+        "name": "See that it worked",
+        "note": "Request \u00b7 result checked by the portal",
+        "state": "populated"
+      },
+      {
+        "id": "hosted-portal--action-run-unverified",
+        "name": "See that nothing confirms it",
+        "note": "Request \u00b7 the condition is still unmet",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--action-run-rejected",
+        "name": "Learn why it was refused",
+        "note": "Request \u00b7 the approver\u2019s note",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--action-run-failed",
+        "name": "Find out why it failed",
+        "note": "Request \u00b7 the error of the executor",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--action-run-timed-out",
+        "name": "No result in time",
+        "note": "Request \u00b7 the work may still finish",
+        "state": "error"
+      },
+      {
+        "id": "hosted-portal--action-run-cancelled",
+        "name": "Cancelled by its sender",
+        "note": "Request \u00b7 who stopped it and why",
+        "state": "populated"
       }
     ]
   }

@@ -506,6 +506,61 @@ await check("inventory query count matches SQLite", "next/data/", async page => 
   }
 });
 
+await check("core explorer lights what each capability uses", "maintainers/architecture/", async page => {
+  const data = JSON.parse(readFileSync(join(generated, "architecture.json"), "utf8"));
+  const lab = page.getByRole("region", { name: "Core explorer" });
+  await page.locator("astro-island:not([ssr]) .explainer").waitFor();
+  assert.equal(await lab.locator("li[data-lit], .sk-layer > ul:not(.does) > li").count(), data.parts.length + data.programs.length + data.packages.length);
+  for (const c of data.capabilities) {
+    await lab.getByRole("radio", { name: c.label, exact: true }).check();
+    assert.equal(await lab.getByRole("status").innerText(), c.summary);
+    await waitForCount(lab.locator('li[data-lit="true"]'), c.uses.length + c.programs.length + c.packages.length);
+  }
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await lab.getByRole("status").innerText(), data.capabilities.at(-2).summary, "arrow keys pick");
+  await lab.getByRole("radio", { name: "Nothing", exact: true }).check();
+  await waitForCount(lab.locator("li[data-lit]"), 0);
+});
+
+await check("operator walkthrough and move step from the keyboard", "operators/how-it-works/", async page => {
+  const load = file => JSON.parse(readFileSync(join(root, "npm/site/src/data", file), "utf8"));
+  await waitForCount(page.locator("astro-island:not([ssr]) .explainer"), 3);
+  const walk = page.getByRole("region", { name: "Portal walkthrough" });
+  for (const journey of load("portal-flow.json").journeys) {
+    await walk.getByRole("radio", { name: journey.label }).check();
+    for (const [i, step] of journey.steps.entries()) {
+      assert.equal(await walk.getByRole("status").innerText(), `Step ${i + 1} of ${journey.steps.length}: ${step.title}`);
+      assert.equal(await walk.locator(".says").innerText(), step.text);
+      if (i < journey.steps.length - 1) await walk.getByRole("button", { name: "Next", exact: true }).press("Enter");
+    }
+  }
+  const move = page.getByRole("region", { name: "Stages of the move" });
+  const { stages } = load("backstage-move.json");
+  await move.getByRole("button", { name: /Today/ }).press("End");
+  assert.equal(await move.getByRole("status").innerText(), `Step ${stages.length} of ${stages.length}: ${stages.at(-1).title}`);
+  assert.ok(await move.getByRole("button", { name: new RegExp(stages.at(-1).title) }).evaluate(e => e === document.activeElement));
+  assert.ok(await move.getByRole("button", { name: "Next", exact: true }).isDisabled());
+  assert.ok((await move.innerText()).includes(stages.at(-1).back));
+});
+
+await check("carry-over checklist answers as the guide does", "next/operators/how-it-works/", async page => {
+  const { rows } = JSON.parse(readFileSync(join(generated, "backstage-move.json"), "utf8"));
+  const text = parts => parts.map(p => p.text).join("");
+  await waitForCount(page.locator("astro-island:not([ssr]) .explainer"), 3);
+  const lab = page.getByRole("region", { name: "Carry-over checklist" });
+  assert.equal(await lab.getByRole("checkbox").count(), rows.length);
+  for (const row of rows) await lab.getByRole("checkbox", { name: text(row.what), exact: true }).check();
+  for (const row of rows) {
+    const shown = lab.locator(`[data-verdict="${row.verdict}"] li`).filter({ has: page.getByText(text(row.what), { exact: true }) });
+    assert.equal((await shown.locator(":scope > span").innerText()).trim(), text(row.detail).trim());
+  }
+  for (const href of await lab.locator("li a").evaluateAll(links => links.map(a => a.getAttribute("href")))) {
+    assert.match(href, /^(https:|\/next\/)/, "links stay in this edition");
+  }
+  for (const row of rows) await lab.getByRole("checkbox", { name: text(row.what), exact: true }).uncheck();
+  assert.match(await lab.getByRole("status").innerText(), /^0 picked/);
+});
+
 await check("CLI reference filters commands", "start/cli/", async page => {
   const search = page.getByRole("searchbox");
   await search.fill("connector test");

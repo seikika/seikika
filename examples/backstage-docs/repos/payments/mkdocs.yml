@@ -1,0 +1,7 @@
+site_name: Payments service
+nav:
+  - Home: index.md
+  - Guides:
+    - Issue a refund: guides/refunds.md
+    - Rotate the signing key: guides/keys.md
+plugins: [techdocs-core]

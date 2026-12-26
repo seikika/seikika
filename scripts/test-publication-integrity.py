@@ -148,21 +148,40 @@ class PreparedArchives(unittest.TestCase):
         ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
         steps = ci["jobs"]["rust-self-portal"]["steps"]
         guard, = [step["run"] for step in steps if step.get("name", "").startswith("Hold workflow edits")]
-        fake = """
-git() { return "$WORKFLOW_EDIT"; }
-gh() {
-  case "$2" in
-    repos/test/contents/Cargo.toml?ref=main) printf '[workspace.package]\nversion = "0.17.0"\n' | base64 ;;
-    repos/test/git/matching-refs/tags/v0.17.0) echo "$REFS" ;;
-    *) return 1 ;;
-  esac
-}
-"""
-        for changed, ref, ok in [(1, "v0.17.0", True), (1, "v0.17.01", False), (0, "", True)]:
-            env = dict(os.environ, GITHUB_REPOSITORY="test", WORKFLOW_EDIT=str(changed),
-                       REFS=json.dumps([{"ref": "refs/tags/" + ref}]))
-            result = subprocess.run(["bash", "-c", fake + guard], env=env, capture_output=True)
-            self.assertEqual(result.returncode == 0, ok, result.stderr)
+        with tempfile.TemporaryDirectory() as work:
+            main, pull = Path(work, "test"), Path(work, "pull")
+
+            def git(at, *args):
+                identity = ("-c", "user.name=t", "-c", "user.email=t@example.com")
+                subprocess.run(["git", "-C", str(at), *identity, *args], check=True, capture_output=True)
+
+            main.mkdir()
+            git(main, "init", "--initial-branch=main")
+            (main / "Cargo.toml").write_text('[workspace.package]\nversion = "0.17.0"\n')
+            git(main, "add", ".")
+            git(main, "commit", "-m", "base")
+            git(work, "clone", str(main), str(pull))
+            env = dict(os.environ, GITHUB_SERVER_URL="file://" + work, GITHUB_REPOSITORY="test")
+
+            def held():
+                run = subprocess.run(["bash", "-c", guard], env=env, cwd=pull, capture_output=True)
+                self.assertIn(run.returncode, (0, 1), run.stderr)
+                self.assertEqual(run.returncode == 1, b"Main awaits v0.17.0" in run.stdout, run.stderr)
+                return run.returncode == 1
+
+            (pull / "README.md").write_text("no workflow edit")
+            git(pull, "add", ".")
+            git(pull, "commit", "-m", "docs")
+            self.assertFalse(held())
+            (pull / ".github/workflows").mkdir(parents=True)
+            (pull / ".github/workflows/ci.yml").write_text("on: push")
+            git(pull, "add", ".")
+            git(pull, "commit", "-m", "workflow")
+            self.assertTrue(held())
+            git(main, "tag", "v0.17.01")
+            self.assertTrue(held())
+            git(main, "tag", "v0.17.0")
+            self.assertFalse(held())
 
     def test_parallel_work_cannot_authorize_publication(self):
         workflows = ROOT / ".github/workflows"

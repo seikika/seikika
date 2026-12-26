@@ -1,0 +1,51 @@
+# Guards for browser sign-in and what a hidden entity reveals. See reserved-kinds.yaml for the format.
+records:
+  - id: sign-in-verifies-the-answer
+    name: a sign-in answer that fails any check opens no session
+    decision: D01MAP487Y245V9DAXKZNEXCKNY
+    decisionDoc: docs/decisions/D01MAP487Y245V9DAXKZNEXCKNY.md
+    statement: >-
+      A session opens only for an answer this browser asked for, with an ID
+      token whose signature, issuer, audience, expiry and nonce hold, and for
+      a person the catalog knows.
+    basis: measured
+    check: crates/seikika-api/tests/signin.rs
+    scope:
+    - crates/seikika-authz/src/signin.rs
+    - crates/seikika-api/src/signin.rs
+  - id: github-sign-in-by-account-id
+    name: a GitHub account signs in only by its account id
+    decision: D01MAP987FEWP484WMBDM9Q7YC3
+    decisionDoc: docs/decisions/D01MAP987FEWP484WMBDM9Q7YC3.md
+    statement: >-
+      In github mode a session opens only for a person's account whose GitHub
+      id exactly one catalog User holds; a username never counts.
+    basis: measured
+    check: crates/seikika-api/tests/signin_github.rs
+    scope:
+    - crates/seikika-authz/src/signin/github.rs
+    - crates/seikika-api/src/access.rs
+  - id: sessions-change-with-csrf
+    name: a session changes nothing without its CSRF token
+    decision: D01MAP487Y245V9DAXKZNEXCKNY
+    decisionDoc: docs/decisions/D01MAP487Y245V9DAXKZNEXCKNY.md
+    statement: >-
+      A request that a session cookie authenticates changes something only
+      with the session's CSRF token and from the portal's own origin.
+    basis: measured
+    check: crates/seikika-api/tests/signin.rs
+    scope: [crates/seikika-api/src/access.rs]
+  - id: hidden-reads-as-missing
+    name: a hidden entity is answered as a missing one
+    decision: D01MAP487Z3MHQY5PH9FQQFGGWF
+    decisionDoc: docs/decisions/D01MAP487Z3MHQY5PH9FQQFGGWF.md
+    statement: >-
+      The entity, action, refresh and field-write routes answer for an entity
+      the caller may not see exactly as for one that does not exist, and name
+      no hidden entity.
+    basis: measured
+    check: crates/seikika-api/tests/backstage_permissions.rs
+    scope:
+    - crates/seikika-api/src/actions.rs
+    - crates/seikika-api/src/connectors.rs
+    - crates/seikika-api/src/routes.rs

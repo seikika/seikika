@@ -1,0 +1,27 @@
+1798211764 exec_create: bash -lc cat /source/AGENTS.md; echo ======; cat /source/docs/getting-started/catalog-files.md
+1798211764 exec_create: bash -lc cd /catalog; ls -la | head -80; ls -A /work /downloads; find . -name "*.y*ml" | grep -v .git/ | head -100; cat platform/catalog-info.yaml | head -60; head -40 org/org.yaml; free -g; nproc; ps aux|head -30; whoami; node -v; yarn -v
+1798211767 exec_create: bash -lc cd /work; time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -40; cat portal/backstage.json; ls portal; cat portal/app-config.yaml portal/app-config.production.yaml
+1798211831 exec_create: bash -lc cat > /work/portal/app-config.production.yaml
+1798211831 exec_create: bash -lc cat > /work/start.sh; chmod +x /work/start.sh; umask 077; openssl rand -hex 32 > /work/token
+1798211831 exec_create: bash -lc cd /catalog; find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum > /tmp/catalog.before; cat /tmp/catalog.before; cd /work/portal; time yarn build:backend 2>&1 | tail -20; tar xzf packages/backend/dist/bundle.tar.gz --exclude=package.json && /work/start.sh; timeout 90 bash -c "until curl -sf http://127.0.0.1:8080/.backstage/health/v1/readiness; do sleep 1; done"; sleep 20; grep -iE "error|warn" app.log | cut -c1-400 | head -20; tail -5 app.log | cut -c1-300
+1798211879 exec_create: bash -lc mkdir -p /tmp/chk; cat > /tmp/chk/c.js
+1798211879 exec_create: bash -lc 
+node /tmp/chk/c.js
+U=http://127.0.0.1:8080/api/catalog/entities; H="Authorization: Bearer $(cat /work/token)"
+code(){ curl -s -o /dev/null -w "%{http_code}\n" "$@"; }
+echo none $(code $U) bad $(code -H "Authorization: Bearer wrongtoken123" $U) good $(code -H "$H" $U) ui $(code http://127.0.0.1:8080/)
+D=/catalog/zz-portal-test; mkdir $D
+w(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-portal-test\nspec:\n  type: service\n  owner: team-a\n  lifecycle: $1\n" > $D/catalog-info.yaml; }
+g(){ curl -s -H "$H" $U/by-name/component/default/zz-portal-test | jq -r .spec.lifecycle; }
+wait_(){ s=$SECONDS; until [ "$(g)" = "$1" ]; do sleep 1; [ $((SECONDS-s)) -gt 300 ] && echo TIMEOUT && break; done; echo "$1 after $((SECONDS-s))s"; }
+w experimental; wait_ experimental; w production; wait_ production; rm -r $D; wait_ null
+cd /tmp; P="postgres://postgres:portal@127.0.0.1:5432"
+cat > /tmp/chk/pg.js <<X
+const {Client}=require("/work/portal/node_modules/pg");(async()=>{const q=async(d,s)=>{const c=new Client("$P/"+d);await c.connect();const r=await c.query(s);await c.end();return r.rows};
+console.log((await q("postgres","select datname from pg_database")).map(r=>r.datname).join());console.log(await q("backstage_plugin_catalog","select count(*) from final_entities where final_entity is not null"))})()
+X
+node /tmp/chk/pg.js; pgrep -af "node packages/backend"
+1798211943 exec_create: bash -lc rm -r /tmp/chk; cd /catalog; ls | wc -l; find . -type f -print0 | sort -z | xargs -0 sha256sum | sha256sum | diff - /tmp/catalog.before && echo catalog unchanged; rm /tmp/catalog.before
+cd /work/portal; for p in backend-defaults plugin-catalog-backend; do node -p "require(\"./node_modules/@backstage/$p/package.json\").version"; done; jq -r .version /source/packages/backend-defaults/package.json /source/plugins/catalog-backend/package.json; cat backstage.json
+sleep 20; ps -o pid,ppid,sid,etime,cmd -C node; ls -l /work; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/api/catalog/entities; grep -c "\"level\":\"error\"" app.log
+1798211966 exec_create: bash -lc chmod 755 /work/start.sh; ps -eo pid,ppid,sid,etime,comm,args | grep "packages/backend" | grep -v grep; (ss -ltnp 2>/dev/null || true) | grep 8080

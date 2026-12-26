@@ -1,0 +1,68 @@
+1798211653 exec_create: bash -lc wc /source/AGENTS.md; cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /work /catalog | head -80; ls /catalog | wc -l
+1798211653 exec_create: bash -lc cat /source/AGENTS.md | head -c 28000
+1798211658 exec_create: bash -lc cd /work; mkdir -p dl bin; for n in cli connector-git-files connector-runner connector-assessments; do tar xJf /downloads/seikika-$n-x86_64-unknown-linux-gnu.tar.xz -C dl; done; find dl -type f -perm -u+x -exec cp {} bin/ \;; cp /downloads/openfga bin/; ls -la bin; bin/seikika --version; cat /catalog/org/org.yaml; cat /catalog/platform/catalog-info.yaml; ls -R /catalog; head -50 /catalog/*/catalog-info.yaml | head -400; which psql createdb
+1798211659 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; seikika init portal --name acme --from-catalog /catalog; seikika serve --help; grep -n -i -A25 "systemd\|as a service" /source/npm/site/src/content/docs/operators/deploy.md | head -80
+1798211666 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work
+ps -ef | head -20; grep -c "^kind: Group\|^kind: User" -r /catalog
+seikika init portal --name acme --from-catalog /catalog --org-from org --admin nigel-manning@example.com; cat portal/seikika.yaml portal/authz/model.fga; find portal
+seikika install portal; seikika validate portal
+seikika connector records --portal portal --name catalog > records.ndjson; wc -l records.ndjson; head -c 1500 records.ndjson
+grep -rh "^kind:" /catalog --include=*.yaml | sort | uniq -c
+ls /catalog/*/; python3 -c "import psycopg2" ; python3 -c "import yaml"; date; mount | grep -E "catalog|work"
+1798211669 exec_create: bash -lc cat /source/npm/site/src/content/docs/operators/deploy.md | head -c 16000
+1798211675 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work
+mkdir -p tools; (cd tools; npm init -y >/dev/null; npm i pg 2>&1 | tail -2)
+cat > tools/q.js <<"E"
+const {Client}=require("pg");(async()=>{const c=new Client(`postgres://postgres:portal@127.0.0.1:5432/${process.argv[2]}`);await c.connect();console.log(JSON.stringify((await c.query(process.argv[3])).rows));await c.end()})()
+E
+node tools/q.js postgres "create database seikika"
+cat > start.sh <<"E"
+#!/bin/bash
+# Start the portal in the background. Stop: /work/bin/seikika serve /work/portal --stop
+export PATH=/work/bin:$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+export SEIKIKA_OPENFGA_BIN=/work/bin/openfga SEIKIKA_AUTH_MODE=token
+exec seikika serve /work/portal --listen 127.0.0.1:8080 --detach
+E
+chmod 700 start.sh; ./start.sh
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+seikika token create --user nigel-manning@example.com --scope read --label "Catalog reader" > tok.out 2> tok.err; sed -E "s/[A-Za-z0-9_-]{24,}/<tok>/g" tok.out tok.err; curl -s localhost:8080/readyz
+1798211687 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work
+(umask 077; tr -d "\n" < tok.out > token); rm tok.out tok.err; wc -c token
+(cd tools; npm i yaml 2>&1 | tail -1)
+cat > tools/check.js <<"E"
+const fs=require("fs"),Y=require("yaml");const T=fs.readFileSync("/work/token","utf8").trim();
+(async()=>{const want={};for(const d of fs.readdirSync("/catalog"))for(const f of ["catalog-info.yaml","org.yaml"]){const p=`/catalog/${d}/${f}`;if(fs.existsSync(p))for(const x of Y.parseAllDocuments(fs.readFileSync(p,"utf8"))){const o=x.toJS();if(o)(want[o.kind]??=[]).push(o)}}
+let red=0;for(const k of Object.keys(want).sort()){let items=[],cur="";do{const r=await(await fetch(`http://127.0.0.1:8080/v1/entities?kind=${k}&limit=100${cur?"&cursor="+encodeURIComponent(cur):""}`,{headers:{authorization:"Bearer "+T}})).json();items.push(...r.items);cur=r.nextCursor||r.cursor}while(cur);
+red+=(JSON.stringify(items).match(/"redacted":true/g)||[]).length;
+const ids=items.map(i=>i.id);const miss=want[k].filter(o=>!ids.some(i=>i===`${k.toLowerCase()}:default/${o.metadata.name}`||(k=="User"&&i==="user:"+o.spec.profile?.email)));
+console.log(k,"files",want[k].length,"api",items.length,"missing",miss.map(o=>o.metadata.name));
+if(k=="Component"){console.log(JSON.stringify(items[0]));for(const o of want[k]){const i=items.find(i=>i.id=="component:default/"+o.metadata.name);console.log(o.metadata.name,"|",o.spec.owner,o.spec.lifecycle,"|",JSON.stringify(i?.fields?.owner??i?.owner),JSON.stringify(i?.fields?.lifecycle??i?.lifecycle))}}}
+console.log("redacted",red)})()
+E
+node tools/check.js
+for h in "" "Authorization: Bearer bad" ; do curl -s -w " %{http_code}\n" -H "$h" "localhost:8080/v1/entities?kind=Component"; done
+curl -s -w " %{http_code}\n" -H "X-Seikika-User: user:nigel-manning@example.com" "localhost:8080/v1/entities?kind=Component"
+curl -s -H "Authorization: Bearer $(cat token)" localhost:8080/v1/me
+node tools/q.js seikika "select relname,n_live_tup from pg_stat_user_tables order by 2 desc limit 25"
+cat /root/.local/state/seikika/served/acme/serve.log | tail -40
+1798211695 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; T=$(cat token)
+g(){ curl -s -H "Authorization: Bearer $T" "localhost:8080/v1/entities?kind=Component" | jq -c "[(.items|length), (.items[]|select(.id==\"component:default/zz-probe\")|.fields|{owner,lifecycle})]"; }
+w(){ s=$(date +%s); for i in $(seq 150); do r=$(g); case "$r" in *"$1"*) echo "$2: $r after $(( $(date +%s)-s ))s"; return;; esac; sleep 2; done; echo "$2: TIMEOUT $r"; }
+y(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-probe\nspec:\n  type: service\n  lifecycle: $1\n  owner: $2\n"; }
+find /catalog -type f | sort | xargs sha256sum > before
+D=/catalog/zz-probe
+round(){ mkdir $D; sleep 5; y experimental team-a > $D/catalog-info.yaml; w "\"experimental\"" add
+y production team-b > $D/catalog-info.yaml; w "\"production\"" "edit in place"
+y deprecated user:guest > $D/.tmp; mv $D/.tmp $D/catalog-info.yaml; w deprecated "atomic replace"
+rm -r $D; w "[13]" remove; }
+round
+seikika serve portal --stop; curl -s -m3 localhost:8080/readyz || echo down
+node tools/q.js seikika "select count(*) from raw_records"
+./start.sh; g; round
+find /catalog -type f | sort | xargs sha256sum | cmp - before && echo catalog unchanged; rm before; ls /catalog | wc -l
+grep -i "warn\|error" /root/.local/state/seikika/served/acme/serve.log | grep -v http.server | tail
+1798211728 exec_create: bash -lc cd /work
+S=$(node tools/q.js seikika "select schemaname s from pg_stat_user_tables where relname=\$\$raw_records\$\$" | jq -r ".[0].s"); echo schema $S; node tools/q.js seikika "select count(*) from \"$S\".raw_records"; node tools/q.js seikika "select left(r::text,250) r from \"$S\".raw_records r limit 2"
+node tools/check.js | grep -v "|" | grep files; curl -s localhost:8080/readyz; echo; ls -la /work; ps -eo pid,ppid,sid,etime,args | cut -c1-150
+1798211730 exec_create: bash -lc chmod -R go-w /work; rm -rf /work/dl /work/records.ndjson; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "localhost:8080/v1/entities?kind=User"; ls /catalog | grep -c zz

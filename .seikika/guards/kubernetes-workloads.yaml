@@ -1,0 +1,55 @@
+# Guards for the kubernetes connector and the workloads view. See reserved-kinds.yaml for the
+# format.
+records:
+  - id: workloads-share-entity-permissions
+    name: workloads are shown only to those who may view the entity
+    decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
+    decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
+    statement: >-
+      What an entity runs is readable only by those who may view it and hold
+      the rule's facet, and no list, search or error gives others a sign of
+      it.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope: [crates/seikika-api/src/workloads/mod.rs]
+  - id: container-values-stay-in-the-cluster
+    name: what a container was given or printed never leaves the connector
+    decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
+    decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
+    statement: >-
+      The connector asks for no Secrets or ConfigMaps, and for a log only in a
+      `logs` read. No record or message holds an environment value, command,
+      annotation or container output.
+    basis: measured
+    check: crates/seikika-connector-kubernetes/tests/connector.rs
+    scope:
+    - crates/seikika-connector-kubernetes/src/client.rs
+    - crates/seikika-connector-kubernetes/src/model.rs
+    - crates/seikika-connector-kubernetes/src/problems.rs
+  - id: cloud-credentials-stay-in-the-connector
+    name: a credential used to sign in to a managed cluster is never told or kept
+    decision: D01MAP93VM49DAFWRTGPMQ6WZZJ
+    decisionDoc: docs/decisions/D01MAP93VM49DAFWRTGPMQ6WZZJ.md
+    statement: >-
+      The connector sends a cloud credential only to https or to the machine's
+      own identity addresses, keeps no token between reads, and puts none in a
+      record, message or error.
+    basis: measured
+    check: crates/seikika-connector-kubernetes/tests/connector.rs
+    scope: [crates/seikika-connector-kubernetes/src/signin.rs]
+  - id: logs-are-opt-in-and-never-stored
+    name: >-
+      container logs are shown only where an operator allows them, and are
+      never stored
+    decision: D01MAQJ18FJ068B95VXAW1ER76V
+    decisionDoc: docs/decisions/D01MAQJ18FJ068B95VXAW1ER76V.md
+    statement: >-
+      A log, or an event's text that can quote a container, is readable only
+      by those who may see the workload and hold the facet in the rule's
+      `logs`, which is nobody by default. A live read's answer goes to its
+      reader and to no store.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope:
+    - crates/seikika-api/src/live.rs
+    - crates/seikika-api/src/workloads/live.rs

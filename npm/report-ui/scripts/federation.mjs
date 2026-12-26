@@ -224,7 +224,7 @@ try {
     await page.getByRole("tab", { name: /Tracks/ }).click();
     await page.getByText("Workflow security · Child portal · beta portal", { exact: true }).filter({ visible: true }).first().waitFor();
     await showSections(page);
-    await page.getByRole("tab", { name: /Actions/ }).click();
+    await page.getByRole("tab", { name: isLive ? "Create and request" : /Actions/ }).click();
     const actionPicker = page.getByRole("combobox", { name: /^Action/ });
     await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
     if (!isLive) await actionPicker.selectOption({ label: "review-workflow · Child portal · alpha portal" });
@@ -254,9 +254,10 @@ try {
       assert.equal(await page.getByRole("heading", { name: "Warnings" }).count(), 1);
       await page.getByText("The executor did not provide a preview of its effects.").waitFor();
       await page.getByRole("heading", { name: "What the portal will verify" }).waitFor();
+      await page.getByText("The exact check", { exact: true }).click();
       await page.getByText("entity.findings == 0", { exact: true }).waitFor();
       await page.getByText("Approval required", { exact: true }).waitFor();
-      await page.getByText("Approvers: group:security", { exact: true }).waitFor();
+      await page.getByText("Approvers: security", { exact: true }).waitFor();
       assert.equal(Object.hasOwn(payloads[0].inputs, "notify"), false);
       await page.getByLabel("Notify team").selectOption("false");
       await page.getByRole("button", { name: "Preview action" }).click();
@@ -266,16 +267,14 @@ try {
       await page.route("**/v1/actions/*/runs", route => route.fulfill({ status: 202, json: { id: "run-example", state: "awaiting_approval", pending_approvers: ["group:security"] } }));
       await page.route("**/v1/runs/run-example", route => route.fulfill({ json: { id: "run-example", state: "failed", error: "Executor could not connect" } }));
       await send.click();
-      await page.getByText("Run run-example · Status: awaiting_approval").waitFor();
-      await page.getByText("Awaiting approval from group:security.").waitFor();
-      await page.getByRole("button", { name: "Check run status" }).click();
-      await page.getByText("Run run-example · Status: failed").waitFor();
-      await page.getByText("Run detail: Executor could not connect").waitFor();
+      // The page follows the run without being asked.
+      await page.locator(".run-progress").getByText("It failed", { exact: true }).waitFor();
+      await page.getByText("Executor could not connect", { exact: true }).waitFor();
+      await page.getByRole("button", { name: "Request something else" }).click();
       await page.getByLabel("Reviewer notes", { exact: false }).fill("A new review.");
-      await page.getByText("Run run-example · Status: failed").waitFor();
+      await page.getByRole("combobox", { name: /Review team/ }).selectOption("security");
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByText("Preparing preview…").waitFor();
-      assert.equal(await page.getByRole("button", { name: "Check run status" }).isDisabled(), true);
       await page.getByText("Ready", { exact: true }).waitFor();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();
@@ -328,7 +327,7 @@ try {
   const pick = value => tree.locator(`[data-value='${value}']:is([role="button"], [role="treeitem"]:not([aria-expanded]))`);
   await pick("repository:org/last").click();
   const results = page.getByRole("region", { name: "Search results" });
-  await results.getByRole("link", { name: "repo:50", exact: true }).waitFor();
+  await results.getByRole("link", { name: "Match repo:50", exact: true }).waitFor();
   assert.equal(await results.locator("tbody tr:not(.pad)").count(), 1);
   await pick('child:["app"]').click();
   await showSections(page);

@@ -1,0 +1,167 @@
+# What `seikika init --from-catalog` wrote, then the two guides' additions, marked `added`.
+# https://seikika.com/next/operators/catalog-files/
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: acme
+  title: Acme developer portal # its capital
+  owner: group:default/platform
+  seikika: "0.18"
+
+include: [{package: ../../../packages/backstage, with: {techdocs: default}}] # added: this checkout's package, and TechDocs
+
+policies: {serviceTeams: [checkout, platform]} # added: the teams the form offers
+
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ${env:UX_CATALOG}
+      paths: [catalog-info.yaml]
+      backstage:
+        deployment: default
+        # Only these repositories may define groups and users: membership decides access.
+        orgFrom: [org]
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+  # added: https://seikika.com/next/operators/documentation/
+  - name: pages
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ${env:UX_CATALOG}
+      paths: [catalog-info.yaml]
+      splitKinds: true
+      documents: true
+    records: [document]
+  # added, with the kinds and the action below: https://seikika.com/operators/create-service/
+  - name: github
+    package: builtin:github
+    runtime: in-image
+    config:
+      org: acme
+      token: ${secret:github-token}
+      inventory: false
+      templates:
+        create-service:
+          repository: acme/service-template
+          ref: v1.0.0
+          visibility: private
+          team: {input: owner, permission: maintain}
+    records: [repository-template, generated-repository]
+    refresh:
+      repository-template: [external_ids]
+      generated-repository: [external_ids]
+    freshness: {repository-template: 15m, generated-repository: 15m}
+
+authz:
+  model: authz/model.fga
+  tuples:
+    - static:
+        # Every signed-in person reads the catalog. Administrators also see restricted fields.
+      - {user: user:*, relation: viewer, object: portal:acme}
+      - {user: user:grace@acme.example, relation: admin, object: portal:acme}
+    - kind: Component
+      emit: &owned >-
+        [{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}] +
+        (has(entity.owner) && entity.owner != null
+        ? [{'user': entity.owner, 'relation': 'owner', 'object': entity.id}] : [])
+    - {kind: API, emit: *owned}
+    - {kind: System, emit: *owned}
+    - {kind: Domain, emit: *owned}
+    - {kind: Resource, emit: *owned}
+    - {kind: ServiceTemplate, emit: "[{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]"} # added
+    - {kind: Service, emit: "[{'user': 'portal:acme', 'relation': 'portal', 'object': entity.id}]"} # added
+
+kinds:
+  - name: ServiceTemplate
+    identityFrom: [connector:github]
+    fields:
+      title: {type: string}
+      repository: {type: string}
+      version: {type: string}
+      commit: {type: string}
+      services:
+        type: list
+        items: string
+        description: Each repository created from this template, and the commit it came from.
+        computed: inbound.template.map(s, s.repository + '@' + s.templateCommit)
+    sources: {default: [connector:github]}
+    map:
+    - from: github/repository-template
+      id: "'template:' + record.name"
+      set: >-
+        {'title': record.name, 'repository': record.repository,
+         'version': record.ref, 'commit': record.commit}
+
+  - name: Service
+    identityFrom: [connector:github]
+    fields:
+      title: {type: string}
+      description: {type: string}
+      ownership: {type: object}
+      repository: {type: string}
+      url: {type: string}
+      templateVersion:
+        type: string
+        description: The version of the template this service was created from.
+      templateCommit: {type: string}
+    relations: {template: {to: ServiceTemplate}}
+    sources: {default: [connector:github]}
+    map:
+    - from: github/generated-repository
+      id: "'service:' + record.name"
+      set: >-
+        {'title': record.name, 'description': record.description,
+         'ownership': has(record.values.owner) ?
+           {'owner': 'group:default/' + record.values.owner, 'status': 'claimed'} : null,
+         'repository': record.path, 'url': record.web_url,
+         'templateVersion': record.template.ref,
+         'templateCommit': record.template.commit}
+      relations: {template: "['template:' + record.template.name]"}
+
+actions:
+  - name: create-service
+    kind: ServiceTemplate
+    scope: create
+    description: >-
+      Create a service repository with CI, code owners and a catalog file, and
+      give its team access.
+    inputs:
+      type: object
+      required: [name, description, owner]
+      properties:
+        name:
+          type: string
+          title: Service name
+          description: Lowercase letters, digits and hyphens. It becomes the repository name.
+          pattern: ^[a-z][a-z0-9-]{1,38}[a-z0-9]$
+        description:
+          type: string
+          title: Description
+          description: One sentence on what the service does.
+          maxLength: 200
+          # The template writes this inside double quotes in YAML and JSON.
+          pattern: ^[^"\\\p{Cc}]+$
+        owner: {type: string, title: Owning team, enumFrom: policy.serviceTeams}
+    approval: "['group:default/platform']"
+    executor: {type: connector, connector: github, identity: service}
+    expect:
+      postcondition: >-
+        has(outputs.repository) && (outputs.repository + '@' +
+        outputs.templateCommit) in entity.services
+      refresh:
+        - connector: github
+          kind: generated-repository
+          ids: "[outputs.generatedId]"
+      within: 5m
+    annotations: {destructive: false, idempotent: false, openWorld: true}

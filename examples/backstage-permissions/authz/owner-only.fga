@@ -1,0 +1,40 @@
+# The stricter policy at the end of Backstage's "Writing a permission policy": every permission on
+# a catalog entity needs its owner. Same tuples as model.fga; only the definitions differ.
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define member: [user, group#member]
+
+type portal
+  relations
+    define admin: [user, group#member]
+    define viewer: [user:*]
+    define template_user: [user, group#member]
+
+type component
+  relations
+    define portal: [portal]
+    define open_to: [portal]
+    define owner: [user, group#member]
+    define can_view: owner
+    define can_view_details: owner
+    define can_refresh: owner
+    define can_retire: owner
+
+type resource
+  relations
+    define portal: [portal]
+    define owner: [user, group#member]
+    define can_view: owner
+    define can_view_details: owner
+    define can_refresh: owner
+
+type system
+  relations
+    define portal: [portal]
+    define can_view: viewer from portal
+    define can_create_component: template_user from portal

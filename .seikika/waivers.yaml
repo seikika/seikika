@@ -16,4 +16,17 @@ waivers:
     expires: 2027-06-01
     until:
     - file: ../crates/seikika-connector-tokei/Cargo.toml
-      sha256: e962ed408dde0aa73e4cfb25e59aca620464eca33bb0a31528738f3992a3f4da
+      sha256: f95c33f3cc28f01ef8b199f64981e4fbbe553574aa136aeb5dd3542ad26127e5
+  # oauth2 5 needs sha2 0.10 whatever features we pick. Lapses when the crate's dependencies change.
+  - entity: dependency:cargo:sha2
+    scorecard: maintainer-dependency
+    rule: one-version
+    decision: D01MAP487Y245V9DAXKZNEXCKNY
+    reason: >-
+      sha2 0.10 is compiled only for oauth2 5, which hashes the PKCE challenge
+      with it. Every crate of ours requires sha2 0.11. It ends when an oauth2
+      release moves to sha2 0.11.
+    expires: 2027-06-01
+    until:
+    - file: ../crates/seikika-authz/Cargo.toml
+      sha256: d09505ea0e651a6128db8da27f298e02a940bf9a7f18400a3eba84dcfab504b1

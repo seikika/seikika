@@ -24,6 +24,7 @@ flate2 = "1.1"
 proptest = { version = "1.12", default-features = false, features = ["std"] }
 rustix = { version = "1.1", default-features = false, features = ["process", "std"] }
 seikika-connect = { path = "crates/seikika-connect", version = "=0.19.0" }
+seikika-connector-backstage = { path = "crates/seikika-connector-backstage", version = "=0.19.0" }
 seikika-surface = { path = "crates/seikika-surface", version = "=0.19.0" }
 seikika-connect-core = { path = "crates/seikika-connect-core", version = "=0.19.0" }
 seikika-model = { path = "crates/seikika-model", version = "=0.19.0" }
@@ -42,6 +43,7 @@ jsonschema = { version = "0.66", default-features = false }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The browser engines (seikika-org-wasm, seikika-connect-wasm) implement its custom backend.
 getrandom = "0.4"
+globset = "0.4"
 rayon = "1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
@@ -54,8 +56,15 @@ axum = "0.8"
 hyper = { version = "1", features = ["http1", "server"] }
 hyper-util = { version = "0.1", features = ["tokio", "server", "http1", "server-graceful", "service"] }
 tower = { version = "0.5", features = ["util"] }
+# A limit on how long a request body may pause (seikika-api::http_server).
+tower-http = { version = "0.6", default-features = false, features = ["timeout"] }
 reqwest = { version = "0.13", default-features = false, features = ["json", "query", "rustls"] }
+# Notification email over SMTP (seikika-api::notifications::email). TLS and trust as in reqwest.
+lettre = { version = "0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }
 jsonwebtoken = { version = "12", default-features = false, features = ["use_pem", "aws_lc_rs"] }
+# The OAuth 2.0 authorization-code flow with PKCE for browser sign-in (seikika-authz::signin). Its own
+# HTTP client is off: Seikika passes the one with its transport policy.
+oauth2 = { version = "5.0", default-features = false }
 seikika-authz = { path = "crates/seikika-authz", version = "=0.19.0" }
 sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.

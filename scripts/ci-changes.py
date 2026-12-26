@@ -152,11 +152,14 @@ JOBS = {
     + [
         "examples/**",
         "extensions/**",
+        "experiments/browser-sign-in/**",
         "experiments/evidence-contract/operation.py",
+        "experiments/tool-panels/**",
         "packages/file-size/**",  # examples/package-registries publishes it
         "scripts/*acceptance*",
         "scripts/ci-tools.sh",
         "scripts/fixtures/**",
+        "scripts/github-emulate/**",
         "scripts/playwright-ci/**",
         "scripts/ui-a11.cjs",
     ],

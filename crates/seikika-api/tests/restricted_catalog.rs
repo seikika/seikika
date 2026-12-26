@@ -23,6 +23,10 @@ fn example() -> PathBuf {
 }
 
 async fn start() -> Option<Arc<seikika_api::AppState>> {
+    start_with(seikika_api::Config::default()).await
+}
+
+async fn start_with(config: seikika_api::Config) -> Option<Arc<seikika_api::AppState>> {
     let openfga = std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output();
@@ -48,7 +52,7 @@ async fn start() -> Option<Arc<seikika_api::AppState>> {
     let store = seikika_store::load_fixtures(&example()).unwrap();
     let config = seikika_api::Config {
         debounce: Duration::from_millis(1),
-        ..Default::default()
+        ..config
     };
     let authn = seikika_authz::authn::Authenticator::new(
         seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
@@ -257,6 +261,90 @@ async fn what_the_policy_hides_is_named_nowhere() {
         for name in ["fraud", "payments-db"] {
             assert!(!body.to_lowercase().contains(name), "{uri} names {name}");
         }
+    }
+}
+
+/// A filter runs before permissions are checked, so nothing it does may depend visibly on an entity
+/// that the caller may not see.
+#[tokio::test]
+async fn a_slow_filter_tells_nothing_about_hidden_entities() {
+    // Each page ends at the first chance.
+    let config = seikika_api::Config {
+        filter_page: Duration::ZERO,
+        ..Default::default()
+    };
+    let Some(s) = start_with(config).await else {
+        return;
+    };
+    let enc = |text: &str| {
+        let bytes = text.bytes();
+        bytes.map(|b| format!("%{b:02X}")).collect::<String>()
+    };
+    let turns = |n: usize| {
+        let list = vec!["0"; n].join(",");
+        format!("[{list}].all(a, [{list}].all(b, [{list}].all(c, true)))")
+    };
+    let list = async |user: &str, filter: &str, cursor: Option<&str>| {
+        let mut uri = format!("/v1/entities?filter={}", enc(filter));
+        if let Some(cursor) = cursor {
+            uri += &format!("&cursor={}", enc(cursor));
+        }
+        get(&s, user, &uri).await
+    };
+    // Too much work for one entity: refused for who may see it, and unmentioned for who may not.
+    let probe = format!("entity.id == '{RESTRICTED}' && {}", turns(24));
+    // On a busy machine Ada's first page can end before it reaches that entity, so read on.
+    let mut cursor = None;
+    loop {
+        let (status, body) = list(ADA, &probe, cursor.as_deref()).await;
+        if status == 422 {
+            break;
+        }
+        assert_eq!(status, 200, "{body}");
+        let page: Value = serde_json::from_str(&body).unwrap();
+        let next = page["next_cursor"].as_str();
+        cursor = Some(next.expect("the list ended without a refusal").to_owned());
+    }
+    let mut cursor = None;
+    loop {
+        let (status, body) = list(SAM, &probe, cursor.as_deref()).await;
+        assert_eq!(status, 200, "{body}");
+        let page: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(page["items"], json!([]));
+        match page["next_cursor"].as_str() {
+            Some(next) => cursor = Some(next.to_owned()),
+            None => break,
+        }
+    }
+    // Every entity takes a while, so there are many pages. Together they are the whole list, and no
+    // cursor names what is hidden.
+    let slow = turns(20);
+    for (user, sees) in [(ADA, true), (SAM, false)] {
+        let (_, whole) = get(&s, user, "/v1/entities?limit=1000").await;
+        let whole: Value = serde_json::from_str(&whole).unwrap();
+        let ids = |page: &Value| -> Vec<String> {
+            let items = page["items"].as_array().unwrap();
+            items
+                .iter()
+                .map(|e| e["id"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let (mut seen, mut cursor, mut pages) = (Vec::new(), None::<String>, 0);
+        loop {
+            let (status, body) = list(user, &slow, cursor.as_deref()).await;
+            assert_eq!(status, 200, "{body}");
+            assert!(sees || !body.contains("fraud"), "{body}");
+            let page: Value = serde_json::from_str(&body).unwrap();
+            seen.extend(ids(&page));
+            pages += 1;
+            match page["next_cursor"].as_str() {
+                Some(next) => cursor = Some(next.to_owned()),
+                None => break,
+            }
+        }
+        assert_eq!(seen, ids(&whole));
+        assert_eq!(seen.contains(&RESTRICTED.to_owned()), sees);
+        assert!(pages > 2, "{pages}");
     }
 }
 

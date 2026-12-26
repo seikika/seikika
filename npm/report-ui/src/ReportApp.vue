@@ -38,13 +38,14 @@ import { flaggedSources, publicationTrace } from "./model/subjects";
 import { lineage, pageMembersOf, scopeReport } from "./lib/explore";
 import { assessmentRole, campaignRole, hasBothRoles, idsOnSide, kindsById, listSide, roleCounts, roleScoped, rubricRole, sidedSummary, sideOf, sideReport, trackRole } from "./lib/roles";
 import { assessmentIndex } from "./lib/assessments";
-import { kindRole, modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
+import { modelPart, ROLE_ICON, type ModelPart } from "@seikika/ui/standard-role";
 import LifecyclePlanView from "./LifecyclePlanView.vue";
 import AssessmentView from "./AssessmentView.vue";
 import MetaCatalogDetails from "./MetaCatalogDetails.vue";
 import { aggregateReport, entitySourceKeys, sourceLabel } from "./lib/federation";
 import FederalStandards from "./views/FederalStandards.vue";
 import type { ActionRequest } from "./action-request";
+import { catalogSide, hasStandards, modelTitle, splitCatalog, workspaceKey, type HostTab } from "./lib/workspace";
 import { readBranding, useBrandingColors } from "./lib/branding";
 
 /** Inputs for mounting a static report or a host-backed live view. */
@@ -65,6 +66,11 @@ interface Props {
   pending?: boolean;
   /** Host callback for evaluating filters against the live catalog. */
   filterCatalog?: CatalogFilter;
+  /**
+   * Sections the host adds to the rail. Passing them makes the app a workspace: it opens on the
+   * `home` slot, and lists the portal's own model apart from the catalog.
+   */
+  hostTabs?: readonly HostTab[];
   /** Hash routes (the default) or path routes under a base, for hosts that serve a page at each route. */
   routing?: Routing;
 }
@@ -72,6 +78,8 @@ interface Props {
 const props = defineProps<Props>();
 provideIdentity(() => props.pending || props.requestAction || props.filterCatalog || props.extraViews?.length ||
   props.data.viewer || props.data.publicCatalog ? undefined : props.data);
+const workspace = computed(() => Boolean(props.hostTabs));
+provide(workspaceKey, workspace);
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));
 const brandingColors = useBrandingColors(root, branding);
@@ -236,14 +244,19 @@ const sides = computed(() => {
       return sideOf(run ? assessmentRole(full, run, kinds) : null);
     },
     runs: runs.map(run => sideOf(assessmentRole(full, run, kinds))),
-    kind: (kind: string | undefined) => sideOf(kindRole(kind, full.kinds)),
+    kind: (kind: string | undefined) => catalogSide(kind, full.kinds, workspace.value),
   };
 });
 // Tabs on the meta side carry the same ids with a `meta-` prefix.
-const sided = (id: string, side: string) => bothRoles.value && side === "meta" ? (id === "catalog" ? "meta-catalog" : "meta-" + id) : id;
+const split = computed(() => splitCatalog(located.value, workspace.value));
+const sided = (id: string, side: string) => (id === "catalog" ? split.value : bothRoles.value) && side === "meta" ? (id === "catalog" ? "meta-catalog" : "meta-" + id) : id;
 const active = computed(() => {
-  if (extra.value || props.pending) return null;
   const current = route.value;
+  const hosted = props.hostTabs?.find(tab => tab.id === current.mode);
+  if (hosted) return hosted.id;
+  // The menu is there before the data, and says at once where the reader is going.
+  if (props.pending && workspace.value && current.mode === "overview") return "overview";
+  if (extra.value || props.pending) return null;
   const s = sides.value;
   const side = listSide(current);
   if (current.mode === "missing") return null;
@@ -281,7 +294,7 @@ const barCounts = computed(() => {
   const work = summarize(sideReport(located.value, "standard"));
   return { entities: work.entityCount, scored: Object.keys(work.worst).length, scorecards: roleCounts(located.value).standard };
 });
-interface Tab { id: string; label: string; count?: number; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
+interface Tab { id: string; label: string; count?: number | string; counts?: string; path?: string; role?: "meta"; kinds?: "standard" | "meta" }
 // The rail groups sections by the reader who needs them: everyone starts at the overview and the catalog,
 // owners work in the standards, operators in the meta-standards, and anyone can act or compare.
 const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
@@ -290,7 +303,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
   const count = <T,>(items: T[], side: (item: T) => string, want: string) => items.filter(item => side(item) === want).length;
   const both = bothRoles.value;
   const catalogCount = (want: "standard" | "meta") => Object.keys(full.catalog ?? {}).reduce((n, kind) => n + (s.kind(kind) === want ? idsOnSide(full, kind, want).length : 0), 0);
-  const catalog: Tab = { id: "catalog", label: "Catalog", count: both ? catalogCount("standard") : summary.value.entityCount, kinds: "standard" };
+  const catalog: Tab = { id: "catalog", label: "Catalog", count: split.value ? catalogCount("standard") : summary.value.entityCount, kinds: "standard" };
   if (full.publicCatalog) return [{ label: "Report", tabs: [catalog] }];
   const trackNames = tracksSorted(full, summary.value).map(t => t.name);
   const campaignNames = campaignNamesSorted(full);
@@ -319,6 +332,19 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
     ...(full.actions?.length || active.value === "actions" ? [{ id: "actions", label: "Actions", count: full.actions?.length ?? 0 }] : []),
     ...(comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []),
   ];
+  const hosted = (group: HostTab["group"]): Tab[] => (props.hostTabs ?? []).filter(tab => tab.group === group)
+    .map(({ id, label, count, counts }) => ({ id, label, count, counts }));
+  if (workspace.value) {
+    const standards = side("standard");
+    const rated = hasStandards(full) || s.runs.length > 0 || standards.some(tab => tab.id === active.value);
+    const model: Tab = { id: "meta-catalog", label: modelTitle(true), path: "catalog?role=meta", kinds: "meta" };
+    return [
+      { label: "Portal", tabs: [{ id: "overview", label: "Home" }, ...hosted("portal"), props.pending ? { ...catalog, count: undefined } : catalog] },
+      { label: "Standards", tabs: [...rated && !props.pending ? standards : [], ...hosted("standards"), ...comparisons.value ? [{ id: "compare", label: "Comparison", count: comparisons.value }] : []] },
+      ...(both ? [{ label: "Meta-standards", tabs: side("meta") }] : []),
+      { label: "Administration", tabs: [...both || props.pending || !(hosted("admin").length || active.value === model.id) ? [] : [model], ...hosted("admin")] },
+    ].filter(group => group.tabs.length);
+  }
   return [
     { label: "Report", tabs: [{ id: "overview", label: "Overview" }, catalog] },
     { label: "Standards", tabs: side("standard") },
@@ -346,7 +372,7 @@ function segments(list: Tab[]) {
 const railKinds = computed(() => {
   const full = located.value;
   const s = sides.value;
-  const both = bothRoles.value;
+  const both = split.value;
   // Only where that item is in the rail: a hub whose children bring tracks it has none of keeps the kind.
   const own = (k: string, want: "standard" | "meta") => {
     const item = RAIL_PARTS[modelPart(k, full.kinds) as ModelPart];
@@ -372,6 +398,9 @@ const railKind = computed(() => {
 // The meta-standards group is closed until the reader opens it: most operators run the meta-scoring
 // package as it ships and most readers never need it. It opens by itself on its own pages.
 const META_OPEN_KEY = "seikika.rail.meta.v1";
+// A workspace with nothing to rate has no verdict to lead with: its home is the host's alone.
+const home = computed(() => workspace.value && !props.pending && route.value.mode === "overview" && !route.value.query?.view);
+const homeOnly = computed(() => home.value && !hasStandards(located.value));
 function savedMetaOpen() {
   try { return localStorage.getItem(META_OPEN_KEY) === "open"; } catch { return false; }
 }
@@ -571,6 +600,9 @@ async function ready() {
         heading.tabIndex = -1;
         heading.focus({ preventScroll: true });
       }
+    } else if (lastHash !== undefined && document.activeElement === document.body) {
+      // The link that was followed is gone, and a page without a heading has nothing better to continue at.
+      view.focus({ preventScroll: true });
     }
     if (!section && lastHash !== undefined && typeof history.state?.y === "number") scrollTo(0, history.state.y);
   }
@@ -607,7 +639,7 @@ function escapeTip(event: KeyboardEvent) {
 
 watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(false); }, { flush: "sync" });
 watch(route, () => {
-  if (directoryPage.value || actionsMode.value || extra.value) void ready();
+  if (directoryPage.value || actionsMode.value || extra.value || homeOnly.value) void ready();
 }, { flush: "post" });
 watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], ([mode]) => {
   if (mode) void ready();
@@ -621,7 +653,7 @@ onMounted(() => {
   window.addEventListener("scroll", onScroll, { passive: true, capture: true });
   window.addEventListener("keydown", escapeTip);
   if (typeof matchMedia === "function") { wideQuery = matchMedia("(min-width: 1100px)"); wide.value = wideQuery.matches; wideQuery.addEventListener("change", onWide); }
-  if (directoryPage.value || assessmentMode.value || actionsMode.value || extra.value) void ready();
+  if (directoryPage.value || assessmentMode.value || actionsMode.value || extra.value || homeOnly.value) void ready();
 });
 onUnmounted(() => {
   clearTimeout(scrollTimer);
@@ -636,7 +668,7 @@ onUnmounted(() => {
 
 <template>
   <div ref="root" class="seikika-report seikika-ui" :data-embedded="embedded ? 'true' : undefined"
-    :data-branded="branded ? '' : undefined" data-print-theme="light"
+    :data-branded="branded ? '' : undefined" :data-workspace="workspace ? '' : undefined" data-print-theme="light"
     :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
     @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
@@ -685,27 +717,27 @@ onUnmounted(() => {
           <BrandMark v-else tone="ink" :size="26" />
           <div class="report-brand-text">
             <h1 class="report-title">{{ portal }}</h1>
-            <p v-if="showSummary && !pending" class="report-bar-meta">
+            <p v-if="showSummary && !pending && !workspace" class="report-bar-meta">
               {{ plural(barCounts.entities, "entity", "entities") }} · {{ plural(barCounts.scorecards, "scorecard") }}{{ data.snapshot ? " · snapshot #" + data.snapshot : " · no data collected yet" }}
             </p>
           </div>
         </header>
         <div v-if="!pending" class="report-bar-actions">
           <button v-if="!data.publicCatalog && !actionsMode && !extra" type="button" aria-haspopup="dialog" class="sk-button" data-size="sm" @click="openShare()">Share</button>
-          <button v-if="pageMembers?.size" type="button" class="sk-button" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
+          <button v-if="pageMembers?.size" type="button" class="sk-button report-explore-page" data-size="sm" @click="explore(true)">Explore this page's {{ plural(pageMembers.size, "entity", "entities") }}</button>
           <button type="button" class="sk-button" data-size="sm" :aria-expanded="exploring" @click="explore(false)">
             <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M1.5 1.5h4.5v4.5H1.5zm6.5 0h4.5v4.5H8zM1.5 8h4.5v4.5H1.5zm6.5 0h4.5v4.5H8z" fill="none" stroke="currentColor" stroke-width="1.3" /></svg>
             {{ exploreLabel }}
           </button>
         </div>
       </template>
-      <template v-if="!pending" #nav>
+      <template v-if="!pending || workspace" #nav>
         <button v-if="tabs.length > 1" ref="sectionsButton" type="button" class="section-picker sk-button"
           :aria-expanded="sectionsOpen" aria-controls="report-sections" @click="sectionsOpen = !sectionsOpen"
           @keydown.esc="closeSections">
           <strong>{{ metaInside ? "Meta · " : "" }}{{ route.mode === 'overview' && route.query?.view === 'guide' ? 'Software guide' :
             route.mode === 'overview' && route.query?.view === 'standards' ? 'Review standards' :
-            actionsMode ? 'Actions' : currentSection?.label ?? "Report" }}</strong>
+            actionsMode && !workspace ? 'Actions' : currentSection?.label ?? (workspace ? "Menu" : "Report") }}</strong>
           <span>All sections <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
             <path d="m3 5 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" />
           </svg></span>
@@ -723,17 +755,17 @@ onUnmounted(() => {
             <p v-else-if="tabGroups.length > 1" :id="'rail-' + group.label" class="sk-rail-heading">{{ group.label }}</p>
             <div :id="group.label === 'Meta-standards' ? 'rail-meta-body' : undefined" class="rail-group-body">
             <template v-for="(segment, si) in segments(group.tabs)" :key="si">
-              <div v-if="segment.tabs.length" role="tablist" :aria-orientation="wide ? 'vertical' : 'horizontal'" :aria-label="(group.label === 'Report' ? 'Report views' : group.label) + (si ? ', continued' : '')">
+              <div v-if="segment.tabs.length" role="tablist" :aria-orientation="wide ? 'vertical' : 'horizontal'" :aria-label="(group.label === 'Report' ? 'Report views' : group.label === 'Portal' ? 'Portal sections' : group.label) + (si ? ', continued' : '')">
                 <button v-for="tab in segment.tabs" :id="'tab-' + tab.id" :key="tab.id" type="button" role="tab" class="sk-rail-item"
                   :data-kinds="tab.kinds && railKinds[tab.kinds].length ? '' : undefined"
                   :aria-selected="active === tab.id" aria-controls="report-body"
                   :tabindex="tab.id === rovingTab ? 0 : -1" @click="selectTab($event, tab)">
-                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ fmt(tab.count) }}</span>
+                  <span><span v-if="tab.role === 'meta'" class="sr">Meta-standard </span>{{ tab.label }}</span><span v-if="tab.count != null" class="count sk-badge" data-variant="count">{{ typeof tab.count === "number" ? fmt(tab.count) : tab.count }}</span><span v-if="tab.counts && tab.count != null" class="sr">{{ tab.counts }}</span>
                 </button>
               </div>
-              <RailKinds v-if="segment.kinds" :groups="railKinds[segment.kinds]" :current="railKind"
+              <RailKinds v-if="segment.kinds && !pending" :groups="railKinds[segment.kinds]" :current="railKind"
                 :inside="active === (segment.kinds === 'meta' ? 'meta-catalog' : 'catalog')" :default-open="segment.kinds !== 'meta'"
-                :storage-key="'seikika.rail.kinds.v2:' + segment.kinds" :label="segment.kinds === 'meta' ? 'Meta-catalog kinds' : 'Catalog kinds'" />
+                :storage-key="'seikika.rail.kinds.v2:' + segment.kinds" :label="segment.kinds === 'meta' ? (workspace ? modelTitle(true) + ' kinds' : 'Meta-catalog kinds') : 'Catalog kinds'" />
             </template>
             </div>
           </div>
@@ -795,20 +827,24 @@ onUnmounted(() => {
             <p><strong>Standards rate the work</strong> your teams own: crates, pages, skills, workflows. Owners work here. <a :href="hrefTo('scorecards?role=meta')">{{ "The " + plural(roleCounts(located).meta, "meta-standard") + " that rate these standards →" }}</a></p>
           </div>
           <LifecyclePlanView v-if="data.lifecycle && (route.mode === 'overview' || route.mode === 'assessments')" :plan="data.lifecycle" />
-          <ReportJourneys v-if="!pending && !data.publicCatalog && !extra && ((route.mode === 'overview' &&
+          <slot v-if="home" name="home" :data="data" :summary="summary" />
+          <ReportJourneys v-if="!pending && !homeOnly && !(workspace && actionsMode) && !data.publicCatalog && !extra && ((route.mode === 'overview' &&
             ['', 'brief', 'guide', 'standards'].includes(route.query?.view ?? '')) || (actionsMode && !requestAction))"
             :data="data" :query="route.query ?? {}" :live="Boolean(requestAction)" :actions="actionsMode" />
           <slot v-if="extra" name="extra-view" :route="route" :data="data" :scope="scope" />
-          <div v-else-if="pending" class="view"><slot name="pending" /></div>
+          <div v-else-if="pending" class="view"><slot name="pending" :hash="hash" /></div>
           <ActionRunView v-else-if="actionsMode && requestAction && (route.query?.view === 'runs' || route.query?.run)"
             :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" :execution-entity="route.query?.run_target" :viewer="data.viewer" />
           <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
+              <component :is="workspace ? 'details' : 'div'">
+              <summary v-if="workspace">How this action is defined</summary>
               <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>
                 <template v-if="$slots['entity-tools']" #entity-tools="context">
                   <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
                 </template>
               </MetaCatalogDetails>
+              </component>
             </template>
           </ReportActions>
           <div v-else-if="assessmentMode" class="view">
@@ -819,7 +855,7 @@ onUnmounted(() => {
               </template>
             </MetaCatalogDetails>
           </div>
-          <template v-else>
+          <template v-else-if="!homeOnly">
             <ReportView :data="data" :summary="summary" :route="route" :filter-catalog="catalogFilter" @ready="ready">
               <template v-if="$slots['entity-tools']" #entity-tools="context">
                 <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />

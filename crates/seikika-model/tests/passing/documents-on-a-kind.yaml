@@ -1,0 +1,12 @@
+why: >-
+  A kind's documents come from a record its connector sends, or, with `*`,
+  from that record kind whichever connector sends it, if any does.
+patch:
+  /kinds/0/documents:
+    - from: inv/service
+      id: "'service:' + record.path"
+      document: "{'path': 'readme.md', 'format': 'markdown', 'content': record.readme}"
+      facet: details
+    - {from: '*/pipeline', id: "'service:' + record.project", document: "null"}
+    - {from: '*/wiki-page', id: "'service:' + record.project", document: "null"}
+warn: []

@@ -1,0 +1,18 @@
+panels:
+  - name: argocd
+    title: Argo CD
+    kinds: ${param:kinds}
+    from: '*/argocd-application'
+    select: ${param:select}
+    key: record.name
+    show: >-
+      {'title': record.name, 'url': record.url, 'status': record.healthStatus
+      + ', ' + record.syncStatus, 'tone': record.healthStatus in ['Degraded',
+      'Missing'] ? 'danger' : record.syncStatus == 'OutOfSync' ? 'warning' :
+      record.healthStatus == 'Healthy' ? 'success' : 'accent', 'at':
+      record.operation == null ? null : record.operation.finishedAt, 'facts':
+      [['Namespace', record.destination.namespace], ['Revision',
+      record.syncRevision], ['Out of sync', record.outOfSyncResources == 0 ?
+      null : record.outOfSyncResources]]}
+    empty: Argo CD has no application of this name that the portal may read
+    facet: ${param:facet}

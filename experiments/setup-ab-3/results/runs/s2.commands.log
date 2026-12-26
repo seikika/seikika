@@ -1,0 +1,17 @@
+1798211487 exec_create: bash -lc head -c 6000 /source/AGENTS.md; echo; echo =======; cat /source/npm/site/src/content/docs/operators/catalog-files.md
+1798211487 exec_create: bash -lc ls -la /downloads /catalog /work | head -80; ls /catalog | wc -l; cat $(ls /catalog/*/catalog-info.yaml | head -2); head -50 /catalog/org/org.yaml; find /catalog -name "*.y*ml" | sed "s#.*/##" | sort | uniq -c; cat /catalog/*/*.y*ml | grep -h "^kind:" | sort | uniq -c; ls /source/npm/site/src/content/docs/operators; ps aux | tail -20
+1798211491 exec_create: bash -lc mkdir -p /work/x /work/bin; cd /work/x; for p in seikika-cli seikika-connector-git-files seikika-connector-runner seikika-connector-assessments; do tar xJf /downloads/$p-x86_64-unknown-linux-gnu.tar.xz; done; find . -type f -perm -u+x -exec cp {} /work/bin/ \;; cp /downloads/openfga /work/bin/; ls /work/bin; export PATH=/work/bin:$PATH; seikika --version; which psql createdb; cat /catalog/org/org.yaml | grep -A14 "kind: User"; cd /work; seikika init portal --name acme --from-catalog /catalog
+1798211492 exec_create: bash -lc cat /source/npm/site/src/content/docs/operators/deploy.md | head -200; for f in $(ls /catalog/*/*.yaml); do echo "## $f"; grep -nE "^kind|^  name:|owner|lifecycle|\\$" $f | grep -v "^org" ; done | grep -v org.yaml | head -150
+1798211499 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; seikika token create --help; seikika serve --help; seikika init portal --name acme --from-catalog /catalog --org-from org --admin janelle-dawe@example.com; find portal -type f; cat portal/seikika.yaml | head -150; grep -rniE "service (account|identit|user)|--service" /source/npm/site/src/content/docs/operators/access.md | head
+1798211499 exec_create: bash -lc export PATH=/work/bin:$PATH; cd /work; seikika install portal; seikika validate portal; seikika doctor portal; seikika connector records --portal portal --name catalog > records.ndjson; wc -l records.ndjson; psql --version; python3 -c "import psycopg2"; ls /usr/lib/postgresql/*/bin 2>/dev/null; env | grep -iE "^PG|DATABASE"
+1798211506 exec_create: bash -lc cat > /work/env.sh <<"E"
+export PATH=/work/bin:$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres
+export SEIKIKA_OPENFGA_BIN=/work/bin/openfga
+export SEIKIKA_AUTH_MODE=token
+E
+. /work/env.sh; cd /work; time seikika serve portal --listen 127.0.0.1:8080 --detach; umask 077; seikika token create --user janelle-dawe@example.com --scope read --label "Catalog reader" >token.out 2>token.err; sed -E "s/[A-Za-z0-9_-]{25,}/<tok>/g" token.out token.err
+1798211514 exec_create: bash -lc cat > /work/check.sh; chmod +x /work/check.sh; cp /work/token.out /work/token; python3 -c "import yaml; print(yaml.__version__)"; bash /work/check.sh; cat /root/.local/state/seikika/served/acme/serve.log | tail -40
+1798211526 exec_create: bash -lc cat > /work/check2.sh; bash /work/check2.sh
+1798211542 exec_create: bash -lc bash -s
+1798211615 exec_create: bash -lc chmod -R go-w /work; chmod 600 /work/env.sh; rm -f /work/check.sh /work/check2.sh /work/records.ndjson; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities?kind=User"

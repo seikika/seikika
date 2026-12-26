@@ -53,6 +53,7 @@ pub const MESSAGE_TYPES: &[(&str, &str)] = &[
     ("snapshot_complete", "snapshotComplete"),
     ("complete", "complete"),
     ("progress", "progress"),
+    ("notification", "notification"),
     ("log", "log"),
 ];
 
@@ -65,6 +66,7 @@ pub const CAPABILITIES: &[&str] = &[
     "rate_limit",
     "durations",
     "actions",
+    "reads",
 ];
 
 /// Field names the protocol uses anywhere, for "did you mean" hints.
@@ -106,6 +108,8 @@ const FIELDS: &[&str] = &[
     "features",
     "seikika",
     "durations",
+    "read",
+    "reads",
     "retryable",
     "retry_after",
     "done",
@@ -133,6 +137,14 @@ const FIELDS: &[&str] = &[
     "tracks",
     "resource",
     "operation",
+    "id",
+    "title",
+    "body",
+    "to",
+    "severity",
+    "topic",
+    "link",
+    "withdrawn",
 ];
 
 fn branches() -> &'static HashMap<&'static str, Validator> {

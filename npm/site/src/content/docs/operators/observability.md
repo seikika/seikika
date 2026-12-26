@@ -20,6 +20,21 @@ Seikika emits OpenTelemetry traces, structured logs, and selected catalog metric
 
 After every rollout use a fresh client session and record the time, expected HTTP status, service name, matching log and span IDs, and a recent metric timestamp. Confirm a denied guest operation still fails. Check the Collector's internal telemetry separately from the dashboards it feeds. [OTLP exporter specification](https://opentelemetry.io/docs/specs/otel/protocol/exporter/) · [Collector internal telemetry](https://opentelemetry.io/docs/collector/internal-telemetry/)
 
+## Choose what to alert on
+
+Scrape `/metrics` from inside your network. These series are recorded from release 0.20.
+
+| Question | Series |
+| --- | --- |
+| Do requests fail? | `seikika_http_request_seconds_count` by `status` and `route` |
+| Are they slow? | `seikika_http_request_seconds_bucket` by `route` |
+| Is the catalog behind what the connectors sent? | `seikika_snapshot_lag_seconds`, which is 0 while nothing waits |
+| Why is it behind? | `seikika_publication_failures_total` |
+| Is a source no longer read? | `seikika_connector_lag_seconds` by `connector` and `kind` |
+| Do reads wait for a database connection? | `seikika_postgres_connections`: `busy` close to `limit` |
+
+The repository has [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts) to start from. A route that waits on purpose, such as a connector's request for commands, has a long duration, so leave it out of latency alerts.
+
 ## Diagnose an issue
 
 1. Record the affected journey, environment, first observed UTC time, and latest deploy or configuration change. Check traffic, error rate, latency, and saturation against the usual baseline. Separate portal availability from instrumentation availability with an independent HTTP check.

@@ -16,6 +16,23 @@
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
+/// Wait for the only right to move the clone at `dir` to another commit, held until the returned
+/// file is dropped. The connector that reads child portals and the runs that act in their clones
+/// are separate processes and both fetch, check out and reset the same clone.
+///
+/// # Errors
+/// When the lock file beside the clone cannot be opened or locked.
+pub fn lock_clone(dir: &Path) -> std::io::Result<std::fs::File> {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy();
+    let lock = std::fs::File::options()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.with_file_name(format!(".{name}.lock")))?;
+    lock.lock()?;
+    Ok(lock)
+}
+
 /// Where Seikika keeps local state: `SEIKIKA_STATE_DIR`, else `$XDG_STATE_HOME/seikika`, else
 /// `~/.local/state/seikika`.
 pub fn state_dir() -> PathBuf {
@@ -99,6 +116,21 @@ pub fn clones_dir(root: &Path, portal: &str) -> PathBuf {
     state_dir()
         .join("federation")
         .join(format!("{name}-{}", short_hash(&abs.display().to_string())))
+}
+
+/// Take the clones' directory out of the children's connector, unless the portal chose its own.
+pub(crate) fn remove_clones_dir(root: &Path, doc: &mut Value) {
+    let portal = doc["portal"]["name"].as_str().unwrap_or_default();
+    let ours = clones_dir(root, portal).display().to_string();
+    for c in doc
+        .get_mut("connectors")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter(|c| c["name"] == CONNECTOR && c["config"]["root"] == ours.as_str())
+    {
+        c["config"]["root"] = Value::Null;
+    }
 }
 
 fn has_named(doc: &Value, list: &str, name: &str) -> bool {
@@ -328,6 +360,21 @@ pub fn expand(root: &Path, doc: &mut Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_holder_at_a_time_may_move_a_clone() {
+        let root = std::env::temp_dir().join(format!("lock-clone-{}", std::process::id()));
+        std::fs::create_dir_all(&root).unwrap();
+        let (clone, other) = (root.join("alpha"), root.join("beta"));
+        let held = lock_clone(&clone).unwrap();
+        drop(lock_clone(&other).unwrap());
+        let file = std::fs::File::open(root.join(".alpha.lock")).unwrap();
+        assert!(file.try_lock().is_err());
+        drop(held);
+        assert!(file.try_lock().is_ok());
+        assert!(lock_clone(&root.join("missing/alpha")).is_err());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn keys_come_from_the_url() {

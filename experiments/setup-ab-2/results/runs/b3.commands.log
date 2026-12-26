@@ -1,0 +1,8 @@
+1798201434 exec_create: bash -lc cat /source/AGENTS.md | head -150; echo ------; cat /source/docs/getting-started/catalog-files.md; ls /catalog | head -100; ls /catalog | wc -l; ls -la /work
+1798201434 exec_create: bash -lc cd /catalog; find . -name "*.y*ml" -not -path "*/.git/*" | grep -v "^./[^/]*/catalog-info.yaml$" | head -40; find . -maxdepth 2 -name catalog-info.yaml | wc -l; cat $(ls -d */catalog-info.yaml | head -3); head -c 1500 platform/catalog-info.yaml; head -c 1500 org/org.yaml; grep -h ^kind: -r . --include=*.yaml | sort | uniq -c; whoami; nproc; free -g
+1798201440 exec_create: bash -lc cd /catalog; grep -h ^kind: -r . --include=*.yaml | sort | uniq -c; grep -rnE "\\$(text|json|yaml|openapi)" --include=*.yaml . | head; grep -rn "namespace:" --include=*.yaml . | head; git -C /catalog status --short 2>&1| head -3; whoami; nproc; free -g; ls /catalog/*; ss -ltn
+1798201440 exec_create: bash -lc cd /work; time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -30; cd portal; cat backstage.json packages/backend/src/index.ts app-config.yaml
+1798201506 exec_create: bash -l
+1798201598 exec_create: bash -l
+1798201720 exec_create: bash -l
+1798201904 exec_create: bash -lc p=$(cat /work/portal.pid); ps -o pid,ppid,sid,etime,args -p $p; ps -eo pid,args | grep -vE "ps -eo|postgres"; ls -l /work; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/api/catalog/entities; node -p "require(\"/work/portal/backstage.json\").version"

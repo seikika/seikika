@@ -2,6 +2,7 @@
 //! Only accept the two documented CLI forms. Markdown is never shell input.
 
 use std::fs;
+use std::io::Write as _;
 use std::path::Path;
 use std::process::Command;
 
@@ -61,6 +62,45 @@ fn worked_examples_expose_the_subject_of_the_operators_decision() {
     assert!(seen > 0);
 }
 
+/// Backstage's own sample radar writes `HOLD`, so the example's rule may not depend on the case.
+#[test]
+fn the_radar_rule_finds_entries_on_hold_however_the_file_spells_it() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let example = root.join("examples/tool-panels");
+    let packages = root.join("packages").canonicalize().unwrap();
+    let manifest = fs::read_to_string(example.join("seikika.yaml")).unwrap();
+    let radar = fs::read_to_string(example.join("fixtures/tech-radar.ndjson")).unwrap();
+    for ring in ["Hold", "HOLD", "hold"] {
+        let temp = tempfile::tempdir().unwrap();
+        fs::create_dir(temp.path().join("fixtures")).unwrap();
+        let here = manifest.replace("../../packages", packages.to_str().unwrap());
+        fs::write(temp.path().join("seikika.yaml"), here).unwrap();
+        let respelled = radar.replace("\"Hold\"", &format!("\"{ring}\""));
+        fs::write(temp.path().join("fixtures/tech-radar.ndjson"), respelled).unwrap();
+        fs::write(
+            temp.path().join("radar.test.yaml"),
+            "name: radar\nassert:\n  - name: only the entry without a reason fails\n    expect: >-\n      \
+             score('radar-advice', 'technology:force-push').rules['says-why'] == 'fail' &&\n      \
+             score('radar-advice', 'technology:mongodb').rules['says-why'] == 'pass' &&\n      \
+             score('radar-advice', 'technology:kotlin').rules['says-why'] == 'pass'\n",
+        )
+        .unwrap();
+        let mut portal = fs::OpenOptions::new()
+            .append(true)
+            .open(temp.path().join("seikika.yaml"))
+            .unwrap();
+        writeln!(portal, "tests: [radar.test.yaml]").unwrap();
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("test")
+            .arg(temp.path())
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&output.stdout);
+        assert!(output.status.success(), "{ring}: {said}");
+        assert!(said.contains("1 passed, 0 failed"), "{ring}: {said}");
+    }
+}
+
 /// An observation in the report data, independent of labels in the embedded UI.
 fn check(name: &str, report: &str) {
     if name == "backstage" {
@@ -118,6 +158,14 @@ fn check(name: &str, report: &str) {
             assert_eq!(metric("zero")["status"], "ok");
             assert_eq!(metric("zero")["value"], 0);
         }
+        "http" => assert_eq!(
+            scores["radar-advice"]["technology:force-push"]["rules"]["says-why"],
+            "fail"
+        ),
+        "kubernetes" => assert_eq!(
+            scores["runtime"]["workload:production/payments/Deployment/payments-worker"]["rules"]["runs"],
+            "fail"
+        ),
         "port" => assert_eq!(
             scores["port-entity-implementation"]["portentity:acme/service/team~2Fledger"]["rules"]
                 ["assigned-team"],

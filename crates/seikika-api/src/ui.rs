@@ -4,9 +4,13 @@ use axum::http::{HeaderMap, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
 
 const INDEX: &str = include_str!("../ui-dist/index.html");
+const DIAGRAM: &str = include_str!("../ui-dist/diagram.html");
 include!("../ui-dist/assets.rs");
 
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+/// The page that draws diagrams runs in a frame of the portal, without an origin: it can read no
+/// session and call no API. Mermaid writes inline styles.
+const DIAGRAM_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; sandbox allow-scripts";
 
 fn response(content_type: &str, body: impl IntoResponse) -> Response {
     (
@@ -86,6 +90,16 @@ fn gzip_representation(headers: &HeaderMap) -> Option<bool> {
     }
 }
 
+/// What a path may end with after an entity ID (`routes.rs`).
+const ENTITY_VIEWS: [&str; 6] = [
+    "scorecards",
+    "view",
+    "refresh",
+    "graph",
+    "explain",
+    "workloads",
+];
+
 /// Serve the embedded assets and the portal shell for client-side routes.
 pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
     let path = uri.path();
@@ -115,22 +129,75 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
         }
         return res;
     }
+    if path == "/diagram" {
+        let mut page = response("text/html; charset=utf-8", DIAGRAM);
+        page.headers_mut().insert(
+            header::CONTENT_SECURITY_POLICY,
+            header::HeaderValue::from_static(DIAGRAM_CSP),
+        );
+        return page;
+    }
     if path == "/robots.txt" {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if path.starts_with("/v1/") || path.starts_with("/mcp") || path.starts_with("/assets/") {
-        return crate::routes::problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no route {path}"),
-        );
+    if ["/v1/", "/mcp", "/assets/", "/auth/"]
+        .iter()
+        .any(|reserved| path.starts_with(reserved))
+    {
+        return crate::routes::problem(StatusCode::NOT_FOUND, "not-found", unrouted(path));
     }
+    shell()
+}
+
+/// Why no route answers `path`. An entity ID with a plain slash, as the API itself prints it, looks
+/// like a longer path, so say how to write it.
+fn unrouted(path: &str) -> String {
+    let encoded = path
+        .strip_prefix("/v1/entities/")
+        .map(|rest| {
+            let (id, view) = rest
+                .rsplit_once('/')
+                .filter(|(_, last)| ENTITY_VIEWS.contains(last))
+                .map_or((rest, ""), |(id, last)| (id, last));
+            (id.replace('/', "%2F"), view)
+        })
+        .filter(|(id, _)| id.contains("%2F"));
+    match encoded {
+        Some((id, "")) => {
+            format!("no route {path}. Write each slash in an entity ID as %2F: /v1/entities/{id}")
+        }
+        Some((id, view)) => format!(
+            "no route {path}. Write each slash in an entity ID as %2F: /v1/entities/{id}/{view}"
+        ),
+        None => format!("no route {path}"),
+    }
+}
+
+/// The portal's page without any catalog data: its scripts load that as the caller.
+pub(crate) fn shell() -> Response {
     response("text/html; charset=utf-8", INDEX)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_plain_slash_in_an_entity_id_is_explained() {
+        for (path, says) in [
+            (
+                "/v1/entities/component:default/web",
+                "/v1/entities/component:default%2Fweb",
+            ),
+            (
+                "/v1/entities/component:default/web/graph",
+                "/v1/entities/component:default%2Fweb/graph",
+            ),
+        ] {
+            assert!(unrouted(path).ends_with(says), "{}", unrouted(path));
+        }
+        assert_eq!(unrouted("/v1/entitys/x"), "no route /v1/entitys/x");
+    }
 
     #[test]
     fn static_asset_representation_honors_explicit_exclusions_and_preferences() {

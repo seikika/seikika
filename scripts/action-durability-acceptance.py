@@ -51,7 +51,7 @@ def write_portal(work):
         "apiVersion": "seikika.com/v1alpha1",
         "portal": {"name": "durability", "owner": "group:maintainers", "seikika": "0.1"},
         "connectors": [{"name": "records", "package": "fixture", "runtime": "remote",
-                        "records": ["repo"]}],
+                        "records": ["repo"], "notify": True}],
         "kinds": [{"name": "Repo", "identityFrom": ["connector:records"], "fields": {"reviewer": {"type": "string"}},
                    "sources": {"default": ["connector:records"]},
                    "map": [{"from": "records/repo", "id": "'repo:' + record.name", "set": "{'reviewer': record.reviewer}"}]}],
@@ -71,8 +71,9 @@ def write_portal(work):
         "name": "gated-mark",
         "executor": {"type": "command", "preview": True,
                      "run": 'if [ "$SEIKIKA_PHASE" = preview ]; then '
+                            'fail=; if [ -e fail-preview ]; then fail=1; fi; '
                             'if [ -e gate ]; then touch entered; while [ -e gate ]; do sleep 0.05; done; fi; '
-                            'if [ -e fail-preview ]; then echo retired-preview-detail >&2; exit 7; fi; '
+                            'if [ -n "$fail" ]; then echo retired-preview-detail >&2; exit 7; fi; '
                             'else echo effect >> gated-effects; fi'},
     }
     manifest["actions"].extend([preview_gate, {**preview_gate, "name": "gated-reviewed-mark",
@@ -130,7 +131,9 @@ def publish_reviewer(url, reviewer, peers=()):
         assert entity["fields"]["reviewer"] == reviewer, entity
 
 
-def across_publication(url, work, path, body, user, reviewer, peers):
+def across_publication(url, work, path, body, user, reviewer, peers, meanwhile=lambda: None):
+    """Send a request, and publish `reviewer` while the executor previews it. The server prepares
+    the request again on the new snapshot, so the answer never comes from the superseded one."""
     gate, entered = work / "gate", work / "entered"
     assert not entered.exists()
     gate.touch()
@@ -138,6 +141,7 @@ def across_publication(url, work, path, body, user, reviewer, peers):
         pending_call = executor.submit(request, url, path, body, user)
         try:
             wait(entered.exists, "request never reached the executor preview")
+            meanwhile()
             publish_reviewer(url, reviewer, peers)
         finally:
             gate.unlink()
@@ -158,11 +162,52 @@ def check_revision_fences(url, work, peers=()):
 
         before = expect(url, "/v1/runs", 200)
         status, response = across_publication(url, work, path, body, user, reviewer, peers)
-        assert status == 503, (status, response)
-        assert expect(url, "/v1/runs", 200) == before
+        if user == "ann":
+            # The confirmed facts changed, so nothing is admitted.
+            assert (status, response.get("code")) == (409, "preview-stale"), (status, response)
+            assert expect(url, "/v1/runs", 200) == before
+        else:
+            # The approved effects are the same: the approval counts once, on the new snapshot.
+            assert status == 200 and response["state"] != "awaiting_approval", (status, response)
+            effects = work / "gated-effects"
+            wait(effects.exists, "the approved run had no effect")
+            assert effects.read_text().splitlines() == ["effect"]
+            effects.unlink()
         assert not (work / "gated-effects").exists()
 
     check_failed_preparation(url, work, inputs, peers)
+
+
+def inbox(url, user, query=""):
+    status, page = request(url, "/v1/notifications" + query, user=user)
+    assert status == 200, page
+    return page["notifications"]
+
+
+def check_connector_notice(urls):
+    """Two instances receive the same message at once: people get it once, and read it once."""
+    batch = [{"type": "notification", "id": "incident-1", "entity": "repo:sample",
+              "title": "Checkout is slow", "to": ["user:cat"], "severity": "high"}]
+    with ThreadPoolExecutor(4) as executor:
+        sent = list(executor.map(lambda url: request(url, "/v1/ingest", batch), list(urls) * 4))
+    assert all(status == 202 for status, _ in sent), sent
+    for url in urls:
+        notices = inbox(url, "cat")
+        assert [n["title"] for n in notices] == ["Checkout is slow"], notices
+        assert notices[0]["source"] == {"type": "connector", "name": "records"}
+        assert expect_count(url, "cat") == 1
+    seen = [{"id": notices[0]["id"], "revision": notices[0]["revision"]}]
+    req = Request(urls[0] + "/v1/notifications/read", data=json.dumps({"notifications": seen}).encode(),
+                  headers={"Content-Type": "application/json", "x-seikika-user": "cat"})
+    with urlopen(req, timeout=10) as response:
+        assert response.status == 204
+    assert expect_count(urls[-1], "cat") == 0 and inbox(urls[-1], "cat")[0]["read"]
+    expect(urls[-1], "/v1/ingest", 202, batch)
+    assert expect_count(urls[0], "cat") == 0, "a resent message is not new"
+
+
+def expect_count(url, user):
+    return request(url, "/v1/notifications/unread", user=user)[1]["unread"]
 
 
 def check_failed_preparation(url, work, inputs, peers):
@@ -181,19 +226,23 @@ def check_failed_preparation(url, work, inputs, peers):
         blocked = expect(url, base + "/runs", 409, run)
         assert blocked["code"] == "blocked" and failure_status in blocked["detail"]
         assert "retired-preview-detail" not in str(blocked)
-        before = expect(url, "/v1/runs", 200)
-        # Re-publish identical entity facts to advance the snapshot while keeping
-        # the confirm token valid. A superseded failure must have no public detail.
+        # Re-publish identical entity facts to advance the snapshot while keeping the confirm token
+        # valid, and repair the executor meanwhile. The superseded failure must not be reported.
         reviewer = expect(url, "/v1/entities/repo:sample", 200)["fields"]["reviewer"]
-        for endpoint, body in (("previews", inputs), ("runs", run)):
+        effects = work / "gated-effects"
+        for endpoint, body, answer in (("previews", inputs, 200), ("runs", run, 202)):
+            failure.touch()
+            assert not effects.exists()
             status, response = across_publication(
-                url, work, base + "/" + endpoint, body, "ann", reviewer, peers)
-            assert status == 503 and response["code"] == "snapshot-not-ready", (endpoint, status, response)
+                url, work, base + "/" + endpoint, body, "ann", reviewer, peers, failure.unlink)
+            assert status == answer and not response.get("blockers"), (endpoint, status, response)
             assert failure_status not in str(response) and "retired-preview-detail" not in str(response)
-        assert expect(url, "/v1/runs", 200) == before
-        assert not (work / "gated-effects").exists()
+        wait(effects.exists, "the confirmed run had no effect")
+        assert effects.read_text().splitlines() == ["effect"]
+        expect(url, base + "/runs", 409, run)
+        effects.unlink()
     finally:
-        failure.unlink()
+        failure.unlink(missing_ok=True)
 
 
 def exercise(binary, database, work):
@@ -264,11 +313,19 @@ def exercise(binary, database, work):
         expect(recovered, base + "/runs", 409, rejected)
         assert effects.read_text().splitlines() == [run_id]
         assert sql("SELECT id FROM seikika.runs") == run_id
+        # The recovered run tells its requester once, whichever instance they ask.
+        for replica in (reader, recovered):
+            assert [(n["run"], n["state"]) for n in inbox(replica, "ann")] == [(run_id, "failed")]
+        check_connector_notice((reader, recovered))
         reviewed = "/v1/actions/reviewed-mark"
         token = expect(reader, reviewed + "/previews", 200, inputs)["confirm_token"]
         pending = expect(reader, reviewed + "/runs", 202, {**inputs, "confirm_token": token})
         assert pending["state"] == "awaiting_approval", pending
         approval_path = "/v1/runs/" + pending["id"] + "/approvals"
+        for replica in (reader, recovered):
+            waiting = inbox(replica, "bob", "?unread=true")
+            assert [(n["event"], n["run"]) for n in waiting] == [("approval", pending["id"])], waiting
+            assert inbox(replica, "cat", "?unread=true") == []
 
         def approve(url):
             barrier.wait(timeout=10)
@@ -280,6 +337,9 @@ def exercise(binary, database, work):
         assert any(status in (403, 409) for status, _ in decisions), decisions
         wait(lambda: expect(reader, "/v1/runs/" + pending["id"], 200)["state"] == "unverified",
              "approved action did not complete")
+        for replica in (reader, recovered):
+            assert inbox(replica, "bob") == [], "the approval was given"
+            assert [n["run"] for n in inbox(replica, "ann")] == [pending["id"], run_id]
         expected_effects = [run_id, pending["id"]]
         assert effects.read_text().splitlines() == expected_effects
 
@@ -306,6 +366,7 @@ if __name__ == "__main__":
         write_portal(work)
         with server(binary, None, work, "file-mode") as url:
             publish_reviewer(url, "user:bob")
+            check_connector_notice((url,))
             check_revision_fences(url, work)
         print("PASS file-backed action admission and approval revision fences")
     with tempfile.TemporaryDirectory(prefix="seikika-actions-pg-") as directory:

@@ -5,6 +5,7 @@ use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
 use serde_json::Value;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use sqlx::{ConnectOptions, Postgres, Row, Transaction};
+use std::collections::BTreeSet;
 use std::num::NonZeroU32;
 
 /// States for which a served worker can recover an abandoned run or observe its outcome.
@@ -44,6 +45,26 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0006_token_scope",
         include_str!("../migrations/0006_token_scope.sql"),
     ),
+    (
+        "0007_sessions",
+        include_str!("../migrations/0007_sessions.sql"),
+    ),
+    (
+        "0008_connector_control",
+        include_str!("../migrations/0008_connector_control.sql"),
+    ),
+    (
+        "0009_notifications",
+        include_str!("../migrations/0009_notifications.sql"),
+    ),
+    (
+        "0010_notification_delivery",
+        include_str!("../migrations/0010_notification_delivery.sql"),
+    ),
+    (
+        "0011_history",
+        include_str!("../migrations/0011_history.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -53,8 +74,41 @@ pub struct PgStore {
     lease_slots: std::sync::Arc<tokio::sync::Semaphore>,
 }
 
-fn err(e: impl std::fmt::Display) -> StoreError {
-    StoreError::Io(e.to_string())
+pub(crate) fn err<E: std::fmt::Display + 'static>(e: E) -> StoreError {
+    match (&e as &dyn std::any::Any).downcast_ref::<sqlx::Error>() {
+        Some(cause) if passes(cause) => StoreError::Unavailable(e.to_string()),
+        _ => StoreError::Io(e.to_string()),
+    }
+}
+
+/// Whether the same statement may succeed later, with nothing changed about it.
+fn passes(e: &sqlx::Error) -> bool {
+    use sqlx::Error as E;
+    match e {
+        E::Io(_) | E::PoolTimedOut | E::PoolClosed | E::WorkerCrashed => true,
+        // <https://www.postgresql.org/docs/16/errcodes-appendix.html>
+        E::Database(e) => e.code().is_some_and(|code| {
+            // Connection lost, transaction rolled back, out of resources, operator intervention;
+            // then a standby that accepts no writes, and a lock that is taken.
+            ["08", "40", "53", "57"]
+                .iter()
+                .any(|class| code.starts_with(class))
+                || matches!(&*code, "25006" | "55P03")
+        }),
+        _ => false,
+    }
+}
+
+/// What to do when the server answers but has no such database (SQLSTATE 3D000).
+fn no_database(e: &sqlx::Error) -> Option<String> {
+    let e = e.as_database_error()?;
+    (e.code()? == "3D000").then(|| {
+        format!(
+            "{}; Seikika creates its tables but not the database, so run `CREATE DATABASE …` on \
+             this server first, or name a database that exists",
+            e.message()
+        )
+    })
 }
 
 impl PgStore {
@@ -70,13 +124,29 @@ impl PgStore {
     async fn lease_session(
         &self,
     ) -> Result<(sqlx::PgConnection, tokio::sync::OwnedSemaphorePermit), StoreError> {
-        let slot = self
-            .lease_slots
-            .clone()
-            .try_acquire_owned()
-            .map_err(|_| err("all database lease sessions are busy"))?;
+        let slot =
+            self.lease_slots.clone().try_acquire_owned().map_err(|_| {
+                StoreError::Unavailable("all database lease sessions are busy".into())
+            })?;
         let connection = self.pool.connect_options().connect().await.map_err(err)?;
         Ok((connection, slot))
+    }
+
+    /// How many connections the database accepts from ordinary users, all clients together.
+    pub async fn connections_accepted(&self) -> Result<u32, StoreError> {
+        let accepted: i32 = sqlx::query_scalar(
+            "SELECT current_setting('max_connections')::int
+                    - current_setting('superuser_reserved_connections')::int",
+        )
+        .fetch_one(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(accepted.unsigned_abs())
+    }
+
+    /// How many connections this store opens at most: its pool, and as many for leases.
+    pub fn connections_used(&self) -> u32 {
+        2 * self.pool.options().get_max_connections()
     }
 
     /// Connect and apply migrations.
@@ -105,7 +175,7 @@ impl PgStore {
                 {
                     tokio::time::sleep(std::time::Duration::from_millis(500)).await;
                 }
-                Err(e) => return Err(err(e)),
+                Err(e) => return Err(err(no_database(&e).unwrap_or_else(|| e.to_string()))),
             }
         };
         let mut tx = pool.begin().await.map_err(err)?;
@@ -193,12 +263,13 @@ impl PgStore {
             .await
             .map_err(err)
     }
-}
 
-#[async_trait::async_trait]
-impl Store for PgStore {
-    async fn ingest(&self, connector: &str, batch: &[Value]) -> Result<u64, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
+    /// Store one batch of connector messages as one input version, and commit `tx`.
+    pub(crate) async fn write_batch(
+        mut tx: Transaction<'_, Postgres>,
+        connector: &str,
+        batch: &[Value],
+    ) -> Result<u64, StoreError> {
         let version = Self::new_version(&mut tx, Some(connector), "ingest").await?;
         let (mut records, mut deletes) = (0i32, 0i32);
         let mut command: Option<String> = None;
@@ -252,6 +323,14 @@ impl Store for PgStore {
             .map_err(err)?;
         tx.commit().await.map_err(err)?;
         Ok(version as u64)
+    }
+}
+
+#[async_trait::async_trait]
+impl Store for PgStore {
+    async fn ingest(&self, connector: &str, batch: &[Value]) -> Result<u64, StoreError> {
+        let tx = self.pool.begin().await.map_err(err)?;
+        Self::write_batch(tx, connector, batch).await
     }
 
     async fn put_native(&self, values: Vec<NativeValue>) -> Result<u64, StoreError> {
@@ -451,12 +530,36 @@ impl PgStore {
         }))
     }
 
+    /// The `(object, relation, subject)` tuples installed by the publication at `generation`,
+    /// read in one statement with the head. None are returned once another has replaced it.
+    pub async fn installed_tuples(&self, generation: i64) -> Result<BTreeSet<Tuple>, StoreError> {
+        let rows: Vec<Tuple> = sqlx::query_as(
+            "SELECT t.object, t.relation, t.subject
+             FROM seikika.derived_tuples t, seikika.publication_head h
+             WHERE h.singleton AND h.generation = $1",
+        )
+        .bind(generation)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(rows.into_iter().collect())
+    }
+
     /// Serialize the watermark and tuple update on the same transaction and connection.
     /// Returns the installed generation, or None if another publication superseded the candidate.
     pub async fn publish(
         &self,
         p: &Publication<'_>,
     ) -> Result<Option<PublicationHead>, StoreError> {
+        Ok(self.publish_installing(p).await?.map(|(head, _)| head))
+    }
+
+    /// [`Self::publish`], and whether this call installed the candidate's tuples. It did not when
+    /// the same snapshot was already published, possibly by a release that derives other tuples.
+    pub async fn publish_installing(
+        &self,
+        p: &Publication<'_>,
+    ) -> Result<Option<(PublicationHead, bool)>, StoreError> {
         let mut tx = self.pool.begin().await.map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100001)")
             .execute(&mut *tx)
@@ -474,7 +577,7 @@ impl PgStore {
                 generation: installed,
             };
             if head.snapshot_id == p.snapshot_id {
-                return Ok(Some(head));
+                return Ok(Some((head, false)));
             }
             same_base = Some(&head) == p.previous_snapshot;
             let current_policy = head.policy_hash();
@@ -522,10 +625,32 @@ impl PgStore {
         .await
         .map_err(err)?;
         tx.commit().await.map_err(err)?;
-        Ok(Some(PublicationHead {
+        let head = PublicationHead {
             snapshot_id: p.snapshot_id.to_owned(),
             generation,
-        }))
+        };
+        Ok(Some((head, true)))
+    }
+
+    /// Remove all but the newest `keep` input versions and snapshots. Records and native values
+    /// keep the version they came with, and the snapshot that is served always stays.
+    pub async fn prune_history(&self, keep: u32) -> Result<(), StoreError> {
+        for statement in [
+            "DELETE FROM seikika.input_versions
+             WHERE version <= (SELECT max(version) FROM seikika.input_versions) - $1",
+            "DELETE FROM seikika.snapshots s
+             WHERE s.published_at <= (SELECT published_at FROM seikika.snapshots
+                                     ORDER BY published_at DESC OFFSET $1 LIMIT 1)
+               AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
+                               WHERE h.snapshot_id = s.snapshot_id)",
+        ] {
+            sqlx::query(statement)
+                .bind(i64::from(keep))
+                .execute(&self.pool)
+                .await
+                .map_err(err)?;
+        }
+        Ok(())
     }
 
     async fn install_tuples(
@@ -607,6 +732,52 @@ impl PgStore {
         .await
         .map_err(err)?;
         Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
+    }
+
+    /// Keep a browser session by the hash of its cookie, and drop the ones that have ended.
+    pub async fn create_session(
+        &self,
+        hash: &str,
+        subject: &str,
+        expires_at: u64,
+    ) -> Result<(), StoreError> {
+        sqlx::query("DELETE FROM seikika.sessions WHERE expires_at <= now()")
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+        sqlx::query(
+            "INSERT INTO seikika.sessions (session_hash, subject, expires_at)
+             VALUES ($1, $2, to_timestamp($3))",
+        )
+        .bind(hash)
+        .bind(subject)
+        .bind(i64::try_from(expires_at).unwrap_or(i64::MAX))
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    /// The subject of a live browser session, by the hash of its cookie. An error means the
+    /// database could not say, which is not the same as a session that has ended.
+    pub async fn session_subject(&self, hash: &str) -> Result<Option<String>, StoreError> {
+        sqlx::query_scalar(
+            "SELECT subject FROM seikika.sessions WHERE session_hash = $1 AND expires_at > now()",
+        )
+        .bind(hash)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(err)
+    }
+
+    /// End a browser session.
+    pub async fn delete_session(&self, hash: &str) -> Result<(), StoreError> {
+        sqlx::query("DELETE FROM seikika.sessions WHERE session_hash = $1")
+            .bind(hash)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+        Ok(())
     }
 
     /// Store an action run's record (a JSON document), replacing the one with its id.
@@ -762,16 +933,24 @@ pub(crate) async fn require_publication(
     }
 }
 
+/// The notifications that commit with a run transition, so neither exists without the other.
+#[derive(Debug, Clone, Copy)]
+pub struct Inbox<'a> {
+    pub portal: &'a str,
+    pub changes: &'a [crate::notifications::Change],
+}
+
 impl PgRunLease {
-    /// Spend the token and insert its first audit record in one transaction.
+    /// Spend the token and insert its first audit record, and send the notifications the run
+    /// calls for, in one transaction.
     pub async fn admit(
         &mut self,
         token: &str,
         issued: i64,
         id: &str,
         doc: &str,
-        snapshot: &str,
-        generation: i64,
+        (snapshot, generation): (&str, i64),
+        inbox: Inbox<'_>,
     ) -> Result<bool, StoreError> {
         use sqlx::Connection;
         let mut tx = self.connection.begin().await.map_err(err)?;
@@ -787,6 +966,7 @@ impl PgRunLease {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
         tx.commit().await.map_err(err)?;
         Ok(true)
     }
@@ -796,19 +976,24 @@ impl PgRunLease {
         &mut self,
         id: &str,
         doc: &str,
-        snapshot: &str,
-        generation: i64,
+        (snapshot, generation): (&str, i64),
+        inbox: Inbox<'_>,
     ) -> Result<(), StoreError> {
         use sqlx::Connection;
         let mut tx = self.connection.begin().await.map_err(err)?;
         require_publication(&mut tx, snapshot, generation).await?;
         Self::write_doc(&mut tx, id, doc).await?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
         tx.commit().await.map_err(err)
     }
 
     /// Persist worker progress on the connection that owns this run.
-    pub async fn save(&mut self, id: &str, doc: &str) -> Result<(), StoreError> {
-        Self::write_doc(&mut self.connection, id, doc).await
+    pub async fn save(&mut self, id: &str, doc: &str, inbox: Inbox<'_>) -> Result<(), StoreError> {
+        use sqlx::Connection;
+        let mut tx = self.connection.begin().await.map_err(err)?;
+        Self::write_doc(&mut tx, id, doc).await?;
+        crate::notifications::write(&mut tx, inbox.portal, inbox.changes).await?;
+        tx.commit().await.map_err(err)
     }
 
     async fn write_doc(
