@@ -2,9 +2,11 @@
 //! writes runs as it is. This runs on the server of others, so it may take only so much time and
 //! memory: loops are counted, and nothing in one may make values that grow as it runs.
 
-use crate::eval::{Expr, ExprValue, Scope};
-use cel::common::ast::{EntryExpr, Expr as Ast, IdedExpr, LiteralValue, operators};
+use crate::eval::{Expr, ExprValue};
+use cel::common::ast::{CallExpr, EntryExpr, Expr as Ast, IdedExpr, LiteralValue, operators};
 use cel::{Context, Env, ExecutionError, RuntimeOptions};
+use regex::Regex;
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -17,19 +19,30 @@ const NESTED: usize = 9;
 const TURNS: u64 = 10_000;
 /// Values that the lists and maps written inside loops hold together: each turn makes them again.
 const WRITTEN_IN_LOOPS: usize = 100;
-/// `matches` calls: each compiles its pattern again for every entity.
+/// `matches` calls.
 const PATTERNS: usize = 10;
-/// The largest compiled pattern, in bytes.
-const PATTERN: usize = 256 * 1024;
-/// How long one evaluation may take. Long, because a busy machine can pause it.
-const LONGEST_RUN: Duration = Duration::from_millis(500);
+/// The largest compiled pattern, in bytes. Compiling one of these takes about a millisecond.
+const PATTERN: usize = 64 * 1024;
+/// How long one evaluation may take. Ordinary ones take microseconds, but a busy machine can pause
+/// them.
+const LONGEST_RUN: Duration = Duration::from_millis(100);
+/// What a call of `matches` becomes: the same with the pattern compiled already. The library would
+/// compile it again for each entity. No expression can name it, because of the space.
+const COMPILED: &str = "compiled matches";
 
 thread_local! {
     static ROOT: Context<'static, 'static> = {
         let mut env = Env::stdlib();
         env.set_options(RuntimeOptions::default().with_max_iterations(TURNS));
-        Context::with_env(Arc::new(env))
+        let mut root = Context::with_env(Arc::new(env));
+        root.add_function(COMPILED, |text: Arc<String>, pattern: i64| {
+            PATTERNS_IN_USE.with_borrow(|patterns| patterns[pattern as usize].is_match(&text))
+        })
+        .expect("the standard library has no such name");
+        root
     };
+    /// The patterns of the question that this thread evaluates.
+    static PATTERNS_IN_USE: RefCell<Arc<[Regex]>> = RefCell::new(Arc::new([]));
 }
 
 /// Why a question has no answer.
@@ -43,7 +56,10 @@ pub enum Unanswered {
 
 /// A compiled expression from a caller.
 #[derive(Debug, Clone)]
-pub struct Question(Expr);
+pub struct Question {
+    expr: IdedExpr,
+    patterns: Arc<[Regex]>,
+}
 
 impl Question {
     /// Parse `source`, and refuse what could grow without bound. The error says what to change.
@@ -55,14 +71,18 @@ impl Question {
             return Err(format!("its brackets are nested more than {NESTED} deep"));
         }
         let expr = Expr::compile(source)?;
+        let mut expr = expr.ast().clone();
         let mut seen = Seen::default();
-        seen.walk(expr.ast(), false)?;
-        Ok(Self(expr))
+        seen.walk(&mut expr, false)?;
+        Ok(Self {
+            expr,
+            patterns: seen.patterns.into(),
+        })
     }
 
     /// The `entity.<field> == '<string>'` comparisons that it requires.
     pub fn required_equalities(&self) -> Vec<(String, String)> {
-        crate::analysis::equalities_in(self.0.ast())
+        crate::analysis::equalities_in(&self.expr)
     }
 
     /// Evaluate it with `vars` bound.
@@ -74,7 +94,8 @@ impl Question {
             for (name, value) in vars {
                 ctx.add_variable_from_value(*name, value.0.clone());
             }
-            self.0.execute(&Scope(&ctx))
+            PATTERNS_IN_USE.set(self.patterns.clone());
+            ctx.resolve(&self.expr).map(ExprValue)
         });
         match answer {
             Err(ExecutionError::Interrupted | ExecutionError::IterationBudgetExceeded { .. }) => {
@@ -105,16 +126,16 @@ fn nesting(source: &str) -> usize {
 /// What a walk over an expression has counted.
 #[derive(Default)]
 struct Seen {
-    patterns: usize,
+    patterns: Vec<Regex>,
     written: usize,
 }
 
 impl Seen {
-    fn walk(&mut self, e: &IdedExpr, looped: bool) -> Result<(), String> {
-        match &e.expr {
+    fn walk(&mut self, e: &mut IdedExpr, looped: bool) -> Result<(), String> {
+        match &mut e.expr {
             Ast::Call(call) => {
                 if call.func_name == "matches" {
-                    self.pattern(call.args.last())?;
+                    self.pattern(call)?;
                 }
                 if looped && call.func_name == operators::ADD && !call.args.iter().any(is_number) {
                     return Err(
@@ -122,33 +143,38 @@ impl Seen {
                     );
                 }
                 call.target
-                    .iter()
-                    .map(|target| &**target)
-                    .chain(&call.args)
+                    .iter_mut()
+                    .map(|target| &mut **target)
+                    .chain(&mut call.args)
                     .try_for_each(|arg| self.walk(arg, looped))
             }
-            Ast::Select(select) => self.walk(&select.operand, looped),
+            Ast::Select(select) => self.walk(&mut select.operand, looped),
             Ast::Comprehension(c) => {
-                self.walk(&c.iter_range, looped)?;
-                self.walk(&c.loop_cond, true)?;
-                self.step(&c.loop_step, &c.accu_var)
+                self.walk(&mut c.iter_range, looped)?;
+                self.walk(&mut c.loop_cond, true)?;
+                self.step(&mut c.loop_step, &c.accu_var)
             }
             Ast::List(list) => {
                 if looped {
                     list.elements.iter().try_for_each(|e| self.written(e))?;
                 }
-                list.elements.iter().try_for_each(|e| self.walk(e, looped))
+                list.elements
+                    .iter_mut()
+                    .try_for_each(|e| self.walk(e, looped))
             }
             Ast::Map(_) | Ast::Struct(_) if looped => {
                 Err("a map cannot be made inside all, exists, map or filter".into())
             }
-            Ast::Map(map) => map.entries.iter().try_for_each(|entry| match &entry.expr {
-                EntryExpr::MapEntry(entry) => {
-                    self.walk(&entry.key, looped)?;
-                    self.walk(&entry.value, looped)
-                }
-                EntryExpr::StructField(field) => self.walk(&field.value, looped),
-            }),
+            Ast::Map(map) => map
+                .entries
+                .iter_mut()
+                .try_for_each(|entry| match &mut entry.expr {
+                    EntryExpr::MapEntry(entry) => {
+                        self.walk(&mut entry.key, looped)?;
+                        self.walk(&mut entry.value, looped)
+                    }
+                    EntryExpr::StructField(field) => self.walk(&mut field.value, looped),
+                }),
             Ast::Struct(_) => Err("it makes a struct, and none is known here".into()),
             Ast::Ident(_) | Ast::Literal(_) | Ast::Unspecified => Ok(()),
         }
@@ -156,19 +182,19 @@ impl Seen {
 
     /// The step of a loop, which adds one element to the result so far. The macro wrote that `+`,
     /// not the caller.
-    fn step(&mut self, e: &IdedExpr, result: &str) -> Result<(), String> {
+    fn step(&mut self, e: &mut IdedExpr, result: &str) -> Result<(), String> {
         let is_result = |e: &IdedExpr| matches!(&e.expr, Ast::Ident(name) if name == result);
-        match &e.expr {
+        match &mut e.expr {
             Ast::Call(call) if call.func_name == operators::ADD && is_result(&call.args[0]) => {
-                match &call.args[1].expr {
-                    Ast::List(one) => one.elements.iter().try_for_each(|e| self.walk(e, true)),
-                    _ => self.walk(&call.args[1], true),
+                match &mut call.args[1].expr {
+                    Ast::List(one) => one.elements.iter_mut().try_for_each(|e| self.walk(e, true)),
+                    _ => self.walk(&mut call.args[1], true),
                 }
             }
             Ast::Call(call) if call.func_name == operators::CONDITIONAL => {
-                self.walk(&call.args[0], true)?;
+                self.walk(&mut call.args[0], true)?;
                 call.args[1..]
-                    .iter()
+                    .iter_mut()
                     .try_for_each(|arg| self.step(arg, result))
             }
             _ => self.walk(e, true),
@@ -189,22 +215,38 @@ impl Seen {
         }
     }
 
-    fn pattern(&mut self, arg: Option<&IdedExpr>) -> Result<(), String> {
-        self.patterns += 1;
-        if self.patterns > PATTERNS {
+    /// Compile the pattern of a call of `matches`, and have the call use it.
+    fn pattern(&mut self, call: &mut CallExpr) -> Result<(), String> {
+        if self.patterns.len() == PATTERNS {
             return Err(format!("it calls matches more than {PATTERNS} times"));
         }
-        let Some(Ast::Literal(LiteralValue::String(pattern))) = arg.map(|a| &a.expr) else {
+        let pattern = call.args.pop();
+        let Some(Ast::Literal(LiteralValue::String(pattern))) = pattern.map(|a| a.expr) else {
             return Err("the pattern of matches must be a literal string".into());
         };
-        regex::RegexBuilder::new(pattern.inner())
+        let compiled = regex::RegexBuilder::new(pattern.inner())
             .size_limit(PATTERN)
             .build()
-            .map(|_| ())
             .map_err(|e| match e {
-                regex::Error::CompiledTooBig(_) => "the pattern of matches is too large".into(),
+                regex::Error::CompiledTooBig(_) => "the pattern of matches is too large".to_owned(),
                 other => format!("the pattern of matches is not valid: {other}"),
-            })
+            })?;
+        // `text.matches(p)` and `matches(text, p)` are the same.
+        let text = call.target.take().map(|t| *t).or_else(|| call.args.pop());
+        let Some(text) = text.filter(|_| call.args.is_empty()) else {
+            return Err("matches takes one text and one pattern".into());
+        };
+        let index = i64::try_from(self.patterns.len()).expect("a few patterns");
+        self.patterns.push(compiled);
+        call.func_name = COMPILED.into();
+        call.args = vec![
+            text,
+            IdedExpr {
+                id: 0,
+                expr: Ast::Literal(LiteralValue::Int(index.into())),
+            },
+        ];
+        Ok(())
     }
 }
 
@@ -314,6 +356,7 @@ mod tests {
             ),
             ("entity.title.matches(entity.title)", "literal"),
             ("entity.title.matches('(')", "not valid"),
+            ("matches(entity.title, 'a', 'b')", "one text"),
         ] {
             let refused = Question::compile(source).unwrap_err();
             assert!(refused.contains(reason), "{source}: {refused}");

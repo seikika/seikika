@@ -4,6 +4,7 @@
 use crate::access::{Caller, Visibility};
 use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
+use crate::turns::Turn;
 use aws_lc_rs::constant_time::verify_slices_are_equal;
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
@@ -434,8 +435,9 @@ fn list_candidates<'a>(
         .as_ref()
         .map_or(std::ops::Bound::Unbounded, std::ops::Bound::Excluded);
     // A filter that requires `entity.<field> == '<value>'` matches only entities whose field has
-    // that value (a redacted field is an object, never a string), so start from those. Only when
-    // `kind` names exactly one kind, and never for `id`, which the filter sees as the entity id.
+    // that value, so start from those. Only for a field that everybody who may view the entity may
+    // read: whether one has a value they may not know would show in the time. Only when `kind`
+    // names exactly one kind, and never for `id`, which the filter sees as the entity id.
     let kind = q.kind.as_deref().and_then(|k| {
         let mut named = s
             .manifest
@@ -449,7 +451,12 @@ fn list_candidates<'a>(
             .map(Question::required_equalities)
             .unwrap_or_default()
             .into_iter()
-            .filter(|(f, _)| f != "id" && k.fields.contains_key(f))
+            .filter(|(f, _)| {
+                let field = k.fields.get(f);
+                f != "id"
+                    && field
+                        .is_some_and(|f| crate::access::facet_needs(f.facet.as_deref()).is_none())
+            })
             .map(|(f, v)| (p.by_field.get(&p.derived, &k.name, &f), v))
             .min_by_key(|(ix, v)| ix.get(v).map_or(0, Vec::len))
     });
@@ -478,19 +485,28 @@ fn list_candidates<'a>(
                 .as_deref()
                 .is_none_or(|k| k.eq_ignore_ascii_case(&e.kind))
         })
+        // A title that not everybody may read is compared in `Listing::names`, for who may.
         .filter(|(id, e)| {
-            needle.as_ref().is_none_or(|n| {
-                let title = e
-                    .fields
-                    .get("title")
-                    .and_then(Value::as_str)
-                    .unwrap_or_default()
-                    .to_lowercase();
-                id.to_lowercase().contains(n) || title.contains(n)
-            })
+            needle
+                .as_ref()
+                .is_none_or(|n| restricts_title(s, &e.kind) || names(id, &e.fields, n))
         })
         .map(|(id, _)| id)
         .collect()
+}
+
+/// Whether the id or the title of an entity with these `fields` contains `needle`.
+fn names(id: &str, fields: &serde_json::Map<String, Value>, needle: &str) -> bool {
+    let title = fields.get("title").and_then(Value::as_str);
+    id.to_lowercase().contains(needle)
+        || title.is_some_and(|title| title.to_lowercase().contains(needle))
+}
+
+/// Whether some who may view an entity of `kind` may not read its title.
+fn restricts_title(s: &AppState, kind: &str) -> bool {
+    let kind = s.manifest.kinds.iter().find(|k| k.name == kind);
+    let title = kind.and_then(|k| k.fields.get("title"));
+    title.is_some_and(|title| crate::access::facet_needs(title.facet.as_deref()).is_some())
 }
 
 /// A filter did more work for one entity than it may.
@@ -539,111 +555,6 @@ impl ListFilter<'_> {
             // It does not fit this entity, which therefore is not one of those asked for.
             Err(Unanswered::Failed(_)) => Ok(false),
             Err(Unanswered::TooMuchWork) => Err(TooMuchWork),
-        }
-    }
-
-    /// What a viewer sees is the summary or the whole entity, so an entity the filter rejects in
-    /// both shapes can't match: drop it before asking the authorizer. The result is the same.
-    fn may_match(&self, id: &str) -> Result<bool, TooMuchWork> {
-        let whole = Visibility {
-            view: true,
-            details: true,
-        };
-        let summary = Visibility {
-            view: true,
-            details: false,
-        };
-        // Scores' rule outcomes are owner-only by default, so they can differ by shape too.
-        let differ = self.wants_scores || self.s.hides_details(&self.p.derived.entities[id].kind);
-        Ok(self.matches(id, whole)? || (differ && self.matches(id, summary)?))
-    }
-}
-
-/// How long a filter may run before it lets other requests go first.
-const SLICE: Duration = Duration::from_millis(5);
-/// What a filter may use before it needs one of the few places for slow ones.
-const QUICK: Duration = Duration::from_millis(20);
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Spent {
-    Some,
-    All,
-}
-
-/// The time a list spends on its filter. A filter that few entities match reads the whole catalog,
-/// which must not hold up the requests of others.
-struct Work<'a> {
-    /// How long one page may spend on its filter. The rest is for the next page.
-    page: Duration,
-    slow: &'a tokio::sync::Semaphore,
-    place: Option<tokio::sync::SemaphorePermit<'a>>,
-    slice: std::time::Instant,
-    used: Duration,
-    spent: Spent,
-}
-
-impl<'a> Work<'a> {
-    fn new(s: &'a AppState) -> Self {
-        Self {
-            page: s.config.filter_page,
-            slow: &s.slow_filters,
-            place: None,
-            slice: std::time::Instant::now(),
-            used: Duration::ZERO,
-            spent: Spent::Some,
-        }
-    }
-
-    /// Called after each entity: let others run now and then, and say when the time is used up.
-    async fn pause(&mut self) -> Spent {
-        let slice = self.slice.elapsed();
-        if slice < SLICE {
-            return self.spent;
-        }
-        self.used += slice;
-        if self.used > QUICK && self.place.is_none() {
-            let place = tokio::time::timeout(self.page, self.slow.acquire()).await;
-            self.place = place.ok().and_then(Result::ok);
-        } else {
-            tokio::task::yield_now().await;
-        }
-        if self.used > self.page || (self.used > QUICK && self.place.is_none()) {
-            self.spent = Spent::All;
-        }
-        self.slice = std::time::Instant::now();
-        self.spent
-    }
-}
-
-/// The last of `ids` that the caller may view.
-async fn last_viewable(
-    s: &AppState,
-    caller: &Caller,
-    ids: &[&str],
-) -> Result<Option<String>, Response> {
-    for chunk in ids.rchunks(200) {
-        let vis = s.visibility(caller, chunk).await?;
-        if let Some(i) = vis.iter().rposition(|v| v.view) {
-            return Ok(Some(chunk[i].to_owned()));
-        }
-    }
-    Ok(None)
-}
-
-/// The next candidate that the caller may view.
-async fn first_viewable<'a>(
-    s: &AppState,
-    caller: &Caller,
-    candidates: &mut impl Iterator<Item = &'a String>,
-) -> Result<Option<(&'a str, Visibility)>, Response> {
-    loop {
-        let ids: Vec<&str> = candidates.by_ref().take(200).map(String::as_str).collect();
-        if ids.is_empty() {
-            return Ok(None);
-        }
-        let vis = s.visibility(caller, &ids).await?;
-        if let Some(found) = ids.into_iter().zip(vis).find(|(_, v)| v.view) {
-            return Ok(Some(found));
         }
     }
 }
@@ -697,6 +608,17 @@ async fn list_authenticated_entities(
         Ok(p) => p,
         Err(r) => return r,
     };
+    // Even parsing a filter is work. So is asking for permission to compare titles.
+    let mut kinds = s.manifest.kinds.iter();
+    let slow =
+        q.filter.is_some() || q.q.is_some() && kinds.any(|kind| restricts_title(&s, &kind.name));
+    let turn = match slow {
+        true => match s.turns.start(&caller.user, s.config.filter_page).await {
+            Ok(turn) => Some(turn),
+            Err(refused) => return refused.answer(),
+        },
+        false => None,
+    };
     let filter = match q.filter.as_deref().map(Question::compile).transpose() {
         Ok(f) => f,
         Err(e) => {
@@ -726,15 +648,18 @@ async fn list_authenticated_entities(
             .as_deref()
             .map(|f| f.split(',').map(str::trim).collect()),
         limit: q.limit.unwrap_or(100).clamp(1, 1000),
+        needle: q.q.as_deref().map(str::to_lowercase),
         matcher,
-        work: Work::new(&s),
+        turn,
         items: Vec::new(),
+        seen: None,
     };
     let next = match listing.fill(candidates.into_iter()).await {
         Ok(next) => next,
         Err(r) => return r,
     };
-    let items = listing.items;
+    // The rest needs no turn: let the next filter run.
+    let Listing { items, .. } = listing;
     page(&s, &p, &caller, items, next, relations).await
 }
 
@@ -745,86 +670,88 @@ struct Listing<'a> {
     caller: &'a Caller,
     fields: Option<Vec<&'a str>>,
     limit: usize,
+    needle: Option<String>,
     matcher: Option<ListFilter<'a>>,
-    work: Work<'a>,
+    /// Only a list that may take long needs one.
+    turn: Option<Turn<'a>>,
     items: Vec<Value>,
+    /// The last entity that is dealt with. The caller may view it, so a cursor may name it.
+    seen: Option<&'a str>,
 }
 
 impl<'a> Listing<'a> {
-    /// Fill the page from `candidates`. Returns the cursor of the next one, if there is more.
+    /// Fill the page from `candidates`. Returns the cursor of the next one, if there is more. A
+    /// page whose turn ends is not full and has a cursor too: the caller goes on from there.
     async fn fill(
         &mut self,
         mut candidates: impl Iterator<Item = &'a String>,
     ) -> Result<Option<String>, Response> {
-        let mut scanned: Vec<&str> = Vec::new();
         loop {
-            let before = scanned.len();
-            let ids = self.pick(&mut candidates, &mut scanned).await;
-            for (id, v) in ids.iter().zip(self.s.visibility(self.caller, &ids).await?) {
-                if !v.view || !self.matches(id, v)? {
-                    continue;
-                }
-                // What is left is no more than `pick` has done, so it is finished here.
-                self.work.pause().await;
-                if self.items.len() == self.limit {
-                    let last = self.items.last();
-                    return Ok(last.and_then(|v| v["id"].as_str().map(str::to_owned)));
-                }
-                self.add(id, v);
-            }
-            if scanned.len() == before {
+            // Few at a time, so a page stops reading candidates once it is full.
+            let ids: Vec<&str> = candidates.by_ref().take(200).map(String::as_str).collect();
+            if ids.is_empty() {
                 return Ok(None);
             }
-            if self.work.spent == Spent::All {
-                return self.stop_early(&scanned, &mut candidates).await;
+            let Some(visibility) = self.visibility(&ids).await? else {
+                return Ok(self.seen.map(str::to_owned));
+            };
+            for (id, v) in ids.into_iter().zip(visibility) {
+                if !v.view {
+                    continue;
+                }
+                if self.matches(id, v)? {
+                    if self.items.len() == self.limit {
+                        let last = self.items.last();
+                        return Ok(last.and_then(|v| v["id"].as_str().map(str::to_owned)));
+                    }
+                    self.add(id, v);
+                }
+                self.seen = Some(id);
+                if let Some(turn) = &mut self.turn
+                    && !turn.goes_on().await
+                {
+                    return Ok(self.seen.map(str::to_owned));
+                }
             }
         }
     }
 
-    /// The next candidates that may match. Few at a time, so a page stops reading candidates once
-    /// it is full. Every candidate read is added to `scanned`.
-    async fn pick(
-        &mut self,
-        candidates: &mut impl Iterator<Item = &'a String>,
-        scanned: &mut Vec<&'a str>,
-    ) -> Vec<&'a str> {
-        let mut ids = Vec::new();
-        for id in candidates {
-            match self.matcher.as_ref().map_or(Ok(true), |m| m.may_match(id)) {
-                // Saying that it is too much would tell the caller about an entity that may be
-                // hidden from them. In `fill`, only what they may view can.
-                Ok(true) | Err(TooMuchWork) => ids.push(id.as_str()),
-                Ok(false) => {}
+    /// What the caller may see of `ids`, or `None` when the turn is over. The filter runs after
+    /// this and only on what the caller may view: anything else could show in how long the answer
+    /// takes.
+    async fn visibility(&mut self, ids: &[&str]) -> Result<Option<Vec<Visibility>>, Response> {
+        if let Some(turn) = &mut self.turn {
+            if turn.is_over() && self.seen.is_some() {
+                return Ok(None);
             }
-            scanned.push(id);
-            if ids.len() == 200 || (self.matcher.is_some() && self.work.pause().await == Spent::All)
-            {
-                break;
-            }
+            turn.ask(ids.len());
         }
-        ids
+        let visibility = self.s.visibility(self.caller, ids).await?;
+        if let Some(turn) = &mut self.turn
+            && let Err(refused) = turn.resume().await
+        {
+            return match self.seen {
+                Some(_) => Ok(None),
+                None => Err(refused.answer()),
+            };
+        }
+        Ok(Some(visibility))
     }
 
-    /// End a page that is not full, with a cursor: the caller goes on from there. The cursor is an
-    /// entity they may view, since it must not name a hidden one.
-    async fn stop_early(
-        &mut self,
-        scanned: &[&str],
-        candidates: &mut impl Iterator<Item = &'a String>,
-    ) -> Result<Option<String>, Response> {
-        if let Some(id) = last_viewable(self.s, self.caller, scanned).await? {
-            return Ok(Some(id));
-        }
-        let Some((id, v)) = first_viewable(self.s, self.caller, candidates).await? else {
-            return Ok(None);
+    /// Whether the id or the title contains the text asked for, as far as the caller may read them.
+    fn names(&self, id: &str, v: Visibility) -> bool {
+        let Some(needle) = &self.needle else {
+            return true;
         };
-        if self.matches(id, v)? {
-            self.add(id, v);
-        }
-        Ok(Some(id.to_owned()))
+        let title = Some(&["title"][..]);
+        let fields = self.s.visible_fields(self.p, self.caller, id, v, title);
+        fields.is_some_and(|fields| names(id, &fields, needle))
     }
 
     fn matches(&self, id: &str, v: Visibility) -> Result<bool, TooMuchWork> {
+        if !self.names(id, v) {
+            return Ok(false);
+        }
         let Some(matcher) = &self.matcher else {
             return Ok(true);
         };
@@ -1187,7 +1114,11 @@ async fn put_native(
 /// The answer to a read whose permission checks got no answer. OpenFGA is started again when it
 /// stops, so this passes.
 pub(crate) fn unanswered(cause: &str) -> Response {
-    tracing::warn!(cause, "a permission check got no answer");
+    if cause == crate::access::MOVED {
+        tracing::debug!(cause, "a read is made again");
+    } else {
+        tracing::warn!(cause, "a permission check got no answer");
+    }
     problem(
         StatusCode::SERVICE_UNAVAILABLE,
         "authz-unavailable",
@@ -1547,8 +1478,10 @@ mod coherent_read_tests {
 
     static NULL: Value = Value::Null;
 
-    /// Allows everything: the fence, not the answers, is under test.
-    struct Allow;
+    /// Allows everything and counts how often it is asked: the fence, not the answers, is under
+    /// test.
+    #[derive(Default)]
+    struct Allow(Arc<AtomicUsize>);
 
     #[async_trait::async_trait]
     impl seikika_authz::Authorizer for Allow {
@@ -1556,6 +1489,7 @@ mod coherent_read_tests {
             Ok(true)
         }
         async fn batch_check(&self, checks: &[seikika_authz::Tuple]) -> Result<Vec<bool>, String> {
+            self.0.fetch_add(1, Ordering::SeqCst);
             Ok(vec![true; checks.len()])
         }
         async fn list_objects(&self, _: &str, _: &str, _: &str) -> Result<Vec<String>, String> {
@@ -1592,14 +1526,13 @@ mod coherent_read_tests {
         })
     }
 
-    #[tokio::test]
-    async fn a_read_built_on_a_replaced_snapshot_is_built_again_on_the_new_one() {
+    fn portal(authz: Allow) -> Arc<AppState> {
         let document = json!({
             "apiVersion": "seikika.com/v1alpha1",
             "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
             "kinds": [],
         });
-        let state = crate::app_state_with(
+        crate::app_state_with(
             serde_json::from_value(document.clone()).unwrap(),
             &document,
             Arc::new(seikika_store::SharedMem(Default::default())),
@@ -1609,8 +1542,32 @@ mod coherent_read_tests {
                 seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
                 None,
             ),
-            Some(Arc::new(Allow)),
-        );
+            Some(Arc::new(authz)),
+        )
+    }
+
+    #[tokio::test]
+    async fn a_read_whose_snapshot_was_replaced_asks_for_no_more_permissions() {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let state = portal(Allow(asked.clone()));
+        state.current.send_replace(Some(published("2.new")));
+        let checks = [("user:ann".into(), "can_view".into(), "service:a".into())];
+        let fenced = |id: &str| {
+            let (state, checks) = (state.clone(), checks.clone());
+            let read = async move { state.decide(&checks).await };
+            crate::access::FENCE.scope((id.to_owned(), 0), read)
+        };
+        assert_eq!(fenced("1.old").await, Err(crate::access::MOVED.into()));
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+        assert_eq!(fenced("2.new").await, Ok(vec![true]));
+        // A write is not fenced: it asks for the permissions as they are now.
+        assert_eq!(state.decide(&checks).await, Ok(vec![true]));
+        assert_eq!(asked.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_read_built_on_a_replaced_snapshot_is_built_again_on_the_new_one() {
+        let state = portal(Allow::default());
         state.current.send_replace(Some(published("1.old")));
         // The first time through, the handler takes the snapshot, then waits while a newer one
         // is published, and answers with what it took: a stale answer.

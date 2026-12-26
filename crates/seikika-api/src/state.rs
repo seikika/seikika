@@ -105,7 +105,8 @@ enum Attempt {
     Failed,
 }
 
-/// How long an instance may be behind the published catalog and still count as catching up.
+/// How long an instance may be behind the published catalog without publishing anything itself, and
+/// still count as catching up.
 const CATCH_UP: Duration = Duration::from_secs(30);
 /// Input versions and snapshots to keep, newest first, for an operator who asks what happened.
 const KEEP_HISTORY: u32 = 500;
@@ -216,8 +217,8 @@ pub struct AppState {
     pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
     /// Since when an input waits to be published, or the database cannot say whether one does.
     pub(crate) behind_since: Mutex<Option<Instant>>,
-    /// Places for lists whose filter takes long: half the processors, so other requests have some.
-    pub(crate) slow_filters: tokio::sync::Semaphore,
+    /// Whose filter runs next.
+    pub(crate) turns: crate::turns::Turns,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
@@ -683,6 +684,8 @@ impl AppState {
         });
         self.current.send_replace(Some(published.clone()));
         self.served.store(true, Ordering::Relaxed);
+        // While changes keep coming, this instance is never up to date, but it does keep up.
+        self.set_behind(false);
         // Read new pages for search now, or the first search after a large change waits for them.
         tokio::task::spawn_blocking(move || published.documents.prepare_search());
         Attempt::Published
@@ -847,6 +850,41 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_instance_that_keeps_publishing_counts_as_catching_up() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "test", "owner": "group:cto", "seikika": "0.5"}
+        });
+        let state = crate::app_state_with(
+            serde_json::from_value(document.clone()).unwrap(),
+            &document,
+            Arc::new(seikika_store::SharedMem(Default::default())),
+            None,
+            Default::default(),
+            seikika_authz::authn::Authenticator::new(
+                seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
+                None,
+            ),
+            None,
+        );
+        let publish = async || {
+            let (mut head, mut tuples, mut synced) = (None, None, BTreeSet::new());
+            state
+                .recompute_and_publish(None, &mut head, &mut tuples, &mut synced)
+                .await
+        };
+        assert_eq!(publish().await, Attempt::Published);
+        let long_ago = Instant::now().checked_sub(CATCH_UP).unwrap();
+        *state.behind_since.lock().unwrap() = Some(long_ago);
+        state.set_behind(true);
+        assert!(!state.catching_up(), "behind for too long");
+        // More changes have arrived by the time it is done, so it is behind at once again.
+        assert_eq!(publish().await, Attempt::Published);
+        state.set_behind(true);
+        assert!(state.catching_up());
+    }
 
     #[test]
     fn incremental_refresh_requires_explicit_opt_in() {
