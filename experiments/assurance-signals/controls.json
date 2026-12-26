@@ -1,0 +1,9 @@
+{
+  "missing": true,
+  "exact": false,
+  "substitution": true,
+  "boundary": true,
+  "authorized": false,
+  "deleted": true,
+  "benchmarkSha256": "b51a3ff3823c3eeacc12df1aa1149bad430a27dba88e1da60b12fb6e78a78dd9"
+}
