@@ -9,7 +9,8 @@
 //! `files` (for example `["README.md"]`) emits `file` records `{repo, path, present: true}`.
 //! The external id of a split document is `git:<org>/<repo>/<path>#<kind>:<name>`.
 //! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
-//! as `document` records ([`documents`]).
+//! as `document` records ([`documents`]), with their decision records. `readmes: true` adds each
+//! component's README.
 //!
 //! `backstage: {deployment: acme}` instead emits the `backstage-<kind>` records that
 //! `seikika-connector-backstage` reads from a running Backstage, groups and users included
@@ -33,6 +34,8 @@ struct GitFiles {
     files: Vec<String>,
     split: bool,
     documents: bool,
+    /// With `documents`, also each component's README.
+    readmes: bool,
     /// The `backstage` setting, in place of `splitKinds`.
     backstage: Option<backstage::Config>,
     state: backstage::State,
@@ -113,12 +116,16 @@ impl GitFiles {
         if flag("documents") && !flag("splitKinds") && backstage.is_none() {
             return Err("`documents: true` needs `splitKinds: true` or `backstage`".into());
         }
+        if flag("readmes") && !flag("documents") {
+            return Err("`readmes: true` needs `documents: true`".into());
+        }
         Ok(GitFiles {
             org: s("org").ok_or("config needs `org`")?,
             paths,
             files: list("files").unwrap_or_default(),
             split: flag("splitKinds"),
             documents: flag("documents"),
+            readmes: flag("readmes"),
             backstage,
             state: backstage::State::default(),
             told_skipped: false,
@@ -700,6 +707,7 @@ metadata:
             files: vec!["README.md".into()],
             split: true,
             documents: true,
+            readmes: false,
             backstage: None,
             state: backstage::State::default(),
             told_skipped: false,

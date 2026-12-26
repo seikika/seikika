@@ -327,6 +327,35 @@
           "7cd0c9bb"
         ]
       },
+      "crate:seikika-connector-http": {
+        "fully-documented": [
+          "2a8f3f3b",
+          "2d794c0b",
+          "4fb75d93",
+          "6846f8de",
+          "92f18e19",
+          "b1a274d1",
+          "b54c54bb",
+          "bff5083e",
+          "c0ba020a",
+          "f2371039"
+        ],
+        "public-api-documented": [
+          "2a8f3f3b",
+          "2d794c0b",
+          "4fb75d93",
+          "6846f8de",
+          "92f18e19",
+          "b1a274d1",
+          "b54c54bb",
+          "bff5083e",
+          "c0ba020a",
+          "f2371039"
+        ],
+        "short-functions": [
+          "1b330bb0"
+        ]
+      },
       "crate:seikika-connector-kubernetes": {
         "fully-documented": [
           "0d375943",
@@ -583,6 +612,14 @@
           "825aff0c"
         ]
       },
+      "example:examples/tool-panels/catalog/payments/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/actions-ab/results/r0/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -783,6 +820,14 @@
           "54901e34"
         ]
       },
+      "page:tech-radar": {
+        "direct-example": [
+          "0016d7d0"
+        ],
+        "review-journey": [
+          "0016d7d0"
+        ]
+      },
       "page:track": {
         "review-journey": [
           "b656452c"
@@ -936,6 +981,11 @@
       "task:mise:acceptance:singer": {
         "portable": [
           "432ac56e"
+        ]
+      },
+      "task:mise:acceptance:tool-panels": {
+        "portable": [
+          "dca89480"
         ]
       },
       "task:mise:check:embedded-assets": {
@@ -3691,6 +3741,9 @@
       "connector:crates/seikika-connector-grafana": {
         "level": "gold"
       },
+      "connector:crates/seikika-connector-http": {
+        "level": "gold"
+      },
       "connector:crates/seikika-connector-kubernetes": {
         "level": "gold"
       },
@@ -3845,6 +3898,18 @@
       },
       "crate:seikika-connector-grafana": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-connector-http": {
+        "failing": {
+          "fully-documented": 10,
+          "public-api-documented": 10,
+          "short-functions": 1
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4931,6 +4996,9 @@
       "doc:docs/design/tool-installation.md": {
         "level": "silver"
       },
+      "doc:docs/design/tool-panels.md": {
+        "level": "silver"
+      },
       "doc:docs/design/typescript-builder.md": {
         "level": "silver"
       },
@@ -5100,6 +5168,9 @@
         "level": "silver"
       },
       "doc:examples/standards-playground/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/tool-panels/README.md": {
         "level": "silver"
       },
       "doc:experiments/actions-ab/README.md": {
@@ -5470,6 +5541,16 @@
       },
       "example:examples/standards-playground/README.md": {
         "level": "gold"
+      },
+      "example:examples/tool-panels/README.md": {
+        "level": "gold"
+      },
+      "example:examples/tool-panels/catalog/payments/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/README.md": {
         "level": "gold"
@@ -6165,6 +6246,13 @@
       "page:standard-decisions": {
         "level": "mapped"
       },
+      "page:tech-radar": {
+        "failing": {
+          "direct-example": 1,
+          "review-journey": 1
+        },
+        "level": "declared"
+      },
       "page:track": {
         "failing": {
           "review-journey": 1
@@ -6558,6 +6646,15 @@
       "site-page:npm/site/src/content/docs/connectors/grafana/reference.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/connectors/http/example.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/http/index.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/connectors/http/reference.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/connectors/index.mdx": {
         "level": "gold"
       },
@@ -6799,6 +6896,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/surfaces.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/tool-panels.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/packages/backstage.md": {
@@ -7296,6 +7396,12 @@
         "level": "bronze"
       },
       "task:mise:acceptance:singer": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:tool-panels": {
         "failing": {
           "portable": 1
         },
@@ -14026,6 +14132,12 @@
         ]
       },
       "mcp-tool:owner_of": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:panels": {
         "level": "silver",
         "unknown": [
           "contract-tested"

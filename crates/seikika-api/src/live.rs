@@ -36,6 +36,18 @@ impl Default for Turns {
     }
 }
 
+/// What a connector answers about one record of `kind`, if this portal runs it.
+pub(crate) fn reads(s: &AppState, connector: &Connector, kind: &str) -> Vec<String> {
+    if connector.runtime != "in-image" || crate::connectors::disabled() {
+        return Vec::new();
+    }
+    let registered = s.hub.registration(&connector.name);
+    let reads = registered.map(|reg| reg.capabilities["reads"][kind].clone());
+    reads
+        .and_then(|reads| serde_json::from_value(reads).ok())
+        .unwrap_or_default()
+}
+
 /// One question about one record.
 pub(crate) struct Question<'a> {
     pub connector: &'a Connector,

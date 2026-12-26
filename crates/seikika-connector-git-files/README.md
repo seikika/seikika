@@ -20,7 +20,8 @@ included, with no Backstage running. Groups and users count only from the reposi
 [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
 
 With `documents` also enabled, it reads the TechDocs folder and the API definition that a
-catalog file points to. [Show documentation in a portal](https://seikika.com/operators/documentation/)
+catalog file points to, and the decision records in the folder that `backstage.io/adr-location`
+names. `readmes` adds each component's README. [Show documentation in a portal](https://seikika.com/operators/documentation/)
 
 - [Install Seikika and connectors](https://seikika.com/start/install/)
 - [See the local file connector example](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/examples/acme-live/seikika.yaml)

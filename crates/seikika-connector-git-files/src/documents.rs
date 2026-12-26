@@ -4,7 +4,11 @@
 //! - A `backstage.io/techdocs-ref: dir:<path>` annotation names a TechDocs folder: `mkdocs.yml`
 //!   beside a `docs` directory. Every Markdown page and image in it becomes a record, placed by
 //!   the file's `nav`, or by directory when it has none.
+//! - A `backstage.io/adr-location: <path>` annotation names a folder of decision records. Its pages
+//!   become records under `decisions/`, unless the TechDocs folder already has them.
 //! - An API's `spec.definition`, written inline or as `$text: ./openapi.yaml`, is one record.
+//!
+//! `readmes: true` adds the `README.md` beside a catalog file that declares one component.
 //!
 //! Files are read as they are written; MkDocs and its plugins never run. A path that leaves the
 //! repository, through `..` or a link, is skipped, and no address in a catalog file is fetched.
@@ -24,6 +28,12 @@ use std::path::Path;
 pub const KIND: &str = "document";
 /// Where an API's definition sits among its entity's documents.
 const DEFINITION: &str = "api-definition";
+/// Where an entity's decision records sit among its documents, and the heading they share.
+const DECISIONS: (&str, &str) = ("decisions/", "Decisions");
+const README: &str = "README.md";
+/// Positions of the pages that no `nav` places: a README opens the list, decisions follow the pages.
+const FIRST: i64 = -1;
+const AFTER_PAGES: i64 = 1_000_000;
 const IMAGES: [&str; 7] = ["png", "jpg", "jpeg", "gif", "webp", "avif", "svg"];
 
 /// Largest files read. A record must also fit in one protocol message of 8 MiB.
@@ -147,6 +157,17 @@ impl<'a> Files<'a> {
         }
         paths.sort();
         paths
+    }
+
+    /// Whether the repository has `path`, a file.
+    fn has(&self, path: &str) -> bool {
+        let Some(root) = &self.source.root else {
+            return self.blobs.contains_key(path);
+        };
+        let base = root.join(&self.repo);
+        let file = base.join(path);
+        self.source.watch.saw_in(&base, &file);
+        file.is_file() && inside(&base, &file)
     }
 
     /// A file's bytes, or `None` when it does not exist.
@@ -283,11 +304,16 @@ pub async fn emit(
     let mut sent = BTreeSet::new();
     let mut files = None;
     for (path, text) in &source.catalog_files(repo, out).await? {
-        for doc in yaml_documents(text) {
+        let docs = yaml_documents(text);
+        let component = |doc: &&Value| catalog_kind(doc).as_deref() == Some("component");
+        // Beside a file that declares several components, a README is about none in particular.
+        let has_readme = source.readmes && docs.iter().filter(component).count() == 1;
+        for doc in docs {
             let Some(kind) = catalog_kind(&doc) else {
                 continue;
             };
-            if !has_documents(&doc) {
+            let readme = has_readme && kind == "component";
+            if !has_documents(&doc) && !readme {
                 continue;
             }
             if let Some(known) = known
@@ -302,7 +328,17 @@ pub async fn emit(
             }
             let files = files.as_ref().expect("opened above");
             let owner = source.doc_id(repo, path, &kind, &doc);
-            for found in find(files, path, &kind, &owner, &doc, out).await? {
+            let mut documents = find(files, path, &kind, &owner, &doc, out).await?;
+            if readme {
+                add_readme(
+                    files,
+                    path,
+                    &owner,
+                    &entity(files, &kind, &doc),
+                    &mut documents,
+                );
+            }
+            for found in documents {
                 if wanted.is_some_and(|w| !w.contains(found.id.as_str()))
                     || sent.contains(&found.id)
                 {
@@ -322,8 +358,36 @@ fn techdocs_ref(doc: &Value) -> Option<&str> {
     doc["metadata"]["annotations"]["backstage.io/techdocs-ref"].as_str()
 }
 
+fn adr_location(doc: &Value) -> Option<&str> {
+    doc["metadata"]["annotations"]["backstage.io/adr-location"].as_str()
+}
+
 fn has_documents(doc: &Value) -> bool {
-    techdocs_ref(doc).is_some() || !doc["spec"]["definition"].is_null()
+    techdocs_ref(doc).is_some()
+        || adr_location(doc).is_some()
+        || !doc["spec"]["definition"].is_null()
+}
+
+/// What every document's record says about its entity.
+fn entity(files: &Files<'_>, kind: &str, doc: &Value) -> Value {
+    let name = doc["metadata"]["name"].as_str().unwrap_or_default();
+    let namespace = doc["metadata"]["namespace"].as_str().unwrap_or("default");
+    json!({"repo": files.repo, "entityKind": kind, "namespace": namespace, "name": name})
+}
+
+/// The README beside `catalog`, unless a page has its place.
+fn add_readme(files: &Files<'_>, catalog: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+    if found.iter().any(|f| f.data["path"] == README) {
+        return;
+    }
+    let path = join(parent(catalog), README);
+    if !files.has(&path) {
+        return;
+    }
+    let mut data = base.clone();
+    data["position"] = FIRST.into();
+    data["title"] = "README".into();
+    found.push(page(files, owner, data, README, "markdown", path));
 }
 
 /// The documents one catalog entity points to.
@@ -335,10 +399,7 @@ async fn find(
     doc: &Value,
     out: &mut Out,
 ) -> Result<Vec<Found>, String> {
-    let name = doc["metadata"]["name"].as_str().unwrap_or_default();
-    let namespace = doc["metadata"]["namespace"].as_str().unwrap_or("default");
-    let base = json!({"repo": files.repo, "entityKind": kind, "namespace": namespace,
-        "name": name});
+    let base = entity(files, kind, doc);
     let mut found = Vec::new();
     if let Some(content) = definition(&files.repo, catalog, doc, out) {
         let mut data = base.clone();
@@ -366,7 +427,95 @@ async fn find(
             ),
         }
     }
+    if let Some(location) = adr_location(doc) {
+        match adr_folder(files, catalog, location) {
+            Some(dir) => decisions(files, &dir, owner, &base, &mut found),
+            None => out.log(
+                "warn",
+                &format!(
+                    "{}/{catalog}: adr-location {location} is not a path in the repository",
+                    files.repo
+                ),
+            ),
+        }
+    }
     Ok(found)
+}
+
+/// The folder an `adr-location` names: a path beside the catalog file, or the address of a folder
+/// of this repository on GitHub, which Backstage's plugin also takes.
+fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String> {
+    if !location.contains("://") {
+        return within(parent(catalog), location);
+    }
+    let url = reqwest::Url::parse(location).ok()?;
+    let here = [files.source.org.as_str(), &files.repo];
+    let mut parts = url.path_segments()?.filter(|p| !p.is_empty());
+    let same = url.host_str() == Some("github.com")
+        && here
+            .iter()
+            .all(|name| parts.next().is_some_and(|p| p.eq_ignore_ascii_case(name)))
+        && matches!(parts.next(), Some("tree" | "blob"));
+    // The branch: files are read from the default one, whichever is named.
+    parts.next().filter(|_| same)?;
+    within("", &parts.collect::<Vec<_>>().join("/"))
+}
+
+/// Add the decision records in `dir` that are not among the pages already found.
+fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+    let prefix = join(dir, "");
+    let known: BTreeSet<String> = found
+        .iter()
+        .filter_map(|f| match &f.content {
+            Content::File { path, .. } => Some(path.clone()),
+            Content::Inline(_) => None,
+        })
+        .collect();
+    let paths = files.under(dir).into_iter().filter(|p| !known.contains(p));
+    for (at, file) in paths.take(MAX_FILES).enumerate() {
+        let Some(format) = format_of(&file) else {
+            continue;
+        };
+        let mut data = base.clone();
+        data["section"] = json!([DECISIONS.1]);
+        data["position"] = (AFTER_PAGES + at as i64).into();
+        let path = format!("{}{}", DECISIONS.0, &file[prefix.len()..]);
+        found.push(page(files, owner, data, &path, format, file));
+    }
+}
+
+/// How a file of a documentation folder is shown, if it is.
+fn format_of(path: &str) -> Option<&'static str> {
+    match extension(path).as_str() {
+        "md" | "markdown" => Some("markdown"),
+        e if IMAGES.contains(&e) => Some("image"),
+        _ => None,
+    }
+}
+
+/// The document at `path` among an entity's documents, whose content is `file`.
+fn page(
+    files: &Files<'_>,
+    owner: &str,
+    mut data: Value,
+    path: &str,
+    format: &str,
+    file: String,
+) -> Found {
+    data["path"] = path.into();
+    data["format"] = format.into();
+    if let Some(web) = files.source.web_url(&files.repo, &file) {
+        data["source"] = web.into();
+    }
+    let image = format == "image";
+    Found {
+        id: format!("{owner}!{path}"),
+        data,
+        content: Content::File {
+            path: file,
+            limit: if image { MAX_IMAGE } else { MAX_PAGE },
+        },
+    }
 }
 
 /// An API's definition: inline, or a file named by a `$text`, `$yaml`, `$json` or similar key.
@@ -484,31 +633,19 @@ async fn techdocs(
     };
     let mut found = Vec::new();
     for path in paths {
-        let format = match extension(path).as_str() {
-            "md" | "markdown" => "markdown",
-            e if IMAGES.contains(&e) => "image",
-            _ => continue,
+        let Some(format) = format_of(path) else {
+            continue;
         };
-        let file = format!("{prefix}{path}");
         let mut data = base.clone();
-        data["path"] = path.into();
-        data["format"] = format.into();
         set_place(&mut data, &nav, path);
-        if let Some(web) = files.source.web_url(&files.repo, &file) {
-            data["source"] = web.into();
-        }
-        found.push(Found {
-            id: format!("{owner}!{path}"),
+        found.push(page(
+            files,
+            owner,
             data,
-            content: Content::File {
-                path: file,
-                limit: if format == "image" {
-                    MAX_IMAGE
-                } else {
-                    MAX_PAGE
-                },
-            },
-        });
+            path,
+            format,
+            format!("{prefix}{path}"),
+        ));
     }
     Ok(found)
 }
@@ -673,6 +810,7 @@ mod tests {
             files: Vec::new(),
             split: true,
             documents: true,
+            readmes: false,
             backstage: None,
             state: Default::default(),
             told_skipped: false,
@@ -759,6 +897,67 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(paths(&records), ["index.md"]);
+    }
+
+    #[tokio::test]
+    async fn decisions_and_a_readme_join_the_pages() {
+        let catalog = |location: &str| {
+            format!(
+                "kind: Component\nmetadata:\n  name: web\n  annotations:\n    \
+                 backstage.io/techdocs-ref: dir:.\n    backstage.io/adr-location: {location}\n---\n\
+                 kind: System\nmetadata: {{name: shop}}\n"
+            )
+        };
+        let files = [
+            ("catalog-info.yaml", &*catalog("adr")),
+            ("README.md", "# Web"),
+            ("docs/index.md", "# Pages"),
+            ("docs/adr/0009-inside.md", "# Listed as a page"),
+            ("adr/0001-use-rust.md", "# Use Rust"),
+            ("adr/flow.png", "png"),
+            ("adr/template.txt", "not a page"),
+        ];
+        let checkout = Checkout::new("decisions", &files);
+        let mut git = checkout.source();
+        git.readmes = true;
+        let (records, logs) = read(&git, None).await.unwrap();
+        assert_eq!(logs, [""; 0]);
+        let expected = [
+            "adr/0009-inside.md",
+            "index.md",
+            "decisions/0001-use-rust.md",
+            "decisions/flow.png",
+            "README.md",
+        ];
+        assert_eq!(paths(&records), expected);
+        assert_eq!(records[2]["data"]["section"], json!(["Decisions"]));
+        assert_eq!(records[4]["data"]["name"], "web");
+        assert_eq!(records[4]["data"]["position"], -1);
+
+        // The address of this repository's folder works; another repository's is refused.
+        for (location, expected) in [
+            ("https://github.com/acme/web/tree/main/adr", 4),
+            ("https://github.com/acme/other/tree/main/adr", 2),
+            ("../../elsewhere", 2),
+        ] {
+            let checkout = Checkout::new(
+                "location",
+                &[
+                    ("catalog-info.yaml", &*catalog(location)),
+                    ("docs/a.md", "# A"),
+                    ("docs/b.md", "# B"),
+                    ("adr/1.md", "# 1"),
+                    ("adr/2.md", "# 2"),
+                ],
+            );
+            let (records, logs) = read(&checkout.source(), None).await.unwrap();
+            assert_eq!(records.len(), expected, "{location}");
+            assert_eq!(
+                logs.len(),
+                usize::from(expected == 2),
+                "{location}: {logs:?}"
+            );
+        }
     }
 
     #[test]

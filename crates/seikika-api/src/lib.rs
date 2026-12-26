@@ -18,6 +18,7 @@ pub mod identity;
 mod live;
 pub mod mcp;
 pub mod notifications;
+pub mod panels;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
@@ -95,6 +96,7 @@ pub fn app_state_with(
         confinement: Default::default(),
         outside: Default::default(),
         live: Default::default(),
+        panel_answers: Default::default(),
         surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.

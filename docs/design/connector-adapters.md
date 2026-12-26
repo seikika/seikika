@@ -15,6 +15,11 @@ trusting them). The protocol it builds on is [connector-control.md](./connector-
 
 ---
 
+> **Partly replaced, 2026-12-26.** On-call, issue, error and quality tools are read for a component's page by the `http`
+> connector and `packages/tools` ([D01MAR2918JH5W2SB8DNP1JS1DK](../decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md),
+> [tool-panels.md](./tool-panels.md)). The adapters remain the way to load a tool's history. SonarQube no longer needs a
+> connector of its own for this.
+
 ## 1. Conclusion
 
 Thread the needle by splitting the work along one line. Extraction is a solved, shared problem,

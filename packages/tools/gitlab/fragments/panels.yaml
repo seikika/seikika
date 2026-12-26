@@ -1,0 +1,54 @@
+connectors:
+  - name: gitlab-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: GitLab
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        gitlab-pipeline:
+          key: &project '[0-9]+|[A-Za-z0-9_][A-Za-z0-9_.-]*(/[A-Za-z0-9_][A-Za-z0-9_.-]*)+'
+          get:
+            path: '/api/v4/projects/{{ key }}/pipelines'
+            query: {per_page: '10'}
+          record: >-
+            {'id': item.id, 'status': item.status, 'ref': item.ref, 'source':
+            item.source, 'url': item.web_url, 'at': item.created_at}
+        gitlab-merge-request:
+          key: *project
+          get:
+            path: '/api/v4/projects/{{ key }}/merge_requests'
+            query: {state: opened, order_by: updated_at, per_page: '20'}
+          record: >-
+            {'number': item.iid, 'title': item.title, 'url': item.web_url, 'draft':
+            item.draft, 'at': item.updated_at, 'by': item.author == null ? null :
+            item.author.username, 'base': item.target_branch}
+    records: [gitlab-pipeline, gitlab-merge-request]
+
+panels:
+  - name: gitlab-pipelines
+    title: GitLab pipelines
+    kinds: ${param:kinds}
+    from: gitlab-panels/gitlab-pipeline
+    select: ${param:select}
+    show: >-
+      {'title': 'Pipeline ' + string(record.id), 'url': record.url, 'status':
+      record.status, 'tone': record.status == 'success' ? 'success' :
+      record.status == 'failed' ? 'danger' : record.status in ['canceled',
+      'skipped', 'manual'] ? 'neutral' : 'accent', 'at': record.at, 'facts':
+      [['Branch', record.ref], ['Started by', record.source]]}
+    empty: No pipeline has run
+    facet: ${param:facet}
+  - name: gitlab-merge-requests
+    title: Open merge requests
+    kinds: ${param:kinds}
+    from: gitlab-panels/gitlab-merge-request
+    select: ${param:select}
+    show: >-
+      {'title': '!' + string(record.number) + ' ' + record.title, 'url':
+      record.url, 'status': record.draft ? 'draft' : 'open', 'tone':
+      record.draft ? 'neutral' : 'accent', 'at': record.at, 'facts': [['By',
+      record.by], ['Into', record.base]]}
+    empty: No open merge requests
+    facet: ${param:facet}

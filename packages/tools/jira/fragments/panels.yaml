@@ -1,0 +1,45 @@
+connectors:
+  - name: jira-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Jira
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        jira-issue:
+          key: '[A-Z][A-Z0-9_]+'
+          get:
+            path: ${param:search}
+            query:
+              jql: project = "{{ key }}" AND statusCategory != Done ORDER BY updated DESC
+              fields: summary,status,issuetype,priority,assignee,updated
+              maxResults: '20'
+            # A project that does not exist, or that the account may not see, makes the query invalid.
+            unknown: [400, 404]
+          items: response.issues
+          record: >-
+            {'key': item.key, 'summary': item.fields.summary, 'status':
+            item.fields.status.name, 'started':
+            item.fields.status.statusCategory.key == 'indeterminate', 'type':
+            item.fields.issuetype.name, 'priority': item.fields.priority == null ?
+            null : item.fields.priority.name, 'assignee': item.fields.assignee ==
+            null ? null : item.fields.assignee.displayName, 'at':
+            item.fields.updated}
+    records: [jira-issue]
+
+panels:
+  - name: jira
+    title: Open issues
+    kinds: ${param:kinds}
+    from: jira-panels/jira-issue
+    select: ${param:select}
+    show: >-
+      {'title': record.key + ' ' + record.summary, 'url':
+      '${param:url}/browse/' + record.key, 'status': record.status, 'tone':
+      record.started ? 'accent' : 'neutral', 'at': record.at, 'facts':
+      [['Type', record.type], ['Priority', record.priority], ['Assigned to',
+      record.assignee]]}
+    link: "'${param:url}/browse/' + key"
+    empty: No open issues
+    facet: ${param:facet}

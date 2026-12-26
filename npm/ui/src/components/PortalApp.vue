@@ -14,6 +14,7 @@ import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalDocs from "./PortalDocs.vue";
 import PortalNotifications from "./PortalNotifications.vue";
+import PortalRadar from "./PortalRadar.vue";
 import PortalTeams from "./PortalTeams.vue";
 import PortalGitHubActions from "./PortalGitHubActions.vue";
 
@@ -23,7 +24,7 @@ if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href))
 const api = usePortalApi();
 provide(portalApi, api);
 const empty: ReportData = { portal: "Seikika", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications"];
+const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications", "tech-radar"];
 function publicReport(data: ReportData | undefined) {
   return data?.publicCatalog === true || data?.viewerMethod === "guest";
 }
@@ -46,6 +47,10 @@ const hasPublicScorecards = computed(() => guestReport.value && Object.keys(repo
 function hasGitHubActions(data: ReportData) {
   const fields = data.kinds?.Workflow?.fields;
   return Boolean(fields?.repository && fields?.audited && fields?.findings);
+}
+function hasRadar(data: ReportData) {
+  const fields = data.kinds?.Technology?.fields;
+  return Boolean(fields?.ringOrder && fields?.quadrantOrder);
 }
 const unread = ref({ count: 0, more: false });
 const inboxTick = ref(0);
@@ -149,6 +154,7 @@ onUnmounted(() => {
         <a v-if="report && !guest" href="#standard-decisions" :aria-current="route.mode === 'standard-decisions' ? 'page' : undefined">Standard decisions</a>
         <a v-if="!guest && route.mode === 'rule'" :href="'#standard-decisions?rule=' + encodeURIComponent(route.rule ?? '')">Challenge standard</a>
         <a v-if="hasGitHubActions(data)" href="#github-actions?scope=" :aria-current="route.mode === 'github-actions' ? 'page' : undefined">GitHub Actions</a>
+        <a v-if="report && !guest && hasRadar(data)" href="#tech-radar" :aria-current="route.mode === 'tech-radar' ? 'page' : undefined">Tech radar</a>
         <a v-if="hasPublicScorecards" href="#scorecards">Public scorecards</a>
         <a :href="guest ? '/ops' : '#operations'" :aria-current="route.mode === 'operations' ? 'page' : undefined">Operations</a>
         <button v-if="newer || updating" type="button" :disabled="updating" @click="update">
@@ -174,6 +180,7 @@ onUnmounted(() => {
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :snapshot="data.snapshot" />
+      <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
         :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :tick="inboxTick" @changed="countUnread" />
       <PortalStatus v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report" :result="result" loading="Loading portal snapshot…" @retry="reload" />

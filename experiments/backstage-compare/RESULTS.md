@@ -29,6 +29,11 @@ still missing. Backstage's Kubernetes plugin also does more: it shows logs, pod 
 resources. No measured number includes the cost of holding documents. The tables below are the rounds
 as they ran, so they still count the five as losses.
 
+On 2026-12-26 a component's page also began to show ten other tools' data and the portal a tech radar
+([evidence](../../docs/research-log/2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md)).
+No pre-registered rule asks for either, so no factor counts them. Of the 32 most downloaded plugins that are not
+part of Backstage, 11 still have no equivalent.
+
 ## Effort-branch build (unreleased, 2026-12-25)
 
 A pre-release check of whether the known losses close before 0.18 ships, run on a release build of the

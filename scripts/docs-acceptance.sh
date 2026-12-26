@@ -6,7 +6,7 @@
 # checks in a browser that:
 #   - pages, images, API operations and search results show, and links between them work;
 #   - someone outside the ledger's team finds no trace of its documents; a member reads them;
-#   - nothing in the hostile page runs, loads or leaves the page.
+#   - nothing in the hostile page or its Mermaid diagrams runs, loads or leaves the page.
 # Needs bash, jq, curl, SEIKIKA_OPENFGA_BIN and Node with Playwright.
 # Usage: scripts/docs-acceptance.sh          (SEIKIKA_BIN_DIR picks a build; SCREENSHOTS a folder)
 #        scripts/docs-acceptance.sh --write  (only rewrite the example's fixtures)
@@ -51,6 +51,7 @@ echo "2. serve the checkouts, with a hostile page, behind OpenFGA"
 export SEIKIKA_OPENFGA_BIN
 cp -r "$PORTAL/repos" "$WORK/repos"
 cp scripts/fixtures/hostile-page.md "$WORK/repos/payments/docs/hostile.md"
+cp scripts/fixtures/hostile-diagrams.md "$WORK/repos/payments/docs/diagrams.md"
 port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
 url=http://127.0.0.1:$port
 ACME_REPOS=$WORK/repos SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_AUTH_MODE=dev \

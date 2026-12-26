@@ -1,9 +1,26 @@
 // The Rust release embeds the complete Astro output and needs no JavaScript tooling at runtime.
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 
 const dist = new URL("../../../crates/seikika-api/ui-dist/", import.meta.url);
+
+// The frame that draws diagrams has no origin, so it cannot load modules: it gets classic scripts,
+// fingerprinted here because the bundler never sees them.
+const scripts = [];
+for (const [name, source] of [
+  ["mermaid", fileURLToPath(new URL("mermaid.min.js", import.meta.resolve("mermaid")))],
+  ["diagram", new URL("../src/diagram-frame.js", import.meta.url)],
+]) {
+  const bytes = await readFile(source);
+  const file = name + "." + createHash("sha256").update(bytes).digest("base64url").slice(0, 12) + ".js";
+  await writeFile(new URL("assets/" + file, dist), bytes);
+  scripts.push(`<script src="/assets/${file}"></script>`);
+}
+await writeFile(new URL("diagram.html", dist), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Diagrams</title><body>${scripts.join("")}</body></html>\n`);
+
 const files = await readdir(new URL("assets/", dist));
 const types = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8" };
 const manifest = [];

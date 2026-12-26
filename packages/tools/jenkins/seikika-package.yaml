@@ -1,0 +1,37 @@
+apiVersion: seikika.com/package/v0
+name: tool-jenkins
+version: 0.18.0
+description: >-
+  Shows a job's latest Jenkins builds. It reads the annotations
+  Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The Jenkins server, such as https://jenkins.example.com.
+  auth:
+    type: object
+    default:
+      basic:
+        user: ${secret:jenkins-user}
+        password: ${secret:jenkins-token}
+    description: >-
+      How the portal signs in: a user who may read the jobs, and an API token
+      of theirs.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'jenkins.io/job-full-name' in
+      entity.annotations ? entity.annotations['jenkins.io/job-full-name'] :
+      null
+    description: CEL over the entity giving its job's full name, such as team/api.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

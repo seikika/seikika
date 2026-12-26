@@ -1,0 +1,12 @@
+expect: [xref.panel-from /panels/0/from]
+why: >-
+  A connector entry that is declared, and does not declare the record
+  kind.
+patch:
+  /panels:
+    - name: builds
+      title: Builds
+      kinds: [Service]
+      from: inv/ci-build
+      select: entity.path
+      show: "{'title': record.name}"

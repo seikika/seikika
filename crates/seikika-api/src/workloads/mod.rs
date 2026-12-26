@@ -90,17 +90,9 @@ impl Workload {
 
     /// What can be read about it now: what its connector answers, if this portal runs it.
     fn reads(&self, s: &AppState) -> Vec<String> {
-        let r = &self.record;
         let mut declared = s.manifest.connectors.iter();
-        let runs = declared.any(|c| c.name == r.connector && c.runtime == "in-image");
-        if !runs || crate::connectors::disabled() {
-            return Vec::new();
-        }
-        let registered = s.hub.registration(&r.connector);
-        let reads = registered.map(|reg| reg.capabilities["reads"][&r.kind].clone());
-        reads
-            .and_then(|reads| serde_json::from_value(reads).ok())
-            .unwrap_or_default()
+        let connector = declared.find(|c| c.name == self.record.connector);
+        connector.map_or_else(Vec::new, |c| crate::live::reads(s, c, &self.record.kind))
     }
 }
 
@@ -204,22 +196,23 @@ impl Selection {
     }
 }
 
-/// The facet that keeps `caller` from the rule's workloads: the rule's own, or that of a field
-/// its `select` reads, since what it finds would tell them the field's value. A `select` that uses
+/// The facet that keeps `caller` from what a rule finds: the rule's own, or that of a field its
+/// `select` reads, since what it finds would tell them the field's value. A `select` that uses
 /// `entity` as a whole, as `entity['name']` does, may read any field.
-fn withheld<'a>(
+pub(crate) fn withheld<'a>(
     kind: &'a Kind,
-    rule: &'a WorkloadRule,
+    select: &str,
+    facet: Option<&'a str>,
     admin: bool,
     vis: Visibility,
 ) -> Option<&'a str> {
     let hidden = |facet: Option<&'a str>| facet.filter(|f| !vis.allows_facet(admin, Some(f)));
-    let named = seikika_expr::analysis::analyse(&rule.select)
+    let named = seikika_expr::analysis::analyse(select)
         .ok()
         .filter(|a| !a.value_identifiers.contains("entity"))
         .map(|a| a.fields);
     let reads = |name: &String| named.as_ref().is_none_or(|fields| fields.contains(name));
-    hidden(rule.facet.as_deref()).or_else(|| {
+    hidden(facet).or_else(|| {
         kind.fields
             .iter()
             .filter(|(name, _)| reads(name))
@@ -260,7 +253,7 @@ fn find<'a>(
     let Some((kind, rule)) = kind.and_then(|k| Some((k, k.workloads.as_ref()?))) else {
         return Found::None;
     };
-    if let Some(facet) = withheld(kind, rule, caller.admin, vis) {
+    if let Some(facet) = withheld(kind, &rule.select, rule.facet.as_deref(), caller.admin, vis) {
         return Found::Withheld(facet);
     }
     let mut fields = entity.fields.clone();
@@ -276,7 +269,7 @@ fn find<'a>(
 }
 
 /// A record's connector, kind and external id.
-type RecordId = (String, String, String);
+pub(crate) type RecordId = (String, String, String);
 
 /// The records behind the workloads `caller` may see on `id`, for a refresh of the entity.
 pub(crate) fn records(
@@ -299,11 +292,23 @@ pub(crate) fn records(
     }
 }
 
-/// When each connector entry the rule reads last read its cluster in full.
-fn clusters(s: &AppState, p: &Published, rule: &WorkloadRule, wanted: &Selection) -> Vec<Value> {
+/// When a connector entry last read all records of a kind, and whether that is longer ago than its
+/// freshness policy allows.
+pub(crate) fn last_read(s: &AppState, c: &Connector, kind: &str) -> (Option<u64>, bool) {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_secs());
+    let last = s.hub.last_read(&c.name, kind);
+    let policy = c.freshness.get(kind).and_then(|f| parse_duration(f));
+    // A read is due once the policy has passed; one more period says it did not come.
+    let late = policy.is_some_and(|d| {
+        last.is_some_and(|at| now.saturating_sub(at) > d.as_secs().saturating_mul(2) + 60)
+    });
+    (last, late)
+}
+
+/// When each connector entry the rule reads last read its cluster in full.
+fn clusters(s: &AppState, p: &Published, rule: &WorkloadRule, wanted: &Selection) -> Vec<Value> {
     let mut out = Vec::new();
     for c in &s.manifest.connectors {
         let Some(kind) = c.records.iter().find(|r| rule.reads(&c.name, r)) else {
@@ -315,12 +320,7 @@ fn clusters(s: &AppState, p: &Published, rule: &WorkloadRule, wanted: &Selection
         {
             continue;
         }
-        let last = s.hub.last_read(&c.name, kind);
-        let policy = c.freshness.get(kind).and_then(|f| parse_duration(f));
-        // A read is due once the policy has passed; one more period says it did not come.
-        let late = policy.is_some_and(|d| {
-            last.is_some_and(|at| now.saturating_sub(at) > d.as_secs().saturating_mul(2) + 60)
-        });
+        let (last, late) = last_read(s, c, kind);
         out.push(json!({"connector": c.name, "cluster": name,
                         "last_read": last.map(rfc3339), "stale": late}));
     }
@@ -410,7 +410,7 @@ async fn workloads(
 }
 
 /// What one caller may see must not be kept by a shared cache.
-fn unkept(mut response: Response) -> Response {
+pub(crate) fn unkept(mut response: Response) -> Response {
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, no-store"),

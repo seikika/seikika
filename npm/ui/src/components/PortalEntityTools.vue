@@ -2,6 +2,7 @@
 import { computed, onUnmounted, ref, watch } from "vue";
 import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import PortalPanels from "./PortalPanels.vue";
 import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
 import type { ApiResult } from "../api";
@@ -148,6 +149,7 @@ onUnmounted(() => refreshController?.abort());
         </ul>
       </SectionCard>
     </details>
+    <PortalPanels :id="id" :snapshot="snapshot" :refreshes="refreshes" />
     <PortalWorkloads :id="id" :snapshot="snapshot" :refreshes="refreshes" />
   </div>
 </template>

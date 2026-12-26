@@ -1,6 +1,8 @@
 body { margin: 0; }
 #seikika-initial-entity { padding: 20px; }
 
+.diagram-frame { position: fixed; left: -10000px; top: 0; width: 1200px; height: 800px; border: 0; visibility: hidden; }
+
 @scope (.seikika-report) {
 .portal-tools {
   display: flex;
@@ -78,6 +80,31 @@ body { margin: 0; }
 .portal-entity-tools { margin-block: 12px 18px; }
 .portal-entity-tools summary { cursor: pointer; }
 .portal-clusters { list-style: none; padding: 0; margin-block: 4px 12px; }
+.portal-radar { display: block; width: 100%; max-width: 44rem; margin-inline: auto; }
+.portal-radar-ring { fill: var(--card); stroke: var(--line); vector-effect: non-scaling-stroke; }
+.portal-radar-line { stroke: var(--line); }
+.portal-radar text { text-anchor: middle; font-size: 12px; fill: var(--muted); }
+.portal-radar .portal-radar-name { font-weight: 650; }
+.portal-radar-dot circle { fill: var(--fg); }
+.portal-radar-dot:is([data-ring="0"]) circle { fill: var(--color-success); }
+.portal-radar-dot:is([data-ring="1"]) circle { fill: var(--accent); }
+.portal-radar-dot:is([data-ring="3"]) circle { fill: var(--fail); }
+.portal-radar-dot text { fill: var(--card); font-size: 11px; font-weight: 650; }
+.portal-radar-dot:hover circle { stroke: var(--fg); stroke-width: 3; }
+.portal-radar-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; align-items: start; }
+.portal-radar-lists ul { list-style: none; padding: 0; margin-block: 4px 12px; }
+.portal-radar-lists h4 { margin-block: 8px 0; }
+.portal-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr)); gap: 12px; align-items: start; }
+.portal-panel { overflow-wrap: anywhere; }
+.portal-panel ul { list-style: none; padding: 0; margin: 0; }
+:is(.portal-panels, .portal-radar-lists) > .seikika-section { margin-block: 0; }
+.portal-panel li > .portal-panel-facts { margin-block-start: 2px; }
+.portal-panel li > :is(a, strong) { margin-inline-start: 4px; }
+.portal-panel li > :is(a, strong):first-child { margin-inline-start: 0; }
+.portal-panel li { border-block-end: 1px solid var(--line); padding-block: 8px; }
+.portal-panel-detail { display: block; }
+.portal-panel-facts, .portal-panel-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; }
+.portal-panel button { min-height: 32px; font: inherit; }
 .portal-workload { border-top: 1px solid var(--line); padding-block: 10px; overflow-wrap: anywhere; }
 .portal-workload h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; font-size: 1rem; letter-spacing: normal; text-transform: none; color: var(--fg); }
 .portal-workload h3 .sub { font-weight: 400; }
@@ -134,6 +161,8 @@ body { margin: 0; }
 .doc-page h3 { font-size: 1.15rem; }
 .doc-page > :first-child, .doc-page .seikika-section > :is(h3, h4) { margin-block-start: 0; }
 .doc-page img { max-width: 100%; height: auto; }
+.doc-diagram { margin: 1em 0; }
+.doc-diagram img { display: block; padding: 12px; background: #fff; border: 1px solid var(--line); border-radius: 6px; }
 .doc-page pre { overflow-x: auto; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; line-height: 1.45; overflow-wrap: normal; }
 .doc-page blockquote { margin-inline: 0; padding-inline-start: 1rem; border-inline-start: 3px solid var(--line); }
 .doc-page .doc-right { text-align: right; }

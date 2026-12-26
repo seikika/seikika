@@ -1,0 +1,33 @@
+apiVersion: seikika.com/package/v0
+name: tool-sonarqube
+version: 0.18.0
+description: >-
+  Shows a project's quality gate and measures from SonarQube Server or
+  SonarQube Cloud. It reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://sonarcloud.io
+    description: The SonarQube Server, or SonarQube Cloud.
+  auth:
+    type: object
+    default: {bearer: '${secret:sonarqube-token}'}
+    description: 'How the portal signs in: a user token that may browse the projects.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'sonarqube.org/project-key' in
+      entity.annotations ? entity.annotations['sonarqube.org/project-key'] :
+      null
+    description: CEL over the entity giving its project's key.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

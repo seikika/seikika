@@ -55,6 +55,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(view_routes())
         .merge(crate::documents::routes::routes())
         .merge(crate::workloads::routes())
+        .merge(crate::panels::routes())
         .route("/v1/scorecards", get(crate::reads::scorecards))
         .route(
             "/v1/scorecards/{name}",
@@ -142,8 +143,9 @@ async fn coherent_read(
         &axum::http::Method::GET | &axum::http::Method::HEAD
     ) || !(path.starts_with("/v1/") || path == "/readyz" || path == "/e/{id}")
         || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
-        // These wait on a cluster, so only their permission check is repeated.
+        // These wait on a cluster or another tool, so only their permission check is repeated.
         || crate::workloads::is_live(path)
+        || path == crate::panels::PANEL
     {
         return next.run(req).await;
     }
@@ -1353,6 +1355,7 @@ mod coherent_read_tests {
             by_field: Default::default(),
             documents: Default::default(),
             workloads: Default::default(),
+            panels: Default::default(),
         })
     }
 

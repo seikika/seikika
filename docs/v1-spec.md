@@ -189,7 +189,7 @@ prose and the model disagree, fix one of them in the same commit.
 
 Beside these stages, `kinds[].documents[]` places records' pages and API definitions on entities, with stage 1's variables (D01MANV7038F095X46PTNC0SZRP, [documents.md](./design/documents.md)). No stage reads them.
 
-Beside these stages, `kinds[].workloads` finds the records of an entity's running workloads when they are read, with `entity` and `policy` (D01MAP48TAJWBHMQ4JQ8W2V42N0, [kubernetes-workloads.md](./design/kubernetes-workloads.md)). No stage reads them.
+Beside these stages, `kinds[].workloads` finds the records of an entity's running workloads when they are read, with `entity` and `policy` (D01MAP48TAJWBHMQ4JQ8W2V42N0, [kubernetes-workloads.md](./design/kubernetes-workloads.md)). No stage reads them. The manifest's `panels` are evaluated the same way (D01MAR2918JH5W2SB8DNP1JS1DK, [tool-panels.md](./design/tool-panels.md)).
 
 Before stage 1, a rule `from: '*/<record kind>'` becomes one rule per connector entry whose `records` list that kind, in declaration order, and `connector:*` in `identityFrom` and `sources` becomes those entries' labels in the same order, so the order entries are declared is their precedence (D01M96RQE7Z3Y49AQTJZNDGBAZ7).
 
@@ -348,6 +348,8 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
 | `GET /v1/search?q=&type=&kind=&entity=&limit=` | Entities, documentation pages and API operations the caller may read, best first |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
+| `GET /v1/entities/{id}/panels` | The panels an entity has, by name and title ([tool-panels.md](./design/tool-panels.md)) |
+| `GET /v1/entities/{id}/panels/{panel}?fresh=` | What a tool knows about the entity: lines, and the state of each connector and key (D01MAR2918JH5W2SB8DNP1JS1DK) |
 | `GET /v1/entities/{id}/workloads` | What the entity runs in Kubernetes, with when each cluster was read ([kubernetes-workloads.md](./design/kubernetes-workloads.md)) |
 | `GET /v1/entities/{id}/workloads/activity?workload=` | One workload's containers with CPU and memory use, and its events, read from the cluster now and not stored (D01MAQJ18FJ068B95VXAW1ER76V) |
 | `GET /v1/entities/{id}/workloads/logs?workload=&pod=` | The newest lines of a container's log, for who the rule's `logs` allows (D01MAQJ18FJ068B95VXAW1ER76V) |
@@ -394,6 +396,7 @@ notification and gets 202 with no body.
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
+| `panels` | `id`, `panel` | What the portal's other tools say about an entity, such as builds, incidents and code quality |
 | `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |
 | `workload_activity` | `id`, `workload` | One workload now: containers with CPU and memory use, and recent events |
 | `workload_logs` | `id`, `workload`, `pod`, `container?`, `previous?`, `lines?` | The newest lines of a container's log, if the caller may read logs |

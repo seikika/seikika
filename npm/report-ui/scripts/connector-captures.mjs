@@ -13,6 +13,7 @@ const captures = [
   ['grafana', 'examples/service-catalog', 'service:seikika-demo', 'section', 'Grafana metrics'],
   ['argocd', 'examples/argocd', 'application:argocd.guestbook', '.rc-row', 'Delivery'],
   ['kubernetes', 'examples/kubernetes', 'workload:production/payments/Deployment/payments-worker', '.rc-row', 'Runtime'],
+  ['http', 'examples/tool-panels', 'technology:force-push', '.rc-row', 'Radar advice'],
   ['singer', 'examples/singer', 'service:mailer', '.rc-row', 'Operable'],
   ['port', 'examples/port-federation', 'portentity:acme/service/team~2Fledger', '.rule', 'Assigned team'],
   ['backstage', 'examples/backstage-federation', 'component:initech/tps-reports', '.rc-row', 'group-catalog'],

@@ -1664,6 +1664,167 @@ async fn live_reads_follow_the_workloads_permission_and_logs_need_their_own() {
     }
 }
 
+/// Adds two panels to Repository: `runs` shows stored records, `builds` asks a connector live.
+fn with_panels(doc: &mut Value, facet: Option<&str>, select: &str) {
+    let connectors = doc["connectors"].as_array_mut().unwrap();
+    connectors.push(
+        json!({"name": "ci", "package": "seikika-connector-ci-not-installed",
+        "runtime": "remote", "records": ["ci-run"]}),
+    );
+    connectors.push(
+        json!({"name": "tool", "runtime": "in-image", "records": ["tool-build"],
+        "package": concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/live-panels.sh")}),
+    );
+    let mut stored = json!({"name": "runs", "title": "Runs", "kinds": ["Repository"],
+        "from": "*/ci-run", "select": select, "key": "record.project",
+        "show": "record.hidden ? null : {'title': record.name, 'url': record.url}"});
+    let mut live = json!({"name": "builds", "title": "Builds", "kinds": ["Repository"],
+        "from": "tool/tool-build", "select": select,
+        "show": "{'title': record.key, 'facts': [['Asked', record.asked]]}"});
+    if let Some(facet) = facet {
+        stored["facet"] = json!(facet);
+        live["facet"] = json!(facet);
+    }
+    doc["panels"] = json!([stored, live]);
+}
+
+async fn put_runs(state: &seikika_api::AppState) {
+    let run = |id: &str, project: &str, url: &str, hidden: bool| {
+        json!({"type": "record", "kind": "ci-run", "externalId": format!("run:{id}"),
+            "data": {"project": project, "name": format!("quiet-otter-{id}"), "url": url,
+                     "hidden": hidden}})
+    };
+    let records = [
+        run("1", "payments", "https://ci.example/1", false),
+        run("2", "payments", "javascript:alert(1)", false),
+        run("3", "payments", "https://ci.example/3", true),
+        run("4", "elsewhere", "https://ci.example/4", false),
+    ];
+    let version = state.store.ingest("ci", &records).await.unwrap();
+    for _ in 0..200 {
+        let published = state.snapshot().is_some_and(|p| p.input_version >= version);
+        if published && state.hub.registration("tool").is_some() {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
+    panic!("the runs were not published, or the connector did not start");
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn panels_are_shown_to_whoever_may_view_the_entity_and_no_one_else() {
+    let owners_only = |dsl: String| {
+        dsl.replace(
+            "define can_view: viewer from portal",
+            "define can_view: member from owner or admin from portal",
+        )
+    };
+    let edit = |doc: &mut Value| with_panels(doc, None, "'payments'");
+    let Some(state) = build_state_with_model(None, edit, |_| {}, owners_only).await else {
+        return;
+    };
+    let url = listen(state.clone()).await;
+    put_runs(&state).await;
+    let of = |id: &str, rest: &str| format!("{url}/v1/entities/repository:{id}/panels{rest}");
+
+    let (status, list) = get(&of("payments-api", ""), "alice").await;
+    assert_eq!(status, 200, "{list}");
+    let names: Vec<_> = list["items"].as_array().unwrap().iter().collect();
+    assert_eq!(names[0]["name"], "runs");
+    assert_eq!(
+        (&names[0]["live"], &names[1]["live"]),
+        (&json!(false), &json!(true))
+    );
+    let (_, runs) = get(&of("payments-api", "/runs"), "alice").await;
+    // Only this key's records, without the one `show` leaves out, and no link that is not web.
+    assert_eq!(runs["total"], 2, "{runs}");
+    assert_eq!(runs["items"][0]["url"], "https://ci.example/1");
+    assert!(runs["items"][1]["url"].is_null(), "{runs}");
+    let (_, builds) = get(&of("payments-api", "/builds"), "alice").await;
+    assert_eq!(builds["items"][0]["title"], "payments", "{builds}");
+    // A second reader gets the same answer without another question to the tool.
+    let (_, again) = get(&of("payments-api", "/builds?fresh=true"), "dave").await;
+    assert_eq!(again["items"], builds["items"]);
+
+    for path in ["", "/runs", "/builds", "/no-such-panel"] {
+        // erin has no team: the answer is the one for an entity that does not exist.
+        let (status, hidden) = get(&of("payments-api", path), "erin").await;
+        let (missing_status, missing) = get(&of("no-such-thing", path), "erin").await;
+        assert_eq!((status, missing_status), (404, 404), "{path}");
+        assert_eq!(hidden["code"], missing["code"]);
+        assert!(!hidden.to_string().contains("otter"), "{hidden}");
+        let anonymous = reqwest::get(of("payments-api", path)).await.unwrap();
+        assert_eq!(anonymous.status(), 401, "{path}");
+    }
+    let (status, _) = get(&of("payments-api", "/no-such-panel"), "alice").await;
+    assert_eq!(status, 404);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
+    let on_rule = |doc: &mut Value| with_panels(doc, Some("owner"), "'payments'");
+    let on_field = |doc: &mut Value| {
+        with_panels(
+            doc,
+            None,
+            "'ownership' in entity ? 'payments' : 'elsewhere'",
+        );
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
+    };
+    let edits: [&dyn Fn(&mut Value); 2] = [&on_rule, &on_field];
+    for edit in edits {
+        let Some((url, state)) = start_with_state(None, edit).await else {
+            return;
+        };
+        put_runs(&state).await;
+        for panel in ["runs", "builds"] {
+            let of = format!("{url}/v1/entities/repository:payments-api/panels/{panel}");
+            let (status, seen) = get(&of, "alice").await;
+            assert_eq!(status, 200, "{seen}");
+            assert!(seen["total"].as_u64() > Some(0), "{seen}");
+            let (status, withheld) = get(&of, "erin").await;
+            assert_eq!(status, 200, "{withheld}");
+            assert_eq!(withheld["items"]["redacted"], true, "{withheld}");
+            // Neither the count, the key nor the tool's state tells what was withheld.
+            assert_eq!(withheld["total"], 0);
+            assert_eq!(withheld["links"], json!([]));
+            assert_eq!(withheld["sources"], json!([]));
+        }
+    }
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
+    let edit = |doc: &mut Value| with_panels(doc, None, "['gone', 'refused', 'payments']");
+    let Some((url, state)) = start_with_state(None, edit).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let of = format!("{url}/v1/entities/repository:payments-api/panels/builds");
+    let (status, seen) = get(&of, "alice").await;
+    assert_eq!(status, 200, "{seen}");
+    let sources: Vec<_> = seen["sources"].as_array().unwrap().iter().collect();
+    let states: Vec<_> = sources
+        .iter()
+        .map(|s| (s["key"].as_str(), s["state"].as_str()))
+        .collect();
+    assert_eq!(
+        states,
+        [
+            (Some("gone"), Some("unknown")),
+            (Some("payments"), Some("read")),
+            (Some("refused"), Some("failed")),
+        ]
+    );
+    assert_eq!(sources[2]["problem"], "the tool may not");
+    assert_eq!(seen["total"], 1, "one key's failure hides no other: {seen}");
+}
+
 /// The inbox under authorization: an address never widens what a person may see, ownership is
 /// followed when the inbox is read, and only a connector the manifest allows may send.
 #[tokio::test]

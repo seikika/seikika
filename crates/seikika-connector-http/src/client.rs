@@ -1,0 +1,437 @@
+//! Reads from one API. It sends `GET` and nothing else, to one origin and base path, and follows
+//! no redirect.
+
+use crate::config::{Config, Get, Kind, Next};
+use crate::scope::Scope;
+use futures_util::StreamExt;
+use reqwest::header::{
+    ACCEPT, AUTHORIZATION, HeaderMap, HeaderName, HeaderValue, LINK, RETRY_AFTER,
+};
+use reqwest::{Certificate, Client, StatusCode, Url};
+use seikika_connect::github_app::{Installation, request_failure};
+use serde_json::{Value, json};
+use std::collections::BTreeSet;
+use std::time::Duration;
+
+const TIMEOUT: Duration = Duration::from_secs(12);
+/// Largest answer read. A record must also fit in one protocol message.
+const MAX_BODY: usize = 8 << 20;
+/// Most pages of one list.
+const MAX_PAGES: usize = 1000;
+/// Items whose `with` requests run at once.
+const AT_ONCE: usize = 4;
+/// The REST API version GitHub Apps ask for.
+const GITHUB_VERSION: &str = "2022-11-28";
+
+enum Credential {
+    None,
+    /// What stands before a token, and the token.
+    Token(String, String),
+    Basic(String, String),
+    GithubApp(Installation),
+}
+
+pub struct Api {
+    http: Client,
+    base: Url,
+    pub tool: String,
+    credential: Credential,
+}
+
+/// What one item gives: a record with an id, or, when read by key, any number without.
+pub struct Item {
+    pub id: Option<String>,
+    pub records: Vec<Value>,
+}
+
+/// What a read found.
+pub enum Found {
+    /// The tool has no such key.
+    Unknown,
+    Items(Vec<Item>),
+}
+
+/// A failed read, in words for a reader. It never holds a secret or what the tool answered.
+pub struct Failure {
+    pub message: String,
+    /// Seconds the tool asked to be left alone.
+    pub retry_after: Option<u64>,
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Failure {
+            message,
+            retry_after: None,
+        }
+    }
+}
+
+struct Answer {
+    body: Value,
+    next: Option<Url>,
+}
+
+fn base_url(raw: &str) -> Result<Url, String> {
+    let url = Url::parse(raw).map_err(|_| "url is not a valid address")?;
+    if !matches!(url.scheme(), "http" | "https") || url.host_str().is_none() {
+        return Err("url must be an http or https address with a host".into());
+    }
+    if !url.username().is_empty() || url.password().is_some() {
+        return Err("put credentials in auth, not in url".into());
+    }
+    if url.query().is_some() || url.fragment().is_some() {
+        return Err("url must hold no query".into());
+    }
+    Ok(url)
+}
+
+fn headers(config: &Config) -> Result<HeaderMap, String> {
+    let mut out = HeaderMap::new();
+    out.insert(ACCEPT, HeaderValue::from_static("application/json"));
+    let secret = config.auth.as_ref().map(|a| &a.headers);
+    for (name, value) in config.headers.iter().chain(secret.into_iter().flatten()) {
+        let header = HeaderName::try_from(name).map_err(|_| format!("{name:?} is no header"))?;
+        let mut value =
+            HeaderValue::try_from(value).map_err(|_| format!("header {name} has a bad value"))?;
+        value.set_sensitive(true);
+        out.insert(header, value);
+    }
+    Ok(out)
+}
+
+fn credential(config: &mut Config) -> Result<Credential, String> {
+    let Some(auth) = config.auth.as_mut() else {
+        return Ok(Credential::None);
+    };
+    let others = auth.bearer.is_some() || auth.basic.is_some() || auth.github_app.is_some();
+    if auth.none && !others && auth.headers.is_empty() {
+        return Ok(Credential::None);
+    }
+    let basic = auth.basic.take();
+    match (auth.bearer.take(), basic, auth.github_app.take()) {
+        (Some(token), None, None) if !token.is_empty() => {
+            let scheme = auth.scheme.take().unwrap_or_else(|| "Bearer ".into());
+            Ok(Credential::Token(scheme, token))
+        }
+        (None, Some(b), None) => match (b.user, b.password) {
+            // An API that takes no password says so with an empty one.
+            (Some(user), Some(password)) => Ok(Credential::Basic(user, password)),
+            _ => Err("auth.basic needs user and password; is a secret not set?".into()),
+        },
+        (None, None, Some(app)) => Ok(Credential::GithubApp(app)),
+        (None, None, None) if !auth.headers.is_empty() => Ok(Credential::None),
+        _ => Err(
+            "auth needs one of bearer, basic, headers, githubApp and none; is its secret set?"
+                .into(),
+        ),
+    }
+}
+
+impl Api {
+    pub fn new(mut config: Config) -> Result<Self, String> {
+        let base = base_url(&config.url)?;
+        let credential = credential(&mut config)?;
+        let mut http = Client::builder()
+            .timeout(TIMEOUT)
+            .user_agent(concat!(
+                "seikika-connector-http/",
+                env!("CARGO_PKG_VERSION")
+            ))
+            .redirect(reqwest::redirect::Policy::none())
+            .default_headers(headers(&config)?);
+        if let Some(pem) = &config.ca {
+            let found = Certificate::from_pem_bundle(pem.as_bytes())
+                .map_err(|_| "ca is not a PEM certificate")?;
+            if found.is_empty() {
+                return Err("ca holds no PEM certificate".into());
+            }
+            http = http.tls_certs_merge(found);
+        }
+        Ok(Api {
+            http: http.build().map_err(|_| "cannot start an HTTP client")?,
+            base,
+            tool: config.tool.trim().to_owned(),
+            credential,
+        })
+    }
+
+    /// The `Authorization` header for one command: a GitHub App's token is made here.
+    async fn sign_in(&self) -> Result<Option<String>, Failure> {
+        match &self.credential {
+            Credential::Token(scheme, token) => Ok(Some(format!("{scheme}{token}"))),
+            Credential::GithubApp(app) => {
+                let token = app
+                    .token(&self.http, self.base.as_str(), GITHUB_VERSION)
+                    .await?;
+                let token = token.ok_or("auth.githubApp needs appId and privateKey".to_owned())?;
+                Ok(Some(format!("Bearer {token}")))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    fn url(&self, get: &Get, scope: &Scope) -> Result<Url, Failure> {
+        let path = get.path.path(&get.slash, scope)?;
+        let base = self.base.as_str().trim_end_matches('/');
+        let mut url = Url::parse(&format!("{base}{path}"))
+            .map_err(|_| "the request's path is not valid".to_owned())?;
+        for (name, value) in &get.query {
+            for value in value.query(scope)? {
+                url.query_pairs_mut().append_pair(name, &value);
+            }
+        }
+        Ok(url)
+    }
+
+    /// `None` for an answer that means there is no such thing.
+    async fn send(
+        &self,
+        url: Url,
+        unknown: &[u16],
+        token: Option<&str>,
+    ) -> Result<Option<Answer>, Failure> {
+        let tool = &self.tool;
+        let path = url.path().to_owned();
+        if url.origin() != self.base.origin() {
+            return Err(format!("{tool} sent a next page on another host").into());
+        }
+        let mut request = self.http.get(url.clone());
+        if let Some(token) = token {
+            let value = HeaderValue::try_from(token);
+            let mut value = value.map_err(|_| "auth.bearer has a bad value".to_owned())?;
+            value.set_sensitive(true);
+            request = request.header(AUTHORIZATION, value);
+        }
+        if let Credential::Basic(user, password) = &self.credential {
+            request = request.basic_auth(user, Some(password));
+        }
+        let mut response = request
+            .send()
+            .await
+            .map_err(|e| format!("{tool} could not be reached: {}", request_failure(&e)))?;
+        let status = response.status();
+        if unknown.contains(&status.as_u16()) {
+            return Ok(None);
+        }
+        let header = |name| response.headers().get(name).and_then(|v| v.to_str().ok());
+        if !status.is_success() {
+            let says = match status {
+                StatusCode::UNAUTHORIZED => ": it does not accept the portal's credentials",
+                StatusCode::FORBIDDEN => ": the portal's credentials may not read this",
+                StatusCode::TOO_MANY_REQUESTS => ": it has had too many requests; try again later",
+                s if s.is_redirection() => ": it redirects; check the connector's `url`",
+                _ => "",
+            };
+            return Err(Failure {
+                message: format!("{tool} answered HTTP {} to {path}{says}", status.as_u16()),
+                retry_after: header(RETRY_AFTER).and_then(|v| v.parse().ok()),
+            });
+        }
+        let next = header(LINK)
+            .and_then(next_link)
+            .and_then(|l| url.join(l).ok());
+        let mut body = Vec::new();
+        let broken = |_| format!("{tool} broke off its answer to {path}");
+        while let Some(chunk) = response.chunk().await.map_err(broken)? {
+            if body.len() + chunk.len() > MAX_BODY {
+                return Err(format!("{tool} answered more than 8 MiB to {path}").into());
+            }
+            body.extend_from_slice(&chunk);
+        }
+        // A login page in front of the tool answers 200 with HTML. Read as an empty list, it
+        // would remove every record.
+        let body = serde_json::from_slice(&body).map_err(|_| {
+            format!("{tool} did not answer {path} with JSON; check the connector's `url`")
+        })?;
+        Ok(Some(Answer { body, next }))
+    }
+
+    /// Reads one kind: what belongs to `key`, or everything.
+    pub async fn read(&self, kind: &Kind, key: Option<&str>) -> Result<Found, Failure> {
+        let token = self.sign_in().await?;
+        let token = token.as_deref();
+        let scope = match key {
+            Some(key) => Scope::default().with("key", &json!(key)),
+            None => Scope::default(),
+        };
+        let Some(items) = self.pages(kind, &scope, key.is_some(), token).await? else {
+            return Ok(Found::Unknown);
+        };
+        let items = items
+            .iter()
+            .map(|item| self.item(kind, &scope, item, token));
+        let mut read = futures_util::stream::iter(items).buffered(AT_ONCE);
+        let mut out = Vec::new();
+        while let Some(item) = read.next().await {
+            out.push(item?);
+        }
+        Ok(Found::Items(out))
+    }
+
+    /// The items of every page, at most `limit` of them. A full read that has more fails, because
+    /// a part taken for the whole would remove the rest.
+    async fn pages(
+        &self,
+        kind: &Kind,
+        scope: &Scope,
+        asked: bool,
+        token: Option<&str>,
+    ) -> Result<Option<Vec<Value>>, Failure> {
+        let first = self.url(&kind.get, scope)?;
+        let with = |name: &str, value: &str| {
+            let mut url = first.clone();
+            url.query_pairs_mut().append_pair(name, value);
+            url
+        };
+        let mut number = 0;
+        let mut url = match &kind.next {
+            Next::Page { query, first, .. } => {
+                number = *first;
+                with(query, &number.to_string())
+            }
+            _ => first.clone(),
+        };
+        let mut items = Vec::new();
+        let mut seen = BTreeSet::new();
+        for page in 0..MAX_PAGES {
+            // An API that ignores the page asked for would give the first one for ever.
+            if !seen.insert(url.to_string()) {
+                return Err(format!("{} sends the same page again", self.tool).into());
+            }
+            let Some(answer) = self.send(url, &kind.get.unknown, token).await? else {
+                if page == 0 {
+                    // A list that does not exist is a wrong address, not an empty tool.
+                    return if asked {
+                        Ok(None)
+                    } else {
+                        Err(format!("{} has nothing at {}", self.tool, first.path()).into())
+                    };
+                }
+                return Ok(Some(items));
+            };
+            let found = self.items(kind, scope, &answer.body)?;
+            let empty = found.is_empty();
+            items.extend(found);
+            let next = match &kind.next {
+                Next::None => None,
+                Next::Link => answer.next,
+                Next::Page { query, step, .. } => {
+                    number += step;
+                    (!empty).then(|| with(query, &number.to_string()))
+                }
+                Next::Cursor { query, value } => {
+                    let at = Scope::default().with("response", &answer.body);
+                    match at
+                        .eval(value)
+                        .map_err(|e| self.wrong("next.cursor.value", &e))?
+                    {
+                        Value::String(s) if !s.is_empty() => Some(with(query, &s)),
+                        Value::Number(n) => Some(with(query, &n.to_string())),
+                        _ => None,
+                    }
+                }
+            };
+            if asked && items.len() >= kind.limit {
+                items.truncate(kind.limit);
+                return Ok(Some(items));
+            }
+            if items.len() > kind.limit {
+                break;
+            }
+            match next {
+                Some(next) => url = next,
+                None => return Ok(Some(items)),
+            }
+        }
+        Err(format!(
+            "{} has more than {} items at {}; raise the kind's `limit` or read fewer",
+            self.tool,
+            kind.limit,
+            first.path()
+        )
+        .into())
+    }
+
+    fn items(&self, kind: &Kind, scope: &Scope, body: &Value) -> Result<Vec<Value>, Failure> {
+        let given = match &kind.items {
+            Some(items) => scope
+                .with("response", body)
+                .eval(items)
+                .map_err(|e| self.wrong("items", &e))?,
+            None => body.clone(),
+        };
+        match given {
+            Value::Array(items) => Ok(items),
+            one @ Value::Object(_) => Ok(vec![one]),
+            _ => Err(self.wrong("items", "it gives neither a list nor an object")),
+        }
+    }
+
+    async fn item(
+        &self,
+        kind: &Kind,
+        scope: &Scope,
+        item: &Value,
+        token: Option<&str>,
+    ) -> Result<Item, Failure> {
+        let scope = scope.with("item", item);
+        let mut with = serde_json::Map::new();
+        for (name, get) in &kind.with {
+            let url = self.url(get, &scope)?;
+            let answer = self.send(url, &get.unknown, token).await?;
+            with.insert(name.clone(), answer.map_or(Value::Null, |a| a.body));
+        }
+        let scope = scope.with("with", &Value::Object(with));
+        let eval = |name: &str, expr| scope.eval(expr).map_err(|e| self.wrong(name, &e));
+        let id = match &kind.id {
+            Some(id) => match eval("id", id)? {
+                Value::String(id) => Some(id),
+                _ => return Err(self.wrong("id", "it gives no text")),
+            },
+            None => None,
+        };
+        let record = match &kind.record {
+            Some(record) => eval("record", record)?,
+            None => item.clone(),
+        };
+        let records = match record {
+            Value::Array(records) if kind.key.is_some() => records,
+            one => vec![one],
+        };
+        if !records.iter().all(Value::is_object) {
+            return Err(self.wrong("record", "it gives no map"));
+        }
+        Ok(Item { id, records })
+    }
+
+    /// An expression that fails on what the tool answered.
+    fn wrong(&self, name: &str, why: &str) -> Failure {
+        let message = format!("`{name}` failed on what {} answered: {why}", self.tool);
+        message.into()
+    }
+}
+
+/// The `rel="next"` address of a `Link` header (RFC 8288).
+fn next_link(header: &str) -> Option<&str> {
+    header.split(',').find_map(|link| {
+        let (target, params) = link.split_once(';')?;
+        let next = params
+            .split(';')
+            .any(|p| matches!(p.trim(), "rel=\"next\"" | "rel=next"));
+        next.then(|| target.trim().trim_start_matches('<').trim_end_matches('>'))
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_link_header_names_the_next_page() {
+        let header =
+            r#"<https://a.example/x?page=1>; rel="prev", <https://a.example/x?page=3>; rel="next""#;
+        assert_eq!(next_link(header), Some("https://a.example/x?page=3"));
+        assert_eq!(next_link(r#"<https://a.example/x>; rel="last""#), None);
+    }
+}

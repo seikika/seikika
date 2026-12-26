@@ -136,6 +136,11 @@ kinds:
         type: list
         items: string
         description: Ids of the components and resources it depends on.
+      annotations:
+        type: object
+        description: >-
+          metadata.annotations, which say where other tools know the component,
+          such as sonarqube.org/project-key. Tool panels read them.
       kubernetes:
         type: object
         description: >-
@@ -188,7 +193,9 @@ kinds:
         size(l) > 0 ? l[0] : null)[0], 'dependsOn': record.relations.filter(r,
         r.type == 'dependsOn').map(r, (r.target.kind == 'user' ? 'user:' +
         r.target.login : r.target.kind + ':' + r.target.slug)).map(k, k in
-        policy.backstageAliases ? policy.backstageAliases[k] : k), 'kubernetes':
+        policy.backstageAliases ? policy.backstageAliases[k] : k),
+        'annotations': has(record.metadata.annotations) ?
+        record.metadata.annotations : {}, 'kubernetes':
         [has(record.metadata.annotations) ? record.metadata.annotations :
         {}].map(a, [[ 'backstage.io/kubernetes-label-selector' in a ?
         a['backstage.io/kubernetes-label-selector'] : '',

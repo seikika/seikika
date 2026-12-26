@@ -506,6 +506,42 @@ export const connectors: Record<string, ConnectorProfile> = {
     caption: 'The guestbook application fails In sync and Last sync succeeded: its last sync was terminated and git has moved on. It stays Healthy.',
     fixture: 'examples/argocd',
   },
+  http: {
+    name: 'HTTP',
+    family: 'Service operations',
+    runtime: 'in-image',
+    headline: 'What your other tools know about each component',
+    purpose: 'Read any JSON REST API from settings, without writing a connector. Ask a tool about one component when someone opens its page, or read a whole list into the catalog. Ready-made packages cover the tools of the most used Backstage plugins.',
+    useCases: [
+      {
+        title: 'See a service’s builds, incidents and errors in one place',
+        decision: 'An engineer who is asked about a failing service opens its component, sees who is on call, whether the last build passed and which errors are new, and decides whom to ask first.',
+        evidence: 'crates/seikika-connector-http/tests/fixtures/tools.json',
+      },
+      {
+        title: 'Find radar advice that says no reason',
+        decision: 'A platform team reads its tech radar from one JSON file, finds the entries that tell people to stop without saying why, and decides which to explain or remove.',
+        evidence: 'examples/tool-panels/fixtures/tech-radar.ndjson',
+      },
+    ],
+    technology: [
+      ['Tech Radar file format', 'https://github.com/backstage/community-plugins/tree/main/workspaces/tech-radar'],
+      ['Common Expression Language', 'https://cel.dev/'],
+    ],
+    flow: ['A tool’s JSON API', 'Record kinds you name', 'Component page or catalog'],
+    capabilities: [
+      ['Component page', 'Asks the tool about one component when someone looks. The answer is repeated for a minute and never stored.'],
+      ['Catalog records', 'Reads a whole list, page by page, and stores it. A list that is cut short removes nothing.'],
+      ['Backstage annotations', 'The tool packages find a component by the annotation its Backstage plugin reads.'],
+      ['Read only', 'Sends GET requests to one address, and follows no redirect.'],
+    ],
+    kinds: ['github-run', 'gitlab-pipeline', 'jira-issue', 'pagerduty-on-call', 'sonarqube-quality', 'tech-radar-entry'],
+    upstream: 'Any JSON REST API. Packages tested against GitHub, GitLab, SonarQube 26.12, Grafana 13.4.1 and Jenkins; PagerDuty, Sentry and Jira against stand-ins',
+    sync: 'On demand for one key, or a full read.',
+    story: 'Find radar advice that says no reason',
+    caption: 'Force pushes to a shared branch fails Says why: the entry is on Hold without a reason.',
+    fixture: 'examples/tool-panels',
+  },
   kubernetes: {
     name: 'Kubernetes',
     family: 'Service operations',

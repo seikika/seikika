@@ -82,6 +82,8 @@ pub struct Published {
     pub documents: crate::documents::Documents,
     /// What this snapshot's entities run, as connectors read it from their clusters.
     pub workloads: crate::workloads::Workloads,
+    /// Records that stored panels show, by the key they belong to.
+    pub panels: crate::panels::Panels,
 }
 
 /// Lookups over one snapshot's entities, each built the first time a read needs it.
@@ -169,6 +171,8 @@ pub struct AppState {
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).
     pub(crate) live: crate::live::Turns,
+    /// What tools last answered for live panels (crate::panels).
+    pub(crate) panel_answers: crate::panels::Answers,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }
@@ -401,12 +405,13 @@ impl AppState {
         let as_of = seikika_store::oldest_observation(&inputs);
         let manifest = self.manifest.clone();
         let previous = self.snapshot();
-        let (derived, documents, workloads) = tokio::task::spawn_blocking(move || {
+        let (derived, documents, workloads, panels) = tokio::task::spawn_blocking(move || {
             let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
             let (derived, documents) =
                 with_documents(&manifest, &inputs, derived, previous.as_deref());
+            let panels = crate::panels::Panels::index(&manifest, &inputs);
             let workloads = crate::workloads::Workloads::take(&manifest, inputs);
-            (derived, documents, workloads)
+            (derived, documents, workloads, panels)
         })
         .await
         .expect("recompute task");
@@ -517,6 +522,7 @@ impl AppState {
             by_field: FieldIndex::default(),
             documents,
             workloads,
+            panels,
         });
         self.current.send_replace(Some(published.clone()));
         // Read new pages for search now, or the first search after a large change waits for them.

@@ -1,0 +1,40 @@
+apiVersion: seikika.com/package/v0
+name: tool-grafana
+version: 0.18.0
+description: >-
+  Shows the Grafana dashboards tagged for a component, and its firing
+  alerts. It reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The Grafana server, such as https://grafana.example.com.
+  auth:
+    type: object
+    default: {bearer: '${secret:grafana-token}'}
+    description: 'How the portal signs in: a service account''s token with the Viewer
+      role.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'grafana/dashboard-selector' in
+      entity.annotations ? entity.annotations['grafana/dashboard-selector'] :
+      null
+    description: CEL over the entity giving the tag of its dashboards.
+  alerts:
+    type: string
+    default: >-
+      has(entity.annotations) && 'grafana/alert-label-selector' in
+      entity.annotations ? entity.annotations['grafana/alert-label-selector']
+      : null
+    description: CEL over the entity giving a label its alerts carry, as name=value.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]
