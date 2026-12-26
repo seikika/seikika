@@ -79,8 +79,9 @@ seikika:
     evidence: >-
       an action creates a repository from a versioned template, with a preview
       and approval, and the catalog lists it
-      (examples/create-service/acceptance.mjs, against Emulate, not
-      github.com; added after round 4)
+      (examples/create-service/acceptance.mjs, against Emulate, with each
+      request checked against GitHub's API description, not github.com; added
+      after round 4)
   capScorecards:
     value: true
     evidence: scorecards, rules and campaigns are core (docs/v1-spec.md §5)
@@ -95,14 +96,17 @@ seikika:
       a component's page lists its workloads from Backstage's annotations,
       with events, current CPU and memory use, and logs where the operator
       allows them; no shell or custom resources
-      (scripts/kubernetes-acceptance.sh; added after round 3)
+      (scripts/kubernetes-acceptance.sh; added after round 3); not tried on
+      EKS, GKE or AKS (docs/design/integration-evidence.md)
   capNotifications:
     value: true
     evidence: >-
       /v1/notifications (+ /read, /unread, /settings), the PortalNotifications
       and PortalNotificationSettings UI, the list_notifications MCP tool
       (surface.py) and scripts/notification-delivery-acceptance.py; on the
-      effort branch, not yet on a release (added after round 4)
+      effort branch, not yet on a release (added after round 4); tried with
+      Postfix and Mattermost, not with a mail provider or Slack
+      (docs/design/integration-evidence.md)
   capPermissionRule:
     value: true
     evidence: an OpenFGA model in the manifest (docs/authorization.md)

@@ -7,6 +7,7 @@
 
 use axum::Router;
 use axum::body::Bytes;
+use axum::extract::RawQuery;
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -58,8 +59,12 @@ async fn container(headers: HeaderMap) -> Response {
     .into_response()
 }
 
-async fn google(headers: HeaderMap) -> Response {
-    if headers.get("metadata-flavor").is_none_or(|h| h != "Google") {
+/// The request that google-auth 2.63.7 makes for the scopes of gke-gcloud-auth-plugin.
+async fn google(RawQuery(query): RawQuery, headers: HeaderMap) -> Response {
+    let scopes = "scopes=https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcloud-platform%2Chttps%3A%2F%2Fwww.googleapis.com%2Fauth%2Fuserinfo.email";
+    if headers.get("metadata-flavor").is_none_or(|h| h != "Google")
+        || query.as_deref() != Some(scopes)
+    {
         return StatusCode::FORBIDDEN.into_response();
     }
     axum::Json(json!({"access_token": ACCESS_TOKEN, "expires_in": 3599, "token_type": "Bearer"}))
@@ -67,6 +72,8 @@ async fn google(headers: HeaderMap) -> Response {
 }
 
 /// https://learn.microsoft.com/entra/identity-platform/v2-oauth2-client-creds-grant-flow
+/// The fields are those that azure-identity sends for a workload identity, and the refusal has the
+/// form that login.microsoftonline.com answered on 2026-12-26.
 async fn entra(body: Bytes) -> Response {
     let good = has(
         &body,
@@ -80,7 +87,7 @@ async fn entra(body: Bytes) -> Response {
     );
     if !good {
         let body = json!({"error": "invalid_client", "error_description":
-            "AADSTS700213: No matching federated identity record found.\r\nTrace ID: 0000"});
+            "AADSTS700213: No matching federated identity record found. Trace ID: 0000 Correlation ID: 0000 Timestamp: 2026-12-26 02:08:17Z"});
         return (StatusCode::UNAUTHORIZED, axum::Json(body)).into_response();
     }
     axum::Json(json!({"token_type": "Bearer", "expires_in": 3599, "access_token": ACCESS_TOKEN}))

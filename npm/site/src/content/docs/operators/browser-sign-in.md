@@ -83,6 +83,8 @@ A GitHub account proves who owns the account. It does not prove that the person 
 
 The portal matches the ID because it stays with the account. After someone renames their account, another person can claim the old username, so an entry such as `github:octocat` signs nobody in. Whoever can edit a user's `externalIds` decides which account signs in as that user. Limit who can change that source.
 
+This sign-in was tested in a browser against a local stand-in for GitHub, with the same portal program you run. It has not been tried with an app registered on GitHub.com, so sign in once yourself before you invite others.
+
 The portal requests no scopes and reads only the account's profile. Register an app that nothing else uses, so its tokens carry no other access. Tools and agents use [personal access tokens](/operators/access/#issue-a-personal-access-token) in this mode. `SEIKIKA_SESSION_TTL` works as described above.
 
 ## Check the result

@@ -46,7 +46,7 @@ A connector shows a bearer token: `token`, `tokenFile`, or one that `signIn` get
 | `signIn` | Exchange | Token's life |
 |---|---|---|
 | `eks` | The pod's web identity token for role credentials at STS, or container credentials (Pod Identity, ECS). Then a signed `GetCallerIdentity` address, as `aws eks get-token` makes | 15 minutes |
-| `gke` | The metadata server's access token for the service account the portal runs as | An hour at most |
+| `gke` | The metadata server's access token for the service account the portal runs as, with the two scopes that `gke-gcloud-auth-plugin` asks for | An hour at most |
 | `aks` | The pod's federated token for an Entra token whose audience is the AKS server application | About an hour |
 
 - **Nothing is ambient.** The portal clears a connector's environment, so each variable is named in the
@@ -159,7 +159,8 @@ from `policies`, which the `backstage` package offers as `workloadsNamespaces`.
   in the image. The replica set of a custom controller, such
   as an Argo Rollout, shows under that controller's name.
 - Services that select no workload are not shown.
-- Cloud sign-in was tested against stand-ins only, not on EKS, GKE or AKS. It takes the identity of the
+- Cloud sign-in was not tried on EKS, GKE or AKS. [Integration evidence](./integration-evidence.md) lists
+  what was tested instead. It takes the identity of the
   place the portal runs: no stored keys, EC2 instance profiles, Azure managed identity endpoints, roles
   chained across accounts, or Google federation from outside Google Cloud.
 - State is as fresh as the last read. The page gives that time, and says when a read is overdue.
