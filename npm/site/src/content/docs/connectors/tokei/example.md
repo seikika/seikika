@@ -24,6 +24,6 @@ Open **Catalog → Language → TypeScript**. Under **How does it relate to the 
 
 ![The web service's unit: npm ecosystem, directory services/web, 4 files, written in TypeScript (primary) and TSX.](/connectors/screens/tokei.png)
 
-The web service is an npm unit with 4 files, mostly TypeScript, and its other language is TSX. Under **Every field**, **Tokei code** shows its 7 code lines. The API service and the shared library don’t appear, so the upgrade touches one service. Plan it with the web service’s owner. If a unit listed TypeScript without being mostly written in it, check whether those files are build scripts before you include the unit.
+The web service is an npm unit with 4 files, mostly TypeScript, and its other language is TSX. Under **Every field**, **Lines, counted by tokei: Code lines** shows 7. The API service and the shared library don’t appear, so the upgrade touches one service. Plan it with the web service’s owner. If a unit listed TypeScript without being mostly written in it, check whether those files are build scripts before you include the unit.
 
 [Fixture and assertions](https://github.com/seikika/seikika/tree/main/packages/languages/tests) · [tokei](https://github.com/XAMPPRocky/tokei) · [Connector overview](/connectors/tokei/)

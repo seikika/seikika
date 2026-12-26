@@ -646,6 +646,7 @@ fn routes(app: Arc<App>) -> Router {
         .route("/entity-facets", get(facets))
         .route("/refresh", post(refresh))
         .fallback(unsupported)
+        .method_not_allowed_fallback(unsupported)
         .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .with_state(app);
     Router::new()

@@ -62,7 +62,7 @@ kinds:
 
 For APIs, write the same rule on the `API` kind with `api` in place of `component`. The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-docs) has both rules, two repositories and an access model.
 
-If you use the [Backstage package](/packages/backstage/), skip these rules. The package shows API definitions already. Set its `techdocs` parameter to the name of the deployment that catalogs your repositories to add their pages.
+If you use the [Backstage package](/packages/backstage/), skip these rules. The package shows API definitions already. From the 0.20 release of the package, set its `techdocs` parameter to the name of the deployment that catalogs your repositories to add their pages.
 
 ## Decide who can read them
 

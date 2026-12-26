@@ -74,4 +74,4 @@ seikika validate packages/backstage/tests
 seikika test packages/backstage/tests
 ```
 
-The test prints `12 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)
+The test ends with `0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)

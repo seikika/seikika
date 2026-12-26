@@ -38,7 +38,7 @@ The test runs approved and refused requests in scratch copies. Look for passing 
 
 ## Request an action in the portal
 
-In a portal with **Run history** under **Actions**, open **Actions** or use the action link on the target's catalog page. Choose an action and target, fill in the inputs, and select **Preview action**. Check the requested changes, approvers, and verification condition before submitting. If you change the selection or inputs, get a fresh preview.
+In a portal with **Run history**, open **Create and request** or use the action link on the target's catalog page. Choose an action and target, fill in the inputs, and select **Preview action**. Check the requested changes, approvers, and verification condition before submitting. If you change the selection or inputs, get a fresh preview.
 
 After submission, the page shows the steps from your request to the checked result, and who still has to approve it. It keeps itself up to date while it is open. Select **Open run details** for the full record. Use **Copy run link** to share the same record with an approver. **Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access. When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
 
@@ -56,9 +56,11 @@ If submission returns an uncertain result, check **Run history** for an admitted
 | State | What to check |
 |---|---|
 | `awaiting_approval` | Send the run ID and parent portal to an authorized approver. |
+| `confirmed`, `approved`, `running`, `executor_succeeded` or `verifying` | The portal is working on the run. Check it again. |
 | `proposed` or `dispatched` | Follow the review branch or workflow, then check the run again. |
 | `succeeded` | Seikika observed the required result, such as a commit on the target branch. |
 | `failed` or `unverified` | Read the run record and inspect the target before retrying. An effect may already have occurred. |
+| `timed_out` | The portal did not see the expected result before the deadline. Inspect the target before retrying. |
 | `rejected` or `cancelled` | Check the reason in the record before requesting another run. |
 
 ## Review an approval request

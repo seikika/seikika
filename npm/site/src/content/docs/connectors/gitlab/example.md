@@ -20,7 +20,7 @@ From a Seikika source checkout, run the CLI against the packaged fixtures. Open 
 seikika report examples/nested-monorepo/.seikika --fixtures -o html --out gitlab-report.html
 ```
 
-Open **Catalog → Project → 71**. The path ends in `payments/platform/store`. Under **Related entities**, follow the outgoing `namespace` link to `group:acme/commerce/payments/platform`. Follow the parent links through payments and commerce to acme.
+Open **Catalog → Project → 71**. The path ends in `payments/platform/store`. Under **Every field**, follow the **Namespace** link to `acme/commerce/payments/platform`. On each group's page, follow **Parent** through payments and commerce to acme.
 
 ![Find the group behind the store project in the Seikika fixture report for project:71](/connectors/screens/gitlab.png)
 

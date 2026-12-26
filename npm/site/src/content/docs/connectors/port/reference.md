@@ -18,7 +18,7 @@ Declare one connector entry per Port installation. Include the [Port catalog sta
 | `blueprints` | All visible | Optional array of exact blueprint identifiers. A missing configured blueprint fails the snapshot. |
 | `allowEmpty` | `false` | Accept an empty blueprint inventory when the account is intentionally empty. |
 | `includeWorkflows` | `false` | Read modern workflow summaries along with legacy self-service actions. |
-| `actions` | Empty | Map each Seikika action name to a Port `identifier`. Use `remote: workflow` for a modern workflow. Use `triggerNode` if the workflow requires a particular trigger. |
+| `actions` | Empty | Map each Seikika action name to a Port `identifier`. Use `remote: workflow` for a modern workflow. Use `triggerNode` if the workflow requires a particular trigger. `unversionedTrigger: {expectedVersion}` accepts a trigger that Port does not version. [Port actions](/connectors/port/) |
 | `journalDir` | Required for actions | Existing absolute path to a persistent directory. Workers for the same portal must share atomic file creation and rename on this directory. |
 | `uiUrl` | Omitted | Optional Port app URL to link to the legacy self-service page. |
 

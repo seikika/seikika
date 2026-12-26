@@ -1100,6 +1100,11 @@ description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.
 run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
+[tasks."check:example-pages"]
+description = "Follow the connector and package example pages: fixture commands, test counts and report labels"
+run = "node npm/report-ui/scripts/example-pages.mjs"
+tags = ["seikika:maintainer:design-review"]
+
 [tasks."test:check-scripts"]
 description = "Unit-test the module-coupling and browser-wait checks and the design-audit server"
 run = ["node scripts/check-coupling.test.mjs", "node --test scripts/check-browser-waits.test.mts", "node --test scripts/design-audit-capture.test.mjs"]

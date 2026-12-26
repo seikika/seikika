@@ -13,7 +13,8 @@ When a rule flags your software, inspect the evidence. Repair the defect or show
 
 | You want to | Use |
 |---|---|
-| Learn how the software fits together | Open the [software guide](/demo/report/#find-your-way-into-the-code) and follow the published records |
+| Add, change or find your team's component | In the Next edition, [Look after your component](https://seikika.com/next/users/your-component/) |
+| Learn how the software fits together | In Seikika's own portal, open the [software guide](/demo/report/#find-your-way-into-the-code) and follow the published records |
 | Check a rule’s own tests and evidence | [Review the rule itself](/demo/report/#review-the-rule-itself) |
 | Preview a change or follow a request | [Self-service actions](/users/actions/) |
 | Browse the catalog as a person | The portal URL in a browser |

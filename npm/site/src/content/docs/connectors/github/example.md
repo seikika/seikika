@@ -20,7 +20,7 @@ From a Seikika source checkout, run the CLI against the packaged fixtures. Open 
 seikika report examples/reference-portal --fixtures -o html --out github-report.html
 ```
 
-Open **Catalog → Repository → checkout-web**. The entity has a verified owner and bronze ownership. Under **Ownership**, open **Branch protected**. It fails because the GitHub fixture reports an unprotected default branch.
+Open **Catalog → Repository → Checkout web app**. Its ID is `repository:checkout-web`. The entity has a verified owner and bronze ownership. Under **Ownership**, open **Branch protected**. It fails because the GitHub fixture reports an unprotected default branch.
 
 ![Review an unprotected default branch in the Seikika fixture report for repository:checkout-web](/connectors/screens/github.png)
 

@@ -15,6 +15,8 @@ claim_sources:
 
 Backstage is an open-source framework for composing a portal application with plugins. Seikika is an open-source framework for configuring a catalog, standards, and actions in Git. You can start with Seikika's repository checks while your team keeps using an existing Backstage portal.
 
+Several features that replace Backstage plugins are not in a release yet. The table says "Next edition" for each of them. Before you plan a move, read [questions to ask before you choose Seikika](/compare/choosing/).
+
 ## Compare capabilities
 
 | Area | Backstage | Seikika |
@@ -76,6 +78,6 @@ One model did every setup, on one catalog in Backstage's own format. The test co
 
 ## Read the product benchmarks
 
-Seikika's published comparison used Backstage 1.57 and a pinned Seikika build to measure performance and deployment properties. In that environment, Seikika served the tested entity reads faster and used fewer resources. Backstage covered more capabilities. See the [benchmark methods, results, and limitations](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md) and the [report's comparison view](/report/#compare).
+Seikika's published comparison used Backstage 1.57 and a pinned Seikika build to measure performance and deployment properties. In that environment, Seikika served repeated entity reads faster and used less memory. On the first read after a catalog change, version 0.17.0 was slower than Backstage: about half as fast for one entity, and about 38 times slower for a filtered list. The Next edition has a fix. Backstage covered more capabilities. See the [benchmark methods, results, and limitations](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md) and the [report's comparison view](/report/#compare).
 
 The [documentation gap analysis](https://github.com/seikika/seikika/blob/main/docs/audits/public-docs-2026-11-26.md) evaluates a different question: how well the public docs help readers finish their work.

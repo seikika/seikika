@@ -17,8 +17,8 @@ The connector works in one of three modes. Set `githubOrg` to read an organizati
 | `root` | `.` | The parent checkout, relative to where the command runs. Child globs and clone directories are relative to it. |
 | `exclude` | `[]` | Globs removed from the walk for `portals`, whatever else matches them. |
 | `portals` | `[]` | Globs, usually `*/.seikika/seikika.yaml`: one `portal` record per child portal manifest found in the checkout. `**` spans directories. |
-| `git` | `[]` | `[{key, url, branch}]`: each repository is cloned into `<root>/<key>`, kept at its branch, and read as one `portal` record. `federation.children` writes this list for you. |
-| `githubOrg` | unset | `{organization, publicOnly?, workflows?, reports?, token?, app?}`: one `federated-repo` record per repository on each visible default branch, read through the GitHub API without a checkout. |
+| `git` | `[]` | `[{key, url, branch}]`: each repository is cloned into `<root>/<key>`, kept at its branch, and read as one `portal` record. Each read discards local changes and untracked files in that directory, so do not work in it. Before release 0.20, also set `portals: ["*/.seikika/seikika.yaml"]`, or nothing is read. `federation.children` writes this list for you. |
+| `githubOrg` | unset | `{organization, publicOnly?, workflows?, reports?, token?, app?}`: one `federated-repo` record per repository on each visible default branch, read through the GitHub API without a checkout. It works with GitHub.com only. |
 
 ### Nested settings
 

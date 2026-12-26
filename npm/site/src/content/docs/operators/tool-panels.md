@@ -59,7 +59,7 @@ include:
 | `azure-devops` | `url`, as `https://dev.azure.com/ORGANIZATION` | `azure-devops-token` | Read access to code and builds |
 | `jenkins` | `url` | `jenkins-user`, `jenkins-token` | Read access to jobs |
 | `sonarqube` | `url` | `sonarqube-token` | Browse on each project |
-| `pagerduty` | Nothing | `pagerduty-token` | A read-only REST API key |
+| `pagerduty` | `url: https://api.eu.pagerduty.com` in the EU service region, otherwise nothing | `pagerduty-token` | A read-only REST API key |
 | `datadog` | `url` and `web`, unless your site is datadoghq.com | `datadog-api-key`, `datadog-application-key` | An application key with the `monitors_read` scope |
 | `sentry` | `organization`, and `url` if you host it | `sentry-token` | The `event:read` scope |
 | `jira` | `url`. On Data Center also `search: /rest/api/2/search` | `jira-user`, `jira-token` | Browse on each project |
@@ -140,7 +140,7 @@ In place of Backstage’s Announcements plugin, a portal administrator [writes a
 | Nothing: it is not there | The component lacks the annotation, or its kind is not in `kinds`. |
 | The tool does not know the name | Compare the annotation with the tool. Some tools give the same answer for a project that the account may not see. |
 | HTTP 401 or 403 | The secret is wrong, has expired, or lacks a permission in the table above. |
-| The connector does not answer live reads now | It has not started. Open **Operations** and read its error. A secret that is not set stops it. |
+| The connector does not answer live reads now | It has not started. **Operations** shows it as **Not registered**, and the server's log says why. A secret that is not set stops it. |
 | Many people are reading now | Eight reads run at once on each instance. Try again. |
 
 Agents get the same lines from the `panels` tool of the portal’s [MCP server](/users/api/).

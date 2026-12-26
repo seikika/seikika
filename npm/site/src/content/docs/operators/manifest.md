@@ -45,7 +45,7 @@ kinds:
 | `rubrics` | Define criteria for human or agent judgments. | [Assess a catalog entity](/operators/assessments/) |
 | `languages` | Say what each file is written in, which projects own it and which tools and standards check it. | [Resolve files to languages and owners](/operators/languages/) |
 
-A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. In the Next edition, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. It applies after the first successful read. If a source is down when the portal starts, restart the portal once the source answers.
+A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. In the Next edition, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. If a source is down when the portal starts, release 0.19 and earlier need a restart once the source answers. From release 0.20, the portal tries again by itself, after 10 seconds at first and at most 10 minutes apart.
 
 ```yaml
 connectors:
@@ -57,6 +57,28 @@ connectors:
     freshness: {service: 15m}
 ```
 
-Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
+## Relate entities
+
+Declare the relation on the kind and give its targets in the mapping. The expression returns a list of entity IDs, even for a relation with one target. Return `[]` when there is none.
+
+```yaml
+kinds:
+  - name: Team
+    identityFrom: [connector:directory]
+    fields: {title: {type: string}}
+    relations: {parent: {to: Team}}
+    sources: {default: [connector:directory]}
+    map:
+      - from: directory/team
+        id: "'team:' + record.slug"
+        set: "{'title': record.name}"
+        relations: {parent: "record.parent == null ? [] : ['team:' + record.parent]"}
+```
+
+If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`.
+
+## Look up the rest
+
+Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. The schema also accepts `ui.bundles` and an action's `mcp.promote`, which have no effect yet. To change the portal's pages, [add your own component](/authors/portal-components/). Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
 
 Each guide in the [connector directory](/connectors/) lists its record kinds and setup steps. Find protocol and assessment schemas in [Contracts and schemas](/reference/contracts/). For a complete manifest with connectors and entity mappings, see the [reference portal](https://github.com/seikika/seikika/blob/main/examples/reference-portal/seikika.yaml).

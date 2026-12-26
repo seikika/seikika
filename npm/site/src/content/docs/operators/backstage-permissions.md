@@ -60,7 +60,7 @@ The Backstage package imports one owner for each entity. If a policy relies on s
 | `scaffolder.task.cancel` | Fixed: the person who started a run and administrators can cancel it |
 | `catalog.entity.create`, `catalog.entity.delete`, `catalog.location.*` | None. Entities follow their sources, so repository permissions decide who adds or removes them |
 | Roles in the community RBAC plugin | Groups in the catalog, or fixed relationships under `authz.tuples` |
-| Guest access | None on a shared portal. Publish a [static report](/operators/publish/) for readers who do not sign in |
+| Guest access | Off. In `cloudflare-access` mode, `SEIKIKA_PUBLIC_REPOSITORIES` can show the repositories you name to visitors who have not signed in. Other modes have no guest access. Publish a [static report](/operators/publish/) for readers who do not sign in |
 
 ## Test the result
 

@@ -337,6 +337,8 @@ async fn facets_count_and_writes_are_refused() {
         .await
         .unwrap();
     assert_eq!(location.status(), 501);
+    let delete = p.http.delete(p.catalog("/entities/by-uid/some-uid"));
+    assert_eq!(delete.send().await.unwrap().status(), 501);
     let missing = p
         .http
         .get(p.catalog("/entities/by-name/component/acme/nothing"))

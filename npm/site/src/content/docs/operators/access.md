@@ -19,9 +19,9 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 |---|---|---|
 | `dev` | A development identity, such as CLI `--as alice` | A private loopback listener for fixture work |
 | `token` | A personal access token in an HTTP Bearer header or `SEIKIKA_TOKEN` for the CLI | A token tied to a user and a secure way to give it to that user |
-| `oidc` | An OpenID Connect (OIDC) token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL`, and optionally `SEIKIKA_SUBJECT_CLAIM` |
+| `oidc` | An OpenID Connect (OIDC) token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL` (an `https://` or `file:///` address), and optionally `SEIKIKA_SUBJECT_CLAIM` |
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
-| `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN` and `SEIKIKA_AUDIENCE` |
+| `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN`, such as `https://acme.cloudflareaccess.com`, and `SEIKIKA_AUDIENCE` |
 
 The `oidc` mode accepts bearer tokens, for the API and agents. The Next edition also [signs people in from the browser](https://seikika.com/next/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
 
@@ -30,6 +30,20 @@ The default subject claim is `email`. Exactly one catalog User must have that em
 Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.
 
 ## Configure permissions
+
+Your model decides what a new person sees. The [example model](https://github.com/seikika/seikika/blob/main/examples/reference-portal/authz/model.fga) lets everyone who signs in see every repository, and shows details only to the owning group and administrators. If that is too open, change `can_view` before you invite people. The same checks apply to pages, the API, search and MCP.
+
+An administrator is anyone with the `admin` relation on the portal. Add the first one as a relationship in the manifest, where `acme` is the portal's `name`:
+
+```yaml
+authz:
+  model: authz/model.fga
+  tuples:
+    - static:
+        - {user: "user:grace", relation: admin, object: "portal:acme"}
+```
+
+One portal has one catalog and one set of administrators. It has no tenants. For separate administrators or data, run one portal with its own database for each unit. [Join their reports in a parent](/concepts/federation/)
 
 1. Add `authz` to the manifest and supply an OpenFGA model and its relationships. OpenFGA checks access based on relationships between people, groups, and catalog entities. Use the [reference portal's model and tests](https://github.com/seikika/seikika/tree/main/examples/reference-portal/authz) as a starting point.
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
@@ -78,7 +92,7 @@ A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/vie
 
 A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions, use MCP or reach a surface. Those requests get HTTP 403 `insufficient-scope`. Surfaces get the same scope for each request they forward.
 
-Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`.
+Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 
 Keep [connector secrets](/operators/secrets/) separate from user credentials. For vulnerability reporting, follow the [security policy](https://github.com/seikika/seikika/security/policy).
 

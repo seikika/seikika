@@ -22,7 +22,7 @@ After every rollout use a fresh client session and record the time, expected HTT
 
 ## Choose what to alert on
 
-Scrape `/metrics` from inside your network. These series are recorded from release 0.20.
+Scrape `/metrics` from inside your network. The portal serves it on its own address and asks for no sign-in, so block that path in your proxy or load balancer. These series have the meaning below from release 0.20. Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`, but there it is the age of the catalog, which grows while nothing changes. Do not use the linked snapshot rule before you upgrade.
 
 | Question | Series |
 | --- | --- |
@@ -34,6 +34,21 @@ Scrape `/metrics` from inside your network. These series are recorded from relea
 | Do reads wait for a database connection? | `seikika_postgres_connections`: `busy` close to `limit` |
 
 The repository has [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts) to start from. A route that waits on purpose, such as a connector's request for commands, has a long duration, so leave it out of latency alerts.
+
+## Fix a connector that fails or falls behind
+
+1. As a portal administrator, open **Operations**, or request `GET /v1/connectors`. `last_read` is the time of the last complete read of each record kind. From release 0.20, `failed_reads` holds the last error and the time of the next attempt.
+2. If there is no error and the data is old, check [`freshness`](/operators/manifest/#main-fields) for that kind. Without it, the portal reads most sources once, when it starts.
+3. If the source refused the read, check the credential, its permissions and the source's rate limit.
+4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
+
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line.
+
+The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
+
+## See whether people use the portal
+
+Seikika has no usage analytics and no equivalent of Backstage's analytics API. `/metrics` counts requests by route, action runs by action and agent calls by tool. None of these identifies a person, so they do not give you a number of weekly users. The log of your access proxy can.
 
 ## Diagnose an issue
 
