@@ -179,9 +179,8 @@ pub async fn store_batch(
 ) -> Result<u64, StoreError> {
     match (lead.term, &s.pg) {
         (Some(term), Some(pg)) => {
-            let stored = pg
-                .ingest_as_leader(&s.manifest.portal.name, term, connector, batch)
-                .await;
+            let storing = pg.ingest_as_leader(&s.manifest.portal.name, term, connector, batch);
+            let stored = pg.in_reach(storing).await;
             if matches!(stored, Err(StoreError::Conflict(_))) {
                 s.control.lost.notify_one();
             }
@@ -317,11 +316,8 @@ async fn flush(
     {
         return Ok(());
     }
-    let result = match begin(s, term).await {
-        Ok(tx) => save(tx, &changes, reply).await,
-        Err(e) => Err(e),
-    };
-    if let Err(e) = result {
+    let storing = async { save(begin(s, term).await?, &changes, reply).await };
+    if let Err(e) = s.in_reach(storing).await {
         return Err(e.to_string());
     }
     taken.ids.clear();
@@ -376,26 +372,31 @@ async fn change<T>(
     let term = lead.term.ok_or("this instance does not share its hub")?;
     let mut stored = s.control.stored.lock().await;
     s.control.trusted()?;
-    let mut tx = begin(s, term).await.map_err(|e| e.to_string())?;
-    if let Some(call) = call
-        && !tx.waits(call).await.map_err(|e| e.to_string())?
-    {
+    let asking = async {
+        let mut tx = begin(s, term).await?;
+        let waits = match call {
+            Some(call) => tx.waits(call).await?,
+            None => true,
+        };
+        let facts = match runs {
+            Some(runs) if waits => Facts {
+                ended: tx.ended_runs(runs).await?,
+                input_version: tx.input_version().await?,
+            },
+            _ => Facts::default(),
+        };
+        Ok((tx, waits, facts))
+    };
+    let (tx, waits, facts) = s.in_reach(asking).await.map_err(|e| e.to_string())?;
+    if !waits {
         return Err("the caller stopped waiting".into());
     }
-    let facts = match runs {
-        Some(runs) => Facts {
-            ended: tx.ended_runs(runs).await.map_err(|e| e.to_string())?,
-            input_version: tx.input_version().await.map_err(|e| e.to_string())?,
-        },
-        None => Facts::default(),
-    };
     let mut unstored = Unstored(Some(&s.control));
     let out = s.hub.update(|h| apply(h, &facts));
     let answer = call.map(|c| (c, reply(&out)));
     let (changes, documents) = unsaved(s, &stored, Touched::One(connector))?;
-    save(tx, &changes, answer.as_ref().map(|(c, v)| (*c, v)))
-        .await
-        .map_err(|e| e.to_string())?;
+    let saving = save(tx, &changes, answer.as_ref().map(|(c, v)| (*c, v)));
+    s.in_reach(saving).await.map_err(|e| e.to_string())?;
     unstored.0 = None;
     stored.extend(documents);
     Ok(out)
@@ -634,20 +635,27 @@ async fn relay(s: &AppState, request: Value) -> Result<Value, String> {
     let pg = shared(s)?;
     let n = CALLS.fetch_add(1, Ordering::Relaxed);
     let id = format!("{}/{n}", s.control.holder);
-    pg.put_call(&id, &s.manifest.portal.name, &request, CALL_TIMEOUT)
+    pg.in_reach(pg.put_call(&id, &s.manifest.portal.name, &request, CALL_TIMEOUT))
         .await
         .map_err(|e| e.to_string())?;
     let deadline = Instant::now() + CALL_TIMEOUT;
     while Instant::now() < deadline {
         tokio::time::sleep(CALLS_EVERY).await;
-        if let Ok(Some(reply)) = pg.take_reply(&id).await {
+        if let Ok(Some(reply)) = pg.in_reach(pg.take_reply(&id)).await {
             return Ok(reply);
         }
     }
-    if pg.withdraw_call(&id).await.map_err(|e| e.to_string())? {
+    if pg
+        .in_reach(pg.withdraw_call(&id))
+        .await
+        .map_err(|e| e.to_string())?
+    {
         return Err("no instance leads connector control right now".into());
     }
-    let reply = pg.take_reply(&id).await.map_err(|e| e.to_string())?;
+    let reply = pg
+        .in_reach(pg.take_reply(&id))
+        .await
+        .map_err(|e| e.to_string())?;
     reply.ok_or_else(|| "the answer to a connector request was lost".into())
 }
 
@@ -759,7 +767,10 @@ async fn serve_calls(s: &Arc<AppState>, pg: &PgStore) {
             ids.remove(&task.to_string());
         }
         let busy: Vec<String> = ids.values().cloned().collect();
-        match pg.open_calls(&s.manifest.portal.name, &busy).await {
+        match pg
+            .in_reach(pg.open_calls(&s.manifest.portal.name, &busy))
+            .await
+        {
             Ok(calls) => {
                 for (id, request) in calls {
                     let task = serving.spawn(serve_call(s.clone(), id.clone(), request));
@@ -828,7 +839,9 @@ async fn housekeeping(s: &AppState, pg: &PgStore) {
             tracing::warn!(error = %e, "could not store connector state");
         }
         if tick.is_multiple_of(60)
-            && let Err(e) = pg.drop_stale_calls(&s.manifest.portal.name).await
+            && let Err(e) = pg
+                .in_reach(pg.drop_stale_calls(&s.manifest.portal.name))
+                .await
         {
             tracing::debug!(error = %e, "could not drop old connector calls");
         }
@@ -864,7 +877,9 @@ fn definition(c: &seikika_model::manifest::Connector) -> String {
 
 /// Rebuild the hub from the stored state as the leader of `term`.
 async fn take_over(s: &Arc<AppState>, pg: &PgStore, term: i64) -> Result<(), StoreError> {
-    let state = pg.control_state(&s.manifest.portal.name, 0).await?;
+    let state = pg
+        .in_reach(pg.control_state(&s.manifest.portal.name, 0))
+        .await?;
     let mut hub = HubCore::new();
     load(&mut hub, &state);
     hub.take_over(now_ms());
@@ -878,7 +893,9 @@ async fn take_over(s: &Arc<AppState>, pg: &PgStore, term: i64) -> Result<(), Sto
     for (id, connector, kind, base) in hub.scan_bases() {
         match base {
             Some(base) => {
-                let seen = pg.records_since(&connector, &kind, base).await?;
+                let seen = pg
+                    .in_reach(pg.records_since(&connector, &kind, base))
+                    .await?;
                 hub.restore_scan(&id, &kind, seen);
             }
             None => hub.taint_scan(&id, &kind),
@@ -901,7 +918,7 @@ async fn follow(s: &Arc<AppState>, pg: &PgStore) -> i64 {
     let mut tried: Option<Instant> = None;
     let mut forgot = Instant::now();
     loop {
-        let view = match pg.control_view(portal).await {
+        let view = match pg.in_reach(pg.control_view(portal)).await {
             Ok(view) => view,
             Err(e) => {
                 tracing::debug!(error = %e, "could not read the connector control lease");
@@ -911,7 +928,9 @@ async fn follow(s: &Arc<AppState>, pg: &PgStore) -> i64 {
         };
         s.control.see_leader(view.holder.clone());
         if seen.is_none_or(|rev| rev < view.rev)
-            && let Ok(state) = pg.control_state(portal, seen.unwrap_or(0)).await
+            && let Ok(state) = pg
+                .in_reach(pg.control_state(portal, seen.unwrap_or(0)))
+                .await
         {
             s.hub.update(|h| {
                 if seen.is_none() {
@@ -938,7 +957,7 @@ async fn follow(s: &Arc<AppState>, pg: &PgStore) -> i64 {
             && tried.is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
         {
             tried = Some(Instant::now());
-            match pg.claim_control(candidate(s)).await {
+            match pg.in_reach(pg.claim_control(candidate(s))).await {
                 Ok(Some(term)) => return term,
                 Ok(None) => {}
                 Err(e) => tracing::debug!(error = %e, "could not claim connector control"),

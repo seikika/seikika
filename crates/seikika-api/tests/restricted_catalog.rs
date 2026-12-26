@@ -273,6 +273,29 @@ async fn what_the_policy_hides_is_named_nowhere() {
     }
 }
 
+/// The home page counts what its reader may see, not what there is.
+#[tokio::test]
+async fn home_counts_only_visible_entities() {
+    let Some(s) = start().await else {
+        return;
+    };
+    let counts = async |user: &str| {
+        let (status, body) = get(&s, user, "/v1/views/home").await;
+        assert_eq!(status, 200, "{body}");
+        let home: Value = serde_json::from_str(&body).unwrap();
+        let listed = get(&s, user, "/v1/entities?kind=Component&limit=200")
+            .await
+            .1;
+        let listed: Value = serde_json::from_str(&listed).unwrap();
+        assert_eq!(
+            home["kinds"]["Component"],
+            listed["items"].as_array().unwrap().len()
+        );
+        home["kinds"]["Component"].as_u64()
+    };
+    assert!(counts(SAM).await < counts(ADA).await);
+}
+
 /// A text search compares only what the caller may read.
 #[tokio::test]
 async fn a_restricted_title_is_found_by_who_may_read_it() {

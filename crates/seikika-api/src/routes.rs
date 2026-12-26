@@ -194,8 +194,8 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
             s.snapshot()
         };
         let Some(snap) = snap else {
-            // The first snapshot takes as long as it takes. A later one is moments away.
-            if s.catching_up()
+            // An instance that restarts faster than its load balancer notices gets reads at once.
+            if s.preparing()
                 && tokio::time::timeout_at(deadline, published.changed())
                     .await
                     .is_ok()
@@ -1091,10 +1091,13 @@ async fn put_native(
         at: None,
         reason: body.reason,
     };
-    let result = match &mut guard.database {
-        Some(database) => database.put_native(vec![write]).await,
-        None => s.store.put_native(vec![write]).await,
+    let writing = async {
+        match &mut guard.database {
+            Some(database) => database.put_native(vec![write]).await,
+            None => s.store.put_native(vec![write]).await,
+        }
     };
+    let result = s.in_reach(writing).await;
     match result {
         Ok(version) => {
             s.changed.notify_one();
@@ -1472,6 +1475,7 @@ pub(crate) fn score_outcomes(shaped: serde_json::Map<String, Value>) -> Value {
 mod coherent_read_tests {
     use super::*;
     use axum::body::Body;
+    use futures_util::FutureExt;
     use std::sync::Mutex;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tower::ServiceExt;
@@ -1607,6 +1611,27 @@ mod coherent_read_tests {
             .unwrap();
         assert_eq!(&body[..], b"2.new", "the answer built on 1.old was served");
         assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[tokio::test]
+    async fn a_read_that_arrives_before_the_first_snapshot_waits_for_it() {
+        let state = portal(Allow::default());
+        let read = {
+            let state = state.clone();
+            tokio::spawn(async move { coherent(&state, None, async || "read").await.ok() })
+        };
+        tokio::task::yield_now().await;
+        assert!(!read.is_finished());
+        state.current.send_replace(Some(published("1.first")));
+        assert_eq!(read.await.unwrap(), Some("read"));
+    }
+
+    #[tokio::test]
+    async fn a_read_waits_for_no_snapshot_that_may_not_be_published() {
+        let state = portal(Allow::default());
+        state.policy_refused.store(true, Ordering::Relaxed);
+        let answer = coherent(&state, None, async || "read").now_or_never();
+        assert!(answer.expect("no wait").is_err());
     }
 }
 
