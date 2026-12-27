@@ -139,13 +139,37 @@ names plus structural relation edges), so it is **not** a fault. This confirms t
 the products separate on the **access model** (measured above), not on whether an engineer can get the
 answer or how hard it is on routine tasks.
 
+## Change action (R2-B) on a real GitLab
+
+Both products ran the **same** scaffolder template (`register-service`, `publish:gitlab:merge-request`)
+against a **real GitLab CE 19.6.1** container, each opening a merge request in `acme/infrastructure`
+that adds `services/ledger.yaml`. (Setup from the "Run real Backstage templates in Seikika" thread;
+Gitea could not answer this — Backstage's Gitea module 0.2.28 has only `publish:gitea`, which creates a
+repo, no pull-request action.) The Seikika side needs a build of PR 950 (`38024b0e`), which is **not**
+in 0.20.0, so this result is **after 0.20.0**. The Backstage side ran its two real actions
+(scaffolder-backend 4.3.2, GitLab module 0.12.4) from a script, not a whole Backstage.
+
+Verified independently through the GitLab API — both merge requests (`!1` Seikika, `!2` Backstage):
+
+| Attribute | Result |
+|---|---|
+| Title, description, target branch, labels, source-branch setting | **same** |
+| Changed file `services/ledger.yaml` (`name: ledger` / `replicas: 2`) | **byte-identical** on both branches |
+| Commit message | **differs** — Seikika adds `Seikika-Run:` and `Requested-By:` provenance trailers |
+
+So on a real forge both products deliver the **same change**. The differences are all Seikika doing
+*more*, none of which alters the diff: it shows a **preview** (blockers / warnings / effects) before
+confirming, stamps **run-provenance trailers** on the commit, and reports the run as **`unverified`**
+because the imported action declares no post-check — it did open the merge request, but that is not
+called verified. The trailer difference is additive audit metadata (run id + requester), not a
+difference in the change. Evidence: `/mnt/project-files/backstage-effort/lifecycle/round3/r2b-gitlab-change.json`.
+
 ## Still open (next)
 
-The clean cross-product change-action A/B (R2-B) against a **real** Gitea/GitLab container (run by the
-"Run real Backstage templates in Seikika" thread) — both products open the same change (PR/MR adding a
-file) against the same real server; awaiting that thread's setup. Further role coverage (service-owner
-and security-reviewer, the access-scoped roles) can be added, but those exercise the access-model
-difference already quantified above.
+Further role coverage (service-owner and security-reviewer, the access-scoped roles) can be added, but
+those exercise the access-model difference already quantified above. The confirming **scored** round
+still waits for the first release containing PR 833 (expected 0.20.0); the change-action result above
+needs PR 950 on top, so it is labelled after 0.20.0.
 
 ## Reproduce
 

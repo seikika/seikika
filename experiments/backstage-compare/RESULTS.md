@@ -223,14 +223,19 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   hides whole non-owned entities (`ada` sees 3 of 9, `edsger` the mirror), while Seikika keeps entities
   and summaries visible to everyone signed in and gates the scorecard **detail** to owners. Neither is
   "more correct"; a matched owner-only-read Seikika config exists
-  (`examples/backstage-permissions`) for an identical-policy A/B. **R2-B change action:** driven on
-  both against a shared GitHub stand-in (Emulate); Backstage's `publish:github:pull-request`
-  authenticated and ran but failed at git-tree creation because the stand-in's git-data API is
-  incomplete/strict — an **Emulate fixture gap, not a Backstage defect**, so not scored against
-  Backstage; Seikika's change action is independently proven fully offline (`seikika test` 5/5, full
-  request → approve → execute → postcondition lifecycle). The clean cross-product PR A/B needs real
-  GitHub. The role runs with several agents each on hard tasks are the remaining piece. Reported, not
-  scored.
+  (`examples/backstage-permissions`) for an identical-policy A/B. **R2-B change action (real GitLab):**
+  both products ran the **same** scaffolder template (`register-service`,
+  `publish:gitlab:merge-request`) against a real GitLab CE 19.6.1, each opening a merge request that
+  adds `services/ledger.yaml`. Verified through the GitLab API, the two merge requests match on title,
+  description, target, labels and the byte-identical changed file; the only difference is Seikika
+  stamping `Seikika-Run`/`Requested-By` provenance trailers on the commit. Both deliver the same
+  change; Seikika does *more* without altering the diff — a preview before confirm, commit provenance,
+  and an honest `unverified` state (the imported action declares no post-check). Needs a build of
+  PR 950 on top of 0.20.0, so labelled **after 0.20.0**. (Gitea could not answer this: Backstage's
+  Gitea module has no pull-request action.) **Role runs (lived experience):** fresh agents on both
+  products, on-call incident and core-escalation multi-hop, **tie on correctness and effort** (3 HTTP
+  calls each, equal join-shape friction) — the products separate on the access model, not routine-task
+  difficulty. Reported, not scored.
 
 ## Verdict
 
