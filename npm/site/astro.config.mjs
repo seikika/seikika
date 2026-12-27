@@ -14,10 +14,12 @@ const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showNotifications = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-notifications']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
+const showChart = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['helm-chart']);
 const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
 const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
 const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
 const showCatalogFiles = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['catalog-files']);
+const showCodeHosts = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['code-hosts']);
 const showBackstageMove = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-takeover']);
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
 const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
@@ -94,7 +96,7 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
-              'operators/deploy', ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
+              'operators/deploy', ...(showChart ? ['operators/deploy-kubernetes'] : []), ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
               ...(showChecks ? ['operators/permission-checks'] : []),
               ...(showNamedReaders ? ['operators/restricted-fields'] : []),
@@ -106,6 +108,7 @@ export default defineConfig({
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
+              ...(showCodeHosts ? ['operators/code-hosts'] : []),
               ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
             ] },
             { label: 'Package authors', collapsed: true, items: [

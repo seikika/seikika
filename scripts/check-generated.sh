@@ -208,13 +208,23 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
   # One report both checks and rewrites the baseline, so --write does not run it twice.
   if cmp -s "$tmp/before" .seikika/results.json; then
     echo "ok      .seikika/results.json"
+  # --update records a failure whose earlier outcome was unknown or skipped, because it cannot tell
+  # that it is new. Recording one is a decision, so this script leaves it to the caller.
+  elif grep -E '^· changed .*(known again: fails|no longer skipped; .* fails)' "$tmp/update" >"$tmp/failures"; then
+    cp "$tmp/before" .seikika/results.json
+    stale+=(".seikika/results.json")
+    echo "FAIL    ratchet: .seikika/results.json is unchanged, because the update would record these failures:"
+    sed 's/^· changed/       /' "$tmp/failures"
+    echo "        Fix them, or record them on purpose: seikika ${baseline[*]} --update"
   # The portal also scores what the baseline says, such as whether a waiver is still needed, so an
   # update can change a score that it has just recorded. One more records that (#843).
   elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
-    "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1 &&
+    "$seikika" "${baseline[@]}" --update >>"$tmp/update" 2>&1 &&
       "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
   }; then
     echo "wrote   .seikika/results.json"
+    # Every other change of a known entity, which a diff of a file this long hides.
+    grep '^· changed' "$tmp/update" | grep -vE ': (new \(|removed$)' || true
   else
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"

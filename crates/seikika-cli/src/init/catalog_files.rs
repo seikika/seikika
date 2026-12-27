@@ -33,6 +33,10 @@ pub struct Options {
     /// `group:default/platform`. Without it the portal has none.
     #[arg(long, value_name = "EMAIL|GROUP", requires = "from_catalog")]
     admin: Option<String>,
+    /// The group that owns the portal, such as `group:default/platform`. Without it, the
+    /// administrator's group does, or `group:maintainers` when there is none.
+    #[arg(long, value_name = "GROUP", requires = "from_catalog")]
+    owner: Option<String>,
     /// The portal's name, such as your organization's.
     #[arg(long, requires = "from_catalog", default_value = "portal")]
     name: String,
@@ -49,6 +53,8 @@ struct Member {
 #[derive(Default)]
 struct Found {
     repos: usize,
+    /// Repositories without a descriptor file at the top, which the portal passes over.
+    without: Vec<String>,
     /// Names of the descriptor files at the top of a repository.
     paths: BTreeSet<String>,
     /// The groups and users of each repository that defines any.
@@ -108,6 +114,14 @@ fn member(doc: &Value) -> Option<Member> {
     }
 }
 
+/// The IDs of the groups that a directory's files define.
+pub(super) fn groups(dir: &Path) -> BTreeSet<String> {
+    let mut found = Vec::new();
+    members(dir, DEPTH, &mut found);
+    let ids = found.into_iter().map(|m| m.id);
+    ids.filter(|id| id.starts_with("group:")).collect()
+}
+
 /// Collect the groups and users below `dir`, without following links.
 fn members(dir: &Path, depth: usize, found: &mut Vec<Member>) {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -139,6 +153,7 @@ fn scan(root: &Path) -> Result<Found, String> {
     let entries = fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
     for repo in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
         found.repos += 1;
+        let mut read = false;
         // Files that a Location names are read through it.
         let main = fs::read_to_string(repo.join(DESCRIPTOR)).unwrap_or_default();
         for file in fs::read_dir(&repo).into_iter().flatten().flatten() {
@@ -146,7 +161,12 @@ fn scan(root: &Path) -> Result<Found, String> {
             let named = name != DESCRIPTOR && main.contains(&name);
             if is_yaml(&name) && !named && !documents(&file.path()).is_empty() {
                 found.paths.insert(name);
+                read = true;
             }
+        }
+        if !read {
+            let name = repo.file_name().unwrap_or_default().to_string_lossy();
+            found.without.push(name.into_owned());
         }
         let mut org = Vec::new();
         members(&repo, DEPTH, &mut org);
@@ -166,7 +186,7 @@ fn scan(root: &Path) -> Result<Found, String> {
     Ok(found)
 }
 
-fn few(names: impl Iterator<Item = String>) -> String {
+pub(super) fn few(names: impl Iterator<Item = String>) -> String {
     let mut names: Vec<String> = names.collect();
     let more = names.len().saturating_sub(SHOWN);
     names.truncate(SHOWN);
@@ -214,15 +234,34 @@ fn check_org_from(found: &Found, named: &[String]) -> Result<(), String> {
     ))
 }
 
+/// The group named with `--owner`, which must be one that the trusted repositories define.
+fn owning_group(owner: &str, trusted: &[&Member], org_from: &[String]) -> Result<String, String> {
+    let id = group_ref(owner.trim(), "default");
+    if trusted.iter().any(|m| m.id == id) {
+        return Ok(id);
+    }
+    let groups = trusted.iter().filter(|m| m.id.starts_with("group:"));
+    let groups: BTreeSet<_> = groups.map(|m| m.id.clone()).collect();
+    Err(format!(
+        "--owner {owner}: {} defines no such group. It has: {}",
+        org_from.join(", "),
+        few(groups.into_iter())
+    ))
+}
+
 /// Who has access, or what is still to decide.
 fn access(found: &Found, options: &Options) -> Result<Access, String> {
     let org_from = &options.org_from;
     check_org_from(found, org_from)?;
     let trusted: Vec<&Member> = org_from.iter().flat_map(|repo| &found.org[repo]).collect();
+    let named = match &options.owner {
+        Some(owner) => Some(owning_group(owner, &trusted, org_from)?),
+        None => None,
+    };
     let Some(admin) = &options.admin else {
         return Ok(Access {
             admin: None,
-            owner: DEFAULT_OWNER.into(),
+            owner: named.unwrap_or_else(|| DEFAULT_OWNER.into()),
         });
     };
     let text = admin.trim().to_lowercase();
@@ -248,7 +287,7 @@ fn access(found: &Found, options: &Options) -> Result<Access, String> {
     };
     Ok(Access {
         admin: Some(admin),
-        owner,
+        owner: named.unwrap_or(owner),
     })
 }
 
@@ -311,27 +350,37 @@ fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     let owner = match owned {
         true => access.owner.clone(),
         false => format!(
-            "{}, a group that {org} does not define. Name yours as owner in seikika.yaml",
+            "{}, a group that {org} does not define. Name yours with --owner, or as owner in seikika.yaml",
             access.owner
+        ),
+    };
+    let without = match found.without.is_empty() {
+        true => String::new(),
+        false => format!(
+            "\nNo catalog file at the top of: {}.",
+            few(found.without.iter().cloned())
         ),
     };
     println!(
         "Created {} and {}.
-It reads {} in {} repositories, and again when a file changes.
+It reads {} in {} repositories, and again when a file changes.{without}
 Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
 Portal owner: {owner}.
 Administrator: {admin}.
 
-Next, with DATABASE_URL set to a PostgreSQL database:
+Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
   seikika install{arg}
   SEIKIKA_AUTH_MODE=token seikika serve{arg} --listen 127.0.0.1:8080 --detach
   seikika token create --user catalog-reader --scope read
+To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
+  SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
+  SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080, and SEIKIKA_PUBLIC_URL/auth/callback as redirect address
 `install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
 for a program: any name that is nobody's reads what every signed-in person reads.
 Guide: https://seikika.com/next/operators/catalog-files/",
         path.join("seikika.yaml").display(),
         path.join("authz/model.fga").display(),
         few(found.paths.iter().cloned()),
-        found.repos,
+        found.repos - found.without.len(),
     );
 }

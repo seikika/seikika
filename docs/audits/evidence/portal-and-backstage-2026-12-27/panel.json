@@ -1,0 +1,1061 @@
+{
+ "round": 6,
+ "portals": {
+  "A": "Backstage",
+  "B": "Seikika"
+ },
+ "reviewers": [
+  {
+   "scores": {
+    "U1": {
+     "A": 2,
+     "B": 4,
+     "why": "B's landing opens with what needs attention, what is awaited and the owned list with non-production lifecycles badged (B/landing-desktop-light.jpg); its component page has owner, lifecycle, links, freshness and dependents in one viewport (B/component-desktop-light.jpg). A lands on a usable owned-components table, but its component page opens on API tables with dependents only in a graph about 1,250 px down (A/component-full.jpg), and the team page opens on a tall graph (A/team-full.jpg)."
+    },
+    "U2": {
+     "A": 2,
+     "B": 3,
+     "why": "A shows 'hasPart / partOf', 'group:default/checkout', 'String does not match pattern' and 'TechDocs' (A/team-full.jpg, A/task-D6-mistake.jpg). B asks plain questions and defines kinds (B/team-full.jpg, B/search-full.jpg), but keeps 'in this snapshot', 'default/migration', 'target kind' and 'The same as a Backstage Component' (B/state-missing-entity.jpg, B/components-full.jpg)."
+    },
+    "U3": {
+     "A": 2,
+     "B": 3,
+     "why": "A needs the relation pairs decoded and gives owned counts without names (A/team-full.jpg). B puts counts, kinds and explanations beside items (B/landing-full.jpg, B/catalog-full.jpg); its search suggestions omit descriptions for components, so same-named Payments items are told apart by kind only (B/phone-D1-2.jpg)."
+    },
+    "U4": {
+     "A": 2,
+     "B": 3,
+     "why": "A gives equal weight to many cards, several of them empty (A/broken-full.jpg), though its page titles, tabs and API method colours are clear. B orders facts, then docs, then relations under question headings (B/component-full.jpg), but three navigation columns and similar cards flatten it, and the create form is boxed inside boxes (B/create-full.jpg)."
+    },
+    "U5": {
+     "A": 2,
+     "B": 3,
+     "why": "A's Ownership tiles total 16 and leave out the Commerce domain that its own graph shows, with unexplained tile colours (A/team-full.jpg). B's counts agree: 17 items = 9+2+1+5 and OWNS 17 (B/landing-full.jpg, B/team-full.jpg); lifecycle colour marks only exceptions."
+    },
+    "U6": {
+     "A": 2,
+     "B": 3,
+     "why": "A mixes styles: old and new cards, tables, upper-case buttons, 'group:default/checkout' against 'Payments' (A/task-D6-review.jpg, A/home-full.jpg). B is uniform, but 'Checkout' becomes 'checkout' in create, 'Node.js service' is 'Node service' and 'node-service', and an extra Service template field appears in the phone form (B/create-full.jpg, B/catalog-full.jpg, B/phone-D6-3.jpg)."
+    },
+    "U7": {
+     "A": 2,
+     "B": 3,
+     "why": "A has tabs, stepper, Back and filters, but entity breadcrumbs stop at Catalog, and its missing-entity and failure pages offer no next step (A/component-desktop-light.jpg, A/state-missing-entity.jpg). B has full breadcrumbs, a persistent search box, sibling list and ways out (B/component-desktop-light.jpg, B/state-missing-entity.jpg); an operation's documentation has a weaker trail."
+    },
+    "U8": {
+     "A": 1,
+     "B": 3,
+     "why": "A's failed server says only 'TypeError: Failed to fetch', and its home shows a failed fetch and 'Visit tracking is not enabled' (A/state-server-down.jpg, A/home-full.jpg); no freshness is shown (A/task-O2.jpg). B keeps cached facts with their time and Try again (B/state-server-down.jpg), but its not-found text blames 'an older report' in a live portal and loading has no visible words (B/state-missing-entity.jpg, B/state-loading.jpg)."
+    },
+    "U9": {
+     "A": 2,
+     "B": 4,
+     "why": "axe finds nested interactive controls and small targets on A's landing, contrast on search, home and API, and unnamed controls on notifications; two kinds of keyboard stop and one form field had no visible focus (A/measures.json, A/keyboard.json). B has no axe finding on any page, size or scheme and no unseen stop (B/measures.json, B/keyboard.json)."
+    },
+    "U10": {
+     "A": 2,
+     "B": 3,
+     "why": "A breaks names inside words at 1280 and squeezes seven columns to single letters on a phone (A/landing-full.jpg, A/phone-D2-7.jpg). B turns tables into stacked cards and fits, but its landing is 3,617 px tall on a phone, 33 components are not paged, and four bands precede content (B/measures.json, B/landing-phone-light.jpg)."
+    },
+    "J1": {
+     "A": 2,
+     "B": 3,
+     "why": "A has icons, template colour and a strong side bar, spoiled by broken words and a scattered home (A/landing-full.jpg, A/home-full.jpg). B is calm and distinctive in both schemes, though plain and boxy (B/landing-desktop-light.jpg, B/landing-desktop-dark.jpg)."
+    },
+    "J2": {
+     "A": 2,
+     "B": 3,
+     "why": "A has a good stepper and visible hover, but opens search in a dialog and gives raw logs after creating (A/task-D6.jpg). B goes from typing to answer directly, moves focus to the mistake and shows a live request timeline (B/task-D6-mistake.jpg, B/task-D6-full.jpg); its review is a long page below the form."
+    },
+    "J3": {
+     "A": 1,
+     "B": 2,
+     "why": "A shows only green ticks when a template finishes (A/task-D6.jpg). B says 'In order', lists what is awaited and shows request progress (B/landing-desktop-light.jpg, B/task-D6-full.jpg), but there is little sense of achievement or momentum."
+    },
+    "J4": {
+     "A": 1,
+     "B": 3,
+     "why": "A tells a developer to edit homeModule.tsx and app-config.yaml and says 'String does not match pattern' (A/home-full.jpg, A/task-D6-mistake.jpg). B says 'Try “gift-cards”' and 'Nothing has changed yet' (B/task-D6-mistake.jpg, B/task-D6-full.jpg), with some stiff text such as 'tells you if it does not hold'."
+    }
+   },
+   "ways": {
+    "keyboard": {
+     "A": 2,
+     "B": 4,
+     "why": "Every route finished in both. A takes 13, 13, 37, 45, 10 and 8 keys; B takes 9, 9, 9, 27, 6 and 5. A tabs through the page chrome after navigation and leaves the API operation 27 tabs away; VIEW FULL RESULTS, the OpenAPI tab and a returned-to field had no visible focus (A/keyboard-D4.txt, A/keyboard-D6.txt). B has skip links, arrow-key suggestions and focus on the new heading, the wrong field, the review and the result (B/keyboard-D6.txt). The sidebar being an arrow-key tab list is its one thing to discover."
+    },
+    "reader": {
+     "A": 2,
+     "B": 3,
+     "why": "A is silent about search results and after opening Create; after choosing a result it speaks the Search button, not the new page (A/reader-D2.txt, A/reader-D6.txt). In D1 the first 'Payments API' led to a documentation page, not the component. The rejected form says nothing until one goes back three fields, and then only 'invalid entry'. The team graph reads as a run of 'ownerOf / ownedBy' (A/reader-L2.txt). B says '12 suggestions', names kind and owner, announces the new heading and reads the mistake with its fix (B/reader-D1.txt, B/reader-D6.txt). Faults in B: opening POST /refunds announces 'Documentation' and 'Loading page' first, headings are called 'clickable', and no count was heard for 'legacy' (B/reader-D4.txt, B/reader-O1.txt). Neither create transcript goes beyond the mistake, so review and result are unproven by ear."
+    },
+    "phone": {
+     "A": 2,
+     "B": 3,
+     "why": "A needs three taps and 658 to 1,814 px of scrolling for most lookups; the search page starts with unrelated entries, the landing title is covered by its filter, and what a team owns ends in counts (A/phone-D1-3.jpg, A/phone-L1-6.jpg). B needs one or two taps and no scrolling to reach lookup answers (B/phone-D2-3.jpg, B/phone-O1-3.jpg). In D6 both need 10 taps, but B scrolls 943 px against A's 87 (B/phone.json, A/phone.json). B's search placeholder is cut and its header uses about 200 px."
+    }
+   },
+   "tasks": {
+    "D1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both open the component by mouse, keyboard and phone. With 'payment', documents come first in A and the component is lower (A/phone-D1-5.jpg); in B it is the fifth suggestion and has no description there (B/phone-D1-2.jpg). A's screen-reader route ended on the documentation page instead (A/reader-D1.txt)."
+    },
+    "D2": {
+     "A": "success",
+     "B": "success",
+     "why": "All four are in the first viewport of both on desktop (A/task-D2.jpg, B/task-D2.jpg). A's View source is greyed out while the Source link works as the named source."
+    },
+    "D3": {
+     "A": "success",
+     "B": "success",
+     "why": "A names Order placement and Refunds only as small graph nodes low on the page (A/task-D3.jpg). B lists them as 'Used directly by (2)' (B/task-D3.jpg)."
+    },
+    "D4": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name path, body, 201 and 422 (A/task-D4-full.jpg, B/task-D4-full.jpg). A takes three clicks; B opens the operation from search."
+    },
+    "D5": {
+     "A": "success",
+     "B": "success",
+     "why": "Both show 'deploy scale order-placement --workers 8' (A/task-D5.jpg, B/task-D5.jpg). Order placement is one of several identical result titles in both."
+    },
+    "D6": {
+     "A": "partial",
+     "B": "success",
+     "why": "A creates and shows a result, but the error says 'String does not match pattern' and only the older hint explains it; the end is a log with a /tmp path and no link to a service (A/task-D6-mistake.jpg, A/task-D6.jpg). B explains the mistake with a working suggestion and shows the request's result: waiting for approval, nothing changed yet (B/task-D6-mistake.jpg, B/task-D6-full.jpg). The service itself is not yet made in B."
+    },
+    "D7": {
+     "A": "partial",
+     "B": "success",
+     "why": "A's review shows every answer, including both tables, but not what will be made, and labels the database row 'PostgreSQL: postgres' (A/task-D7.jpg). B lists the repository, topics, 7 files and branch protection and says nothing was submitted (B/task-D7-full.jpg). Its answers are visible in the form above, but closed under 'Values for this request' in the review, which is a real weakness."
+    },
+    "L1": {
+     "A": "partial",
+     "B": "success",
+     "why": "A names all 17 only in a graph taller than the screen; the Ownership tiles give counts that total 16 and omit the domain (A/task-L1-full.jpg). B lists 17 with kinds in one viewport (B/task-L1.jpg)."
+    },
+    "L2": {
+     "A": "success",
+     "B": "success",
+     "why": "A names four people and Product engineering (A/task-L2-full.jpg), with members below the graph. B has both close together (B/task-L2.jpg)."
+    },
+    "L3": {
+     "A": "success",
+     "B": "success",
+     "why": "Both landings show fraud-check as experimental and invoice-pdf as deprecated (A/task-L3.jpg, B/task-L3.jpg). B badges them; A uses plain text."
+    },
+    "O1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name the missing group and resource in a warning (A/task-O1.jpg, B/task-O1.jpg). B says which is the owner and which the dependency, and what to do."
+    },
+    "O2": {
+     "A": "fail",
+     "B": "success",
+     "why": "A shows no time or status, only a refresh icon (A/task-O2.jpg, A/measures.json). B says 'Read 1 minute ago', and Operations lists each connector's last read (B/task-O2.jpg, B/operations-full.jpg)."
+    },
+    "O3": {
+     "A": "success",
+     "B": "success",
+     "why": "A changes theme and shows Ada Okafor in Settings (A/task-O3.jpg). B has both in the account menu (B/task-O3.jpg)."
+    }
+   },
+   "faults": {
+    "A": [
+     {
+      "what": "No time or status says whether the catalog is current, so O2 cannot be answered",
+      "where": "A/task-O2.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "A failed server shows only 'TypeError: Failed to fetch', with no explanation, cached facts or retry",
+      "where": "A/state-server-down.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "Screen reader hears no result count and no new page after choosing a result; it lands on the Search button",
+      "where": "A/reader-D2.txt",
+      "severity": "high"
+     },
+     {
+      "what": "A rejected form is silent to a screen reader; going back gives only 'invalid entry'",
+      "where": "A/reader-D6.txt",
+      "severity": "high"
+     },
+     {
+      "what": "The error 'String does not match pattern' states no rule and no fix",
+      "where": "A/task-D6-mistake.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "What would break is shown only as tiny graph nodes with 'dependsOn / dependencyOf', far down the page",
+      "where": "A/task-D3.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "A team's owned things are named only in a very tall graph; the tiles count 16 and omit the Commerce domain",
+      "where": "A/team-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Template review repeats answers but does not say what will be made; the database row is mislabelled 'PostgreSQL'",
+      "where": "A/task-D7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Names break inside words at 1280: 'Payme/nt/gatewa/y', 'Payment/s'; 'Owned' and 'Starred' are clipped",
+      "where": "A/landing-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "On a phone the relation tables shrink to 'N...', 'S...', 'O...' and cannot be read",
+      "where": "A/phone-D2-7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Serious axe findings: nested controls, contrast, unnamed controls, small targets",
+      "where": "A/measures.json",
+      "severity": "medium"
+     },
+     {
+      "what": "Home holds setup instructions, a failed joke, disabled visit widgets and scattered cards",
+      "where": "A/home-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The create result is a log with a /tmp path and a UUID crumb, with no link to what was made",
+      "where": "A/task-D6.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The operation is 27 tabs from the start of the API page, and some stops show no focus",
+      "where": "A/keyboard-D4.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Five empty tables fill a component that has no such relations",
+      "where": "A/broken-full.jpg",
+      "severity": "low"
+     }
+    ],
+    "B": [
+     {
+      "what": "The template review keeps the answers closed, so tables, owner and database are not checked beside Run action",
+      "where": "B/task-D7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Search 'payment' offers four other Payments items before the service, and component suggestions show the owner instead of what it does",
+      "where": "B/phone-D1-2.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The create form, review and progress are one long nested page: 943 px of scrolling on a phone, no step indicator",
+      "where": "B/phone-D6-9.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Opening an API operation announces 'Documentation', then 'Loading page', not the operation",
+      "where": "B/reader-D4.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Actions are picked from a bare select with the first already chosen; templates cannot be compared by description",
+      "where": "B/create-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The phone header, section bar and search row take about 200 px on each page and are gone once scrolled",
+      "where": "B/landing-phone-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Phone landing is 3,617 px tall and the component list has 33 unpaged rows",
+      "where": "B/measures.json",
+      "severity": "medium"
+     },
+     {
+      "what": "The phone create form shows an extra 'Service template: create-service' field that repeats the action",
+      "where": "B/phone-D6-3.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Not found speaks of a 'snapshot' and 'an older report' in a live portal",
+      "where": "B/state-missing-entity.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Search shows Platform as owner of the Payments group without explanation; the group page has no such owner",
+      "where": "B/search-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "'production' breaks as 'productio/n' in the approver's table at 1280",
+      "where": "B/landing-approver-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Names differ by place: Checkout/checkout, Node.js service/Node service/node-service",
+      "where": "B/task-D7-form.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Three navigation columns leave the component about 55% of the width, and the sibling list ends at 26 of 33 with no visible cue",
+      "where": "B/component-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "API methods have no colour or other strong distinction and there is no way shown to try a request",
+      "where": "B/api-desktop-dark.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Loading shows grey bars with no visible words, and search with no result gives only 'Try another search term'",
+      "where": "B/state-loading.jpg",
+      "severity": "low"
+     }
+    ]
+   },
+   "better_in_A": [
+    "The template review puts every answer in one open table directly above Create (A/task-D7.jpg), where B's D7 review has them closed (B/task-D7.jpg)",
+    "Numbered steps show where one is in a form, with Back (A/task-D7-form.jpg)",
+    "Templates are cards with description, owner and Choose, so they can be compared (A/phone-D6-2.jpg)",
+    "The phone create task needs 87 px of scrolling against 943 (A/phone.json, B/phone.json)",
+    "A bar with search, menu and account stays at the bottom of the phone screen (A/phone-D2-7.jpg)",
+    "API methods are colour-coded and expand in place, with Try it out and a Raw view (A/task-D4-full.jpg)",
+    "Full search results have type, kind and lifecycle filters, counts per type and paging (A/search-desktop-light.jpg)",
+    "Search results for components carry description, type, lifecycle and owner (A/phone-D1-5.jpg); B's suggestions show kind and owner only",
+    "Relations are drawn on the component page itself (A/component-full.jpg)",
+    "Team members have initials and email addresses, with a member search (A/team-full.jpg)",
+    "Repeated table entries for tables can be added, reordered and removed one by one (A/task-D7-form.jpg)",
+    "Documentation has an on-page table of contents and its own search (A/docs-desktop-light.jpg)",
+    "Entities can be starred for later (A/component-desktop-light.jpg)",
+    "Icons help tell navigation items and kinds apart (A/landing-desktop-light.jpg)",
+    "Notifications can be filtered by severity, topic and date (A/notifications-desktop-light.jpg)"
+   ],
+   "better_in_B": [
+    "Landing says what needs attention, what is awaited and what the teams own (B/landing-desktop-light.jpg)",
+    "Every entity shows when it was read, and Operations lists problems and connector reads (B/component-desktop-light.jpg, B/operations-full.jpg)",
+    "When the server is down, known facts stay with their time, what is missing and Try again (B/state-server-down.jpg)",
+    "The form error names the value and suggests one that works, and focus goes there (B/task-D6-mistake.jpg)",
+    "The review says what will be made, who approves and that nothing was submitted (B/task-D6-review.jpg, B/task-D7.jpg)",
+    "A request shows its stages and what happens next (B/task-D6-full.jpg)",
+    "Dependents are named in text with a count in the first viewport (B/component-desktop-light.jpg)",
+    "A team's 17 things and four people are complete linked lists (B/team-full.jpg)",
+    "The missing owner and dependency are labelled by role with a suggested correction (B/broken-full.jpg)",
+    "Search suggests entities, documents and API operations as one types, and opens the exact section (B/phone-D5-2.jpg, B/task-D5.jpg)",
+    "No axe findings, no unseen keyboard stop, and skip links (B/measures.json, B/keyboard.json)",
+    "Fewer keys for every recorded task (B/keyboard.json, A/keyboard.json)",
+    "The screen reader hears suggestion counts, kinds, the new page and the form's fix (B/reader-D1.txt, B/reader-D6.txt)",
+    "Tables become readable stacked entries on a phone (B/landing-phone-light.jpg)",
+    "API documentation shows each field, whether it is required and its allowed values without another click (B/task-D4-full.jpg)",
+    "Breadcrumbs name the kind and siblings are one click away (B/component-desktop-light.jpg)",
+    "Not found offers two ways out (B/state-missing-entity.jpg)",
+    "Theme and identity are in one menu on every signed-in page (B/task-O3.jpg)"
+   ]
+  },
+  {
+   "scores": {
+    "U1": {
+     "A": 2,
+     "B": 3,
+     "why": "A lands on a usable table of the team's 8 components, but dependents sit at the bottom of a 1655 px page and the owned items under a tall graph (landing-desktop-light, component-full, team-full). B opens with what needs attention and all 17 owned items; owner, lifecycle, links, freshness and dependents are in the first viewport of the component (landing-desktop-light, component-desktop-light). B's create page still starts with a finder and a selector before the form (create-desktop-light)."
+    },
+    "U2": {
+     "A": 2,
+     "B": 3,
+     "why": "A shows 'String does not match pattern', 'dependsOn / dependencyOf', group:default/checkout, tables-0 and 'github.com?owner=acme&repo=gift-cards' (task-D6-mistake, task-D7, task-D3). B uses plain words, explains each kind and suggests 'gift-cards' (task-D6-mistake, catalog-full), but still says 'entity', 'snapshot', 'within 5m', 'Filter with an expression' and shows raw refs (state-missing-entity, task-D6-review, components-full)."
+    },
+    "U3": {
+     "A": 2,
+     "B": 3,
+     "why": "A cuts headers and values ('Descrip...', 'API Def...', 'producti...', 'Owne') and gives both Payments API results the same title, told apart only by chips (component-full, landing-desktop-light, phone-D1-5). B puts the kind and owner in each suggestion, counts beside headings and descriptions of kinds beside names (phone-D1-2, search-full). B's collapsed 'Where this was read from, and what you can request' hides unrelated things together."
+    },
+    "U4": {
+     "A": 2,
+     "B": 3,
+     "why": "A gives equal cards to empty and useful sections; on legacy-importer the page is mostly empty tables, and the team graph pushes members and ownership below 1650 px (broken-desktop-light, team-full). B orders facts, warning, docs, relations with clear headings (component-full, broken-desktop-light). B's review is long, nested card in card, with weak ranking of 'Approval required' (task-D7-full)."
+    },
+    "U5": {
+     "A": 2,
+     "B": 3,
+     "why": "A's ownership tiles add up to 16 while its graph names 17 owned items, because Commerce is missing from the tiles; tile colours are unexplained (team-full). B's 17 items and lifecycle breakdown (9+2+1+5) add up and only exceptions get a badge (landing-full). B's search says Platform owns the Payments group although the group's own page does not mention an owner (search-full, team-full)."
+    },
+    "U6": {
+     "A": 2,
+     "B": 3,
+     "why": "A mixes design languages: uppercase and sentence-case buttons, underline and box fields, two table styles and different breadcrumbs (task-D6, task-D7-form, component-full, landing-desktop-light). B renders lifecycle, links and facts alike across pages, but breadcrumb style differs between catalog and docs, Share comes and goes, and the same action shows an extra 'Service template' field on the recorded phone run only (api-desktop-light, phone-D6-4, create-phone-light)."
+    },
+    "U7": {
+     "A": 2,
+     "B": 3,
+     "why": "A has a clear side menu, but entity breadcrumbs stop at 'Catalog', missing-entity has no way out in the message, and there is no evidence of a share control (component-desktop-light, state-missing-entity). B has full breadcrumbs, current section, sibling list, Share and ways out of 'Not found' (component-desktop-light, state-missing-entity). The sibling list is clipped to the window with no sign of more, and the search box offers only 'Try another search term' when empty (component-full, state-empty-search)."
+    },
+    "U8": {
+     "A": 1,
+     "B": 3,
+     "why": "A answers a dead server with 'TypeError: Failed to fetch', shows '1-25' beside zero results and gives no age for its data (state-server-down, state-empty-search, task-O2). B keeps the last data, says when it is from, what is missing and offers 'Try again'; it also shows read times and a clear refusal (state-server-down, component-desktop-light, state-not-allowed). B puts a green 'In order' under a deprecated item in the same card, and 'Not found' talks of an 'older report' (landing-desktop-light, state-missing-entity)."
+    },
+    "U9": {
+     "A": 1,
+     "B": 3,
+     "why": "A's measures.json has findings on 8 of its 11 pages, including nested interactive controls on landing and API, contrast on search, home and API, unnamed commands in notifications and small targets; three kinds of stops had no visible focus (measures.json, keyboard.json). B has no axe findings on any page, size or scheme and no unseen focus (measures.json, keyboard.json). Its main navigation is a tab list, which is an unusual pattern for pages (reader-D6.txt)."
+    },
+    "U10": {
+     "A": 2,
+     "B": 3,
+     "why": "A pages its lists, but breaks words in the landing table at 1280 ('Payme nt gatewa y'), hides lifecycle on phones and shrinks seven columns to 'N... S... O...' (landing-desktop-light, landing-phone-light, phone-D2-7). B turns tables into cards on phones with no sideways scroll or cut-off (phone-D1-1, components-phone-light, measures.json), but home is 3617 px long there, 33 rows are not paged, and the approver table breaks 'productio n' (landing-approver-desktop-light)."
+    },
+    "J1": {
+     "A": 2,
+     "B": 3,
+     "why": "A has a strong dark menu and coloured tiles, but broken words, clipped labels and a scattered home page look unfinished (landing-desktop-light, home-full). B has a calm, coherent identity with good contrast in both schemes, though most pages are similar cream cards (landing-desktop-light/dark, component-full)."
+    },
+    "J2": {
+     "A": 2,
+     "B": 3,
+     "why": "A gives hover, stepper and progress feedback, but the graph and cards appear late, leaving a half-drawn page, and errors are dead ends (task-L1, state-loading). B has live suggestions, moves focus to the wrong field, shows a skeleton and a timeline (phone-D1-2, task-D6-mistake, state-loading, task-D6)."
+    },
+    "J3": {
+     "A": 1,
+     "B": 2,
+     "why": "A shows only step ticks when a template ends, with no pointer to what was made (task-D6). B says what is in order, what one waits for and which steps remain, but no achievement or progress over time (landing-desktop-light, task-D6)."
+    },
+    "J4": {
+     "A": 1,
+     "B": 3,
+     "why": "A: 'TypeError: Failed to fetch', 'String does not match pattern', 'No records to display', and instructions for developers of the portal on the home page (state-server-down, task-D6-mistake, notifications-desktop-light, home-full). B: '\"Gift Cards\" does not work as the service name. Try \"gift-cards\"' and 'Nothing has changed yet' (task-D6-mistake, task-D6). 'One table name for each line. Enter one on each line.' repeats itself (task-D7-form)."
+    }
+   },
+   "ways": {
+    "keyboard": {
+     "A": 2,
+     "B": 3,
+     "why": "All six routes end in both. A needs 13, 13, 37, 45, 10 and 8 keys, has no skip link in the recorded stops, walks through the whole menu for D4 and D6, does not move focus to the wrong field, and loses sight of focus on 'View full results', 'OpenAPI' and 'Service name' (keyboard-D4.txt, keyboard-D6.txt, keyboard.json). B needs 9, 9, 9, 27, 6 and 5, has skip links, lands on the page heading and on the wrong field, and no judged stop was unseen (keyboard-D1.txt, keyboard-D6.txt). B still needs five arrows past similar names, and few suggestion stops were judged."
+    },
+    "reader": {
+     "A": 2,
+     "B": 3,
+     "why": "A says nothing when results arrive, reads two or more identical 'Payments API' links without kind, and its D1 route opens the documentation page first; after opening a result focus returns to the Search button and the listener walks the whole menu (58 presses for D2, 73 for L2). The mistake is silent and later only 'invalid entry', so the reason is never spoken (reader-D1.txt, D2, L2, D6). B says '12 suggestions', kind and owner, lands on the heading and speaks the error with a suggested value; what is missing is a labelled list (reader-D1.txt, D6, O1). B's facts are read as loose words, page load is chatty, moving through the menu loads pages, the error text is said twice, and 'clickable' follows headings. Both D6 transcripts end at the mistake, so neither proves the submission by ear."
+    },
+    "phone": {
+     "A": 2,
+     "B": 3,
+     "why": "A needs 3 taps and 658 to 1814 px of scrolling for four of six routes, starts search with unrelated results, clips 'Owned Comp' and 'Or...', and shows tables with one-letter columns (phone.json, phone-D1-3, phone-D2-7, phone-D5-6). It is good for creating: 87 px scrolled and a bottom bar in reach. B needs 1 or 2 taps and no scrolling for five routes (phone.json, phone-O1-3), but D6 takes 943 px through nested cards, and four rows of header fill the top 200 px (phone-D6-9, phone-D6-10)."
+    }
+   },
+   "tasks": {
+    "D1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both reach the component. A's identical titles need the chips to tell service, API and docs apart (phone-D1-5); B's kinds stand in the suggestions (phone-D1-2)."
+    },
+    "D2": {
+     "A": "success",
+     "B": "success",
+     "why": "All four are in the first viewport of both (task-D2)."
+    },
+    "D3": {
+     "A": "success",
+     "B": "success",
+     "why": "Order placement and Refunds are named in both: A in small type in a graph at the page's end (task-D3), B as 'Used directly by (2)' in the first viewport. Neither page names indirect dependents."
+    },
+    "D4": {
+     "A": "success",
+     "B": "success",
+     "why": "Path, body, 201 and 422 are shown in both (task-D4-full). B's search opens the operation itself; A adds 'Try it out'."
+    },
+    "D5": {
+     "A": "success",
+     "B": "success",
+     "why": "The same command is found through search in both (task-D5)."
+    },
+    "D6": {
+     "A": "success",
+     "B": "success",
+     "why": "Both flag the mistake and show an outcome. A's message is only 'String does not match pattern', rescued by the help text, and the result is a log with no link (task-D6-mistake, task-D6). B explains and suggests a value; the outcome shown is a request waiting for approval, not a finished service."
+    },
+    "D7": {
+     "A": "partial",
+     "B": "success",
+     "why": "A's review lists every answer clearly but not what will be made, and labels the database 'PostgreSQL: postgres' (task-D7). B's review names repository, topics, 7 files and branch protection; the answers stay in the form above but are folded in the review itself (task-D7-full)."
+    },
+    "L1": {
+     "A": "success",
+     "B": "success",
+     "why": "A's 17 items are readable only from the relations graph; tiles total 16 and the viewport picture is half drawn (team-full, task-L1). B lists 17 with kinds in one viewport (task-L1)."
+    },
+    "L2": {
+     "A": "success",
+     "B": "success",
+     "why": "Four people and Product engineering are named in both (team-full, task-L2-full)."
+    },
+    "L3": {
+     "A": "success",
+     "B": "success",
+     "why": "Both landing tables show fraud-check experimental and invoice-pdf deprecated (task-L3)."
+    },
+    "O1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name the owner and the dependency; B says which is which and what to do (task-O1)."
+    },
+    "O2": {
+     "A": "fail",
+     "B": "success",
+     "why": "A shows only a refresh button (task-O2, measures.json). B says 'Read 1 minute ago' (task-O2)."
+    },
+    "O3": {
+     "A": "success",
+     "B": "success",
+     "why": "Both take two clicks and show Ada Okafor and the dark theme (task-O3)."
+    }
+   },
+   "faults": {
+    "A": [
+     {
+      "what": "No time or status tells whether the catalog is up to date",
+      "where": "task-O2.jpg, measures.json",
+      "severity": "high"
+     },
+     {
+      "what": "A server failure is shown as 'TypeError: Failed to fetch' with no explanation or retry",
+      "where": "state-server-down.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "A form mistake is not spoken; the listener only finds 'invalid entry', never the reason",
+      "where": "reader-D6.txt",
+      "severity": "high"
+     },
+     {
+      "what": "The review before creating does not say what will be made",
+      "where": "task-D7.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "Search results are not announced and same-named links do not say their kind; the first 'Payments API' is documentation",
+      "where": "reader-D1.txt, reader-D2.txt",
+      "severity": "high"
+     },
+     {
+      "what": "'String does not match pattern' is the whole error message",
+      "where": "task-D6-mistake.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "After opening a result by keyboard, focus is back on the menu's Search button and the whole menu follows",
+      "where": "keyboard-D4.txt, reader-L2.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "The landing table breaks words into pieces ('Payme nt gatewa y') and clips 'Owned' at 1280",
+      "where": "landing-desktop-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Phone tables shrink to one-letter headers and cut values",
+      "where": "phone-D2-7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "What depends on a component is only in a tiny graph at the end of the page",
+      "where": "component-full.jpg, task-D3.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Ownership tiles omit the Commerce domain, 16 against 17 in the graph",
+      "where": "team-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Serious accessibility findings on landing, API, search, home and notifications",
+      "where": "measures.json",
+      "severity": "medium"
+     },
+     {
+      "what": "Focus cannot be seen on 'View full results', 'OpenAPI' and once on 'Service name'",
+      "where": "keyboard.json",
+      "severity": "medium"
+     },
+     {
+      "what": "The finished template shows a raw log and a temporary folder, with no link to a result",
+      "where": "task-D6.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Home carries set-up instructions, a joke that fails to load and widgets that are not enabled",
+      "where": "home-full.jpg",
+      "severity": "medium"
+     }
+    ],
+    "B": [
+     {
+      "what": "Answers are folded away in the review of the longer template, right above 'Run action'",
+      "where": "task-D7.jpg, task-D7-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The create page is one long nested form: finder, selector, form, review and submit in one column, 2255 px for D7 and 943 px of phone scrolling for D6",
+      "where": "task-D7-full.jpg, phone.json",
+      "severity": "medium"
+     },
+     {
+      "what": "Templates are chosen from a plain select, so their descriptions cannot be compared before choosing",
+      "where": "create-desktop-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "'In order' in green stands under a deprecated item in the same 'Needs your attention' card, with a hard-to-parse sentence",
+      "where": "landing-desktop-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The main menu is a tab list: arrow keys load pages on the way and only one Tab stop exists, which a listener may not expect",
+      "where": "reader-D6.txt, keyboard-D6.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Search puts a team, a system, a database and an API ahead of the service, so the wanted item is fifth",
+      "where": "keyboard-D1.txt, phone-D1-2.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Search names Platform as owner of the Payments group, which the group's page does not show or explain",
+      "where": "search-full.jpg, team-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The same action showed an extra 'Service template' field in the phone run",
+      "where": "phone-D6-4.jpg against create-phone-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Phone home is 3617 px long and the header uses about 200 px on every page",
+      "where": "measures.json, phone-D1-1.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "The list of components beside a component is cut at the window height with no sign that seven more follow",
+      "where": "component-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "'Where this was read from, and what you can request' joins two unrelated things and hides the actions",
+      "where": "component-desktop-light.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Machine words remain: 'component:default/...', 'snapshot', 'older report', 'within 5m', 'checkout', 'create-service'",
+      "where": "state-missing-entity.jpg, task-D6-review.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Narrow columns split 'productio n' and clip 'Lifecycle: any' and the search hint",
+      "where": "landing-approver-desktop-light.jpg, components-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Page load speaks several loading messages, the error is spoken twice and facts are read as loose words",
+      "where": "reader-D4.txt, reader-D6.txt, reader-D2.txt",
+      "severity": "low"
+     },
+     {
+      "what": "Empty search offers nothing but another term, and signing in shows a lone small card",
+      "where": "state-empty-search.jpg, state-signed-out.jpg",
+      "severity": "low"
+     }
+    ]
+   },
+   "better_in_A": [
+    "The review is a clean table of every answer, open by default, on a step of its own with Back (task-D7.jpg, task-D6-review.jpg)",
+    "A numbered stepper splits the longer form and shows where one is (task-D7-form.jpg)",
+    "Templates are cards with description, owner and a favourite star (phone-D6-2.jpg)",
+    "Tables are entered one by one and can be reordered or removed (task-D7-form.jpg)",
+    "Creating on a phone needs far less scrolling: 87 against 943 px (phone.json)",
+    "A thumb-reach bar with search, menu and profile stays at the bottom of the phone (phone-D1-1.jpg)",
+    "API pages colour methods, offer 'Try it out', a raw view, and show consumers and providers below (task-D4-full.jpg)",
+    "A drawn relation graph sits on the component and team pages (component-full.jpg, team-full.jpg)",
+    "Members are shown with e-mail addresses and can be searched (team-full.jpg)",
+    "The search page can be narrowed by result type, kind and lifecycle, and its suggestions carry excerpts (search-desktop-light.jpg, phone-D5-4.jpg)",
+    "Documentation has a table of contents, its own search and larger headings (docs-desktop-light.jpg)",
+    "Favourites can be starred and listed (component-desktop-light.jpg, home-full.jpg)",
+    "Tags are shown for components (landing-desktop-light.jpg)",
+    "Links have icons that make source, dashboard and runbook quick to tell apart (component-desktop-light.jpg)",
+    "Notifications can be filtered by time, severity and topic (notifications-desktop-light.jpg)"
+   ],
+   "better_in_B": [
+    "Every component and team says when it was read (task-O2.jpg, team-desktop-light.jpg)",
+    "When the server is down the last data stays, with its time, what is missing and a retry (state-server-down.jpg)",
+    "The form error names the value and suggests a working one, and focus goes there (task-D6-mistake.jpg, keyboard-D6.txt)",
+    "The review says what will be created, who approves and what will be checked (task-D6-review.jpg, task-D7.jpg)",
+    "The result is a timeline with what happens next and the promise of a notification (task-D6.jpg)",
+    "Home gathers what needs attention, what one waits for and everything the teams own (landing-full.jpg)",
+    "Search is on every page and suggests entities, API operations and document sections with kind and owner (phone-D1-2.jpg, phone-D5-2.jpg)",
+    "Search opens the exact API operation or document section (task-D4.jpg, task-D5.jpg)",
+    "Dependents are written as 'Used directly by (2)' in the first viewport (component-desktop-light.jpg)",
+    "The team page lists all 17 owned items by name and kind in one viewport (task-L1.jpg)",
+    "Missing owner and dependency are labelled separately with advice (broken-desktop-light.jpg)",
+    "No axe finding on any page and no unseen focus among judged stops (measures.json, keyboard.json)",
+    "Skip links and focus on the new page's heading make routes shorter (keyboard-D1.txt, reader-O1.txt)",
+    "The screen reader hears the number of suggestions, their kind and the full error (reader-D1.txt, reader-D6.txt)",
+    "Phone tables become cards, and five of six phone routes need no scrolling (phone-D1-1.jpg, phone.json)",
+    "Kinds are explained in plain words where they are listed (catalog-full.jpg, search-full.jpg)",
+    "Breadcrumbs, sibling list and Share on entity pages (component-desktop-light.jpg)",
+    "Operators get a page with the problems found and the age of each source (operations-full.jpg)",
+    "Not found and not allowed say what happened and what to do (state-missing-entity.jpg, state-not-allowed.jpg)"
+   ]
+  },
+  {
+   "scores": {
+    "U1": {
+     "A": 2,
+     "B": 3,
+     "why": "A opens on owned components with lifecycle, which answers L3, but the component page puts API tables before dependents, which sit at the bottom in a small graph, and the team page opens on a graph (landing-desktop-light, task-D3-full, task-L1-full). B opens on what needs attention and all 17 owned items; owner, lifecycle, links and dependents come early (landing-full, task-D3-full). B still puts Find actions, a picker and an explanation above the first form field (create-desktop-light)."
+    },
+    "U2": {
+     "A": 2,
+     "B": 3,
+     "why": "A shows group:default/checkout for a chosen team, 'String does not match pattern', relation names such as apiProvidedBy/providesApi, 'tables-0' and 'TypeError: Failed to fetch' (task-D6-mistake, task-D3-full, task-D7-form, state-server-down). B uses 'Used directly by' and explains kinds (task-D3-full, catalog-desktop-light), but still shows ids, 'in this snapshot' and 'Action configuration' (state-missing-entity, create-desktop-light)."
+    },
+    "U3": {
+     "A": 2,
+     "B": 3,
+     "why": "A has filters and labels in place, but seven-column tables are cut to 'Descrip...' and 'API Def...', and the review does not say what will be made (component-desktop-light, task-D7). B has counts, kind definitions and requested changes beside the data (landing-full, catalog-desktop-light, task-D7), but folds the answers away in the D7 review."
+    },
+    "U4": {
+     "A": 2,
+     "B": 3,
+     "why": "A gives empty and minor tables the same weight as the answer; dependents come last (task-D3-full, broken-full). B uses question headings and badges only for exceptions (task-D3-full, landing-full). Its pages are plain and nested cards make the form heavy (task-D7-form)."
+    },
+    "U5": {
+     "A": 2,
+     "B": 3,
+     "why": "A's ownership tiles have equal size whatever the count, coloured by type, and cells lose their text (task-L1-full, component-desktop-light). B uses plain counts, full lists and a summary that adds up to 17 (landing-full)."
+    },
+    "U6": {
+     "A": 2,
+     "B": 3,
+     "why": "A mixes table styles, search looks and the embedded API viewer, and calls one team 'Payments', 'group:payments' and 'group:default/payments' (landing-desktop-light, component-desktop-light, search-desktop-dark, task-D6-review). B keeps one look; small slips are 'checkout' against 'Checkout' and lifecycle badges on Home but plain text in the grid (task-D6-review, components-desktop-light)."
+    },
+    "U7": {
+     "A": 3,
+     "B": 3,
+     "why": "A has a constant icon menu, visible filters, tabs, result-type filters and a table of contents, though its entity breadcrumb is only 'Catalog' (search-desktop-dark, task-D5). B has full breadcrumbs, a sibling list and Share, but its search results have no filters (component view in task-D3-full, search-full)."
+    },
+    "U8": {
+     "A": 2,
+     "B": 3,
+     "why": "A names missing relations and missing entities, but server down is 'TypeError: Failed to fetch' without a retry, an empty search still says '1-25', and no freshness is shown (state-server-down, state-empty-search, task-O2). B keeps the saved page with its time and Try again, dates each read, and separates pending from done (state-server-down, task-D6, task-O1). Its missing page blames 'an older report' in a live portal (state-missing-entity)."
+    },
+    "U9": {
+     "A": 2,
+     "B": 4,
+     "why": "measures.json: A has nested interactive controls, low contrast on search and API pages, small targets and invalid list markup; keyboard.json has focus that could not be seen. B has no axe finding on any recorded page in either scheme or size and no unseen stop, and errors take the focus and are tied to the field (reader-D6, keyboard-D6)."
+    },
+    "U10": {
+     "A": 2,
+     "B": 3,
+     "why": "A's names break as 'Payme nt gatewa y' even at 1280, and phone tables shrink to 'N... S... O...' (task-L3, phone-D2-7); the team page is 2470 px (measures.json). B turns the phone tables into labelled entries and fits what is owned in two columns (phone-L1-2, task-L2), but its phone Home is 3617 px and three rows of controls precede content (measures.json, landing-phone-light)."
+    },
+    "J1": {
+     "A": 2,
+     "B": 2,
+     "why": "A has icons and colour but reads as stock parts under a Backstage logo (landing-desktop-light, home-desktop-light). B has its own calm palette and tidy type, but nearly every page is the same pale card without icons or a focal point (landing-full, create-desktop-light)."
+    },
+    "J2": {
+     "A": 2,
+     "B": 3,
+     "why": "A has steppers and hover states, but takes a separate search dialog and ends creation in a log (task-D6, keyboard-D1). B jumps from a suggestion to the exact operation or heading and moves focus to the mistake and then the status (task-D4, task-D5, keyboard-D6)."
+    },
+    "J3": {
+     "A": 1,
+     "B": 2,
+     "why": "A only shows ticks for a finished job (task-D6). B adds 'In order', a request timeline and what you are waiting for (landing-full, task-D6), but no progress over time."
+    },
+    "J4": {
+     "A": 2,
+     "B": 3,
+     "why": "A mixes friendly empty text with 'No records to display', 'String does not match pattern' and a home card telling readers which source file to edit (notifications-phone-light, task-D6-mistake, home-desktop-light). B says 'Try \"gift-cards\"' and 'Nothing has changed yet' (task-D6-mistake, task-D6), with some stiff text such as 'Enter one on each line' after the same instruction (task-D7-form)."
+    }
+   },
+   "ways": {
+    "keyboard": {
+     "A": 2,
+     "B": 3,
+     "why": "All six routes finish in both. A needs 13, 13, 37, 45, 10 and 8 keys, has no skip link on the route, puts 27 stops before POST /refunds, and has unseen focus on View full results, the OpenAPI tab and Service name; after a mistake one must go back three stops (keyboard-D4, keyboard-D6, keyboard.json). B needs 9, 9, 9, 27, 6 and 5, starts with skip links, uses arrow keys in suggestions and moves focus to the wrong field and to the status. The wanted component is still the fifth suggestion (keyboard-D1), so it is not effortless."
+    },
+    "reader": {
+     "A": 2,
+     "B": 3,
+     "why": "A says nothing when results arrive, does not announce the new page, reads the menu before every answer, and says only 'invalid entry' after the mistake (reader-D1, D2, D6). In D1 the first of several identically named links leads to documentation, not the component. B announces the number of suggestions, each kind and owner, the new heading and the full correction (reader-D1, D6). Rough edges: 'Component33', ids read in pieces, the freshness text read twice, and page links spoken as tabs (reader-L2, D2, D6)."
+    },
+    "phone": {
+     "A": 2,
+     "B": 3,
+     "why": "A works and has a bottom bar within thumb reach, but needs 658 to 1814 px of scrolling in D1, D2, D5 and L1; its landing table hides lifecycle and breaks words (phone.json, phone-L1-1, phone-D2-7). B needs no scrolling in the five reading tasks and one tap for L1 (phone.json, phone-L1-2). Creating a service is long: 943 px against 87 in A, with fields inside nested cards (phone-D6-3 to phone-D6-10)."
+    }
+   },
+   "tasks": {
+    "D1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both open the component. A 2 clicks among documents and namesakes, B 1 click from a labelled suggestion (measures.json, task-D1)."
+    },
+    "D2": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name owner, lifecycle, source and runbook in the first desktop view (task-D2)."
+    },
+    "D3": {
+     "A": "success",
+     "B": "success",
+     "why": "Order placement and Refunds are named in both. In A they are small graph nodes 1300 px down among other relations; in B they are 'Used directly by (2)' (task-D3-full)."
+    },
+    "D4": {
+     "A": "success",
+     "B": "success",
+     "why": "Path, body and 201/422 are found in both. A 3 clicks and an expanded viewer; B 1 click to the operation (task-D4-full, reader-D4)."
+    },
+    "D5": {
+     "A": "success",
+     "B": "success",
+     "why": "Both show 'deploy scale order-placement --workers 8' (task-D5)."
+    },
+    "D6": {
+     "A": "partial",
+     "B": "success",
+     "why": "A flags the right field but its message, 'String does not match pattern', does not explain; the hint above it does. It ends with green steps and a log, without a link to a result (task-D6-mistake, task-D6). B names the value and suggests a correct one, then shows a clear pending request; the service itself waits for approval (task-D6-mistake, task-D6)."
+    },
+    "D7": {
+     "A": "partial",
+     "B": "partial",
+     "why": "The task asks for every answer and what will be made. A shows all answers, though Database is labelled 'PostgreSQL' and the repository is a query string, and never says what will be made (task-D7). B lists the repository, topics, 7 files and branch protection, but the answers are folded under 'Values for this request' (task-D7, task-D7-full)."
+    },
+    "L1": {
+     "A": "partial",
+     "B": "success",
+     "why": "A's tiles give only counts; the full list exists only as tiny graph nodes taller than the screen, mixed with people (task-L1-full). B lists 'Owns 17' with kinds on one screen (task-L2, task-L1-full)."
+    },
+    "L2": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name four people and Product engineering. A needs a scroll past the graph; B has them close together (task-L2)."
+    },
+    "L3": {
+     "A": "success",
+     "B": "success",
+     "why": "Both show fraud-check as experimental and invoice-pdf as deprecated on the landing page without a click (task-L3)."
+    },
+    "O1": {
+     "A": "success",
+     "B": "success",
+     "why": "Both name the missing group and resource at the top. B also says which is the owner and which the dependency, and what to do (task-O1)."
+    },
+    "O2": {
+     "A": "fail",
+     "B": "success",
+     "why": "A shows only a refresh button, no time or status (measures.json, task-O2). B says 'Read less than a minute ago' on the page and lists reads under Operations (component view in task-D3-full, operations-desktop-light)."
+    },
+    "O3": {
+     "A": "success",
+     "B": "success",
+     "why": "Both take two clicks and show Ada Okafor (task-O3)."
+    }
+   },
+   "faults": {
+    "A": [
+     {
+      "what": "No time or status says whether catalog data is current",
+      "where": "task-O2.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "Server failure shows 'TypeError: Failed to fetch', with no explanation, retry or saved content",
+      "where": "state-server-down.jpg",
+      "severity": "high"
+     },
+     {
+      "what": "The form mistake reads 'String does not match pattern' and a screen reader hears only 'invalid entry'",
+      "where": "task-D6-mistake.jpg, reader-D6.txt",
+      "severity": "high"
+     },
+     {
+      "what": "The arrival of search results and page changes are not announced",
+      "where": "reader-D1.txt, reader-D2.txt",
+      "severity": "high"
+     },
+     {
+      "what": "What a team owns appears as counts or as a very tall graph, never as a readable list",
+      "where": "task-L1-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Dependents are only in a small graph at the end of the page, mixed with other relations",
+      "where": "task-D3-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The review does not say what will be created and labels the database answer 'PostgreSQL'",
+      "where": "task-D7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Phone tables cut every heading to one letter; the landing table hides lifecycle",
+      "where": "phone-D2-7.jpg, phone-L1-1.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Names break in the middle of words even on a desktop",
+      "where": "task-L3.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "27 Tab stops from the API page to the operation, with no skip link among them",
+      "where": "keyboard-D4.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Focus could not be seen on View full results, the OpenAPI tab and Service name",
+      "where": "keyboard.json",
+      "severity": "medium"
+     },
+     {
+      "what": "Nested controls, low contrast, small targets and faulty list markup",
+      "where": "measures.json",
+      "severity": "medium"
+     },
+     {
+      "what": "Search mixes documents and entities with the same name; the first link leads to documentation",
+      "where": "search-desktop-dark.jpg, reader-D1.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Creation ends in a raw log with no link to what was made",
+      "where": "task-D6.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The home page shows source-file instructions, a failed joke card and gaps",
+      "where": "home-desktop-light.jpg",
+      "severity": "low"
+     }
+    ],
+    "B": [
+     {
+      "what": "The review for the existing template folds the answers away, so they cannot be checked beside the changes",
+      "where": "task-D7.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "The phone form is long: 943 px of scrolling, with a search, a picker, text and nested cards before the first field",
+      "where": "phone-D6-3.jpg to phone-D6-10.jpg, phone.json",
+      "severity": "medium"
+     },
+     {
+      "what": "The payments component is the fifth suggestion, after a group, a system, a database and an API of nearly the same name",
+      "where": "keyboard-D1.txt, reader-D1.txt",
+      "severity": "medium"
+     },
+     {
+      "what": "Search results have no filter by kind, lifecycle or owner and do not show lifecycle",
+      "where": "search-full.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Templates sit in a plain drop-down, so they cannot be compared before choosing",
+      "where": "create-desktop-light.jpg",
+      "severity": "medium"
+     },
+     {
+      "what": "Form and review share one long page with no steps to show progress",
+      "where": "task-D7-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "The missing-entity page speaks of 'this snapshot' and 'an older report'",
+      "where": "state-missing-entity.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "The signed-out page loses the company name and says little about where one is",
+      "where": "state-signed-out.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "'production' breaks as 'productio n' in the owned-items table",
+      "where": "landing-approver-desktop-light.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Three rows of header, section and search controls use about 200 px on every phone page, and nothing stays within thumb reach",
+      "where": "landing-phone-light.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Internal words and ids remain: 'Action configuration', 'How this action is defined', group:default/checkout, 'within 5m'",
+      "where": "task-D7-full.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "A screen reader hears 'Component33', ids in pieces and the freshness text twice; page links are spoken as tabs",
+      "where": "reader-L2.txt, reader-D6.txt",
+      "severity": "low"
+     },
+     {
+      "what": "Nearly every page is the same pale card without icons, so little stands out",
+      "where": "landing-full.jpg, create-desktop-light.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "The filter 'Lifecycle: any' and the search hint are cut off in the component list",
+      "where": "components-desktop-light.jpg",
+      "severity": "low"
+     },
+     {
+      "what": "Repeated instruction: 'One table name for each line. Enter one on each line.'",
+      "where": "task-D7-form.jpg",
+      "severity": "low"
+     }
+    ]
+   },
+   "better_in_A": [
+    "The review shows every answer at once; B folds them away for the same template (task-D7.jpg)",
+    "Numbered steps show how far one is in the form (task-D7-form.jpg, task-D6-review.jpg)",
+    "Search results can be filtered by type, kind and lifecycle, and show lifecycle and owner as labels (search-desktop-dark.jpg)",
+    "Dependencies are drawn on the component page itself, giving a view of both directions (task-D3-full.jpg)",
+    "Documentation has its own table of contents and a search within the docs (task-D5.jpg)",
+    "The API page offers Try it out and the raw definition (task-D4.jpg)",
+    "Tables are entered as separate items that can be reordered and removed (task-D7-form.jpg)",
+    "A bottom bar keeps search and menu within thumb reach on a phone (phone-D6-5.jpg)",
+    "The phone form needs 87 px of scrolling against 943 in B (phone.json)",
+    "Icons in the menu, on links and by kind make scanning easier (component view in task-D3-full.jpg)",
+    "Team members are shown with their email addresses (task-L1-full.jpg)",
+    "Tags such as java are visible in the component list and on the page (task-L3.jpg)",
+    "Entities can be starred for later (task-D3-full.jpg, home-desktop-light.jpg)",
+    "The empty search has a clear headline and a drawing (state-empty-search.jpg)"
+   ],
+   "better_in_B": [
+    "Every entity page says when it was read, and operators see each connector's reads (task-O1.jpg, operations-desktop-light.jpg)",
+    "When the server is down the page stays readable, with its time and Try again (state-server-down.jpg)",
+    "The mistake message names the value and suggests a correct one, and takes the focus (task-D6-mistake.jpg, reader-D6.txt)",
+    "The review lists what will be created, who approves it and what is checked (task-D6-review.jpg, task-D7.jpg)",
+    "A request shows its stages and what it waits for, also on Home (task-D6.jpg, landing-full.jpg)",
+    "Suggestions lead in one click to the exact API operation or documentation heading (task-D4.jpg, task-D5.jpg)",
+    "Dependents are named in words with a count (task-D3-full.jpg)",
+    "All 17 owned items and the four members are readable lists on one screen (task-L2.jpg)",
+    "Home shows every owned kind, a lifecycle summary and marks only the exceptions (landing-full.jpg)",
+    "The broken-reference notice says which is the owner and which the dependency, and how to fix it (task-O1.jpg)",
+    "Operators get a list of catalog problems (operations-desktop-light.jpg)",
+    "Skip links, arrow keys and focus that was always seen; fewer keys in all six tasks (keyboard.json)",
+    "The number of suggestions, their kind and the new page are announced (reader-D1.txt)",
+    "No axe finding on any recorded page (measures.json)",
+    "Phone lists keep labels and lifecycle, and five reading tasks need no scrolling (phone-L1-1.jpg, phone.json)",
+    "Theme and identity are in one menu on every page (task-O3.jpg)",
+    "Each kind is explained in plain words (catalog-desktop-light.jpg)"
+   ]
+  }
+ ]
+}

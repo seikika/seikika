@@ -1,0 +1,552 @@
++ cd /work
++ echo portal
++ npx --yes @backstage/create-app@0.9.5 --path portal
+
+Prerequisites check...
+
+  Node version is: 24.24.0
+  Yarn version is: 1.22.22
+  Python version is: 3.13.5
+? Enter a name for the app [required] (backstage) [50D[50C[2K[G? Enter a name for the app [required] p[39D[39C[2K[G? Enter a name for the app [required] po[40D[40C[2K[G? Enter a name for the app [required] por[41D[41C[2K[G? Enter a name for the app [required] port[42D[42C[2K[G? Enter a name for the app [required] porta[43D[43C[2K[G? Enter a name for the app [required] portal[44D[44C[2K[G? Enter a name for the app [required] portal[44D[44C
+
+Creating the app...
+
+ Checking that supplied path exists:
+  checking      /work/portal ✔ 
+
+ Preparing files:
+  copying       .dockerignore ✔ 
+  copying       .eslintignore ✔ 
+  templating    .eslintrc.js.hbs ✔ 
+  templating    .gitignore.hbs ✔ 
+  copying       .prettierignore ✔ 
+  templating    .yarnrc.yml.hbs ✔ 
+  copying       README.md ✔ 
+  copying       app-config.production.yaml ✔ 
+  templating    app-config.yaml.hbs ✔ 
+  templating    backstage.json.hbs ✔ 
+  templating    catalog-info.yaml.hbs ✔ 
+  templating    package.json.hbs ✔ 
+  copying       playwright.config.ts ✔ 
+  copying       tsconfig.json ✔ 
+  copying       yarn.lock ✔ 
+  copying       README.md ✔ 
+  copying       yarn-4.13.0.cjs ✔ 
+  copying       entities.yaml ✔ 
+  copying       org.yaml ✔ 
+  copying       template.yaml ✔ 
+  copying       catalog-info.yaml ✔ 
+  copying       index.js ✔ 
+  copying       package.json ✔ 
+  copying       README.md ✔ 
+  templating    .eslintrc.js.hbs ✔ 
+  copying       Dockerfile ✔ 
+  copying       README.md ✔ 
+  templating    package.json.hbs ✔ 
+  copying       index.ts ✔ 
+  copying       .eslintignore ✔ 
+  templating    .eslintrc.js.hbs ✔ 
+  templating    package.json.hbs ✔ 
+  copying       app.test.ts ✔ 
+  copying       android-chrome-192x192.png ✔ 
+  copying       apple-touch-icon.png ✔ 
+  copying       favicon-16x16.png ✔ 
+  copying       favicon-32x32.png ✔ 
+  copying       favicon.ico ✔ 
+  copying       index.html ✔ 
+  copying       manifest.json ✔ 
+  copying       robots.txt ✔ 
+  copying       safari-pinned-tab.svg ✔ 
+  copying       theme.js ✔ 
+  copying       App.test.tsx ✔ 
+  copying       App.tsx ✔ 
+  copying       index.tsx ✔ 
+  copying       setupTests.ts ✔ 
+  copying       homeModule.tsx ✔ 
+  copying       index.ts ✔ 
+  copying       LogoFull.tsx ✔ 
+  copying       LogoIcon.tsx ✔ 
+  copying       Sidebar.tsx ✔ 
+  copying       SidebarLogo.tsx ✔ 
+  copying       index.ts ✔ 
+  fetching      yarn.lock seed ✔ 
+
+ Installing dependencies:
+  executing     yarn install ✔ 
+  executing     yarn tsc ✔ 
+
+🥇  Successfully created portal
+
+
+ All set! Now you might want to:
+  Run the app: cd portal && yarn start
+  Set up the software catalog: https://backstage.io/docs/features/software-catalog/configuration
+  Add authentication: https://backstage.io/docs/auth/
+
++ cd portal
++ yarn --cwd packages/backend add @backstage/plugin-auth-backend-module-oidc-provider@0.4.24
+➤ YN0000: · Yarn 4.13.0
+➤ YN0000: ┌ Resolution step
+➤ YN0085: │ + @backstage/plugin-auth-backend-module-oidc-provider@npm:0.4.24, jose@npm:4.15.9, lru-cache@npm:6.0.0, object-hash@npm:2.2.0, oidc-token-hash@npm:5.2.0, and 1 more.
+➤ YN0000: └ Completed in 2s 528ms
+➤ YN0000: ┌ Post-resolution validation
+➤ YN0060: │ @testing-library/dom is listed by your project with version 9.3.4 (p0661ee), which doesn't satisfy what @backstage/frontend-test-utils and other dependencies request (^10.0.0).
+➤ YN0060: │ @testing-library/react is listed by your project with version 14.3.1 (pc9eb9f), which doesn't satisfy what @backstage/frontend-test-utils and other dependencies request (^16.0.0).
+➤ YN0060: │ react is listed by your project with version 18.3.1 (pd98da7), which doesn't satisfy what @material-ui/core and other dependencies request (but they have non-overlapping ranges!).
+➤ YN0060: │ react-dom is listed by your project with version 18.3.1 (pfa8000), which doesn't satisfy what @material-ui/core and other dependencies request (but they have non-overlapping ranges!).
+➤ YN0002: │ app@workspace:packages/app doesn't provide @types/react (pceee16), requested by @backstage/core-components and other dependencies.
+➤ YN0002: │ app@workspace:packages/app doesn't provide jest (p99cdc2), requested by @backstage/cli.
+➤ YN0002: │ backend@workspace:packages/backend doesn't provide jest (p35ee37), requested by @backstage/cli.
+➤ YN0002: │ root@workspace:. doesn't provide @types/jsdom (p360640), requested by @backstage/cli and other dependencies.
+➤ YN0086: │ Some peer dependencies are incorrectly met by your project; run yarn explain peer-requirements <hash> for details, where <hash> is the six-letter p-prefixed code.
+➤ YN0086: │ Some peer dependencies are incorrectly met by dependencies; run yarn explain peer-requirements for details.
+➤ YN0000: └ Completed
+➤ YN0000: ┌ Fetch step
+➤ YN0013: │ 6 packages were added to the project (+ 890.51 KiB).
+➤ YN0000: └ Completed in 8s 977ms
+➤ YN0000: ┌ Link step
+➤ YN0000: └ Completed in 3s 65ms
+➤ YN0000: · Done with warnings in 15s 653ms
++ yarn --cwd packages/app add @backstage/core-app-api@1.20.9
+➤ YN0000: · Yarn 4.13.0
+➤ YN0000: ┌ Resolution step
+➤ YN0000: └ Completed in 1s 18ms
+➤ YN0000: ┌ Post-resolution validation
+➤ YN0060: │ @testing-library/dom is listed by your project with version 9.3.4 (p0661ee), which doesn't satisfy what @backstage/frontend-test-utils and other dependencies request (^10.0.0).
+➤ YN0060: │ @testing-library/react is listed by your project with version 14.3.1 (pc9eb9f), which doesn't satisfy what @backstage/frontend-test-utils and other dependencies request (^16.0.0).
+➤ YN0060: │ react is listed by your project with version 18.3.1 (pd98da7), which doesn't satisfy what @material-ui/core and other dependencies request (but they have non-overlapping ranges!).
+➤ YN0060: │ react-dom is listed by your project with version 18.3.1 (pfa8000), which doesn't satisfy what @material-ui/core and other dependencies request (but they have non-overlapping ranges!).
+➤ YN0002: │ app@workspace:packages/app doesn't provide @types/react (pceee16), requested by @backstage/core-app-api and other dependencies.
+➤ YN0002: │ app@workspace:packages/app doesn't provide jest (p99cdc2), requested by @backstage/cli.
+➤ YN0002: │ backend@workspace:packages/backend doesn't provide jest (p35ee37), requested by @backstage/cli.
+➤ YN0002: │ root@workspace:. doesn't provide @types/jsdom (p360640), requested by @backstage/cli and other dependencies.
+➤ YN0086: │ Some peer dependencies are incorrectly met by your project; run yarn explain peer-requirements <hash> for details, where <hash> is the six-letter p-prefixed code.
+➤ YN0086: │ Some peer dependencies are incorrectly met by dependencies; run yarn explain peer-requirements for details.
+➤ YN0000: └ Completed
+➤ YN0000: ┌ Fetch step
+➤ YN0000: └ Completed in 6s 186ms
+➤ YN0000: ┌ Link step
+➤ YN0000: └ Completed in 4s 71ms
+➤ YN0000: · Done with warnings in 12s 451ms
++ sed -i s/plugin-auth-backend-module-guest-provider/plugin-auth-backend-module-oidc-provider/ packages/backend/src/index.ts
++ sed -i '/^auth:/,/^[^ #]/{/^auth:/d;/^ /d}' app-config.yaml
++ cat
++ sed -i 's#^export default#import { authModule } from '\''./modules/auth'\'';\n\n&#; s#features: \[#&authModule, #' packages/app/src/App.tsx
++ cat
++ yarn build:backend
+Building app separately because it is a bundled package
+app: Loaded config from app-config.yaml
+app: NOTE: Did not compute git version or commit hash, could not execute the git command line utility
+app:   527.49 kB  [2mdist/static/[22m[36m3457.1781973ab384.chunk.js[39m
+app:   397.93 kB  [2mdist/static/[22m[36m1598.aee743e9d38e.chunk.js[39m
+app:   272.45 kB  [2mdist/static/[22m[36m5599.5599.9c0fbfb51485.css[39m
+app:   202.64 kB  [2mdist/static/[22m[36m5599.291a81235cef.chunk.js[39m
+app:   190.84 kB  [2mdist/static/[22m[36mmodule-backstage.0d0d83a4a301.js[39m
+app:   161.74 kB  [2mdist/static/[22m[36m2573.57035884b276.chunk.js[39m
+app:   150.6 kB   [2mdist/static/[22m[36mvendor.5c5be988c187.js[39m
+app:   112.87 kB  [2mdist/static/[22m[36m4931.c58edadccea0.chunk.js[39m
+app:   94.94 kB   [2mdist/static/[22m[36m661.64a3d4660054.chunk.js[39m
+app:   93.39 kB   [2mdist/static/[22m[36m3276.44c50391f427.chunk.js[39m
+app:   68.27 kB   [2mdist/static/[22m[36m17.84695d422b63.chunk.js[39m
+app:   64.77 kB   [2mdist/static/[22m[36mmodule-react-aria.db78abdcddab.js[39m
+app:   55.59 kB   [2mdist/static/[22m[36mmodule-material-ui.9eaf38f6ffb5.js[39m
+app:   51.87 kB   [2mdist/static/[22m[36m6562.ec960a458df5.chunk.js[39m
+app:   42.92 kB   [2mdist/static/[22m[36m1322.22e69e4bdf3e.chunk.js[39m
+app:   42.57 kB   [2mdist/static/[22m[36mmodule-react-dom.b754dcad6f2d.js[39m
+app:   39.4 kB    [2mdist/static/[22m[36mmodule-zod.6e86cb957bce.js[39m
+app:   33.6 kB    [2mdist/static/[22m[36m5955.3181ece6dd69.chunk.js[39m
+app:   32.63 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mathematica.deccc60642b4.chunk.js[39m
+app:   32.6 kB    [2mdist/static/[22m[36m1263.7ac9b0dc9db0.chunk.js[39m
+app:   32.3 kB    [2mdist/static/[22m[36mmodule-motion-dom.9b0d0b6a4721.js[39m
+app:   31.98 kB   [2mdist/static/[22m[36m2295.22fe526baf16.chunk.js[39m
+app:   31.28 kB   [2mdist/static/[22m[36mmodule-lodash.67556d703d9b.js[39m
+app:   31.15 kB   [2mdist/static/[22m[36m993.b992c5c3229b.chunk.js[39m
+app:   30.01 kB   [2mdist/static/[22m[36m8095.cc88b3debe52.chunk.js[39m
+app:   29.65 kB   [2mdist/static/[22m[36m1598.1598.673ea3e4a891.css[39m
+app:   27.93 kB   [2mdist/static/[22m[36m3214.fbd54734707c.chunk.js[39m
+app:   21.81 kB   [2mdist/static/[22m[36m8019.af4895b0b35a.chunk.js[39m
+app:   19.43 kB   [2mdist/static/[22m[36m7518.2289b7a08681.chunk.js[39m
+app:   19.13 kB   [2mdist/static/[22m[36m1596.ca6c6eabff24.chunk.js[39m
+app:   17.78 kB   [2mdist/static/[22m[36mmodule-remix-run.c195c1e905df.js[39m
+app:   16.94 kB   [2mdist/static/[22m[36mmodule-octokit.85ddc748e067.js[39m
+app:   16.94 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_isbl.f295477fa71b.chunk.js[39m
+app:   16.89 kB   [2mdist/static/[22m[36m4660.923d28f0fc4a.chunk.js[39m
+app:   16.4 kB    [2mdist/static/[22m[36m9437.41e5ef607ac0.chunk.js[39m
+app:   15.22 kB   [2mdist/static/[22m[36m706.a8e6b5b46bf3.chunk.js[39m
+app:   14.35 kB   [2mdist/static/[22m[36m9157.05cb731d58d0.chunk.js[39m
+app:   14.26 kB   [2mdist/static/[22m[36mmodule-react-hook-form.37080f206892.js[39m
+app:   14.17 kB   [2mdist/static/[22m[36m3356.4db49bfc786b.chunk.js[39m
+app:   13.58 kB   [2mdist/static/[22m[36mmodule-react-aria-components.fe4f36f1f830.js[39m
+app:   13.51 kB   [2mdist/static/[22m[36m2824.eaaf775a1089.chunk.js[39m
+app:   13.34 kB   [2mdist/static/[22m[36m6580.d1c8c235ecf7.chunk.js[39m
+app:   13.23 kB   [2mdist/static/[22m[36m5657.3b623e3c22ff.chunk.js[39m
+app:   13.16 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gml.27ddf097b12a.chunk.js[39m
+app:   12.97 kB   [2mdist/static/[22m[36mmodule-react-stately.6fc2f54b3c36.js[39m
+app:   12.57 kB   [2mdist/static/[22m[36mvendor.31df80dcd254.css[39m
+app:   12.56 kB   [2mdist/static/[22m[36m695.63aee0224107.chunk.js[39m
+app:   11.58 kB   [2mdist/static/[22m[36mmodule-framer-motion.bd54b50ccaa6.js[39m
+app:   11.52 kB   [2mdist/static/[22m[36m838.ace17fd12b0e.chunk.js[39m
+app:   11.16 kB   [2mdist/static/[22m[36m4312.f9702afb74bd.chunk.js[39m
+app:   10.94 kB   [2mdist/static/[22m[36mmodule-mui.7b6a57b2fb1a.js[39m
+app:   10.81 kB   [2mdist/static/[22m[36m9944.7ce7fd9b1621.chunk.js[39m
+app:   10.81 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_maxima.94b71c3ea1db.chunk.js[39m
+app:   10.72 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_sqf.b9c479d32553.chunk.js[39m
+app:   10.58 kB   [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_oneC.2137bc3a6138.chunk.js[39m
+app:   10.25 kB   [2mdist/static/[22m[36m2519.df189d6941e3.chunk.js[39m
+app:   10.1 kB    [2mdist/static/[22m[36mmodule-typespec.44da277aa0c7.js[39m
+app:   9.55 kB    [2mdist/static/[22m[36m8392.e56594652f75.chunk.js[39m
+app:   9.47 kB    [2mdist/static/[22m[36m9672.55001d609ed9.chunk.js[39m
+app:   8.89 kB    [2mdist/static/[22m[36m6044.88dd34fdc1b9.chunk.js[39m
+app:   8.62 kB    [2mdist/static/[22m[36m7807.349ed47b04dc.chunk.js[39m
+app:   8.27 kB    [2mdist/static/[22m[36m290.5ca9f32dd745.chunk.js[39m
+app:   8.07 kB    [2mdist/static/[22m[36m4598.018dec980694.chunk.js[39m
+app:   8.01 kB    [2mdist/static/[22m[36m665.6c8a2b848c92.chunk.js[39m
+app:   7.99 kB    [2mdist/static/[22m[36mruntime.f7f47a82d0c0.js[39m
+app:   7.91 kB    [2mdist/static/[22m[36m6937.c0d04dcddd18.chunk.js[39m
+app:   7.83 kB    [2mdist/static/[22m[36m7582.12200393c645.chunk.js[39m
+app:   7.81 kB    [2mdist/static/[22m[36m6443.8205e5768cec.chunk.js[39m
+app:   7.65 kB    [2mdist/static/[22m[36m5047.3709325ebea1.chunk.js[39m
+app:   7.37 kB    [2mdist/static/[22m[36m9656.9ff1a340b70d.chunk.js[39m
+app:   7.36 kB    [2mdist/static/[22m[36m9417.30b59c6faae5.chunk.js[39m
+app:   7.26 kB    [2mdist/static/[22m[36m4882.b2cea7a0d9ef.chunk.js[39m
+app:   7.19 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_pgsql.ab0946ac4d96.chunk.js[39m
+app:   7.03 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_x86asm.a62c40927224.chunk.js[39m
+app:   6.99 kB    [2mdist/static/[22m[36m39.767de4d73af6.chunk.js[39m
+app:   6.81 kB    [2mdist/static/[22m[36mmain.83765ab850c9.js[39m
+app:   6.71 kB    [2mdist/static/[22m[36m3552.30dcd41c64bb.chunk.js[39m
+app:   6.68 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_stata.22d38120bdca.chunk.js[39m
+app:   6.65 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mel.3bf1e18fd6f3.chunk.js[39m
+app:   6.46 kB    [2mdist/static/[22m[36mmodule-remixicon.c70b4ee923ce.js[39m
+app:   6.3 kB     [2mdist/static/[22m[36m847.3a814a8817a7.chunk.js[39m
+app:   6.16 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_lsl.552847893aaa.chunk.js[39m
+app:   6.11 kB    [2mdist/static/[22m[36m6051.97273e4e9c4a.chunk.js[39m
+app:   5.82 kB    [2mdist/static/[22m[36m1089.8e3efbbcc745.chunk.js[39m
+app:   5.8 kB     [2mdist/static/[22m[36m9680.9d88e0a949d7.chunk.js[39m
+app:   5.65 kB    [2mdist/static/[22m[36m2817.02a9270013f0.chunk.js[39m
+app:   5.44 kB    [2mdist/static/[22m[36m7261.0f6130180195.chunk.js[39m
+app:   5.37 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gauss.fb81f194bb00.chunk.js[39m
+app:   5.34 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_sqlMore.c101545d6f4b.chunk.js[39m
+app:   5.17 kB    [2mdist/static/[22m[36m4681.f1b3ce7c629c.chunk.js[39m
+app:   5.13 kB    [2mdist/static/[22m[36m8839.6b822fec9d4b.chunk.js[39m
+app:   4.97 kB    [2mdist/static/[22m[36m52.52.c532db232696.css[39m
+app:   4.86 kB    [2mdist/static/[22m[36m1549.54de57bbcb46.chunk.js[39m
+app:   4.85 kB    [2mdist/static/[22m[36m8532.c0fbfdc401e5.chunk.js[39m
+app:   4.74 kB    [2mdist/static/[22m[36m8623.c5d067679aa0.chunk.js[39m
+app:   4.58 kB    [2mdist/static/[22m[36m5975.969563de44e0.chunk.js[39m
+app:   4.56 kB    [2mdist/static/[22m[36m3177.489ee39157fa.chunk.js[39m
+app:   4.53 kB    [2mdist/static/[22m[36m6720.6ba889d48157.chunk.js[39m
+app:   4.53 kB    [2mdist/static/[22m[36m6709.486ca8be4c60.chunk.js[39m
+app:   4.47 kB    [2mdist/static/[22m[36m3738.b48293614f7a.chunk.js[39m
+app:   4.45 kB    [2mdist/static/[22m[36m9140.bdfbf81041b0.chunk.js[39m
+app:   4.43 kB    [2mdist/static/[22m[36m7780.1dc47862fdc8.chunk.js[39m
+app:   4.4 kB     [2mdist/static/[22m[36m1349.b8bf59a07e8a.chunk.js[39m
+app:   4.23 kB    [2mdist/static/[22m[36m4057.f1d29b010418.chunk.js[39m
+app:   4.2 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_arduino.6d553c01aab1.chunk.js[39m
+app:   4.19 kB    [2mdist/static/[22m[36m9207.88666a032232.chunk.js[39m
+app:   4.16 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vim.e46b2871721b.chunk.js[39m
+app:   4.14 kB    [2mdist/static/[22m[36m9635.ad27995c0d28.chunk.js[39m
+app:   4.1 kB     [2mdist/static/[22m[36m9505.ad2903e029f3.chunk.js[39m
+app:   3.96 kB    [2mdist/static/[22m[36m9003.fb3114aa6803.chunk.js[39m
+app:   3.94 kB    [2mdist/static/[22m[36m8835.9b60220984df.chunk.js[39m
+app:   3.77 kB    [2mdist/static/[22m[36m4492.21d6192fb22d.chunk.js[39m
+app:   3.69 kB    [2mdist/static/[22m[36m2444.d820b77d2919.chunk.js[39m
+app:   3.64 kB    [2mdist/static/[22m[36m8409.d0d80a0a0751.chunk.js[39m
+app:   3.53 kB    [2mdist/static/[22m[36m3545.d675ca1fc2e6.chunk.js[39m
+app:   3.48 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_livecodeserver.4fb88e4409c6.chunk.js[39m
+app:   3.47 kB    [2mdist/static/[22m[36m854.ba79c9aacd13.chunk.js[39m
+app:   3.47 kB    [2mdist/static/[22m[36m2849.97d441b99a3e.chunk.js[39m
+app:   3.45 kB    [2mdist/static/[22m[36m2788.c84889de73a5.chunk.js[39m
+app:   3.42 kB    [2mdist/static/[22m[36m6970.fef5af7ffe32.chunk.js[39m
+app:   3.35 kB    [2mdist/static/[22m[36m4560.9224f2afa0f9.chunk.js[39m
+app:   3.3 kB     [2mdist/static/[22m[36m955.44e887b6ccc1.chunk.js[39m
+app:   3.23 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_swift.cc6bba91716f.chunk.js[39m
+app:   3.22 kB    [2mdist/static/[22m[36m42.a4d8161ee34c.chunk.js[39m
+app:   3.22 kB    [2mdist/static/[22m[36m4670.dfc81c293a16.chunk.js[39m
+app:   3.22 kB    [2mdist/static/[22m[36m8581.3c85fbf609bd.chunk.js[39m
+app:   3.21 kB    [2mdist/static/[22m[36m3435.a1f3ff3fd5b0.chunk.js[39m
+app:   3.18 kB    [2mdist/static/[22m[36m9279.5622a595a045.chunk.js[39m
+app:   3.15 kB    [2mdist/static/[22m[36m3340.c10920d0885a.chunk.js[39m
+app:   3.12 kB    [2mdist/static/[22m[36m7643.6aed11e285ae.chunk.js[39m
+app:   2.99 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_scss.c877afa56f75.chunk.js[39m
+app:   2.99 kB    [2mdist/static/[22m[36m9759.acd4eca8bb88.chunk.js[39m
+app:   2.94 kB    [2mdist/static/[22m[36m452.fe16a65c3272.chunk.js[39m
+app:   2.92 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_less.536c6b6e8d4c.chunk.js[39m
+app:   2.9 kB     [2mdist/static/[22m[36m8257.b1e4b0b6d082.chunk.js[39m
+app:   2.89 kB    [2mdist/static/[22m[36m2536.28aa566588ac.chunk.js[39m
+app:   2.87 kB    [2mdist/static/[22m[36m1319.7c10119874e9.chunk.js[39m
+app:   2.84 kB    [2mdist/static/[22m[36m923.5ae3f5f36c15.chunk.js[39m
+app:   2.83 kB    [2mdist/static/[22m[36m1380.36c488f00004.chunk.js[39m
+app:   2.81 kB    [2mdist/static/[22m[36m849.575d79bfaea7.chunk.js[39m
+app:   2.79 kB    [2mdist/static/[22m[36m7427.ec2b79dff8f3.chunk.js[39m
+app:   2.75 kB    [2mdist/static/[22m[36m9095.c79b7adc1a57.chunk.js[39m
+app:   2.67 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_autoit.8281cfa37df8.chunk.js[39m
+app:   2.67 kB    [2mdist/static/[22m[36m5232.53efdd42ac7b.chunk.js[39m
+app:   2.66 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_stylus.51fe01d85ac5.chunk.js[39m
+app:   2.65 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_glsl.c47e21f0d15e.chunk.js[39m
+app:   2.63 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_css.a61855252796.chunk.js[39m
+app:   2.62 kB    [2mdist/static/[22m[36m7514.6057cf1828ec.chunk.js[39m
+app:   2.58 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_nsis.9208631511cc.chunk.js[39m
+app:   2.57 kB    [2mdist/static/[22m[36m2318.aa127c6121f4.chunk.js[39m
+app:   2.55 kB    [2mdist/static/[22m[36m6383.2b117799e7d7.chunk.js[39m
+app:   2.54 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_typescript.8649341bf0b9.chunk.js[39m
+app:   2.54 kB    [2mdist/static/[22m[36m9256.6ac0f4c5a242.chunk.js[39m
+app:   2.5 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_sql.7814bbdc7857.chunk.js[39m
+app:   2.49 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_xquery.21a9e2c2e8b3.chunk.js[39m
+app:   2.39 kB    [2mdist/static/[22m[36m8336.a9fdba6d8c2b.chunk.js[39m
+app:   2.36 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_cLike.670891ff7382.chunk.js[39m
+app:   2.36 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_fortran.ec2a425ebf39.chunk.js[39m
+app:   2.36 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_irpf90.ca1c613efbe8.chunk.js[39m
+app:   2.33 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_stan.fbf24e68a932.chunk.js[39m
+app:   2.29 kB    [2mdist/static/[22m[36m6958.6cbe8494561c.chunk.js[39m
+app:   2.28 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_cpp.235d2399da90.chunk.js[39m
+app:   2.26 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_verilog.67b600c8b6ad.chunk.js[39m
+app:   2.22 kB    [2mdist/static/[22m[36m4629.3a88bdb099f8.chunk.js[39m
+app:   2.22 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_powershell.0a676ad5e61b.chunk.js[39m
+app:   2.21 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_javascript.6db2be3724b9.chunk.js[39m
+app:   2.18 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_excel.74cbf68b881a.chunk.js[39m
+app:   2.12 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_c.ff5c3352fbb6.chunk.js[39m
+app:   2.06 kB    [2mdist/static/[22m[36m1783.a5b56304246d.chunk.js[39m
+app:   2.04 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_puppet.410ae3695381.chunk.js[39m
+app:   2 kB       [2mdist/static/[22m[36m5373.fc585f2bd051.chunk.js[39m
+app:   1.99 kB    [2mdist/static/[22m[36m2601.90a7ea4c848e.chunk.js[39m
+app:   1.99 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_armasm.2a477ccf8e4a.chunk.js[39m
+app:   1.97 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_clojure.bedb51514963.chunk.js[39m
+app:   1.94 kB    [2mdist/static/[22m[36m1619.9735546773e1.chunk.js[39m
+app:   1.93 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_php.4ddabd5698ba.chunk.js[39m
+app:   1.93 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_perl.260b585740df.chunk.js[39m
+app:   1.91 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_sas.bbfa494b5e57.chunk.js[39m
+app:   1.87 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_julia.05be01a9facd.chunk.js[39m
+app:   1.86 kB    [2mdist/static/[22m[36m4866.60aa138c4d50.chunk.js[39m
+app:   1.82 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_coq.c7f583be59fb.chunk.js[39m
+app:   1.73 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ruleslanguage.6bc347c1db17.chunk.js[39m
+app:   1.7 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_hsp.72dc498b1965.chunk.js[39m
+app:   1.67 kB    [2mdist/static/[22m[36m2381.bf2f330735f2.chunk.js[39m
+app:   1.65 kB    [2mdist/static/[22m[36m8733.84b336403d8b.chunk.js[39m
+app:   1.64 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_processing.6a2459ca50de.chunk.js[39m
+app:   1.64 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ruby.5e229630036a.chunk.js[39m
+app:   1.63 kB    [2mdist/static/[22m[36m2982.c6921e09b475.chunk.js[39m
+app:   1.63 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_hy.507b7ccaeb15.chunk.js[39m
+app:   1.62 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_csharp.d7e9824c5fa1.chunk.js[39m
+app:   1.62 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_latex.3fc50dc95291.chunk.js[39m
+app:   1.6 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_livescript.9690e52acd75.chunk.js[39m
+app:   1.59 kB    [2mdist/static/react-syntax-highlighter/[22m[36mlowlight-import.4782fdeb38d4.chunk.js[39m
+app:   1.59 kB    [2mdist/static/[22m[36m5217.9c9073dbbebd.chunk.js[39m
+app:   1.58 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_scheme.7b5aec1c713a.chunk.js[39m
+app:   1.56 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_r.f48c6c61e6fa.chunk.js[39m
+app:   1.52 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mipsasm.55f6c2466c86.chunk.js[39m
+app:   1.52 kB    [2mdist/static/[22m[36m7606.6195d2410f54.chunk.js[39m
+app:   1.51 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vbnet.48ecb78fbfd8.chunk.js[39m
+app:   1.51 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_applescript.15937ddfa378.chunk.js[39m
+app:   1.5 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_python.ae07a3b6fb88.chunk.js[39m
+app:   1.5 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gams.e6e61f28f600.chunk.js[39m
+app:   1.5 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_n1ql.c2b1f9da87e0.chunk.js[39m
+app:   1.49 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_llvm.32f2b3abf7f8.chunk.js[39m
+app:   1.48 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_lasso.4c17d49eccc4.chunk.js[39m
+app:   1.48 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_objectivec.7e20df0f731c.chunk.js[39m
+app:   1.47 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_kotlin.9218f3eca3d3.chunk.js[39m
+app:   1.47 kB    [2mdist/static/[22m[36m6863.6863.333dd4016b0f.css[39m
+app:   1.46 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_arcade.cf420461e2bc.chunk.js[39m
+app:   1.46 kB    [2mdist/static/[22m[36m596.7656fde5dda3.chunk.js[39m
+app:   1.44 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_coffeescript.aea9feb3e1bc.chunk.js[39m
+app:   1.44 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_crystal.7458c88f83eb.chunk.js[39m
+app:   1.44 kB    [2mdist/static/[22m[36m2065.6f7f4285d265.chunk.js[39m
+app:   1.44 kB    [2mdist/static/[22m[36m2859.365d4bb2aa59.chunk.js[39m
+app:   1.43 kB    [2mdist/static/[22m[36m2252.00d587dac3d6.chunk.js[39m
+app:   1.42 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_routeros.25751acd8c0e.chunk.js[39m
+app:   1.41 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_qml.811053126a5c.chunk.js[39m
+app:   1.39 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_reasonml.67e3f16697bb.chunk.js[39m
+app:   1.31 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_matlab.41b30460047a.chunk.js[39m
+app:   1.3 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_rust.66782102cdea.chunk.js[39m
+app:   1.26 kB    [2mdist/static/[22m[36m4389.c722fd110ba2.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m8389.b5fc7331da11.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m1641.98e3f2cfa4f2.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m8130.09204e07faf8.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m3646.b94e533a564b.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m8696.1ac831966bdd.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_d.270cf2aa7262.chunk.js[39m
+app:   1.24 kB    [2mdist/static/[22m[36m8173.84412e6cdf92.chunk.js[39m
+app:   1.21 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_avrasm.d1af712c0c39.chunk.js[39m
+app:   1.2 kB     [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_bash.c48f17e1c56a.chunk.js[39m
+app:   1.19 kB    [2mdist/static/[22m[36m4947.f686728c3860.chunk.js[39m
+app:   1.19 kB    [2mdist/static/[22m[36m7131.afcdec3dcfa3.chunk.js[39m
+app:   1.15 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_oxygene.531854e2fafc.chunk.js[39m
+app:   1.15 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_aspectj.c3ac259d67d4.chunk.js[39m
+app:   1.14 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_delphi.676f1584c57e.chunk.js[39m
+app:   1.14 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_lua.761f406f50d8.chunk.js[39m
+app:   1.12 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_cmake.e551eadd3e59.chunk.js[39m
+app:   1.12 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_htmlbars.09a27b79759c.chunk.js[39m
+app:   1.11 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_java.f801e0da8914.chunk.js[39m
+app:   1.11 kB    [2mdist/static/[22m[36m4115.866bb442986f.chunk.js[39m
+app:   1.1 kB     [2mdist/static/[22m[36m8024.79bbd8f38baf.chunk.js[39m
+app:   1.09 kB    [2mdist/static/[22m[36m8052.6fc30e2417ba.chunk.js[39m
+app:   1.08 kB    [2mdist/static/[22m[36mmodule-azure.d973df862d6f.js[39m
+app:   1.07 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mercury.f462172599eb.chunk.js[39m
+app:   1.07 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_tcl.6774b3d5d138.chunk.js[39m
+app:   1.07 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dart.38973fe316f2.chunk.js[39m
+app:   1.07 kB    [2mdist/static/[22m[36m4689.0ed8a7708612.chunk.js[39m
+app:   1.06 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vhdl.f378e691904a.chunk.js[39m
+app:   1.06 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_handlebars.15a5d0cc14d0.chunk.js[39m
+app:   1.05 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_elixir.7b87261e8d5b.chunk.js[39m
+app:   1.05 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vbscript.00c7ed92e283.chunk.js[39m
+app:   1.05 kB    [2mdist/static/[22m[36m3499.5546c86614b3.chunk.js[39m
+app:   1.03 kB    [2mdist/static/[22m[36m5563.f483cf4fa771.chunk.js[39m
+app:   1.03 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_erlang.aeef1bcbceaa.chunk.js[39m
+app:   1.03 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_asciidoc.e21652b29e32.chunk.js[39m
+app:   1.01 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_basic.26262c028b1b.chunk.js[39m
+app:   1.01 kB    [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_xl.7c3d951c03bd.chunk.js[39m
+app:   1 kB       [2mdist/static/[22m[36m1213.64ed495d42ad.chunk.js[39m
+app:   996 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ada.ae00bd0ef098.chunk.js[39m
+app:   995 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_django.6400d09cbda5.chunk.js[39m
+app:   979 B      [2mdist/static/[22m[36m2530.2530.888ab6681b4b.css[39m
+app:   968 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gradle.d677f13c367d.chunk.js[39m
+app:   951 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_groovy.c0ba3add3623.chunk.js[39m
+app:   949 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_moonscript.6d0ae098cf63.chunk.js[39m
+app:   946 B      [2mdist/static/[22m[36m889.ea3b2b1e7f89.chunk.js[39m
+app:   943 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_zephir.646e23f575a4.chunk.js[39m
+app:   940 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_tp.938813669f63.chunk.js[39m
+app:   924 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_axapta.08aa4199051a.chunk.js[39m
+app:   919 B      [2mdist/static/[22m[36m7629.916b83ed3480.chunk.js[39m
+app:   919 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_xml.48281b32c197.chunk.js[39m
+app:   905 B      [2mdist/static/[22m[36m9325.0795b802ffc3.chunk.js[39m
+app:   888 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_purebasic.3204e3bb209b.chunk.js[39m
+app:   886 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_markdown.b52e14015c7f.chunk.js[39m
+app:   886 B      [2mdist/static/[22m[36m6604.32a3108fefd0.chunk.js[39m
+app:   879 B      [2mdist/static/[22m[36m4782.11606720926c.chunk.js[39m
+app:   872 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_yaml.5c14c8ec507f.chunk.js[39m
+app:   870 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_angelscript.b8b39a30db2f.chunk.js[39m
+app:   868 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_pf.04590debc38d.chunk.js[39m
+app:   862 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_nim.b72326d87711.chunk.js[39m
+app:   854 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_haxe.42ccae55a477.chunk.js[39m
+app:   842 B      [2mdist/static/[22m[36m1342.582cbc50a4da.chunk.js[39m
+app:   840 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_q.80a78870bd46.chunk.js[39m
+app:   838 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_scilab.42f4dfbdf315.chunk.js[39m
+app:   833 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_openscad.622d311d2522.chunk.js[39m
+app:   831 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_monkey.67846be39bf5.chunk.js[39m
+app:   829 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_haskell.f6742d9a06ca.chunk.js[39m
+app:   826 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_cos.c58915b63684.chunk.js[39m
+app:   820 B      [2mdist/static/[22m[36m8357.8357.e4e6aeaa71b6.css[39m
+app:   820 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_rib.ffe8e03dc867.chunk.js[39m
+app:   818 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dos.fe3e16f96e95.chunk.js[39m
+app:   813 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ocaml.f54a76b3794c.chunk.js[39m
+app:   805 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_crmsh.699c83e7f450.chunk.js[39m
+app:   791 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_scala.437fcb4338c9.chunk.js[39m
+app:   790 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_twig.774982214047.chunk.js[39m
+app:   782 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_actionscript.b93fd9c4c7d3.chunk.js[39m
+app:   781 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_fsharp.1fda764b359a.chunk.js[39m
+app:   767 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_sml.a767d7c55b02.chunk.js[39m
+app:   762 B      [2mdist/static/[22m[36m9705.0df3b77e66c1.chunk.js[39m
+app:   758 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ceylon.35353fa969a3.chunk.js[39m
+app:   745 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_nginx.01abdf62c47b.chunk.js[39m
+app:   730 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dts.e2dc110aaca5.chunk.js[39m
+app:   727 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_rsl.38d4c99899ce.chunk.js[39m
+app:   725 B      [2mdist/static/[22m[36m3019.adc1fbf9a989.chunk.js[39m
+app:   708 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_lisp.9cee8f8cd6aa.chunk.js[39m
+app:   693 B      [2mdist/static/[22m[36m8546.2f933e00536c.chunk.js[39m
+app:   692 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_makefile.04e5334f89aa.chunk.js[39m
+app:   690 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ini.41e0b1d6c56f.chunk.js[39m
+app:   679 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_go.1d8131b05de1.chunk.js[39m
+app:   672 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vala.d0ef9e4879fe.chunk.js[39m
+app:   664 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dns.0c4241aad18e.chunk.js[39m
+app:   664 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gcode.843b81877dc9.chunk.js[39m
+app:   660 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_cal.ff1fba288c5b.chunk.js[39m
+app:   656 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_pony.1ec5a8c7a2a2.chunk.js[39m
+app:   644 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_autohotkey.7e2c844b8ded.chunk.js[39m
+app:   637 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_elm.643e5880e8e8.chunk.js[39m
+app:   630 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_smali.f680eca91bfa.chunk.js[39m
+app:   613 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_jbossCli.3a160c629656.chunk.js[39m
+app:   599 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_erlangRepl.90c4be73b89a.chunk.js[39m
+app:   583 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_haml.4f71ca58dd60.chunk.js[39m
+app:   582 B      [2mdist/static/[22m[36m2962.97225019df64.chunk.js[39m
+app:   578 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_capnproto.c176946a647d.chunk.js[39m
+app:   577 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_apache.140c06ba39b9.chunk.js[39m
+app:   566 B      [2mdist/static/[22m[36m7180.9e2eedb17700.chunk.js[39m
+app:   561 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_http.3224bc9a0ce6.chunk.js[39m
+app:   558 B      [2mdist/static/[22m[36m4427.d14142d5868c.chunk.js[39m
+app:   544 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_protobuf.1dd9bb428865.chunk.js[39m
+app:   542 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_abnf.fd2f7b74b0b7.chunk.js[39m
+app:   539 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mizar.7532df43f672.chunk.js[39m
+app:   519 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_accesslog.e0c13486398e.chunk.js[39m
+app:   518 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_nix.8e1a082785b3.chunk.js[39m
+app:   514 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_thrift.85129114e63c.chunk.js[39m
+app:   508 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_inform7.c81a798fa9f8.chunk.js[39m
+app:   499 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_smalltalk.e40f45673f41.chunk.js[39m
+app:   491 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_clean.9705dd70fc05.chunk.js[39m
+app:   490 B      [2mdist/static/[22m[36m7260.93f882ed48ba.chunk.js[39m
+app:   487 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_flix.6b6d5ff5a885.chunk.js[39m
+app:   486 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_step21.85a0f018be2f.chunk.js[39m
+app:   486 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_golo.f2909577b6fd.chunk.js[39m
+app:   478 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_roboconf.abcc3704850e.chunk.js[39m
+app:   477 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_prolog.a86e832de42f.chunk.js[39m
+app:   473 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_awk.f184c8cec1b4.chunk.js[39m
+app:   464 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_properties.43afd0c50ddb.chunk.js[39m
+app:   460 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_json.44905aca06dd.chunk.js[39m
+app:   445 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_parser3.5edf26c032c0.chunk.js[39m
+app:   442 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_gherkin.fa477648923f.chunk.js[39m
+app:   419 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dockerfile.46657bd29db9.chunk.js[39m
+app:   407 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_subunit.256a81f537a0.chunk.js[39m
+app:   407 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_profile.d5d58197e1c4.chunk.js[39m
+app:   405 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dust.11389bf0ee9a.chunk.js[39m
+app:   400 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_dsconfig.de797407153e.chunk.js[39m
+app:   400 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_csp.e469a41b0a55.chunk.js[39m
+app:   385 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_diff.82025f97ec74.chunk.js[39m
+app:   385 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ebnf.a89c9d8f8c7b.chunk.js[39m
+app:   379 B      [2mdist/static/[22m[36m936.d7efa9a6ee74.chunk.js[39m
+app:   378 B      [2mdist/static/[22m[36m9791.48e8b6a15e71.chunk.js[39m
+app:   376 B      [2mdist/static/[22m[36m9659.d9e7bcc77bee.chunk.js[39m
+app:   375 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_tap.15c62c5d0221.chunk.js[39m
+app:   365 B      [2mdist/static/[22m[36m1394.d138d136d5e1.chunk.js[39m
+app:   355 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_phpTemplate.9a86ca998a69.chunk.js[39m
+app:   348 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_taggerscript.378961e551c3.chunk.js[39m
+app:   345 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_brainfuck.c656c6631013.chunk.js[39m
+app:   333 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_leaf.183de65c17db.chunk.js[39m
+app:   321 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_fix.73540a7b2faa.chunk.js[39m
+app:   313 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_ldif.100597894c5e.chunk.js[39m
+app:   311 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_mojolicious.6ba248d6ed5e.chunk.js[39m
+app:   310 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_bnf.65c6388acf59.chunk.js[39m
+app:   299 B      [2mdist/static/[22m[36m2722.884565f11091.chunk.js[39m
+app:   299 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_shell.b54ee8359b2a.chunk.js[39m
+app:   290 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_nodeRepl.bcda1f936f79.chunk.js[39m
+app:   288 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_pythonRepl.96771d205dc6.chunk.js[39m
+app:   287 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_juliaRepl.cca875b287e2.chunk.js[39m
+app:   279 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_erb.db02ddbde89d.chunk.js[39m
+app:   270 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_clojureRepl.61696a0506ea.chunk.js[39m
+app:   253 B      [2mdist/static/[22m[36m9887.e4d0e016e7b8.chunk.js[39m
+app:   252 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_vbscriptHtml.086548083a57.chunk.js[39m
+app:   250 B      [2mdist/static/[22m[36m4016.378d7095285e.chunk.js[39m
+app:   237 B      [2mdist/static/[22m[36m2450.11697fa28dd7.chunk.js[39m
+app:   231 B      [2mdist/static/[22m[36mreact-syntax-highlighter_languages_highlight_plaintext.8751298a3712.chunk.js[39m
+app:   221 B      [2mdist/static/[22m[36m2751.fdc981ce692a.chunk.js[39m
+app:   141 B      [2mdist/static/[22m[36m8684.1dccb1469f31.chunk.js[39m
+app:   141 B      [2mdist/static/[22m[36m1331.f75f5a73e83a.chunk.js[39m
+app:   100 B      [2mdist/static/[22m[36m6863.69a79b7a6d57.chunk.js[39m
+app:   97 B       [2mdist/static/[22m[36m2110.c782f9c95ad3.chunk.js[39m
+Moving backend into dist workspace
+Moving app into dist workspace
++ tar xzf packages/backend/dist/bundle.tar.gz --exclude=package.json
++ umask 077
++ cat
+++ openssl rand -hex 32
+++ openssl rand -hex 32
++ cat
++ chmod 700 run.sh
++ . ./portal.env
+++ export NODE_ENV=production
+++ NODE_ENV=production
+++ export POSTGRES_PASSWORD=portal
+++ POSTGRES_PASSWORD=portal
+++ export CATALOG_TOKEN=(random)
+++ CATALOG_TOKEN=(random)
+++ export AUTH_SESSION_SECRET=(random)
+++ AUTH_SESSION_SECRET=(random)
+++ export AUTH_OIDC_CLIENT_ID=portal
+++ AUTH_OIDC_CLIENT_ID=portal
+++ export AUTH_OIDC_CLIENT_SECRET=portal-secret
+++ AUTH_OIDC_CLIENT_SECRET=portal-secret
++ curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:8080/.backstage/health/v1/readiness
++ setsid nohup ./run.sh
++ curl -s -H 'Authorization: Bearer (random)' 'http://127.0.0.1:8080/api/catalog/entities?filter=kind=component'
++ jq -r '.[].metadata.name'
++ curl -s -H 'Authorization: Bearer (random)' 'http://127.0.0.1:8080/api/catalog/entity-facets?facet=kind'
++ jq -c '.facets.kind[]'
++ echo -n (random)
+exit 0

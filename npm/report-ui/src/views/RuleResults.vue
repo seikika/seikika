@@ -33,7 +33,7 @@ const why = (rule: Rule) => rule as { rationale?: string; links?: readonly { url
 const fixFor = (text: string) => fixText(text, props.id);
 const text = (i: unknown) => typeof i === "string" ? i : JSON.stringify(i);
 /** A judged rule with no review yet is drawn as unknown, not as a failure. */
-const ruleClass = (e: Shown) => e.shown === "awaiting review" ? "unassessed" : e.outcome;
+const ruleClass = (e: Shown) => e.shown === "not assessed" ? "unassessed" : e.outcome;
 const rank = (o: string) => o === "fail" ? 0 : o === "unknown" ? 1 : o === "waived" ? 2 : o === "skipped" ? 3 : 4;
 
 const view = computed(() => {
@@ -77,7 +77,7 @@ const view = computed(() => {
     const shown = sc.trait && o === "unknown" && !awaiting ? "unknown" : outcomeText(o, awaiting);
     const entry: Shown = {
       name: n, outcome: o, rule, shown, items,
-      cls: "outcome " + (shown === "awaiting review" || o === "unknown" ? "unknown" : o),
+      cls: "outcome " + (shown === "not assessed" || o === "unknown" ? "unknown" : o),
       sameAs: sameAs(items, scName ? "“" + ruleTitle(scName, n) + "”" : n),
     };
     if (rule.level && order.indexOf(rule.level) > nextIdx) {
@@ -101,7 +101,7 @@ const view = computed(() => {
         <div style="display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center">
           <h4 class="rn"><RuleLink v-if="scName" :card="scName" :rule="e.name" shown /><template v-else>{{ e.name }}</template></h4>
           <code v-if="scName" class="rid">{{ e.name }}</code>
-          <span class="outcome unknown" style="margin:0">awaiting review</span>
+          <span class="outcome unknown" style="margin:0">not assessed</span>
           <RuleProvenance v-if="scName" :data="data" :card="scName" :rule="e.name" :score="score" awaiting-review />
           <BasisBadge basis="judged" />
           <span v-if="e.rule.level" class="sub">{{ "not counted toward " + e.rule.level + " yet" }}</span>

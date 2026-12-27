@@ -149,6 +149,15 @@ spec: {type: database, system: checkout}
 )
 
 
+class Unformatted(unittest.TestCase):
+    def test_every_refused_file_is_named_in_order(self):
+        files = [f"{n}.yaml" for n in range(9)]
+        bad = {"0.yaml", "4.yaml", "8.yaml"}
+        found = check_yaml.unformatted(files, lambda some: not bad & set(some))
+        self.assertEqual(found, sorted(bad))
+        self.assertEqual(check_yaml.unformatted(files, lambda some: True), [])
+
+
 class ContentChange(unittest.TestCase):
     def change(self, before, after):
         return check_yaml.content_change(

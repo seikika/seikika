@@ -2,7 +2,7 @@
 """Check (or, with --write, apply) Yamark formatting on every tracked YAML file CI checks (D97).
 
 The generated pnpm-lock.yaml and .github/workflows/release.yml, which `dist plan` owns (D98),
-are excluded. One list for `mise run check:yaml`, scripts/check-generated.sh and CI, instead of a
+are excluded, and so are Helm's templates, which are YAML only once Helm has filled them in. One list for `mise run check:yaml`, scripts/check-generated.sh and CI, instead of a
 shell substitution in each.
 
 Yamark versions format differently, so the `yamark` on PATH must be the version
@@ -30,7 +30,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = (":!.github/workflows/release.yml", ":!pnpm-lock.yaml")
+EXCLUDED = (":!.github/workflows/release.yml", ":!pnpm-lock.yaml", ":!charts/*/templates/*")
 REQUIREMENTS = "scripts/requirements-yamark.txt"
 INSTALL = f"python3 -m pip install --require-hashes -r {REQUIREMENTS}"
 PASSES = 3
@@ -113,6 +113,16 @@ def write_until_stable(executable, files, run, passes=PASSES):
         file=sys.stderr,
     )
     return status
+
+
+def unformatted(files, passes):
+    """The files that `passes(files)` refuses. Yamark says how many there are, but not which."""
+    if not files or passes(files):
+        return []
+    if len(files) == 1:
+        return files
+    half = len(files) // 2
+    return unformatted(files[:half], passes) + unformatted(files[half:], passes)
 
 
 def core_loader():
@@ -258,7 +268,16 @@ def main():
             )
             return 2
         return write_safely(executable, files, run_yamark, loader)
-    return run_yamark([executable, "format", "--check", *files])
+    status = run_yamark([executable, "format", "--check", *files])
+    if status:
+
+        def passes(some):
+            quiet = subprocess.run([executable, "format", "--check", *some], cwd=ROOT, capture_output=True)
+            return quiet.returncode == 0
+
+        print("check-yaml: format these with python3 scripts/check-yaml.py --write:", file=sys.stderr)
+        print(*(f"  {file}" for file in unformatted(files, passes)), sep="\n", file=sys.stderr)
+    return status
 
 
 if __name__ == "__main__":

@@ -1,0 +1,34 @@
+(page load)      Finished loading Acme developer portal.
+(page load)      blank
+(wait 3000 ms)   main content
+(wait 3000 ms)   List with 1 item.
+(wait 3000 ms)   ENTER push button.
+(wait 3000 ms)   Acme developer portal | Acme developer portal - Google Chrome for Testing
+(wait 3000 ms)   Acme developer portal | Acme developer portal document web.
+ctrl+Home        0 notifications. region clickable.
+b                Search push button.
+Enter            Search entry heading level 2 Search in Acme developer portal.
+Enter            Focus mode
+(wait 1500 ms)   (silence)
+type "payment"   (silence)
+(wait 2000 ms)   (silence)
+Tab              Clear push button heading level 2.
+Tab              Browse mode
+Tab              close push button heading level 2.
+Tab              VIEW FULL RESULTS push button.
+Tab              List with 25 items.
+Tab              Payments API link.
+Tab              Overview link.
+Tab              Payments link.
+Tab              On call link.
+Tab              Payments worker link.
+Tab              Payments API link.
+Enter            Search entry heading level 2.
+Enter            Focus mode
+Enter            navigation sidebar nav
+Enter            Search push button.
+Enter            Browse mode
+(wait 4000 ms)   (silence)
+ctrl+Home        0 notifications. region clickable.
+h                Catalog heading level 1.
+h                Payments API heading level 2.

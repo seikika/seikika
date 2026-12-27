@@ -1,16 +1,17 @@
 //! Which files of a repository are descriptors: those `paths` names or matches, and those their
 //! `Location` entities add.
 
-use super::documents;
+use super::{Catalog, DEFAULT_KINDS, Dead, documents};
 use crate::GitFiles;
 use crate::documents::{Files, ReadError, parent, within};
+use crate::hosts::Want;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Largest descriptor file read from a checkout, or through a glob or a `Location`. An export of
 /// a large organization is one file of several megabytes.
-const MAX_DESCRIPTOR: u64 = 8 << 20;
+pub const MAX_DESCRIPTOR: u64 = 8 << 20;
 /// Most descriptor files read from one repository, which bounds a `Location` that names many.
 const MAX_FILES: usize = 2000;
 /// Most text kept of one repository's descriptor files, in bytes.
@@ -22,7 +23,7 @@ const GLOB: [char; 4] = ['*', '?', '[', '{'];
 
 /// A matcher whose `*` stays within a directory and whose `**` does not, as in Backstage's
 /// discovery patterns.
-fn glob(pattern: &str) -> Result<GlobMatcher, String> {
+pub fn glob(pattern: &str) -> Result<GlobMatcher, String> {
     GlobBuilder::new(pattern)
         .literal_separator(true)
         .build()
@@ -38,6 +39,18 @@ pub fn check_paths(paths: &[String]) -> Result<(), String> {
             .map_err(|e| format!("`paths`: {e}"))?;
     }
     Ok(())
+}
+
+/// What the configured `paths` first ask of a repository on a `host`: each file, and the folder
+/// that holds what a pattern can match.
+pub fn first_reads(repo: &str, paths: &[String]) -> Vec<Want> {
+    let paths = paths.iter();
+    let paths = paths.filter_map(|p| within("", p.trim_start_matches('/')));
+    let reads = paths.map(|path| match path.find(GLOB) {
+        Some(first) => Want::Folder(repo.to_owned(), parent(&path[..first]).to_owned()),
+        None => Want::File(repo.to_owned(), path, MAX_DESCRIPTOR),
+    });
+    reads.collect()
 }
 
 /// What went wrong in one repository, as far as anyone would read it.
@@ -57,6 +70,11 @@ impl Problems {
         }
     }
 
+    /// The problem to name when one is enough.
+    pub fn first(&self) -> Option<String> {
+        self.said.first().cloned()
+    }
+
     /// The problems to report.
     pub fn said(&self) -> &[String] {
         &self.said
@@ -71,14 +89,18 @@ pub struct Descriptors {
     pub problems: Problems,
     /// Files that exist and could not be read, with the reason.
     pub unread: BTreeMap<String, String>,
-    /// Paths that a `Location` names and that do not exist, with the reason.
+    /// Paths that a `Location` names and that do not exist, and files whose `Location` names
+    /// nothing, with the reason.
     pub missing: BTreeMap<String, String>,
+    /// Whether a `Location` names a file that is `missing` now, was not before, and may stand for
+    /// one that was read before.
+    pub lost: bool,
     /// The files that hold a `Location`.
     pub indexes: BTreeSet<String>,
     /// `Location` targets outside the repository, which are never followed.
     pub outside: Vec<String>,
-    /// Paths and patterns still to read.
-    wanted: Vec<String>,
+    /// Paths and patterns still to read, and the file that names each.
+    wanted: Vec<(String, String)>,
     /// Bytes of text kept.
     size: usize,
 }
@@ -91,8 +113,8 @@ impl Descriptors {
             let path =
                 within("", path.trim_start_matches('/')).ok_or("a path leaves the repository")?;
             if path.contains(GLOB) {
-                found.wanted.push(path);
-            } else if source.root.is_some() {
+                found.wanted.push((path, "`paths`".into()));
+            } else if source.root.is_some() || source.remote.is_some() {
                 // From disk, so that a link in the checkout cannot reach outside it.
                 let files = Files::list(source, repo).await?;
                 let text = files.text(&path, MAX_DESCRIPTOR).await;
@@ -110,15 +132,64 @@ impl Descriptors {
             } else {
                 Files::known(source, repo).await?
             };
+            for want in first_reads(repo, &source.paths) {
+                if let Want::Folder(_, dir) = want
+                    && files.under(&dir).await?.partial
+                {
+                    return Err(Files::too_many(repo));
+                }
+            }
             found.follow(repo, &files).await?;
         }
         Ok(found)
     }
 
+    /// Read the files that entities were in `before`, when a file that named others cannot be read
+    /// now, or names one that does not exist and was not `dead` before. One that is gone too may
+    /// have been taken out on purpose or not, so nothing is said.
+    pub(super) async fn read_again(
+        &mut self,
+        source: &GitFiles,
+        repo: &str,
+        before: &Catalog,
+        dead: &Dead,
+    ) -> Result<(), String> {
+        let entities = before.entities.iter().filter(|e| e.repo == repo);
+        let gone: BTreeSet<&String> = entities
+            .map(|e| &e.path)
+            .filter(|p| !self.files.contains_key(*p) && !self.unread.contains_key(*p))
+            .collect();
+        let is_new = |path: &String| !dead.contains(&(repo.to_owned(), path.clone()));
+        self.lost = !gone.is_empty() && self.missing.keys().any(is_new);
+        if !self.lost && !self.lost_an_index(repo, before) {
+            return Ok(());
+        }
+        let files = Files::known(source, repo).await?;
+        // A path is plain text here, whatever pattern matched it. What these files name is not
+        // followed: `before` has it.
+        for path in gone {
+            let text = files.text(path, MAX_DESCRIPTOR).await;
+            self.add(repo, path, text)?;
+        }
+        Ok(())
+    }
+
+    /// Whether a file that named others `before` cannot be read now.
+    fn lost_an_index(&self, repo: &str, before: &Catalog) -> bool {
+        let mut indexes = before.indexes.iter().filter(|(r, _)| r == repo);
+        indexes.any(|(_, path)| {
+            self.unread.contains_key(path)
+                || self
+                    .files
+                    .get(path)
+                    .is_some_and(|text| documents(text).iter().any(Result::is_err))
+        })
+    }
+
     /// Read the wanted paths, and those the files among them add.
     async fn follow(&mut self, repo: &str, files: &Files<'_>) -> Result<(), String> {
         let mut asked = BTreeSet::new();
-        while let Some(target) = self.wanted.pop() {
+        while let Some((target, by)) = self.wanted.pop() {
             if !asked.insert(target.clone()) {
                 continue;
             }
@@ -128,7 +199,7 @@ impl Descriptors {
                 ));
                 return Ok(());
             }
-            for path in self.matching(repo, files, &target) {
+            for path in self.matching(repo, files, &target).await? {
                 if self.files.contains_key(&path) {
                     continue;
                 }
@@ -140,7 +211,7 @@ impl Descriptors {
                 }
                 let text = files.text(&path, MAX_DESCRIPTOR).await;
                 if !self.add(repo, &path, text)? {
-                    let why = format!("{repo}/{path}: no such file");
+                    let why = format!("{repo}/{path}: no such file, but {by} names it");
                     self.missing.insert(path, why);
                 }
             }
@@ -149,28 +220,33 @@ impl Descriptors {
     }
 
     /// The paths a target stands for: itself, or the files a pattern matches.
-    fn matching(&mut self, repo: &str, files: &Files<'_>, target: &str) -> Vec<String> {
+    async fn matching(
+        &mut self,
+        repo: &str,
+        files: &Files<'_>,
+        target: &str,
+    ) -> Result<Vec<String>, String> {
         let Some(first) = target.find(GLOB) else {
-            return vec![target.to_owned()];
+            return Ok(vec![target.to_owned()]);
         };
-        if files.is_partial() {
-            self.problems.push(format!(
-                "{repo}: GitHub lists only part of its files, so the Location target {target} is \
-                 not followed; name each file"
-            ));
-            return Vec::new();
-        }
-        match glob(target) {
-            Ok(glob) => {
-                let mut paths = files.under(parent(&target[..first]));
-                paths.retain(|p| glob.is_match(p));
-                paths
-            }
+        let glob = match glob(target) {
+            Ok(glob) => glob,
             Err(e) => {
                 self.problems.push(format!("{repo}: {e}"));
-                Vec::new()
+                return Ok(Vec::new());
             }
+        };
+        let mut found = files.under(parent(&target[..first])).await?;
+        if found.partial {
+            self.problems.push(format!(
+                "{repo}: {} lists only part of its files, so the Location target {target} is not \
+                 followed; name each file",
+                files.lister()
+            ));
+            return Ok(Vec::new());
         }
+        found.paths.retain(|p| glob.is_match(p));
+        Ok(found.paths)
     }
 
     /// Keep one file and the targets of its `Location` entities. False when it does not exist.
@@ -208,15 +284,20 @@ impl Descriptors {
     /// reported and not followed: a repository cannot add another one's files to the catalog.
     fn locate(&mut self, repo: &str, path: &str, text: &str) {
         for doc in documents(text).into_iter().flatten() {
-            if doc["kind"] != "Location" {
-                continue;
+            let targets = match targets(&doc) {
+                Ok(targets) => targets,
+                Err(e) => {
+                    let why = format!("{repo}/{path}: {e}");
+                    self.missing.insert(path.to_owned(), why);
+                    continue;
+                }
+            };
+            if doc["kind"] == "Location" {
+                self.indexes.insert(path.to_owned());
             }
-            self.indexes.insert(path.to_owned());
-            let one = doc["spec"]["target"].as_str();
-            let many = doc["spec"]["targets"].as_array().into_iter().flatten();
-            for target in one.into_iter().chain(many.filter_map(Value::as_str)) {
+            for target in targets {
                 match within(parent(path), target).filter(|_| !target.contains("://")) {
-                    Some(target) => self.wanted.push(target),
+                    Some(target) => self.wanted.push((target, path.to_owned())),
                     None => self.outside.push(format!(
                         "{repo}/{path}: Location target {target} is outside the repository and is \
                          not followed"
@@ -225,6 +306,28 @@ impl Descriptors {
             }
         }
     }
+}
+
+/// The files a `Location` names. Another entity names none, and one that looks like a `Location`
+/// is an error, because all it named would look deleted.
+fn targets(doc: &Value) -> Result<Vec<&str>, String> {
+    let (one, many) = (&doc["spec"]["target"], &doc["spec"]["targets"]);
+    let kind = doc["kind"].as_str().unwrap_or_default();
+    if kind != "Location" {
+        return match DEFAULT_KINDS.contains(&kind) || (one.is_null() && many.is_null()) {
+            true => Ok(Vec::new()),
+            false => Err(format!(
+                "kind {kind:?} is not read, but names files as a Location does"
+            )),
+        };
+    }
+    let list = many.as_array().map(Vec::as_slice).unwrap_or_default();
+    let named: Vec<&str> = list.iter().chain([one]).filter_map(Value::as_str).collect();
+    let given = list.len() + usize::from(!one.is_null());
+    if named.len() < given || (one.is_null() && !many.is_array()) {
+        return Err("a Location needs a `target` or a list of `targets`, each a text".into());
+    }
+    Ok(named)
 }
 
 #[cfg(test)]

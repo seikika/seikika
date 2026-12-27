@@ -2079,7 +2079,7 @@ mod tests {
         let entity = &report["entities"]["portal:public"];
         assert_eq!(
             entity["fields"],
-            json!({"contact": {"redacted": true, "requires": "can_view_details", "visible_to": "portal admins"}})
+            json!({"contact": {"redacted": true, "requires": "can_view_details", "visible_to": "its owners and portal admins"}})
         );
         assert_eq!(entity["provenance"], json!({}));
         let offline = snapshot(&manifest, &derived, &Map::new(), None);

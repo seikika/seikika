@@ -2,7 +2,7 @@
 availability:
   requires: [catalog-files]
 title: Build a portal from Backstage catalog files
-description: Run a shared portal over the catalog-info.yaml files in your repositories, including groups and users, with tokens and Postgres.
+description: Run a shared portal over the catalog-info.yaml files in your repositories, including groups and users, with sign-in, tokens and Postgres.
 sidebar:
   order: 13
 ---
@@ -17,14 +17,53 @@ You need:
 
 - a directory with one checkout per repository, or a GitHub organization and a token that can read its files
 - the `seikika` command on your `PATH` ([installation](/start/install/)). It fetches the other programs in step 2
-- a PostgreSQL server with an empty database, or where you can create one
+- a PostgreSQL server
+- to let people sign in, an application registered with your OpenID Connect provider
+
+**If your repositories have no such files yet,** Seikika can draft them from the `CODEOWNERS` file in each checkout and a list of who is in which team. Write the list as a CSV file, one membership per line, with the email that each person signs in with:
+
+```text
+team,email
+platform,grace@acme.example
+platform,ada@acme.example
+```
+
+```sh
+seikika catalog draft /srv/catalog --members teams.csv --dry-run
+seikika catalog draft /srv/catalog --members teams.csv
+```
+
+The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command prints each owner and any other team on that rule, lists the repositories where it finds no team, and never changes a file that exists. It can't know what a component is, so `type` and `lifecycle` say `unknown`. Review the files, then commit each one to its repository. **Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The files do not follow later changes to `CODEOWNERS`. For repositories you add later, run the command again. It then needs no `--members`, and names the groups that `org.yaml` lacks.
+
+You can also write the files yourself. They look like this:
+
+```yaml
+# payments/catalog-info.yaml
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: payments}
+spec: {type: service, lifecycle: production, owner: platform}
+```
+
+```yaml
+# org/org.yaml
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: platform}
+spec: {type: team, children: []}
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: grace}
+spec: {profile: {displayName: Grace, email: grace@acme.example}, memberOf: [platform]}
+```
 
 ## 1. Create the portal
 
 Name the directory of checkouts and the repository that defines your groups and users.
 
 ```sh
-seikika init portal --name acme --from-catalog /srv/catalog --org-from org
+seikika init portal --name acme --from-catalog /srv/catalog --org-from org --owner platform
 ```
 
 | Option | What to give it |
@@ -32,13 +71,14 @@ seikika init portal --name acme --from-catalog /srv/catalog --org-from org
 | `--from-catalog` | The directory with one checkout per repository |
 | `--org-from` | The repository whose files may define groups and users. Repeat it for more |
 | `--name` | A short name for the portal, in lowercase |
+| `--owner` | The group that owns the portal. It names who is responsible, and the policy gives it no extra access. Without it, the owner is the administrator's group, or else `group:maintainers`, and `init` says if your files lack that group |
 | `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
 Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
 
 A portal works without an administrator. Then nobody sees the restricted fields, which are people's `email` and the computed `apiSuppliers`.
 
-The command writes two files. `portal/seikika.yaml` holds the connector:
+The command writes two files: the permission policy, which step 3 covers, and `portal/seikika.yaml`, which holds this connector:
 
 ```yaml
 connectors:
@@ -64,7 +104,7 @@ connectors:
 
 | Setting | What it does |
 |---|---|
-| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` does not look into folders, so add those yourself. A repository that has none of these files is skipped without a message. Patterns work, such as `services/**/catalog-info.yaml` |
+| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` does not look into folders, so add those yourself. The portal skips a repository that has none of these files, and `init` names it. Patterns work, such as `services/**/catalog-info.yaml`. Keep a pattern narrow, because a template or test file that it matches can count as a broken file |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users |
 
@@ -102,34 +142,46 @@ Once a portal has served from its database, any change to `seikika.yaml` or the 
 
 ## 4. Start the shared portal
 
-Create a database, then start the portal with it. If you have no PostgreSQL client, skip `createdb` and name a database that already exists. Seikika creates its own tables.
+Put the settings in a file that only you can read. If the server has no database of that name, `serve` creates it when its user may, and Seikika creates its own tables.
 
 ```sh
-createdb -h 127.0.0.1 -U postgres seikika
+umask 077
+cat > portal.env <<'EOF'
 export DATABASE_URL=postgres://postgres:PASSWORD@127.0.0.1:5432/seikika
-export SEIKIKA_AUTH_MODE=token
+export SEIKIKA_AUTH_MODE=oidc
+export SEIKIKA_ISSUER=https://id.example.com
+export SEIKIKA_OIDC_CLIENT_ID=seikika-portal
+export SEIKIKA_OIDC_CLIENT_SECRET=CLIENT-SECRET
+export SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
+EOF
+. ./portal.env
 seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-Create a token for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog through the HTTP API, but write nothing.
+Give the provider the redirect address `SEIKIKA_PUBLIC_URL` followed by `/auth/callback`. The public URL and the issuer must use HTTPS, except on a loopback address such as this one. A person gets in when exactly one User file has the email that the provider sends. Everyone else is refused, and there is no guest access. For GitHub accounts and other settings, see [Sign people in from the browser](/operators/browser-sign-in/).
+
+**Without a provider,** set `SEIKIKA_AUTH_MODE=token` and leave out the four settings after it. Then people and programs both use tokens.
+
+Tokens work in both modes. Create one for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog through the HTTP API, but write nothing. The command prints only the token to standard output.
 
 ```sh
-seikika token create --user catalog-reader --scope read
-export SEIKIKA_TOKEN=paste-the-printed-token-here
-curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
-  "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[] | .id, .fields.owner'
+seikika token create --user catalog-reader --scope read > token
+curl -s -H "Authorization: Bearer $(cat token)" \
+  "http://127.0.0.1:8080/v1/entities?kind=Component&limit=200" |
+  jq -r '.items[] | .id, .fields.owner'
 ```
 
-You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401.
+You see the ID and owner of each component. Every field is under `fields`. IDs are in lowercase, whatever the file says. The people in a team are in the `members` field of its Group, by email. Without the header the same request returns HTTP 401. In the browser, the components are at `http://127.0.0.1:8080/#catalog/Component`.
 
 This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
 
-`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
+`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. If the server crashes, it starts again by itself with the data it had. `seikika serve portal --stop` stops it. After a reboot, run the same `serve` command, or let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
-To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). 
-### Open the portal in a browser
+To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/).
 
-Tokens work for programs and the command line only. A browser shows **Sign in to continue** until you [set up browser sign-in](/operators/browser-sign-in/). To look at the pages on your own machine first, run a second copy that keeps nothing in the database:
+### Look at the pages without a provider
+
+In token mode a browser shows only **Sign in to continue**. To look at the pages on your own machine first, run a second copy that keeps nothing in the database:
 
 ```sh
 env -u DATABASE_URL SEIKIKA_AUTH_MODE=dev seikika serve portal --listen 127.0.0.1:8081
@@ -142,7 +194,7 @@ Open `http://127.0.0.1:8081/?as=grace@acme.example` with the email of a person i
 Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value. Write the slash in an entity's ID as `%2F`:
 
 ```sh
-curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
+curl -s -H "Authorization: Bearer $(cat token)" \
   "http://127.0.0.1:8080/v1/entities/component:default%2FYOUR-COMPONENT" | jq .fields.lifecycle
 ```
 
@@ -150,18 +202,24 @@ The API writes the slash in an ID as `%2F`. The command `seikika get` needs a to
 
 In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 
-The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
+The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub, or [another code host](https://seikika.com/next/operators/code-hosts/) in the Next edition, shows the change within the `freshness` interval, plus the time of one read.
 
-**A file with an error keeps the entities it declared before,** and every other file goes on updating. The log names the file. An administrator can also ask the portal which files it cannot read. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
+**A file with an error keeps the entities it declared before,** and every other file goes on updating. A `Location` that names a file which does not exist, such as a misspelled one, also keeps what its repository declared before. The log names each file. An administrator can also ask the portal, which names the first one. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
 
 ```sh
 curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connectors |
   jq -r '.connectors[].failed_reads // {} | .[].error.message' | sort -u
 ```
 
-The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both.
+The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out or a name leads nowhere. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both. Two declarations of one entity show only in the log, as do a misspelled kind and a held removal. Look for `is declared`, `kinds not read` and `held resync deletes` there.
 
-With Postgres, this also holds after a restart. **Repair broken files before you upgrade Seikika or change the connector's settings,** because the portal then reads everything as if for the first time. Another repository can then take over what the broken file held, with the access that ownership gives, and keeps it after you repair the file. Without Postgres, every restart does this. Until the file is repaired, entities you remove from other files also stay.
+With Postgres, this also holds after a restart. If you upgrade Seikika or change the connector's settings while a file is broken, entities you remove from other files stay until it is repaired.
+
+Without Postgres, every restart reads everything as if for the first time. Another repository can then take over what a broken file held, with the access that ownership gives, and keeps it after you repair the file. Repair broken files before you restart such a portal.
+
+**To find the file of an entity,** read its annotation `backstage.io/managed-by-location` in `/v1/entities`. It holds the repository and path, or the address on GitHub. The [Backstage-compatible API](/operators/migrate-from-backstage/) names the portal there instead.
+
+**Check files before they are merged.** Run the command from [step 2](#2-install-and-check-what-it-reads) on the changed checkouts in CI. Fail the job when it exits with an error or prints a line with `connector warn:` or `connector error:` that you do not expect. The command exits without an error for most mistakes, such as two repositories that declare one entity.
 
 ## When something does not arrive
 
@@ -169,16 +227,21 @@ With Postgres, this also holds after a restart. **Repair broken files before you
 |---|---|
 | The log says `groups and users in … are not read` | The repository is not in `orgFrom`. Add it if its writers may decide who is in a team |
 | `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but `orgFrom` is empty |
+| The log says `no such file` for a file that a `Location` names | The name has a mistake, or somebody removed the file. Correct or remove the target. Until then the read counts as incomplete, and the entities of the file stay, as in Backstage |
+| `… is declared more than once in …; the last one is used` | One file declares the entity twice. Backstage uses the last one too. Between two files of one repository Seikika uses the first path, which can differ from Backstage |
+| `backstage.orgFrom` names a repository `which is not among the repositories read` | Someone removed or renamed the repository, so all groups and users stay as they were. Take it off `orgFrom` before you remove it |
+| An API's definition is missing, or `unknown` in the compatible API | Its `$text` names a URL, a missing file or one over 3 MiB. Save the text as a smaller file in the same repository. For one over the limit, remove spaces, examples or `x-` keys that its readers do not need |
+| The log says `a Location needs a`, or that a kind `names files as a Location does` | A word in the `Location` is misspelled, such as `tagets`. Correct it. Until then the entities it named stay |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
-| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
+| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. To cut it off at once, run `seikika token revoke --user EMAIL`, and disable a person who signs in with a browser at your identity provider. Other kinds go on updating |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. Put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
-| `database "seikika" does not exist` | Create the database as in step 4 |
+| `database "seikika" does not exist` | The user in `DATABASE_URL` may not create databases. Create it as another user |
 | `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
 ## Change the portal later
@@ -186,7 +249,7 @@ With Postgres, this also holds after a restart. **Repair broken files before you
 After any change to `seikika.yaml` or the policy, a portal that already served from its database needs the digest of the configuration that it replaces. This stops an older copy of the portal from putting back old permissions. Read the digest before you stop the portal:
 
 ```sh
-OLD=$(curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
+OLD=$(curl -s -H "Authorization: Bearer $(cat token)" \
   http://127.0.0.1:8080/v1/snapshot | jq -r .manifest_hash)
 seikika serve portal --stop
 SEIKIKA_REPLACES_POLICY=$OLD seikika serve portal --listen 127.0.0.1:8080 --detach

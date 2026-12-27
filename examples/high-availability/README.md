@@ -54,6 +54,7 @@ Remove everything, including the database, with `docker compose down --volumes`.
 
 ## Run it on Kubernetes
 
+For your own portal, use the [Helm chart](../../charts/seikika/README.md). To see what it comes down to,
 [`kubernetes.yaml`](kubernetes.yaml) has a Deployment with three replicas, a Service and a PodDisruptionBudget. It needs a Postgres database that the cluster can reach. Use a managed database or an operator with failover, because these files do not replicate the database.
 
 1. Build an image that holds your portal, and push it to your registry. Copy the digest of the release from its [image page](https://github.com/seikika/seikika/pkgs/container/seikika). Set `image` in `kubernetes.yaml` to the name of your image.
