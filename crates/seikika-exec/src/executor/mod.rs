@@ -270,6 +270,7 @@ pub(crate) struct Spawned {
     pub(crate) ok: bool,
     pub(crate) code: Option<i32>,
     pub(crate) stdout: String,
+    stderr: String,
 }
 
 impl Spawned {
@@ -335,7 +336,15 @@ pub(crate) fn spawn(
         connector::RUN_TIMEOUT
     };
     let input = context_json(ctx, phase).to_string();
-    crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))?
+    let out = crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))??;
+    if !out.ok {
+        // What it said may hold a secret, so whoever runs the portal reads it, not the requester.
+        let lines: Vec<&str> = out.stderr.lines().collect();
+        for line in &lines[lines.len().saturating_sub(20)..] {
+            eprintln!("seikika: action {} ({phase}): {line}", ctx.action);
+        }
+    }
+    Ok(out)
 }
 
 /// Read both streams concurrently with stdin delivery and the deadline.
@@ -398,10 +407,11 @@ async fn bounded_command(
     })
     .await;
     match completed {
-        Ok(Ok(((), stdout, _, status))) => Ok(Spawned {
+        Ok(Ok(((), stdout, stderr, status))) => Ok(Spawned {
             ok: status.success(),
             code: status.code(),
             stdout: String::from_utf8_lossy(&stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&stderr).into_owned(),
         }),
         other => {
             stop_group();

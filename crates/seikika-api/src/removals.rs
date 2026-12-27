@@ -157,8 +157,14 @@ mod tests {
 
     /// Answer the read that `command` asks for with the first `kept` repositories.
     async fn answer(s: &Arc<AppState>, command: &str, kept: usize) -> usize {
-        let sent = s.hub.take("github", Duration::ZERO).await;
-        assert_eq!(sent[0]["command_id"], command);
+        // The portal's own first read may be sent before it.
+        while !s
+            .hub
+            .take("github", Duration::from_secs(5))
+            .await
+            .iter()
+            .any(|sent| sent["command_id"] == command)
+        {}
         let mut frames: Vec<Value> = (0..kept).map(|i| record(i, command)).collect();
         frames.push(
             json!({"type": "snapshot_complete", "kind": "repository", "command_id": command}),
@@ -198,7 +204,7 @@ mod tests {
     async fn an_accepted_removal_is_read_again_and_removes_no_more_than_was_seen() {
         let s = state();
         let register = json!({"type": "register", "connector": "github", "version": "1",
-            "instance": "i", "capabilities": {"resync": ["repository"]}});
+            "instance": "i", "capabilities": {"resync": ["repository"], "max_concurrency": 9}});
         let mut frames = vec![register];
         for i in 0..20 {
             let mut one = record(i, "");
@@ -213,8 +219,6 @@ mod tests {
         };
         assert_eq!(accepted(&s, 19).await, Err(StatusCode::NOT_FOUND));
 
-        // Other commands of the connector would be answered first.
-        while !s.hub.take("github", Duration::ZERO).await.is_empty() {}
         let mut read = Request::new("github", "resync", "interactive", 60_000);
         read.kinds = vec!["repository".into()];
         let first = s.hub.enqueue(read);

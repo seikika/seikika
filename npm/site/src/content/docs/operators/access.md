@@ -49,6 +49,10 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
 
+**A rule under `authz.tuples` reads an entity's fields, not its relations.** To grant access through a relation, also keep the IDs of its targets in a field. If a rule fails for an entity, it grants nothing, and the entity can disappear for everyone, administrators included. `validate` does not notice. **Operations** and `seikika report` show the error, and in the Next edition so does the server's log.
+
+**Two places show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
+
 ### Let members own their team's page
 
 `can_view_details` decides who sees the owner-only fields of an entity, and what a panel or a [surface](/operators/surfaces/) shows to owners alone. A type without that relation leaves them to administrators. For a team's own page, add one line to `type group` in the model:

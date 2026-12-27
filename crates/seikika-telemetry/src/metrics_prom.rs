@@ -173,6 +173,15 @@ impl Labelled {
     }
 }
 
+/// The gauge under its older name, where that is wanted.
+fn snapshot_age() -> Result<Option<Gauge>, prometheus::Error> {
+    if !prom_aliases_enabled() {
+        return Ok(None);
+    }
+    let help = "Time since the last publication in seconds";
+    Gauge::with_opts(Opts::new(names::SNAPSHOT_AGE_SECONDS, help)).map(Some)
+}
+
 impl Catalog {
     /// Create a registry with the catalog instruments and initialized labelled stubs.
     ///
@@ -199,14 +208,7 @@ impl Catalog {
             names::SNAPSHOT_LAG_SECONDS,
             "How long the newest input has waited to be published, in seconds",
         ))?;
-        let snapshot_age_seconds = if prom_aliases_enabled() {
-            Some(Gauge::with_opts(Opts::new(
-                names::SNAPSHOT_AGE_SECONDS,
-                "Time since the last publication in seconds",
-            ))?)
-        } else {
-            None
-        };
+        let snapshot_age_seconds = snapshot_age()?;
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",

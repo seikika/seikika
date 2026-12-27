@@ -75,6 +75,12 @@ A `not_found` does not remove the entity from the catalog. A completed full scan
 
 If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. The kind's records include the ones that this scan added. In the Next edition an administrator can [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind), and the portal then asks for another scan. Or send a `delete` for each record that no longer exists. The portal does not hold those.
 
+To leave out an item that is wrong, do not send it, and say why with a `log` message. Administrators see the latest warnings of each connector in **Operations**:
+
+```json
+{"type":"log","level":"warn","message":"payments/dataset.yaml: restricted data needs retentionDays"}
+```
+
 | Situation | What to send |
 | --- | --- |
 | A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. A targeted read leaves unrelated records alone. |

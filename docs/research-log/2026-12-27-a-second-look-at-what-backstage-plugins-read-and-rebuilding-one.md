@@ -95,3 +95,30 @@ checks. Wrong and empty answers of the source removed nothing. What the agent me
 | A kind of the connector's own breaks `dependsOn: [resource:…]` in existing catalog files | A text for the connector guide says how to send `Resource` records |
 | The page of a team shows the kind's name instead of its title, and Refresh is offered to people who may not use it | Open |
 
+**ServiceNow scaffolder module** (`@backstage-community/plugin-scaffolder-backend-module-servicenow`): people ask for
+access to a database, a manager approves, and a request is filed; or they report an incident for a service. Another
+agent built both with a command of 45 lines and 174 lines of manifest, against a stand-in for ServiceNow. Both work in
+Chromium for the requester, a member of the team and its manager. What the agent met:
+
+| Met | Now |
+|---|---|
+| Nothing says how a command returns `outputs`, so a request that was filed ended as failed | The actions guide says it |
+| The number of the filed request is unknown while the portal checks the effect, and lost when it is killed then | Stored as soon as the command ends |
+| `serve --stop` waits for the check, up to five minutes | The next server goes on with the check |
+| What a failed command wrote to standard error is nowhere | In the server's log |
+| A permission rule that fails hides the entity from everyone, and the log says nothing | The log says so, as Operations and `report` did |
+| An action cannot say for which entities of a kind it is, a missing group of approvers is accepted, and the number is not on the page that ends the run | Open |
+
+**A processor of the company's own**: the kind `Dataset` in catalog files, with checks, relations, an owner taken from
+the producing component, a steward from another service, and restricted datasets that most people may not see. The
+processor was written for this trial. Another agent rebuilt it with a connector of 124 lines, 109 lines of manifest and
+13 of permission model, and searched 197 API reads and 83 MCP calls for restricted names. Nothing showed to a person
+without access. An administrator without access could read them at `/v1/ops/derived`. What the agent met:
+
+| Met | Now |
+|---|---|
+| `/v1/ops/derived` and static reports ignore the policy, and no page says so | The access guide says it |
+| A rule that reads a relation hides every dataset | The access guide says it, and the log |
+| The connector guide says that a custom kind needs Backstage's catalog, and that an entity cannot be refused | A text for the connector guide |
+| The protocol page does not mention the `log` message, and the SDKs cannot send one | The protocol page has it. The SDKs are open |
+| The other side of a relation reads backwards on the connections map | Open |

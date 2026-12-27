@@ -50,7 +50,7 @@ A kind without a `freshness` policy is read once, when the portal starts. Its la
 
 A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. The records that the same read added count too: 5 missing and 1 new is 83%, so the portal removes the 5.
 
-Check the source before you act on a held removal. If the records are really gone:
+Check the source before you act on a held removal. If the source no longer has the records:
 
 - **In the Next edition**, open **Operations** and choose **Remove these**. The portal reads the source again and removes at most the number you saw. If the source answers with even less, the portal keeps the records and shows the new number. A script can send `POST /v1/connectors/{name}/removals` with `{"kind": "example-item", "missing": 38}`, as an administrator.
 - **In release 0.20**, or when the connector cannot read everything again, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures).
