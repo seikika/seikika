@@ -31,6 +31,7 @@ If your Backstage policy ends in `DENY`, add a type with a `can_view` relation f
 | `anyOf` | `or` in the model |
 | `allOf` | `and` in the model, or both conditions in one expression |
 | `not` | Grant access to the entities that qualify. A relationship that takes access away fails open when its data is missing |
+| `user.info.ownershipEntityRefs.includes('group:default/oncall')` on `catalog.entity.read` | `define can_view: ... or reader from portal`, with `reader` held by the group. To open only [one restricted field](https://seikika.com/next/operators/restricted-fields/), name the group as its reader instead, from release 0.21 |
 | Allow everything for an administrator group | An `admin` relation on the portal, held by `group:NAME#member` |
 
 This example hides components tagged `restricted` from everyone except their owners and administrators. The relationship exists only for components without the tag:

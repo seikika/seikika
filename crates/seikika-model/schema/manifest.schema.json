@@ -2190,6 +2190,76 @@
               }
             ]
           }
+        },
+        "readers": {
+          "type": "array",
+          "description": "Lets the members of a group read restricted parts of the entities they may view, without making them owners or portal admins. Each part keeps its facet for everyone else.",
+          "items": {
+            "$ref": "#/$defs/readerGrant"
+          }
+        }
+      }
+    },
+    "readerGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groups"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "fields"
+          ]
+        },
+        {
+          "required": [
+            "scorecards"
+          ]
+        }
+      ],
+      "properties": {
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^group:[^\\s#]+$"
+          },
+          "description": "Ids of the groups, such as group:oncall. Who is a member is what the model's `member` relation on `group` says."
+        },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/kindName"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Restricted fields by kind. A field that an extension added is written namespace.field."
+        },
+        "scorecards": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "summary",
+                "details"
+              ]
+            }
+          },
+          "description": "Restricted parts by scorecard: `summary` is the level, `details` are the outcomes of its rules and their evidence."
         }
       }
     },

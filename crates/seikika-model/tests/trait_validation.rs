@@ -313,3 +313,113 @@ fn independent_inventory_has_one_resolved_target_and_no_observer_cycle() {
         "execution coverage",
     );
 }
+
+/// A group that `authz.readers` names for a shared score must be one that reads what it is made of.
+#[test]
+fn a_shared_score_opens_only_to_groups_that_read_its_inputs() {
+    let mut doc = portal();
+    doc["kinds"][1]["fields"]["path"]["facet"] = json!("operator");
+    doc["scorecards"][0]["facets"] = json!({"summary":"operator","details":"operator"});
+    let grant = |fields: Value| {
+        json!({"model":"m.fga","tuples":[],"readers":[
+            {"groups":["group:oncall"],"fields":fields,
+             "scorecards":{"source-link":["summary","details"]}}]})
+    };
+    doc["authz"] = grant(json!({"Library":["path"]}));
+    valid(&doc);
+
+    doc["kinds"][1]["fields"]["phase"]["facet"] = json!("operator");
+    doc["authz"] = grant(json!({"Library":["phase"]}));
+    issue(
+        &doc,
+        "trait.facet",
+        "/scorecards/0/rules/0/check",
+        "reads Library.path, which a group that authz.readers names for its summary may not read",
+    );
+
+    // Two kinds restrict the field differently. Only a group that reads both reads the score.
+    doc["kinds"][0]["fields"]["path"]["facet"] = json!("contact");
+    doc["authz"] = grant(json!({"Service":["path"],"Library":["path"]}));
+    let readers = doc["authz"]["readers"].as_array_mut().unwrap();
+    readers.push(json!({"groups":["group:audit"],"fields":{"Library":["path"]}}));
+    valid(&doc);
+    doc["authz"]["readers"][1]["scorecards"] = json!({"source-link":["summary","details"]});
+    issue(
+        &doc,
+        "trait.facet",
+        "/scorecards/0/rules/0/check",
+        "authz.readers names for its details may not read",
+    );
+}
+
+#[test]
+fn readers_are_named_for_restricted_parts_that_exist() {
+    let named = |readers: Value| {
+        let mut doc = portal();
+        doc["kinds"][0]["fields"]["path"]["facet"] = json!("contact");
+        doc["scorecards"][0] = json!({"name":"tidy","kind":"Repository","owner":"group:platform",
+            "levels":["bronze"],"facets":{"summary":"owner"},
+            "rules":[{"name":"any","level":"bronze","check":"true"}]});
+        let mut open = doc["scorecards"][0].clone();
+        open["name"] = json!("open");
+        open["facets"] = json!({"details":"public"});
+        doc["scorecards"].as_array_mut().unwrap().push(open);
+        doc["authz"] = json!({"model":"m.fga","tuples":[],"readers":[readers]});
+        doc
+    };
+    let oncall = ["group:oncall"];
+    let doc = named(json!({"groups":oncall,"fields":{"Service":["path"]},
+        "scorecards":{"tidy":["summary","details"]}}));
+    let manifest = valid(&doc);
+    assert_eq!(manifest.kinds[0].fields["path"].readers, oncall);
+    assert!(manifest.kinds[1].fields["path"].readers.is_empty());
+    assert_eq!(manifest.scorecards[0].readers["details"], oncall);
+
+    for (readers, code, path, detail) in [
+        (
+            json!({"groups":oncall,"fields":{"Servise":["path"]}}),
+            "xref.kind",
+            "/authz/readers/0/fields/Servise",
+            "unknown kind",
+        ),
+        (
+            json!({"groups":oncall,"fields":{"Service":["pathh"]}}),
+            "authz.readers",
+            "/authz/readers/0/fields/Service/0",
+            "Service has no field pathh",
+        ),
+        (
+            json!({"groups":oncall,"fields":{"Service":["phase"]}}),
+            "authz.readers",
+            "/authz/readers/0/fields/Service/0",
+            "give the field a facet",
+        ),
+        (
+            json!({"groups":oncall,"scorecards":{"neat":["details"]}}),
+            "xref.scorecard",
+            "/authz/readers/0/scorecards/neat",
+            "unknown scorecard",
+        ),
+        (
+            json!({"groups":oncall,"scorecards":{"open":["details"]}}),
+            "authz.readers",
+            "/authz/readers/0/scorecards/open/0",
+            "reads the details of open; give it a facet",
+        ),
+        (
+            json!({"groups":oncall,"scorecards":{"tidy":["details"]}}),
+            "authz.readers",
+            "/authz/readers/0/scorecards/tidy",
+            "name summary too",
+        ),
+        (
+            json!({"groups":["user:ada"],"fields":{"Service":["path"]}}),
+            "schema",
+            "/authz/readers/0/groups/0",
+            "",
+        ),
+        (json!({"groups":oncall}), "schema", "/authz/readers/0", ""),
+    ] {
+        issue(&named(readers), code, path, detail);
+    }
+}

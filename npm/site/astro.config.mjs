@@ -25,6 +25,7 @@ const showBackstageMove = channel === 'next' || releaseProvides(stableRelease(re
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
 const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
 const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
+const showNamedReaders = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['named-readers']);
 const showKubernetes = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:kubernetes']);
 const showPanels = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:http']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
@@ -99,6 +100,7 @@ export default defineConfig({
               'operators/deploy', ...(showChart ? ['operators/deploy-kubernetes'] : []), ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
               ...(showChecks ? ['operators/permission-checks'] : []),
+              ...(showNamedReaders ? ['operators/restricted-fields'] : []),
               ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
               ...(showKubernetes ? ['operators/kubernetes'] : []),
               ...(showPanels ? ['operators/tool-panels'] : []),

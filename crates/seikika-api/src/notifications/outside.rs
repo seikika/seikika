@@ -8,7 +8,7 @@ use super::email::Email;
 use super::message::{Message, Origin};
 use super::webhook::Webhook;
 use super::{addressed_to, owner_of, settings_of, visible};
-use crate::access::Caller;
+use crate::access::{Caller, Reader};
 use crate::state::{AppState, Published, Revision};
 use futures_util::future::join_all;
 use seikika_model::manifest::{NotificationEmail, NotificationWebhook, Severity};
@@ -364,7 +364,7 @@ async fn check(s: &AppState, pg: &PgStore, line: &Line, d: &Delivery) -> Checked
         subject: user.clone(),
         user,
         method: "notification",
-        admin: false,
+        reader: Reader::default(),
     };
     let settings = match settings_of(s, &caller.user).await {
         Ok(settings) => settings,

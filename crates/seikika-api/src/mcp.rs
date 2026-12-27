@@ -3,7 +3,7 @@
 //! the caller's own headers, so MCP gets exactly the same authorization and facet shaping, then
 //! renders compact Markdown (`content`) next to the JSON (`structuredContent`).
 
-use crate::access::protect_extension_fields;
+use crate::access::{Guard, protect_extension_fields};
 use crate::routes::router;
 use crate::state::AppState;
 use axum::body::{Body, to_bytes};
@@ -308,15 +308,12 @@ async fn changes_since(
             };
             let [old, new] = [old, new].map(|e| {
                 let mut fields = e.fields.clone();
-                let visible = |facet: &str| access.allows_facet(caller.admin, Some(facet));
+                let visible = |guard: Guard<'_>| access.allows(&caller.reader, guard);
                 protect_extension_fields(&mut fields, &kind.fields, visible, |_| None);
                 fields
             });
             let changes = visible_changes(&old, &new, |field| {
-                access.allows_facet(
-                    caller.admin,
-                    kind.fields.get(field).and_then(|f| f.facet.as_deref()),
-                )
+                access.allows(&caller.reader, Guard::field(kind.fields.get(field)))
             });
             if changes.is_empty() {
                 continue;
