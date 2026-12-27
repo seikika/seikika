@@ -1,4 +1,4 @@
-# Alert stub: snapshot lag (Prometheus / Mimir). Wired when a Grafana pack lands.
+# A stored input stays invisible to readers (Prometheus, Mimir).
 groups:
   - name: seikika.snapshot
     rules:

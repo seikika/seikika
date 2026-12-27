@@ -64,7 +64,7 @@ async fn answer(State(tools): State<Arc<Tools>>, request: Request) -> Response {
         let status = StatusCode::from_u16(*status).expect("a status");
         let mut sent = HeaderMap::new();
         for (name, value) in headers {
-            sent.insert(*name, HeaderValue::from_str(value).expect("a header"));
+            sent.append(*name, HeaderValue::from_str(value).expect("a header"));
         }
         return (status, sent, body.clone()).into_response();
     }

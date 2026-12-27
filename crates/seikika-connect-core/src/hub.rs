@@ -648,6 +648,9 @@ fn unfinished(
         .collect()
 }
 
+/// The longest id of an opened command: a host indexes it.
+const MAX_OPENED_ID: usize = 200;
+
 /// Whether `id` may name a command a connector opens: `cmd_`, then letters or digits with at
 /// least one letter, so it never matches an id the hub assigns.
 fn opened_id(id: &str) -> bool {
@@ -789,6 +792,12 @@ impl HubCore {
         }
         if self.registration(connector).is_none() {
             return Err(format!("`open` of {id} before `register`: register first"));
+        }
+        if id.len() > MAX_OPENED_ID {
+            return Err(format!(
+                "`open` id has {} bytes, more than {MAX_OPENED_ID}",
+                id.len()
+            ));
         }
         if !opened_id(id) {
             return Err(format!(
@@ -2653,6 +2662,12 @@ mod tests {
             hub.check_open("github", &hub_like, T)
                 .unwrap_err()
                 .contains("letter")
+        );
+        let long = open(json!({"command_id": format!("cmd_{}", "a".repeat(MAX_OPENED_ID))}));
+        assert!(
+            hub.check_open("github", &long, T)
+                .unwrap_err()
+                .contains("204 bytes")
         );
         let past = rfc3339(T / 1000 - 1);
         assert!(

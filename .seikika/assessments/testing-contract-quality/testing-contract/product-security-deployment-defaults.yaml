@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 4e32c1714774
+subjectHash: 757fd75fed70
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -20,7 +20,7 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T19:47:36Z
+at: 2026-12-26T22:50:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1

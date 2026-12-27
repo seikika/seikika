@@ -275,7 +275,6 @@
         ],
         "no-huge-functions": [
           "0fc05491",
-          "307c1f57",
           "f1ed5fb6"
         ],
         "short-functions": [
@@ -2614,6 +2613,16 @@
           "cab2ae71"
         ]
       },
+      "command:token-list": {
+        "exercised": [
+          "7d8c5b6b"
+        ]
+      },
+      "command:token-revoke": {
+        "exercised": [
+          "cf765dc9"
+        ]
+      },
       "command:vendor": {
         "exercised": [
           "8590fba2"
@@ -3772,7 +3781,7 @@
       "crate:seikika-api": {
         "failing": {
           "bounded-complexity": 2,
-          "no-huge-functions": 3,
+          "no-huge-functions": 2,
           "short-functions": 6,
           "simple-functions": 2
         },
@@ -5197,6 +5206,9 @@
       "doc:experiments/assessment-replay/README.md": {
         "level": "silver"
       },
+      "doc:experiments/backstage-answer-key/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/backstage-compare/README.md": {
         "level": "silver"
       },
@@ -5664,6 +5676,9 @@
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-answer-key/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {
@@ -7548,6 +7563,9 @@
         "level": "gold"
       },
       "task:mise:check:adoption": {
+        "level": "gold"
+      },
+      "task:mise:check:alerts": {
         "level": "gold"
       },
       "task:mise:check:amendments": {
@@ -13913,6 +13931,18 @@
       },
       "command:token-create": {
         "level": "silver"
+      },
+      "command:token-list": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
+      "command:token-revoke": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
       },
       "command:tools-config": {
         "level": "silver"

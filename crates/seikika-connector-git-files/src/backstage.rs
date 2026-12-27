@@ -203,6 +203,19 @@ fn emit(
     let mut relations = relations(&catalog.entities);
     let docs: Vec<Value> = catalog.entities.iter().map(|e| e.doc.clone()).collect();
     let logins = model::logins(&docs);
+    if kinds.contains("user")
+        && let Some(shared) = model::shared_logins(&logins)
+    {
+        out.log("warn", &shared);
+    }
+    // The read below fails for groups and users only. Someone who was taken out of a team keeps
+    // their access until this is fixed, so it is said in the log as well.
+    if let Some(problem) = &catalog.org_problem {
+        out.log(
+            "error",
+            &format!("groups and users stay as they were until this is fixed: {problem}"),
+        );
+    }
     let mut records = Vec::new();
     for (entity, mut doc) in catalog.entities.iter().zip(docs) {
         let kind = entity.reference.kind.to_lowercase();
@@ -291,11 +304,11 @@ async fn read(
         }
         // What an ordinary repository gets wrong costs it an entry. What an organization
         // repository gets wrong could take people out of their groups, so it stops the read.
-        for problem in problems {
+        for problem in problems.said() {
             if trusted {
-                org_problem.get_or_insert(problem);
+                org_problem.get_or_insert_with(|| problem.clone());
             } else {
-                out.log("warn", &problem);
+                out.log("warn", problem);
             }
         }
     }

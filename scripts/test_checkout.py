@@ -4,8 +4,9 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
+import shlex
 import shutil
+import subprocess
 import tempfile
 import unittest
 
@@ -159,6 +160,66 @@ def package_parity(binary):
             )
 
 
+def count_launches(binary, root, config, full):
+    """Count actual child processes, including when the second kind has no records."""
+    if os.name != "posix":
+        return binary, None, []
+    runner = root.parent / binary.name
+    shutil.copy2(binary, runner)
+    facts = binary.with_name("seikika-facts")
+    calls = root.parent / "calls"
+    wrapper = runner.with_name(facts.name)
+    wrapper.write_text(
+        f'#!/bin/sh\necho "$1" >> {shlex.quote(str(calls))}\n'
+        f'exec {shlex.quote(str(facts))} "$@"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o700)
+    assert trace(runner, root, config, [{"command": "resync"}]) == full
+    expected = [
+        "cargo",
+        "files",
+        "legacy-workflows",
+        "legacy-betterer",
+        "data",
+        "npm",
+        "legacy-expo",
+        "legacy-storybook",
+    ]
+    assert calls.read_text().splitlines() == expected, calls.read_text()
+    calls.write_text("")
+    commands = [
+        {"command": "resync", "kinds": ["dependency", "js-workspace"]},
+        {"command": "resync", "kinds": ["crate", "dependency"]},
+    ]
+    empty = root.parent / "empty"
+    empty.mkdir()
+    # With no manifest, dependency-only is a successful empty snapshot.
+    # A combined scan must still report the crate failure and close neither kind.
+    rows = trace(runner, empty, config, commands)
+    assert calls.read_text().splitlines() == ["cargo", "legacy-expo", "cargo"]
+    assert [r["status"] for r in rows if r["type"] == "complete"] == [
+        "succeeded",
+        "failed",
+    ], rows
+    assert [r["kind"] for r in rows if r["type"] == "snapshot_complete"] == [
+        "dependency",
+        "js-workspace",
+    ]
+    calls.write_text("")
+    (empty / "Cargo.toml").write_text(FILES["Cargo.toml"].split("[dependencies]")[0])
+    (empty / "src").mkdir()
+    (empty / "src/lib.rs").touch()
+    rows = trace(runner, empty, config, commands[1:])
+    assert calls.read_text().splitlines() == ["cargo"]
+    assert [r["kind"] for r in rows if r["type"] == "snapshot_complete"] == [
+        "crate",
+        "dependency",
+    ]
+    calls.write_text("")
+    return runner, calls, expected
+
+
 def capture(binary, native):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp) / "demo"
@@ -172,8 +233,9 @@ def capture(binary, native):
         assert len(records) == 13, full[-2:]
         assert set(records) == set(full[0]["capabilities"]["resync"])
         if native:
+            runner, calls, tools = count_launches(binary, root, config, full)
             standalone = subprocess.run(
-                [binary, "--inspect"],
+                [runner, "--inspect"],
                 cwd=root,
                 timeout=30,
                 check=True,
@@ -181,6 +243,8 @@ def capture(binary, native):
                 text=True,
                 input=json.dumps(CONFIG),
             )
+            if calls:
+                assert calls.read_text().splitlines() == tools
             expected = [
                 {k: v for k, v in row.items() if k != "command_id"}
                 for row in full

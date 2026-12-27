@@ -40,10 +40,30 @@ Apply authentication changes on every replica. Drain instances using the old iss
 Use the same Postgres database as the portal. In a trusted operator shell, set `DATABASE_URL` to the portal's database. `token create` reads the connection URL from that variable.
 
 ```bash
-seikika token create --user alice --label "Alice portal access"
+seikika token create --user alice@acme.example --label "Alice's scripts" --expires-in 90d
 ```
 
 The command prints the token once. Postgres stores its hash. Give the token to the named user through your secret distribution process. The [HTTP API reference](/users/api/) shows how to use it.
+
+Use the email of a person's catalog `User` for a personal token. It stops working when that `User` leaves the catalog. A name without an `@`, such as `deploy-script`, suits a program. A token for such a name does not depend on the catalog, so it keeps reading what every signed-in person can read until it expires or you revoke it. A token without `--expires-in` never expires.
+
+### List and revoke tokens
+
+From release 0.20, the CLI lists the tokens in the portal's database and revokes them. The next request with a revoked token gets HTTP 401.
+
+```bash
+seikika token list
+seikika token revoke 3f9a1c0b7d24
+seikika token revoke --user alice@acme.example
+```
+
+`token list` prints an ID for each token, never the token itself. In release 0.19 and earlier, change the row in the database instead:
+
+```sql
+UPDATE seikika.tokens SET revoked_at = now() WHERE subject = 'alice@acme.example' AND revoked_at IS NULL;
+```
+
+A token in `SEIKIKA_PATS` ends when you remove it from the variable and restart every instance. When someone leaves, remove their `User` from the catalog's source, revoke their tokens under each name you used, and [end their sessions](https://seikika.com/next/operators/browser-sign-in/#end-sessions).
 
 ### Give a parent portal a read token
 

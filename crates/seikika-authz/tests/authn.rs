@@ -398,7 +398,7 @@ async fn a_surface_credential_cannot_be_guessed_or_reused_across_authenticators(
 }
 
 #[test]
-fn the_read_scope_reads_v1_and_asks_for_refreshes_and_nothing_else() {
+fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
     let read = Scope::parse("read").unwrap();
     assert_eq!(read.name(), "read");
     for (method, route, allowed) in [
@@ -411,7 +411,8 @@ fn the_read_scope_reads_v1_and_asks_for_refreshes_and_nothing_else() {
         ("PUT", "/v1/entities/{id}/native/{field}", false),
         ("POST", "/v1/actions/{name}/runs", false),
         ("POST", "/mcp", false),
-        ("GET", "/x/{name}/{*path}", false),
+        ("GET", "/x/{name}/{*path}", true),
+        ("POST", "/x/{name}/{*path}", true),
         ("GET", "/e/{id}", false),
         ("GET", "", false),
     ] {

@@ -36,33 +36,26 @@ connectors:
       backstage-system: 1h
       backstage-user: 15m
 
-# Fields the backstage package leaves out, kept under a namespace of this portal's own.
+# The package keeps every annotation. This gives one that the portal relies on a field with a type.
 kindExtensions:
   - kind: Component
     namespace: source
     owner: group:default/team-c
     fields:
-      annotations: {type: object, description: metadata.annotations.}
-      links: {type: list, items: object, description: metadata.links.}
+      template: {type: string, description: The Software Template that made it.}
     map:
     - from: backstage/backstage-component
       id: "'component:' + record.slug"
       set: >-
-        {'annotations': has(record.metadata.annotations) ?
-        record.metadata.annotations : {}, 'links': has(record.metadata.links) ?
-        record.metadata.links : []}
-  - kind: API
-    namespace: source
-    owner: group:default/team-c
-    fields: {definition: {type: string, description: spec.definition.}}
-    map:
-    - from: backstage/backstage-api
-      id: "'api:' + record.slug"
-      set: "{'definition': record.spec.definition}"
+        {'template': has(record.metadata.annotations) &&
+        'backstage.io/source-template' in record.metadata.annotations ?
+        record.metadata.annotations['backstage.io/source-template'] : null}
 
 # Backstage's Catalog REST API, at /x/backstage/api/catalog, for clients that already read it.
 surfaces:
-  - {name: backstage, package: builtin:backstage, config: {origin: acme}}
+  - name: backstage
+    package: builtin:backstage
+    config: {origin: acme, deployment: default}
 
 authz:
   model: authz/model.fga

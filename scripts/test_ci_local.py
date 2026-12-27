@@ -8,6 +8,7 @@ every step of this repository's ci.yml.
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -103,7 +104,8 @@ class Jobs(unittest.TestCase):
         (home / "tree/act").mkdir(parents=True)
 
     def run_job(self, steps, only=(), failed=False):
-        plan = {"merge": "m", "base": "b", "head": "h", "branch": "topic", "steps": list(only), "failed": failed}
+        plan = {"merge": "m", "base": "b", "head": "h", "branch": "topic", "steps": list(only), "failed": failed,
+                "build": not failed, "ordinary": False}
         round_ = ci.Round(plan)
         job = ci.Job("j", {"steps": steps}, round_)
         job.run()
@@ -192,6 +194,51 @@ class Jobs(unittest.TestCase):
         self.assertEqual(got, {"set": "passed", "use": "passed"})
 
 
+    def test_a_new_commit_builds_again_what_a_failed_step_reads(self):
+        jobs = {
+            "ui": {"steps": [
+                {"run": "mise run build:ui"}, {"name": "lint", "run": "mise run lint:js"},
+                {"run": "mise run storybook:build"}, {"name": "probe", "run": "mise run storybook:probe"},
+                {"run": "cargo build --locked"},
+            ]},
+            "other": {"steps": [{"run": "cargo build --locked"}, {"name": "probe", "run": "true"}]},
+            "called": {"uses": "./.github/workflows/x.yml"},
+        }
+        self.assertEqual(
+            ci.builds(jobs, [["ui", "probe"], ["ui", "gone"]]),
+            [["ui", "mise run build:ui"], ["ui", "mise run storybook:build"]],
+        )
+        self.assertEqual(ci.builds(jobs, [["ui", "lint"]]), [["ui", "mise run build:ui"]])
+
+    def test_a_new_container_gets_package_lists_before_a_package(self):
+        done = mock.Mock(returncode=0)
+        with mock.patch.object(ci.shutil, "which", lambda name: None if name == "zstd" else f"/bin/{name}"), \
+                mock.patch.object(ci.os, "geteuid", lambda: 0), \
+                mock.patch.object(ci.subprocess, "run", return_value=done) as run:
+            ci.install_image_tools()
+        self.assertEqual([call.args[0][1] for call in run.call_args_list], ["update", "install"])
+
+    def test_packaged_crates_of_an_earlier_commit_are_compiled_again(self):
+        debug, source = ci.HOME / "target/debug", ci.HOME / "cargo/registry/src"
+        for name in ("deps", ".fingerprint/store-1a", ".fingerprint/serde-2b"):
+            (debug / name).mkdir(parents=True)
+        for name in ("-3c/store", "index.crates.io-4d/serde"):
+            (source / name).mkdir(parents=True)
+        (debug / "deps/store-1a.d").write_text(f"{debug}/deps/store-1a.d: {source}/-3c/store/src/lib.rs\n")
+        (debug / "deps/serde-2b.d").write_text(f"x: {source}/index.crates.io-4d/serde/src/lib.rs\n")
+        ci.forget_packaged(ci.HOME / "target")
+        self.assertEqual([p.name for p in (debug / ".fingerprint").iterdir()], ["serde-2b"])
+        self.assertEqual([p.name for p in source.iterdir()], ["index.crates.io-4d"])
+
+    def test_a_test_that_did_not_run_as_an_ordinary_user_is_a_failure(self):
+        said = mock.Mock(returncode=0, stdout="test result: ok. 0 passed; 0 failed")
+        with mock.patch.object(ci.subprocess, "run", return_value=said), open(os.devnull, "w") as out:
+            self.assertFalse(ci.passes_as_nobody("bin", "renamed", {}, out))
+            said.stdout = "test result: ok. 1 passed; 0 failed"
+            self.assertTrue(ci.passes_as_nobody("bin", "named", {}, out))
+            self.assertFalse(ci.passes_as_nobody(None, "named", {}, out))
+
+
 class ThisRepository(unittest.TestCase):
     """ci.yml may gain a construct that ci-local.py cannot read; this fails with that change."""
 
@@ -216,6 +263,15 @@ class ThisRepository(unittest.TestCase):
                 ci.holds(step.get("if"), contexts, False)
                 for text in re.findall(r"\$\{\{.*?\}\}", yaml.safe_dump(step), re.S):
                     ci.fill(text, contexts)
+
+    def test_every_test_that_skips_for_root_is_run_as_an_ordinary_user(self):
+        named = {test for tests in ci.ORDINARY.values() for test in tests}
+        skipping = set()
+        for path in (ROOT / "crates").rglob("*.rs"):
+            for part in re.split(r"(?=\bfn \w+)", path.read_text())[1:]:
+                if re.search(r"\bif .*\bis_root\(\)", part):
+                    skipping.add(re.match(r"fn (\w+)", part)[1])
+        self.assertEqual(skipping, named)
 
     def test_jobs_that_cannot_run_here_still_exist(self):
         self.assertLessEqual(ci.ELSEWHERE.keys(), self.jobs.keys())

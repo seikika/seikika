@@ -269,6 +269,21 @@ async fn protected_read_straddling_publication_is_answered_from_the_new_snapshot
 }
 
 #[tokio::test]
+async fn entity_read_retries_on_the_replacement_snapshot() {
+    let Some(state) = start_publication_test().await else {
+        return;
+    };
+    let request = axum::http::Request::get("/v1/entities/repository:payments-api")
+        .header("x-seikika-user", "alice")
+        .body(axum::body::Body::empty())
+        .unwrap();
+    let (response, _, after) = request_across_publication(&state, request).await;
+    assert_eq!(response.status(), 200);
+    assert_eq!(response.headers()["x-seikika-snapshot"], after);
+    assert_eq!(response_json(response).await["snapshot"], after);
+}
+
+#[tokio::test]
 async fn preview_straddling_publication_is_prepared_again() {
     let Some(state) = start_publication_test().await else {
         return;
@@ -606,6 +621,87 @@ async fn owner_only_repositories() -> Option<Arc<seikika_api::AppState>> {
         },
     )
     .await
+}
+
+fn entity_paths(id: &str) -> [String; 7] {
+    let base = format!("/v1/entities/{id}");
+    [
+        base.clone(),
+        format!("{base}/scorecards"),
+        format!("{base}/view"),
+        format!("{base}/graph"),
+        format!("{base}/explain?field=title"),
+        format!("/v1/views/entity/{id}"),
+        format!("/e/{id}"),
+    ]
+}
+
+#[tokio::test]
+async fn entity_reads_distinguish_visible_from_hidden_but_not_hidden_from_missing() {
+    let Some(state) = owner_only_repositories().await else {
+        return;
+    };
+    let url = listen(state).await;
+    let id = "repository:payments-api";
+    for (path, absent) in entity_paths(id)
+        .iter()
+        .zip(entity_paths("repository:absent"))
+    {
+        let (status, body) = get(&format!("{url}{path}"), "alice").await;
+        assert_eq!(status, 200, "{path}: {body}");
+        for (route, name) in [(path, id), (&absent, "repository:absent")] {
+            let (status, error) = get(&format!("{url}{route}"), "erin").await;
+            assert_eq!(status, 404, "{route}: {error}");
+            assert_eq!(error["code"], "not-found", "{route}");
+            let detail = if route.starts_with("/e/") {
+                "no entity".into()
+            } else {
+                format!("no entity {name}")
+            };
+            assert_eq!(error["detail"], detail, "{route}");
+        }
+    }
+    for suffix in ["", "/scorecards", "/view"] {
+        let path = format!("{url}/v1/entities/{id}{suffix}?min_snapshot=bad");
+        let (status, error) = get(&path, "alice").await;
+        assert_eq!(status, 400, "{path}");
+        assert_eq!(error["code"], "bad-min-snapshot");
+    }
+}
+
+#[tokio::test]
+async fn entity_reads_report_unavailable_permissions_instead_of_denial() {
+    use axum::{Json, Router, http::StatusCode, routing::post};
+    // Publication works, but read-time permission checks fail.
+    let endpoint = Router::new()
+        .route(
+            "/stores/{id}/read",
+            post(async || Json(json!({"tuples":[]}))),
+        )
+        .route("/stores/{id}/write", post(async || Json(json!({}))))
+        .route(
+            "/stores/{id}/batch-check",
+            post(async || StatusCode::SERVICE_UNAVAILABLE),
+        );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, endpoint).await.unwrap() });
+    // The snapshot's own tuples would answer most checks without asking.
+    let checks = seikika_api::decisions::Checks::OpenFga;
+    let away = |fga: &mut seikika_authz::OpenFga| fga.move_to(|place| place.base = base);
+    let state = build_state_answered_by(checks, None, |_| {}, away, |dsl| dsl).await;
+    let Some(state) = state else {
+        return;
+    };
+    let url = listen(state).await;
+    for path in ["repository:payments-api", "repository:absent"]
+        .into_iter()
+        .flat_map(entity_paths)
+    {
+        let (status, error) = get(&format!("{url}{path}"), "alice").await;
+        assert_eq!(status, 503, "{path}: {error}");
+        assert_eq!(error["code"], "authz-unavailable", "{path}");
+    }
 }
 
 #[tokio::test]
@@ -1790,6 +1886,12 @@ fn with_workloads(doc: &mut Value, facet: Option<&str>) {
     repo.unwrap()["workloads"] = rule;
 }
 
+/// Extends Repository with a field that only owners may read: `runs.selector`.
+fn restrict_in_extension(doc: &mut Value) {
+    doc["kindExtensions"] = json!([{"kind": "Repository", "namespace": "runs", "fields": {
+        "selector": {"type": "string", "facet": "owner", "computed": "'team=a'"}}}]);
+}
+
 async fn put_workload(state: &seikika_api::AppState) {
     let record = json!({"type": "record", "kind": "kubernetes-workload",
         "externalId": "kubernetes:prod/shop/deployment/quiet-otter",
@@ -1872,7 +1974,16 @@ async fn a_facet_on_the_rule_or_on_a_field_it_reads_withholds_workloads() {
             "'ownership' in entity ? {'selector': 'team=a'} : {'selector': 'team=b'}",
         );
     };
-    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_index];
+    // The restricted field belongs to an extension, and the rule reads its namespace.
+    let on_extension = |doc: &mut Value| {
+        with_workloads(doc, None);
+        restrict_in_extension(doc);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["workloads"]["select"] =
+            json!("has(entity.runs) ? {'selector': 'team=a'} : {'selector': 'team=a,x=y'}");
+    };
+    let edits: [&dyn Fn(&mut Value); 4] = [&on_rule, &on_field, &on_index, &on_extension];
     for edit in edits {
         let Some((url, state)) = start_with_state(None, edit).await else {
             return;
@@ -2085,7 +2196,12 @@ async fn a_facet_on_a_panel_or_on_a_field_it_reads_withholds_its_records() {
         let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
         repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
     };
-    let edits: [&dyn Fn(&mut Value); 2] = [&on_rule, &on_field];
+    let on_extension = |doc: &mut Value| {
+        let select = "entity.runs.selector == 'team=a' ? 'payments' : 'elsewhere'";
+        with_panels(doc, None, select);
+        restrict_in_extension(doc);
+    };
+    let edits: [&dyn Fn(&mut Value); 3] = [&on_rule, &on_field, &on_extension];
     for edit in edits {
         let Some((url, state)) = start_with_state(None, edit).await else {
             return;
@@ -2154,6 +2270,22 @@ async fn a_team_page_gathers_the_panels_of_what_the_team_owns() {
     assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
     let (status, _) = get(&of("/runs"), "erin").await;
     assert_eq!(status, 404);
+
+    // Nor does a public panel, where who owns an entity is for its owners only.
+    let public = edit(None);
+    let hidden_owner = move |doc: &mut Value| {
+        public(doc);
+        let kinds = doc["kinds"].as_array_mut().unwrap();
+        let repo = kinds.iter_mut().find(|k| k["name"] == "Repository");
+        repo.unwrap()["fields"]["ownership"]["facet"] = json!("owner");
+    };
+    let (url, state) = start_with_state(None, hidden_owner).await.unwrap();
+    put_runs(&state).await;
+    let of = |path: &str| format!("{url}/v1/entities/{team}/panels{path}");
+    let (_, seen) = get(&of("/runs"), "alice").await;
+    assert!(seen["total"].as_u64() > Some(0), "{seen}");
+    let (status, list) = get(&of(""), "erin").await;
+    assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
 }
 
 #[cfg(unix)]

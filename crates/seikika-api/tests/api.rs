@@ -402,6 +402,19 @@ async fn ingest_then_read_with_filters() {
         .await
         .unwrap();
     assert_eq!(r.status(), 401);
+    // One record can be as large as a frame of a connector in the image.
+    for (size, status) in [(7 << 20, 202), (8 << 20, 413)] {
+        let r = c
+            .post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "github")
+            .json(
+                &serde_json::json!([{"type": "log", "level": "info", "message": "x".repeat(size)}]),
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), status, "{size}");
+    }
 }
 
 const EDGES: &str = r#"

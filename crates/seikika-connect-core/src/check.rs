@@ -39,6 +39,48 @@ impl std::fmt::Display for Problem {
     }
 }
 
+/// The longest external id in bytes. PostgreSQL indexes ids, and a page of an index holds no more
+/// than about 2,700 bytes of one entry, connector and kind included.
+pub const MAX_EXTERNAL_ID: usize = 2_000;
+
+/// Replaces each NUL character in `value`, keys included, with U+FFFD, and says whether there was
+/// one. JSON can carry NUL and PostgreSQL cannot store it, so a host calls this on what it
+/// receives, before that changes anything.
+///
+/// # Examples
+///
+/// ```
+/// use seikika_connect_core::check::replace_nul;
+/// use serde_json::json;
+///
+/// let mut message = json!({"type": "log", "message": "a\u{0}b"});
+/// assert!(replace_nul(&mut message));
+/// assert_eq!(message["message"], "a\u{fffd}b");
+/// assert!(!replace_nul(&mut message));
+/// ```
+pub fn replace_nul(value: &mut Value) -> bool {
+    let clean = |text: &str| text.replace('\0', "\u{FFFD}");
+    match value {
+        Value::String(text) if text.contains('\0') => {
+            *text = clean(text);
+            true
+        }
+        Value::Array(items) => items
+            .iter_mut()
+            .fold(false, |found, item| replace_nul(item) | found),
+        Value::Object(map) => {
+            let keys = map.keys().any(|k| k.contains('\0'));
+            if keys {
+                let entries = std::mem::take(map).into_iter();
+                map.extend(entries.map(|(k, v)| (clean(&k), v)));
+            }
+            map.values_mut()
+                .fold(keys, |found, item| replace_nul(item) | found)
+        }
+        _ => false,
+    }
+}
+
 /// Message `type` values and their schema branch.
 pub const MESSAGE_TYPES: &[(&str, &str)] = &[
     ("register", "register"),
@@ -342,6 +384,14 @@ pub fn problems(msg: &Value, declared: Option<&[String]>) -> Vec<Problem> {
             }
         })
         .collect();
+    let id = obj.get("externalId").and_then(Value::as_str);
+    if let Some(id) = id.filter(|id| id.len() > MAX_EXTERNAL_ID) {
+        out.push(Problem {
+            pointer: "/externalId".into(),
+            message: format!("the id has {} bytes, more than {MAX_EXTERNAL_ID}", id.len()),
+            hint: Some("use a shorter stable id, such as a hash of the long part".into()),
+        });
+    }
     if let (Some(declared), "record" | "delete") = (declared, ty)
         && let Some(kind) = obj.get("kind").and_then(Value::as_str)
         && !declared.iter().any(|d| d == kind)
@@ -547,6 +597,31 @@ mod tests {
         ] {
             assert!(parse_batch(body).unwrap_err().contains("utf-8"));
         }
+    }
+
+    #[test]
+    fn an_id_too_long_to_index_is_quarantined() {
+        let record = |length: usize| {
+            json!({"type": "record", "kind": "service", "data": {}, "command_id": "cmd_1",
+                "externalId": format!("service:{}", "a".repeat(length - 8))})
+        };
+        let p = partition(
+            vec![record(MAX_EXTERNAL_ID), record(MAX_EXTERNAL_ID + 1)],
+            &["service".into()],
+        );
+        assert_eq!((p.accepted.len(), p.quarantined.len()), (1, 1));
+        assert!(p.quarantined[0].problems[0].message.contains("2001 bytes"));
+    }
+
+    #[test]
+    fn nul_is_replaced_wherever_it_is() {
+        let mut m = json!({"a\0": ["x\0y", {"b": "\0"}], "n": 1, "ok": "z"});
+        assert!(replace_nul(&mut m));
+        assert_eq!(
+            m,
+            json!({"a\u{fffd}": ["x\u{fffd}y", {"b": "\u{fffd}"}], "n": 1, "ok": "z"})
+        );
+        assert!(!replace_nul(&mut m));
     }
 
     #[test]

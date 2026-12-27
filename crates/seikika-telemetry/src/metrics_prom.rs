@@ -41,6 +41,8 @@ pub struct Catalog {
     pub authz_checks_total: IntCounterVec,
     pub mcp_tool_calls_total: IntCounterVec,
     pub connector_lag_seconds: IntGaugeVec,
+    pub connector_freshness_seconds: IntGaugeVec,
+    pub connector_failed_reads: IntGaugeVec,
     pub scoring_backlog: IntGauge,
     pub action_runs_total: IntCounterVec,
     pub index_freshness_seconds: IntGaugeVec,
@@ -56,6 +58,8 @@ struct Labelled {
     authz_checks_total: IntCounterVec,
     mcp_tool_calls_total: IntCounterVec,
     connector_lag_seconds: IntGaugeVec,
+    connector_freshness_seconds: IntGaugeVec,
+    connector_failed_reads: IntGaugeVec,
     action_runs_total: IntCounterVec,
     index_freshness_seconds: IntGaugeVec,
     http_request_seconds: HistogramVec,
@@ -83,12 +87,19 @@ impl Labelled {
             Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
             &["tool", "outcome"],
         )?;
-        let connector_lag_seconds = IntGaugeVec::new(
-            Opts::new(
-                names::CONNECTOR_LAG_SECONDS,
-                "Connector freshness lag in seconds",
-            ),
-            &["connector", "kind"],
+        let connector =
+            |name, help| IntGaugeVec::new(Opts::new(name, help), &["connector", "kind"]);
+        let connector_lag_seconds = connector(
+            names::CONNECTOR_LAG_SECONDS,
+            "Connector freshness lag in seconds",
+        )?;
+        let connector_freshness_seconds = connector(
+            names::CONNECTOR_FRESHNESS_SECONDS,
+            "How old records may get before they are read again, in seconds",
+        )?;
+        let connector_failed_reads = connector(
+            names::CONNECTOR_FAILED_READS,
+            "Reads that failed since the last successful one",
         )?;
         let action_runs_total = IntCounterVec::new(
             Opts::new(names::ACTION_RUNS_TOTAL, "Action runs by action and state"),
@@ -125,6 +136,8 @@ impl Labelled {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -177,6 +190,8 @@ impl Catalog {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -200,6 +215,8 @@ impl Catalog {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
             scoring_backlog,
             action_runs_total,
             index_freshness_seconds,
@@ -235,6 +252,10 @@ impl Catalog {
         self.registry
             .register(Box::new(self.connector_lag_seconds.clone()))?;
         self.registry
+            .register(Box::new(self.connector_freshness_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_failed_reads.clone()))?;
+        self.registry
             .register(Box::new(self.scoring_backlog.clone()))?;
         self.registry
             .register(Box::new(self.action_runs_total.clone()))?;
@@ -253,6 +274,10 @@ impl Catalog {
         let _ = self.mcp_tool_calls_total.with_label_values(&["get", "ok"]);
         let _ = self.command_duration_seconds.with_label_values(&["ok"]);
         let _ = self.connector_lag_seconds.with_label_values(&["_", "_"]);
+        let _ = self
+            .connector_freshness_seconds
+            .with_label_values(&["_", "_"]);
+        let _ = self.connector_failed_reads.with_label_values(&["_", "_"]);
         let _ = self.action_runs_total.with_label_values(&["_", "pending"]);
         let _ = self
             .index_freshness_seconds

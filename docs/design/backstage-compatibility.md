@@ -386,6 +386,21 @@ gives a second id that sanitizes to a taken ref a hash suffix. On 2026-12-07 the
 stand-in deployments; `scripts/backstage-acceptance.sh` runs them when `BACKSTAGE_NODE_PATH` names
 a Backstage install. Design and protocol: [surfaces.md](./surfaces.md).
 
+**Held against real catalogs.** [`experiments/backstage-answer-key`](../../experiments/backstage-answer-key/README.md)
+loads public catalogs into a real Backstage and into Seikika, sends both the requests that Backstage's
+clients and plugins send, and names the reason for every difference. It led to these rules
+([D01MAT57XNBKS0HSB3F6JGJ3JEK](../decisions/D01MAT57XNBKS0HSB3F6JGJ3JEK.md)):
+
+| Rule | Why |
+|---|---|
+| With `deployment`, an entity keeps the reference it has in that Backstage | A client's stored references and filters go on working after the move |
+| Relations from an owner, system, domain, parent or dependency stay when the target is missing or hidden | Backstage does so, and the field already names the target |
+| Metadata and `spec` fields that no Seikika field holds are kept under `backstage` and served where Backstage has them | Plugins read annotations, labels and custom keys that no mapping can foresee |
+| Annotations and labels of people stay out | They often hold directory ids |
+| With `deployment`, `spec` spells references as the descriptor does and has only its keys | Three of three migration trials would not switch clients while a script that compares `spec.owner` with a short name silently found nothing |
+| The package records the form of a reference (`name`, `kind:name`), not its text | The portal decides who may learn that an entity exists |
+| Without `deployment`, answers give full references and filters accept short ones | Several Backstages spell the same team differently |
+
 ## 8. Threats to validity
 
 - **Synthetic catalogs.** The three companies' catalogs are small and written for the demo; they

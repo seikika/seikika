@@ -83,7 +83,7 @@ pub(crate) struct Files<'a> {
 impl<'a> Files<'a> {
     /// The repository's files, with a warning when GitHub lists only part of them.
     async fn open(source: &'a GitFiles, repo: &str, out: &mut Out) -> Result<Self, String> {
-        let files = Self::read_tree(source, repo).await?;
+        let files = Self::known(source, repo).await?;
         if files.partial {
             out.log(
                 "warn",
@@ -95,17 +95,18 @@ impl<'a> Files<'a> {
 
     /// The repository's files, all of them: a missing entity would look deleted.
     pub(crate) async fn list(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
-        let files = Self::read_tree(source, repo).await?;
+        let files = Self::known(source, repo).await?;
         if files.partial {
             return Err(format!(
-                "{repo}: GitHub lists only part of its files, so patterns and Location targets \
-                 there cannot be read; name its descriptor files in `paths`"
+                "{repo}: GitHub lists only part of its files, so patterns there cannot be read; name \
+                 its descriptor files in `paths`"
             ));
         }
         Ok(files)
     }
 
-    async fn read_tree(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
+    /// The repository's files, as far as GitHub lists them.
+    pub(crate) async fn known(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let mut blobs = BTreeMap::new();
         let mut partial = false;
         if source.root.is_none()
@@ -215,7 +216,24 @@ impl<'a> Files<'a> {
             .map_err(|e| ReadError::Source(format!("{path}: {e}")))
     }
 
+    /// Whether GitHub listed only part of the files.
+    pub(crate) fn is_partial(&self) -> bool {
+        self.partial
+    }
+
     pub(crate) async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
+        if self.partial && !self.has(path) {
+            // It may still be there. This way of asking says so for one file at a time.
+            let text = self.source.read(&self.repo, path).await;
+            let text = text.map_err(ReadError::Source)?;
+            return match text {
+                Some(text) if text.len() as u64 > limit => Err(ReadError::File(format!(
+                    "{path} has {} bytes, more than {limit}",
+                    text.len()
+                ))),
+                text => Ok(text),
+            };
+        }
         let bytes = self.read(path, limit).await?;
         Ok(bytes.map(|b| String::from_utf8_lossy(&b).into_owned()))
     }
@@ -264,9 +282,10 @@ fn join(dir: &str, name: &str) -> String {
     }
 }
 
-/// `to`, relative to `dir`, as a path within the repository; `None` when it leaves it.
+/// `to`, relative to `dir`, as a path within the repository; `None` when it leaves it, or holds
+/// characters that a URL reads differently.
 pub(crate) fn within(dir: &str, to: &str) -> Option<String> {
-    if to.starts_with('/') || to.contains(['\\', '\0']) {
+    if to.starts_with('/') || to.contains('\\') || to.contains(char::is_control) {
         return None;
     }
     let mut parts: Vec<&str> = dir.split('/').filter(|p| !p.is_empty()).collect();
@@ -1199,5 +1218,54 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[tokio::test]
+    async fn from_github_a_location_costs_no_other_repository_its_read() {
+        let file = |text: &str| json!({"content": BASE64.encode(text)});
+        let location = "kind: Location\nspec: {targets: ['a/*.yaml', gone.yaml, b.yaml, \
+                        '%2e%2e/%2e%2e/secret/contents/c.yaml', \
+                        \".\t./.\t./secret/contents/c.yaml\"]}\n";
+        let answers = vec![
+            (
+                "/repos/acme/web/contents/catalog-info.yaml",
+                200,
+                file(location),
+            ),
+            (
+                "/repos/acme/web/git/trees/HEAD?recursive=1",
+                200,
+                json!({"tree": [], "truncated": true}),
+            ),
+            ("/repos/acme/web/contents/b.yaml", 200, file("kind: API")),
+            (
+                "/repos/acme/secret/contents/c.yaml",
+                200,
+                file("kind: Group"),
+            ),
+        ];
+        let mut source = source(None, github(answers));
+        let found = crate::backstage::Descriptors::read(&source, "web").await;
+        let found = found.unwrap();
+        let read: Vec<_> = found.files.keys().map(String::as_str).collect();
+        assert_eq!(read, ["b.yaml", "catalog-info.yaml"]);
+        let said = found.problems.said().join("\n");
+        assert!(said.contains("a/*.yaml is not followed"), "{said}");
+        assert!(said.contains("gone.yaml: no such file"), "{said}");
+
+        // A pattern of the operator's is another matter.
+        source.paths = vec!["**/catalog-info.yaml".into()];
+        assert!(
+            crate::backstage::Descriptors::read(&source, "web")
+                .await
+                .is_err()
+        );
+    }
+
+    #[tokio::test]
+    async fn from_github_a_repository_without_commits_has_no_files() {
+        let tree = "/repos/acme/web/git/trees/HEAD?recursive=1";
+        let source = source(None, github(vec![(tree, 409, json!({}))]));
+        assert!(Files::list(&source, "web").await.is_ok());
     }
 }

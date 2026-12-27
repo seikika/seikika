@@ -7,7 +7,7 @@ portal:
   owner: __OWNER__
   seikika: __SEIKIKA__
 
-include: [{package: github:seikika/seikika/packages/backstage@v0.17.0}]
+include: [{package: github:seikika/seikika/packages/backstage@v__RELEASE__}]
 
 connectors:
   - name: catalog

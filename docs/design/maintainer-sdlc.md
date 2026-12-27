@@ -28,13 +28,13 @@ and assess the evidence for high-consequence behaviors.
 |---|---|---|
 | **Orient** | Read [AGENTS.md](../../AGENTS.md), [decisions.md](../decisions/README.md) and the milestone in [v1-spec.md](../v1-spec.md) §3 | `CLAUDE.md` → `AGENTS.md` |
 | **Plan** | Turn exit criteria into checks *before* coding: a test, an acceptance-script step, or a reference-model case | §4 |
-| **Build** | Small changes in a crate of the [workspace](../v1-spec.md) §4 | `pnpm build` prepares embedded UI assets for `cargo build` |
+| **Build** | Small changes in a crate of the [workspace](../v1-spec.md) §4 | `pnpm build` prepares embedded UI assets for `cargo build`, which warns when their sources changed since |
 | **Test** | Unit and integration tests, the differential tests, the relevant acceptance script | §4 |
 | **Review** | `cargo fmt --check`, `cargo clippy -D warnings`; read your own diff | CI |
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |
 | **Record** | Results in [research-log/](../research-log/README.md), one file per entry; decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
-| **Rehearse CI** | `python3 scripts/ci-local.py start`, then `wait`. It runs the ci.yml jobs your change selects, against HEAD merged into the base, and leaves out only what needs GitHub, Docker or another operating system. Scale-gate instruction counts vary by about 1% between CPUs, so a result close to its 2% limit needs CI's own run | [`scripts/ci-local.py`](../../scripts/ci-local.py) |
+| **Rehearse CI** | `python3 scripts/ci-local.py start`, then `wait`. It runs the ci.yml jobs your change selects, against HEAD merged into the base, and leaves out only what needs GitHub, Docker or another operating system. `start --failed` after a committed fix builds the job again, then repeats what failed. A session that runs as root repeats two tests as `nobody`, because they return early for root. Scale-gate instruction counts vary by about 1% between CPUs, so a result close to its 2% limit needs CI's own run | [`scripts/ci-local.py`](../../scripts/ci-local.py) |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
 | **Improve the loop** | A daily retrospective fixes what cost sessions the most time | [maintainer-retrospectives.md](./maintainer-retrospectives.md), `mise run retro:evidence` |
 

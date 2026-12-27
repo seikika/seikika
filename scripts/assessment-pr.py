@@ -21,7 +21,8 @@ import time
 POLICY = ".seikika/assessment-pr.json"
 PACKET_BYTES = 48_000
 OUTPUT_BYTES = 1_048_576
-DEADLINE = 300
+# One check's limit in seconds. scripts/ci-local.py raises it, because its jobs share a machine.
+DEADLINE = int(os.environ.get("SEIKIKA_ASSESSMENT_SECONDS", "300"))
 MAX_TOKENS = 32_000
 MAX_TURNS = 6
 ACTIVE_LEASE = DEADLINE + 15

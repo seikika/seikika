@@ -82,3 +82,15 @@ assert:
       'https://dash.acme.example/runs', 'url':
       'https://dash.acme.example/runs'}] &&
       entity('component:acme/runs-nowhere').links == []
+  - name: What no field holds is kept, without the names of other entities
+    expect: >-
+      entity('api:acme/identity').backstage == {'metadata': {'name':
+      'identity'}, 'spec': {'lifecycle': 'production', 'type': 'openapi'},
+      'references': {'owner': 'kind:name'}} &&
+      entity('group:acme/platform').backstage.metadata.name == 'platform' &&
+      entity('user:ada@acme.example').backstage.references == {'memberOf':
+      'name'}
+  - name: Annotations are kept on every kind
+    expect: >-
+      'backstage.io/source-location' in
+      entity('api:acme/identity').annotations

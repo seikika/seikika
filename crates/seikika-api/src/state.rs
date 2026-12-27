@@ -532,6 +532,15 @@ impl AppState {
                 if let Some(read) = self.hub.last_read(&connector.name, kind) {
                     catalog::set_connector_lag(&connector.name, kind, now.saturating_sub(read));
                 }
+                if let Some(policy) = crate::connectors::freshness(connector, kind) {
+                    let seconds = policy.as_secs();
+                    catalog::set_connector_freshness(&connector.name, kind, seconds);
+                }
+                let failed = self.hub.read(|h| {
+                    let failed = h.failed_read(&connector.name, kind);
+                    failed.map_or(0, |failed| failed.failures)
+                });
+                catalog::set_connector_failed_reads(&connector.name, kind, failed);
             }
         }
         if let Some(pg) = &self.pg {

@@ -48,6 +48,7 @@ CI_TOOLS = {
 CI_ONLY = {
     "staticcheck": "Go lint for experiments; no maintainer task runs it",
     "opa": "the infrastructure example's policy tests in CI; no maintainer task runs it",
+    "promtool": "the alert rules' tests in CI, from Prometheus's release archive",
     "rustsec-osv": "a database commit, not a tool version",
 }
 # package.json directories whose engines.node may stay below mise.toml's node, and why. A manifest
