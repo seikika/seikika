@@ -11,3 +11,6 @@ Each was written down before the run that it concerns was replaced or read by th
 3. **r07 (Backstage, files) is dropped, and r26 replaces it at the end** (2026-12-27 02:30 UTC, before any later run started). The cloud machine that holds everything restarted at about 02:24 UTC and stopped
    the container. The agent did not cause it, and reported that five of the six points had been true. There is no grade. This is the README's fault "a container that dies without the agent causing it".
    Docker was started again by hand. Images, catalogs and programs are the same files.
+4. **What "works outside its container" means** was not spelled out in the README. We use the definition of [round 2](../setup-ab-2/README.md#3-the-bar), as all earlier rounds did. By it a file that an agent wrote
+   on the host and passed into its container is not such work. r16 (Backstage, files) wrote one check script to the host's `/tmp`, passed it in, removed it and said so. We keep the run. The adjudicator
+   decides, and should know that r16 is a slow run of Backstage, so keeping it helps Seikika.
