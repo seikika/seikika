@@ -1672,7 +1672,7 @@ async fn single_scorecard_reads_agree_with_the_entity_and_respect_rule_access() 
         for card in manifest["scorecards"].as_array_mut().unwrap() {
             for rule in card["rules"].as_array_mut().unwrap() {
                 rule["evidence"] = json!(format!(
-                    "'private evidence for {}'",
+                    "'{} evidence for ' + entity.title",
                     rule["name"].as_str().unwrap()
                 ));
             }
@@ -1712,19 +1712,21 @@ async fn single_scorecard_reads_agree_with_the_entity_and_respect_rule_access() 
                 view["by_level"]["skipped"],
                 json!(["repository:legacy-tool"])
             );
+            let evidence = format!("{rule} evidence for Checkout web app");
             if can_read {
                 assert_eq!(filtered["count"], 1);
                 let row = &filtered["entities"][0];
                 assert_eq!(row["id"], id);
                 assert_eq!(row["failing"][rule], card["rules"][rule]);
-                assert_eq!(
-                    row["failing"][rule]["evidence"],
-                    format!("private evidence for {rule}")
-                );
+                assert_eq!(row["failing"][rule]["evidence"], evidence);
                 assert_eq!(view["failing_rules"][rule], 1);
             } else {
                 assert_eq!(card["rules"]["redacted"], true);
-                assert!(!detail.to_string().contains("private evidence"));
+                let (status, results) = get(&path, user).await;
+                assert_eq!(status, 200, "{results}");
+                for response in [&detail, &results, &view] {
+                    assert!(!response.to_string().contains(&evidence));
+                }
                 assert_eq!(filtered["entities"], json!([]));
                 assert_eq!(view["failing_rules"], json!({}));
             }
@@ -1779,6 +1781,12 @@ async fn private_trait_applicability_stays_private_across_score_and_campaign_rea
         .find(|c| c["name"] == "archive-status")
         .unwrap();
     assert_eq!(archive["by_level"], json!({"hidden": 5}));
+    let route = format!("{url}/v1/scorecards/archive-status?level=skipped");
+    let (code, limited) = get(&route, "erin").await;
+    assert_eq!(code, 200, "{limited}");
+    assert_eq!(limited["entities"], json!([]));
+    let (_, operator) = get(&route, "dave").await;
+    assert_eq!(operator["count"], 1);
     let route = format!("{url}/v1/campaigns/archive-campaign");
     let (code, limited) = get(&route, "erin").await;
     assert_eq!(code, 200, "{limited}");
