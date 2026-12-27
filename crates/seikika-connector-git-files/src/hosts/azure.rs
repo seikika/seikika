@@ -162,7 +162,8 @@ impl Azure {
                     continue;
                 }
                 let part = |v: &Value| v.as_str().map(str::to_owned);
-                let (Some(project), Some(name), Some(id)) = (
+                let (Some(area), Some(project), Some(name), Some(id)) = (
+                    part(&item["project"]["id"]),
                     part(&item["project"]["name"]),
                     part(&item["name"]),
                     part(&item["id"]),
@@ -172,7 +173,8 @@ impl Azure {
                 let branch = item["defaultBranch"].as_str();
                 found.push(Repo {
                     name: format!("{project}/{name}"),
-                    key: id,
+                    // Under its project, or a caller who may see only that is turned away.
+                    key: format!("{}/_apis/git/repositories/{id}", encode(&area)),
                     branch: branch.map(|b| b.trim_start_matches("refs/heads/").to_owned()),
                     head: None,
                     web: part(&item["webUrl"]).unwrap_or_default(),
@@ -184,7 +186,7 @@ impl Azure {
     }
 
     fn repository(&self, repo: &Repo) -> String {
-        format!("{}/_apis/git/repositories/{}", self.base, repo.key)
+        format!("{}/{}", self.base, repo.key)
     }
 
     pub async fn head(

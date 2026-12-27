@@ -16,6 +16,7 @@ npm --prefix scripts/github-emulate ci --ignore-scripts
 | `experiments/real-integrations/github-sign-in/run.sh` | Playwright with Chromium, openssl, PyYAML, `SEIKIKA_OPENFGA_BIN` | Six lines start with `ok` |
 | `python3 experiments/real-integrations/messages/run.py target/debug/seikika` | Root, docker, psql, openssl, PyYAML, `SEIKIKA_OPENFGA_BIN` | The last line ends with `PASS` |
 | `python3 experiments/real-integrations/cloud-clusters/run.py CONNECTOR AUTHENTICATOR` | Root, docker, openssl, [requirements.txt](cloud-clusters/requirements.txt), and ports 80, 443, 6443, 18080 and 21362 | The last line ends with `PASS` |
+| `python3 experiments/real-integrations/code-hosts/gitlab.py CONNECTOR` | docker, openssl, and the GitLab of `scripts/gitlab/harness.sh start` | The last line ends with `PASS` |
 
 `CONNECTOR` is `target/debug/seikika-connector-kubernetes`. `AUTHENTICATOR` is a build of
 [aws-iam-authenticator](https://github.com/kubernetes-sigs/aws-iam-authenticator): in its v0.7.25

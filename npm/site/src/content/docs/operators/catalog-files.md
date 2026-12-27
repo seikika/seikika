@@ -150,7 +150,7 @@ The API writes the slash in an ID as `%2F`. The command `seikika get` needs a to
 
 In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 
-The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
+The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub, or [another code host](https://seikika.com/next/operators/code-hosts/) in the Next edition, shows the change within the `freshness` interval, plus the time of one read.
 
 **A file with an error keeps the entities it declared before,** and every other file goes on updating. The log names the file. An administrator can also ask the portal which files it cannot read. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
 

@@ -42,3 +42,16 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/install.rs
     scope: [crates/seikika-cli/src/install.rs]
+  - id: code-hosts-missing-is-not-unreadable
+    name: code_hosts_missing_is_not_unreadable
+    decision: D01MATY2EVE9F6R7DX0R394V2VZ
+    decisionDoc: docs/decisions/D01MATY2EVE9F6R7DX0R394V2VZ.md
+    statement: >-
+      On GitLab, Azure DevOps and Bitbucket, a file counts as missing only
+      when the host says that it does not exist. A refused token, half an
+      answer or an empty list of repositories fails the read.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/hosts/tests.rs
+    scope:
+    - crates/seikika-connector-git-files/src/hosts.rs
+    - crates/seikika-connector-git-files/src/hosts/**

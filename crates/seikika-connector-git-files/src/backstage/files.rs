@@ -123,9 +123,10 @@ impl Descriptors {
             } else {
                 Files::known(source, repo).await?
             };
-            for path in found.wanted.iter().filter(|p| p.contains(GLOB)) {
-                let dir = parent(&path[..path.find(GLOB).unwrap_or_default()]);
-                if files.under(dir).await?.partial {
+            for want in first_reads(repo, &source.paths) {
+                if let Want::Folder(_, dir) = want
+                    && files.under(&dir).await?.partial
+                {
                     return Err(Files::too_many(repo));
                 }
             }

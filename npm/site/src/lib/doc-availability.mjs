@@ -7,6 +7,7 @@ export const portInstallTools = [...starterTools, 'seikika-connector-port', 'sei
 const capabilities = {
   'backstage-takeover': ['cli:0.20.0', 'connector:backstage', 'surface:backstage', 'package:backstage'],
   'catalog-files': ['cli:0.20.0', 'connector:git-files'],
+  'code-hosts': ['cli:0.21.0', 'connector:git-files'],
   'entity-documents': ['cli:0.20.0', 'connector:git-files'],
   'repository-templates': ['cli:0.20.0', 'connector:github'],
   'portal-notifications': ['cli:0.20.0'],
