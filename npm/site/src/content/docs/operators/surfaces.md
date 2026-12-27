@@ -65,3 +65,19 @@ A surface is any program that reads four variables, listens on a loopback port a
 **Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`.
 
 In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.
+
+## Run your own backend as a surface
+
+A surface can also be a small service of your own, such as the backend of a Backstage plugin that you are replacing. It gets any HTTP method and path under `/x/<name>/`, after the server has signed the caller in.
+
+| In a Backstage backend plugin | In a surface |
+| --- | --- |
+| `httpRouter` | Listen on the loopback port in your ready line |
+| `httpAuth`, `userInfo` | The `seikika-user` header, such as `user:ada@acme.example` |
+| `catalogServiceRef` | Read `/v1` at `SEIKIKA_API_URL` as the caller |
+| `database` | Bring your own. Pass its address in `config` as `${secret:NAME}`. Each instance of the portal starts its own copy of the program, so do not keep shared data in files |
+| `permissions` | Decide in your program. An entity that `/v1` returns is one the caller may see |
+| `scheduler`, `cache` | Nothing. Do it in your program |
+| `logger` | Print to standard error. The lines appear in the server's log |
+
+A surface cannot write to the catalog, run an action, or serve a page with scripts. The server removes the `Location` header, so redirects do not work. A request is limited to 1 MiB and an answer to 60 seconds. If you need any of these, run a separate service.

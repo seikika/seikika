@@ -41,6 +41,10 @@ Run these checks from the root of the checkout whose mise config you want to use
 | Server needs `openfga` | Run the OpenFGA binary with `version` and check `SEIKIKA_OPENFGA_BIN`. | Install the server binary and set its absolute path. Keep authorization enabled for permission examples and shared deployments. |
 | `/healthz` responds but `/readyz` returns 503 | Read the readiness problem code and server logs. | Check the database connection, initial connector runs, or federation child access. Retry readiness once the first snapshot is available. |
 | A read returns 401 | Check the host, authentication mode, and credential. | In the loopback tutorial use `--as`. For a shared portal use a token or the identity provider your operator configured. |
+| HTTP 403 `identity-unmapped` | Your provider knows the person, but the catalog does not. Exactly one `User` must match the claim. | Add the person to the source, or remove the duplicate. |
+| HTTP 503 `missing-authorization-model` | Check whether the manifest has an `authz` section. | [Configure permissions](/operators/access/#configure-permissions). |
+| HTTP 403 `insufficient-scope` | Compare the token's scope with the request. | Issue a token with the scope the request needs. |
+| HTTP 404 for an entity that exists | Open `/v1/me` with the same credential. | The person may not see the entity. Check the relationships that `can_view` needs. |
 | A field or scorecard rule shows a redaction marker | Check the required relation in the response. Ask the operator to confirm your identity and access. | Handle the hidden value in your client. Request access through the portal's usual process if you need the details. |
 | `/readyz` reports unconfined connectors | Check the host's Landlock support and `SEIKIKA_CONNECTOR_CONFINEMENT`. | Use a supported host and `required` confinement when your deployment depends on that boundary. |
 

@@ -190,3 +190,33 @@ SEIKIKA_REPLACES_POLICY=$OLD seikika serve portal --listen 127.0.0.1:8080 --deta
 ```
 
 If you stopped the portal first, start it without the variable. With `--detach`, the command waits a minute, then fails and prints the digest as `active_policy`. The portal still runs, so stop it, then start it again with that value. With several instances, [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres) beside the running ones.
+
+## Check a file before it is merged
+
+A pull request can break a catalog file, and the component then leaves the portal. To check a file in CI, save this as `check/seikika.yaml`:
+
+```yaml
+apiVersion: seikika.com/v1alpha1
+portal: {name: check, owner: "group:platform", seikika: "0.20"}
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: repos
+      paths: [catalog-info.yaml]
+      backstage: {deployment: default}
+    records: [backstage-component, backstage-api, backstage-resource, backstage-system, backstage-domain]
+```
+
+Put the checkout in a directory of its own, such as `repos/payments`. From the directory that holds `check` and `repos`, run:
+
+```sh
+seikika connector records --portal check --name catalog 2>&1 >/dev/null | tee problems.txt
+test ! -s problems.txt
+```
+
+A problem prints a line such as `connector warn: payments/catalog-info.yaml: …`. Use the second command's result, because `seikika` exits with 0 when another entity in the files is valid. The check does not notice an owner that does not exist, because groups are defined in another repository.
+
+The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-files) has these files, three small repositories and tests for the policy.

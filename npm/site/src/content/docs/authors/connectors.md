@@ -49,6 +49,29 @@ The driver starts the connector and requests records for `example-item`. Look fo
 
 For the language-neutral exchange, see the [stdio protocol reference](/reference/connector-protocol/). For remote connectors, see the [connector control design](https://github.com/seikika/seikika/blob/main/docs/design/connector-control.md) and its [JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/connector-messages.schema.json). For examples of how operators configure shipped connectors, see the [connector directory](/connectors/).
 
+## Run it from your portal
+
+In the manifest, set the connector's `package` to the path of your program, such as `./connectors/teams.py`. A relative path starts at the directory of `seikika.yaml`. `seikika validate` does not check that the program exists.
+
+A running portal does not pass its environment to a connector, except `PATH`, `HOME`, `TMPDIR` and the proxy and certificate variables. Pass every setting through `config`, with `${secret:NAME}` for a credential.
+
+## Replace a Backstage entity provider
+
+A connector does the work of an entity provider. A completed scan replaces everything that the connector sent before, like a `full` mutation. The portal asks for scans on the `freshness` interval in the manifest, so you need no scheduler. Send your system's own fields and map them to a kind in the manifest. You do not build `Component` envelopes.
+
+A scan that would remove 90% or more of a kind's records is held, and the portal keeps them. A kind with a single record is not protected. If the removal is right, send a [`delete` message](/reference/connector-protocol/#targeted-reads-and-failures) for each record.
+
+## Replace a Backstage processor
+
+| Your processor | In Seikika |
+|---|---|
+| Adds or renames fields | The `set` expression in the kind's `map` |
+| Adds fields to a kind that a package defines | `kindExtensions`, with your own namespace |
+| Emits relations | [`relations` in the kind's `map`](/operators/manifest/#relate-entities) |
+| Validates an entity | A scorecard rule. It reports the problem and does not reject the entity |
+| Looks something up in another system | A connector that sends those records, with [its own `map` rule and an entry in `sources`](/operators/manifest/#fill-one-kind-from-two-connectors) |
+| Reads a custom kind from `catalog-info.yaml` | Keep Backstage's catalog backend, and list the kind in the [Backstage connector's `kinds`](/connectors/backstage/reference/#settings) |
+
 ## Publish a first-party guide
 
 List at least two distinct decisions your connector supports. For each, identify the reader, the field or relationship they inspect, and what they can do with it. Put one reproducible fixture under **Worked example** after the use cases. If both uses lead to the same action, revisit the connector’s capabilities before publishing. The first-party publishing standard includes the review criteria, shared components and screenshot workflow. [Connector publication standard](https://github.com/seikika/seikika/blob/main/docs/design/connector-field-guides.md) · [GitLab worked example](/connectors/gitlab/example/)

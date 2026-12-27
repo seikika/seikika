@@ -108,6 +108,14 @@ A request may take 12 seconds and an answer may have 8 MiB. A full read stops at
 
 Only `GET` is sent, so an API that needs `POST`, such as a GraphQL one, cannot be read.
 
+## Check the settings before you deploy
+
+`seikika validate` does not check the expressions inside `config`. This command starts each connector with its settings and names the one that is wrong:
+
+```sh
+seikika connector test --all --portal .
+```
+
 ## Fix a failed read
 
 A stored kind’s error is on the portal’s Operations page. A live kind’s error is in the panel.

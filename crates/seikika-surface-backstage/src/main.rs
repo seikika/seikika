@@ -747,6 +747,7 @@ fn routes(app: Arc<App>) -> Router {
         .route("/refresh", post(refresh))
         .route("/locations", get(locations).fallback(unsupported))
         .fallback(unsupported)
+        .method_not_allowed_fallback(unsupported)
         .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .with_state(app);
     Router::new()

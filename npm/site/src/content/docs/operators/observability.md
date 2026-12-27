@@ -50,6 +50,10 @@ A failed read removes nothing. After a complete read, the portal removes the rec
 
 The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
 
+## See whether people use the portal
+
+Seikika has no usage analytics and no equivalent of Backstage's analytics API. `/metrics` counts requests by route, action runs by action and agent calls by tool. None of these identifies a person, so they do not give you a number of weekly users. The log of your access proxy can.
+
 ## Diagnose an issue
 
 1. Record the affected journey, environment, first observed UTC time, and latest deploy or configuration change. Check traffic, error rate, latency, and saturation against the usual baseline. Separate portal availability from instrumentation availability with an independent HTTP check.

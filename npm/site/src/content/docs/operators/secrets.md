@@ -15,6 +15,14 @@ Seikika keeps secrets in memory. Each connector receives only its own resolved c
 
 A running portal does not pass its own environment to connectors. For example, set `token: ${env:GITHUB_TOKEN}` in the manifest. The GitHub, GitLab and Git files connectors find `GITHUB_TOKEN` or `GITLAB_TOKEN` by themselves only under commands such as `seikika report`.
 
+## Rotate a credential
+
+The portal reads secrets when it starts. A connector that restarts keeps the old value.
+
+1. Create the new credential beside the old one.
+2. Update the secret store, then restart the instances one at a time.
+3. Check in **Operations** that the connector completed a read. Then remove the old credential.
+
 ## Supply secrets in a shared deployment
 
 Set `SEIKIKA_SECRETS_CONFIG` to the path of a JSON or YAML configuration file. The lookup checks environment variables before configured providers, and keeps what a provider returns in memory. You can configure Vault, AWS Secrets Manager, Google Cloud Secret Manager, or Azure Key Vault. Map each logical name to the matching provider ID.

@@ -93,7 +93,7 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
-              'operators/deploy', ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
+              'operators/deploy', ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/security', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
               ...(showChecks ? ['operators/permission-checks'] : []),
               ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
@@ -104,12 +104,12 @@ export default defineConfig({
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
-              ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
+              ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []), 'operators/move-plugins',
             ] },
             { label: 'Package authors', collapsed: true, items: [
-              'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',
+              'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets', 'authors/portal-components',
             ] },
-            { label: 'Users', collapsed: true, items: ['users', 'users/actions', 'users/refresh'] },
+            { label: 'Users', collapsed: true, items: ['users', ...(showCatalogFiles ? ['users/your-component'] : []), 'users/actions', 'users/refresh'] },
             { label: 'Agents', collapsed: true, items: [{ autogenerate: { directory: 'agents' } }] },
             { label: 'Maintainers', collapsed: true, items: [{ autogenerate: { directory: 'maintainers' } }] },
           ],
@@ -149,7 +149,7 @@ export default defineConfig({
           label: 'Compare',
           // Listed by hand so the protocols group gets a label and follows the pages; add new compare pages here.
           items: [
-            'compare', 'compare/backstage', 'compare/port', 'compare/cortex', 'compare/opslevel',
+            'compare', 'compare/backstage', 'compare/choosing', 'compare/port', 'compare/cortex', 'compare/opslevel',
             'compare/betterer', 'compare/openssf-scorecard', 'compare/dx-fabric',
             'compare/linters-and-formatters', 'compare/acknowledgments',
             { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },

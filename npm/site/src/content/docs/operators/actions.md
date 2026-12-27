@@ -84,6 +84,19 @@ A command receives each input as `SEIKIKA_INPUT_` and its name, all inputs as JS
 
 `succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
 
+## Replace a Backstage scaffolder action or form
+
+An action runs one executor. It has no list of steps, conditions between steps or shared workspace. Put a sequence in one script or CI workflow.
+
+| Your scaffolder action's code | Use |
+|---|---|
+| Edits files in a repository | `change`, with your script as `run` |
+| Needs Node packages, or takes minutes | `github-workflow` or `gitlab-pipeline`, with the code in that repository |
+| Calls one internal service | `webhook`. Seikika checks only the response status, so add a postcondition |
+| Is a short command on the portal's server | `command`. The program must be installed there |
+
+`inputs` accepts text, numbers, yes or no, lists and one level of objects, with `pattern`, `enum`, limits and defaults. `seikika validate` refuses `oneOf`, `anyOf`, `if` and `$ref`. There are no forms with several pages and no custom form fields. There is no picker over the whole catalog, such as `OwnerPicker` or `EntityPicker`. `enumFrom` gives the choices from an expression over the action's target, as `entity`, and `policy`. For example, `"['group:web', 'group:payments']"` offers two groups. To let people choose any entity of a kind, make that kind the action's `kind`, so that they choose the target.
+
 ## Test allowed and refused requests
 
 From the practice checkout, run:

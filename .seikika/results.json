@@ -6564,6 +6564,9 @@
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/authors/portal-components.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/authors/registries.mdx": {
         "level": "gold"
       },
@@ -6586,6 +6589,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/betterer.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/choosing.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/cortex.md": {
@@ -6978,6 +6984,9 @@
       "site-page:npm/site/src/content/docs/operators/migrate-from-backstage.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/move-plugins.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/notifications.md": {
         "level": "gold"
       },
@@ -7003,6 +7012,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/security.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
@@ -7310,6 +7322,9 @@
       },
       "site-page:npm/site/src/content/docs/users/refresh.md": {
         "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/users/your-component.md": {
+        "level": "gold"
       }
     },
     "maintainer-skill": {
@@ -7609,6 +7624,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:check:example-pages": {
+        "level": "gold"
       },
       "task:mise:check:federation-parity": {
         "level": "gold"

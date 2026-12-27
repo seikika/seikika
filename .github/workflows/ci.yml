@@ -161,6 +161,8 @@ jobs:
         run: |
           pnpm --filter @seikika/astro-report exec playwright install --with-deps chromium
           mise run test:product
+      - name: Follow the example pages and look for the labels they name
+        run: mise run check:example-pages
       - name: >-
           Install OpenFGA, actionlint, OpenSSF Scorecard and osv-scanner from
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec

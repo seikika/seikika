@@ -31,6 +31,16 @@ Every external ID needs a prefix of lowercase letters, digits or hyphens, then a
 
 For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.19.0/docs/design/connector-control.md).
 
+## What is versioned
+
+| You build | The version it names | On a mismatch |
+|---|---|---|
+| A connector | `SEIKIKA_CONNECTOR_PROTOCOL`, `v1` | The connector should exit before it registers |
+| A [surface](/operators/surfaces/) | `protocol` in its ready line, `v1` | The server does not use it and logs why |
+| A [component for entity pages](/authors/portal-components/) | `apiVersion`, `1` or `2` | The page shows the standard view |
+
+Seikika is before version 1.0 and has published no deprecation period for these. Test your extension against the release you will run.
+
 ## Rust and UI packages
 
 Select the matching version on docs.rs or npm when checking a released API.
