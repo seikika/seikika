@@ -8033,6 +8033,9 @@
       "task:mise:test:mutation:js:baseline": {
         "level": "gold"
       },
+      "task:mise:test:mutation:lean": {
+        "level": "gold"
+      },
       "task:mise:test:mutation:rust": {
         "level": "gold"
       },

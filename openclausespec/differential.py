@@ -1,11 +1,13 @@
 """Compare typed editions and independently replay every concrete witness."""
 
 import argparse
+from collections import Counter
 from itertools import product
 import json
 from pathlib import Path
 from random import Random
 import subprocess
+import sys
 
 import impact
 from reference import decide, load_clause, read_json, valid_facts
@@ -52,17 +54,65 @@ def generated():
                                                            evidence="https://example.org/v2"))
 
 
+def amendments(old):
+    """Yield expected relations independently of the comparison algorithms."""
+    rules = old["require"]
+    yield "equivalent", dict(previous=old, proposed=dict(old, must="Reword the same requirement."))
+    other = "https://example.org/recollect"
+    if old["evidence"] == other:
+        other += "/next"
+    yield "different_contract", dict(previous=old, proposed=dict(old, evidence=other))
+
+    extra = "additional"
+    while extra in rules:
+        extra += "_"
+    extended = dict(old, require={**rules, extra: True})
+    yield "stronger", dict(previous=old, proposed=extended)
+    yield "weaker", dict(previous=extended, proposed=old)
+
+    # Swapping a required key separates the pass sets but keeps their intersection.
+    swapped = extended["require"].copy()
+    del swapped[next(iter(rules))]
+    yield "incomparable", dict(previous=old, proposed=dict(old, require=swapped))
+
+    def incompatible(test):
+        return 0 if type(test) is bool else False
+
+    if len(rules) >= 2:
+        both = {k: incompatible(rules[k]) for k in sorted(rules)[:2]}
+        yield "incomparable", dict(previous=old, proposed=dict(old, require=rules | both))
+
+    for key, test in rules.items():
+        changed = dict(old, require={**rules, key: incompatible(test)})
+        yield "incomparable", dict(previous=old, proposed=changed)
+        if isinstance(test, dict):
+            (op, value), = test.items()
+            for step in (-1, 1):
+                if 0 <= value + step <= MAX:
+                    bound = {op: value + step}
+                    changed = dict(old, require={**rules, key: bound})
+                    tighter = (op == "min") == (step > 0)
+                    yield "stronger" if tighter else "weaker", dict(previous=old, proposed=changed)
+
+
 def internal(directory):
     paths = sorted(directory.glob("*.yaml"))
     if not paths:
         raise ValueError("no internal clauses")
+    counts = Counter()
     for path in paths:
         old = load_clause(path.read_bytes())
-        rules = old["require"]
-        key = next(iter(rules))
-        # Exercise an actual adoption with an incompatible type on one key.
-        changed = {**rules, key: 0 if type(rules[key]) is bool else False}
-        yield dict(previous=old, proposed=dict(old, require=changed))
+        seen = set()
+        for expected, case in amendments(old):
+            actual = impact.compare(**case)["relation"]
+            if actual != expected:
+                raise ValueError(f"{path}: expected {expected}, got {actual}: {case}")
+            seen.add(actual)
+            counts[actual] += 1
+            yield case
+        if seen != {"stronger", "weaker", "equivalent", "incomparable", "different_contract"}:
+            raise ValueError(f"{path}: incomplete amendment coverage")
+    print(f"Internal synthetic amendments across {len(paths)} clauses: {dict(counts)}", file=sys.stderr)
 
 
 def replay(case, facts):
@@ -71,6 +121,22 @@ def replay(case, facts):
     # JSON round-trip also checks the unsigned domain and key validity.
     checked = read_json(json.dumps(facts).encode())
     return tuple(decide(case[side]["require"], checked) for side in SIDES)
+
+
+def reference_conflicts(case):
+    """Check overlap using only the reference evaluator on individual requirements."""
+    left, right = (case[side]["require"] for side in SIDES)
+
+    def overlap(key):
+        # If two closed ranges overlap, one endpoint witnesses it. Keep bool
+        # and int probes in a list because False and 0 hash and compare alike.
+        rules = [{key: left[key]}, {key: right[key]}]
+        probes = [False, True, 0, MAX]
+        for test in (left[key], right[key]):
+            probes.extend(test.values() if isinstance(test, dict) else [test])
+        return any(all(decide(rule, {key: value}) == "pass" for rule in rules) for value in probes)
+
+    return sorted(k for k in left.keys() & right.keys() if not overlap(k))
 
 
 def canonical(case, report, *, costs=False):
@@ -156,6 +222,8 @@ def check(cases, oracle, engine=python_reports, *, costs=True):
             try:
                 if canonical(case, reference, costs=costs) != canonical(case, report):
                     return case, f"{reference} != {report}"
+                if "conflicts" in report and report["conflicts"] != reference_conflicts(case):
+                    return case, "conflicts disagree with the reference evaluator"
             except (ValueError, TypeError, KeyError) as error:
                 return case, str(error)
         return None
