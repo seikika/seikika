@@ -1,0 +1,7 @@
+name: file-size first violation
+fixtureSet: edge
+assert:
+  - name: One step past the cutoff fails
+    expect: >-
+      score('module-size', 'module-size:src/edge.rs').rules['within-limit'] ==
+      'fail'

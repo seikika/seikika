@@ -1,0 +1,18 @@
+[
+  [["preview", "submit", "approve", "approve"], "pending"],
+  [["preview", "submit", "approve", "carol"], "running"],
+  [["preview", "submit", "approve", "self"], "pending"],
+  [["preview", "submit", "carol", "approve"], "running"],
+  [["preview", "submit", "carol", "carol"], "pending"],
+  [["preview", "submit", "carol", "self"], "pending"],
+  [["preview", "submit", "self", "approve"], "pending"],
+  [["preview", "submit", "self", "carol"], "pending"],
+  [["preview", "submit", "self", "self"], "pending"],
+  [["preview", "submit", "approve", "carol", "finish", "refresh"], "verifying"],
+  [["preview", "submit", "approve", "carol", "finish", "second", "refresh"], "verifying"],
+  [["preview", "submit", "approve", "carol", "finish", "first", "refresh"], "verifying"],
+  [["preview", "submit", "approve", "carol", "finish", "first", "second", "refresh"], "succeeded"],
+  [["first", "second", "preview", "submit", "approve", "carol", "finish"], "unverified"],
+  [["preview", "submit", "approve", "carol", "crash"], "unknown"],
+  [["preview", "submit", "approve", "carol", "finish", "crash"], "unknown"]
+]

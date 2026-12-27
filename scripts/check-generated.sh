@@ -102,7 +102,7 @@ generated .seikika/maintained-python.json python3 .seikika/maintained-python-inv
 # The first-party schema contracts live at the top level. Vendored schemas are nested.
 core_schemas() {
   git ls-files -z -- ':(glob)crates/seikika-model/schema/*.schema.json' |
-    jq -Rs '{subjects: split("\u0000") | map(select(length > 0) | "json-schema:" + .)}'
+    jq -Rs '{subjects: split("\u0000") | map(select(length > 0) | "json-schema:" + .), tracked: {prefix: "json-schema:", include: ["crates/seikika-model/schema/*.schema.json"]}}'
 }
 generated .seikika/core-schemas.json core_schemas
 

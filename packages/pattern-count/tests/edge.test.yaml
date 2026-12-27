@@ -1,0 +1,7 @@
+name: pattern-count first violation
+fixtureSet: edge
+assert:
+  - name: One step past the cutoff fails
+    expect: >-
+      score('person-orm', 'person-orm:app/api/edge.py').rules['no-matches'] ==
+      'fail'

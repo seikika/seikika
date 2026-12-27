@@ -1,0 +1,16 @@
+{
+  "hit": true,
+  "wrong": false,
+  "generic": false,
+  "stale": false,
+  "clean": false,
+  "size": true,
+  "missingOnly": false,
+  "hidden": true,
+  "wrongLanguage": false,
+  "language": true,
+  "lostPin": true,
+  "unrelated": false,
+  "cleanAlert": true,
+  "benchmarkSha256": "7d52a44b1a92744303fe8bc1fac39a1f8d140496f3c0ab0ef3aebd5beb5c9727"
+}
