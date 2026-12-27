@@ -187,6 +187,10 @@ test('a template opens a pull request with changes and deletions', async () => {
   // With `update`, the same branch and pull request take the new files.
   await publish(change({ update: true }), { 'skeleton/${{ values.name }}.yaml': 'second\n' });
   const second = await both({ name: 'ledger' });
+  assert.match(second.preview.effects[0].detail, /replacing what add-ledger holds$/);
+  assert.match(second.preview.effects[0].after.replaces, /^[0-9a-f]{40}$/);
+  await publish(change({ update: true, branchName: 'trunk', targetBranchName: 'add-ledger' }), skeleton);
+  assert.match((await act('preview', { name: 'ledger' })).blockers.join(), /trunk is the default branch/);
   assert.equal(second.run.outputs.links[0].url, run.outputs.links[0].url);
   assert.equal(await read('infrastructure', 'apps/ledger.yaml', 'add-ledger'), 'second\n');
 });

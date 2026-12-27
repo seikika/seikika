@@ -879,13 +879,21 @@ impl GitHub {
             }
         }
         let update = input.flag("update", false);
+        let mut replaced = None;
+        if branch == base {
+            return blocked(format!("its branch and its target are both {branch}"));
+        }
         if !new {
             if self.commit(slug, &base).await?.is_none() {
                 return blocked(format!("{slug} has no branch {base}"));
             }
             let head = format!("/repos/{slug}/git/ref/heads/{branch}");
-            if !update && self.get(&head).await?.is_some() {
+            replaced = self.get(&head).await?;
+            if !update && replaced.is_some() {
                 return blocked(format!("{slug} already has a branch {branch}"));
+            }
+            if replaced.is_some() && self.default_branch(slug).await? == branch {
+                return blocked(format!("{branch} is the default branch of {slug}"));
             }
         }
         let files = sendable(operation)?;
@@ -903,10 +911,14 @@ impl GitHub {
                 after[field] = input.0[name].clone();
             }
         }
-        let detail = format!(
+        let mut detail = format!(
             "Open a pull request in {slug} from {branch} to {base} with {} files",
             files.len()
         );
+        if let Some(head) = &replaced {
+            after["replaces"] = head["object"]["sha"].clone();
+            detail += &format!(", replacing what {branch} holds");
+        }
         let said = input.text("commitMessage").unwrap_or(title);
         Ok(Act {
             effect: effect(
