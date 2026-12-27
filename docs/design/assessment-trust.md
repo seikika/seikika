@@ -66,6 +66,45 @@ Two maintainer scorecards hold guards to account:
 | `maintainer-decision-guard` | DecisionGuard | `names-the-breach` (a decision id and a statement), `catches-something` (the basis has its check, route or reason), `resolves` (the files exist, CI runs the check, the policy names the criterion) | New guards must pass |
 | `maintainer-decision-coverage` | New records and previously classified decisions | `disposition` | Account for new decisions. Unclassified earlier records stay in the inventory. |
 
+### Historical review
+
+At [03f34298](https://github.com/seikika/seikika/tree/03f34298527599b25dc43f67425bf94ab7fb83ae/docs/decisions)
+the log held 311 decisions. The maintainers compared every record with the guard
+and disposition files by decision ID, checked the named paths and inspected
+the surviving obligation. Conflicts, trust boundaries and missing evidence
+came first because a passing reference check can conceal a changed obligation.
+
+The [guard roster](../../.seikika/guards/historical.yaml) and
+[disposition roster](../../.seikika/dispositions/historical.yaml) account for
+the 229 previously unclassified decisions. The following counts describe that
+review. Count a decision once even when it has several checks.
+
+| Classification | Decisions |
+| --- | ---: |
+| Measured checks | 79 |
+| Measured checks with an additional open gap | 2 |
+| Open gap only | 8 |
+| Historical context with source | 76 |
+| Obligation assigned to an adopted standard | 44 |
+| Provision replaced by a later decision | 20 |
+
+An owner changing an affected area should search the [decision index](../decisions/README.md#browse-and-check)
+for its obligations. For an unguarded entry, replay the named failure beside a
+healthy case before replacing the reason with a measured check. For example,
+matching a CODEOWNERS path does not establish that competing claims freeze.
+Approval by a second person does not prove the session was interactive.
+
+The catalog surface now tests write refusal and the Backstage connector runs
+conformance tests. The [remaining review](../../.seikika/guards/backstage-compatibility.yaml)
+covers plugin loading and distribution. The [image staging list](../../scripts/stage-image-archives.sh)
+selects binaries for both architectures. Recheck the delivered image when it changes.
+
+The [decision checker](../../scripts/decision-id.py) catches a lost final mapping
+through D01MAV4TT4P8YSHQ2VRVW8CTHET, even when removing it would take an
+older record out of the portal filter. The portal evaluates new decisions.
+A reference to a fixture establishes where to look. Reopen the classification
+if the fixture moves, the control changes or an adverse example escapes.
+
 ### 2.1 The reserved-kind decisions
 
 The first guards hold the four reserved-kind decisions (D01M91JBXQ58ZQ5ECCKPE4DJB9W,

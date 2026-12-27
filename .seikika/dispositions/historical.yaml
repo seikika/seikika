@@ -1,0 +1,1464 @@
+records:
+  - id: history-d01m7tcj31r0000000000000000
+    name: Historical rationale · D1
+    decision: D01M7TCJ31R0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31R0000000000000000.md
+    statement: >-
+      Build an open-source, agent-first IDP ("Seikika") with a Rust core and
+      four interfaces (API, MCP, CLI, UI); humans are a secondary audience.
+    basis: context
+    reason: >-
+      The founding audience and four interfaces describe the product charter.
+      The plan tracks delivery by milestone.
+    scope: [docs/plan.md]
+  - id: history-d01m7tcj31t0000000000000000
+    name: Historical rationale · D3
+    decision: D01M7TCJ31T0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31T0000000000000000.md
+    statement: >-
+      Config authoring follows the Pulumi model (real languages emit a
+      manifest), replacing the earlier Starlark proposal.
+    basis: context
+    reason: >-
+      The original language comparison led to the typed builder. The v1
+      specification narrows the set of supported emitters.
+    scope: [docs/plan.md]
+  - id: history-d01m7tcj31w0000000000000000
+    name: Historical rationale · D5
+    decision: D01M7TCJ31W0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31W0000000000000000.md
+    statement: Don't adopt Port Ocean as the framework.
+    basis: context
+    reason: >-
+      Ocean was a framework candidate. Its evaluation explains the transport
+      choice without imposing an ongoing dependency ban.
+    scope: [docs/ocean.md]
+  - id: history-d01m7tcj31x0000000000000000
+    name: Historical rationale · D6
+    decision: D01M7TCJ31X0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31X0000000000000000.md
+    statement: Observability.
+    basis: context
+    reason: >-
+      The initial backend choice explains the telemetry contract. Later
+      decisions assign bootstrap ownership to the telemetry crate.
+    scope: [docs/plan.md]
+  - id: history-d01m7tcj31z0000000000000000
+    name: Historical rationale · D8
+    decision: D01M7TCJ31Z0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31Z0000000000000000.md
+    statement: >-
+      Red-team gaps A2, A3, B1, B4 and C1 to be designed; notifications are
+      GitHub-native, email and webhook, Slack out of scope; demos deferred.
+    basis: context
+    reason: >-
+      The threat review lists design work for the initial gaps. Track each
+      mitigation at its implementation boundary.
+    scope: [docs/red-team.md]
+  - id: history-d01m7tcj3200000000000000000
+    name: Historical rationale · D9
+    decision: D01M7TCJ3200000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3200000000000000000.md
+    statement: >-
+      Ship GitHub Actions for the portal SDLC (local → CI → PR → ephemeral
+      preview → prod) and for customers' service repos.
+    basis: context
+    reason: >-
+      The lifecycle design motivates automation across delivery stages.
+      Composable actions now define the supported interfaces.
+    scope: [docs/design/sdlc.md]
+  - id: history-d01m7tcj3220000000000000000
+    name: Historical rationale · D11
+    decision: D01M7TCJ3220000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3220000000000000000.md
+    statement: >-
+      Meta-catalog proposals accepted: owners must be teams with an optional
+      accountable individual (org-size override); ownership re-verified every
+      180 days and on IdP reorganisation events; meta entities visible to all,
+      operational facts operator-only.
+    basis: context
+    reason: >-
+      The initial proposals explain the team model. Their acceptance predates
+      the split into individual catalog rules.
+    scope: [docs/design/meta-catalog.md]
+  - id: history-d01m7tcj3230000000000000000
+    name: Historical rationale · D12
+    decision: D01M7TCJ3230000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3230000000000000000.md
+    statement: Context lake.
+    basis: context
+    reason: >-
+      The layered context lake describes a proposed architecture. It cannot
+      certify deployed storage.
+    scope: [docs/design/context-lake.md]
+  - id: history-d01m7tcj3250000000000000000
+    name: Adopted obligation · D14
+    decision: D01M7TCJ3250000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3250000000000000000.md
+    statement: Verification.
+    basis: standard
+    reason: >-
+      The testing rubric owns review of critical behavior and missing cases.
+      The original property list remains design evidence.
+    scope: [verification/standards/testing-review.yaml]
+  - id: history-d01m7tcj3290000000000000000
+    name: Historical rationale · D18
+    decision: D01M7TCJ3290000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3290000000000000000.md
+    statement: >-
+      Prompt-injection and "lethal trifecta" defence is delegated to other
+      layers (MCP clients, harnesses, egress controls, proxies).
+    basis: context
+    reason: >-
+      The design assigns tool execution risk to the consuming agent. A portal
+      assertion cannot establish the host policy.
+    scope: [docs/authorization.md]
+  - id: history-d01m7tcj32a0000000000000000
+    name: Historical rationale · D19
+    decision: D01M7TCJ32A0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32A0000000000000000.md
+    statement: No user-authored dashboards/canvases.
+    basis: context
+    reason: >-
+      The initial dashboard exclusion framed the interface scope. Subsequent
+      entity page contracts define supported customization.
+    scope: [docs/design/dashboards.md]
+  - id: history-d01m7tcj32c0000000000000000
+    name: Replaced provision · D21
+    decision: D01M7TCJ32C0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32C0000000000000000.md
+    statement: Incremental computation.
+    basis: superseded
+    reason: Full recomputation displaced the proposed DBSP circuit for v1.
+    scope: [docs/decisions/D01M7V8P2VM0000000000000000.md]
+  - id: history-d01m7tcj32d0000000000000000
+    name: Replaced provision · D22
+    decision: D01M7TCJ32D0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32D0000000000000000.md
+    statement: Durable execution.
+    basis: superseded
+    reason: Remove the requirement to checkpoint every effect through DBOS in core.
+    scope: [docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md]
+  - id: history-d01m7tcj32e0000000000000000
+    name: Historical rationale · D23
+    decision: D01M7TCJ32E0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32E0000000000000000.md
+    statement: >-
+      Keep code-first extensibility; the right language for each job, judged
+      by agent developer experience (the Salesforce Lightning lesson); many
+      languages are fine if each is the right tool.
+    basis: context
+    reason: >-
+      The language comparison motivated code-first extensions. Later builders
+      specify supported languages individually.
+    scope: [docs/design/extensibility.md]
+  - id: history-d01m7tcj32f0000000000000000
+    name: Historical rationale · D24
+    decision: D01M7TCJ32F0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32F0000000000000000.md
+    statement: JSONata rejected.
+    basis: context
+    reason: >-
+      The expression language evaluation records why JSONata lost the
+      comparison.
+    scope: [docs/design/extensibility.md]
+  - id: history-d01m7tcj32g0000000000000000
+    name: Adopted obligation · D25
+    decision: D01M7TCJ32G0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32G0000000000000000.md
+    statement: Remove all time estimates.
+    basis: standard
+    reason: The source review governs time estimates in maintained design documents.
+    scope: [verification/standards/source-review.yaml]
+  - id: history-d01m7tcj32h0000000000000000
+    name: Replaced provision · D26
+    decision: D01M7TCJ32H0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32H0000000000000000.md
+    statement: Embed OpenFGA as a Go module via a C ABI.
+    basis: superseded
+    reason: The in-container OpenFGA decision removes the C archive requirement.
+    scope: [docs/decisions/D01M7V8P2VN0000000000000000.md]
+  - id: history-d01m7tcj32j0000000000000000
+    name: Historical rationale · D27
+    decision: D01M7TCJ32J0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32J0000000000000000.md
+    statement: >-
+      Worked example: self-service installation of approved GitHub Apps
+      (GitHub's 13 Oct 2026 App changes) as the reference action.
+    basis: context
+    reason: >-
+      The installation walkthrough illustrates approval flow. It does not
+      authorize an installation.
+    scope: [docs/examples/approved-github-apps.md]
+  - id: history-d01m7tcj32k0000000000000000
+    name: Historical rationale · D28
+    decision: D01M7TCJ32K0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32K0000000000000000.md
+    statement: >-
+      Ship two agent plugins (Agent Plugins 1.0.0): seikika-operator in this
+      repo, and a user plugin generated from each portal's config pointing at
+      the production MCP URL.
+    basis: context
+    reason: >-
+      The proposed two-plugin distribution explains the original audience
+      split. The current operator entry point is tracked separately.
+    scope: [docs/design/agent-plugins.md]
+  - id: history-d01m7tcj32m0000000000000000
+    name: Adopted obligation · D29
+    decision: D01M7TCJ32M0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32M0000000000000000.md
+    statement: Developer velocity is a measured requirement.
+    basis: standard
+    reason: >-
+      Developer velocity comparisons must declare their task and evaluation
+      method in advance.
+    scope: [verification/standards/benchmark-design.yaml]
+  - id: history-d01m7tcj32n0000000000000000
+    name: Replaced provision · D30
+    decision: D01M7TCJ32N0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32N0000000000000000.md
+    statement: GraphQL.
+    basis: superseded
+    reason: The v1 scope decision defers GraphQL.
+    scope: [docs/decisions/D01M7V8P2VT0000000000000000.md]
+  - id: history-d01m7tcj32p0000000000000000
+    name: Replaced provision · D31
+    decision: D01M7TCJ32P0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32P0000000000000000.md
+    statement: Frontend.
+    basis: superseded
+    reason: The Astro and Vue decision assigns the frontend roles.
+    scope: [docs/decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md]
+  - id: history-d01m7tcj32q0000000000000000
+    name: Replaced provision · D32
+    decision: D01M7TCJ32Q0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32Q0000000000000000.md
+    statement: >-
+      During the design phase, commit directly to main (no PRs) so parallel
+      agents and harnesses share one source of truth.
+    basis: superseded
+    reason: Implementation changes go through pull requests after the design phase.
+    scope: [docs/decisions/D01M8BGV74Y3HZ8FGVER94F2JXG.md]
+  - id: history-d01m7v8p2vg0000000000000000
+    name: Historical rationale · D33
+    decision: D01M7V8P2VG0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VG0000000000000000.md
+    statement: Charter goal G1, simple deployment.
+    basis: context
+    reason: >-
+      Simple deployment is a charter objective. The image and deployment
+      contracts define concrete release behavior.
+    scope: [docs/plan.md]
+  - id: history-d01m7v8p2vh0000000000000000
+    name: Historical rationale · D34
+    decision: D01M7V8P2VH0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VH0000000000000000.md
+    statement: Charter goal G2, agent SDLC.
+    basis: context
+    reason: >-
+      The agent lifecycle goal motivates the later workflow criteria. A goal
+      by itself supplies no adoption evidence.
+    scope: [docs/plan.md]
+  - id: history-d01m7v8p2vj0000000000000000
+    name: Historical rationale · D35
+    decision: D01M7V8P2VJ0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VJ0000000000000000.md
+    statement: Charter goal G3, replaceable components.
+    basis: context
+    reason: >-
+      Replaceability explains the contract boundaries. The original default
+      component list includes abandoned proposals.
+    scope: [docs/plan.md]
+  - id: history-d01m7v8p2vk0000000000000000
+    name: Historical rationale · D36
+    decision: D01M7V8P2VK0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VK0000000000000000.md
+    statement: Adopt the minimal architecture.
+    basis: context
+    reason: >-
+      The critique fixed the initial architecture budget. Detailed component
+      decisions record the resulting scope.
+    scope: [docs/technology-critique.md]
+  - id: history-d01m7v8p2vm0000000000000000
+    name: Historical rationale · D37
+    decision: D01M7V8P2VM0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VM0000000000000000.md
+    statement: 'Derived state: full recompute from a consistent Postgres snapshot.'
+    basis: context
+    reason: >-
+      Full recomputation is the reference model for the original consistency
+      design. Recheck snapshot semantics when changing storage.
+    scope: [docs/design/incremental-computation.md]
+  - id: history-d01m7v8p2vn0000000000000000
+    name: Historical rationale · D38
+    decision: D01M7V8P2VN0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VN0000000000000000.md
+    statement: OpenFGA runs inside the Seikika container.
+    basis: context
+    reason: >-
+      The deployment design resolves the Go packaging debate. The image recipe
+      determines the binaries delivered today.
+    scope: [docs/authorization.md]
+  - id: history-d01m7v8p2vp0000000000000000
+    name: Replaced provision · D39
+    decision: D01M7V8P2VP0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VP0000000000000000.md
+    statement: Durable execution stays in-process on Postgres (DBOS model).
+    basis: superseded
+    reason: Core no longer promises an in-process durable workflow engine.
+    scope: [docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md]
+  - id: history-d01m7v8p2vq0000000000000000
+    name: Historical rationale · D40
+    decision: D01M7V8P2VQ0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VQ0000000000000000.md
+    statement: Custom UIs and actions deploy in the image.
+    basis: context
+    reason: >-
+      The early deployment model grouped actions and UI in one image. Later
+      action dispatch and page extension contracts separate them.
+    scope: [docs/design/frontend.md]
+  - id: history-d01m7v8p2vs0000000000000000
+    name: Historical rationale · D42
+    decision: D01M7V8P2VS0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VS0000000000000000.md
+    statement: >-
+      Ingestion is an OpenAPI endpoint plus the stdio transport, not a
+      governed protocol.
+    basis: context
+    reason: >-
+      The scope comparison chose HTTP ingestion and stdio over an additional
+      service transport.
+    scope: [docs/plan.md]
+  - id: history-d01m7v8p2vt0000000000000000
+    name: Historical rationale · D43
+    decision: D01M7V8P2VT0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VT0000000000000000.md
+    statement: GraphQL deferred.
+    basis: context
+    reason: >-
+      Deferral explains the v1 API boundary. A future GraphQL proposal
+      requires a fresh decision.
+    scope: [docs/design/graphql.md]
+  - id: history-d01m7v8p2vv0000000000000000
+    name: Historical rationale · D44
+    decision: D01M7V8P2VV0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VV0000000000000000.md
+    statement: Verification and velocity scope cut.
+    basis: context
+    reason: >-
+      The critique narrowed the original verification plan. The remaining
+      reference model is a comparison baseline.
+    scope: [docs/design/verification.md]
+  - id: history-d01m7v8p2vw0000000000000000
+    name: Adopted obligation · D45
+    decision: D01M7V8P2VW0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VW0000000000000000.md
+    statement: Sprawl budget for v1.
+    basis: standard
+    reason: >-
+      The dependency standard owns bounds on direct external Rust
+      dependencies. The historical image budget has broader scope.
+    scope: [verification/standards/bounded-dependencies.yaml]
+  - id: history-d01m7v8p2vx0000000000000000
+    name: Adopted obligation · D46
+    decision: D01M7V8P2VX0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VX0000000000000000.md
+    statement: Toolchain risk.
+    basis: standard
+    reason: The local task standard owns reproducible maintainer tool entry points.
+    scope: [verification/standards/local-tasks.yaml]
+  - id: history-d01m7v8p2vy0000000000000000
+    name: Historical rationale · D47
+    decision: D01M7V8P2VY0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VY0000000000000000.md
+    statement: Run the Backstage parity audit.
+    basis: context
+    reason: >-
+      The parity audit was an investigation request. Its comparison is
+      evidence for subsequent feature choices.
+    scope: [docs/technology-critique.md]
+  - id: history-d01m7vc4my80000000000000000
+    name: Historical rationale · D50
+    decision: D01M7VC4MY80000000000000000
+    decisionDoc: docs/decisions/D01M7VC4MY80000000000000000.md
+    statement: v1-spec.md is the implementation contract.
+    basis: context
+    reason: >-
+      The milestone specification records the v1 implementation baseline.
+      Later amendments apply by feature.
+    scope: [docs/v1-spec.md]
+  - id: history-d01m7vc4my90000000000000000
+    name: Historical rationale · D51
+    decision: D01M7VC4MY90000000000000000
+    decisionDoc: docs/decisions/D01M7VC4MY90000000000000000.md
+    statement: The action runtime is part of v1.
+    basis: context
+    reason: >-
+      The implementation specification includes actions in v1. The later
+      federation decision determines where execution takes place.
+    scope: [docs/v1-spec.md]
+  - id: history-d01m7vc4mya0000000000000000
+    name: Historical rationale · D52
+    decision: D01M7VC4MYA0000000000000000
+    decisionDoc: docs/decisions/D01M7VC4MYA0000000000000000.md
+    statement: Action context lookups.
+    basis: context
+    reason: >-
+      The action design identifies related entities available during plan
+      evaluation. Input authorization remains a separate boundary.
+    scope: [docs/v1-spec.md]
+  - id: history-d01m7vdd2wk0000000000000000
+    name: Historical rationale · D56
+    decision: D01M7VDD2WK0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WK0000000000000000.md
+    statement: Composite REST view endpoints.
+    basis: context
+    reason: >-
+      The composite view design records the first UI data requirements. Client
+      projections have since evolved separately.
+    scope: [docs/design/minimal-ui.md]
+  - id: history-d01m7vdd2wn0000000000000000
+    name: Historical rationale · D58
+    decision: D01M7VDD2WN0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WN0000000000000000.md
+    statement: Action inputs use a form-renderable JSON Schema subset.
+    basis: context
+    reason: >-
+      The minimal UI selected a form vocabulary for the first release. Recheck
+      rendering when extending the input schema.
+    scope: [docs/design/minimal-ui.md]
+  - id: history-d01m7vj4tbg0000000000000000
+    name: Historical rationale · D59
+    decision: D01M7VJ4TBG0000000000000000
+    decisionDoc: docs/decisions/D01M7VJ4TBG0000000000000000.md
+    statement: Seikika converts the OpenFGA DSL to model JSON itself.
+    basis: context
+    reason: >-
+      The model conversion design records why the server owns translation
+      rather than requiring an external CLI.
+    scope: [docs/v1-spec.md]
+  - id: history-d01m7vrxez80000000000000000
+    name: Replaced provision · D63
+    decision: D01M7VRXEZ80000000000000000
+    decisionDoc: docs/decisions/D01M7VRXEZ80000000000000000.md
+    statement: SDLC has three layers, and documents name the one they mean.
+    basis: superseded
+    reason: Package authors became the fourth lifecycle layer.
+    scope: [docs/decisions/D01M7WQBZHG0000000000000000.md]
+  - id: history-d01m7vtp0hg0000000000000000
+    name: Replaced provision · D64
+    decision: D01M7VTP0HG0000000000000000
+    decisionDoc: docs/decisions/D01M7VTP0HG0000000000000000.md
+    statement: M5 (actions) is paused.
+    basis: superseded
+    reason: Federation resumes the paused M5 action work.
+    scope: [docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md]
+  - id: history-d01m7vtp0hh0000000000000000
+    name: Historical rationale · D65
+    decision: D01M7VTP0HH0000000000000000
+    decisionDoc: docs/decisions/D01M7VTP0HH0000000000000000.md
+    statement: Seikika runs on itself ("Seikika for Seikika").
+    basis: context
+    reason: >-
+      Self-adoption establishes the repository as a consumer. Individual
+      scorecards own its gates.
+    scope: [docs/design/seikika-for-seikika.md]
+  - id: history-d01m7vws4zh0000000000000000
+    name: Historical rationale · D67
+    decision: D01M7VWS4ZH0000000000000000
+    decisionDoc: docs/decisions/D01M7VWS4ZH0000000000000000.md
+    statement: "Betterer: copy the ideas, read its files, don't depend on it."
+    basis: context
+    reason: >-
+      The Betterer comparison explains the initial baseline design and
+      interoperability choice.
+    scope: [docs/design/ratchets.md]
+  - id: history-d01m7vws4zj0000000000000000
+    name: Historical rationale · D68
+    decision: D01M7VWS4ZJ0000000000000000
+    decisionDoc: docs/decisions/D01M7VWS4ZJ0000000000000000.md
+    statement: Federation is the direction, designed but not built.
+    basis: context
+    reason: >-
+      This was a federation roadmap. Later protocol decisions cover
+      implemented publication and trust boundaries.
+    scope: [docs/design/federation.md]
+  - id: history-d01m7vxk0480000000000000000
+    name: Replaced provision · D69
+    decision: D01M7VXK0480000000000000000
+    decisionDoc: docs/decisions/D01M7VXK0480000000000000000.md
+    statement: seikika report ships as a GitHub Action.
+    basis: superseded
+    reason: The original bundled action gave way to composable consumer actions.
+    scope: [docs/decisions/D01M8DGVXNG05GF6W3996FEFT6C.md]
+  - id: history-d01m7w0j8yr0000000000000000
+    name: Adopted obligation · D71
+    decision: D01M7W0J8YR0000000000000000
+    decisionDoc: docs/decisions/D01M7W0J8YR0000000000000000.md
+    statement: Scorecards are scored too, at exactly one meta level that scores itself.
+    basis: standard
+    reason: Review the quality of a standard separately from the score it computes.
+    scope: [verification/standards/clause-review.yaml]
+  - id: history-d01m7w4p0s00000000000000000
+    name: Adopted obligation · D74
+    decision: D01M7W4P0S00000000000000000
+    decisionDoc: docs/decisions/D01M7W4P0S00000000000000000.md
+    statement: >-
+      Direct Cargo dependencies are catalogued from the manifests and the
+      lockfile; advisories are not a gate.
+    basis: standard
+    reason: >-
+      The direct Cargo dependency inventory supplies the scope for dependency
+      bounds.
+    scope: [verification/standards/bounded-dependencies.yaml]
+  - id: history-d01m7w4y2k00000000000000000
+    name: Adopted obligation · D75
+    decision: D01M7W4Y2K00000000000000000
+    decisionDoc: docs/decisions/D01M7W4Y2K00000000000000000.md
+    statement: >-
+      Agent instruction files are catalogued, with AGENTS.md canonical and
+      aliases required to point at it.
+    basis: standard
+    reason: >-
+      The canonical guidance standard owns the instruction file and runnable
+      command requirements.
+    scope: [verification/standards/agent-guidance.yaml]
+  - id: history-d01m7w5g0t00000000000000000
+    name: Adopted obligation · D78
+    decision: D01M7W5G0T00000000000000000
+    decisionDoc: docs/decisions/D01M7W5G0T00000000000000000.md
+    statement: >-
+      Example and experiment write-ups are catalogued by whether a reader can
+      follow and check them.
+    basis: standard
+    reason: >-
+      The example standard owns runnable commands and expected results in
+      maintained examples.
+    scope: [verification/standards/example-guides.yaml]
+  - id: history-d01m7whqa9g0000000000000000
+    name: Adopted obligation · D79
+    decision: D01M7WHQA9G0000000000000000
+    decisionDoc: docs/decisions/D01M7WHQA9G0000000000000000.md
+    statement: >-
+      Judgement is pushed by coding agents, not pulled by Seikika, and every
+      part of a portal's model is scored.
+    basis: standard
+    reason: >-
+      Assessment provenance and quotations remain the responsibility of the
+      assessor.
+    scope: [verification/standards/assessment-integrity.yaml]
+  - id: history-d01m7wjvw700000000000000000
+    name: Adopted obligation · D80
+    decision: D01M7WJVW700000000000000000
+    decisionDoc: docs/decisions/D01M7WJVW700000000000000000.md
+    statement: >-
+      Assessments and rubrics are scored too, and assessments are reviewed
+      once.
+    basis: standard
+    reason: >-
+      The review standard requires a current result and accounts for open
+      findings.
+    scope: [verification/standards/review-outcome.yaml]
+  - id: history-d01m7wmsms40000000000000000
+    name: Adopted obligation · D85
+    decision: D01M7WMSMS40000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS40000000000000000.md
+    statement: >-
+      GitHub Advanced Security is gated by the files that turn it on; alert
+      counts are not a gate.
+    basis: standard
+    reason: The repository security standard owns required configuration files.
+    scope: [verification/standards/supply-chain.yaml]
+  - id: history-d01m7wqbzhg0000000000000000
+    name: Adopted obligation · D87
+    decision: D01M7WQBZHG0000000000000000
+    decisionDoc: docs/decisions/D01M7WQBZHG0000000000000000.md
+    statement: >-
+      SDLC has four layers: package author joins maintainer, operator and
+      user, and every layer's stages are catalogued and scored.
+    basis: standard
+    reason: >-
+      Declared stages and responsibilities govern lifecycle coverage across
+      the four layers.
+    scope: [verification/standards/workflow-coverage.yaml]
+  - id: history-d01m7wvneyr0000000000000000
+    name: Historical rationale · D88
+    decision: D01M7WVNEYR0000000000000000
+    decisionDoc: docs/decisions/D01M7WVNEYR0000000000000000.md
+    statement: The licence is MIT.
+    basis: context
+    reason: >-
+      LICENSE-MIT supplies the actual license text for the recorded grant.
+      Legal terms remain in the license.
+    scope: [LICENSE-MIT]
+  - id: history-d01m7wvneyt0000000000000000
+    name: Historical rationale · D90
+    decision: D01M7WVNEYT0000000000000000
+    decisionDoc: docs/decisions/D01M7WVNEYT0000000000000000.md
+    statement: >-
+      Distribution: Seikika is released, connectors leave core, tools are
+      declared.
+    basis: context
+    reason: >-
+      The distribution plan separated core and external packages. Release
+      workflows now control publication per artifact.
+    scope: [docs/design/package-author-sdlc.md]
+  - id: history-d01m7x0ryd00000000000000000
+    name: Historical rationale · D91
+    decision: D01M7X0RYD00000000000000000
+    decisionDoc: docs/decisions/D01M7X0RYD00000000000000000.md
+    statement: Public docs are a Starlight site in site/, deployed to GitHub Pages.
+    basis: context
+    reason: >-
+      The hosting choice documents why the public reference uses Starlight.
+      Site paths have since moved.
+    scope: [docs/design/site-standards.md]
+  - id: history-d01m7x0ryd10000000000000000
+    name: Replaced provision · D92
+    decision: D01M7X0RYD10000000000000000
+    decisionDoc: docs/decisions/D01M7X0RYD10000000000000000.md
+    statement: The public site publishes this repository's own seikika report.
+    basis: superseded
+    reason: The build now generates the public self-report instead of committing it.
+    scope: [docs/decisions/D01M7YAXH89ZJQ7Q4HP77NMHBX8.md]
+  - id: history-d01m7x0ryd20000000000000000
+    name: Historical rationale · D93
+    decision: D01M7X0RYD20000000000000000
+    decisionDoc: docs/decisions/D01M7X0RYD20000000000000000.md
+    statement: The HTML report is a custom element with slots.
+    basis: context
+    reason: >-
+      The custom element design explains host composition. Later extension
+      contracts define the supported slots.
+    scope: [docs/design/repo-portals.md]
+  - id: history-d01m7xjyydr0000000000000000
+    name: Adopted obligation · D97
+    decision: D01M7XJYYDR0000000000000000
+    decisionDoc: docs/decisions/D01M7XJYYDR0000000000000000.md
+    statement: Tracked YAML is formatted by Yamark 0.6.1.
+    basis: standard
+    reason: >-
+      The formatting standard owns the reviewed Yamark version and file
+      selection.
+    scope: [verification/standards/yaml-format.yaml]
+  - id: history-d01m7xjyyds0000000000000000
+    name: Adopted obligation · D98
+    decision: D01M7XJYYDS0000000000000000
+    decisionDoc: docs/decisions/D01M7XJYYDS0000000000000000.md
+    statement: release.yml stays the bytes dist generates.
+    basis: standard
+    reason: Generated release YAML stays outside the maintained formatter inventory.
+    scope: [verification/standards/yaml-format.yaml]
+  - id: history-d01m7xkexqh4hg5371629m50e2g
+    name: Historical rationale · D01M7XKEXQH4HG5371629M50E2G
+    decision: D01M7XKEXQH4HG5371629M50E2G
+    decisionDoc: docs/decisions/D01M7XKEXQH4HG5371629M50E2G.md
+    statement: A decision is one file, and its id is a ULID.
+    basis: context
+    reason: >-
+      The log design explains why independent authors mint sortable
+      identifiers and preserve legacy aliases. The migration retained those
+      identifiers.
+    scope: [docs/design/decision-files.md]
+  - id: history-d01m7xy1qykw2d0hmsg50r0xtqh
+    name: Historical rationale · D01M7XY1QYKW2D0HMSG50R0XTQH
+    decision: D01M7XY1QYKW2D0HMSG50R0XTQH
+    decisionDoc: docs/decisions/D01M7XY1QYKW2D0HMSG50R0XTQH.md
+    statement: >-
+      The hosted report opens on fleet health, catalogs entities, and lists
+      every rule outcome.
+    basis: context
+    reason: >-
+      The first hosted layout is design history. Opening views now vary with
+      the presence of scores.
+    scope: [docs/design/repo-portals.md]
+  - id: history-d01m7y11g0yzt23w26z9d3xw68y
+    name: Adopted obligation · D01M7Y11G0YZT23W26Z9D3XW68Y
+    decision: D01M7Y11G0YZT23W26Z9D3XW68Y
+    decisionDoc: docs/decisions/D01M7Y11G0YZT23W26Z9D3XW68Y.md
+    statement: >-
+      Campaigns and tracks are core: time-bound goals over scorecards, not a
+      UI feature.
+    basis: standard
+    reason: >-
+      The initiative standard owns the goal, rationale and tracking of
+      improvement campaigns.
+    scope: [verification/standards/initiatives.yaml]
+  - id: history-d01m7y46vddbk2sw6h96zsg89mp
+    name: Replaced provision · D01M7Y46VDDBK2SW6H96ZSG89MP
+    decision: D01M7Y46VDDBK2SW6H96ZSG89MP
+    decisionDoc: docs/decisions/D01M7Y46VDDBK2SW6H96ZSG89MP.md
+    statement: >-
+      Prove repo-level value before a central portal, self-service actions or
+      federation.
+    basis: superseded
+    reason: The fork trial changes the exit condition for early repository adoption.
+    scope: [docs/decisions/D01M7YE8W0Y9EZ5Z1ZF3HFPD767.md]
+  - id: history-d01m7y57fvx0xyngmx0a0xj4gk9
+    name: Historical rationale · D01M7Y57FVX0XYNGMX0A0XJ4GK9
+    decision: D01M7Y57FVX0XYNGMX0A0XJ4GK9
+    decisionDoc: docs/decisions/D01M7Y57FVX0XYNGMX0A0XJ4GK9.md
+    statement: 'First-customer scorecard fixes: personal CODEOWNERS and pnpm workspaces.'
+    basis: context
+    reason: >-
+      A personal repository and pnpm workspace exposed assumptions in the
+      original silver threshold. The pilot records that adjustment.
+    scope: [examples/repo-portal-starter/seikika.yaml]
+  - id: history-d01m7yaxh89zjq7q4hp77nmhbx8
+    name: Historical rationale · D01M7YAXH89ZJQ7Q4HP77NMHBX8
+    decision: D01M7YAXH89ZJQ7Q4HP77NMHBX8
+    decisionDoc: docs/decisions/D01M7YAXH89ZJQ7Q4HP77NMHBX8.md
+    statement: The site's portal report is generated at build time, not committed.
+    basis: context
+    reason: >-
+      The Pages workflow explains how the repository stopped committing the
+      generated site report.
+    scope: [.github/workflows/pages.yml]
+  - id: history-d01m7ye8w0y9ez5z1zf3hfpd767
+    name: Historical rationale · D01M7YE8W0Y9EZ5Z1ZF3HFPD767
+    decision: D01M7YE8W0Y9EZ5Z1ZF3HFPD767
+    decisionDoc: docs/decisions/D01M7YE8W0Y9EZ5Z1ZF3HFPD767.md
+    statement: >-
+      Forks are the repo-value testbed; the exit no longer waits on outside
+      maintainers.
+    basis: context
+    reason: >-
+      Forks supplied a first adoption testbed. The trial exit cannot establish
+      independent customer adoption.
+    scope: [docs/design/repo-value.md]
+  - id: history-d01m7ynzfp68w0dr24pea6t3fvm
+    name: Historical rationale · D01M7YNZFP68W0DR24PEA6T3FVM
+    decision: D01M7YNZFP68W0DR24PEA6T3FVM
+    decisionDoc: docs/decisions/D01M7YNZFP68W0DR24PEA6T3FVM.md
+    statement: Storybook catalog package and workspace facts.
+    basis: context
+    reason: >-
+      The Storybook package defines the inventory introduced by this
+      extraction. Workspace ownership has since changed.
+    scope: [packages/storybook/measure.mjs]
+  - id: history-d01m7z2zz97vzqntdt4qqhm3hqd
+    name: Replaced provision · D01M7Z2ZZ97VZQNTDT4QQHM3HQD
+    decision: D01M7Z2ZZ97VZQNTDT4QQHM3HQD
+    decisionDoc: docs/decisions/D01M7Z2ZZ97VZQNTDT4QQHM3HQD.md
+    statement: >-
+      R3: fix the measured friction, then rerun the Seikika arm against a
+      fixed bar.
+    basis: superseded
+    reason: The rerun result closes the proposed R3 experiment.
+    scope: [docs/decisions/D01M7ZD07SE4ADHZP2QKA3XG67E.md]
+  - id: history-d01m7zd07se4adhzp2qka3xg67e
+    name: Adopted obligation · D01M7ZD07SE4ADHZP2QKA3XG67E
+    decision: D01M7ZD07SE4ADHZP2QKA3XG67E
+    decisionDoc: docs/decisions/D01M7ZD07SE4ADHZP2QKA3XG67E.md
+    statement: >-
+      R3 failed: Seikika doesn't make an agent cheaper at a standard in one
+      repository.
+    basis: standard
+    reason: Retain the negative R3 result with its evidence and limits.
+    scope: [verification/standards/benchmark-results.yaml]
+  - id: history-d01m7zrajt47w11x5x3fej6qtx8
+    name: Adopted obligation · D01M7ZRAJT47W11X5X3FEJ6QTX8
+    decision: D01M7ZRAJT47W11X5X3FEJ6QTX8
+    decisionDoc: docs/decisions/D01M7ZRAJT47W11X5X3FEJ6QTX8.md
+    statement: Seikika is a box for tools, not a wrapper or a factory.
+    basis: standard
+    reason: >-
+      The adapter rubric owns tool independence and the division between host
+      and tool.
+    scope: [verification/standards/adapter-review.yaml]
+  - id: history-d01m801a9qnvcsbbjatyv721tcs
+    name: Replaced provision · D01M801A9QNVCSBBJATYV721TCS
+    decision: D01M801A9QNVCSBBJATYV721TCS
+    decisionDoc: docs/decisions/D01M801A9QNVCSBBJATYV721TCS.md
+    statement: 'Finding tools: a deterministic inventory, checked by an agent.'
+    basis: superseded
+    reason: The tool-neutral inventory replaces catalog-driven discovery.
+    scope: [docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md]
+  - id: history-d01m80y0xek069gd08vccnf0wb8
+    name: Historical rationale · D01M80Y0XEK069GD08VCCNF0WB8
+    decision: D01M80Y0XEK069GD08VCCNF0WB8
+    decisionDoc: docs/decisions/D01M80Y0XEK069GD08VCCNF0WB8.md
+    statement: >-
+      Prove value from both ends: bottom-up at the repository, top-down at the
+      portal, then meet.
+    basis: context
+    reason: >-
+      The adoption study explains why repository and organization trials asked
+      different questions.
+    scope: [docs/design/repo-value.md]
+  - id: history-d01m81adn8c10ea1z1vnry3a5jz
+    name: Historical rationale · D01M81ADN8C10EA1Z1VNRY3A5JZ
+    decision: D01M81ADN8C10EA1Z1VNRY3A5JZ
+    decisionDoc: docs/decisions/D01M81ADN8C10EA1Z1VNRY3A5JZ.md
+    statement: >-
+      Observability: `seikika-telemetry` owns OTel/Prometheus bootstrap and
+      the metric catalog.
+    basis: context
+    reason: >-
+      The observability design assigns bootstrap ownership.
+      Deployment-specific telemetry settings stay with the operator.
+    scope: [docs/design/observability.md]
+  - id: history-d01m82e93xapne0wfxepjz59wg4
+    name: Adopted obligation · D01M82E93XAPNE0WFXEPJZ59WG4
+    decision: D01M82E93XAPNE0WFXEPJZ59WG4
+    decisionDoc: docs/decisions/D01M82E93XAPNE0WFXEPJZ59WG4.md
+    statement: >-
+      Carry OpenSSF Scorecard instead of reimplementing it; OpenSSF is the
+      template for other domains.
+    basis: standard
+    reason: The selected OpenSSF checks now have an explicit scoring standard.
+    scope: [verification/standards/openssf.yaml]
+  - id: history-d01m82x2k0dywtca23mqj4ckr0z
+    name: Adopted obligation · D01M82X2K0DYWTCA23MQJ4CKR0Z
+    decision: D01M82X2K0DYWTCA23MQJ4CKR0Z
+    decisionDoc: docs/decisions/D01M82X2K0DYWTCA23MQJ4CKR0Z.md
+    statement: >-
+      DX Benchmarks are a maintainer standard: pre-registered agent A/Bs on
+      open source measure our SDLCs.
+    basis: standard
+    reason: Comparative agent trials require a design before the first run.
+    scope: [verification/standards/benchmark-design.yaml]
+  - id: history-d01m831p5qwjq4a2ft85n5mxjqf
+    name: Adopted obligation · D01M831P5QWJQ4A2FT85N5MXJQF
+    decision: D01M831P5QWJQ4A2FT85N5MXJQF
+    decisionDoc: docs/decisions/D01M831P5QWJQ4A2FT85N5MXJQF.md
+    statement: >-
+      Meta gold means well-formed, not good; reviews are independent and
+      findings come first.
+    basis: standard
+    reason: Human review questions must add judgment beyond structural checks.
+    scope: [verification/standards/review-design.yaml]
+  - id: history-d01m833yah8mt4vy2w4k1pyaehb
+    name: Replaced provision · D01M833YAH8MT4VY2W4K1PYAEHB
+    decision: D01M833YAH8MT4VY2W4K1PYAEHB
+    decisionDoc: docs/decisions/D01M833YAH8MT4VY2W4K1PYAEHB.md
+    statement: >-
+      DX Benchmark the cloud/SaaS connector authoring SDLC against Port Ocean
+      and Backstage.
+    basis: superseded
+    reason: >-
+      The connector comparison adjudication limits what the initial authoring
+      benchmark can establish.
+    scope: [docs/decisions/D01M83RDWR52WVNER0MV5T84NSX.md]
+  - id: history-d01m83ffm2k6xs4eavhvp92tbdz
+    name: Historical rationale · D01M83FFM2K6XS4EAVHVP92TBDZ
+    decision: D01M83FFM2K6XS4EAVHVP92TBDZ
+    decisionDoc: docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md
+    statement: Close connector authoring learning tax.
+    basis: context
+    reason: >-
+      The measured authoring effort justified the scaffold and learning aids.
+      This was a response to a particular trial.
+    scope: [experiments/connector-ab/RESULTS.md]
+  - id: history-d01m83g9f4eegn1gtp14heyb8b6
+    name: Adopted obligation · D01M83G9F4EEGN1GTP14HEYB8B6
+    decision: D01M83G9F4EEGN1GTP14HEYB8B6
+    decisionDoc: docs/decisions/D01M83G9F4EEGN1GTP14HEYB8B6.md
+    statement: >-
+      Close the review findings: safety rules in the floor, claims checked
+      against facts, citations that resolve.
+    basis: standard
+    reason: Review findings remain actionable until a current outcome resolves them.
+    scope: [verification/standards/review-outcome.yaml]
+  - id: history-d01m83gq1kp8a0wr3p2s7ag54wq
+    name: Historical rationale · D01M83GQ1KP8A0WR3P2S7AG54WQ
+    decision: D01M83GQ1KP8A0WR3P2S7AG54WQ
+    decisionDoc: docs/decisions/D01M83GQ1KP8A0WR3P2S7AG54WQ.md
+    statement: Catalog-shaped `connector drive` output.
+    basis: context
+    reason: >-
+      The second trial explains why connector output was compared in catalog
+      form.
+    scope: [experiments/connector-ab/RESULTS-v2.md]
+  - id: history-d01m83h3hbh2sc205mx3anrzywn
+    name: Historical rationale · D01M83H3HBH2SC205MX3ANRZYWN
+    decision: D01M83H3HBH2SC205MX3ANRZYWN
+    decisionDoc: docs/decisions/D01M83H3HBH2SC205MX3ANRZYWN.md
+    statement: Composite catalog ids for `connector drive --format catalog`.
+    basis: context
+    reason: >-
+      The connector trial records why the authoring example needed a composite
+      identifier.
+    scope: [experiments/connector-ab/RESULTS-v2.md]
+  - id: history-d01m83nx8bxh45gqa7wmn4aceh9
+    name: Adopted obligation · D01M83NX8BXH45GQA7WMN4ACEH9
+    decision: D01M83NX8BXH45GQA7WMN4ACEH9
+    decisionDoc: docs/decisions/D01M83NX8BXH45GQA7WMN4ACEH9.md
+    statement: 'connector-repair-ab: measure the connector repair loop.'
+    basis: standard
+    reason: >-
+      The repair loop comparison needs frozen inputs and independent
+      adjudication.
+    scope: [verification/standards/benchmark-execution.yaml]
+  - id: history-d01m83rdwq5evky5sfhdwad5hfh
+    name: Adopted obligation · D01M83RDWQ5EVKY5SFHDWAD5HFH
+    decision: D01M83RDWQ5EVKY5SFHDWAD5HFH
+    decisionDoc: docs/decisions/D01M83RDWQ5EVKY5SFHDWAD5HFH.md
+    statement: >-
+      DX Benchmark protocol 2: committed prompts, repeated runs, frozen and
+      symmetric rounds, independent adjudication.
+    basis: standard
+    reason: The protocol standard owns independent review of comparative scoring.
+    scope: [verification/standards/benchmark-protocol.yaml]
+  - id: history-d01m83rdwr52wvner0mv5t84nsx
+    name: Adopted obligation · D01M83RDWR52WVNER0MV5T84NSX
+    decision: D01M83RDWR52WVNER0MV5T84NSX
+    decisionDoc: docs/decisions/D01M83RDWR52WVNER0MV5T84NSX.md
+    statement: >-
+      Correct the record: connector-ab's v1 failed and v3 is overfitted and
+      within noise; deploy-ab is inconclusive.
+    basis: standard
+    reason: Publish the failed and overfitted trials with the adjudication limits.
+    scope: [verification/standards/benchmark-results.yaml]
+  - id: history-d01m84zw6k2v9cv2sd644de5m0s
+    name: Replaced provision · D01M84ZW6K2V9CV2SD644DE5M0S
+    decision: D01M84ZW6K2V9CV2SD644DE5M0S
+    decisionDoc: docs/decisions/D01M84ZW6K2V9CV2SD644DE5M0S.md
+    statement: >-
+      Seikika for Seikika doesn't adopt Graphify, and the context lake doesn't
+      build a code knowledge graph.
+    basis: superseded
+    reason: >-
+      The red-team response narrows the conclusion about Graphify to
+      insufficient evidence.
+    scope: [docs/decisions/D01M85G2ZXXPQRXWKQF7TWV2RTP.md]
+  - id: history-d01m85g2yxv2vrtzwqj33mhxckn
+    name: Replaced provision · D01M85G2YXV2VRTZWQJ33MHXCKN
+    decision: D01M85G2YXV2VRTZWQJ33MHXCKN
+    decisionDoc: docs/decisions/D01M85G2YXV2VRTZWQJ33MHXCKN.md
+    statement: >-
+      Protocol 2's cost rule becomes an exact rank test with five runs per
+      arm, from the next frozen round.
+    basis: superseded
+    reason: >-
+      The later clarification establishes which benchmark runs the rank rule
+      can govern.
+    scope: [docs/decisions/D01M87QHJWYKGNH0182XQ5NKHMB.md]
+  - id: history-d01m85g2zxxpqrxwkqf7twv2rtp
+    name: Historical rationale · D01M85G2ZXXPQRXWKQF7TWV2RTP
+    decision: D01M85G2ZXXPQRXWKQF7TWV2RTP
+    decisionDoc: docs/decisions/D01M85G2ZXXPQRXWKQF7TWV2RTP.md
+    statement: >-
+      Graphify's value is not shown, not absent: the no-adoption verdict is
+      restated, and a cost result can reopen it.
+    basis: context
+    reason: >-
+      The original Graphify experiments did not demonstrate value. They cannot
+      exclude value in another workload.
+    scope: [docs/graphify-red-team.md]
+  - id: history-d01m85mk7fcrxh2trmrkxtna5gt
+    name: Replaced provision · D01M85MK7FCRXH2TRMRKXTNA5GT
+    decision: D01M85MK7FCRXH2TRMRKXTNA5GT
+    decisionDoc: docs/decisions/D01M85MK7FCRXH2TRMRKXTNA5GT.md
+    statement: >-
+      UI changes are judged by a blind design audit, and the hosted report
+      leads with its verdict.
+    basis: superseded
+    reason: >-
+      The design loop moves assessment to stories, probes and reference
+      portals.
+    scope: [docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md]
+  - id: history-d01m868by0kjneye9wbfzyeyfyh
+    name: Adopted obligation · D01M868BY0KJNEYE9WBFZYEYFYH
+    decision: D01M868BY0KJNEYE9WBFZYEYFYH
+    decisionDoc: docs/decisions/D01M868BY0KJNEYE9WBFZYEYFYH.md
+    statement: >-
+      Standards say why, kinds come in groups, and every result says whether a
+      tool or an agent decided it.
+    basis: standard
+    reason: >-
+      Adopted guidance must explain why the reader should act and how to
+      repair a breach.
+    scope: [verification/standards/clause-guidance.yaml]
+  - id: history-d01m8727w7feed6vvry6mb3jfr3
+    name: Historical rationale · D01M8727W7FEED6VVRY6MB3JFR3
+    decision: D01M8727W7FEED6VVRY6MB3JFR3
+    decisionDoc: docs/decisions/D01M8727W7FEED6VVRY6MB3JFR3.md
+    statement: Who serverless approvals are for, and groups in a checkout.
+    basis: context
+    reason: >-
+      The fit audit identifies the intended audience for checkout approvals.
+      It cannot establish authorization at runtime.
+    scope: [experiments/actions-ab/results/FIT-AUDIT.md]
+  - id: history-d01m87579y5azwr1z29s802vp2k
+    name: Historical rationale · D01M87579Y5AZWR1Z29S802VP2K
+    decision: D01M87579Y5AZWR1Z29S802VP2K
+    decisionDoc: docs/decisions/D01M87579Y5AZWR1Z29S802VP2K.md
+    statement: The add-action skill ends at telling people how to use the action.
+    basis: context
+    reason: >-
+      The adoption audit explains the original handoff from action authors to
+      users. Current task guidance has a separate owner.
+    scope: [experiments/actions-ab/results/FIT-AUDIT.md]
+  - id: history-d01m87psm9yqggw3yq5x4xcjp63
+    name: Adopted obligation · D01M87PSM9YQGGW3YQ5X4XCJP63
+    decision: D01M87PSM9YQGGW3YQ5X4XCJP63
+    decisionDoc: docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md
+    statement: >-
+      Design review runs on stories, probes and two reference portals, and
+      stops on a plateau.
+    basis: standard
+    reason: >-
+      The design panel owns independent reader review. The study documents the
+      original story and probe selection.
+    scope: [standards/design-panel.yaml]
+  - id: history-d01m87qhjwykgnh0182xq5nkhmb
+    name: Historical rationale · D01M87QHJWYKGNH0182XQ5NKHMB
+    decision: D01M87QHJWYKGNH0182XQ5NKHMB
+    decisionDoc: docs/decisions/D01M87QHJWYKGNH0182XQ5NKHMB.md
+    statement: >-
+      Protocol 2's rank-test cost rule takes effect when it reached main, so
+      actions-ab's rounds stand under *W*.
+    basis: context
+    reason: >-
+      The rank rule took effect at a specific merge. Existing benchmark
+      results retain their original protocol.
+    scope: [docs/design/dx-benchmarks.md]
+  - id: history-d01m880qmwd7z7ftgkjt99ahwbx
+    name: Historical rationale · D01M880QMWD7Z7FTGKJT99AHWBX
+    decision: D01M880QMWD7Z7FTGKJT99AHWBX
+    decisionDoc: docs/decisions/D01M880QMWD7Z7FTGKJT99AHWBX.md
+    statement: >-
+      The report UI is TypeScript, bundled by Vite, on the same toolchain as
+      the minimal UI.
+    basis: context
+    reason: >-
+      The report package declares its build tools. The adoption choice
+      explains the shared frontend toolchain.
+    scope: [npm/report-ui/package.json]
+  - id: history-d01m885gt32stm506v32xkpp37g
+    name: Adopted obligation · D01M885GT32STM506V32XKPP37G
+    decision: D01M885GT32STM506V32XKPP37G
+    decisionDoc: docs/decisions/D01M885GT32STM506V32XKPP37G.md
+    statement: >-
+      Cargo.lock advisories are scored against a pinned RustSec snapshot, and
+      each accepted one is justified in osv-scanner.toml.
+    basis: standard
+    reason: >-
+      The advisory standard owns review of unexplained findings against the
+      shipped Cargo lockfile.
+    scope: [verification/standards/advisories.yaml]
+  - id: history-d01m8a5518e6gyey9eg8z7fpxk2
+    name: Historical rationale · D01M8A5518E6GYEY9EG8Z7FPXK2
+    decision: D01M8A5518E6GYEY9EG8Z7FPXK2
+    decisionDoc: docs/decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md
+    statement: Astro and Vue for Seikika user interfaces.
+    basis: context
+    reason: >-
+      The frontend design assigns the site and interactive application
+      frameworks. Framework choice alone has no user-level verdict.
+    scope: [docs/design/frontend.md]
+  - id: history-d01m8b8ppj47yr81jz3zyhcfhcz
+    name: Historical rationale · D01M8B8PPJ47YR81JZ3ZYHCFHCZ
+    decision: D01M8B8PPJ47YR81JZ3ZYHCFHCZ
+    decisionDoc: docs/decisions/D01M8B8PPJ47YR81JZ3ZYHCFHCZ.md
+    statement: Name the project Seikika.
+    basis: context
+    reason: >-
+      The root package identifies the project. The original decision records
+      its naming rationale.
+    scope: [Cargo.toml]
+  - id: history-d01m8bec7zx7tfbtsc47w1xqvv4
+    name: Historical rationale · D01M8BEC7ZX7TFBTSC47W1XQVV4
+    decision: D01M8BEC7ZX7TFBTSC47W1XQVV4
+    decisionDoc: docs/decisions/D01M8BEC7ZX7TFBTSC47W1XQVV4.md
+    statement: Publish the Rust workspace on crates.io.
+    basis: context
+    reason: >-
+      The release guide tracks which Rust artifacts publish. The original
+      workspace publication decision predates later distribution splits.
+    scope: [docs/RELEASING.md]
+  - id: history-d01m8bgqbn0pz6pe5389ft1w400
+    name: Replaced provision · D01M8BGQBN0PZ6PE5389FT1W400
+    decision: D01M8BGQBN0PZ6PE5389FT1W400
+    decisionDoc: docs/decisions/D01M8BGQBN0PZ6PE5389FT1W400.md
+    statement: Add the durable workflow crate with its implementation.
+    basis: superseded
+    reason: Dropping the core Durable contract removes the planned crate addition.
+    scope: [docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md]
+  - id: history-d01m8bgv74y3hz8fgver94f2jxg
+    name: Adopted obligation · D01M8BGV74Y3HZ8FGVER94F2JXG
+    decision: D01M8BGV74Y3HZ8FGVER94F2JXG
+    decisionDoc: docs/decisions/D01M8BGV74Y3HZ8FGVER94F2JXG.md
+    statement: Run implementation CI on pull requests before merging.
+    basis: standard
+    reason: >-
+      The change standard owns branch scope, review freshness and affected
+      checks before merge.
+    scope: [verification/standards/change-review.yaml]
+  - id: history-d01m8bjdpap97xh4aqsqcn1c0x2
+    name: Adopted obligation · D01M8BJDPAP97XH4AQSQCN1C0X2
+    decision: D01M8BJDPAP97XH4AQSQCN1C0X2
+    decisionDoc: docs/decisions/D01M8BJDPAP97XH4AQSQCN1C0X2.md
+    statement: Use mise for maintainer tools and operator installs.
+    basis: standard
+    reason: >-
+      The local task standard owns maintainer entry points. Operator
+      installation follows the release guide.
+    scope: [verification/standards/local-tasks.yaml]
+  - id: history-d01m8ck6xw8pr5axsa1fqez5yd8
+    name: Adopted obligation · D01M8CK6XW8PR5AXSA1FQEZ5YD8
+    decision: D01M8CK6XW8PR5AXSA1FQEZ5YD8
+    decisionDoc: docs/decisions/D01M8CK6XW8PR5AXSA1FQEZ5YD8.md
+    statement: Ratchet documentation for the public SDKs.
+    basis: standard
+    reason: The SDK review owns public setup guidance and examples.
+    scope: [verification/standards/sdk-review.yaml]
+  - id: history-d01m8ddgt9keve4psj3wv7c44ne
+    name: Adopted obligation · D01M8DDGT9KEVE4PSJ3WV7C44NE
+    decision: D01M8DDGT9KEVE4PSJ3WV7C44NE
+    decisionDoc: docs/decisions/D01M8DDGT9KEVE4PSJ3WV7C44NE.md
+    statement: Give interface lookups a Reference home.
+    basis: standard
+    reason: >-
+      The page intent standard owns the reader task behind each reference
+      destination.
+    scope: [standards/page-intent.yaml]
+  - id: history-d01m8dgvxng05gf6w3996feft6c
+    name: Historical rationale · D01M8DGVXNG05GF6W3996FEFT6C
+    decision: D01M8DGVXNG05GF6W3996FEFT6C
+    decisionDoc: docs/decisions/D01M8DGVXNG05GF6W3996FEFT6C.md
+    statement: Compose consumer GitHub Actions by capability.
+    basis: context
+    reason: >-
+      The pilot design explains the split between building a portal and
+      enforcing a baseline. Action manifests define the individual interfaces.
+    scope: [docs/audits/consumer-github-actions.md]
+  - id: history-d01m8djjtz4jpbhyds7vn9tv21j
+    name: Historical rationale · D01M8DJJTZ4JPBHYDS7VN9TV21J
+    decision: D01M8DJJTZ4JPBHYDS7VN9TV21J
+    decisionDoc: docs/decisions/D01M8DJJTZ4JPBHYDS7VN9TV21J.md
+    statement: Check maintained shell scripts with ShellCheck, shfmt and Bats.
+    basis: context
+    reason: >-
+      The shell package records the division between static analysis,
+      formatting and executable shell cases.
+    scope: [packages/shell/README.md]
+  - id: history-d01m8fxw9xrmtm2epqzez49hh9f
+    name: Historical rationale · D01M8FXW9XRMTM2EPQZEZ49HH9F
+    decision: D01M8FXW9XRMTM2EPQZEZ49HH9F
+    decisionDoc: docs/decisions/D01M8FXW9XRMTM2EPQZEZ49HH9F.md
+    statement: A Service is a declared identity with separate environment evidence.
+    basis: context
+    reason: >-
+      The service catalog design distinguishes declared identity from
+      deployment evidence. Revisit on a change to the identity model.
+    scope: [docs/design/service-catalog.md]
+  - id: history-d01m8g3n60eyx74tazmr7m28h97
+    name: Adopted obligation · D01M8G3N60EYX74TAZMR7M28H97
+    decision: D01M8G3N60EYX74TAZMR7M28H97
+    decisionDoc: docs/decisions/D01M8G3N60EYX74TAZMR7M28H97.md
+    statement: Enforce module boundaries in the maintainer SDLC.
+    basis: standard
+    reason: >-
+      The module review owns separation of private implementation from
+      deployment assumptions.
+    scope: [verification/standards/module-review.yaml]
+  - id: history-d01m8he3btb45z4k0f0mh2sg20q
+    name: Adopted obligation · D01M8HE3BTB45Z4K0F0MH2SG20Q
+    decision: D01M8HE3BTB45Z4K0F0MH2SG20Q
+    decisionDoc: docs/decisions/D01M8HE3BTB45Z4K0F0MH2SG20Q.md
+    statement: Give adopters the right to declare rejection of any assigned standard.
+    basis: standard
+    reason: >-
+      The feedback standard requires a published route for challenges and
+      appeals.
+    scope: [verification/standards/feedback.yaml]
+  - id: history-d01m8jmb1crvcqsxzsps1x4njzj
+    name: Historical rationale · D01M8JMB1CRVCQSXZSPS1X4NJZJ
+    decision: D01M8JMB1CRVCQSXZSPS1X4NJZJ
+    decisionDoc: docs/decisions/D01M8JMB1CRVCQSXZSPS1X4NJZJ.md
+    statement: Adopt a shared project charter for software standards.
+    basis: context
+    reason: >-
+      The project charter states the shared purpose. Individual obligations
+      are reviewed under their adopted standards.
+    scope: [npm/site/src/content/docs/philosophy/index.md]
+  - id: history-d01m8ma9hbtj84jspwa3t2p7wgp
+    name: Historical rationale · D01M8MA9HBTJ84JSPWA3T2P7WGP
+    decision: D01M8MA9HBTJ84JSPWA3T2P7WGP
+    decisionDoc: docs/decisions/D01M8MA9HBTJ84JSPWA3T2P7WGP.md
+    statement: Share relational exploration between hosted and published portals.
+    basis: context
+    reason: >-
+      The exploration design records why the hosted and published views share
+      a reader.
+    scope: [docs/design/relational-exploration.md]
+  - id: history-d01m8me6knj12t21axrpyk2z2xh
+    name: Adopted obligation · D01M8ME6KNJ12T21AXRPYK2Z2XH
+    decision: D01M8ME6KNJ12T21AXRPYK2Z2XH
+    decisionDoc: docs/decisions/D01M8ME6KNJ12T21AXRPYK2Z2XH.md
+    statement: >-
+      Run live advisory monitoring and track current product security
+      evidence.
+    basis: standard
+    reason: Candidate review must compare current and pinned security evidence.
+    scope: [verification/standards/release-advisories.yaml]
+  - id: history-d01m8memf8vvk0wppty6fzt7bmb
+    name: Adopted obligation · D01M8MEMF8VVK0WPPTY6FZT7BMB
+    decision: D01M8MEMF8VVK0WPPTY6FZT7BMB
+    decisionDoc: docs/decisions/D01M8MEMF8VVK0WPPTY6FZT7BMB.md
+    statement: Review staged changes locally before committing.
+    basis: standard
+    reason: The commit standard owns staged review and attestation.
+    scope: [verification/standards/commit-review.yaml]
+  - id: history-d01m8mr8yv1eda3zqfyr28ec796
+    name: Adopted obligation · D01M8MR8YV1EDA3ZQFYR28EC796
+    decision: D01M8MR8YV1EDA3ZQFYR28EC796
+    decisionDoc: docs/decisions/D01M8MR8YV1EDA3ZQFYR28EC796.md
+    statement: Publish the user-visible result of each first-party connector.
+    basis: standard
+    reason: Connector guides must let readers verify the user-visible result.
+    scope: [verification/standards/writing-review.yaml]
+  - id: history-d01m8n0k002f6rrcgypkvrwnyvy
+    name: Adopted obligation · D01M8N0K002F6RRCGYPKVRWNYVY
+    decision: D01M8N0K002F6RRCGYPKVRWNYVY
+    decisionDoc: docs/decisions/D01M8N0K002F6RRCGYPKVRWNYVY.md
+    statement: >-
+      Publish decision-oriented guides for every first-party standards
+      package.
+    basis: standard
+    reason: >-
+      The package guide standard owns adoption evidence for the intended
+      reader.
+    scope: [verification/standards/package-guide.yaml]
+  - id: history-d01m8n848mn5yh2v3hp6wzp08n3
+    name: Historical rationale · D01M8N848MN5YH2V3HP6WZP08N3
+    decision: D01M8N848MN5YH2V3HP6WZP08N3
+    decisionDoc: docs/decisions/D01M8N848MN5YH2V3HP6WZP08N3.md
+    statement: Merge the rolling Version Packages PR to release.
+    basis: context
+    reason: >-
+      The release guide records the trigger and operator procedure. The
+      release PR is a handoff, not evidence of publication.
+    scope: [docs/RELEASING.md]
+  - id: history-d01m8n95x2h758a41nx1fmrgswv
+    name: Adopted obligation · D01M8N95X2H758A41NX1FMRGSWV
+    decision: D01M8N95X2H758A41NX1FMRGSWV
+    decisionDoc: docs/decisions/D01M8N95X2H758A41NX1FMRGSWV.md
+    statement: Publish evidence for the decision a documentation reader needs to make.
+    basis: standard
+    reason: The page must support the decision its reader is trying to make.
+    scope: [standards/page-intent.yaml]
+  - id: history-d01m8nnykjcwhw1n18td6501saf
+    name: Historical rationale · D01M8NNYKJCWHW1N18TD6501SAF
+    decision: D01M8NNYKJCWHW1N18TD6501SAF
+    decisionDoc: docs/decisions/D01M8NNYKJCWHW1N18TD6501SAF.md
+    statement: Use the published Changesets SDK for candidate generation.
+    basis: context
+    reason: >-
+      The release manifest records the Changesets packages selected to
+      calculate candidate versions.
+    scope: [scripts/release/package.json]
+  - id: history-d01m8qjb0b60jj9t3xhfsc08zan
+    name: Historical rationale · D01M8QJB0B60JJ9T3XHFSC08ZAN
+    decision: D01M8QJB0B60JJ9T3XHFSC08ZAN
+    decisionDoc: docs/decisions/D01M8QJB0B60JJ9T3XHFSC08ZAN.md
+    statement: Plan cross-ecosystem release work by artifact identity.
+    basis: context
+    reason: >-
+      The release guide explains how registry-specific artifact identities are
+      combined in a single plan.
+    scope: [docs/RELEASING.md]
+  - id: history-d01m8t3dm5scp2p655x354e65my
+    name: Adopted obligation · D01M8T3DM5SCP2P655X354E65MY
+    decision: D01M8T3DM5SCP2P655X354E65MY
+    decisionDoc: docs/decisions/D01M8T3DM5SCP2P655X354E65MY.md
+    statement: A rubric shows each criterion's boundary with its own fixtures.
+    basis: standard
+    reason: >-
+      The clause examples must establish where the decision changes across
+      passing, adverse and unknown inputs.
+    scope: [verification/standards/behavior.yaml]
+  - id: history-d01m8t50nh1a2wy0s56pbh44pe2
+    name: Replaced provision · D01M8T50NH1A2WY0S56PBH44PE2
+    decision: D01M8T50NH1A2WY0S56PBH44PE2
+    decisionDoc: docs/decisions/D01M8T50NH1A2WY0S56PBH44PE2.md
+    statement: JavaScript line coverage is scored from Node's test runner.
+    basis: superseded
+    reason: The later package-level scope refines the JavaScript coverage unit.
+    scope: [docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md]
+  - id: history-d01m8t5jvwye01jcdheek56yb71
+    name: Historical rationale · D01M8T5JVWYE01JCDHEEK56YB71
+    decision: D01M8T5JVWYE01JCDHEEK56YB71
+    decisionDoc: docs/decisions/D01M8T5JVWYE01JCDHEEK56YB71.md
+    statement: >-
+      A testing contract's review is versioned by its own sources, not the CI
+      workflow.
+    basis: context
+    reason: >-
+      The testing design explains why a contract review follows the sources it
+      judges. Individual checks own those inputs.
+    scope: [.seikika/seikika.yaml]
+  - id: history-d01m8t6jwzxh1x82h31q5xwymhc
+    name: Adopted obligation · D01M8T6JWZXH1X82H31Q5XWYMHC
+    decision: D01M8T6JWZXH1X82H31Q5XWYMHC
+    decisionDoc: docs/decisions/D01M8T6JWZXH1X82H31Q5XWYMHC.md
+    statement: Line coverage is scored on the package.
+    basis: standard
+    reason: >-
+      The Rust line report owns crate-level LLVM evidence. JavaScript package
+      scope has its own decision.
+    scope: [verification/standards/rust-line-report.yaml]
+  - id: history-d01m8tken9qqq2k44p9369z47gj
+    name: Historical rationale · D01M8TKEN9QQQ2K44P9369Z47GJ
+    decision: D01M8TKEN9QQQ2K44P9369Z47GJ
+    decisionDoc: docs/decisions/D01M8TKEN9QQQ2K44P9369Z47GJ.md
+    statement: The catalog entity browser uses TanStack Table.
+    basis: context
+    reason: >-
+      The relational exploration design explains the table library evaluation.
+      Current filter semantics are separate obligations.
+    scope: [docs/design/relational-exploration.md]
+  - id: history-d01m8trqxy3z6qwg3sy26bzpkke
+    name: Historical rationale · D01M8TRQXY3Z6QWG3SY26BZPKKE
+    decision: D01M8TRQXY3Z6QWG3SY26BZPKKE
+    decisionDoc: docs/decisions/D01M8TRQXY3Z6QWG3SY26BZPKKE.md
+    statement: Design tokens live beside the page components.
+    basis: context
+    reason: >-
+      The frontend design records the move to component-adjacent tokens.
+      Publishing the stylesheet is a separate distribution concern.
+    scope: [docs/design/frontend.md]
+  - id: history-d01m8ttfw0t8vqjpax7njagejg2
+    name: Historical rationale · D01M8TTFW0T8VQJPAX7NJAGEJG2
+    decision: D01M8TTFW0T8VQJPAX7NJAGEJG2
+    decisionDoc: docs/decisions/D01M8TTFW0T8VQJPAX7NJAGEJG2.md
+    statement: Catalog property filters use a cascade select.
+    basis: context
+    reason: >-
+      Cascade selection was a control choice. The comparison operators and
+      their behavior are independently testable.
+    scope: [docs/design/relational-exploration.md]
+  - id: history-d01m8vjy642p77n0na8yqfrpzvc
+    name: Historical rationale · D01M8VJY642P77N0NA8YQFRPZVC
+    decision: D01M8VJY642P77N0NA8YQFRPZVC
+    decisionDoc: docs/decisions/D01M8VJY642P77N0NA8YQFRPZVC.md
+    statement: Standards and meta-standards use different marks.
+    basis: context
+    reason: >-
+      The design system records how visual marks differentiate standards.
+      Separate checks must establish accessible labels.
+    scope: [docs/design/report-ux.md]
+  - id: history-d01m8w5wjyxsdwy5ap0fw580jq3
+    name: Historical rationale · D01M8W5WJYXSDWY5AP0FW580JQ3
+    decision: D01M8W5WJYXSDWY5AP0FW580JQ3
+    decisionDoc: docs/decisions/D01M8W5WJYXSDWY5AP0FW580JQ3.md
+    statement: Agreement between assessors is out of scope for the meta standards.
+    basis: context
+    reason: >-
+      Agreement between assessors was excluded from this rubric. Later
+      calibration rules have their own scope.
+    scope: [docs/design/meta-standards-review.md]
+  - id: history-d01m8wngjsmzmhnekq9v3h9j8h9
+    name: Historical rationale · D01M8WNGJSMZMHNEKQ9V3H9J8H9
+    decision: D01M8WNGJSMZMHNEKQ9V3H9J8H9
+    decisionDoc: docs/decisions/D01M8WNGJSMZMHNEKQ9V3H9J8H9.md
+    statement: >-
+      Keep the Seikika design language, with Ark UI as its headless
+      primitives.
+    basis: context
+    reason: >-
+      The frontend design records why headless primitives were chosen while
+      retaining the visual system.
+    scope: [docs/design/design-system.md]
+  - id: history-d01m8wngjv4qybry621kevsm8da
+    name: Historical rationale · D01M8WNGJV4QYBRY621KEVSM8DA
+    decision: D01M8WNGJV4QYBRY621KEVSM8DA
+    decisionDoc: docs/decisions/D01M8WNGJV4QYBRY621KEVSM8DA.md
+    statement: >-
+      The report is a desktop-first shell: rail, scope tree, explorer in a
+      side sheet.
+    basis: context
+    reason: >-
+      The exploration study records the layout that preceded the scored report
+      opening. Inventory remains a separate reader task.
+    scope: [docs/design/report-ux.md]
+  - id: history-d01m8x97vnp9rwq2n9cd8xbg9rp
+    name: Historical rationale · D01M8X97VNP9RWQ2N9CD8XBG9RP
+    decision: D01M8X97VNP9RWQ2N9CD8XBG9RP
+    decisionDoc: docs/decisions/D01M8X97VNP9RWQ2N9CD8XBG9RP.md
+    statement: >-
+      The report's rail mirrors standards and meta-standards, and every list
+      is one collection view.
+    basis: context
+    reason: >-
+      The report design records why navigation mirrors the distinction between
+      standards and their evaluators.
+    scope: [docs/design/design-system.md]
+  - id: history-d01m8xh5hswcwze1tz53r3ahza9
+    name: Adopted obligation · D01M8XH5HSWCWZE1TZ53R3AHZA9
+    decision: D01M8XH5HSWCWZE1TZ53R3AHZA9
+    decisionDoc: docs/decisions/D01M8XH5HSWCWZE1TZ53R3AHZA9.md
+    statement: Rubrics are reviewed like rules.
+    basis: standard
+    reason: >-
+      The review standard owns the judgment needed to evaluate rubric
+      questions.
+    scope: [verification/standards/review-design.yaml]
+  - id: history-d01m8xjek8yftc5r51akqa6p33x
+    name: Adopted obligation · D01M8XJEK8YFTC5R51AKQA6P33X
+    decision: D01M8XJEK8YFTC5R51AKQA6P33X
+    decisionDoc: docs/decisions/D01M8XJEK8YFTC5R51AKQA6P33X.md
+    statement: >-
+      A rubric for rubrics, not for assessments; meta-standards for tracks,
+      campaigns and cost.
+    basis: standard
+    reason: >-
+      The assessment standard owns qualification and quotation integrity
+      independently of rubric wording.
+    scope: [verification/standards/assessment-integrity.yaml]
+  - id: history-d01m8y7ggw77fdt9pyvj3gn129s
+    name: Historical rationale · D01M8Y7GGW77FDT9PYVJ3GN129S
+    decision: D01M8Y7GGW77FDT9PYVJ3GN129S
+    decisionDoc: docs/decisions/D01M8Y7GGW77FDT9PYVJ3GN129S.md
+    statement: >-
+      The core decides which kinds hold the portal's own model, and the rail
+      names each part once.
+    basis: context
+    reason: >-
+      The model design explains why the core chooses the model inventory
+      instead of duplicating it in navigation code.
+    scope: [docs/design/report-ux.md]
+  - id: history-d01m8z2fxgpt86ntkbeavkgymw1
+    name: Adopted obligation · D01M8Z2FXGPT86NTKBEAVKGYMW1
+    decision: D01M8Z2FXGPT86NTKBEAVKGYMW1
+    decisionDoc: docs/decisions/D01M8Z2FXGPT86NTKBEAVKGYMW1.md
+    statement: >-
+      Waivers end, teams can contest standards, and stage rules leave the
+      rubric.
+    basis: standard
+    reason: >-
+      The exceptions standard limits waiver duration and requires ongoing
+      need. The hearing route is governed separately.
+    scope: [verification/standards/exceptions.yaml]
+  - id: history-d01m90wk6mm7dhqvm0m2jer7vbe
+    name: Historical rationale · D01M90WK6MM7DHQVM0M2JER7VBE
+    decision: D01M90WK6MM7DHQVM0M2JER7VBE
+    decisionDoc: docs/decisions/D01M90WK6MM7DHQVM0M2JER7VBE.md
+    statement: An entity page reads as a report card among its peers.
+    basis: context
+    reason: >-
+      The entity page design explains the peer comparison layout. The choice
+      of presentation does not establish fair comparison.
+    scope: [docs/design/entity-pages.md]
+  - id: retire-d01m9kdk9gqwfjd2zpjmtz349ws
+    name: Literal script samples
+    decision: D01M9KDK9GQWFJD2ZPJMTZ349WS
+    decisionDoc: docs/decisions/D01M9KDK9GQWFJD2ZPJMTZ349WS.md
+    statement: Retire the v3 script references and counts.
+    basis: superseded
+    reason: >-
+      Version four removes script previews. The exclusion of workflow parsing
+      remains in force.
+    scope: [docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md]
+  - id: retire-d01m9kvxw5gka4bdb8fn214kf5s
+    name: Script fields retained in overview v3
+    decision: D01M9KVXW5GKA4BDB8FN214KF5S
+    decisionDoc: docs/decisions/D01M9KVXW5GKA4BDB8FN214KF5S.md
+    statement: Retire the v3 script references and counts.
+    basis: superseded
+    reason: >-
+      Version four removes script previews. The exclusion of workflow parsing
+      remains in force.
+    scope: [docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md]
