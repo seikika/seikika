@@ -65,6 +65,7 @@ def replays():
 
 
 def gate():
+    subprocess.run([sys.executable, "-B", HERE / "ablation.py", "--check-controls"], check=True)
     table = subprocess.check_output(["lean", "--run", "Ratchet.lean"], cwd=SPEC)
     if table != (ROOT / "crates/seikika-cli/tests/ratchet.json").read_bytes():
         raise ValueError("regenerate and review the Rust ratchet table")

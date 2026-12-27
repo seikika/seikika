@@ -1,0 +1,68 @@
+[
+  {
+    "id": "lean-assurance",
+    "claim": "Identify which checks reject selected comparison faults, including a mistake shared by Python and Rust.",
+    "task": "Inject loss of all conflicts, loss of secondary conflicts, and loss of changes between fail and unknown into Python reports. Repeat the secondary conflict fault in both readers. Separately reverse fail precedence in a scratch Lean model.",
+    "artifact": "JSON observations from the local assurance replay",
+    "measurement": "Report the first rejecting check in order of unit, exhaustive, witness replay, reference conflict check, Rust and Lean. Verify model rejection at the precedence proof separately. Use test_types_and_bounds, then test_two_fact_domain, then the same generated() batch for replay, the reference conflict check, Rust and Lean. These populations differ. Run mise run test:mutation:lean for the full experiment.",
+    "unit": "One seeded fault in a clean checkout with Lean 4.19.0",
+    "threshold": "Every seeded fault needs a rejection. Credit Lean alone only if all earlier checks accept. No credit for a crash, a missing result or a mutation that changed nothing.",
+    "limits": [
+      "Open regression calibration only. No estimate of field defect rates, engine equivalence or the effectiveness of Lean against arbitrary faults."
+    ],
+    "sharedConditions": [
+      "Same decision code and inputs within each replay. Initial revision 883ae9ff2e1040c82fdb45a167ae45a0f0a84254. Apply the same projection to both engines for shared loss. Retain the raw per-layer verdicts."
+    ],
+    "heldOut": "All cases public. The authors know the faults, including the prior shared-loss example. Recheck weekly and on demand. The assurance gate rechecks the control receipt.",
+    "controlRoles": {
+      "targetMiss": "survivor",
+      "invalidSuccess": "unchanged",
+      "positive": "caught"
+    },
+    "expected": {
+      "survivor": false,
+      "unchanged": false,
+      "caught": true,
+      "missing": false,
+      "priority": true
+    },
+    "observations": {
+      "survivor": {
+        "pointer": "/survivor",
+        "equals": true
+      },
+      "unchanged": {
+        "pointer": "/unchanged",
+        "equals": true
+      },
+      "caught": {
+        "pointer": "/caught",
+        "equals": true
+      },
+      "missing": {
+        "pointer": "/missing",
+        "equals": true
+      },
+      "priority": {
+        "pointer": "/priority",
+        "equals": true
+      }
+    },
+    "graderFile": "verification/assurance/ablation.py",
+    "benchmarkSource": "verification/assurance/ablation.py",
+    "receipt": "experiments/lean-assurance/controls.json",
+    "replayCommand": "python3 -B verification/assurance/ablation.py --controls",
+    "replayFiles": [
+      "openclausespec/Decisions.lean",
+      "openclausespec/Oracle.lean",
+      "openclausespec/test_impact.py",
+      "openclausespec/differential.py",
+      "verification/examples/impact.rs",
+      "openclausespec/impact.py",
+      "openclausespec/proof.py",
+      "openclausespec/OracleMain.lean",
+      "openclausespec/reference.py",
+      "verification/assurance/shadow.py"
+    ]
+  }
+]

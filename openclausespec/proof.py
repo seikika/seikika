@@ -68,7 +68,7 @@ def audit(output, env):
 def oracle(env, pairs):
     request = "".join(json.dumps(pair, ensure_ascii=False) + "\n" for pair in pairs)
     result = subprocess.run(["lean", "-DwarningAsError=true", "--run", "OracleMain.lean"],
-                            env=env, input=request, encoding="utf-8", stdout=subprocess.PIPE,
+                            env=env, cwd=Path(__file__).resolve().parent, input=request, encoding="utf-8", stdout=subprocess.PIPE,
                             timeout=120)
     if result.returncode:
         raise ValueError(f"Lean comparison failed: {result.stdout[-1000:]}")
