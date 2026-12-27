@@ -8,7 +8,7 @@ sidebar:
 Authentication identifies the caller. Authorization controls what that caller can see and do. Configure both before you expose a portal to a team.
 
 :::caution
-Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave the off-loopback override unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
+Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
 :::
 
 ## Choose an authentication mode
@@ -90,7 +90,7 @@ seikika token create --user division --label "Division parent reader" \
 
 A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/views/report/children/{key}`. Any other request, MCP included, gets HTTP 403 with the code `insufficient-scope`. After the token expires, every request gets HTTP 401 with the code `token-expired`. To check a new token, read the report with it (HTTP 200), then `/v1/views/home` (HTTP 403).
 
-A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions, use MCP or reach a surface. Those requests get HTTP 403 `insufficient-scope`. Surfaces get the same scope for each request they forward.
+A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It also reaches the [surfaces](/operators/surfaces/) of the portal, which 0.19 refused. Surfaces get the same scope for each request they forward.
 
 Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 

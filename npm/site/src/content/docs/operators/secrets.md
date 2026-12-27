@@ -19,4 +19,13 @@ A running portal does not pass its own environment to connectors. For example, s
 
 Set `SEIKIKA_SECRETS_CONFIG` to the path of a JSON or YAML configuration file. The lookup checks environment variables before configured providers, and keeps what a provider returns in memory. You can configure Vault, AWS Secrets Manager, Google Cloud Secret Manager, or Azure Key Vault. Map each logical name to the matching provider ID.
 
+Without a configuration file, each of these environment variables turns a provider on. `VAULT_ADDR` and `GOOGLE_CLOUD_PROJECT` do so too:
+
+| Provider | Variable |
+|---|---|
+| Vault | `SEIKIKA_VAULT_ADDR` |
+| AWS Secrets Manager | `SEIKIKA_AWS_SECRETS_ENABLE` |
+| Google Cloud Secret Manager | `SEIKIKA_GCP_SECRETS_PROJECT` |
+| Azure Key Vault | `SEIKIKA_AZURE_KEY_VAULT_URL` |
+
 The [Google Cloud example](https://github.com/seikika/seikika/tree/main/examples/secret-vault-gcp) shows a worked configuration. For the provider fields and lookup order, see the [secrets configuration reference](https://github.com/seikika/seikika/blob/main/docs/design/secret-vault.md).

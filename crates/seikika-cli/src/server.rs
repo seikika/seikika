@@ -55,7 +55,7 @@ pub fn auth_mode(
     };
     if mode == "dev" && !is_loopback(listen) && !allow_dev_off_loopback {
         return Err(format!(
-            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
+            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `github`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
         ));
     }
     Ok(mode.into())
