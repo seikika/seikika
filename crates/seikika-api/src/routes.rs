@@ -24,6 +24,8 @@ type S = State<Arc<AppState>>;
 
 /// Every HTTP route the server answers: health, the REST API, `/mcp` and the UI.
 pub fn router(state: Arc<AppState>) -> Router {
+    let added = state.config.capabilities.iter().map(|c| c.routes());
+    let capabilities = added.fold(Router::new(), Router::merge);
     Router::new()
         .route("/healthz", get(|| async { "ok" }))
         .route("/readyz", get(readyz))
@@ -48,9 +50,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/v1/commands/{id}", get(crate::connectors::command_status))
         .merge(view_routes(&state))
-        .merge(crate::documents::routes::routes())
-        .merge(crate::workloads::routes())
-        .merge(crate::panels::routes())
+        .merge(capabilities)
         .route(
             "/v1/rebellion",
             get(crate::rebellion::list).post(crate::rebellion::act),
@@ -155,8 +155,7 @@ async fn coherent_read(
     ) || !(path.starts_with("/v1/") || path == "/e/{id}")
         || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
         // These wait on a cluster or another tool, so only their permission check is repeated.
-        || crate::workloads::is_live(path)
-        || path == crate::panels::PANEL
+        || s.config.capabilities.iter().any(|c| c.waits(path))
     {
         return next.run(req).await;
     }
@@ -180,7 +179,7 @@ async fn coherent_read(
 
 /// What `read` gives when the snapshot and permissions it saw were current for all of it. A read
 /// that races a publication is made again from the new snapshot rather than refused.
-pub(crate) async fn coherent<T, F: Future<Output = T>>(
+pub async fn coherent<T, F: Future<Output = T>>(
     s: &AppState,
     min: Option<u64>,
     mut read: impl FnMut() -> F,
@@ -272,7 +271,7 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
     r
 }
 
-pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
+pub fn with_snapshot(p: &Published, body: Value) -> Response {
     let mut r = Json(body).into_response();
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
@@ -280,11 +279,17 @@ pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
     r
 }
 
+/// What one caller may see must not be kept by a shared cache.
+pub fn unkept(mut response: Response) -> Response {
+    response.headers_mut().insert(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("private, no-store"),
+    );
+    response
+}
+
 /// The snapshot to answer from, honouring `min_snapshot` (read-your-writes, P8).
-pub(crate) async fn snapshot_for(
-    state: &AppState,
-    min: Option<&str>,
-) -> Result<Arc<Published>, Response> {
+pub async fn snapshot_for(state: &AppState, min: Option<&str>) -> Result<Arc<Published>, Response> {
     let wanted = match min {
         Some(s) => Some(parse_min_snapshot(s).ok_or_else(|| {
             problem(
@@ -1547,9 +1552,7 @@ mod coherent_read_tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         })
     }
 
@@ -1594,7 +1597,7 @@ mod coherent_read_tests {
 
     /// Reads that can cost as much as the catalog is large wait behind their caller's others.
     #[tokio::test(start_paused = true)]
-    async fn a_search_takes_a_turn_of_its_caller() {
+    async fn a_costly_read_takes_a_turn_of_its_caller() {
         let state = portal(Allow::default());
         state.current.send_replace(Some(published("1.a")));
         let limit = state.config.filter_page;
@@ -1602,8 +1605,6 @@ mod coherent_read_tests {
         costly.ask(1_000_000);
         costly.resume().await.unwrap();
         for path in [
-            "/v1/search?q=x",
-            "/v1/docs",
             "/v1/entities?filter=true",
             "/v1/views/home",
             "/v1/scorecards",

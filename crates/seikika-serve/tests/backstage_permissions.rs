@@ -52,6 +52,7 @@ async fn start_with(edit: impl FnOnce(&mut Value)) -> Option<Arc<seikika_api::Ap
     .unwrap();
     let store = seikika_store::load_fixtures(&example()).unwrap();
     let config = seikika_api::Config {
+        capabilities: seikika_serve::server::capabilities(),
         debounce: Duration::from_millis(1),
         ..Default::default()
     };

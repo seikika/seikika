@@ -15,6 +15,7 @@ include = ["/LICENSE", "/README.md", "/src/**", "/tests/**"]
 [dependencies]
 seikika-api.workspace = true
 seikika-authz.workspace = true
+seikika-capabilities.workspace = true
 seikika-connect.workspace = true
 seikika-derive.workspace = true
 seikika-model.workspace = true
@@ -31,6 +32,12 @@ tracing.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
+axum.workspace = true
+jsonwebtoken.workspace = true
+seikika-exec.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
+tower.workspace = true
 mimalloc.workspace = true
 
 [lints]

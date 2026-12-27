@@ -135,5 +135,5 @@ An entry is an entity, so it has an address, a permission and a place in search,
 - [The research log](../research-log/2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md), with the
   registry query, each plugin's annotations and each API's reference.
 - The checks against software that nobody here wrote: [the second log](../research-log/2026-12-26-tool-packages-checked-against-software-nobody-here-wrote.md).
-- Panels in the code: `crates/seikika-api/src/panels`, `crates/seikika-connector-http`. Checks:
-  `scripts/tool-panels-acceptance.sh`, `crates/seikika-api/tests/authz.rs`.
+- Panels in the code: `crates/seikika-capabilities/src/panels`, `crates/seikika-connector-http`. Checks:
+  `scripts/tool-panels-acceptance.sh`, `crates/seikika-serve/tests/authz.rs`.

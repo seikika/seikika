@@ -22,7 +22,7 @@ records:
       document.
     basis: measured
     check: crates/seikika-api/src/state.rs
-    scope: [crates/seikika-api/src/state.rs, crates/seikika-cli/src/server.rs]
+    scope: [crates/seikika-api/src/state.rs, crates/seikika-serve/src/server.rs]
   - id: history-is-trimmed
     name: history.bounded
     decision: D01MARYC7RH0AF66Y1XAKZE0K30

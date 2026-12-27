@@ -537,6 +537,11 @@ async fn local_store(
     Ok(Arc::new(SharedMem(std::sync::Mutex::new(mem))))
 }
 
+/// What a served portal shows and answers beside its catalog.
+pub fn capabilities() -> Vec<Arc<dyn seikika_api::capability::Capability>> {
+    seikika_capabilities::all()
+}
+
 /// Validate and serve a portal until shutdown.
 pub fn serve(
     path: &Path,
@@ -610,6 +615,7 @@ pub fn serve(
             }
         };
         config.report_root = Some(src.root.clone());
+        config.capabilities = capabilities();
         let auth_mode = match Mode::parse(&config.auth_mode) {
             Ok(m) => m,
             Err(e) => {

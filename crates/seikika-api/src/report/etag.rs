@@ -291,9 +291,7 @@ mod tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         })));
         state
     }
@@ -425,9 +423,7 @@ mod tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         })));
         let (status, first, report) = read(&state, None, false).await;
         assert_eq!(status, StatusCode::OK);
@@ -492,9 +488,7 @@ mod key_tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         }
     }
 

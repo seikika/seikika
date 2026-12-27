@@ -8,18 +8,17 @@ pub mod access;
 pub mod actions;
 pub use seikika_model::artifacts;
 pub mod assess;
+pub mod capability;
 pub mod confine;
 pub mod connectors;
 pub mod control;
 pub mod decisions;
-pub mod documents;
 mod http_server;
 pub mod http_trace;
 pub mod identity;
 mod live;
 pub mod mcp;
 pub mod notifications;
-pub mod panels;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
@@ -33,7 +32,6 @@ pub mod surfaces;
 mod turns;
 pub mod ui;
 pub mod view;
-pub mod workloads;
 
 pub use state::{AppState, Config, Published};
 
@@ -104,7 +102,6 @@ pub fn app_state_with(
         warnings: Default::default(),
         outside: Default::default(),
         live: Default::default(),
-        panel_answers: Default::default(),
         surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.
@@ -144,7 +141,7 @@ pub async fn serve_until(
     listener: tokio::net::TcpListener,
     stop: impl Future<Output = ()>,
 ) -> std::io::Result<()> {
-    mcp::trace_declare();
+    mcp::trace_declare(&state.config.capabilities);
     keep_running("snapshots", &state, AppState::run_snapshot_loop);
     keep_running("report sources", &state, report::sources_loop);
     keep_running("measurements", &state, AppState::measure_loop);

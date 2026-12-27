@@ -10,8 +10,8 @@ records:
       its facet, and pages, lists, links and search give others no sign of it.
       Pages reach the browser as typed nodes, never as HTML.
     basis: measured
-    check: crates/seikika-api/tests/documents.rs
+    check: crates/seikika-serve/tests/documents.rs
     scope:
-    - crates/seikika-api/src/documents/mod.rs
-    - crates/seikika-api/src/documents/routes.rs
-    - crates/seikika-api/src/documents/search.rs
+    - crates/seikika-capabilities/src/documents/mod.rs
+    - crates/seikika-capabilities/src/documents/routes.rs
+    - crates/seikika-capabilities/src/documents/search.rs

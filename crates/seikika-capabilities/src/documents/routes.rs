@@ -3,16 +3,15 @@
 
 use super::markdown::{self, Target};
 use super::search::{self, Query as Search};
-use super::{Document, Format, openapi};
-use crate::access::{Caller, Visibility};
-use crate::routes::{problem, snapshot_for, with_snapshot};
-use crate::state::{AppState, Published};
-use crate::turns::{TooMany, Turn};
+use super::{Document, Documents, Format, openapi};
 use axum::Router;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
 use axum::routing::get;
+use seikika_api::capability::{
+    AppState, Caller, Published, TooMany, Turn, Visibility, problem, snapshot_for, with_snapshot,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::cell::Cell;
@@ -84,7 +83,7 @@ async fn readable(
     if !vis.view || !p.derived.entities.contains_key(entity) {
         return Err(missing(&format!("no entity {entity}")));
     }
-    Ok(p.documents
+    Ok(crate::part::<Documents>(p)
         .of(entity)
         .iter()
         .filter(|d| d.readable(caller.admin, vis))
@@ -133,13 +132,15 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         Ok(turn) => turn,
         Err(refused) => return refused.answer(),
     };
-    let ids: BTreeSet<&str> = p.documents.iter().map(|(id, _)| id.as_str()).collect();
+    let ids: BTreeSet<&str> = crate::part::<Documents>(&p)
+        .iter()
+        .map(|(id, _)| id.as_str())
+        .collect();
     let visible = match visible(&s, &caller, &mut turn, ids).await {
         Ok(v) => v,
         Err(r) => return r,
     };
-    let items: Vec<Value> = p
-        .documents
+    let items: Vec<Value> = crate::part::<Documents>(&p)
         .iter()
         .filter_map(|(id, documents)| {
             let vis = *visible.get(id.as_str())?;

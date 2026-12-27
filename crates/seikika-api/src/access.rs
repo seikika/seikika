@@ -8,6 +8,8 @@ use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
 use seikika_derive::Derived;
+use seikika_model::extend;
+use seikika_model::manifest::Kind;
 use serde_json::{Map, Value, json};
 
 /// An authenticated caller, mapped to a catalog user.
@@ -41,7 +43,7 @@ pub struct Visibility {
 }
 
 impl Visibility {
-    pub(crate) fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
+    pub fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
         self.view
             && match facet {
                 None | Some("public") => true,
@@ -383,7 +385,7 @@ impl AppState {
 }
 
 /// The marker that replaces a hidden facet: which relation is needed and who holds it.
-pub(crate) fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
+pub fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
     let owner = d
         .entities
         .get(id)
@@ -398,12 +400,44 @@ pub(crate) fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
 }
 
 /// Facet level for a facet name: `public`, `operator`, or owner-only (any other name, e.g. `contact`).
-pub(crate) fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
+pub fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
     match facet {
         None | Some("public") => None,
         Some("operator") => Some("admin"),
         Some(_) => Some("can_view_details"),
     }
+}
+
+/// The facet that keeps `caller` from what a rule finds: the rule's own, or that of a field its
+/// `select` reads, since what it finds would tell them the field's value. A `select` that uses
+/// `entity` as a whole, as `entity['name']` does, may read any field, and one that uses an
+/// extension's namespace may read any field of it.
+pub fn withheld<'a>(
+    kind: &'a Kind,
+    select: &str,
+    facet: Option<&'a str>,
+    admin: bool,
+    vis: Visibility,
+) -> Option<&'a str> {
+    let hidden = |facet: Option<&'a str>| facet.filter(|f| !vis.allows_facet(admin, Some(f)));
+    let named = seikika_expr::analysis::analyse(select)
+        .ok()
+        .filter(|a| !a.value_identifiers.contains("entity"))
+        .map(|a| a.fields);
+    let reads = |name: &String| {
+        let root = name
+            .split_once(extend::SEPARATOR)
+            .map_or(name.as_str(), |(namespace, _)| namespace);
+        named
+            .as_ref()
+            .is_none_or(|fields| fields.iter().any(|f| f == name || f == root))
+    };
+    hidden(facet).or_else(|| {
+        kind.fields
+            .iter()
+            .filter(|(name, _)| reads(name))
+            .find_map(|(_, field)| hidden(field.facet.as_deref()))
+    })
 }
 
 /// Extension declarations use dotted names while observations live under a namespace object.

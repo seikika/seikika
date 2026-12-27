@@ -2,8 +2,7 @@
 //! minute, so a busy page costs the tool one request, and it is only ever in this process's
 //! memory.
 
-use crate::live::{Question, Unanswered, ask, reads};
-use crate::state::AppState;
+use seikika_api::capability::{AppState, Question, Unanswered, ask, reads};
 use seikika_connect::hub::now;
 use seikika_model::manifest::Connector;
 use serde_json::{Value, json};

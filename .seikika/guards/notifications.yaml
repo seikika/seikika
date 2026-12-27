@@ -18,7 +18,7 @@ records:
       An address never widens what a person may see, and losing access removes
       the notification.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope:
     - crates/seikika-api/src/notifications.rs
     - crates/seikika-api/src/notifications

@@ -53,7 +53,7 @@ The parts that make layer 4 first-class are still to build:
 | **Test** | Get deterministic reads | Run the portal with `seikika serve --fixtures` over committed fixtures | ✅ |
 | | Read your own writes | REST `min_snapshot` waits for at least the requested input version, then returns the current snapshot | ✅ |
 | | Test the hidden-data path | Facet redaction markers that say which relation is needed, so apps handle "hidden" explicitly | ✅ |
-| | Check contracts | Schema-checked MCP tool inputs; stable problem codes (`not-found`, `forbidden`, `snapshot-not-ready` …) | ✅ codes; every built-in MCP tool contract-tested over `tools/call` (`crates/seikika-api/tests/mcp.rs`, D65); a kit for users' own CI planned |
+| | Check contracts | Schema-checked MCP tool inputs; stable problem codes (`not-found`, `forbidden`, `snapshot-not-ready` …) | ✅ codes; every built-in MCP tool contract-tested over `tools/call` (`crates/seikika-serve/tests/mcp.rs`, D65); a kit for users' own CI planned |
 | | Test actions | Previews are side-effect free; confirm tokens; postconditions | Preview gate ✅ (M3); runs in M5 |
 | **Deploy** | Run the app with least privilege | PAT or service identity scoped by OpenFGA relations | PATs ✅; service identities planned |
 | **Monitor** | See usage and failures | `seikika_mcp_tool_calls_total`, audit of denials and runs | Partly (metrics planned per v1-spec §10.5) |

@@ -174,10 +174,10 @@ from `policies`, which the `backstage` package offers as `workloadsNamespaces`.
 |---|---|
 | Records, paging, expired lists, refusals, replaced tokens | `crates/seikika-connector-kubernetes/tests/connector.rs`, over objects recorded from k3s v1.34.1 |
 | Values given to or printed by a container stay in the cluster | The same tests and `scripts/kubernetes-acceptance.sh`, which plant `canary-` values |
-| Permission, facets, hidden entities | `crates/seikika-api/tests/authz.rs`, against OpenFGA |
-| Selection, order, problems, MCP | `crates/seikika-api/tests/workloads.rs` |
+| Permission, facets, hidden entities | `crates/seikika-serve/tests/authz.rs`, against OpenFGA |
+| Selection, order, problems, MCP | `crates/seikika-serve/tests/workloads.rs` |
 | Events, use, logs, another workload's pod, a probe's output | `tests/connector.rs`, `src/live.rs` and `src/problems.rs` |
-| Live reads: permission, the `logs` facet, failures | `crates/seikika-api/tests/authz.rs` and `tests/workloads.rs` |
+| Live reads: permission, the `logs` facet, failures | `crates/seikika-serve/tests/authz.rs` and `tests/workloads.rs` |
 | Backstage annotations | `packages/backstage/tests`, and the acceptance script through the `backstage` connector |
 | Cloud sign-in: requests, refusals, no credential told | `tests/connector.rs` against `tests/common/identity.rs`, and `src/signin.rs` for the EKS signature |
 | A namespace fixed in the portal | The acceptance script, through the `backstage` package |

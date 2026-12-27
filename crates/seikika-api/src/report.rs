@@ -2126,9 +2126,7 @@ mod tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         })));
         let mut headers = HeaderMap::new();
         headers.insert("x-seikika-user", "reader".parse().unwrap());
@@ -2239,9 +2237,7 @@ mod tests {
             as_of: None,
             decisions: None,
             by_field: Default::default(),
-            documents: Default::default(),
-            workloads: Default::default(),
-            panels: Default::default(),
+            parts: Default::default(),
         })));
         let response = guest_view(&state, None).unwrap();
         assert_eq!(response.status(), StatusCode::OK);

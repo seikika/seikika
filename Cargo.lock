@@ -3477,6 +3477,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "seikika-capabilities"
+version = "0.19.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "pulldown-cmark",
+ "seikika-api",
+ "seikika-connect",
+ "seikika-derive",
+ "seikika-expr",
+ "seikika-model",
+ "seikika-store",
+ "seikika-telemetry",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "seikika-cli"
 version = "0.19.0"
 dependencies = [
@@ -3965,19 +3986,25 @@ name = "seikika-serve"
 version = "0.19.0"
 dependencies = [
  "async-trait",
+ "axum",
+ "jsonwebtoken",
  "mimalloc",
  "reqwest",
  "rustix",
  "seikika-api",
  "seikika-authz",
+ "seikika-capabilities",
  "seikika-connect",
  "seikika-derive",
+ "seikika-exec",
  "seikika-model",
  "seikika-store",
  "seikika-telemetry",
  "serde_json",
  "sha2 0.11.3",
+ "tempfile",
  "tokio",
+ "tower",
  "tracing",
 ]
 

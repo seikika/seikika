@@ -2,7 +2,7 @@
 //! debounce, take a consistent snapshot, recompute, swap the result in atomically, and (on the
 //! publishing instance) record the snapshot and the tuple delta in Postgres.
 
-use crate::documents::Documents;
+use crate::capability::Parts;
 use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
@@ -26,19 +26,6 @@ fn incremental_engine(manifest: &Arc<Manifest>, mode: Option<&str>) -> Option<Ar
             None
         }
     }
-}
-
-/// The documents of a derived snapshot, their problems added to its diagnostics.
-fn with_documents(
-    manifest: &Manifest,
-    inputs: &seikika_store::InputSnapshot,
-    mut derived: Derived,
-    previous: Option<&Published>,
-) -> (Derived, Documents) {
-    let previous = previous.map(|p| &p.documents);
-    let (documents, problems) = Documents::build(manifest, inputs, &derived, previous);
-    derived.diagnostics.extend(problems);
-    (derived, documents)
 }
 
 fn derive_snapshot(
@@ -79,20 +66,21 @@ pub struct Published {
     /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
-    /// Pages, API definitions and images attached to this snapshot's entities.
-    pub documents: crate::documents::Documents,
-    /// What this snapshot's entities run, as connectors read it from their clusters.
-    pub workloads: crate::workloads::Workloads,
-    /// Records that stored panels show, by the key they belong to.
-    pub panels: crate::panels::Panels,
+    /// What the portal's capabilities serve from this snapshot. See [`Published::part`].
+    pub parts: Parts,
+}
+
+impl Published {
+    /// What a capability made of this snapshot in [`crate::capability::Capability::project`].
+    pub fn part<T: std::any::Any>(&self) -> Option<&T> {
+        self.parts.get()
+    }
 }
 
 /// What [`AppState::compute`] makes of the store's inputs.
 struct Computed {
     derived: Derived,
-    documents: Documents,
-    workloads: crate::workloads::Workloads,
-    panels: crate::panels::Panels,
+    parts: Parts,
     /// The tuples indexed for checks, if the authorizer's answers follow from them.
     graph: Option<seikika_authz::graph::TupleGraph>,
     /// The tuples as Postgres holds them, for a shared portal.
@@ -224,7 +212,7 @@ pub struct AppState {
     /// Since when an input waits to be published, or the database cannot say whether one does.
     pub(crate) behind_since: Mutex<Option<Instant>>,
     /// Whose filter runs next.
-    pub(crate) turns: crate::turns::Turns,
+    pub turns: crate::turns::Turns,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
@@ -242,9 +230,7 @@ pub struct AppState {
     /// Where notifications go outside the portal, once first asked for.
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).
-    pub(crate) live: crate::live::Turns,
-    /// What tools last answered for live panels (crate::panels).
-    pub(crate) panel_answers: crate::panels::Answers,
+    pub live: crate::live::Turns,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }
@@ -285,6 +271,8 @@ pub struct Config {
     pub connector_confinement: crate::confine::Confinement,
     /// Who answers a permission check that the snapshot's tuples settle.
     pub authz_checks: crate::decisions::Checks,
+    /// What the portal shows and answers beside its catalog, in the order they take their turns.
+    pub capabilities: Vec<Arc<dyn crate::capability::Capability>>,
 }
 
 impl Default for Config {
@@ -305,6 +293,7 @@ impl Default for Config {
             notify_internal: Vec::new(),
             connector_confinement: Default::default(),
             authz_checks: Default::default(),
+            capabilities: Vec::new(),
         }
     }
 }
@@ -521,8 +510,9 @@ impl AppState {
         if let Some(published) = self.snapshot() {
             let age = published.published_at.elapsed().unwrap_or_default();
             catalog::set_snapshot_age(age.as_secs_f64());
-            let indexed = published.documents.searchable();
-            catalog::set_index_freshness("documents", if indexed { 0 } else { age.as_secs() });
+            for capability in &self.config.capabilities {
+                capability.measure(&published, age);
+            }
         }
         let now = seikika_exec::run::now_secs();
         for connector in &self.manifest.connectors {
@@ -606,17 +596,17 @@ impl AppState {
     ) -> Option<Computed> {
         let manifest = self.manifest.clone();
         let previous = self.snapshot();
+        let capabilities = self.config.capabilities.clone();
         let shared = self.pg.is_some();
         let authz = self
             .authz
             .clone()
             .filter(|_| self.config.authz_checks != crate::decisions::Checks::OpenFga);
         tokio::task::spawn_blocking(move || {
-            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
-            let (derived, documents) =
-                with_documents(&manifest, &inputs, derived, previous.as_deref());
-            let panels = crate::panels::Panels::index(&manifest, &inputs);
-            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
+            let mut derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            let previous = previous.as_deref();
+            let parts = Parts::project(&capabilities, &manifest, &inputs, &mut derived, previous);
+            drop(inputs);
             // Indexed before anything is published, so readers don't wait for it.
             let (graph, tuples) = std::thread::scope(|scope| {
                 let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));
@@ -625,9 +615,7 @@ impl AppState {
             });
             Computed {
                 derived,
-                documents,
-                workloads,
-                panels,
+                parts,
                 graph,
                 tuples,
             }
@@ -653,9 +641,7 @@ impl AppState {
         let as_of = seikika_store::oldest_observation(&inputs);
         let Some(Computed {
             derived,
-            documents,
-            workloads,
-            panels,
+            parts,
             mut graph,
             tuples,
         }) = self.compute(engine, inputs).await
@@ -768,16 +754,19 @@ impl AppState {
             decisions: (tuples_written || self.pg.is_some())
                 .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
-            documents,
-            workloads,
-            panels,
+            parts,
         });
         self.current.send_replace(Some(published.clone()));
         self.served.store(true, Ordering::Relaxed);
         // While changes keep coming, this instance is never up to date, but it does keep up.
         self.set_behind(false);
-        // Read new pages for search now, or the first search after a large change waits for them.
-        tokio::task::spawn_blocking(move || published.documents.prepare_search());
+        // Now, or the first read after a large change waits for it.
+        let capabilities = self.config.capabilities.clone();
+        tokio::task::spawn_blocking(move || {
+            for capability in &capabilities {
+                capability.prepare(&published);
+            }
+        });
         Attempt::Published
     }
 

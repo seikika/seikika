@@ -5,9 +5,8 @@
 //! what is left, so neither a result, its rank nor the total tells of a document the caller
 //! cannot open.
 
-use super::{Document, Format, markdown, openapi};
-use crate::access::facet_needs;
-use crate::state::Published;
+use super::{Document, Documents, Format, markdown, openapi};
+use seikika_api::capability::{Published, facet_needs};
 use seikika_model::Manifest;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -137,7 +136,7 @@ pub(super) fn entries(document: &Document) -> Vec<Entry> {
 
 /// Entities as search entries, made once per snapshot.
 pub(super) fn entities<'a>(manifest: &Manifest, p: &'a Published) -> &'a [(String, Entry)] {
-    p.documents
+    crate::part::<Documents>(p)
         .entities
         .get_or_init(|| entity_entries(manifest, p))
 }
@@ -283,8 +282,7 @@ pub(super) fn matches(manifest: &Manifest, p: &Published, query: &Query) -> Vec<
             consider(id, entry, At::Entity(at));
         }
     }
-    let wanted = p
-        .documents
+    let wanted = crate::part::<Documents>(p)
         .iter()
         .filter(|(id, _)| query.wants_entity(p, id));
     for (id, document) in wanted.flat_map(|(id, all)| all.iter().map(move |d| (id, d))) {

@@ -229,7 +229,7 @@ scorecards:
         JSON response for seikika ' + entity.name]
       fix: >-
         Support `-o json` or the MCP stdio bridge. Parse a real invocation in
-        crates/seikika-api/tests/mcp.rs and run `python3
+        crates/seikika-serve/tests/mcp.rs and run `python3
         scripts/user-contracts.py` with the built CLI on PATH.
       rationale: >-
         Scripts need a parseable result and a successful exit. A flag alone
@@ -250,7 +250,7 @@ scorecards:
         'get' : entity.mcpTool)
       evidence: "['no comparison with the expected MCP tool for seikika ' + entity.name]"
       fix: >-
-        In crates/seikika-api/tests/mcp.rs compare the CLI result with the
+        In crates/seikika-serve/tests/mcp.rs compare the CLI result with the
         corresponding direct call on the same fixture. Exercise the stdio bridge
         with get. Rerun `python3 scripts/user-contracts.py` with the built CLI
         on PATH.
@@ -341,7 +341,7 @@ scorecards:
       check: entity.checkedCalls > 0
       evidence: "['no checked direct tools/call result for ' + entity.name]"
       fix: >-
-        Send a direct tools/call request in crates/seikika-api/tests/mcp.rs and
+        Send a direct tools/call request in crates/seikika-serve/tests/mcp.rs and
         assert the expected structuredContent against the fixture. Run `python3
         scripts/user-contracts.py` with the built CLI on PATH.
       rationale: >-

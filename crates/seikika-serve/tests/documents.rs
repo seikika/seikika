@@ -73,6 +73,7 @@ async fn start(extra: &[Value]) -> Option<(String, Arc<seikika_api::AppState>)> 
         seikika_store::load_fixtures(&portal()).unwrap(),
     )));
     let config = seikika_api::Config {
+        capabilities: seikika_serve::server::capabilities(),
         debounce: Duration::from_millis(20),
         ..Default::default()
     };

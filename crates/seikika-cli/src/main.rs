@@ -1595,7 +1595,7 @@ fn describe() -> ExitCode {
     }
     let mut out = Vec::new();
     walk(&Cli::command(), "", &mut out);
-    for t in seikika_api::mcp::builtin_tools()
+    for t in seikika_api::mcp::builtin_tools(&server::capabilities())
         .as_array()
         .into_iter()
         .flatten()

@@ -117,7 +117,7 @@ fn readable_edge(
 }
 
 /// Whether the caller may see who owns `id`, and so find it among what a team owns.
-pub(crate) fn owner_is_visible(
+pub fn owner_is_visible(
     s: &AppState,
     p: &Published,
     caller: &Caller,

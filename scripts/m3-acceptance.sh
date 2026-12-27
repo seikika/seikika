@@ -91,7 +91,7 @@ as bob "$URL/v1/entities/repository:checkout-web/scorecards" | json '{k: v["outc
 echo "5. A10: erin's preview is refused with the missing relation"
 BODY='{"entity":"repository:checkout-web","inputs":{"app":"snyk-security","justification":"Need scanning before the audit"}}'
 # A preview needs published permissions: until then the server answers 503 snapshot-not-ready,
-# as crates/seikika-api/tests/authz.rs's preview helper allows. Retry that, for up to 10 s.
+# as crates/seikika-serve/tests/authz.rs's preview helper allows. Retry that, for up to 10 s.
 preview() {
   local code
   for _ in $(seq 100); do
