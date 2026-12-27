@@ -35,7 +35,6 @@ fn cli(root: &Path, args: &[&str]) -> Output {
 }
 
 const BEFORE: &str = "e13104f46f2c00ed4e223058ad7bb45b24be0573";
-const AFTER: &str = "b63655a9bd29435a56fa6a56e7f91a8b7feca8c7";
 const FALSE: &str = "evaluated to Bool(false)";
 
 fn archive(rev: &str) -> TempDir {
@@ -281,7 +280,9 @@ fn main() {
     let dir = PathBuf::from("experiments/scorecard-mutations");
     let old = reference(&dir.join("before.json"));
     let before = archive(BEFORE);
-    let after = archive(AFTER);
+    let after = archive(BEFORE);
+    add_suite(after.path(), "outcomes", false);
+    add_suite(after.path(), "mixed", true);
     let cases = plan::plan(before.path());
     let other = plan::plan(after.path());
     assert_eq!(cases.len(), other.len());
@@ -322,6 +323,12 @@ fn main() {
     }
     let plan_file = dir.join("ast/plan.json");
     let args: Vec<_> = std::env::args().skip(1).collect();
+    if args == ["adjudicate"] {
+        assert_eq!(read(&plan_file), json!(manifest));
+        add_suite(after.path(), "mutations", true);
+        adjudicate(after.path(), &cases, &dir.join("ast"));
+        return;
+    }
     if args == ["check"] {
         assert_eq!(read(&plan_file), json!(manifest), "plan changed");
         for arm in ["before", "after", "packages", "supplement"] {
@@ -554,6 +561,99 @@ fn witness(root: &Path, cases: &[Case], dir: &Path) {
     save(&dir.join("ast/witness.json"), &json!(results));
 }
 
+// Reconstruct the second arm after a squash merge without a transient branch SHA.
+fn add_suite(root: &Path, name: &str, isolated: bool) {
+    use std::io::Write;
+    let suite = format!("tests/{name}.test.yaml");
+    let portal = root.join(".seikika");
+    fs::copy(Path::new(".seikika").join(&suite), portal.join(&suite)).unwrap();
+    if isolated {
+        let set = format!("fixture-sets/{name}");
+        fs::create_dir_all(portal.join("fixture-sets")).unwrap();
+        assert!(
+            Command::new("cp")
+                .arg("-R")
+                .arg(Path::new(".seikika").join(&set))
+                .arg(portal.join(&set))
+                .status()
+                .unwrap()
+                .success()
+        );
+    }
+    let mut manifest = fs::OpenOptions::new()
+        .append(true)
+        .open(portal.join("seikika.yaml"))
+        .unwrap();
+    writeln!(manifest, "  - {suite}").unwrap();
+}
+
+fn adjudicate(root: &Path, cases: &[Case], dir: &Path) {
+    let plan = read(&dir.join("plan.json"));
+    let after = read(&dir.join("after.json"));
+    let supplement = read(&dir.join("supplement.json"));
+    let pending: Vec<_> = cases
+        .iter()
+        .filter(|c| {
+            let id = c.key();
+            plan[&id]["family"] != "historical"
+                && after[&id]["status"] != "killed"
+                && supplement[&id]["status"] != "killed"
+        })
+        .collect();
+    assert_eq!(pending.len(), 27);
+    let suite = Suite::baseline(root, ".seikika");
+    let out = cli(
+        root,
+        &["test", ".seikika", "--mutations", "--format", "json"],
+    );
+    assert!(out.status.success());
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(roster(report["results"].as_array().unwrap()), suite.roster);
+    let edits = report["mutations"].as_array().unwrap();
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(3)
+        .build()
+        .unwrap();
+    let results: BTreeMap<_, _> = pool.install(|| {
+        pending
+            .par_iter()
+            .map(|case| {
+                let id = case.key();
+                let matches: Vec<_> = edits
+                    .iter()
+                    .filter(|e| {
+                        e["scorecard"] == case.cards[0]
+                            && e["rule"] == case.rule
+                            && e["id"] == case.id
+                    })
+                    .collect();
+                assert_eq!(matches.len(), 1, "{id}");
+                let edit = matches[0];
+                assert_eq!(edit["original"], case.original, "{id}");
+                let mut observed = run_case(root, case, &suite);
+                assert_eq!(edit["status"], observed["status"], "{id}");
+                if edit["status"] == "killed" {
+                    assert!(
+                        suite.roster.iter().enumerate().any(|(i, pair)| {
+                            observed["failures"][i.to_string()] == FALSE
+                                && edit["witness"]
+                                    == format!(
+                                        "{} / {}",
+                                        pair[0].as_str().unwrap(),
+                                        pair[1].as_str().unwrap()
+                                    )
+                        }),
+                        "unconfirmed witness for {id}"
+                    );
+                }
+                observed["witness"] = edit["witness"].clone();
+                (id, observed)
+            })
+            .collect()
+    });
+    assert_eq!(results.len(), pending.len());
+    save(&dir.join("adjudication.json"), &json!(results));
+}
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1025,6 +1025,9 @@ fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
         .map(|a| a.tests.clone())
         .unwrap_or_default();
     let failed = results.iter().filter(|r| !r.passed).count();
+    if format != Format::Json {
+        print_baseline(path, &local, &results, &diagnostics, failed);
+    }
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
     let trials = if mutations && failed == 0 && authz_failed == 0 {
         match mutations::run(&local) {
@@ -1041,43 +1044,50 @@ fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
             v["mutations"] = serde_json::json!(trials);
         }
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
-    } else {
-        let source = seikika_model::load::load(path).ok();
-        for d in &diagnostics {
-            let defined = source
-                .as_ref()
-                .and_then(|src| computed_field_file(src, &local.manifest, &local.derived, d))
-                .unwrap_or_default();
-            println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
-        }
-        for r in &results {
-            let err = r
-                .error
-                .as_ref()
-                .map(|e| format!("  ({e})"))
-                .unwrap_or_default();
-            let file = if r.passed {
-                String::new()
-            } else {
-                format!("  [{}]", r.file)
-            };
-            println!(
-                "{}  {}: {}{err}{file}",
-                if r.passed { "PASS" } else { "FAIL" },
-                r.suite,
-                r.name
-            );
-        }
-        println!("{} passed, {failed} failed", results.len() - failed);
-        if let Some(rows) = trials {
-            mutations::print(&rows);
-        }
+    } else if let Some(rows) = trials {
+        mutations::print(&rows);
     }
     if failed == 0 && authz_failed == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
     }
+}
+
+fn print_baseline(
+    path: &std::path::Path,
+    local: &portal::Local,
+    results: &[seikika_derive::testing::TestResult],
+    diagnostics: &[seikika_derive::Diagnostic],
+    failed: usize,
+) {
+    let source = seikika_model::load::load(path).ok();
+    for d in diagnostics {
+        let defined = source
+            .as_ref()
+            .and_then(|src| computed_field_file(src, &local.manifest, &local.derived, d))
+            .unwrap_or_default();
+        println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
+    }
+    for r in results {
+        let err = r
+            .error
+            .as_ref()
+            .map(|e| format!("  ({e})"))
+            .unwrap_or_default();
+        let file = if r.passed {
+            String::new()
+        } else {
+            format!("  [{}]", r.file)
+        };
+        println!(
+            "{}  {}: {}{err}{file}",
+            if r.passed { "PASS" } else { "FAIL" },
+            r.suite,
+            r.name
+        );
+    }
+    println!("{} passed, {failed} failed", results.len() - failed);
 }
 
 /// For a computed field that failed on an entity (`<id>.<field>`), where that field is declared:

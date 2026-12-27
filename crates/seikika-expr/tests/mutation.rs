@@ -131,3 +131,34 @@ fn only_real_global_score_references_count() {
     let names = seikika_expr::analysis::referenced_scorecards(expr).unwrap();
     assert_eq!(names.into_iter().collect::<Vec<_>>(), ["real"]);
 }
+
+#[test]
+fn nested_map_keys_values_and_struct_fields_are_independent_sites() {
+    let map = "{entity.limits.low >= 0: entity.limits.high < 10}[true]";
+    assert_eq!(
+        sources(map),
+        [
+            format!("!({map})"),
+            "{entity.limits.low > 0: entity.limits.high < 10}[true]".into(),
+            "{entity.limits.low >= 0: entity.limits.high <= 10}[true]".into()
+        ]
+    );
+    assert_eq!(
+        sources("Status{ok: entity.n >= 1}.ok")[1],
+        "Status{ok: entity.n > 1}.ok"
+    );
+}
+
+#[test]
+fn direct_classification_requires_distinct_top_level_operands() {
+    for (left, direct) in [
+        ("entity.tags.size() > 0", true),
+        ("entity.owner.tags.size() > 0", false),
+        ("entity.n > entity.limit", false),
+        ("!entity.flag", false),
+    ] {
+        let edits = generate(&format!("{left} && entity.ready")).unwrap();
+        assert_eq!(edits[1].direct, direct, "{left}");
+        assert_eq!(edits[2].direct, direct, "{left}");
+    }
+}

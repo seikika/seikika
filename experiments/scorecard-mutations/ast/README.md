@@ -65,7 +65,7 @@ for edit in edits {
 
 Use Linux with Git, tar, cp, GNU timeout, the repository Rust toolchain
 and the Seikika 0.19.0 CLI and connectors from the measured revision.
-Both commits below must be locally available. Run at the repository root.
+The base commit below must be locally available. Run at the repository root.
 The benchmark and its grading path require no Python.
 
 ```sh
@@ -83,7 +83,8 @@ The unqualified run overwrites the AST receipts here. To regenerate
 only a particular panel, pass `after`, `before`, `packages` or `supplement`. Use
 `plan` to generate only the mutation list. The harness archives
 e13104f46f2c00ed4e223058ad7bb45b24be0573 and
-b63655a9bd29435a56fa6a56e7f91a8b7feca8c7. It resolves checks with
+reconstructs the second arm by adding the outcomes and mixed suites with their
+mixed fixtures. It resolves checks with
 `seikika describe portal`, pairs each rule with its owning YAML node
 and requires identical plans across both revisions. Every edit runs
 `seikika test --format json` on a separate scratch copy. Three workers
@@ -128,3 +129,26 @@ These suites use their own names, scopes and parameters. The same
 source edit can have different implications in a different portal.
 
 See [results](RESULTS.md) for the decision and limitations.
+
+## Run mutation testing on a portal
+
+```sh
+seikika test .seikika --mutations
+seikika test .seikika --mutations --format json
+```
+
+A failed baseline still exits 1 and skips replay (`mutations: null`).
+After a clean baseline the report is advisory. Each resolved scorecard
+rule is edited independently in memory. The CLI reuses the production
+scorer with each fixture set's entities and runs the assertions containing
+a literal `score('card', ...)` for that card. Other scores, campaigns and
+diagnostics stay at baseline. Dynamic names, downstream effects, actions
+and package suites outside this portal earn no credit. Run a package's
+test portal separately to assess its own fixtures.
+
+JSON adds a `mutations` array with scorecard, rule, edit ID, original and
+replacement text, status and first witness. A false assertion (`killed`)
+takes precedence over an evaluation failure (`error`), followed by
+`survived` when every direct assertion stayed green. `untested` means no
+assertion names the card. Inspect survivors for equivalent edits before
+adding fixtures. See the [portal adjudication](ADJUDICATION.md).

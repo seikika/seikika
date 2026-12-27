@@ -1,4 +1,5 @@
 # Rust CEL mutation replay
+See [follow-up adjudication](ADJUDICATION.md) for permanent fixtures and the independent CLI comparison.
 
 ## Five new, confirmed gaps in Gold definitions
 
