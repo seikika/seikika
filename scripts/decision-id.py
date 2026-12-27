@@ -108,16 +108,14 @@ def decision_sections(text: str) -> list[str]:
         if not comment and (opening := re.match(r" {0,3}(`{3,}|~{3,})", line)):
             fence = opening[1]
             continue
-        if comment:
-            if "-->" not in line:
-                continue
-            line = line.split("-->", 1)[1]
-            comment = False
-        line = re.sub(r"<!--.*?-->", "", line)
-        if "<!--" in line:
-            line = line.split("<!--", 1)[0]
-            comment = True
-        lines.append(line.rstrip())
+        visible = []
+        while line:
+            chunk, marker, line = line.partition("-->" if comment else "<!--")
+            if not comment:
+                visible.append(chunk)
+            if marker:
+                comment = not comment
+        lines.append("".join(visible).rstrip())
     return re.split(r"^ {0,3}##[ \t]+", "\n".join(lines), flags=re.MULTILINE)
 
 
@@ -138,15 +136,22 @@ def valid_outcome(sections: list[str]) -> bool:
 def check_examples() -> None:
     heading = "## Decision Outcome\n"
     choice = heading + "Use stable identifiers.\n"
-    for marker in ("```", "~~~~"):
-        example = marker + "md\n" + choice + marker + "\n"
+    for opening, closing in (("```md", "```"), ("~~~~md", "~~~~"), ("<!--", "-->")):
+        example = opening + "\n" + choice + closing + "\n"
         if not valid_outcome(decision_sections(example + choice)):
-            raise SystemExit("a fenced example hid the real decision")
-        for invalid in ("", heading, heading + "**TBD**", heading + "<!-- draft -->",
-                        heading + "<What we chose and why.>", choice + choice, example,
-                        heading + example, choice + "## Decision Outcome"):
+            raise SystemExit("an example hid the real decision")
+        for invalid in (example, heading + example):
             if valid_outcome(decision_sections(invalid)):
-                raise SystemExit(f"accepted an incomplete decision: {invalid!r}")
+                raise SystemExit(f"accepted an example as the decision: {invalid!r}")
+    if not valid_outcome(decision_sections(heading + "<!-- note -->Keep<!-- a\nb --> IDs.")):
+        raise SystemExit("comments hid the outcome")
+    for invalid in (
+        "", heading, heading + "**TBD**", heading + "<!-- draft -->",
+        heading + "<What we chose and why.>", choice + choice,
+        choice + "## Decision Outcome", heading + "<!-- a --> <!-- b\nc -->",
+    ):
+        if valid_outcome(decision_sections(invalid)):
+            raise SystemExit(f"accepted an incomplete decision: {invalid!r}")
 
 
 def records():
