@@ -33,7 +33,7 @@ seikika catalog draft /srv/catalog --members teams.csv --dry-run
 seikika catalog draft /srv/catalog --members teams.csv
 ```
 
-The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command lists every repository where it finds none, and never changes a file that exists. It can't know what a component is, so `type` and `lifecycle` say `unknown`. Review the files, then commit each one to its repository. **Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The command drafts once and does not follow later changes to `CODEOWNERS`.
+The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command prints each owner and any other team on that rule, lists the repositories where it finds no team, and never changes a file that exists. It can't know what a component is, so `type` and `lifecycle` say `unknown`. Review the files, then commit each one to its repository. **Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The files do not follow later changes to `CODEOWNERS`. For repositories you add later, run the command again. It then needs no `--members`, and names the groups that `org.yaml` lacks.
 
 You can also write the files yourself. They look like this:
 
@@ -71,14 +71,14 @@ seikika init portal --name acme --from-catalog /srv/catalog --org-from org --own
 | `--from-catalog` | The directory with one checkout per repository |
 | `--org-from` | The repository whose files may define groups and users. Repeat it for more |
 | `--name` | A short name for the portal, in lowercase |
-| `--owner` | The group that owns the portal. Without it, `init` writes `group:maintainers` and says if your files lack that group |
+| `--owner` | The group that owns the portal. It names who is responsible, and the policy gives it no extra access. Without it, the owner is the administrator's group, or else `group:maintainers`, and `init` says if your files lack that group |
 | `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
 Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
 
 A portal works without an administrator. Then nobody sees the restricted fields, which are people's `email` and the computed `apiSuppliers`.
 
-The command writes two files. `portal/seikika.yaml` holds the connector:
+The command writes two files: the permission policy, which step 3 covers, and `portal/seikika.yaml`, which holds this connector:
 
 ```yaml
 connectors:
@@ -104,7 +104,7 @@ connectors:
 
 | Setting | What it does |
 |---|---|
-| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` does not look into folders, so add those yourself. A repository that has none of these files is skipped without a message. Patterns work, such as `services/**/catalog-info.yaml` |
+| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` does not look into folders, so add those yourself. The portal skips a repository that has none of these files, and `init` names it. Patterns work, such as `services/**/catalog-info.yaml` |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users |
 

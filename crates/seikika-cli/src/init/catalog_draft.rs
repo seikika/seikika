@@ -4,7 +4,7 @@
 //! it. Nothing here says what a component is or how far along it is, so the drafts say `unknown`.
 //! A file that exists is never changed, and what cannot be decided is listed instead of guessed.
 
-use super::catalog_files::few;
+use super::catalog_files::{few, groups};
 use super::shell_path;
 use seikika_connect::facts::repo::{CODEOWNERS, parse_codeowners};
 use serde_json::{Value, json};
@@ -24,9 +24,9 @@ pub struct Options {
     /// The directory that holds one checkout per repository.
     dir: PathBuf,
     /// Who is in which team: a CSV file with one `team,email` line per membership. The email is
-    /// the one a person signs in with.
+    /// the one a person signs in with. Not needed when the file with groups and users exists.
     #[arg(long, value_name = "FILE")]
-    members: PathBuf,
+    members: Option<PathBuf>,
     /// The directory below DIR for the file with groups and users. Whoever can write it decides
     /// who is in a team, so give it a repository of its own.
     #[arg(long, value_name = "NAME", default_value = "org")]
@@ -39,12 +39,19 @@ pub struct Options {
 /// What a scan of the repositories leads to.
 #[derive(Default)]
 struct Draft {
-    /// The component file to write in each repository, with its owner.
-    components: Vec<(PathBuf, String, String)>,
+    components: Vec<Component>,
     /// Repositories that already have a file.
     kept: usize,
     /// Repositories left out, and why.
     skipped: Vec<String>,
+}
+
+/// A component file to write.
+struct Component {
+    path: PathBuf,
+    name: String,
+    /// The teams that own every file. The first one owns the component.
+    teams: Vec<String>,
 }
 
 /// Teams, and the emails of the people in each.
@@ -98,9 +105,9 @@ fn teams(text: &str) -> Result<Teams, String> {
     Ok(teams)
 }
 
-/// The team that owns a whole repository: the first team on the last rule for every file, which is
-/// the rule that GitHub applies. `Err` says why there is none.
-fn owner(repo: &Path) -> Result<String, &'static str> {
+/// The teams that own a whole repository: those on the last rule for every file, which is the rule
+/// that GitHub applies. `Err` says why there is none.
+fn owners(repo: &Path) -> Result<Vec<String>, &'static str> {
     let mut places = CODEOWNERS.iter().map(|place| repo.join(place));
     let path = places.find(|p| p.is_file()).ok_or("no CODEOWNERS")?;
     let text = fs::read_to_string(path).map_err(|_| "its CODEOWNERS is not readable")?;
@@ -108,11 +115,15 @@ fn owner(repo: &Path) -> Result<String, &'static str> {
     let whole = |rule: &&Value| matches!(rule["pattern"].as_str(), Some("*" | "**" | "/**"));
     let rule = rules.iter().rfind(whole).ok_or("no owner for all files")?;
     let owners = rule["owners"].as_array().into_iter().flatten();
-    owners
+    let teams: Vec<_> = owners
         .filter_map(|owner| owner.as_str()?.strip_prefix('@')?.split_once('/'))
         .map(|(_, team)| team.to_lowercase())
-        .find(|team| valid(team))
-        .ok_or("its owner is no team")
+        .filter(|team| valid(team))
+        .collect();
+    if teams.is_empty() {
+        return Err("its owner is no team");
+    }
+    Ok(teams)
 }
 
 fn scan(root: &Path, org: &str) -> Result<Draft, String> {
@@ -132,17 +143,16 @@ fn scan(root: &Path, org: &str) -> Result<Draft, String> {
             draft.kept += 1;
             continue;
         }
-        let owner = match valid(&name) {
-            true => owner(&repo),
+        let teams = match valid(&name) {
+            true => owners(&repo),
             false => Err("its name cannot name a component"),
         };
-        match owner {
-            Ok(team) => {
-                let name = name.into_owned();
-                draft
-                    .components
-                    .push((repo.join(DESCRIPTORS[0]), name, team));
-            }
+        match teams {
+            Ok(teams) => draft.components.push(Component {
+                path: repo.join(DESCRIPTORS[0]),
+                name: name.into_owned(),
+                teams,
+            }),
             Err(why) => draft.skipped.push(format!("{name} ({why})")),
         }
     }
@@ -225,72 +235,106 @@ fn write_new(path: &Path, text: &str) -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
+/// The text for the file with groups and users, from the list of memberships and the owners.
+fn organization_from(list: &Path, draft: &Draft) -> Result<(String, Teams), String> {
+    let at = |e: String| format!("{}: {e}", list.display());
+    let text = fs::read_to_string(list).map_err(|e| at(e.to_string()))?;
+    let mut teams = teams(&text).map_err(at)?;
+    for component in &draft.components {
+        teams.entry(component.teams[0].clone()).or_default();
+    }
+    Ok((organization(&teams)?, teams))
+}
+
 /// Draft the files, or say what would be written.
 pub fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
     let (root, org) = (&options.dir, &options.org);
     if !valid(org) {
         return Err(format!("--org {org}: name a directory below {}", root.display()).into());
     }
-    let list = fs::read_to_string(&options.members)
-        .map_err(|e| format!("{}: {e}", options.members.display()))?;
-    let mut teams = teams(&list).map_err(|e| format!("{}: {e}", options.members.display()))?;
     let draft = scan(root, org)?;
-    let owners = draft.components.iter().map(|(_, _, owner)| owner);
-    let empty: BTreeSet<_> = owners
-        .filter(|o| !teams.contains_key(*o))
-        .cloned()
-        .collect();
-    for team in &empty {
-        teams.insert(team.clone(), BTreeSet::new());
-    }
     let file = root.join(org).join("org.yaml");
-    if fs::symlink_metadata(&file).is_ok() {
-        return Err(format!("{} already exists; nothing was written", file.display()).into());
-    }
-    let organization = organization(&teams)?;
+    let organization = if fs::symlink_metadata(&file).is_ok() {
+        None
+    } else {
+        let list = options.members.as_deref().ok_or_else(|| {
+            format!(
+                "--members is needed, because {} does not exist",
+                file.display()
+            )
+        })?;
+        Some(organization_from(list, &draft)?)
+    };
     if !options.dry_run {
         // The organization last: a run that stopped halfway can then be repeated.
-        for (path, name, owner) in &draft.components {
-            write_new(path, &component(name, owner))?;
+        for c in &draft.components {
+            write_new(&c.path, &component(&c.name, &c.teams[0]))?;
         }
-        fs::create_dir_all(root.join(org))?;
-        write_new(&file, &organization)?;
+        if let Some((text, _)) = &organization {
+            fs::create_dir_all(root.join(org))?;
+            write_new(&file, text)?;
+        }
     }
-    report(options, &draft, &teams, &empty);
+    report(
+        options,
+        &draft,
+        organization.as_ref().map(|(_, teams)| teams),
+    );
     Ok(())
 }
 
-fn report(options: &Options, draft: &Draft, teams: &Teams, empty: &BTreeSet<String>) {
-    let people: BTreeSet<_> = teams.values().flatten().collect();
-    let done = if options.dry_run {
-        "Would write"
-    } else {
-        "Wrote"
+fn report(options: &Options, draft: &Draft, teams: Option<&Teams>) {
+    let done = match options.dry_run {
+        true => "Would write",
+        false => "Wrote",
     };
     println!(
-        "{done} catalog-info.yaml in {} repositories, and {}/org.yaml with {} groups and {} people.",
-        draft.components.len(),
-        options.org,
-        teams.len(),
-        people.len()
+        "{done} catalog-info.yaml in {} repositories, with these owners:",
+        draft.components.len()
     );
+    for c in &draft.components {
+        let others = match &c.teams[1..] {
+            [] => String::new(),
+            others => format!(" (CODEOWNERS also names {})", others.join(", ")),
+        };
+        println!("  {}: {}{others}", c.name, c.teams[0]);
+    }
     if draft.kept > 0 {
         println!("Left alone: {} repositories that have one.", draft.kept);
     }
     if !draft.skipped.is_empty() {
-        let skipped = few(draft.skipped.iter().cloned());
-        println!("No file, because the owner is unknown or the name does not fit: {skipped}.");
+        println!("No file: {}.", few(draft.skipped.iter().cloned()));
     }
-    if !empty.is_empty() {
+    let org = &options.org;
+    if let Some(teams) = teams {
+        let people: BTreeSet<_> = teams.values().flatten().collect();
         println!(
-            "Teams without people, named only in CODEOWNERS: {}.",
-            few(empty.iter().cloned())
+            "{done} {org}/org.yaml with {} groups and {} people.",
+            teams.len(),
+            people.len()
         );
+        let empty = teams.iter().filter(|(_, people)| people.is_empty());
+        let empty: Vec<_> = empty.map(|(team, _)| team.clone()).collect();
+        if !empty.is_empty() {
+            println!("Groups without people: {}.", few(empty.into_iter()));
+        }
+    } else {
+        let known = groups(&options.dir.join(org));
+        let owners: BTreeSet<_> = draft
+            .components
+            .iter()
+            .map(|c| c.teams[0].clone())
+            .collect();
+        let missing = |team: &String| !known.contains(&format!("group:default/{team}"));
+        let missing: Vec<_> = owners.into_iter().filter(missing).collect();
+        println!("Left alone: {org}/org.yaml.");
+        if !missing.is_empty() {
+            println!("Groups to add to it: {}.", few(missing.into_iter()));
+        }
     }
     println!(
         "Every type and lifecycle is `unknown` until the owners say. Next:
-  seikika init portal --from-catalog{} --org-from {} --owner GROUP",
-        shell_path(&options.dir),
-        options.org
+  seikika init portal --name NAME --from-catalog{} --org-from {org} --owner GROUP",
+        shell_path(&options.dir)
     );
 }

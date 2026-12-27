@@ -837,6 +837,7 @@ fn catalog_draft_writes_what_codeowners_and_memberships_say() {
         said.contains("Would write catalog-info.yaml in 3 repositories"),
         "{said}"
     );
+    assert!(said.contains("\n  web: web-team\n"), "{said}");
     assert!(
         !temp.0.join("repos/org").exists() && !temp.0.join("repos/web/catalog-info.yaml").exists()
     );
@@ -882,9 +883,23 @@ fn catalog_draft_writes_what_codeowners_and_memberships_say() {
     });
     assert_eq!(two.count(), 2, "two people share a local part");
 
-    // A second run changes nothing, and `init` accepts what the first one wrote.
-    let again = temp.command(&draft, "");
-    assert!(String::from_utf8_lossy(&again.stderr).contains("already exists; nothing was written"));
+    // A repository added later gets its file, and the groups and users stay as they are.
+    let before = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    fs::create_dir_all(temp.0.join("repos/late")).unwrap();
+    let late = "* @acme/new-team @acme/platform\n";
+    fs::write(temp.0.join("repos/late/CODEOWNERS"), late).unwrap();
+    let said = temp.ok(&["catalog", "draft", "repos"], "");
+    for part in [
+        "Wrote catalog-info.yaml in 1 repositories",
+        "  late: new-team (CODEOWNERS also names platform)",
+        "Left alone: org/org.yaml.\nGroups to add to it: new-team.",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let after = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    assert_eq!(before, after);
+
+    // `init` accepts what was written, and names the repositories that have no file.
     fs::remove_dir_all(temp.0.join("repos/kept")).unwrap();
     let said = temp.ok(
         &[
@@ -903,6 +918,8 @@ fn catalog_draft_writes_what_codeowners_and_memberships_say() {
         said.contains("Portal owner: group:default/platform."),
         "{said}"
     );
+    assert!(said.contains("in 5 repositories"), "{said}");
+    assert!(said.contains("No catalog file at the top of: "), "{said}");
 }
 
 #[test]

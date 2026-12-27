@@ -34,7 +34,7 @@ pub struct Options {
     #[arg(long, value_name = "EMAIL|GROUP", requires = "from_catalog")]
     admin: Option<String>,
     /// The group that owns the portal, such as `group:default/platform`. Without it, the
-    /// administrator's group does.
+    /// administrator's group does, or `group:maintainers` when there is none.
     #[arg(long, value_name = "GROUP", requires = "from_catalog")]
     owner: Option<String>,
     /// The portal's name, such as your organization's.
@@ -53,6 +53,8 @@ struct Member {
 #[derive(Default)]
 struct Found {
     repos: usize,
+    /// Repositories without a descriptor file at the top, which the portal passes over.
+    without: Vec<String>,
     /// Names of the descriptor files at the top of a repository.
     paths: BTreeSet<String>,
     /// The groups and users of each repository that defines any.
@@ -112,6 +114,14 @@ fn member(doc: &Value) -> Option<Member> {
     }
 }
 
+/// The IDs of the groups that a directory's files define.
+pub(super) fn groups(dir: &Path) -> BTreeSet<String> {
+    let mut found = Vec::new();
+    members(dir, DEPTH, &mut found);
+    let ids = found.into_iter().map(|m| m.id);
+    ids.filter(|id| id.starts_with("group:")).collect()
+}
+
 /// Collect the groups and users below `dir`, without following links.
 fn members(dir: &Path, depth: usize, found: &mut Vec<Member>) {
     let Ok(entries) = fs::read_dir(dir) else {
@@ -143,6 +153,7 @@ fn scan(root: &Path) -> Result<Found, String> {
     let entries = fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
     for repo in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
         found.repos += 1;
+        let mut read = false;
         // Files that a Location names are read through it.
         let main = fs::read_to_string(repo.join(DESCRIPTOR)).unwrap_or_default();
         for file in fs::read_dir(&repo).into_iter().flatten().flatten() {
@@ -150,7 +161,12 @@ fn scan(root: &Path) -> Result<Found, String> {
             let named = name != DESCRIPTOR && main.contains(&name);
             if is_yaml(&name) && !named && !documents(&file.path()).is_empty() {
                 found.paths.insert(name);
+                read = true;
             }
+        }
+        if !read {
+            let name = repo.file_name().unwrap_or_default().to_string_lossy();
+            found.without.push(name.into_owned());
         }
         let mut org = Vec::new();
         members(&repo, DEPTH, &mut org);
@@ -338,9 +354,16 @@ fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
             access.owner
         ),
     };
+    let without = match found.without.is_empty() {
+        true => String::new(),
+        false => format!(
+            "\nNo catalog file at the top of: {}.",
+            few(found.without.iter().cloned())
+        ),
+    };
     println!(
         "Created {} and {}.
-It reads {} in {} repositories, and again when a file changes.
+It reads {} in {} repositories, and again when a file changes.{without}
 Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
 Portal owner: {owner}.
 Administrator: {admin}.
@@ -358,6 +381,6 @@ Guide: https://seikika.com/next/operators/catalog-files/",
         path.join("seikika.yaml").display(),
         path.join("authz/model.fga").display(),
         few(found.paths.iter().cloned()),
-        found.repos,
+        found.repos - found.without.len(),
     );
 }

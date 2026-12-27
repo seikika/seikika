@@ -508,7 +508,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika catalog draft [OPTIONS] --members <FILE> <DIR>"
+      "usage": "seikika catalog draft [OPTIONS] <DIR>"
     },
     {
       "name": "collection",

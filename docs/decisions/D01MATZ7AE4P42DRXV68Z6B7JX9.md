@@ -17,7 +17,8 @@ This is about the box, the operator SDLC and the top-down end.
    keeps it. Any of these can export two columns. The operator still names the `org` directory to `init` as the one that decides access.
 5. **Rejected: an option of `init`.** `init` writes one new directory. This writes into checkouts of other teams, so it is a command of its own, with `--dry-run`.
 
-**Limits:** it drafts once and does not follow later changes to CODEOWNERS. It reads only the first team of the last rule for all files. It has no measurement yet of what it saves.
+**Limits:** the files do not follow later changes to CODEOWNERS. A component has one owner, the first team of the last rule for all files, and the command prints the others. One fresh agent has followed the guide with it, on 13 real
+repositories, and all owners were right. Its complaints led to the printed owners and to a second run for repositories added later. Nothing yet measures what the command saves.
 
 **Owner:** the maintainers of the CLI.
 
