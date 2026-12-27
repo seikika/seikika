@@ -208,13 +208,29 @@ def readme_gap(item, url):
 
 
 def checkout_gaps(item, entry):
-    """What is missing before the documentation is built: metadata, the listing and the README link."""
+    """What is missing before the documentation is built: metadata, the listing and the links to the
+    guide. Whether the guide exists and links back needs the built site."""
     url = SITE + entry["guide"]
     gaps = metadata_gaps(item, url)
     if item.url != entry["url"]:
         gaps.append(f"expected distribution URL {item.url}")
-    gap = readme_gap(item, url)[1]
-    return [*gaps, gap] if gap else gaps
+    links, gap = readme_gap(item, url)
+    # The built release list decides which one a package needs: Next until its first release.
+    urls = [url, SITE + "/next" + entry["guide"]] if item.channel == "package" else [url]
+    if gap and not any(target in urls for _, target in links):
+        gaps.append(gap + (" (under /next until its first release)" if len(urls) > 1 else ""))
+    elif len(entry["task"].split()) < 3 or not any((entry["task"], u) in links for u in urls):
+        gaps.append(f"give readers this first step: {entry['task']}")
+    if notes := release_notes_gap(item, entry, url):
+        gaps.append(notes)
+    return gaps
+
+
+def release_notes_gap(item, entry, url):
+    link = f"[{entry['task']}]({url})"
+    if item.channel == "release" and link not in (ROOT / "scripts/release/apply.ts").read_text():
+        return "restore the installation link in generated release notes"
+    return None
 
 
 def measure(item, entry, dist, release, revision):
@@ -240,11 +256,8 @@ def measure(item, entry, dist, release, revision):
         metadata.append(f"expected distribution URL {item.url}")
     links, gap = readme_gap(item, url)
     outbound = []
-    if (
-        item.channel == "release"
-        and f"[{entry['task']}]({url})" not in (ROOT / "scripts/release/apply.ts").read_text()
-    ):
-        outbound.append("restore the installation link in generated release notes")
+    if notes := release_notes_gap(item, entry, url):
+        outbound.append(notes)
     if gap:
         outbound.append(gap)
     page = dist / route[1:] / "index.html"

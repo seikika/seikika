@@ -19,6 +19,7 @@ import argparse
 import os
 import re
 import shutil
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -36,13 +37,24 @@ def size(path: Path) -> int:
     return path.stat().st_size
 
 
-def stale(entries: list[Path]) -> list[Path]:
-    """All but the newest of each name, where a name is the entry less its trailing hash."""
-    groups: dict[str, list[Path]] = defaultdict(list)
+def origins(profile: Path) -> dict[str, tuple[str, ...]]:
+    """The package and target of each hash. A program and its unit tests share a name, and so do
+    tests of one name in two packages, but neither replaces the other."""
+    found = {}
+    for unit in (profile / ".fingerprint").glob("*"):
+        m = HASHED.match(unit.name)
+        if m:
+            found[m["hash"]] = (m["name"], *sorted(p.stem for p in unit.glob("*.json")))
+    return found
+
+
+def stale(entries: list[Path], origin: dict[str, tuple[str, ...]]) -> list[Path]:
+    """All but the newest of each target, or of each name where Cargo's records do not say."""
+    groups: dict[tuple[str, tuple[str, ...]], list[Path]] = defaultdict(list)
     for p in entries:
         m = HASHED.match(p.name)
         if m:
-            groups[m["name"]].append(p)
+            groups[m["name"], origin.get(m["hash"], ())].append(p)
     out: list[Path] = []
     for paths in groups.values():
         paths.sort(key=lambda p: p.stat().st_mtime)
@@ -59,10 +71,10 @@ def candidates(target: Path) -> list[Path]:
             for p in profile.iterdir()
             if p.is_file() and "." not in p.name and os.access(p, os.X_OK)
         ]
-        found.extend(stale(executables))
+        found.extend(stale(executables, origins(profile.parent)))
         incremental = profile.parent / "incremental"
         if incremental.is_dir():
-            found.extend(stale([p for p in incremental.iterdir() if p.is_dir()]))
+            found.extend(stale([p for p in incremental.iterdir() if p.is_dir()], {}))
     return found
 
 
@@ -70,15 +82,13 @@ def free_gb(target: Path) -> float:
     return shutil.disk_usage(target if target.is_dir() else ".").free / 1e9
 
 
-def cargo_runs(proc: Path = Path("/proc")) -> bool:
-    """Whether some Cargo is running. It may be about to start a test that looks stale here."""
-    for name in proc.glob("[0-9]*/comm"):
-        try:
-            if name.read_text().strip() == "cargo":
-                return True
-        except OSError:  # it ended
-            continue
-    return False
+def cargo_runs() -> bool:
+    """Whether some Cargo is running, or may be. It could be about to start a test removed here."""
+    try:
+        listed = subprocess.run(["ps", "-A", "-o", "comm="], capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return True
+    return any(Path(line.strip()).name == "cargo" for line in listed.stdout.splitlines())
 
 
 def make_room(target: Path) -> int:
@@ -86,14 +96,14 @@ def make_room(target: Path) -> int:
     if free_gb(target) >= LOW_GB:
         return 0
     if cargo_runs():
-        print("clean-target: little disk is left, but Cargo is running, so nothing was removed", file=sys.stderr)
+        print("clean-target: little disk is left, but Cargo may be running, so nothing was removed", file=sys.stderr)
     elif target.is_dir():
         clean(target, dry_run=False)
     left = free_gb(target)
     if left >= NEEDED_GB:
         return 0
     print(
-        f"clean-target: {left:.1f} GB free, and a build needs at least {NEEDED_GB}. Free some first, "
+        f"clean-target: {left:.1f} GB free, which is too little to build safely (under {NEEDED_GB} GB). Free some first, "
         f"for example with `cargo clean`, which makes the next build a full one.",
         file=sys.stderr,
     )

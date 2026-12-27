@@ -79,6 +79,8 @@ SH
   [ "$status" -eq 1 ]
   [[ "$output" == *'FAIL    npm/site/src/data/distribution.json'*"  missing ['seikika-new']"* ]]
   [[ "$output" == *'ok      npm/site/src/data/architecture.json'* ]]
+  # With a borrowed build nothing is compiled.
+  [[ "$output" == *'SKIPPED MCP and CLI consumer checks'* ]]
 }
 
 @test "missing tracked YAML is reported as an inventory error" {

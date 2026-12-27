@@ -184,14 +184,18 @@ listed() {
   else
     stale+=("$list")
     echo "FAIL    $list (from: $*)"
-    sed -e '/^ok /d' -e 's/^/  /' "$tmp/listed" | tail -20
+    sed -e '/^ok /d' -e 's/^/  /' "$tmp/listed" | tail -60
   fi
 }
 listed "npm/site/src/data/architecture.json" node npm/site/scripts/architecture-data.mjs --check
 listed "npm/site/src/data/distribution.json and its READMEs" python3 -B .seikika/distribution/collect.py --checkout
 listed "example portals' connector kinds" scripts/check-example-registrations.sh
-listed "MCP and CLI consumer checks in crates/seikika-api/tests/mcp.rs" \
-  env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
+if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
+  echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
+else
+  listed "MCP and CLI consumer checks in crates/seikika-api/tests/mcp.rs" \
+    env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
+fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
 # elsewhere that disagrees is reported, never rewritten.

@@ -9,7 +9,7 @@ source scripts/fixtures/write-when-ready.sh
 T=${T:-target/debug}
 T=$(cd "$T" && pwd)
 PORTAL=${SEIKIKA_REFERENCE_PORTAL:-examples/reference-portal}
-API=127.0.0.1:${API_PORT:-18082}
+API=127.0.0.1:${API_PORT:-18086}
 URL=http://$API
 GH=${GH_PORT:-18997}
 SCIM=127.0.0.1:${SCIM_PORT:-19100}
