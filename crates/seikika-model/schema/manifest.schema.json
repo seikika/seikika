@@ -2058,6 +2058,25 @@
             }
           }
         },
+        "reminders": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "When the owners of entities that do not meet the campaign are told, in their inbox. Nobody is told when it is left out.",
+          "properties": {
+            "start": {
+              "type": "boolean",
+              "description": "On the campaign's `start`, which it needs then."
+            },
+            "daysBefore": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 10,
+              "items": {"type": "integer", "minimum": 0, "maximum": 365},
+              "description": "This many days before the campaign's `end`, which it needs then; 0 is the last day. In the last 7 days a reminder has high severity."
+            }
+          }
+        },
         "includes": {
           "type": "array",
           "minItems": 1,

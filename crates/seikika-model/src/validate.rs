@@ -1572,6 +1572,20 @@ impl Checker {
                     format!("campaign {}: start {start} is after end {end}", c.name),
                 );
             }
+            if let Some(r) = &c.reminders {
+                for (asked, needs, given) in [
+                    (r.start, "start", &c.start),
+                    (!r.days_before.is_empty(), "end", &c.end),
+                ] {
+                    if asked && given.is_none() {
+                        self.push(
+                            "campaign.date",
+                            format!("/campaigns/{ci}/reminders"),
+                            format!("campaign {}: these reminders need its `{needs}`", c.name),
+                        );
+                    }
+                }
+            }
             if c.includes.is_empty() {
                 self.push(
                     "campaign.includes",

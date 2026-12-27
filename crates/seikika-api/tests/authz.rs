@@ -2426,6 +2426,68 @@ async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() 
     assert_eq!(get(&unread, "bob").await.1["announcement"], Value::Null);
 }
 
+/// A campaign tells the owners of what falls short, says to each what they still have to do, and
+/// leaves the inbox of those who are done.
+#[tokio::test]
+async fn a_campaign_reminds_the_owners_of_what_falls_short() {
+    let portal = seikika_exec::run::new_id("remind").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let edit = |doc: &mut Value| {
+        let tuples = doc["authz"]["tuples"]
+            .to_string()
+            .replace("portal:acme", &format!("portal:{portal}"));
+        doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+        doc["portal"]["name"] = json!(portal);
+        // The fixtures hold what the sources have. Reminders wait for a source this portal runs.
+        for c in doc["connectors"].as_array_mut().unwrap() {
+            c["runtime"] = json!("remote");
+        }
+        let campaign = |name: &str, start: &str| {
+            json!({"name": name, "title": format!("Goal {name}"), "owner": "group:platform",
+                "start": start, "end": "2999-12-31", "reminders": {"start": true},
+                "includes": [{"scorecard": "ownership", "atLeast": "silver"}]})
+        };
+        let today = seikika_derive::utc_ymd_today();
+        doc["campaigns"] = json!([
+            campaign("silver", &today),
+            campaign("old", "2020-01-01"),
+            campaign("later", "2999-01-01"),
+        ]);
+    };
+    let Some((url, _state)) = start_with_state(None, edit).await else {
+        return;
+    };
+    let inbox = format!("{url}/v1/notifications");
+    let mut found = json!([]);
+    for _ in 0..100 {
+        found = get(&inbox, "bob").await.1["notifications"].clone();
+        if found != json!([]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let reminders = found.as_array().unwrap();
+    assert_eq!(reminders.len(), 1, "{found}");
+    let bobs = &reminders[0];
+    assert_eq!(bobs["event"], "campaign");
+    assert_eq!(bobs["campaign"], "silver");
+    assert_eq!(bobs["title"], "Goal silver: due by 2999-12-31");
+    assert_eq!(bobs["body"], "1 of 1 still to do: Checkout web app");
+    assert_eq!(bobs["entity"], "group:checkout");
+
+    let (_, daves) = get(&inbox, "dave").await;
+    let body = &daves["notifications"][0]["body"];
+    assert_eq!(body, "1 of 1 still to do: platform-infra");
+    let (_, carols) = get(&inbox, "carol").await;
+    assert_eq!(carols["notifications"], json!([]), "owns nothing in it");
+}
+
 /// The inbox under authorization: an address never widens what a person may see, ownership is
 /// followed when the inbox is read, and only a connector the manifest allows may send.
 #[tokio::test]

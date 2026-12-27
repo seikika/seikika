@@ -21,12 +21,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod announce;
+mod campaign;
 mod compose;
 mod email;
 mod message;
 mod outside;
 mod settings;
 mod webhook;
+pub(crate) use campaign::reminder_loop;
 pub(crate) use compose::{from_messages, run_changes};
 pub(crate) use outside::{Outside, delivery_loop, status as delivery_status};
 use settings::settings_of;
@@ -221,13 +223,21 @@ async fn addressed_to(s: &AppState, caller: &Caller, p: &Published) -> Result<Se
 }
 
 /// Keep what the caller may see. Someone's own run is always theirs to read, as `GET
-/// /v1/runs/{id}` allows. Everything else needs the right to view an entity in the catalog.
+/// /v1/runs/{id}` allows. A reminder of a campaign needs something the caller may see that still falls
+/// short. Everything else needs the right to view an entity in the catalog.
 async fn visible(
     s: &AppState,
     caller: &Caller,
     p: &Published,
     entries: Vec<Entry>,
 ) -> Result<Vec<Entry>, Response> {
+    let (reminders, entries): (Vec<Entry>, Vec<Entry>) = entries
+        .into_iter()
+        .partition(|e| e.message["event"] == campaign::CAMPAIGN);
+    let mut current = Vec::new();
+    for reminder in reminders {
+        current.extend(campaign::current(s, caller, p, reminder).await?);
+    }
     let ids: BTreeSet<&str> = entries
         .iter()
         .map(|e| e.entity.as_str())
@@ -241,9 +251,8 @@ async fn visible(
         .filter(|(_, v)| v.view)
         .map(|(id, _)| (*id).to_owned())
         .collect();
-    Ok(entries
-        .into_iter()
-        .filter(|e| match e.message["event"].as_str() {
+    current.extend(entries.into_iter().filter(|e| {
+        match e.message["event"].as_str() {
             // Everyone who can sign in hears an announcement. It is about no entity.
             Some(compose::RUN_FINISHED | announce::ANNOUNCEMENT) => true,
             // Without an authorization model nobody is known to be in a group, so a group
@@ -255,8 +264,10 @@ async fn visible(
                         .any(|r| r.eq_ignore_ascii_case(&caller.user))
             }
             _ => viewable.contains(&e.entity),
-        })
-        .collect())
+        }
+    }));
+    current.sort_by_key(|e| std::cmp::Reverse(e.revision));
+    Ok(current)
 }
 
 struct Page {

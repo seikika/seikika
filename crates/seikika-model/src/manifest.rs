@@ -1430,6 +1430,18 @@ pub struct CampaignMilestone {
     pub target_percent: u8,
 }
 
+/// The days on which a campaign reminds the owners of entities that do not meet it.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CampaignReminders {
+    /// On the campaign's `start`.
+    #[serde(default)]
+    pub start: bool,
+    /// Days before its `end`; 0 is the last day.
+    #[serde(default)]
+    pub days_before: Vec<u16>,
+}
+
 /// A time-bound goal over existing scorecards (Soundcheck "campaign" / Cortex "initiative").
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1448,6 +1460,9 @@ pub struct Campaign {
     pub status: Option<String>,
     #[serde(default)]
     pub milestones: Vec<CampaignMilestone>,
+    /// When owners of what still falls short are told; nobody is when it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminders: Option<CampaignReminders>,
     pub includes: Vec<CampaignInclude>,
 }
 

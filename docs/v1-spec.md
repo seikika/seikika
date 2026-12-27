@@ -126,7 +126,7 @@ named collections, bounded relation targets and bilateral cardinality.
 | `collections` | Named views selecting either concrete `kinds` or a `trait`. Optional shared columns, scalar equality filter, and card facts selected by discriminator. |
 | `scorecards` | Exactly one subject selector (`kind` or `trait`), owner, ordered levels, `appliesTo`, rules (`check`, `fix`) and facets. An optional `role` of `meta` or `standard` overrides classification by the targeted kinds. Optional `track` and `compare: {subject, peers, verdict}` (`verdict` is `anyBehind` or `majority`, D01M87WF2QZVPTD8CGDZKY133CD), with per-rule `value`, `better` (`lower` or `higher`), `unit` and `tolerance`, for a comparative scorecard (D01M857ZB468ZM2YS6GNSEG6YB9) |
 | `tracks` | Long-term programs: name, owner, optional title/description (D01M7Y11G0YZT23W26Z9D3XW68Y) |
-| `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status` |
+| `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status`, `reminders` to the owners of what falls short |
 | `authz` | OpenFGA model and tests; tuple derivations (static or CEL per kind) |
 | `actions` | Inputs (JSON Schema + `enumFrom`), permission, approval, preconditions, context lookups, executor, `expect` (postcondition, refresh, within) or `unverified: true`, annotations, MCP promotion, UI bundle |
 | `ui.bundles` | Operator UI bundles and their mount slots |

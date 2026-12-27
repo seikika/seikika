@@ -56,13 +56,14 @@ impl Message {
     /// What `entry` says outside the portal.
     pub fn new(entry: &Entry, origin: &Origin) -> Self {
         let text = |key: &str| entry.message[key].as_str().map(str::to_owned);
-        let page = match text("run") {
-            Some(run) => format!(
+        let page = match (text("run"), text("campaign")) {
+            (None, Some(campaign)) => format!("#campaign/{}", component(&campaign)),
+            (Some(run), _) => format!(
                 "#actions?run={}&entity={}",
                 component(&run),
                 component(&entry.entity)
             ),
-            None => "#notifications".into(),
+            (None, None) => "#notifications".into(),
         };
         Self {
             id: format!("{}_{}", entry.id, entry.revision),

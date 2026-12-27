@@ -126,6 +126,29 @@ Computed after scores (wall-clock `asOf` = UTC date `YYYY-MM-DD`):
 A manifest `status` string overrides the computed lifecycle value (for fixtures and frozen reports).
 Progress fields are independent of status: an `ended` campaign still reports its final percent.
 
+### 3.5 Reminders
+
+This section is about the box: the server tells people ([D01MATXESGDPZ9P5MZPDRYVCXZ2](../decisions/D01MATXESGDPZ9P5MZPDRYVCXZ2.md)). A campaign
+that asks for it reminds the owners of what falls short:
+
+```yaml
+    start: "2026-11-01"
+    end: "2026-12-31"
+    reminders: {start: true, daysBefore: [14, 3]}
+```
+
+| Property | How it holds |
+|---|---|
+| One reminder for one owner | An owner of forty services gets one, which counts them and names five. It says what is still to do when it is read, not when it was sent |
+| Who is done hears nothing | It is not in the inbox, and not emailed, once nothing of the owner's falls short or the campaign is over |
+| Nobody is told twice | What is stored holds the campaign, the owner and the day. Every instance writes the same row |
+| Late is better than never, for two weeks | An owner whose entity falls short after the day is told within 14 days of it. A campaign that gets `reminders` long after its start waits for the next day it names |
+| Nobody learns more than they may | It counts the entities the reader may view. A campaign over a scorecard whose results owners may not see reminds nobody |
+| It waits for the sources | After a start, nothing is sent until every source this portal runs was read once or failed |
+
+In the last 7 days a reminder has severity `high`, so email carries it without further settings
+([notifications.md](./notifications.md) §9).
+
 ### Closing a Seikika campaign
 
 Under [the internal governance decision](../decisions/D01MA3ME4T13K16QTKGZ26R80NN.md),
@@ -181,7 +204,7 @@ progress. See the [closure records](../../.seikika/obligations/README.md).
 
 | Deferred | Why |
 |---|---|
-| Owner notifications / reminders | Lives under [notifications.md](./notifications.md) |
+| Reminders written by hand, or in words of your own | The dates and the state are the message. An administrator can announce the rest |
 | Historical progress time series | Needs archived snapshots (Phase 2 facts/history) |
 | Promote campaign checks into a "rubric" / org rollup | OpsLevel pattern; Seikika keeps campaigns off `repoRollup` |
 | Campaign-specific CEL `appliesTo` | Scope comes from included scorecards' `appliesTo` |

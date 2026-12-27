@@ -156,6 +156,7 @@ pub async fn serve_until(
     keep_running("action runs", &state, actions::runs_loop);
     tokio::spawn(actions::renotify(state.clone()));
     keep_running("notification expiry", &state, notifications::expiry_loop);
+    keep_running("campaign reminders", &state, notifications::reminder_loop);
     if let Some(k) = actions::approval_key(&state) {
         tracing::info!(
             approval_key = %k,
