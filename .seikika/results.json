@@ -3201,6 +3201,9 @@
       "benchmark:setup-ab-4": {
         "level": "gold"
       },
+      "benchmark:setup-signin-ab": {
+        "level": "gold"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -5359,6 +5362,9 @@
       "doc:experiments/setup-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/setup-signin-ab/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/skill-routing/README.md": {
         "level": "silver"
       },
@@ -5896,6 +5902,9 @@
         "level": "gold"
       },
       "example:experiments/setup-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/setup-signin-ab/README.md": {
         "level": "gold"
       },
       "example:experiments/skill-routing/README.md": {
