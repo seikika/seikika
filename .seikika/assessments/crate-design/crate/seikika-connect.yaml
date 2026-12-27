@@ -3,11 +3,9 @@ entity: crate:seikika-connect
 rubric: crate-design
 subjectHash: c2139f0b163b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-assessor-19
   - Codex
   - claude-code
@@ -20,7 +18,7 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
-at: 2026-12-27T07:36:29Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -117,51 +115,66 @@ verdicts:
         use seikika_connect::github_app::{Installation, request_failure};
   - criterion: tests-match-risk
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      Riskiest paths and their tests; the crate's own suite passed here with
-      all features. Command handling: cancellation, deadlines and partial
-      results. Delivery: a dropped batch gives up its number. New since the
-      last review: no message exceeds a frame, a large send is split and stops
-      at the first refusal so a completion never vouches for missing records,
-      and a changed source opens its own resync only when the portal allows
-      it. Stdio framing covers the exact limit and split UTF-8. Forged package
-      reviews are rejected in crates/seikika-cli/tests/init.rs. GitHub App
-      tokens are tested only through the connector, in scripts/github-emulate.
-      Out::notify and withdraw_notification have no direct SDK test.
+      Notification protocol output is a new untested responsibility. The SDK
+      feature fixture does not call notify or withdraw_notification. The API
+      tests hand-built JSON. Both tests could pass if the SDK stopped sending
+      notifications or ignored capability negotiation. Other resync and
+      cancellation checks remain useful.
     quotes:
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1178
-      text: >-
-        async fn
-        the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results()
-        {
+      line: 1341
+      text: |-
+        json!(["open"]),
+        vec!["open", "record", "snapshot_complete", "complete"],
+        ),
+        (json!(["progress"]), vec![]),
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1470
-      text: async fn a_batch_after_a_dropped_one_takes_its_number() {
+      line: 1355
+      text: assert_eq!(types, expected);
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1076
-      text: fn nothing_a_source_reports_exceeds_a_frame() {
+      line: 1209
+      text: assert_eq!(done("cmd_queued")["status"], "cancelled");
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1571
-      text: >-
-        async fn much_to_send_goes_in_several_requests_or_not_at_all() {
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1338
-      text: >-
-        async fn a_changed_source_opens_its_own_resync_if_the_portal_allows_it()
-        {
-    - path: crates/seikika-connect/src/stdio.rs
-      line: 74
-      text: async fn exact_limit_crlf_and_multiple_frames() {
-    - path: crates/seikika-cli/tests/init.rs
-      line: 422
-      text: ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
+      line: 1586
+      text: |-
+        let sent = recorded(&[202, 413, 202], msgs).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2]]);
     - path: crates/seikika-connect/src/assessment.rs
-      line: 1019
-      text: fn with_the_repository_a_citation_must_resolve() {
-    - path: scripts/github-emulate/connector.test.mjs
-      line: 237
+      line: 863
       text: >-
-        test('GitHub App exchange grants access to the selected private
-        repository', async () => {
+        json!({"path": "./docs/plan.md", "line": 9, "text": "Every verdict
+        quotes"}),
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 873
+      text: |-
+        json!({"path": "docs/plan.md", "text": "Every verdict cites"}),
+        "does not contain",
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 896
+      text: >-
+        found.len() == 1 && found[0].starts_with("grounded: ") &&
+        found[0].contains(why),
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 398
+      text: >-
+        pub fn notify(&mut self, id: &str, entity: &str, title: &str, more:
+        Value) -> bool {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 412
+      text: 'pub fn withdraw_notification(&mut self, id: &str) -> bool {'
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1262
+      text: tx.send(json!({"type":"welcome","protocol":"v1","features":["progress","connector_state","retry","later"],"state":"lsn:6"}))
+    - path: crates/seikika-api/src/notifications/compose.rs
+      line: 321
+      text: >-
+        let gone = send(json!({"type": "notification", "id": "inc-1",
+        "withdrawn": true})).unwrap();
+    suggestion: >-
+      Exercise both helpers before and after a welcome that enables
+      notifications. Check their boolean results and the exact emitted create,
+      update and withdrawal frames. Include a disabled consumer and an
+      ordinary command in the same run.
+    since: 2026-12-27

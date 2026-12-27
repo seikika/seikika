@@ -81,9 +81,10 @@ opt-in token store that writes to a secret manager
 It still runs as the server's user, and a same-user process can read `/proc/<pid>/environ` of any
 dumpable process. So on Linux `seikika serve` makes itself non-dumpable at start-up, and the
 OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a
-`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux
-that entry points at OpenFGA's own standard input, which is memory, so the secrets are on no disk.
-Elsewhere it is a `0600` file that is deleted once OpenFGA is up. The configuration also gives
+`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux,
+when the server can create and reopen an anonymous file in memory, that entry points at
+OpenFGA's standard input. If either step fails, or on other systems, the server writes a private
+temporary file (`0600` on Unix) and deletes it once OpenFGA is up. The configuration also gives
 each OpenFGA process a preshared key of its own, so a local process that finds its loopback port
 cannot read or rewrite the authorization model. Before the server sends that key it asks for proof
 that it reached OpenFGA: 32 random keys, of which only the configuration says which 16 are

@@ -478,4 +478,4 @@ Run the new portal beside the first one, on another port, and repeat the compari
 
 ## What this guide was tested with
 
-The steps were run on December 25, 2026 with Seikika 0.17.0 against a Backstage 1.58.0 app that served the catalog of the [Backstage project's own repository](https://github.com/backstage/backstage/tree/7506439984100ecc42738081339800d00dcdd84f). [Results and limits](https://github.com/seikika/seikika/blob/main/experiments/backstage-migration/README.md)
+On December 25, 2026, two agents used version 0.17.0 of Seikika with a Backstage 1.58.0 app serving the catalog of the [Backstage project's own repository](https://github.com/backstage/backstage/tree/7506439984100ecc42738081339800d00dcdd84f). They kept Backstage running and used a locally signed token. The later comparison of catalog files covered the records only. Verify sign-in and client behavior in your own environment before cutover. [Results and limits](https://github.com/seikika/seikika/blob/main/experiments/backstage-migration/README.md)

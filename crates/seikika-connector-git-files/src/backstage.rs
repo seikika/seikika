@@ -12,7 +12,7 @@
 //!   names, and never with a guess: a problem in one of those files leaves both kinds as they
 //!   were, and Seikika keeps the last good membership.
 //! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
-//!   before, and every other file goes on being read ([`emit`]), after a restart too ([`kept`]).
+//!   before. Without that history, new claims that could conflict wait for repair ([`read`]).
 //! - **An owner can hold access too**, so a second repository that declares an entity never
 //!   changes it: the repository already read keeps the entry, also over a restart, and where none
 //!   was, neither declaration is used ([`settle`]).
@@ -526,7 +526,8 @@ async fn read(
         org_said.extend(broken.lost_person(&held));
     }
     let mut org_problem = org_said.first().cloned();
-    let why = broken.tell(out);
+    let whole = broken.why.is_empty() || last.is_some_and(|l| l.whole);
+    let why = broken.tell(whole, out);
     if last.is_none_or(|l| l.without != found.without) {
         tell_without(&found.without, repos.len(), &source.paths, out);
     }
@@ -540,6 +541,9 @@ async fn read(
     found.tell(out);
     let names = broken.unreadable(last, known, &held, &found.declared);
     let (mut entities, twice) = settle(found.declared, known, &names, &mut org_problem, out);
+    let all_sent = broken.retain_confirmed(&mut entities, known, whole, out);
+    // A portal that has what waits here, from before this connector's memory, must not remove it.
+    let whole = whole && (all_sent || last.is_some_and(|l| l.whole));
     broken.missing.extend(found.misspelled);
     broken.missing.extend(twice);
     if org_said.is_empty() {
@@ -560,7 +564,7 @@ async fn read(
         entities,
         org_known: org_problem.is_none() || last.is_some_and(|l| l.org_known),
         org_problem,
-        whole: why.is_empty() || last.is_some_and(|l| l.whole),
+        whole,
         broken: why,
         missing: broken.missing,
         dead: broken.dead,
@@ -584,6 +588,9 @@ fn log_org(said: &[String], out: &mut Out) {
 /// What could not be read.
 #[derive(Default)]
 struct Broken {
+    /// Repositories with a `Location` that names a file in vain. That can confirm a deletion, but
+    /// cannot settle an earlier conflict between repositories where neither held the entity.
+    vain: BTreeSet<String>,
     /// Why, by repository.
     why: BTreeMap<String, Problems>,
     files: BTreeSet<(String, String)>,
@@ -603,6 +610,48 @@ struct Broken {
 }
 
 impl Broken {
+    /// A partial upsert can change access even without snapshot_complete. Decide before
+    /// computing relations, learning document holders or saving the cursor for another kind.
+    /// Returns whether all of them are.
+    fn retain_confirmed(
+        &self,
+        entities: &mut Vec<Entity>,
+        known: &Known,
+        whole: bool,
+        out: &mut Out,
+    ) -> bool {
+        if !out.has("open") || (self.why.is_empty() && self.vain.is_empty()) {
+            return true;
+        }
+        let before = entities.len();
+        entities.retain(|entity| self.can_confirm(entity, known, whole));
+        let all = entities.len() == before;
+        if !all {
+            out.log(
+                "warn",
+                "new catalog entries are waiting for other repositories to be readable",
+            );
+        }
+        all
+    }
+
+    /// A file we never read might declare any name. Trust an established holder or a
+    /// declaration with no unreadable *other* repository. Membership has its own trust
+    /// boundary and must still reflect removals when unrelated files break.
+    fn can_confirm(&self, entity: &Entity, known: &Known, whole: bool) -> bool {
+        // With complete history, settle already protected previous holders. A
+        // previously unresolved duplicate, however, still has no known holder.
+        is_org(&entity.reference.kind)
+            || known
+                .get(&entity.reference.canonical())
+                .is_some_and(|repo| whole || repo == &entity.repo)
+            || self
+                .vain
+                .iter()
+                .chain(self.why.keys())
+                .all(|repo| repo == &entity.repo)
+    }
+
     fn file(&mut self, repo: &str, path: &str, why: String) {
         self.files.insert((repo.to_owned(), path.to_owned()));
         self.why.entry(repo.to_owned()).or_default().push(why);
@@ -625,6 +674,7 @@ impl Broken {
             if org_file(&path) {
                 org_problems.push(why.clone());
             }
+            self.vain.insert(repo.to_owned());
             self.absent.insert((repo.to_owned(), path), why);
         }
         let named = std::mem::take(&mut descriptors.indexes).into_iter();
@@ -694,13 +744,15 @@ impl Broken {
     }
 
     /// Log what could not be read, and return it.
-    fn tell(&self, out: &mut Out) -> Vec<String> {
+    fn tell(&self, whole: bool, out: &mut Out) -> Vec<String> {
+        let effect = if whole {
+            "what it declared before stays until it is repaired"
+        } else {
+            "repair the catalog before accepting new claims from other repositories"
+        };
         let why = self.why();
         for why in &why {
-            out.log(
-                "warn",
-                &format!("{why}; what it declared before stays until it is repaired"),
-            );
+            out.log("warn", &format!("{why}; {effect}"));
         }
         why
     }

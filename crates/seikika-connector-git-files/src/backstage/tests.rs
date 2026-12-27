@@ -288,11 +288,17 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
         "org-problem",
         &[
             ("org/catalog-info.yaml", &good),
-            ("web/catalog-info.yaml", &component("web", "platform")),
+            ("web/catalog-info.yaml", &web),
         ],
     );
     let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
     let mut source = checkouts.source(setting.clone());
+    // Establish the component holder while the membership itself is still unknown.
+    checkouts.write(
+        "org/catalog-info.yaml",
+        &good.replace("memberOf: [platform]", ""),
+    );
+    assert_eq!(resync(&mut source, COMPONENTS).await.names(), ["web"]);
     for (bad, said) in [
         (format!("{good}\nkind: [\n"), "not valid YAML"),
         (good.replacen("---\n", "", 1), "duplicate entry"),
@@ -319,7 +325,6 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
         assert!(sent.logs.iter().any(|line| line.contains(said)), "{sent:?}");
         // Other kinds go on. One owned by a person whose email is not known stays as it was.
         assert_eq!(resync(&mut source, COMPONENTS).await.failed, None);
-        checkouts.write("web/catalog-info.yaml", &web);
         let sent = resync(&mut source, COMPONENTS).await;
         let ids: Vec<&String> = sent.records.keys().collect();
         assert_eq!(ids, ["acme:component:default/web"]);
@@ -327,7 +332,6 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
             sent.closed.is_empty() && sent.reasons[0].contains(said),
             "{sent:?}"
         );
-        checkouts.write("web/catalog-info.yaml", &component("web", "platform"));
     }
     std::fs::remove_dir_all(checkouts.0.join("org")).unwrap();
     let sent = resync(&mut source, ORG).await;
@@ -449,12 +453,21 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
 
         // Without it, the connector does not know what the file declared. Until it is repaired the
         // portal is not told that the read is complete, and so removes nothing.
-        let mut restarted = checkouts.source(setting);
+        let mut restarted = checkouts.source(setting.clone());
         let sent = resync(&mut restarted, COMPONENTS).await;
-        assert_eq!(sent.names(), ["pay", "shop"]);
+        // The file is one of shop, which can still update its own. But it could declare pay too.
+        assert_eq!(sent.names(), ["shop"]);
         assert!(sent.closed.is_empty() && sent.reasons[0].contains(cart));
+        // A file that is named and not there could be a misspelled one, so nothing else changes.
+        std::fs::remove_file(checkouts.0.join(cart)).unwrap();
+        for source in [&mut restarted, &mut checkouts.source(setting)] {
+            let sent = resync(source, COMPONENTS).await;
+            assert_eq!((sent.names(), sent.closed.len()), (vec!["shop"], 0));
+        }
         checkouts.write(cart, &component("cart", "web"));
-        assert_eq!(resync(&mut restarted, COMPONENTS).await.closed.len(), 1);
+        let sent = resync(&mut restarted, COMPONENTS).await;
+        assert_eq!(sent.names(), ["cart", "pay", "shop"]);
+        assert_eq!(sent.closed.len(), 1);
     }
 }
 
@@ -1441,4 +1454,54 @@ async fn an_edit_to_a_local_file_is_read_again_without_a_schedule() {
     let sent = resync_as(&mut source, &kinds, "background").await;
     let record = sent.records.values().next().unwrap();
     assert_eq!(record["spec"]["lifecycle"], "production");
+}
+
+#[tokio::test]
+async fn a_cold_partial_read_cannot_establish_a_competing_holder() {
+    let first = "original/catalog-info.yaml";
+    let other = "other/catalog-info.yaml";
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let checkouts = Checkouts::new(
+        "cold-holder",
+        &[
+            ("org/catalog-info.yaml", &group("platform")),
+            (first, "kind: [\n"),
+            (other, &component("Pay", "other")),
+        ],
+    );
+    let mut source = checkouts.source(setting.clone());
+    // The portal can discard the entire cursor. The first command may ask only for groups.
+    let org = resync(&mut source, ORG).await;
+    assert_eq!(org.names(), ["platform"]);
+    let name = "component:default/pay";
+    for _ in 0..2 {
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert!(
+            sent.records.is_empty() && sent.closed.is_empty(),
+            "{sent:?}"
+        );
+        assert!(sent.reasons[0].contains(first));
+        assert!(!source.state.known.contains_key(name));
+        source = restarted(&checkouts, &setting, &sent);
+        assert!(!source.state.known.contains_key(name));
+    }
+    checkouts.write(first, &component("pay", "platform"));
+    let repaired = resync(&mut source, COMPONENTS).await;
+    assert!(repaired.records.is_empty());
+    assert!(repaired.logs.join("\n").contains("left out"));
+    let mut again = restarted(&checkouts, &setting, &repaired);
+    assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+    // Reading both declarations successfully did not establish either holder.
+    checkouts.write(first, "kind: Location\nspec: {target: ./unreadable.yaml}\n");
+    assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+    checkouts.write("original/unreadable.yaml", "kind: [\n");
+    assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+    checkouts.write(first, &component("pay", "platform"));
+    checkouts.write(other, &component("different", "other"));
+    let resolved = resync(&mut again, COMPONENTS).await;
+    assert_eq!(
+        resolved.records["acme:component:default/pay"]["spec"]["owner"],
+        "platform"
+    );
+    assert_eq!(resolved.closed.len(), 1);
 }

@@ -3,18 +3,16 @@ entity: crate:seikika-expr
 rubric: crate-design
 subjectHash: 347196cf08c3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-cloud-agent
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-27T07:36:30Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -39,20 +37,40 @@ verdicts:
         //! - **Questions** ([`question`]): expressions that callers send, which
         may take only so much time and
   - criterion: small-contract
-    revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      Its importers use Expr, ExprValue, Scope, Site, Question and the check
-      and analysis functions, all of which the crate docs name. The API
-      answers filters through Question and Unanswered. I found no importer
-      that receives a cel type or reaches an undocumented module.
+      ExprValue hides CEL engine types. A consumer still receives a
+      third-party type. ExprValue::to_json returns serde_json::Value, which
+      the workloads selector passes to serde_json::from_value. The current
+      rule makes no exception for a shared JSON representation.
     quotes:
+    - path: crates/seikika-expr/src/lib.rs
+      line: 29
+      text: pub use question::{Question, Unanswered, worked};
     - path: crates/seikika-api/src/routes.rs
-      line: 14
-      text: use seikika_expr::{ExprValue, Question, Unanswered};
-    - path: crates/seikika-model/src/validate.rs
-      line: 14
-      text: use seikika_expr::Site;
+      line: 632
+      text: >-
+        let filter = match
+        q.filter.as_deref().map(Question::compile).transpose() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 109
+      text: >-
+        pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue,
+        Unanswered> {
+    - path: crates/seikika-expr/src/eval.rs
+      line: 28
+      text: pub fn to_json(&self) -> Result<serde_json::Value, String> {
+    - path: crates/seikika-api/src/workloads/mod.rs
+      line: 168
+      text: .to_json()?;
+    - path: crates/seikika-api/src/workloads/mod.rs
+      line: 172
+      text: 'let given: Selected = serde_json::from_value(given)'
+    suggestion: >-
+      Expose a Seikika-owned conversion from an evaluation result to a
+      requested selection type, or explicitly review a narrow exception for
+      the shared JSON data model before changing this verdict.
+    since: 2026-12-27
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
@@ -60,8 +78,8 @@ verdicts:
       Only this crate's Cargo.toml lists cel. The CEL value and context sit in
       crate-private fields, and Question keeps its parsed expression private,
       so no public signature names the library. The crate docs promise that
-      swapping cel-rust changes this crate only, and the importers I read bear
-      that out.
+      swapping cel-rust changes this crate only, and the importers reviewed
+      bear that out.
     quotes:
     - path: crates/seikika-expr/src/eval.rs
       line: 13
@@ -80,11 +98,11 @@ verdicts:
     reason: >-
       Riskiest first: a filter that a caller sends to a shared server. The
       limits on turns, nesting, growth and patterns are tested. The limit on
-      processor time is not. In a scratch copy I removed the set_interrupt
-      call, and all 28 tests of the crate still passed. A filter of 8,100
-      turns with a slow pattern over a 200,000-character title then ran for 66
-      seconds. With the call restored it stopped after about 100 ms, so the
-      guard works but nothing would catch its loss. The API's
+      processor time is not. In a scratch copy the #979 reviewer removed the
+      set_interrupt call, and all 28 tests of the crate still passed. A filter
+      of 8,100 turns with a slow pattern over a 200,000-character title then
+      ran for 66 seconds. With the call restored it stopped after about 100
+      ms, so the guard works but nothing would catch its loss. The API's
       filter-too-expensive case is stopped by the turn limit instead. Other
       risky paths have tests: partial records do not become exemptions, a
       discreet error quotes no value, and each panel part reads only its own
