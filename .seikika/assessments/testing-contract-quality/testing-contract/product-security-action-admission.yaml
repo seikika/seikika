@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 3c47dcad2a78
+subjectHash: 9a38ff1b6b90
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 acceptance review, model: GPT-6}
 contributors:
+  - Codex 0.20 startup review
   - Claude Code 0.20.0 release assessor
   - Codex release contract reviewer
   - claude-code
@@ -18,7 +19,7 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
-at: 2026-12-27T16:43:00Z
+at: 2026-12-27T18:28:51Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -106,7 +107,9 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      M2 still starts replicas on a shared database. Its durability and M5
+      The M2 script refused an occupied API port before creating its database.
+      That check avoids testing an old server but cannot reserve the port. M2
+      still starts replicas on a shared database. Its durability and M5
       results in #979 predate the setup change. The separate publication test
       executable recreates one sibling database for the suite. The sessions
       within it still contend for the same rows. The durability script waits
@@ -116,6 +119,18 @@ verdicts:
       parallel suites need distinct disposable database names. Host loss and a
       fresh connector failover run remain outside this review.
     quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 25
+      text: require_free_ports "$API"
+    - path: scripts/fixtures/free-ports.sh
+      line: 8
+      text: if (exec 3<>"/dev/tcp/${address%:*}/${address##*:}") 2>/dev/null; then
+    - path: tests/shell/free-ports.bats
+      line: 18
+      text: '[ "$status" -eq 1 ]'
+    - path: tests/shell/free-ports.bats
+      line: 26
+      text: '[ "$status" -eq 0 ]'
     - path: crates/seikika-store/tests/publication.rs
       line: 10
       text: >-
@@ -125,13 +140,13 @@ verdicts:
       line: 14
       text: "static URL: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {"
     - path: scripts/m2-acceptance.sh
-      line: 168
+      line: 170
       text: '"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract'
     - path: scripts/m2-acceptance.sh
-      line: 169
+      line: 171
       text: python3 scripts/action-durability-acceptance.py "$SEIKIKA"
     - path: scripts/m2-acceptance.sh
-      line: 172
+      line: 174
       text: python3 scripts/connector-ha-acceptance.py "$SEIKIKA"
     - path: scripts/action-durability-acceptance.py
       line: 256
