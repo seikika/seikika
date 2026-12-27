@@ -205,7 +205,9 @@ scorecards:
     - name: disposition
       level: accounted
       check: entity.guard.guards.size() > 0
-      evidence: "['no decision evidence names ' + entity.path]"
+      evidence: >-
+        ['no record in .seikika/guards/ or .seikika/dispositions/ names ' +
+        entity.path]
       fix: >-
         Identify the enduring obligation in docs/decisions/. Link its adopted
         clause, later decision or historical source in .seikika/dispositions/
