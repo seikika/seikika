@@ -961,7 +961,7 @@ pub async fn own_records(
     State(s): State<Arc<AppState>>,
     headers: HeaderMap,
     Path(name): Path<String>,
-    Query(q): Query<OwnQuery>,
+    query: Result<Query<OwnQuery>, axum::extract::rejection::QueryRejection>,
 ) -> Response {
     if crate::routes::connector_of(&s, &headers).is_none_or(|c| c != name) {
         return problem(
@@ -970,6 +970,10 @@ pub async fn own_records(
             format!("needs connector {name}'s token"),
         );
     }
+    let Query(q) = match query {
+        Ok(query) => query,
+        Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-request", e.to_string()),
+    };
     let query = seikika_store::OwnRecords {
         connector: &name,
         kind: &q.kind,

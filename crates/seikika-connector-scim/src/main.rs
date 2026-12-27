@@ -32,9 +32,8 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, watch};
 
 /// A group of 100,000 members sent as a whole takes about 10 MB.
 const MAX_BODY: usize = 32 << 20;
@@ -50,7 +49,7 @@ struct App {
     scim_token: Option<String>,
     keeper: Mutex<Keeper>,
     /// Whether the directory was read from the portal.
-    ready: AtomicBool,
+    ready: watch::Sender<bool>,
 }
 
 /// An answer that is not a resource: the status, `scimType` and what to do about it.
@@ -491,7 +490,10 @@ async fn answer(
         .split_once('/')
         .map_or((path, None), |(e, id)| (e, Some(id)));
     let kind = Kind::of(endpoint).ok_or_else(missing)?;
-    if !app.ready.load(Ordering::Acquire) {
+    // Right after a start this takes a moment, and not every provider asks again by itself.
+    let mut ready = app.ready.subscribe();
+    let ready = async { ready.wait_for(|ready| *ready).await.is_ok() };
+    if tokio::time::timeout(TURN, ready).await != Ok(true) {
         return Err(unavailable("it has not given the directory yet"));
     }
     let keeper = tokio::time::timeout(TURN, app.keeper.lock()).await;
@@ -594,7 +596,7 @@ async fn get_ready(app: Arc<App>, forget: bool) {
         let started = app.keeper.lock().await.start(forget).await;
         let error = match started {
             Ok(()) => {
-                app.ready.store(true, Ordering::Release);
+                app.ready.send_replace(true);
                 let keeper = app.keeper.lock().await;
                 let count = |kind| keeper.directory().all(kind).count();
                 eprintln!(
@@ -696,7 +698,7 @@ async fn main() {
     let app = Arc::new(App {
         scim_token,
         keeper: Mutex::new(Keeper::new(portal)),
-        ready: AtomicBool::new(false),
+        ready: watch::Sender::new(false),
     });
     tokio::spawn(get_ready(app.clone(), flag("--remove-unprovisioned")));
     tokio::spawn(async move {

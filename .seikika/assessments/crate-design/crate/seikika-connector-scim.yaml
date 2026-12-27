@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: "992dd4dd1212"
+subjectHash: 992dd4dd1212
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Claude Code author of the change, model: Claude Opus 5.6}
+assessor:
+  kind: agent
+  name: Claude Code author of the change
+  model: Claude Opus 5.6
 at: 2026-12-27
 verdicts:
   - criterion: one-responsibility
@@ -65,11 +68,14 @@ verdicts:
       the size limit.
     quotes:
     - path: crates/seikika-connector-scim/src/tests.rs
-      text: async fn a_member_that_is_removed_leaves_in_every_way_a_provider_writes_it() {
+      text: >-
+        async fn
+        a_member_that_is_removed_leaves_in_every_way_a_provider_writes_it() {
     - path: crates/seikika-connector-scim/src/tests.rs
       text: async fn two_connectors_on_one_portal_do_not_undo_each_other() {
 summary: >-
-  One job, no public API and no wrapped default. State moved from the process
-  to the portal, behind the connector API. The author of the change wrote this
-  assessment, so an independent reader should check tests-match-risk.
+  One job, no public API and no wrapped default. State moved from the
+  process to the portal, behind the connector API. The author of the
+  change wrote this assessment, so an independent reader should check
+  tests-match-risk.
 contributors: [claude-code-crate-assessor-5, Codex v0.10.0 release assessor]

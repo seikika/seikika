@@ -28,7 +28,7 @@ filter users and groups. Its community module for Okta builds a hierarchy from a
 
 | Check | Result |
 |---|---|
-| The connector's tests, over the real in-memory store | 27 passed |
+| The connector's tests, over the real in-memory store | 28 passed |
 | The store contract, on memory and PostgreSQL 16 | Passed |
 | `scim2-tester`, an independent client | 145 checks passed, 9 warnings, 5 failed. Four need `/.search` across all resource types, which neither provider uses. One removes `active`, which is refused on purpose because it would let a deactivated person back in |
 | `scripts/scim-acceptance.py`, 400 random changes through two connectors and two portal instances, with kills, lost answers and late batches | Everyone could open exactly what the provider's groups give them. 827 requests had to be sent again. 40 batches arrived late, and 15 of them were refused |

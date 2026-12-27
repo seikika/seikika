@@ -5,7 +5,7 @@ use super::*;
 use axum::Json;
 use seikika_store::{OwnRecords, SharedMem, Store, StoreError};
 use std::collections::BTreeMap;
-use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const OLD: &str = "idp";
 
@@ -107,7 +107,7 @@ impl Test {
         let app = Arc::new(App {
             scim_token: None,
             keeper: Mutex::new(Keeper::new(Portal::new(url, OLD, None))),
-            ready: AtomicBool::new(false),
+            ready: watch::Sender::new(false),
         });
         get_ready(app.clone(), forget).await;
         app
@@ -204,7 +204,7 @@ async fn every_request_needs_the_token_whatever_it_asks_for() {
     let app = Arc::new(App {
         scim_token: Some("s3".into()),
         keeper: Mutex::new(Keeper::new(portal)),
-        ready: AtomicBool::new(true),
+        ready: watch::Sender::new(true),
     });
     for (method, path) in [
         ("GET", "ServiceProviderConfig"),
@@ -219,15 +219,32 @@ async fn every_request_needs_the_token_whatever_it_asks_for() {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn an_unread_directory_answers_try_again_rather_than_not_found() {
     let app = Arc::new(App {
         scim_token: None,
         keeper: Mutex::new(Keeper::new(Portal::new("http://127.0.0.1:1", OLD, None))),
-        ready: AtomicBool::new(false),
+        ready: watch::Sender::new(false),
     });
     let (status, _) = send(&app, "GET", "Users/1", Value::Null).await;
     assert_eq!(status, 503);
+}
+
+#[tokio::test]
+async fn a_change_right_after_a_start_waits_for_the_directory() {
+    let t = Test::new().await;
+    let app = Arc::new(App {
+        scim_token: None,
+        keeper: Mutex::new(Keeper::new(Portal::new(&t.url, OLD, None))),
+        ready: watch::Sender::new(false),
+    });
+    let start = async {
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        get_ready(app.clone(), false).await;
+    };
+    let ada = json!({"userName": "ada"});
+    let ((status, made), ()) = tokio::join!(send(&app, "POST", "Users", ada), start);
+    assert_eq!(status, 201, "{made}");
 }
 
 #[tokio::test]
