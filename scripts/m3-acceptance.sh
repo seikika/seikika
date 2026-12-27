@@ -7,6 +7,7 @@
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m3}
@@ -19,6 +20,9 @@ PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.
 }
 API=127.0.0.1:${API_PORT:-18081}
 URL=http://$API
+REPLICA_API=127.0.0.1:${REPLICA_PORT:-18082}
+ROLLOUT_API=127.0.0.1:${ROLLOUT_PORT:-18083}
+require_free_ports "$API" "$REPLICA_API" "$ROLLOUT_API"
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 SEIKIKA=${SEIKIKA:-target/debug/seikika}
@@ -62,7 +66,6 @@ echo "1. seikika test (CEL expectations + .fga.yaml through the Authorizer)"
 echo "2. serve on Postgres with OpenFGA over the tuple view"
 "$SEIKIKA" serve "$PORTAL" --listen "$API" >"$WORK/server.log" 2>&1 &
 SERVER_PID=$!
-REPLICA_API=127.0.0.1:${REPLICA_PORT:-18082}
 REPLICA_URL=http://$REPLICA_API
 "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log" 2>&1 &
 REPLICA_PID=$!
@@ -182,7 +185,6 @@ psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT _user || ' ' || user_typ
 [ "$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT user_type FROM public.tuple WHERE _user = 'user:*' LIMIT 1")" = userset ]
 echo "10. activate a model-only policy rollout and fence prior deployments"
 old_policy=$(as dave "$URL/v1/snapshot" | json 'd["manifest_hash"]')
-ROLLOUT_API=127.0.0.1:${ROLLOUT_PORT:-18083}
 ROLLOUT_URL=http://$ROLLOUT_API
 cp -R "$PORTAL" "$WORK/renamed"
 sed -i 's/^  name: acme$/  name: renamed/' "$WORK/renamed/seikika.yaml"

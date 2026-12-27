@@ -9,6 +9,8 @@ current for another feature set. A removed file that was current is rebuilt by C
 checks that its outputs exist.
 
     python3 scripts/clean-target.py [--dry-run] [TARGET_DIR]   (default: target)
+    python3 scripts/clean-target.py --when-low                 before a build: does nothing while
+                                                               there is room, and fails without it
 """
 
 from __future__ import annotations
@@ -17,10 +19,15 @@ import argparse
 import os
 import re
 import shutil
+import subprocess
 import sys
 from collections import defaultdict
 from pathlib import Path
 
+# With less free than LOW_GB, the outputs of one more edit may not fit. With less than NEEDED_GB, a
+# build fails with "linking with cc failed", and says only later that the disk is full.
+LOW_GB = 10
+NEEDED_GB = 2
 HASHED = re.compile(r"^(?P<name>.+)-(?P<hash>[0-9a-z]{13,16})$")
 
 
@@ -30,13 +37,24 @@ def size(path: Path) -> int:
     return path.stat().st_size
 
 
-def stale(entries: list[Path]) -> list[Path]:
-    """All but the newest of each name, where a name is the entry less its trailing hash."""
-    groups: dict[str, list[Path]] = defaultdict(list)
+def origins(profile: Path) -> dict[str, tuple[str, ...]]:
+    """The package and target of each hash. A program and its unit tests share a name, and so do
+    tests of one name in two packages, but neither replaces the other."""
+    found = {}
+    for unit in (profile / ".fingerprint").glob("*"):
+        m = HASHED.match(unit.name)
+        if m:
+            found[m["hash"]] = (m["name"], *sorted(p.stem for p in unit.glob("*.json")))
+    return found
+
+
+def stale(entries: list[Path], origin: dict[str, tuple[str, ...]]) -> list[Path]:
+    """All but the newest of each target, or of each name where Cargo's records do not say."""
+    groups: dict[tuple[str, tuple[str, ...]], list[Path]] = defaultdict(list)
     for p in entries:
         m = HASHED.match(p.name)
         if m:
-            groups[m["name"]].append(p)
+            groups[m["name"], origin.get(m["hash"], ())].append(p)
     out: list[Path] = []
     for paths in groups.values():
         paths.sort(key=lambda p: p.stat().st_mtime)
@@ -53,33 +71,72 @@ def candidates(target: Path) -> list[Path]:
             for p in profile.iterdir()
             if p.is_file() and "." not in p.name and os.access(p, os.X_OK)
         ]
-        found.extend(stale(executables))
+        found.extend(stale(executables, origins(profile.parent)))
         incremental = profile.parent / "incremental"
         if incremental.is_dir():
-            found.extend(stale([p for p in incremental.iterdir() if p.is_dir()]))
+            found.extend(stale([p for p in incremental.iterdir() if p.is_dir()], {}))
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("target", nargs="?", default="target", type=Path)
-    parser.add_argument("--dry-run", action="store_true", help="list what would go; delete nothing")
-    args = parser.parse_args(argv)
-    if not args.target.is_dir():
-        print(f"{args.target}: no such directory", file=sys.stderr)
-        return 2
-    paths = candidates(args.target)
+def free_gb(target: Path) -> float:
+    return shutil.disk_usage(target if target.is_dir() else ".").free / 1e9
+
+
+def cargo_runs() -> bool:
+    """Whether some Cargo is running, or may be. It could be about to start a test removed here."""
+    try:
+        listed = subprocess.run(["ps", "-A", "-o", "comm="], capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):
+        return True
+    return any(Path(line.strip()).name == "cargo" for line in listed.stdout.splitlines())
+
+
+def make_room(target: Path) -> int:
+    """Clean only when the disk is nearly full. Say so and fail when that is not enough."""
+    if free_gb(target) >= LOW_GB:
+        return 0
+    if cargo_runs():
+        print("clean-target: little disk is left, but Cargo may be running, so nothing was removed", file=sys.stderr)
+    elif target.is_dir():
+        clean(target, dry_run=False)
+    left = free_gb(target)
+    if left >= NEEDED_GB:
+        return 0
+    print(
+        f"clean-target: {left:.1f} GB free, which is too little to build safely (under {NEEDED_GB} GB). Free some first, "
+        f"for example with `cargo clean`, which makes the next build a full one.",
+        file=sys.stderr,
+    )
+    return 1
+
+
+def clean(target: Path, dry_run: bool) -> None:
+    paths = candidates(target)
     freed = 0
     for p in paths:
         freed += size(p)
-        if args.dry_run:
+        if dry_run:
             print(p)
         elif p.is_dir():
             shutil.rmtree(p)
         else:
             p.unlink()
-    verb = "would free" if args.dry_run else "freed"
-    print(f"{verb} {freed / 1e9:.1f} GB in {len(paths)} stale outputs under {args.target}")
+    verb = "would free" if dry_run else "freed"
+    print(f"{verb} {freed / 1e9:.1f} GB in {len(paths)} stale outputs under {target}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("target", nargs="?", default=os.environ.get("CARGO_TARGET_DIR") or "target", type=Path)
+    parser.add_argument("--dry-run", action="store_true", help="list what would go; delete nothing")
+    parser.add_argument("--when-low", action="store_true", help="clean only when the disk is nearly full")
+    args = parser.parse_args(argv)
+    if args.when_low:
+        return make_room(args.target)
+    if not args.target.is_dir():
+        print(f"{args.target}: no such directory", file=sys.stderr)
+        return 2
+    clean(args.target, args.dry_run)
     return 0
 
 

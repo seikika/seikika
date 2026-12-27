@@ -12,7 +12,8 @@
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
 # With SEIKIKA_BIN_DIR set (as for scripts/self-report.sh), it uses the seikika binary and
 # connectors there and builds nothing: for a worktree that shares a checkout's build (#499).
-# Before building, it warns on stderr when the local target holds large Cargo output directories.
+# With little disk left, it first removes the build outputs that an edit replaced, and stops if a
+# build still cannot fit.
 # Needs the embedded UI (pnpm build) and the pinned tools used by CI. After building the CLI,
 # install those tools and put them on PATH in the current shell with:
 #   setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
@@ -36,15 +37,8 @@ if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   }
 else
   bin_dir="$PWD/target/debug"
-  # Check before building so the advice is visible even if Cargo runs out of space (#525, #539).
-  if deps_kb=$(du -sk target/debug/deps 2>/dev/null | cut -f1) && [[ $deps_kb -gt $((10 * 1024 * 1024)) ]]; then
-    echo "WARN    target/debug/deps holds $((deps_kb / 1024 / 1024)) GiB." \
-      'Inspect stale outputs with python3 scripts/clean-target.py --dry-run, then clean when Cargo is idle.' >&2
-  fi
-  if incremental_kb=$(du -sk target/debug/incremental 2>/dev/null | cut -f1) && [[ $incremental_kb -gt $((5 * 1024 * 1024)) ]]; then
-    echo "WARN    target/debug/incremental holds $((incremental_kb / 1024 / 1024)) GiB." \
-      'Clear it when Cargo is idle, and build with CARGO_INCREMENTAL=0 where disk is tight.' >&2
-  fi
+  # Before building, or Cargo runs out of space first and blames the linker (#525, #539, #911).
+  python3 scripts/clean-target.py --when-low || exit 2
   cargo build --locked --quiet || {
     echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
     exit 2
@@ -178,6 +172,29 @@ elif $write; then
 else
   stale+=("YAML formatting")
   echo "STALE   YAML formatting (regenerate: python3 scripts/check-yaml.py --write)"
+fi
+
+# Lists a person keeps, which a new module, MCP tool, command, connector or published artifact must
+# join. Other CI jobs check them, so this names the missing entry before a push (#908).
+listed() {
+  local list=$1
+  shift
+  if "$@" >"$tmp/listed" 2>&1; then
+    echo "ok      $list"
+  else
+    stale+=("$list")
+    echo "FAIL    $list (from: $*)"
+    sed -e '/^ok /d' -e 's/^/  /' "$tmp/listed" | tail -60
+  fi
+}
+listed "npm/site/src/data/architecture.json" node npm/site/scripts/architecture-data.mjs --check
+listed "npm/site/src/data/distribution.json and its READMEs" python3 -B .seikika/distribution/collect.py --checkout
+listed "example portals' connector kinds" scripts/check-example-registrations.sh
+if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
+  echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
+else
+  listed "MCP and CLI consumer checks in crates/seikika-api/tests/mcp.rs" \
+    env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
 fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin

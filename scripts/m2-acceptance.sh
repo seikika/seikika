@@ -9,6 +9,7 @@
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m2}
@@ -21,6 +22,7 @@ PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.
 }
 API=127.0.0.1:${API_PORT:-18080}
 URL=http://$API
+require_free_ports "$API"
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 SEIKIKA=${SEIKIKA:-target/debug/seikika}

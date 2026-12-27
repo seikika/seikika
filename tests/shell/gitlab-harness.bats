@@ -11,6 +11,8 @@ setup() {
   cat >"$DOCKER" <<'EOF'
 #!/bin/sh
 echo "$*" >>"$CALLS"
+# As the real one does. Otherwise the program that writes the input can fail on a closed pipe.
+case "$*" in "exec -i "*) cat >/dev/null ;; esac
 [ "$1" != "$FAIL" ] || exit 1
 case "$*" in
   "inspect -f "*) echo "$MOUNT" ;;
@@ -21,6 +23,7 @@ EOF
   chmod +x "$DOCKER"
   cat >"$BATS_TEST_TMPDIR/bin/curl" <<'EOF'
 #!/bin/sh
+case "$*" in *"@-"*) cat >/dev/null ;; esac
 case "$*" in
   */runners/all*) printf '[{"id": 7, "description": "seikika-harness"}, {"id": 8, "description": "other"}]' ;;
   */runners/8) exit 22 ;;
