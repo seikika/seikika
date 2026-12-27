@@ -4,7 +4,8 @@
 #  2. min_snapshot gives read-your-writes;
 #  3. a restart loses nothing (same snapshot id, same outputs);
 #  4. the publisher wrote the derived tuples to Postgres;
-#  5. to 7. several instances share the database: publication, actions and connector control.
+#  5. to 7. several instances share the database: publication, actions and connector control;
+#  8. a read that leaves out nearly all of a kind removes nothing until an administrator accepts it.
 # Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16 binaries and a built target/debug/seikika)
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
@@ -172,4 +173,67 @@ PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "
 echo "7. connector control shared by three instances that are killed, frozen and rolled"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres connector_control
 python3 scripts/connector-ha-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/connector_control"
+echo "8. a large removal waits for an administrator (seikika connector resync)"
+# The example that reads Backstage catalog files, in memory, with a file of 60 more components.
+mkdir -p "$WORK/copy/examples"
+cp -r packages "$WORK/copy/"
+cp -r examples/backstage-files "$WORK/copy/examples/"
+FILES=$WORK/copy/examples/backstage-files
+mkdir "$FILES/repos/batch"
+batch() { # write a catalog file with this many components
+  for i in $(seq "$1"); do
+    printf -- '---\napiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: batch-%s}\n' "$i"
+    printf 'spec: {type: service, lifecycle: production, owner: platform}\n'
+  done >"$FILES/repos/batch/catalog-info.yaml"
+}
+resync() { # resync EXIT_CODE TEXT USER [ARGS]: the command's exit code, and a line it must print
+  local want=$1 text=$2 user=$3 code=0
+  shift 3
+  "$SEIKIKA" connector resync catalog --kind backstage-component --url "$URL" --as "$user" "$@" \
+    >"$WORK/resync.txt" 2>&1 || code=$?
+  if [ "$code" != "$want" ] || ! grep -qF -- "$text" "$WORK/resync.txt"; then
+    echo "resync as $user $*: exit code $code, wanted $want and: $text" >&2
+    cat "$WORK/resync.txt" >&2
+    exit 1
+  fi
+}
+components() {
+  "$SEIKIKA" query --kind Component --url "$URL" --as grace@acme.example -o json |
+    grep -o '"component:default/batch-[0-9]*"' | sort -u | wc -l
+}
+batch 60
+kill "$SERVER_PID"
+wait "$SERVER_PID" 2>/dev/null || true
+PROGRAM=$(realpath "$SEIKIKA")
+( # its catalog files are at ./repos
+  unset DATABASE_URL SEIKIKA_CONNECTORS
+  cd "$FILES" && exec "$PROGRAM" serve . --listen "$API"
+) >>"$WORK/server.log" 2>&1 &
+SERVER_PID=$!
+ADMIN=grace@acme.example
+# Until the first reads are in, and with them who is an administrator.
+for _ in $(seq 100); do
+  "$SEIKIKA" connector resync catalog --kind backstage-component --url "$URL" --as "$ADMIN" >/dev/null 2>&1 && break
+  sleep 0.2
+done
+resync 0 succeeded "$ADMIN"
+[ "$(components)" = 60 ] || {
+  echo "the portal should hold 60 components, not $(components)" >&2
+  exit 1
+}
+batch 1
+# Without OpenFGA, every caller of a development server is an administrator.
+[ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || resync 2 "not a portal admin" ada@acme.example --accept-removals 59
+resync 1 "--accept-removals 59" "$ADMIN"
+resync 1 "kept 59 of" "$ADMIN" --accept-removals 58
+[ "$(components)" = 60 ] || {
+  echo "a held removal took components: $(components) of 60 left" >&2
+  exit 1
+}
+resync 0 succeeded "$ADMIN" --accept-removals 59
+[ "$(components)" = 1 ] || {
+  echo "an accepted removal should leave 1 component, not $(components)" >&2
+  exit 1
+}
+echo "  59 of 60 kept, refused to a reader and for 58, removed for 59"
 echo "M2 acceptance: PASS"

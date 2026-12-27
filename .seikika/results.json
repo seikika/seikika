@@ -280,7 +280,6 @@
         "short-functions": [
           "0fc05491",
           "1b87e5fa",
-          "2f5e6208",
           "307c1f57",
           "6ad3e4ac",
           "f1ed5fb6"
@@ -3710,6 +3709,9 @@
       "workflow:actions/build-portal/action.yml": {
         "level": "gold"
       },
+      "workflow:actions/catalog-check/action.yml": {
+        "level": "gold"
+      },
       "workflow:actions/ratchet/action.yml": {
         "level": "gold"
       },
@@ -3925,7 +3927,7 @@
         "failing": {
           "bounded-complexity": 2,
           "no-huge-functions": 2,
-          "short-functions": 6,
+          "short-functions": 5,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4522,6 +4524,9 @@
       "doc:actions/build-portal/README.md": {
         "level": "silver"
       },
+      "doc:actions/catalog-check/README.md": {
+        "level": "silver"
+      },
       "doc:actions/ratchet/README.md": {
         "level": "silver"
       },
@@ -5066,6 +5071,9 @@
         "level": "silver"
       },
       "doc:docs/design/plugin-standards.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/policy-rollouts.md": {
         "level": "silver"
       },
       "doc:docs/design/port-compatibility.md": {
@@ -6753,7 +6761,7 @@
     "maintainer-rust-coverage": {
       "crate:seikika-connect-core": {
         "failing": {
-          "lines-covered": 227
+          "lines-covered": 225
         },
         "level": "bronze"
       },
@@ -6771,7 +6779,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 844
+          "lines-covered": 843
         },
         "level": "bronze"
       },
@@ -14107,6 +14115,9 @@
       "command:assess-submit": {
         "level": "silver"
       },
+      "command:catalog-check": {
+        "level": "silver"
+      },
       "command:catalog-draft": {
         "level": "silver"
       },
@@ -14114,6 +14125,9 @@
         "level": "silver"
       },
       "command:connector-records": {
+        "level": "silver"
+      },
+      "command:connector-resync": {
         "level": "silver"
       },
       "command:connector-test": {
