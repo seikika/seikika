@@ -14,6 +14,8 @@ const capabilities = {
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
   'portal-recovery': ['cli:0.20.0'],
+  // The chart is published with the image of the release that first has it.
+  'helm-chart': ['cli:0.21.0'],
   'snapshot-checks': ['cli:0.20.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],

@@ -2,7 +2,7 @@
 """Check (or, with --write, apply) Yamark formatting on every tracked YAML file CI checks (D97).
 
 The generated pnpm-lock.yaml and .github/workflows/release.yml, which `dist plan` owns (D98),
-are excluded. One list for `mise run check:yaml`, scripts/check-generated.sh and CI, instead of a
+are excluded, and so are Helm's templates, which are YAML only once Helm has filled them in. One list for `mise run check:yaml`, scripts/check-generated.sh and CI, instead of a
 shell substitution in each.
 
 Yamark versions format differently, so the `yamark` on PATH must be the version
@@ -30,7 +30,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-EXCLUDED = (":!.github/workflows/release.yml", ":!pnpm-lock.yaml")
+EXCLUDED = (":!.github/workflows/release.yml", ":!pnpm-lock.yaml", ":!charts/*/templates/*")
 REQUIREMENTS = "scripts/requirements-yamark.txt"
 INSTALL = f"python3 -m pip install --require-hashes -r {REQUIREMENTS}"
 PASSES = 3
