@@ -1600,7 +1600,12 @@ mod coherent_read_tests {
         let limit = state.config.filter_page;
         let mut costly = state.turns.start("user:ann", limit).await.unwrap();
         costly.ask(1_000_000);
-        costly.resume().await.unwrap();
+        // As many as she may have, all of them waiting for permissions.
+        let mut hers = Vec::new();
+        while let Ok(mut turn) = state.turns.start("user:ann", limit).await {
+            turn.ask(1);
+            hers.push(turn);
+        }
         for path in [
             "/v1/search?q=x",
             "/v1/docs",
