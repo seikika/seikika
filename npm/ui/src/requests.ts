@@ -56,7 +56,8 @@ export function usePortalRequest(
         if (controller.signal.aborted) return;
         unavailable.value = retain && [502, 503, 504].includes(response.status);
         if (!(cached?.etag && response.status === 304) && !unavailable.value) result.value = response;
-        if (options.retryUnavailable && response.status === 503 && !retain) {
+        // A portal that has just started has nothing yet, and its reader should not have to ask again.
+        if ((options.retryUnavailable || response.body?.title === "starting") && response.status === 503 && !retain) {
           retry = setTimeout(load, retryDelay);
           retryDelay = Math.min(retryDelay * 2, 30_000);
         }

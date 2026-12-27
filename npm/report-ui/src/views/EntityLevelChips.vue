@@ -6,7 +6,7 @@ import { computed } from "vue";
 import MedalIcon from "../components/MedalIcon.vue";
 import { entityScores } from "../lib/entity-scores";
 import { enc } from "../lib/href";
-import { fill, ink } from "../lib/levels";
+import { fill, ink, scoredNothing } from "../lib/levels";
 import { hrefTo } from "../lib/nav";
 import { hasBothRoles, sideOf } from "../lib/roles";
 import { kindRole, scorecardRole } from "@seikika/ui/standard-role";
@@ -51,6 +51,8 @@ const totals = computed(() => {
   ].filter(Boolean).join(" · ");
 });
 const skipped = computed(() => m.value.cards.filter(name => props.data.scores[name][props.id].level === "skipped"));
+const outside = computed(() => skipped.value.filter(name => !scoredNothing(props.data, name)));
+const silent = computed(() => skipped.value.filter(name => scoredNothing(props.data, name)));
 </script>
 
 <template>
@@ -68,7 +70,8 @@ const skipped = computed(() => m.value.cards.filter(name => props.data.scores[na
         </div>
       </li>
     </ul>
-    <p v-if="skipped.length" class="lvchips-total sub">Outside scope · <template v-for="(name, i) in skipped" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
+    <p v-if="outside.length" class="lvchips-total sub">Not in scope · <template v-for="(name, i) in outside" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
+    <p v-if="silent.length" class="lvchips-total sub">No results yet, for this entity or any other · <template v-for="(name, i) in silent" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
     <p v-if="m.total.all && !noTotals" class="lvchips-total sub">{{ totals }}</p>
   </div>
 </template>

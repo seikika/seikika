@@ -63,6 +63,33 @@ component starts.
 4. Every dimension and task where Seikika is behind is published, whatever is fixed afterwards.
 5. After the fixes, three new reviewers repeat it without the earlier scores.
 
+## Round 6: keyboard, screen reader, phone and an existing template
+
+*Committed before either portal was opened for this round.* The catalog, the people and the 12 tasks stay the
+same. Seikika is built from its effort branch with two open pull requests merged in: running Backstage
+templates (#950) and the second round on plugins. The write-up names the commits. Backstage is the same app as before.
+
+| Id | Who | Task | Done when |
+|---|---|---|---|
+| D7 | Developer | Fill in an existing Backstage template, [the same file](https://github.com/seikika/seikika/pull/950) in both portals: a database with two tables | The review shows every answer and what will be made. Nothing is created |
+
+| Way of use | Tasks | What is recorded |
+|---|---|---|
+| Keyboard alone | D1, D2, D4, D6, L1, O1 | Every key from the landing page to the answer, by the shortest way that needs no knowledge of the page's code. For each stop: what has the focus, and whether it can be seen. A stop is seen when its pixels differ from the same place without the focus |
+| Screen reader | D1, D2, D4, D6, L2, O1 | What Orca says in Chromium for each key. Orca is real; only its voice is replaced by a text file |
+| Phone, by touch | D1, D2, D5, D6, L1, O1 | Taps, typed characters, how far one has to scroll, and a picture at each step, at 390 by 844 |
+
+The same person writes both routes, so each route has to say how it was found: the headings, landmarks or labels
+that a reader would try first. A route that turns out not to be the shortest is corrected for either portal.
+
+**Judging.** Three new reviewers follow the rules above. They also score each way of use from 0 to 4 with the
+rubric's scale, for each portal. The median counts, and a difference of one or more is ahead or behind. They are
+not told what changed or what earlier rounds found. What only one portal offers, such as tool panels, is listed
+and not scored. All the places where Seikika is behind are published.
+
+**What this cannot show.** Nobody who depends on a screen reader took part. Orca with Chromium on Linux is one
+pair of many: NVDA and VoiceOver were not tried.
+
 ## Limits
 
 - The reviewers can recognize both products. Their judgment stands in for people and does not
@@ -73,7 +100,8 @@ component starts.
 ## Results
 
 [The audit of 26 December 2026](../../docs/audits/portal-and-backstage-2026-12-26.md) has all rounds, every
-dimension where Seikika is behind, and what was fixed.
+dimension where Seikika is behind, and what was fixed. [Round 6](../../docs/audits/portal-and-backstage-2026-12-27.md)
+has its own page.
 
 ## Run it
 
@@ -95,3 +123,17 @@ export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium
 node experiments/backstage-ux/capture.mjs backstage /tmp/evidence/portal-a
 node experiments/backstage-ux/capture.mjs seikika /tmp/evidence/portal-b
 ```
+
+`ONLY=D6,D7` records just those tasks. D7 also needs the template of #950 in both portals, imported into Seikika
+with `seikika template import`.
+
+4. Record the tasks by keyboard, by touch and with the screen reader:
+
+```bash
+node experiments/backstage-ux/ways.mjs seikika keyboard /tmp/evidence/portal-b
+node experiments/backstage-ux/ways.mjs seikika phone /tmp/evidence/portal-b
+node experiments/backstage-ux/ways.mjs seikika reader /tmp/evidence/portal-b D1
+```
+
+`reader` needs Orca, Xvfb and `xdotool` on Linux. [orca/hear.mjs](orca/hear.mjs) starts them on a display of their
+own, sends real keys, and writes what Orca hands to its voice. Record one task at a time.

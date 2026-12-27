@@ -1,0 +1,87 @@
+# Settings of the Seikika chart. values.schema.json checks them, and
+# https://seikika.com/operators/deploy-kubernetes/ explains a whole installation.
+
+image:
+  # An image that holds your portal at /portal, or the released image when `portal.files` has it.
+  repository: ghcr.io/seikika/seikika
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # sha256:… takes the place of the tag.
+  digest: ""
+  pullPolicy: IfNotPresent
+# Names of Secrets for a private registry.
+imagePullSecrets: []
+
+portal:
+  # The portal's files by path, such as `seikika.yaml` and `authz/model.fga`, for a portal small
+  # enough for a ConfigMap (1 MiB). Leave it empty when the image holds the portal.
+  files: {}
+  # After a change to the manifest or the access model: the `manifest_hash` that the running portal
+  # reports. New instances wait, and the old ones keep serving, until it is right.
+  replacesPolicy: ""
+
+# The Secret with DATABASE_URL, SEIKIKA_PATS or the sign-in secret, and the connectors' credentials.
+# The chart never creates it. Restart the pods after you change it, or set podAnnotations.
+existingSecret: ""
+
+# Environment variables that are not secret, by name.
+env: {SEIKIKA_AUTH_MODE: token}
+# More variables in Kubernetes' own form, for `valueFrom`.
+extraEnv: []
+# More ConfigMaps and Secrets to read variables from, in Kubernetes' own form.
+extraEnvFrom: []
+extraVolumes: []
+extraVolumeMounts: []
+
+# Each instance can open 32 connections to Postgres, and an upgrade runs one instance more.
+replicas: 2
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 80
+podDisruptionBudget: {enabled: true, maxUnavailable: 1}
+# How long an instance finishes its work after it was asked to stop.
+shutdownGraceSeconds: 30
+# How long it still takes requests before that, while the cluster learns that it is leaving.
+preStopSeconds: 5
+
+resources: {requests: {cpu: 250m, memory: 512Mi}, limits: {memory: 2Gi}}
+
+serviceAccount:
+  create: true
+  # Defaults to the release's name when created, else to `default`.
+  name: ""
+  annotations: {}
+  # Set it when a connector reads this cluster with the pod's own account.
+  automountToken: false
+
+service: {type: ClusterIP, port: 80, annotations: {}}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  # The portal needs a host name of its own. It cannot be served under a path.
+  host: ""
+  # The Secret with the host's certificate. Without it the Ingress has no `tls` section.
+  tlsSecret: ""
+httpRoute: {enabled: false, annotations: {}, parentRefs: [], hostnames: []}
+
+networkPolicy:
+  enabled: false
+  # Who can reach the portal, as NetworkPolicy peers. Empty means every pod in the cluster.
+  from: []
+
+# For the Prometheus Operator.
+serviceMonitor: {enabled: false, labels: {}, interval: 30s}
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+priorityClassName: ""
+podAnnotations: {}
+podLabels: {}
+
+nameOverride: ""
+fullnameOverride: ""

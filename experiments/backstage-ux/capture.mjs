@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Screenshots, page measurements and recorded tasks for one portal.
-//   node capture.mjs seikika|backstage OUT [--tasks-only]
+//   node capture.mjs seikika|backstage OUT [--tasks-only]   ONLY=D6,D7 records just those tasks
 // Both portals must be running (README.md). SEIKIKA_URL, SEIKIKA_SIGNED_OUT_URL and BACKSTAGE_URL say
 // where. Writes OUT/<page>-<size>-<scheme>.jpg, OUT/<page>-full.jpg, OUT/task-<id>.jpg and OUT/measures.json.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -74,6 +74,7 @@ async function captureStates() {
 /** Each task counts what a person does: clicks, characters typed, and other keys. */
 async function runTasks() {
   for (const [id, task] of Object.entries(tasks)) {
+    if (process.env.ONLY && !process.env.ONLY.split(",").includes(id)) continue;
     const page = await open("desktop", "light");
     await page.goto(base + "/");
     await settle(page);

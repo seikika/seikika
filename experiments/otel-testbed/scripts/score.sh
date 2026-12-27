@@ -113,7 +113,8 @@ export OTEL_METRIC_EXPORT_INTERVAL=500
 export SEIKIKA_TELEMETRY=ci
 export SEIKIKA_LOG_FORMAT=json
 export SEIKIKA_CONNECTORS=off
-export RUST_LOG=info
+# Successful health probes, which the check looks for, are at debug level.
+export RUST_LOG=info,seikika_api::http_trace=debug
 "$SEIKIKA" serve examples/reference-portal --fixtures --listen "$API" \
   >"$OUT/server.stdout" 2>"$OUT/server.log" & SRV_PID=$!
 

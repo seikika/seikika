@@ -77,6 +77,9 @@ impl AppState {
             Err(AuthError::Missing) if self.authn.sign_in().is_some() => {
                 return Err(crate::signin::required());
             }
+            Err(AuthError::Missing) if self.authn.only_tokens() => {
+                return Err(crate::signin::token_needed());
+            }
             Err(AuthError::Missing) => {
                 return Err(problem(
                     StatusCode::UNAUTHORIZED,
@@ -396,15 +399,20 @@ impl AppState {
 
 /// The marker that replaces a hidden facet: which relation is needed and who holds it.
 pub(crate) fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
-    let owner = d
+    let ownership = d
         .entities
         .get(id)
         .and_then(|e| e.fields.get("ownership"))
+        .filter(|o| !o.is_null());
+    let owner = ownership
         .and_then(|o| o.get("owner"))
         .and_then(Value::as_str);
     let visible_to = match (requires, owner) {
-        ("admin", _) | (_, None) => "portal admins".to_owned(),
+        ("admin", _) => "portal admins".to_owned(),
         (_, Some(o)) => format!("members of {o} and portal admins"),
+        // A claim that nobody verified gives its owner nothing yet.
+        (_, None) if ownership.is_some() => "portal admins".to_owned(),
+        (_, None) => "its owners and portal admins".to_owned(),
     };
     json!({"redacted": true, "requires": requires, "visible_to": visible_to})
 }

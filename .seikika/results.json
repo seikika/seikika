@@ -598,6 +598,11 @@
           "a1817f31"
         ]
       },
+      "example:examples/linux-host/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:examples/reference-portal/actions/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -658,6 +663,11 @@
           "825aff0c"
         ]
       },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/backstage-ux/template/content/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -677,6 +687,11 @@
         ]
       },
       "example:experiments/benchmark-authoring/study/grader-calibration/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/deployment/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
@@ -3210,6 +3225,9 @@
       "benchmark:setup-ab-4": {
         "level": "gold"
       },
+      "benchmark:setup-signin-ab": {
+        "level": "gold"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -4558,6 +4576,9 @@
       "doc:docs/audits/portal-and-backstage-2026-12-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/portal-and-backstage-2026-12-27.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/portfolio-2026-12-13.md": {
         "level": "silver"
       },
@@ -5155,6 +5176,9 @@
       "doc:examples/kubernetes/README.md": {
         "level": "silver"
       },
+      "doc:examples/linux-host/README.md": {
+        "level": "silver"
+      },
       "doc:examples/mixed-software-inventory/README.md": {
         "level": "silver"
       },
@@ -5269,6 +5293,9 @@
       "doc:experiments/deploy-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/deployment/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/derived-state-scale/README.md": {
         "level": "silver"
       },
@@ -5375,6 +5402,9 @@
         "level": "silver"
       },
       "doc:experiments/setup-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/setup-signin-ab/README.md": {
         "level": "silver"
       },
       "doc:experiments/skill-routing/README.md": {
@@ -5556,6 +5586,12 @@
       "example:examples/kubernetes/README.md": {
         "level": "gold"
       },
+      "example:examples/linux-host/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
       "example:examples/mixed-software-inventory/README.md": {
         "level": "gold"
       },
@@ -5711,6 +5747,12 @@
       "example:experiments/backstage-compare/README.md": {
         "level": "gold"
       },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "failing": {
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
       "example:experiments/backstage-compat/README.md": {
         "level": "gold"
       },
@@ -5780,6 +5822,12 @@
       },
       "example:experiments/deploy-ab/prompts/README.md": {
         "level": "gold"
+      },
+      "example:experiments/deployment/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/derived-state-scale/README.md": {
         "level": "gold"
@@ -5923,6 +5971,9 @@
         "level": "gold"
       },
       "example:experiments/setup-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/setup-signin-ab/README.md": {
         "level": "gold"
       },
       "example:experiments/skill-routing/README.md": {
@@ -6978,6 +7029,9 @@
       "site-page:npm/site/src/content/docs/operators/create-service.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/deploy-kubernetes.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
         "level": "gold"
       },
@@ -7596,6 +7650,9 @@
         "level": "gold"
       },
       "task:mise:check:alerts": {
+        "level": "gold"
+      },
+      "task:mise:check:all": {
         "level": "gold"
       },
       "task:mise:check:amendments": {
@@ -13846,6 +13903,9 @@
         "level": "silver"
       },
       "command:assess-submit": {
+        "level": "silver"
+      },
+      "command:catalog-draft": {
         "level": "silver"
       },
       "command:connector-drive": {

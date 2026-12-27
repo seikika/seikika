@@ -36,7 +36,7 @@ export function byRule(data: ReportData, name: string, bucket: Bucket) {
   for (const [id, score] of Object.entries(data.scores?.[name] ?? {})) {
     if (score.level === "skipped") continue;
     for (const [rule, outcome] of Object.entries(score.rules ?? {})) {
-      if (classify(outcome, unassessed.has(id), rules?.[rule]) !== bucket) continue;
+      if (classify(outcome, unassessed.has(id), rules?.[rule], score.evidence?.[rule]) !== bucket) continue;
       if (!groups.has(rule)) groups.set(rule, []);
       groups.get(rule)!.push(id);
     }
@@ -68,7 +68,7 @@ export function rulePopulation(data: ReportData, name: string, rule: string) {
   const def = data.scorecards[name].rules?.[rule];
   let excluded = 0;
   for (const [id,score] of Object.entries(data.scores[name] ?? {})) {
-    const key = score.level === "skipped" ? undefined : classify(score.rules?.[rule],unassessed.has(id),def);
+    const key = score.level === "skipped" ? undefined : classify(score.rules?.[rule],unassessed.has(id),def,score.evidence?.[rule]);
     if (!key) {
       excluded++;
       continue;

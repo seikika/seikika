@@ -17,6 +17,8 @@ import { kindNoun, kindRated } from "../lib/kinds";
 import { decisionFor } from "../lib/verification";
 import { fill } from "../lib/levels";
 import { rankLevel } from "../lib/rules";
+import { reviewTitle, words } from "@seikika/ui/entity";
+import { entityNamer } from "../lib/entity-relations";
 import { shortId } from "../lib/rings";
 import type { Summary } from "../lib/summary";
 import { fmt } from "../lib/words";
@@ -39,7 +41,11 @@ function toggle() {
 function nameOf(id: string) {
   const f = props.data.entities?.[id]?.fields ?? {};
   const named = [f.title, f.displayName, f.name].find(v => typeof v === "string" && v.trim());
-  return typeof named === "string" ? named : shortId(id);
+  if (typeof named === "string") return named;
+  const subjectName = (subject: string) => entityNamer(props.data)(subject) ?? shortId(subject);
+  // The column is narrow, so what tells findings apart comes before the rubric that most of them share.
+  if (id.startsWith("finding:") && typeof f.subject === "string" && typeof f.criterion === "string") return subjectName(f.subject) + ": " + words(f.criterion);
+  return reviewTitle(id, f, subjectName) ?? shortId(id);
 }
 // A kind no scorecard rates has no levels: its list shows names alone, in name order.
 const levels = computed(() => !props.data.publicCatalog && kindRated(props.data, props.kind));
@@ -74,11 +80,20 @@ const sortKey = (id: string) => {
   const v = by ? fieldValue(props.data.entities?.[id]?.fields, by.field) : undefined;
   return typeof v === "number" ? (by!.desc ? -v : v) : Infinity;
 };
+/** Names that several of these have, such as the build stage of each layer. Their ids tell them apart. */
+const repeated = computed(() => {
+  const seen = new Set<string>();
+  return new Set(ids.value.map(nameOf).filter(name => seen.size === seen.add(name).size));
+});
+function labelOf(id: string) {
+  const name = nameOf(id);
+  return repeated.value.has(name) ? name + " · " + id.slice(id.indexOf(":") + 1) : name;
+}
 const members = computed(() => ids.value.map(id => {
   const decision = decisionFor(props.data, id);
   const level = levels.value && !decision ? props.summary.worst[id] : undefined;
   const state = props.summary.worstState.get(id);
-  return { id, decision, label: decision ? decision.subject + " · " + decision.label : nameOf(id), level, state, key: decision ? ["fail", "unknown", "pass", "not_applicable"].indexOf(decision.decision) : sortKey(id), href: hrefTo(catalogEntityPath(props.data, id)) };
+  return { id, decision, label: decision ? decision.subject + " · " + decision.label : labelOf(id), level, state, key: decision ? ["fail", "unknown", "pass", "not_applicable"].indexOf(decision.decision) : sortKey(id), href: hrefTo(catalogEntityPath(props.data, id)) };
 }).sort((a, b) => rankLevel(a.level) - rankLevel(b.level) || a.key - b.key || a.label.localeCompare(b.label)));
 const query = ref("");
 const shown = computed(() => {
@@ -108,7 +123,7 @@ const levelWords = (m: { level?: string; state?: string }) => m.level ? (m.state
     <nav :aria-label="plural">
       <ul>
         <li v-for="m in shown.list" :key="m.id">
-          <a :href="m.href" :aria-current="m.id === id ? 'page' : undefined" :title="folded || definition ? m.label + (m.level ? ' · ' + levelWords(m) : '') : undefined">
+          <a :href="m.href" :aria-current="m.id === id ? 'page' : undefined" :title="folded || definition || m.label.length > 24 ? m.label + (m.level ? ' · ' + levelWords(m) : '') : undefined">
             <i v-if="levels && !m.decision" class="kr-dot" :class="{ empty: !m.level }" :style="dot(m)" aria-hidden="true"></i><span v-if="m.decision && folded" aria-hidden="true">{{ m.decision.label[0] }}</span><span v-if="!folded" class="kr-name">{{ m.label }}</span><span class="sr">{{ (folded ? m.label : "") + (m.level ? ", " + levelWords(m) : "") }}</span>
           </a>
         </li>

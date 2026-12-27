@@ -41,8 +41,8 @@ const hasActions = computed(() => new Set(props.data.actions?.flatMap(action => 
   <section class="guide" aria-labelledby="inside">
     <header>
       <h2 id="inside">Inside {{ data.portal }}</h2>
-      <p v-if="!results.filtering && summary.hasPaths">Search by topic to find documents and source paths together. Open a record for details and checks.</p>
-      <p v-else-if="!results.filtering">Find a record by name or description. Open it for details, checks and available actions.</p>
+      <p v-if="!results.filtering && summary.hasPaths">Search by topic to find documents and source paths together. Open an entity for details and checks.</p>
+      <p v-else-if="!results.filtering">Find an entity by name or description. Open it for details, checks and available actions.</p>
       <GuideFilter view="guide" :query="query" :label="summary.hasPaths ? 'Find a topic, name or path' : 'Find a name or description'" />
     </header>
     <ReadingPath v-if="!results.filtering" :data="data" :entries="entries" :scope="query.scope" />
