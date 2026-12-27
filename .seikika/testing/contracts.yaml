@@ -456,7 +456,7 @@
   - crates/seikika-connector-scim/src/main.rs
   - examples/acme-live/deploy/chart/templates/deployment.yaml
   - examples/acme-live/deploy/score.yaml
-  tests: [crates/seikika-connector-scim/src/main.rs]
+  tests: [crates/seikika-connector-scim/src/tests.rs]
   ci: .github/workflows/ci.yml
   ciCommands:
     rust-workspace: [mise run test:rust, mise run test:rust:receipts]
