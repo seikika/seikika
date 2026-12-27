@@ -1,10 +1,10 @@
 //! Which declarations of an entity can be trusted while a repository cannot be read in full.
 //!
 //! A file that cannot be read may declare any name. What it held before is known when the connector
-//! has followed the portal from its first record on, and then only names in dispute have to wait. On
-//! a portal without records nobody holds anything yet, so what can be read is used. A repository
-//! that could not be read on that first look keeps its say: if it turns out to declare an entity
-//! too, neither side gets it. Without that history, every new claim waits.
+//! has followed the portal from its first record on, and then only names in dispute have to wait. A
+//! new name is used, though a file that cannot be read may declare it too. The repository of that
+//! file keeps its say on that name: if it turns out to declare it, neither side gets it. What
+//! somebody held before the file broke stays theirs. Without that history, every new claim waits.
 
 use super::Known;
 use serde::{Deserialize, Serialize};
@@ -16,10 +16,18 @@ pub struct Claims {
     /// Whether every holder is known: the portal had no records at the start, or every file could
     /// be read once.
     sure: bool,
-    /// The repositories never read in full since a first look that could not.
-    doubted: BTreeSet<String>,
+    /// Names that somebody got while some repositories could not be read, by those of them that
+    /// could not be read since either.
+    doubted: Vec<Doubt>,
     /// Entities that several repositories declared and none held, with those repositories.
     disputed: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// Repositories that may turn out to declare names which others hold.
+#[derive(Clone, Deserialize, Serialize)]
+struct Doubt {
+    repos: BTreeSet<String>,
+    names: BTreeSet<String>,
 }
 
 impl Claims {
@@ -37,7 +45,7 @@ impl Claims {
     }
 
     /// Who holds `name` among the repositories that declare it now. Nobody does when one of the
-    /// others could not say so on the first look, and then it is in dispute.
+    /// others could not be read since that one got it, and then it is in dispute.
     pub fn holder(
         &mut self,
         name: &str,
@@ -46,7 +54,7 @@ impl Claims {
     ) -> Option<String> {
         let holder = known.get(name).filter(|holder| {
             let mut others = declarers.iter().filter(|repo| repo != holder);
-            declarers.contains(*holder) && !others.any(|repo| self.doubted.contains(repo))
+            declarers.contains(*holder) && !others.any(|repo| self.is_doubted(name, repo))
         });
         if holder.is_none() {
             let disputed = self.disputed.entry(name.to_owned());
@@ -65,21 +73,41 @@ impl Claims {
         }
     }
 
+    /// Whether `repo` could not be read since somebody else got `name`.
+    fn is_doubted(&self, name: &str, repo: &str) -> bool {
+        let mut doubts = self.doubted.iter();
+        doubts.any(|doubt| doubt.repos.contains(repo) && doubt.names.contains(name))
+    }
+
     /// Whether several repositories declared `name`, and none held it.
     pub fn is_disputed(&self, name: &str) -> bool {
         self.disputed.contains_key(name)
     }
 
-    /// Learn from a look that found the holders in `known`, and could not read some repositories
-    /// in full. `is_first` says that nothing was read before it.
-    pub fn looked(&mut self, known: &Known, unread: &BTreeSet<&str>, is_first: bool) {
+    /// Learn from a look that found the holders in `known`, where those `before` it were known, and
+    /// that could not read some repositories in full.
+    pub fn looked(&mut self, before: &Known, known: &Known, unread: &BTreeSet<&str>) {
         if unread.is_empty() {
             self.sure = true;
         }
-        if is_first && self.sure {
-            self.doubted = unread.iter().map(|repo| (*repo).to_owned()).collect();
-        }
-        self.doubted.retain(|repo| unread.contains(repo.as_str()));
         self.disputed.retain(|name, _| !known.contains_key(name));
+        let new = known.keys().filter(|name| !before.contains_key(*name));
+        self.doubted.push(Doubt {
+            repos: unread.iter().map(|repo| (*repo).to_owned()).collect(),
+            names: new.cloned().collect(),
+        });
+        // Many looks can end with the same repositories, so each set of them is kept once.
+        let mut doubted: BTreeMap<BTreeSet<String>, BTreeSet<String>> = BTreeMap::new();
+        for mut doubt in std::mem::take(&mut self.doubted) {
+            doubt.repos.retain(|repo| unread.contains(repo.as_str()));
+            doubt.names.retain(|name| known.contains_key(name));
+            if !doubt.repos.is_empty() && !doubt.names.is_empty() {
+                doubted.entry(doubt.repos).or_default().extend(doubt.names);
+            }
+        }
+        let doubted = doubted.into_iter();
+        self.doubted = doubted
+            .map(|(repos, names)| Doubt { repos, names })
+            .collect();
     }
 }

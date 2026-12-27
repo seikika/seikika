@@ -1575,3 +1575,50 @@ async fn a_new_portal_shows_what_can_be_read_and_lets_nobody_keep_a_disputed_cla
         assert_eq!(owner(&sent, "pay"), "platform");
     }
 }
+
+#[tokio::test]
+async fn a_file_that_breaks_later_keeps_its_say_on_new_names_only() {
+    let first = "first/catalog-info.yaml";
+    let other = "other/catalog-info.yaml";
+    let setting = json!({"deployment": "acme"});
+    let checkouts = Checkouts::new(
+        "later-broken",
+        &[
+            (first, &component("pay", "first")),
+            (other, &component("shop", "other")),
+        ],
+    );
+    let mut source = started(&checkouts, &setting);
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["pay", "shop"]);
+    // While the first cannot be read, the other takes a name that nobody has.
+    checkouts.write(first, "kind: [\n");
+    let both = |name| [component("shop", "other"), component(name, "other")].concat();
+    checkouts.write(other, &both("cart"));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop"]);
+    // Repaired, the first declares that one and one that the other had before it broke.
+    let mut source = restarted(&checkouts, &setting, &sent);
+    let all = ["pay", "cart", "shop"].map(|name| component(name, "first"));
+    checkouts.write(first, &all.concat());
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!((sent.names(), sent.closed.len()), (vec!["pay", "shop"], 1));
+    let shop = &sent.records["acme:component:default/shop"];
+    assert_eq!(shop["spec"]["owner"], "other");
+    // One that could be read meanwhile and says nothing of a name has no say on it later.
+    checkouts.write(first, "kind: [\n");
+    checkouts.write(other, &both("till"));
+    assert_eq!(
+        resync(&mut source, COMPONENTS).await.names(),
+        ["pay", "shop", "till"]
+    );
+    checkouts.write(first, &component("pay", "first"));
+    resync(&mut source, COMPONENTS).await;
+    checkouts.write(
+        first,
+        &[component("pay", "first"), component("till", "first")].concat(),
+    );
+    let sent = resync(&mut source, COMPONENTS).await;
+    let till = &sent.records["acme:component:default/till"];
+    assert_eq!(till["spec"]["owner"], "other");
+}

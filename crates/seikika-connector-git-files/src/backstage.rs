@@ -483,8 +483,8 @@ async fn look(
 ) -> Result<(), String> {
     let mut claims = state.claims.clone();
     let catalog = read(source, config, state, &mut claims, out).await?;
-    let is_first = state.is_new();
-    let mut known = std::mem::take(&mut state.known);
+    let before = std::mem::take(&mut state.known);
+    let mut known = before.clone();
     // What a broken file declared may not be among the entities. Its repository holds it until the
     // file can be read.
     known.retain(|name, repo| {
@@ -492,7 +492,7 @@ async fn look(
     });
     known.extend(catalog.holders());
     let unread = catalog.unread.iter().map(String::as_str).collect();
-    claims.looked(&known, &unread, is_first);
+    claims.looked(&before, &known, &unread);
     state.known = known;
     state.dead = catalog.dead.clone();
     state.claims = claims;
