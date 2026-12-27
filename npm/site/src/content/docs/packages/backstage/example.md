@@ -21,7 +21,7 @@ The test prints `9 passed, 0 failed`. The fixture portal has no scorecard, so th
 
 ## Inspect the result
 
-Open the generated report in a browser and find `api:acme/identity` in the catalog. Under **How does it relate to the rest?**, the incoming relations list `component:acme/identity-service` as the provider and `component:initech/tps-reports` as a consumer. Initech catalogued that consumer against its own stub. The alias carried the reference to Acme’s API, and the stub is not a separate entity.
+Open the generated report in a browser and find `api:acme/identity` in the catalog. Under **How does it fit in?**, `component:acme/identity-service` provides it and `component:initech/tps-reports` uses it. Initech catalogued that consumer against its own stub. The alias carried the reference to Acme’s API, and the stub is not a separate entity.
 
 ![The identity API's related entities in the Seikika fixture report: consumed by component:initech/tps-reports and provided by component:acme/identity-service](/packages/screens/backstage.png)
 

@@ -275,9 +275,11 @@ def confirm_unheard(url, work, sql, action):
 
 def check_lost_confirmation(url, work, sql):
     """A run whose confirmation got no answer is never started without another decision."""
+    unfinished = ("confirmed", "awaiting_approval", "approved", "running")
+
     def ended():
         doc = expect(url, "/v1/runs/" + run, 200)
-        return doc if doc["state"] in ("succeeded", "failed", "rejected", "cancelled", "unverified") else None
+        return doc if doc["state"] not in unfinished else None
 
     effects = (work / "effects").read_text()
     run, repeat = confirm_unheard(url, work, sql, "mark")

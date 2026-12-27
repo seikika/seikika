@@ -486,7 +486,7 @@ enum AssessWhat {
         #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
-        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]
+        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN", hide_env_values = true)]
         token: Option<String>,
     },
 }
@@ -530,7 +530,7 @@ struct Remote {
     #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
     url: String,
     /// Personal access token.
-    #[arg(long, env = "SEIKIKA_TOKEN")]
+    #[arg(long, env = "SEIKIKA_TOKEN", hide_env_values = true)]
     token: Option<String>,
     /// Dev servers only: act as this user.
     #[arg(long = "as", env = "SEIKIKA_AS")]
@@ -660,7 +660,7 @@ enum TokenCommand {
         #[arg(long)]
         expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
-        #[arg(long, env = "DATABASE_URL")]
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
         database_url: String,
     },
     /// List the tokens in the database: whose they are, and whether they still work.
@@ -669,7 +669,7 @@ enum TokenCommand {
         #[arg(long)]
         user: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
-        #[arg(long, env = "DATABASE_URL")]
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
         database_url: String,
     },
     /// Revoke tokens, from the next request on: some by id, or all of one user's.
@@ -682,7 +682,7 @@ enum TokenCommand {
         #[arg(long)]
         user: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
-        #[arg(long, env = "DATABASE_URL")]
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
         database_url: String,
     },
 }
@@ -862,7 +862,7 @@ struct ServeArgs {
     #[arg(long, env = "SEIKIKA_LISTEN")]
     listen: Option<String>,
     /// Postgres URL; without it the store is in memory and lost on exit.
-    #[arg(long, env = "DATABASE_URL")]
+    #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
@@ -1636,6 +1636,27 @@ fn mcp_input_descriptions_must_contain_text() {
         undescribed_mcp_inputs(props.as_object().unwrap()),
         ["blank", "missing", "number"]
     );
+}
+
+/// Help text is pasted into issues and logs, so it must not show what a secret variable holds.
+#[cfg(test)]
+#[test]
+fn help_hides_the_values_of_secret_variables() {
+    fn shown(command: &clap::Command, found: &mut Vec<String>) {
+        for arg in command.get_arguments() {
+            let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
+            let secret = name.ends_with("_TOKEN") || name == "DATABASE_URL";
+            if secret && !arg.is_hide_env_values_set() {
+                found.push(format!("{} {name}", command.get_name()));
+            }
+        }
+        for sub in command.get_subcommands() {
+            shown(sub, found);
+        }
+    }
+    let mut found = Vec::new();
+    shown(&<Cli as clap::CommandFactory>::command(), &mut found);
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[cfg(test)]

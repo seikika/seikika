@@ -23,7 +23,7 @@ surfaces:
 | Field | Meaning |
 | --- | --- |
 | `name` | The path segment under `/x/`. Names must be unique. `seikika validate` reports a repeated name as `xref.duplicate` |
-| `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable |
+| `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable. A relative path starts at the directory where you run `seikika serve` |
 | `config` | Passed to the program as JSON. Each surface documents its own keys |
 
 Run `seikika validate` on the portal, then start the server. The server logs a line for each surface when it is ready:
@@ -35,7 +35,7 @@ surface listening at /x/backstage/ surface=backstage addr=127.0.0.1:40829
 ## How a request is answered
 
 1. The server signs in the caller with the portal's own methods. A caller who has not signed in gets `401` and never reaches the surface.
-2. The server gives the surface a credential for this request only. It reads `/v1` as the caller and can ask for a refresh, and the server revokes it when the response ends. The surface sees what the caller may see and cannot write.
+2. The server gives the surface a credential for this request only. It reads `/v1` as the caller and can ask for a refresh, and the server revokes it when the response ends. The surface sees what the caller may see and cannot write to Seikika.
 3. The caller's own token and cookies never reach the surface. The server removes any cookie the surface tries to set and sandboxes its answer, because the answer comes from the portal's origin.
 
 A surface therefore needs no credentials of its own. Grant access through the portal's [authorization model](/operators/access/), and a surface follows it.
@@ -53,4 +53,15 @@ The server restarts a surface that exits, with increasing delays. To start the s
 
 ## Write a surface
 
-A surface is any program that reads four variables, listens on a loopback port and prints one line, such as `{"type":"ready","protocol":"v1","listen":"127.0.0.1:41234"}`. In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.
+A surface is any program that reads four variables, listens on a loopback port and prints one line within 15 seconds, such as `{"type":"ready","protocol":"v1","listen":"127.0.0.1:41234"}`. Print nothing else to standard output before it.
+
+| Variable | Value |
+| --- | --- |
+| `SEIKIKA_SURFACE_PROTOCOL` | `v1` |
+| `SEIKIKA_SURFACE_CONFIG` | The surface's `config`, as JSON |
+| `SEIKIKA_SURFACE_KEY` | A key that the server sends with every request |
+| `SEIKIKA_API_URL` | Where to read `/v1` |
+
+**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`.
+
+In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.

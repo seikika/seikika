@@ -20,13 +20,14 @@ Every setting is optional. An empty `config` counts every language under the wor
 | `noIgnore` | `false` | Count files the ignore files would skip, as `tokei --no-ignore`. |
 | `treatDocStringsAsComments` | `false` | Count documentation strings, such as Python docstrings, as comments instead of code. |
 | `types` | all languages | tokei language names, such as `["Rust", "TypeScript"]`. Display names (`C++`) and tokei keys (`CPlusPlus`) both work. |
+| `files` | `false` | Also emit one `source-file` record per counted file. Declare that kind as well. |
 | `units` | `[]` | List of `{group, globs}`. `group` is a lowercase slug. Each glob matches directories relative to `root`: `*` stays in one path segment, `**` crosses segments and `.` is `root` itself. |
 | `units[].group` | Required slug | Names the kind of directory. It becomes part of the `code-unit` record’s ID. With the languages package, name the ecosystem of the projects in those directories, such as `cargo` or `npm`, so the counts land on the portal’s `unit:<group>/<path>`. |
 | `units[].globs` | Required, one or more | Directory globs for that group. A directory becomes a unit only when it contains a counted file. |
 
 ## Declare the connector
 
-The languages package declares the connector for you. In a standalone manifest, declare both record kinds:
+The languages package declares the connector for you. In a standalone manifest, declare the record kinds. Declare `code-unit` only when you set `units`:
 
 ```yaml
 connectors:

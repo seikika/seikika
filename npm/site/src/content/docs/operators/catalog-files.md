@@ -98,7 +98,7 @@ To add one, use a person's email or a group with `#member`, such as `group:defau
 
 A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
 
-In the Next edition a changed policy goes live when you [restart the portal with it](/operators/access/#roll-out-a-shared-policy-on-postgres). In 0.20 and earlier it needs an approval first. Change it now if this one does not fit.
+In the Next edition a changed policy goes live when you [restart the portal with it](#change-the-portal-later). In 0.20 and earlier it needs an approval first. Change it now if this one does not fit.
 
 ## 4. Start the shared portal
 
@@ -111,7 +111,7 @@ export SEIKIKA_AUTH_MODE=token
 seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-Create a token for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog and write nothing.
+Create a token for a program that reads the catalog. The name is yours to choose, and must not be a person's. The `read` scope lets the token read the catalog through the HTTP API, but write nothing.
 
 ```sh
 seikika token create --user catalog-reader --scope read
@@ -126,18 +126,29 @@ This token reads every entity, with its owner, lifecycle and relations. The rest
 
 `--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it, also while the manifest has a mistake, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
-To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
+To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). 
+### Open the portal in a browser
+
+Tokens work for programs and the command line only. A browser shows **Sign in to continue** until you [set up browser sign-in](/operators/browser-sign-in/). To look at the pages on your own machine first, run a second copy that keeps nothing in the database:
+
+```sh
+env -u DATABASE_URL SEIKIKA_AUTH_MODE=dev seikika serve portal --listen 127.0.0.1:8081
+```
+
+Open `http://127.0.0.1:8081/?as=grace@acme.example` with the email of a person in your catalog. Anyone who can reach that address can act as anyone, so keep it on `127.0.0.1`.
 
 ## 5. Check that edits arrive
 
-Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value:
+Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value. Write the slash in an entity's ID as `%2F`:
 
 ```sh
 curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
-  http://127.0.0.1:8080/v1/entities/component:default%2FYOUR-COMPONENT | jq .fields.lifecycle
+  "http://127.0.0.1:8080/v1/entities/component:default%2FYOUR-COMPONENT" | jq .fields.lifecycle
 ```
 
-The API writes the slash in an ID as `%2F`. The command `seikika get component:default/YOUR-COMPONENT` shows the same entity, and needs a token without `--scope read`.
+The API writes the slash in an ID as `%2F`. The command `seikika get` needs a token without `--scope`, such as one for a person. It shows the owner too. `seikika owner` does not work in this setup, because it explains ownership from `CODEOWNERS` files. Set `SEIKIKA_URL` if the portal is not at `http://127.0.0.1:8080`.
+
+In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 
 The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
 
@@ -159,12 +170,29 @@ The command prints nothing when all is well. For an alert, use `seikika_connecto
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file. If the portal restarts before that, entities you remove from other files stay too |
 | The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |
+| A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
+| Components you deleted are still there | A read that would remove 90% or more of a kind is held, which a small trial catalog meets easily. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
 | `database "seikika" does not exist` | Create the database as in step 4 |
 | `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
-A change to `seikika.yaml` or the policy goes live when you restart the portal. If the portal then answers `policy-not-approved`, the database served that same version before, or the portal runs 0.20 or earlier, where each change needs an approval. [Go back to an earlier policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+## Change the portal later
 
-The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-files) has these files, three small repositories and tests for the policy.
+In the Next edition, a change to `seikika.yaml` or the policy goes live when you restart the portal:
+
+```sh
+seikika serve portal --stop
+seikika serve portal --listen 127.0.0.1:8080 --detach
+```
+
+Going back to a version that the database already served needs your approval. This stops an older copy of the portal from putting back old permissions. In 0.20 and earlier, each change needs it. The command then fails with `policy-not-approved` and prints the setting to use. The portal still runs, so stop it, then start it with that setting:
+
+```sh
+seikika serve portal --stop
+SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_MESSAGE \
+  seikika serve portal --listen 127.0.0.1:8080 --detach
+```
+
+With several instances, [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres) beside the running ones.
