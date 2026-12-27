@@ -4,10 +4,10 @@
 //! repository of an organization, and pushes the files. Templates are not read from Gitea.
 
 use crate::push::{self, Said};
-use crate::service::Service;
+use crate::service::{Service, TOO_LARGE};
 use crate::step::{
     self, Context, Doer, Does, Input, Made, Repository, blocked, carry_out, described, effect_on,
-    segment, sendable, set,
+    place, segment, sendable, set,
 };
 use crate::{
     Entry, GENERATED, Host, Listing, MARKER, Stand, Stop, generated_id, generated_record, only,
@@ -119,8 +119,12 @@ impl Gitea {
                 continue;
             }
             let path = format!("/api/v1/repos/{slug}/raw/{}", segment(MARKER));
-            let Some(marker) = self.there(&path).await? else {
-                continue;
+            let marker = match self.service.get(&path).await {
+                Ok(found) if found.succeeded() => found.body,
+                Ok(_) => continue,
+                // Anyone who can push can make the file too large. The service itself answers.
+                Err(e) if e.contains(TOO_LARGE) => continue,
+                Err(e) => return Err(e),
             };
             let found = json!({
                 "id": repository["id"], "name": repository["name"], "path": slug,
@@ -184,7 +188,7 @@ impl Gitea {
         }
         let there = self.there(&format!("/api/v1/repos/{slug}")).await?;
         // The run looks before it creates anything, so what it finds then is not its own.
-        if there.is_some() || made.branches.contains_key(&slug) {
+        if there.is_some() || made.branches.contains_key(&place("gitea", &slug)) {
             return blocked(format!("the repository {slug} exists already"));
         }
         let web = format!("{}/{slug}", self.service.url());
@@ -234,7 +238,8 @@ impl Gitea {
                 },
             },
         ];
-        made.branches.insert(slug.clone(), branch.to_owned());
+        made.branches
+            .insert(place("gitea", &slug), branch.to_owned());
         let text = |name: &str, value: String| (name.to_owned(), json!(value));
         let outputs = vec![
             text("remoteUrl", format!("{web}.git")),
@@ -255,16 +260,15 @@ struct Step<'a> {
 impl Step<'_> {
     /// Gitea notices a push a moment later. Until then its pages and its API say that the
     /// repository is empty. Backstage waits as long.
-    async fn settled(&self) -> Result<(), String> {
+    async fn settled(&self) {
         let path = format!("/api/v1/repos/{}", self.slug);
         for _ in 0..40 {
-            let found = self.gitea.there(&path).await?;
-            if found.is_none_or(|repository| repository["empty"] != true) {
+            let found = self.gitea.there(&path).await;
+            if found.is_ok_and(|found| found.is_none_or(|repository| repository["empty"] != true)) {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(500)).await;
         }
-        Ok(())
     }
 }
 
@@ -316,7 +320,7 @@ impl Doer<Todo> for Step<'_> {
                 };
                 let path = format!("/{}.git", self.slug);
                 let commit = push::first(service, &path, &branch, &files, &said).await?;
-                self.settled().await?;
+                self.settled().await;
                 set(outputs, "commitHash", json!(commit));
             }
         }

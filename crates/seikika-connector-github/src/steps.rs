@@ -17,7 +17,7 @@ use seikika_scaffold::run::Outputs;
 use seikika_scaffold::{Change, File, Operation};
 use seikika_templates::step::{
     self, Context, Doer, Does, Input, Made, Repository, blocked, body, carry_out, described,
-    effect_on, segment, sendable, set, short,
+    effect_on, place, segment, sendable, set, short,
 };
 use seikika_templates::{
     Entry, Host, Listing, MARKER, Stand, Stop, trailers, valid_name, valid_ref, valid_slug,
@@ -736,7 +736,7 @@ impl GitHub {
     ) -> Result<Vec<Act>, Stop> {
         let input = Input(&operation.input);
         let slug = at.slug();
-        let key = slug.to_lowercase();
+        let key = place("github", &slug);
         let new = made.branches.contains_key(&key);
         let action = operation.action.as_str();
         if matches!(action, "publish:github" | "github:repo:create") {
@@ -792,7 +792,7 @@ impl GitHub {
     ) -> Result<Vec<Act>, Stop> {
         let input = Input(&operation.input);
         let slug = at.slug();
-        let key = slug.to_lowercase();
+        let key = place("github", &slug);
         let there = made.branches.contains_key(&key);
         if there || self.get(&format!("/repos/{slug}")).await?.is_some() {
             return blocked(format!("{slug} already exists"));
@@ -816,7 +816,7 @@ impl GitHub {
         slug: &str,
         made: &Made,
     ) -> Result<String, String> {
-        match (named, made.branches.get(&slug.to_lowercase())) {
+        match (named, made.branches.get(&place("github", slug))) {
             (Some(branch), _) => Ok(branch.to_owned()),
             (None, Some(branch)) => Ok(branch.clone()),
             (None, None) => self.default_branch(slug).await,
@@ -908,7 +908,8 @@ impl GitHub {
         base: String,
         made: &mut Made,
     ) -> Result<Act, Stop> {
-        let new = made.branches.contains_key(&slug.to_lowercase());
+        let here = place("github", slug);
+        let new = made.branches.contains_key(&here);
         let input = Input(&operation.input);
         let (branch, title) = (input.need("branchName")?, input.need("title")?);
         for name in [branch, &base] {
@@ -924,7 +925,7 @@ impl GitHub {
             true => None,
             false => self.replaced(slug, &base, branch, update).await?,
         };
-        let pushed = !made.pushed.insert(format!("{slug} {branch}"));
+        let pushed = !made.pushed.insert(format!("{here} {branch}"));
         if pushed && !update {
             return blocked(format!("an earlier step already uses the branch {branch}"));
         }
@@ -1058,7 +1059,10 @@ impl GitHub {
 
     /// Set a secret, for which GitHub hands out a key.
     async fn set_secret(&self, secret: &Secret, out: &mut Out) -> Result<(), String> {
-        out.hide(&secret.value);
+        // A short value is in too many other words to hide.
+        if secret.value.len() >= 6 {
+            out.hide(&secret.value);
+        }
         let read = call(
             Method::GET,
             format!("{}/public-key", secret.path),
@@ -1146,7 +1150,9 @@ impl GitHub {
     ) -> Result<String, String> {
         let git = format!("/repos/{slug}/git");
         let created = made.repositories.iter();
-        let created = created.rev().find(|r| r.slug.eq_ignore_ascii_case(slug));
+        let created = created
+            .rev()
+            .find(|r| r.kind == "github" && r.slug.eq_ignore_ascii_case(slug));
         let there = created.and_then(|r| r.default_branch.as_deref());
         let there = there.unwrap_or("main");
         let initial = self.initial_commit(&git, there).await?;

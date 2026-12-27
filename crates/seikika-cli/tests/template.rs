@@ -264,7 +264,7 @@ fn the_report_says_where_a_form_differs() {
     );
     let settings = &manifest["connectors"][0]["config"]["templates"]["form"];
     assert_eq!(settings["owners"][0], "acme-labs");
-    assert_eq!(settings["passwords"]["pin"], "${secret:pin}");
+    assert_eq!(settings["passwords"]["pin"], "${secret:template-form-pin}");
 }
 
 #[test]

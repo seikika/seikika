@@ -61,6 +61,8 @@ fn named<'a, T>(
         }),
         None => match entries.values().collect::<Vec<_>>().as_slice() {
             [one] => Ok(one),
+            // What the import calls the one that a template does not name.
+            [_, ..] if entries.contains_key("main") => Ok(&entries["main"]),
             [] => blocked(format!("give the connector access to one under `{key}`")),
             _ => blocked(format!("it does not say which one of {} it means", known())),
         },

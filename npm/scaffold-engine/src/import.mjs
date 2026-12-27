@@ -406,6 +406,10 @@ function settings(entity, options) {
       else if (owner && /^[\w./-]+$/.test(owner) && !inside(owner, allowed, to === "gitlab")) owners.add(`${prefix}${owner}`);
     }
     const place = ["argocd", "kubernetes"].find((one) => options[one].includes(action));
+    if (place === "argocd" && !step.input?.argoInstance) {
+      note("unsupported", step.id ?? action, "does not say which Argo CD it means (`argoInstance`)");
+      continue;
+    }
     if (place) {
       const key = place === "argocd" ? "argoInstance" : "clusterName";
       const written = step.input?.[key];
@@ -455,7 +459,7 @@ function settings(entity, options) {
   if (Object.keys(endpoints).length) out.endpoints = endpoints;
   if (Object.keys(actions).length) out.actions = actions;
   if (secrets.length) {
-    out.secrets = Object.fromEntries(secrets.map((name) => [name, `\${secret:${name.toLowerCase().replaceAll("_", "-")}}`]));
+    out.secrets = Object.fromEntries(secrets.map((name) => [name, ""]));
     note("edit", "secrets", `reads ${secrets.join(", ")}. Store each one for the connector`);
   }
   for (const text of strings(entity.spec))
@@ -478,7 +482,7 @@ export function importOne(entity, options) {
   const form = new Form({ org: options.org, host: options.host, second, kinds: options.kinds, note });
   for (const section of list(entity.spec.parameters)) if (isObject(section)) form.section(section);
   const { template, places } = settings(entity, { ...options, second, picked: form.owners, note });
-  if (form.passwords.size) template.passwords = Object.fromEntries([...form.passwords].map((name) => [name, `\${secret:${slug(name)}}`]));
+  if (form.passwords.size) template.passwords = Object.fromEntries([...form.passwords].map((name) => [name, ""]));
   if (second && !second.home) note("edit", second.kind, `publishes to ${second.host}. Store a ${NAMES[second.kind]} token ${SCOPES[second.kind]} for the connector, and check the address and the ${ACCOUNTS[second.kind] === "org" ? "organization" : "group"} under \`${second.kind}\``);
   const name = slug(entity.metadata.name);
   // A project without a first commit does not say which template made it.
@@ -498,6 +502,11 @@ export function importOne(entity, options) {
   };
   const worst = ["unsupported", "edit"].find((level) => notes.some((n) => n.level === level));
   return { name, template, action, notes, status: worst ?? "unchanged", places, ...(second && !second.home && { second }) };
+}
+
+/** Where each secret of a template is stored. Its author chose the names, so each says which template it is for: none may lead to the connector's own access. */
+export function stored({ name, template }) {
+  for (const given of [template.secrets, template.passwords]) for (const key of Object.keys(given ?? {})) given[key] = `\${secret:template-${name}-${slug(key)}}`;
 }
 
 const KINDS = [

@@ -17,6 +17,10 @@ use serde_json::{Map, Value, json};
 
 /// The name that the cluster keeps for who set a field.
 const MANAGER: &str = "fieldManager=seikika&force=true";
+/// Who `kubectl apply` says that it is. A field of its that a manifest no longer has is removed.
+const KUBECTL: &str = "kubectl-client-side-apply";
+/// More objects than a template that one person approves should have.
+const MOST: usize = 100;
 const INPUTS: [&str; 6] = [
     "manifest",
     "manifestString",
@@ -42,6 +46,8 @@ struct Apply {
     path: String,
     named: bool,
     object: Value,
+    /// Who owned the fields so far, with this module in the place of `kubectl`.
+    managed: Option<Value>,
 }
 
 impl Apply {
@@ -115,14 +121,21 @@ impl Cluster {
                 _ => objects.push(document),
             }
         }
-        match objects.is_empty() {
-            true => blocked("its manifest holds no object".into()),
-            false => Ok(objects),
+        match objects.len() {
+            0 => blocked("its manifest holds no object".into()),
+            1..=MOST => Ok(objects),
+            _ => blocked(format!("its manifest holds more than {MOST} objects")),
         }
     }
 
-    fn said(&self, answer: &Answer) -> String {
-        format!("the cluster {}: {}", self.name, answer.problem())
+    /// What the cluster answered. It repeats values, which nobody should see of a Secret.
+    fn said(&self, answer: &Answer, kind: &str) -> String {
+        let reason = answer.body["reason"].as_str().unwrap_or_default();
+        let said = match kind {
+            "Secret" => format!("HTTP {} {reason} for a Secret", answer.status),
+            _ => answer.problem(),
+        };
+        format!("the cluster {}: {said}", self.name)
     }
 
     /// Where an object goes, and what a requester confirms for it.
@@ -164,7 +177,7 @@ impl Cluster {
                     self.name
                 ));
             }
-            None => return Err(Stop::Failed(self.said(&known))),
+            None => return Err(Stop::Failed(self.said(&known, ""))),
         };
         let namespace = match (resource["namespaced"] == true, asked.as_str()) {
             (false, _) => None,
@@ -200,14 +213,27 @@ impl Cluster {
             true => format!("{collection}/{}", segment(&name)),
             false => collection,
         };
-        let there = named && (made.applied.contains(&id) || self.has(&path).await?);
+        // A cluster fills a new namespace by itself, such as with the ServiceAccount `default`.
+        let fresh = namespace
+            .as_ref()
+            .is_some_and(|n| made.namespaces.contains(&format!("{}/{n}", self.name)));
+        let (mut there, mut managed) = (made.applied.contains(&id), None);
+        if named && !there && !fresh {
+            let found = self.object(&path, &kind).await?;
+            managed = found.as_ref().and_then(taken_over);
+            there = found.is_some();
+        }
+        if kind == "Namespace" && version == "v1" && !there {
+            made.namespaces.insert(format!("{}/{name}", self.name));
+        }
         let todo = Apply {
             path,
             named,
             object,
+            managed,
         };
         if preview {
-            self.try_out(&todo, &format!("{kind} {name}{start}"), made)
+            self.try_out(&todo, &kind, &format!("{name}{start}"), made)
                 .await?;
         }
         made.applied.insert(id.clone());
@@ -227,30 +253,36 @@ impl Cluster {
         })
     }
 
-    async fn has(&self, path: &str) -> Result<bool, Stop> {
+    async fn object(&self, path: &str, kind: &str) -> Result<Option<Value>, Stop> {
         let found = self.service.get(path).await?;
         match found.status {
-            200 => Ok(true),
-            404 => Ok(false),
-            _ => Err(Stop::Failed(self.said(&found))),
+            200 => Ok(Some(found.body)),
+            404 => Ok(None),
+            _ => Err(Stop::Failed(self.said(&found, kind))),
         }
     }
 
     /// Ask the cluster what it says to a change, before an earlier step has changed anything.
-    async fn try_out(&self, change: &Apply, what: &str, made: &mut Made) -> Result<(), Stop> {
+    async fn try_out(
+        &self,
+        change: &Apply,
+        kind: &str,
+        name: &str,
+        made: &mut Made,
+    ) -> Result<(), Stop> {
         let answer = change.send(&self.service, true).await?;
         match answer.status {
             200..=299 => Ok(()),
-            // Such as a namespace that an earlier step, or another object, brings.
-            404 => {
+            // An earlier step, another object or another tool may bring it.
+            404 if answer.body["details"]["kind"] == "namespaces" => {
                 made.warnings.push(format!(
-                    "the cluster {} cannot check {what} yet: {}",
+                    "the cluster {} cannot check {kind} {name} yet: {}",
                     self.name,
-                    answer.problem()
+                    self.said(&answer, kind)
                 ));
                 Ok(())
             }
-            _ => blocked(self.said(&answer)),
+            _ => blocked(self.said(&answer, kind)),
         }
     }
 
@@ -270,6 +302,27 @@ impl Cluster {
     }
 }
 
+/// The change that gives the fields of `kubectl apply` to this module, as `kubectl apply
+/// --server-side` takes them over. Nothing once this module has fields of its own.
+fn taken_over(object: &Value) -> Option<Value> {
+    let entries = object["metadata"]["managedFields"].as_array()?;
+    let own = |entry: &Value| entry["manager"] == "seikika" && entry["operation"] == "Apply";
+    let old = entries
+        .iter()
+        .position(|entry| entry["manager"] == KUBECTL)?;
+    if entries.iter().any(own) {
+        return None;
+    }
+    let mut entries = entries.clone();
+    entries[old]["manager"] = json!("seikika");
+    entries[old]["operation"] = json!("Apply");
+    Some(json!([
+        {"op": "replace", "path": "/metadata/managedFields", "value": entries},
+        {"op": "replace", "path": "/metadata/resourceVersion",
+         "value": object["metadata"]["resourceVersion"]},
+    ]))
+}
+
 /// An object as people see it: without what a Secret holds.
 fn shown(object: &Value) -> Value {
     let mut shown = object.clone();
@@ -279,9 +332,14 @@ fn shown(object: &Value) -> Value {
                 *value.1 = json!("***");
             }
         }
+        for key in ["data", "stringData"] {
+            if !shown[key].is_object() && !shown[key].is_null() {
+                shown[key] = json!("***");
+            }
+        }
         // `kubectl` keeps the whole object in one.
-        if let Some(metadata) = shown["metadata"].as_object_mut() {
-            metadata.remove("annotations");
+        if let Some(notes) = shown["metadata"]["annotations"].as_object_mut() {
+            notes.remove("kubectl.kubernetes.io/last-applied-configuration");
         }
     }
     shown
@@ -295,14 +353,26 @@ impl Doer<Apply> for Cluster {
     async fn act(
         &self,
         todo: Apply,
-        _: &mut Made,
+        made: &mut Made,
         _: &mut Outputs,
         _: &mut Out,
     ) -> Result<bool, String> {
+        let kind = todo.object["kind"].as_str().unwrap_or_default();
+        if let Some(managed) = &todo.managed {
+            let body = Some((
+                "application/json-patch+json",
+                managed.to_string().into_bytes(),
+            ));
+            let taken = self.service.send(Method::PATCH, &todo.path, body).await?;
+            if !taken.succeeded() {
+                return Err(self.said(&taken, kind));
+            }
+            made.begun = true;
+        }
         let answer = todo.send(&self.service, false).await?;
         match answer.succeeded() {
             true => Ok(true),
-            false => Err(self.said(&answer)),
+            false => Err(self.said(&answer, kind)),
         }
     }
 }
@@ -314,9 +384,15 @@ mod tests {
     #[test]
     fn a_secret_is_not_shown() {
         let secret = json!({"kind": "Secret", "stringData": {"password": "hunter2"},
-            "metadata": {"name": "a", "annotations": {"last": "hunter2"}}});
+            "metadata": {"name": "a", "annotations": {
+                "kubectl.kubernetes.io/last-applied-configuration": "hunter2",
+                "kubernetes.io/service-account.name": "admin"}}});
         let text = shown(&secret).to_string();
-        assert!(!text.contains("hunter2") && text.contains("password"));
+        assert!(!text.contains("hunter2") && text.contains("password") && text.contains("admin"));
+        assert_eq!(
+            shown(&json!({"kind": "Secret", "data": "hunter2"}))["data"],
+            "***"
+        );
         let map = json!({"kind": "ConfigMap", "data": {"a": "b"}});
         assert_eq!(shown(&map), map);
     }

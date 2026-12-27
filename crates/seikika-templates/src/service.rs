@@ -1,5 +1,6 @@
 //! One web service that a template changes: its address, its access and its answers.
 
+use crate::step::{lost, unclear};
 use reqwest::header::{AUTHORIZATION, CONTENT_TYPE, HeaderValue};
 use reqwest::{Certificate, Method};
 use serde_json::{Map, Value};
@@ -7,6 +8,7 @@ use std::time::Duration;
 
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_ANSWER: usize = 8 * 1024 * 1024;
+pub const TOO_LARGE: &str = "the answer is too large";
 
 /// A JSON API with one token.
 #[derive(Clone)]
@@ -97,7 +99,8 @@ impl Service {
         &self.token
     }
 
-    /// Send a request. An answer that is not a success is no error here.
+    /// Send a request. An answer that is not a success is no error here, unless it leaves open
+    /// whether a change was made.
     pub async fn send(
         &self,
         method: Method,
@@ -111,9 +114,17 @@ impl Service {
         if let Some((kind, body)) = body {
             request = request.header(CONTENT_TYPE, kind).body(body);
         }
-        self.read(request)
-            .await
-            .map_err(|e| format!("{method} {path}: {e}"))
+        let answer = self.read(request).await;
+        // A dry run changes nothing.
+        if method == Method::GET || path.contains("dryRun=") {
+            return answer.map_err(|e| format!("{method} {path}: {e}"));
+        }
+        match answer {
+            Ok(answer) if unclear(answer.status) => {
+                Err(lost(&format!("{method} {path}: {}", answer.problem())))
+            }
+            answer => answer.map_err(|e| lost(&format!("{method} {path}: {e}"))),
+        }
     }
 
     pub async fn json(&self, method: Method, path: &str, body: &Value) -> Result<Answer, String> {
@@ -139,8 +150,10 @@ impl Service {
             .basic_auth(user, Some(password))
             .header(CONTENT_TYPE, kind)
             .body(body);
-        let answer = Self::bytes(request).await;
-        answer.map_err(|e| format!("POST {path}: {e}"))
+        match Self::bytes(request).await {
+            Ok((status, _)) if unclear(status) => Err(lost(&format!("POST {path}: HTTP {status}"))),
+            answer => answer.map_err(|e| lost(&format!("POST {path}: {e}"))),
+        }
     }
 
     async fn read(&self, request: reqwest::RequestBuilder) -> Result<Answer, String> {
@@ -159,7 +172,7 @@ impl Service {
         while let Some(part) = answer.chunk().await.map_err(failed)? {
             bytes.extend_from_slice(&part);
             if bytes.len() > MAX_ANSWER {
-                return Err("the answer is too large".into());
+                return Err(TOO_LARGE.into());
             }
         }
         Ok((answer.status().as_u16(), bytes))

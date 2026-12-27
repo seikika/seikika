@@ -184,12 +184,18 @@ impl Hidden {
         self.0.iter().fold(text.to_owned(), clear)
     }
 
-    /// [`Hidden::clear`] for each string in `value`.
+    /// [`Hidden::clear`] for each string in `value`, and for a number that is one.
     pub fn clear_in(&self, value: &mut Value) {
         match value {
             Value::String(s) => *s = self.clear(s),
             Value::Array(items) => items.iter_mut().for_each(|i| self.clear_in(i)),
             Value::Object(fields) => fields.values_mut().for_each(|v| self.clear_in(v)),
+            Value::Number(n) => {
+                let text = n.to_string();
+                if self.0.contains(&text) {
+                    *value = json!("***");
+                }
+            }
             _ => {}
         }
     }

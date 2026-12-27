@@ -4,7 +4,7 @@
 use super::{GitLab, output};
 use crate::step::{
     self, Context, Doer, Does, Input, Made, Repository, blocked, body, carry_out, described,
-    effect_on, segment, sendable, set,
+    effect_on, place, segment, sendable, set,
 };
 use crate::{Host as _, Listing, MARKER, Stop, trailers, valid_group, valid_name, valid_ref};
 use base64::Engine as _;
@@ -33,9 +33,9 @@ enum Todo {
         namespace: String,
         body: Value,
     },
-    /// Create a group in the one that its path names.
     Group {
-        path: String,
+        /// The path of the group that it goes into, or nothing.
+        parent: String,
         body: Value,
     },
     Commit(Commit),
@@ -80,6 +80,8 @@ struct MergeRequest {
     commit: Commit,
     body: Value,
     auto_merge: bool,
+    /// The commit that a branch held before, which nobody may add to before the merge.
+    head: Value,
 }
 
 /// The inputs that each action has. `token` is not used, which a warning says.
@@ -212,7 +214,8 @@ fn variable(slug: &str, wanted: &Value) -> Act {
     let text = |key: &str| wanted[key].as_str().unwrap_or_default();
     let (key, scope) = (text("key"), text("environment_scope"));
     let mut after = wanted.clone();
-    if [&wanted["masked"], &wanted["masked_and_hidden"]].contains(&&json!(true)) {
+    let masks = |key: &str| ![Value::Null, json!(false)].contains(&wanted[key]);
+    if masks("masked") || masks("masked_and_hidden") {
         after["value"] = json!("***");
     }
     let effect = effect(
@@ -500,7 +503,7 @@ impl GitLab {
         if let Some(created) = made.projects.get(&slug) {
             return Ok(created.clone());
         }
-        if made.branches.contains_key(&slug.to_lowercase()) {
+        if made.branches.contains_key(&place("gitlab", &slug)) {
             return Ok(slug);
         }
         let there = self.project(&slug).await?;
@@ -538,7 +541,7 @@ impl GitLab {
         if !valid_ref(branch) {
             return blocked(format!("{branch:?} is not a branch name"));
         }
-        let key = slug.to_lowercase();
+        let key = place("gitlab", &slug);
         if made.branches.contains_key(&key) {
             return blocked(format!("{slug} already exists"));
         }
@@ -552,7 +555,7 @@ impl GitLab {
             set(&mut outputs, "created", json!(false));
             return Ok((slug, vec![], outputs));
         }
-        let new_group = made.groups.contains(&owner.to_lowercase());
+        let new_group = made.groups.contains_key(&owner.to_lowercase());
         if !new_group && self.namespace(owner).await?.is_none() {
             return blocked(format!(
                 "the group {owner} does not exist, or the connector cannot see it"
@@ -615,7 +618,7 @@ impl GitLab {
     }
 
     async fn default_branch(&self, slug: &str, made: &Made) -> Result<String, String> {
-        if let Some(branch) = made.branches.get(&slug.to_lowercase()) {
+        if let Some(branch) = made.branches.get(&place("gitlab", slug)) {
             return Ok(branch.clone());
         }
         let project = self.project(slug).await?.unwrap_or_default();
@@ -646,9 +649,10 @@ impl GitLab {
         }
         let (mut files, how) = changes(operation)?;
         // What an earlier step changed is known when this one runs.
-        let new = made.branches.contains_key(&slug.to_lowercase())
-            || made.pushed.contains(&format!("{slug} {base}"));
-        let mut there = None;
+        let here = place("gitlab", &slug);
+        let new =
+            made.branches.contains_key(&here) || made.pushed.contains(&format!("{here} {base}"));
+        let (mut there, mut head) = (None, Value::Null);
         let mut from = Some(base.clone());
         if !new {
             if self.branch(&slug, &base).await?.is_none() {
@@ -657,14 +661,15 @@ impl GitLab {
             let listing = self.files(&slug, &base).await?;
             files = differing(files, &listing, how);
             there = Some(listing);
-            if self.branch(&slug, branch).await?.is_some() {
+            if let Some(found) = self.branch(&slug, branch).await? {
                 if !files.is_empty() {
                     return blocked(format!("{slug} already has a branch {branch}"));
                 }
                 from = None;
+                head = found["commit"]["id"].clone();
             }
         }
-        if !made.pushed.insert(format!("{slug} {branch}")) {
+        if !made.pushed.insert(format!("{here} {branch}")) {
             return blocked(format!("an earlier step already uses the branch {branch}"));
         }
         let sent = self.request_body(&input, made).await?;
@@ -678,6 +683,13 @@ impl GitLab {
         let merged = match auto_merge {
             true => ", and merge it when its checks pass",
             false => "",
+        };
+        let counted = match &head {
+            Value::Null => counted,
+            head => {
+                after["proposes"] = head.clone();
+                "what that branch already holds".to_owned()
+            }
         };
         let detail = format!(
             "Open a merge request in {slug} from {branch} to {base} with {counted}{merged}"
@@ -707,6 +719,7 @@ impl GitLab {
                     body
                 },
                 auto_merge,
+                head,
             })),
         };
         let web = format!("{}/{slug}/-/merge_requests/{UNKNOWN_NUMBER}", self.url);
@@ -765,8 +778,11 @@ impl GitLab {
         let mut from = (branch != base).then_some(base);
         let mut there = None;
         // Whether a branch is there that this pass made is known when the step runs.
-        let new = made.branches.contains_key(&slug.to_lowercase());
-        if made.pushed.contains(&format!("{slug} {branch}")) {
+        let here = place("gitlab", &slug);
+        let pushed = |branch: &str| made.pushed.contains(&format!("{here} {branch}"));
+        let new = made.branches.contains_key(&here)
+            || (from.as_deref().is_some_and(pushed) && self.branch(&slug, branch).await?.is_none());
+        if pushed(branch) {
             from = None;
         } else if !new {
             if self.branch(&slug, branch).await?.is_some() {
@@ -776,7 +792,7 @@ impl GitLab {
             files = differing(files, &listing, how);
             there = Some(listing);
         }
-        made.pushed.insert(format!("{slug} {branch}"));
+        made.pushed.insert(format!("{here} {branch}"));
         let empty = input.flag("allowEmpty", false);
         let mut outputs = vec![
             output("projectid", slug.as_str()),
@@ -845,8 +861,8 @@ impl GitLab {
                 true => slug.clone(),
                 false => format!("{parent}/{slug}"),
             };
-            if made.groups.contains(&path.to_lowercase()) {
-                id = json!(UNKNOWN_NUMBER);
+            if let Some(known) = made.groups.get(&path.to_lowercase()) {
+                id = known.clone();
                 continue;
             }
             if let Some(there) = self.get(&format!("/groups/{}", segment(&path))).await? {
@@ -854,8 +870,8 @@ impl GitLab {
                 continue;
             }
             context.may_change(self, &path, &path)?;
-            made.groups.insert(path.to_lowercase());
             id = json!(UNKNOWN_NUMBER);
+            made.groups.insert(path.to_lowercase(), id.clone());
             let mut body = json!({"name": name, "path": slug});
             if let Some(description) = input.text("description").filter(|_| at == last) {
                 body["description"] = json!(description);
@@ -868,7 +884,7 @@ impl GitLab {
                     format!("Create the group {path}"),
                 ),
                 must: true,
-                todo: Todo::Group { path: parent, body },
+                todo: Todo::Group { parent, body },
             });
         }
         let outputs = (!id.is_null()).then(|| output("groupId", id));
@@ -881,6 +897,11 @@ impl GitLab {
         slug: String,
     ) -> Result<(String, Vec<Act>, Outputs), Stop> {
         input.need("key")?;
+        for flag in ["variableProtected", "masked", "maskedAndHidden", "raw"] {
+            if !(input.0[flag].is_null() || input.0[flag].is_boolean()) {
+                return blocked(format!("its input {flag} must be true or false"));
+            }
+        }
         let body = body(json!({
             "key": input.0["key"], "value": input.0["value"],
             "variable_type": input.or("variableType", json!("env_var")),
@@ -1060,13 +1081,19 @@ impl Doer<Todo> for Step<'_> {
             Todo::Project { namespace, body } => {
                 self.create(&namespace, body, made, outputs, out).await?;
             }
-            Todo::Group { path, mut body } => {
-                if !path.is_empty() {
-                    let parent = format!("/groups/{}", segment(&path));
-                    let parent = self.gitlab.get(&parent).await?.unwrap_or_default();
-                    body["parent_id"] = parent["id"].clone();
+            Todo::Group { parent, mut body } => {
+                let mut path = body["path"].as_str().unwrap_or_default().to_owned();
+                if !parent.is_empty() {
+                    let at = format!("/groups/{}", segment(&parent));
+                    // Without its parent it would become a group of its own.
+                    let id = self.gitlab.get(&at).await?.map(|found| found["id"].clone());
+                    let id = id.filter(Value::is_number);
+                    body["parent_id"] = id.ok_or(format!("the group {parent} is not there"))?;
+                    path = format!("{parent}/{path}");
                 }
                 let created = self.gitlab.write(Method::POST, "/groups", &body).await?;
+                made.groups
+                    .insert(path.to_lowercase(), created["id"].clone());
                 set(outputs, "groupId", created["id"].clone());
             }
             Todo::Commit(commit) => match self.commit(&commit, made).await? {
@@ -1195,7 +1222,7 @@ impl Step<'_> {
         set(outputs, "mergeRequestUrl", opened["web_url"].clone());
         if asked.auto_merge {
             let path = format!("{path}/{number}/merge");
-            let body = json!({"auto_merge": true});
+            let body = body(json!({"auto_merge": true, "sha": asked.head}));
             // GitLab refuses until it has checked whether the branches can be merged.
             for wait in [1, 2, 4, 0] {
                 let merged = self.gitlab.send(Method::PUT, &path, Some(&body)).await;
@@ -1226,7 +1253,15 @@ impl Step<'_> {
         let path = format!("{}/trigger/pipeline", at(&self.slug));
         let started = self.gitlab.write(Method::POST, &path, &body).await;
         let old = format!("{triggers}/{}", trigger["id"]);
-        if let Err(e) = self.gitlab.send(Method::DELETE, &old, None).await {
+        let mut left = self.gitlab.send(Method::DELETE, &old, None).await;
+        if left.is_err() {
+            left = self.gitlab.send(Method::DELETE, &old, None).await;
+        }
+        if let Err(e) = left
+            .map(drop)
+            .or_else(|e| if e.status == 404 { Ok(()) } else { Err(e) })
+        {
+            made.begun = true;
             let left = format!("the trigger token {} is still there", trigger["id"]);
             out.log("warn", &format!("{left}: {}", e.message));
         }

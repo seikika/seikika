@@ -365,7 +365,7 @@ test('a warning about YAML that a template reads does not stop it', async () => 
   await publish({
     parameters: {},
     steps: [
-      { id: 'read', action: 'roadiehq:utils:fs:parse', input: { path: 'odd.yaml' } },
+      { id: 'read', action: 'roadiehq:utils:fs:parse', input: { path: 'odd.yaml', parser: 'yaml' } },
       { id: 'write', action: 'roadiehq:utils:fs:write', input: { path: 'odd.yaml', content: 'name: !unknown ledger\n' } },
     ].reverse(),
     output: { text: [{ title: 'Name', content: '${{ steps.read.output.content.name }}' }] },

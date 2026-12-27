@@ -3,7 +3,7 @@
 //! Reads and writes go through its REST API with one token. The connector for GitLab uses it for the
 //! templates that it reads there, and the connector for GitHub for the ones that publish to GitLab.
 
-use crate::step::{Context, Made, blocked, segment};
+use crate::step::{Context, Made, blocked, lost, segment, unclear};
 use crate::{
     Entry, GENERATED, Host, Listing, MARKER, Stand, Stop, generated_id, generated_record, only,
     valid_group,
@@ -118,7 +118,14 @@ impl GitLab {
         body: Option<&Value>,
     ) -> Result<Value, Refused> {
         let what = format!("{method} {path}");
-        let failed = |status, message| Refused { status, message };
+        let writes = method != Method::GET;
+        let failed = |status, message: String| Refused {
+            status,
+            message: match writes && unclear(status) {
+                true => lost(&message),
+                false => message,
+            },
+        };
         let answer = self.answer(method, path, body).await;
         let answer = answer.map_err(|e| failed(0, e))?;
         let status = answer.status();
@@ -185,8 +192,11 @@ impl GitLab {
                 project["id"],
                 segment(MARKER)
             );
-            let Some(file) = self.get(&marker).await? else {
-                continue;
+            let file = match self.send(Method::GET, &marker, None).await {
+                Ok(file) => file,
+                // The project has no such file, or no repository that the token can read.
+                Err(refused) if [403, 404].contains(&refused.status) => continue,
+                Err(refused) => return Err(refused.message),
             };
             let text = BASE64.decode(file["content"].as_str().unwrap_or_default());
             let text = String::from_utf8(text.unwrap_or_default()).unwrap_or_default();

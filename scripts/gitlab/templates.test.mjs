@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -296,7 +297,7 @@ test('a template on GitHub publishes to GitLab', async () => {
     assert.deepEqual(refreshed.filter((m) => ['record', 'not_found'].includes(m.type)).map((m) => m.data?.path ?? m.externalId), [`${org}/from-github`, 'github:generated/999']);
 
     const without = await act('preview', { repoUrl: 'x' }, {}, entry, { ...more, gitlab: undefined });
-    assert.match(without.blockers.join(), /give the connector access to GitLab under `gitlab`/);
+    assert.match(without.blockers.join(), /give the connector access under `gitlab`/);
   } finally {
     await github.close();
     rmSync(checkout, { recursive: true });
@@ -360,4 +361,46 @@ test('a change after the preview stops the run before anything is made', async (
   assert.equal(run.status, 'failed');
   assert.match(JSON.stringify(run), /changed after the preview; nothing was changed/);
   assert.equal((await request(`/projects/${id(`${org}/late`)}`)).status, 404);
+});
+
+test('a merge request from a branch that is there says what it proposes', async () => {
+  const open = (input) => publish({ steps: [{ id: 'open', action: 'publish:gitlab:merge-request', input: { repoUrl: infrastructure, title: 'Ready', description: '', branchName: 'ready', commitAction: 'skip', ...input } }] });
+  const project = `/projects/${id(`${org}/infrastructure`)}`;
+  const change = (content, more) => api(`${project}/repository/commits`, 'POST', { branch: 'ready', commit_message: content, actions: [{ action: 'create', file_path: `${content}.txt`, content }], ...more });
+  const first = await change('one', { start_branch: 'main' });
+  await open();
+  const preview = await act('preview', {});
+  assert.equal(preview.blockers, undefined, JSON.stringify(preview.blockers));
+  assert.equal(preview.effects[0].after.proposes, first.id);
+  // Someone adds a commit that the requester did not see.
+  await change('two');
+  const run = await act('run', {}, confirmed(preview));
+  assert.equal(run.status, 'failed');
+  assert.match(JSON.stringify(run), /changed after the preview; nothing was changed/);
+  await both({});
+  assert.equal((await api(`${project}/merge_requests?source_branch=ready`)).length, 1);
+});
+
+test('a project whose answer is lost is reported', async () => {
+  const cut = createServer(async (from, to) => {
+    const body = Buffer.concat(await Array.fromAsync(from));
+    const answer = await fetch(url + from.url, { method: from.method, headers: { 'PRIVATE-TOKEN': token, 'content-type': 'application/json' }, body: from.method === 'GET' ? undefined : body });
+    if (from.method === 'POST') return void from.socket.destroy();
+    to.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' });
+    to.end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise((ok) => cut.listen(0, '127.0.0.1', ok));
+  const at = `127.0.0.1:${cut.address().port}`;
+  try {
+    await publish({ steps: [{ id: 'publish', action: 'publish:gitlab', input: { repoUrl: `${at}?owner=${org}&repo=lost`, sourcePath: false } }] });
+    const more = { url: `http://${at}` };
+    const preview = await act('preview', {}, {}, {}, more);
+    assert.equal(preview.blockers, undefined, JSON.stringify(preview.blockers));
+    const run = await act('run', {}, confirmed(preview), {}, more);
+    assert.equal((await request(`/projects/${id(`${org}/lost`)}`)).status, 200);
+    assert.match(JSON.stringify(run), /the change may have been made.*it is not known whether this was made/);
+  } finally {
+    cut.closeAllConnections();
+    cut.close();
+  }
 });

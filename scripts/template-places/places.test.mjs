@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { request as https } from 'node:https';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -69,10 +70,10 @@ async function publish(steps, { parameters = {}, files = {}, output = {} } = {})
   }
 }
 
-async function connector(command, more = {}) {
+async function connector(command, { options, ...more } = {}) {
   const config = {
     org: 'acme', apiUrl: github.url, token: practice, inventory: false,
-    templates: { create: { repository: 'acme/templates', ref: 'v1.0.0', template: 'template.yaml' } }, ...settings, ...more,
+    templates: { create: { repository: 'acme/templates', ref: 'v1.0.0', template: 'template.yaml', ...options } }, ...settings, ...more,
   };
   const stdout = await new Promise((resolve, reject) => {
     const child = execFile(`${root}/target/debug/seikika-connector-github`, { env: { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify(config) }, timeout: 60_000 }, (error, out, stderr) => (
@@ -224,7 +225,92 @@ test('a template changes only the places that the operator names', async () => {
 
   await publish([{ id: 'publish', action: 'publish:gitea', input: { repoUrl: `${gitea}?owner=\${{ parameters.owner }}&repo=free` } }], { parameters: { owner: { type: 'string' } } });
   assert.match(await blocked({ owner: 'elsewhere' }), /only .* is allowed: add .*elsewhere to the template's `owners`/);
+  // An operator writes what the message says, with the port.
+  assert.match(await blocked({ owner: `${own}-absent` }, { options: { owners: [`${gitea}/${own}-absent`] } }), /there is no organization/);
   assert.match(await blocked({ owner: own }, { gitea: undefined }), /give the connector access under `gitea`/);
+});
+
+test('what a cluster says about a Secret is not repeated', async () => {
+  const apply = (more) => publish([{ id: 'apply', action: 'kube:apply', input: { namespaced: true, manifest: JSON.stringify(manifest('Secret', 'wrong', more)) } }]);
+  for (const more of [{ stringData: { pin: 987654321 } }, { data: 'hush-987654321' }]) {
+    await apply(more);
+    const preview = await act('preview', {});
+    assert.match(preview.blockers.join(), /the cluster main: HTTP \d+ .*for a Secret/);
+    assert.ok(!JSON.stringify(preview).includes('987654321'), JSON.stringify(preview));
+  }
+});
+
+test('an object that a new namespace brings can be changed in the same run', async () => {
+  const space = `${own}-filled`;
+  const account = { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: 'default', namespace: space }, imagePullSecrets: [{ name: 'registry' }] };
+  await publish([
+    { id: 'space', action: 'kube:apply', input: { namespaced: false, manifest: JSON.stringify(manifest('Namespace', space)) } },
+    { id: 'wait', action: 'debug:wait', input: { seconds: 2 } },
+    { id: 'account', action: 'kube:apply', input: { namespaced: true, manifest: JSON.stringify(account) } },
+  ]);
+  await both({});
+  assert.deepEqual((await cluster(`/api/v1/namespaces/${space}/serviceaccounts/default`)).body.imagePullSecrets, [{ name: 'registry' }]);
+});
+
+test('an object that kubectl applied loses what the manifest no longer has', async () => {
+  const before = JSON.stringify(manifest('ConfigMap', 'moved', { data: { a: '1', b: '2' } }));
+  execFileSync('docker', ['exec', '-i', 'seikika-places-k3s', 'kubectl', 'apply', '-f', '-'], { input: before });
+  await publish([{ id: 'apply', action: 'cnoe:kubernetes:apply', input: { namespaced: true, manifestObject: manifest('ConfigMap', 'moved', { data: { a: '3' } }) } }]);
+  await both({});
+  const { body } = await cluster(`/api/v1/namespaces/${own}/configmaps/moved`);
+  assert.deepEqual([body.data, body.metadata.annotations], [{ a: '3' }, undefined]);
+});
+
+test('the preview sees what earlier steps bring to Argo CD, and what the token may not do', async () => {
+  const input = (app, namespace) => ({ appName: `${own}-${app}`, projectName: `${own}-shared`, argoInstance: 'main', namespace, repoUrl: `${env.GITEA_URL}/${own}/ledger.git`, path: 'deploy' });
+  const twice = (first, second) => publish([['a', first], ['b', second]].map(([app, namespace]) => ({ id: app, action: 'argocd:create-resources', input: input(app, namespace) })));
+  await twice(own, 'other');
+  assert.match((await act('preview', {})).blockers.join(), /project .*-shared already, with other settings/);
+  const argocd = { main: { ...settings.argocd.main, projectSettings: { clusterResourceBlacklist: [], namespaceResourceBlacklist: [{ kind: 'ConfigMap' }] } } };
+  await twice(own, own);
+  assert.match((await act('preview', {}, {}, { argocd: { main: { url: env.ARGOCD_URL, token: env.ARGOCD_READER_TOKEN } } })).blockers.join(), /may not create the project/);
+  const { preview } = await both({}, { argocd });
+  assert.deepEqual(resources(preview).map(([, id]) => id.split('/').slice(1).join('/')), [`project/${own}-shared`, `application/${own}-a`, `application/${own}-b`]);
+  const again = await act('preview', {}, {}, { argocd });
+  assert.deepEqual([again.blockers, again.effects], [undefined, undefined]);
+});
+
+test('two hosts can have a repository of one name', async () => {
+  const input = (host, owner) => ({ repoUrl: `${host}?owner=${owner}&repo=mirror` });
+  await publish([
+    fill,
+    { id: 'gitea', action: 'publish:gitea', input: input(gitea, '${{ parameters.owner }}') },
+    { id: 'push', action: 'github:repo:push', input: input('github.com', '${{ parameters.owner }}') },
+  ], { parameters: { owner: { type: 'string' } }, files: skeleton });
+  // An earlier run of these tests may have made it.
+  assert.ok([201, 422].includes((await api('/orgs', 'POST', { username: 'acme' })).status));
+  // GitHub has no acme/mirror, and the one in Gitea does not stand in for it.
+  const preview = await act('preview', { owner: 'acme' }, {}, { options: { owners: [`${gitea}/acme`] } });
+  assert.match(preview.blockers.join(), /acme\/mirror does not exist/);
+});
+
+test('a change whose answer is lost is reported', async () => {
+  const cut = createServer(async (request, response) => {
+    const body = Buffer.concat(await Array.fromAsync(request));
+    const answer = await fetch(env.GITEA_URL + request.url, { method: request.method, headers: { authorization: request.headers.authorization, 'content-type': 'application/json' }, body: request.method === 'GET' ? undefined : body });
+    if (request.method === 'POST') return void request.socket.destroy();
+    response.writeHead(answer.status, { 'content-type': answer.headers.get('content-type') ?? 'text/plain' });
+    response.end(Buffer.from(await answer.arrayBuffer()));
+  });
+  await new Promise((ok) => cut.listen(0, '127.0.0.1', ok));
+  const at = `127.0.0.1:${cut.address().port}`;
+  try {
+    await publish([fill, { id: 'publish', action: 'publish:gitea', input: { repoUrl: `${at}?owner=${own}&repo=lost` } }], { files: skeleton });
+    const more = { gitea: { ...settings.gitea, url: `http://${at}` } };
+    const preview = await act('preview', {}, {}, more);
+    const run = await act('run', {}, confirmed(preview), more);
+    assert.equal((await api(`/repos/${own}/lost`)).status, 200);
+    assert.match(run.errors[0].message, /the change may have been made.*already made.*lost.*\(it is not known whether this was made\)/);
+    assert.equal(run.effects.length, 1);
+  } finally {
+    cut.closeAllConnections();
+    cut.close();
+  }
 });
 
 test('a run that Argo CD refuses says what was made before', async () => {

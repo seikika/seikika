@@ -156,8 +156,25 @@ pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate
         _ => Err(format!("{at}.{key} must be an object")),
     };
     let nested = |s: &str| s.contains('/') && valid_group(s);
+    // Another host comes first, and can have a port.
+    let hostless = |s: &str| match s.split_once('/') {
+        Some((host, rest)) if host.contains(':') => {
+            let port = host
+                .rsplit_once(':')
+                .map(|(name, port)| (valid_name(name), port));
+            let known = port.is_some_and(|(name, port)| name && port.parse::<u16>().is_ok());
+            if known {
+                rest.to_owned()
+            } else {
+                String::new()
+            }
+        }
+        _ => s.to_owned(),
+    };
+    let owner = |s: &str| valid_group(&hostless(s));
     let source = |s: &str| {
-        s.rsplit_once('/')
+        hostless(s)
+            .rsplit_once('/')
             .is_some_and(|(owner, name)| valid_group(owner) && (name == "*" || valid_name(name)))
     };
     let (repository, slug): (&dyn Fn(&str) -> bool, _) = match kind {
@@ -185,7 +202,7 @@ pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate
         reference: text("ref", &valid_ref, "name a branch, tag or commit")?,
         file: text("template", &valid_path, "be the path of a template file")?,
         sources: list("sources", &source, "repositories as owner/name or owner/*")?,
-        owners: list("owners", &valid_group, "organizations or groups")?,
+        owners: list("owners", &owner, "organizations or groups")?,
         actions,
         secrets: texts("secrets")?,
         passwords: texts("passwords")?,
@@ -607,7 +624,7 @@ impl<'a> Runner<'a> {
         command: &Value,
         pins: &mut Pins,
         mut out: Option<&mut Out>,
-        confirmed: Option<&[Value]>,
+        confirmed: Option<&Made>,
     ) -> Result<Pass, Stop> {
         let mut read = Read::default();
         let mut pass = self.begin(action, t, command, pins, &mut read).await?;
@@ -848,7 +865,7 @@ impl<'a> Runner<'a> {
                 command,
                 &mut pins,
                 Some(&mut *out),
-                Some(&before.made.effects),
+                Some(&before.made),
             )
             .await;
         let pass = pass.map_err(|stop| nothing(stop.message()))?;

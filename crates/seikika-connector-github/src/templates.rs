@@ -18,6 +18,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
+use seikika_templates::step::{lost, unclear};
 use seikika_templates::{
     GENERATED, MARKER, Runner, SoftwareTemplate, TEMPLATE, generated_id, generated_record, only,
     template_id, trailers, valid_name, valid_path, valid_ref, valid_slug,
@@ -314,7 +315,10 @@ impl GitHub {
         body: Option<&Value>,
     ) -> Result<Value, String> {
         let what = format!("{method} {path}");
-        match self.api(method, path, body).await? {
+        let writes = method != Method::GET;
+        let answer = self.api(method, path, body).await;
+        let answer = answer.map_err(|e| if writes { lost(&e) } else { e });
+        match answer? {
             (status, value) if (200..300).contains(&status) => Ok(value),
             (status, value) => {
                 let mut said = value["message"].as_str().unwrap_or("").to_owned();
@@ -323,7 +327,12 @@ impl GitHub {
                         said = format!("{said}; {m}");
                     }
                 }
-                Err(format!("{what}: HTTP {status} {said}"))
+                let said = format!("{what}: HTTP {status} {said}");
+                Err(if writes && unclear(status) {
+                    lost(&said)
+                } else {
+                    said
+                })
             }
         }
     }

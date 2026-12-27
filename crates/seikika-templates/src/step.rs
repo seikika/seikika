@@ -35,17 +35,27 @@ impl Repository {
 #[derive(Default)]
 pub struct Made {
     pub effects: Vec<Value>,
+    /// The files that a predicted text may stand in, by the index of their effect.
+    files: BTreeMap<usize, Files>,
+    /// How many bytes `files` holds.
+    held: usize,
+    /// Whether a step gave an output that a preview predicts.
+    predicts: bool,
     pub warnings: Vec<String>,
     /// Each repository that was created.
     pub repositories: Vec<Repository>,
-    /// The default branch of each repository that this template creates.
+    /// The default branch of each repository that this template creates, by [`place`].
     pub branches: BTreeMap<String, String>,
     /// The path of each GitLab project that this template creates, by its number and by the number that
     /// a preview shows for it.
     pub projects: BTreeMap<String, String>,
-    /// The GitLab groups that this template creates, in lower case.
-    pub groups: BTreeSet<String>,
-    /// The branches that pull requests of this pass pushed, as `owner/name branch`.
+    /// The GitLab groups that this template creates, in lower case, and the id of each.
+    pub groups: BTreeMap<String, Value>,
+    /// The Argo CD projects and applications that this template creates.
+    pub argocd: BTreeMap<String, Value>,
+    /// The Kubernetes namespaces that this template creates, as `cluster/name`.
+    pub namespaces: BTreeSet<String>,
+    /// The branches that this pass pushed to, as [`place`], a space and the branch.
     pub pushed: BTreeSet<String>,
     /// The Kubernetes objects that this template applies, by the id of their effect.
     pub applied: BTreeSet<String>,
@@ -64,6 +74,26 @@ impl Made {
         self.effects.push(effect);
     }
 
+    /// A change that a preview found.
+    fn expect(&mut self, effect: Value, files: Option<&Files>) {
+        /// What one pass keeps for the comparison. A larger change must match as it is.
+        const MOST: usize = 64 * 1024 * 1024;
+        if let Some(files) = files.filter(|_| self.predicts) {
+            let size: usize = files
+                .iter()
+                .map(|(path, change)| match change {
+                    Change::Write(File::Regular { content, .. }) => path.len() + content.len(),
+                    _ => path.len(),
+                })
+                .sum();
+            if self.held + size <= MOST {
+                self.held += size;
+                self.files.insert(self.effects.len(), files.clone());
+            }
+        }
+        self.effects.push(effect);
+    }
+
     /// Keep what a host answered in place of what the preview predicted.
     pub fn learn(&mut self, predicted: &Outputs, outputs: &Outputs) {
         for (name, real) in outputs {
@@ -73,6 +103,23 @@ impl Made {
             }
         }
     }
+}
+
+/// One repository of one kind of host: two hosts can each have an `acme/ledger`.
+pub fn place(kind: &str, slug: &str) -> String {
+    format!("{kind}:{}", slug.to_lowercase())
+}
+
+const LOST: &str = "so the change may have been made";
+
+/// The message of a write whose answer did not arrive, or came from something before the host.
+pub fn lost(why: &str) -> String {
+    format!("{why}. There was no clear answer, {LOST}")
+}
+
+/// Whether a write with this status may have been carried out.
+pub fn unclear(status: u16) -> bool {
+    matches!(status, 0 | 500 | 502..=504)
 }
 
 /// What a step's changes depend on besides the step.
@@ -85,7 +132,7 @@ pub struct Context<'a> {
     /// The record of origin that a new repository carries.
     pub marker: Option<File>,
     /// The confirmed effects, when the step is to be carried out.
-    pub confirmed: Option<&'a [Value]>,
+    pub confirmed: Option<&'a Made>,
 }
 
 impl Context<'_> {
@@ -116,23 +163,30 @@ impl Context<'_> {
     /// Refuse an effect that the requester did not confirm. It may differ from the confirmed one
     /// only where a host's answer took the place of a predicted one.
     pub fn confirm(&self, effect: &Value, files: Option<&Files>, made: &Made) -> Result<(), Stop> {
-        let confirmed = self.confirmed.unwrap_or_default();
-        // A number such as 7 can also stand in a file by chance, so try without them first.
-        let known = [false, true].into_iter().any(|numbers| {
-            let predicted = Predicted::of(&made.answered, numbers);
-            let mut effect = predicted.value(effect);
-            if let Some(files) = files {
-                let described = described(&predicted.files(files));
-                for (key, value) in described.as_object().into_iter().flatten() {
-                    effect["after"][key] = value.clone();
+        let answered: Vec<Answered> = made
+            .answered
+            .iter()
+            .map(|(real, shown)| (text_of(shown), text_of(real)))
+            .filter(|(shown, _)| !shown.is_empty())
+            .collect();
+        let known = self.confirmed.is_some_and(|confirmed| {
+            let mut effects = confirmed.effects.iter().enumerate();
+            effects.any(|(at, shown)| {
+                if shown["operation"] != effect["operation"]
+                    || !value_derives(&shown["resource"], &effect["resource"], &answered)
+                {
+                    return false;
                 }
-            }
-            let same = |c: &Value| {
-                ["resource", "operation", "after"]
-                    .iter()
-                    .all(|key| c[key] == effect[key])
-            };
-            confirmed.iter().any(same)
+                if value_derives(&shown["after"], &effect["after"], &answered) {
+                    return true;
+                }
+                // Another hash: look at the files themselves.
+                let files = confirmed.files.get(&at).zip(files);
+                files.is_some_and(|(before, now)| {
+                    let (a, b) = (unhashed(&shown["after"]), unhashed(&effect["after"]));
+                    value_derives(&a, &b, &answered) && files_derive(before, now, &answered)
+                })
+            })
         });
         let detail = effect["detail"].as_str().unwrap_or_default();
         known
@@ -141,67 +195,113 @@ impl Context<'_> {
     }
 }
 
-/// Text with a host's answers turned back into what the preview predicted.
-pub struct Predicted(Vec<(String, String)>);
+fn text_of(value: &Value) -> String {
+    value
+        .as_str()
+        .map_or_else(|| value.to_string(), str::to_owned)
+}
 
-impl Predicted {
-    pub fn of(answered: &[(Value, Value)], numbers: bool) -> Predicted {
-        let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
-        let mut pairs: Vec<(String, String)> = answered
-            .iter()
-            .filter(|(real, _)| numbers || real.is_string())
-            .map(|(real, predicted)| (text(real), text(predicted)))
-            .filter(|(real, _)| !real.is_empty())
-            .collect();
-        // An address holds the number of what it leads to.
-        pairs.sort_by_key(|(real, _)| std::cmp::Reverse(real.len()));
-        Predicted(pairs)
-    }
-
-    pub fn text(&self, text: &str) -> String {
-        let back = |text: String, (real, predicted): &(String, String)| {
-            text.replace(real.as_str(), predicted)
-        };
-        self.0.iter().fold(text.to_owned(), back)
-    }
-
-    pub fn value(&self, value: &Value) -> Value {
-        match value {
-            Value::String(s) => json!(self.text(s)),
-            Value::Number(n) => {
-                let n = n.to_string();
-                let back = self.0.iter().find(|(real, _)| *real == n);
-                back.and_then(|(_, predicted)| serde_json::from_str(predicted).ok())
-                    .unwrap_or_else(|| value.clone())
-            }
-            Value::Array(items) => items.iter().map(|i| self.value(i)).collect(),
-            Value::Object(fields) => fields
-                .iter()
-                .map(|(key, item)| (key.clone(), self.value(item)))
-                .collect(),
-            other => other.clone(),
+/// What an effect says besides its files.
+fn unhashed(after: &Value) -> Value {
+    let mut after = after.clone();
+    if let Some(fields) = after.as_object_mut() {
+        for key in ["files", "deleted", "sha256"] {
+            fields.remove(key);
         }
     }
+    after
+}
 
-    pub fn files(&self, files: &Files) -> Files {
-        let back = |change: &Change| match change {
-            Change::Write(File::Regular {
-                content,
-                executable,
-            }) => match std::str::from_utf8(content) {
-                Ok(text) => Change::Write(File::Regular {
-                    content: self.text(text).into_bytes(),
-                    executable: *executable,
-                }),
-                Err(_) => change.clone(),
-            },
-            other => other.clone(),
-        };
-        files
-            .iter()
-            .map(|(path, change)| (self.text(path), back(change)))
-            .collect()
+/// A text that a preview predicted, and what a host answered in its place.
+type Answered = (String, String);
+
+/// Whether `real` is what `shown` becomes when some of the predicted texts in it turn into the
+/// answers. A predicted number such as 1 can also stand in a file by itself, so each place may or
+/// may not have changed.
+fn derives(shown: &str, real: &str, answered: &[Answered]) -> bool {
+    /// More ways to read a text than any template has.
+    const MOST: usize = 100_000;
+    let (a, b) = (shown.as_bytes(), real.as_bytes());
+    let longest = answered.iter().map(|(_, real)| real.len()).max();
+    let mut seen = BTreeSet::new();
+    let mut open = vec![(0, 0)];
+    while let Some((i, j)) = open.pop() {
+        if !seen.insert((i, j)) || seen.len() > MOST {
+            continue;
+        }
+        let same = a[i..].iter().zip(&b[j..]).take_while(|(a, b)| a == b);
+        let same = same.count();
+        if i + same == a.len() && j + same == b.len() {
+            return true;
+        }
+        // An answer can start as the prediction does, so it may begin before the first difference.
+        for at in same.saturating_sub(longest.unwrap_or(0))..=same {
+            let (i, j) = (i + at, j + at);
+            for (shown, real) in answered {
+                if a[i..].starts_with(shown.as_bytes()) && b[j..].starts_with(real.as_bytes()) {
+                    open.push((i + shown.len(), j + real.len()));
+                }
+            }
+        }
     }
+    false
+}
+
+/// [`derives`] for everything in a value.
+fn value_derives(shown: &Value, real: &Value, answered: &[Answered]) -> bool {
+    match (shown, real) {
+        (Value::String(shown), Value::String(real)) => derives(shown, real, answered),
+        (Value::Number(shown), Value::Number(real)) => {
+            let pair = (shown.to_string(), real.to_string());
+            shown == real || answered.contains(&pair)
+        }
+        (Value::Array(shown), Value::Array(real)) => {
+            shown.len() == real.len()
+                && shown
+                    .iter()
+                    .zip(real)
+                    .all(|(shown, real)| value_derives(shown, real, answered))
+        }
+        (Value::Object(shown), Value::Object(real)) => {
+            shown.len() == real.len()
+                && shown.iter().all(|(key, shown)| {
+                    let real = real.get(key);
+                    real.is_some_and(|real| value_derives(shown, real, answered))
+                })
+        }
+        _ => shown == real,
+    }
+}
+
+/// [`derives`] for the files of a change, and their paths.
+fn files_derive(shown: &Files, real: &Files, answered: &[Answered]) -> bool {
+    let change = |shown: &Change, real: &Change| match (shown, real) {
+        (
+            Change::Write(File::Regular {
+                content: shown,
+                executable: a,
+            }),
+            Change::Write(File::Regular {
+                content: real,
+                executable: b,
+            }),
+        ) => {
+            let texts = std::str::from_utf8(shown)
+                .ok()
+                .zip(std::str::from_utf8(real).ok());
+            a == b && (shown == real || texts.is_some_and(|(s, r)| derives(s, r, answered)))
+        }
+        _ => shown == real,
+    };
+    let mut left: Files = shown.clone();
+    left.len() == real.len()
+        && real.iter().all(|(path, real)| {
+            let same = left.contains_key(path).then_some(path);
+            let from = same.or_else(|| left.keys().find(|from| derives(from, path, answered)));
+            let from = from.cloned();
+            let shown = from.and_then(|from| left.remove(&from));
+            shown.is_some_and(|shown| change(&shown, real))
+        })
 }
 
 /// One change: what a requester confirms, and what a host does for it.
@@ -238,7 +338,10 @@ pub async fn carry_out<T: Send, D: Doer<T>>(
     out: Option<&mut Out>,
 ) -> Result<Outputs, Stop> {
     let Some(out) = out else {
-        made.effects.extend(acts.into_iter().map(|act| act.effect));
+        for act in acts {
+            made.expect(act.effect, doer.files(&act.todo));
+        }
+        made.predicts |= !outputs.is_empty();
         return Ok(outputs);
     };
     let predicted = outputs.clone();
@@ -269,15 +372,24 @@ async fn one<T: Send, D: Doer<T>>(
         Err(e) => e,
     };
     let detail = act.effect["detail"].as_str().unwrap_or_default().to_owned();
-    if made.begun {
+    let part = match (made.begun, e.contains(LOST)) {
+        (true, _) => Some("only a part of it"),
+        (_, true) => Some("it is not known whether this was made"),
+        _ => None,
+    };
+    if let Some(part) = part {
         let mut effect = act.effect;
-        effect["detail"] = json!(format!("{detail} (only a part of it)"));
+        effect["detail"] = json!(format!("{detail} ({part})"));
         made.record(effect, out);
     }
     if act.must {
         return Err(Stop::Failed(e));
     }
-    let left = if made.begun { "unfinished" } else { "skipped" };
+    let left = if part.is_some() {
+        "unfinished"
+    } else {
+        "skipped"
+    };
     out.log("warn", &format!("{left}: {detail}: {e}"));
     Ok(())
 }
@@ -423,5 +535,47 @@ pub fn sendable(operation: &Operation) -> Result<Files, Stop> {
     {
         Some(path) => blocked(format!("{path:?} cannot be a file in a repository")),
         None => Ok(files),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn files(text: &str) -> Files {
+        Files::from([("a".into(), Change::Write(File::text(text)))])
+    }
+
+    #[test]
+    fn only_a_hosts_answer_may_differ_from_the_preview() {
+        let answered = [
+            ("1000000001".into(), "12".into()),
+            ("1".into(), "10".into()),
+        ];
+        for (shown, real, same) in [
+            (
+                "id: 1000000001, version: 1.12.0",
+                "id: 12, version: 1.12.0",
+                true,
+            ),
+            ("issues/1 of 1000000001", "issues/10 of 12", true),
+            ("issues/1 of 1000000001", "issues/10 of 13", false),
+            ("plan: 1", "plan: 10", true),
+            ("plan: 2", "plan: 10", false),
+            ("a 1 b", "a 10 b!", false),
+        ] {
+            assert_eq!(derives(shown, real, &answered), same, "{shown} to {real}");
+            let whole = files_derive(&files(shown), &files(real), &answered);
+            assert_eq!(whole, same, "{shown} to {real}");
+        }
+        let value = |id: u64| json!({"id": id, "list": [1, "x"]});
+        assert!(value_derives(&value(1_000_000_001), &value(12), &answered));
+        assert!(!value_derives(&value(1_000_000_001), &value(13), &answered));
+    }
+
+    #[test]
+    fn a_change_without_a_clear_answer_is_not_forgotten() {
+        assert!(lost("POST /x: timed out").contains(LOST));
+        assert!(unclear(504) && !unclear(501) && !unclear(422));
     }
 }

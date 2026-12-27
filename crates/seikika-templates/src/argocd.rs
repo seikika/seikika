@@ -71,26 +71,53 @@ impl ArgoCd {
             "project" => "/api/v1/projects",
             _ => "/api/v1/applications",
         };
-        let at = format!("{path}/{}", segment(name));
-        let found = self.service.get(&at).await?;
-        match found.status {
-            200 if covers(&found.body["spec"], &body["spec"]) => {
-                made.warnings.push(format!(
-                    "the Argo CD {kind} {name} exists already, and stays as it is"
-                ));
-                return Ok(None);
+        let id = format!("argocd:{}/{kind}/{name}", self.name);
+        // What an earlier step of this template brings.
+        let mut there = made.argocd.get(&id).cloned();
+        if there.is_none() {
+            let found = self
+                .service
+                .get(&format!("{path}/{}", segment(name)))
+                .await?;
+            match found.status {
+                200 => {
+                    made.warnings.push(format!(
+                        "the Argo CD {kind} {name} exists already, and stays as it is"
+                    ));
+                    there = Some(found.body["spec"].clone());
+                }
+                // Argo CD answers 403 for what is not there, so that nobody learns what is.
+                403 | 404 => {}
+                _ => return Err(self.failed(&found)),
             }
-            200 => {
+        }
+        match there {
+            Some(there) if covers(&there, &body["spec"]) => return Ok(None),
+            Some(_) => {
                 return blocked(format!(
                     "there is an Argo CD {kind} {name} already, with other settings"
                 ));
             }
-            // Argo CD answers 403 for what is not there, so that nobody learns what is.
-            403 | 404 => {}
-            _ => return Err(self.failed(&found)),
+            None => {}
         }
+        let within = match kind {
+            "project" => segment(name),
+            _ => format!(
+                "{}/{}",
+                segment(body["spec"]["project"].as_str().unwrap_or_default()),
+                segment(name)
+            ),
+        };
+        let may = format!("/api/v1/account/can-i/{kind}s/create/{within}");
+        if self.service.get(&may).await?.body["value"] == "no" {
+            return blocked(format!(
+                "the token for the Argo CD {} may not create the {kind} {name}",
+                self.name
+            ));
+        }
+        made.argocd.insert(id.clone(), body["spec"].clone());
         let effect = effect_on(
-            format!("argocd:{}/{kind}/{name}", self.name),
+            id,
             Does::Create,
             body.clone(),
             format!("Create the {kind} {name} in the Argo CD {}", self.name),
@@ -187,12 +214,24 @@ impl Doer<Create> for ArgoCd {
     }
 }
 
+fn is_empty(value: &Value) -> bool {
+    [json!(null), json!([]), json!({}), json!(""), json!(false)].contains(value)
+}
+
 /// Whether `found` has everything that `wanted` says. A service adds fields of its own.
 pub fn covers(found: &Value, wanted: &Value) -> bool {
     match (found, wanted) {
-        (Value::Object(found), Value::Object(wanted)) => wanted
-            .iter()
-            .all(|(key, value)| found.get(key).is_some_and(|there| covers(there, value))),
+        (Value::Object(found), Value::Object(wanted)) => wanted.iter().all(|(key, value)| {
+            found
+                .get(key)
+                .map_or(is_empty(value), |there| covers(there, value))
+        }),
+        (Value::Array(found), Value::Array(wanted)) => {
+            let mut pairs = found.iter().zip(wanted);
+            found.len() == wanted.len() && pairs.all(|(there, value)| covers(there, value))
+        }
+        // A service leaves out what is empty.
+        (Value::Null, _) => is_empty(wanted),
         _ => found == wanted,
     }
 }
@@ -207,6 +246,12 @@ mod tests {
         let more = json!({"source": {"path": "k8s", "x": 1}, "list": [1], "y": 2});
         assert!(covers(&more, &wanted));
         assert!(!covers(&wanted, &more));
+        let empty = json!({"source": {"path": "k8s"}, "list": [1], "none": []});
+        assert!(covers(&wanted, &empty));
+        assert!(covers(
+            &json!([{"kind": "A", "group": ""}]),
+            &json!([{"kind": "A"}])
+        ));
         assert!(!covers(
             &json!({"source": {"path": "k8s"}, "list": [1, 2]}),
             &wanted

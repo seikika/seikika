@@ -75,7 +75,7 @@ up() {
 apiVersion: v1
 kind: ConfigMap
 metadata: {name: argocd-cm, labels: {app.kubernetes.io/part-of: argocd}}
-data: {accounts.seikika: apiKey}
+data: {accounts.seikika: apiKey, accounts.reader: apiKey}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -84,6 +84,7 @@ data:
   policy.csv: |
     p, seikika, applications, *, */*, allow
     p, seikika, projects, *, *, allow
+    p, reader, applications, get, */*, allow
 ---
 apiVersion: v1
 kind: Secret
@@ -116,11 +117,12 @@ YAML
   run seikika-places-argocd "${cluster[@]}" "$ARGOCD" argocd-server --namespace argocd \
     --insecure --port 8480 --metrics-port 8483 --redis 127.0.0.1:6390 --repo-server 127.0.0.1:8481 --repo-server-plaintext
   wait_for "Argo CD" curl -sf http://127.0.0.1:8480/healthz
-  local password argocd_token
+  local password argocd_token reader_token
   password=$(kubectl get secret -n argocd argocd-initial-admin-secret -o 'go-template={{.data.password | base64decode}}')
   local cli=(docker exec -e HOME=/tmp seikika-places-argocd argocd --server 127.0.0.1:8480 --plaintext)
   "${cli[@]}" login 127.0.0.1:8480 --username admin --password "$password" >/dev/null
   argocd_token=$("${cli[@]}" account generate-token --account seikika)
+  reader_token=$("${cli[@]}" account generate-token --account reader)
 
   local cluster_token
   cluster_token=$(account default seikika)
@@ -135,6 +137,7 @@ KUBERNETES_CA=$state/ca.pem
 KUBERNETES_TOKEN=$cluster_token
 ARGOCD_URL=http://127.0.0.1:8480
 ARGOCD_TOKEN=$argocd_token
+ARGOCD_READER_TOKEN=$reader_token
 ENV
   )
   echo "$state/env"
