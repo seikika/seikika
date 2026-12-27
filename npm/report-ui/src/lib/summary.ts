@@ -108,7 +108,7 @@ export function summarize(D: ReportData) {
       var st = unassessed.has(id) ? "hollow" : unrunIn(r.sc, s).length ? "unrun" : "";
       if (st) (marks.get(id) || marks.set(id, []).get(id)).push([norm, st]);
       Object.keys(s.rules || {}).forEach(function (rule) {
-        const bucket = classify(s.rules[rule], unassessed.has(id), r.sc.rules?.[rule]);
+        const bucket = classify(s.rules[rule], unassessed.has(id), r.sc.rules?.[rule], s.evidence?.[rule]);
         if (!bucket) return;
         r.counts[bucket]++;
         r.counts.total++;

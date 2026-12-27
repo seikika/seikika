@@ -1,6 +1,7 @@
 import type { ReportData, Score } from "../types";
 import { unrunIn, unrunWords } from "./bars";
-import { basisOf } from "./basis";
+import { basisOf, noReviewYet } from "../model/observations";
+export { noReviewYet };
 import { levelName, nextLevel } from "./campaigns";
 import { ownLevel } from "./levels";
 import { isComparative, ruleTitleOf } from "./rules";
@@ -15,18 +16,9 @@ export function evidenceItems(score: Score, name: string): unknown[] {
   return ev == null ? [] : Array.isArray(ev) ? ev : [ev];
 }
 
-/** A judged rule whose only evidence is that no assessment exists has not failed a review. */
-export function noReviewYet(rule: { basis?: string } | null | undefined, items: readonly unknown[]): boolean {
-  if (basisOf(rule) !== "judged" || !items.length) return false;
-  return items.every(s => {
-    const t = String(s).trim().toLowerCase();
-    return t.indexOf("not assessed") === 0 || t.indexOf("not reviewed") === 0 || t.indexOf("no current assessment") === 0 || t.indexOf("no current review") === 0;
-  });
-}
-
 /** The words for an outcome: a check that did not run, or a judged rule with no assessment, is not a failure. */
 export function outcomeText(o: string, absent: boolean): string {
-  if (o === "unknown" || (o === "fail" && absent)) return o === "unknown" ? "didn't run" : "awaiting review";
+  if (o === "unknown" || (o === "fail" && absent)) return o === "unknown" ? "didn't run" : "not assessed";
   return o === "fail" ? "fails" : o;
 }
 

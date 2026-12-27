@@ -1,46 +1,100 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: "eaa9a0343c83"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 2e18b64b5fae
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: entity-reviewer-7, model: claude-opus-5-6}
-at: "2026-12-27T06:48:46Z"
+at: 2026-12-27T07:45:05Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "Opened seikika-api and the scorecard Agent instruction files at both widths. The first screen gives the name, what it is, the count of failed, unrun and passed checks, the level on each scorecard and the owner. On the phone the owner is at the lower edge of the first screen, and nothing needs sideways scrolling."
+    reason: >-
+      Opened seikika-api and the scorecard Agent instruction files at both
+      widths. The first screen gives the name, what it is, the checks as 6
+      failed, 2 not run, 2 not assessed and 6 passed, the level on each
+      scorecard and the owner. On the phone the owner is at the lower edge of
+      the first screen, and nothing needs sideways scrolling.
     quotes:
-      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "on this record · {{ outcomes.join("}
+      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "{{ plural(checks.length,\"check\") }} · {{ outcomes.join("}
   - criterion: honest-gaps
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: "On seikika-api the page gives two results for the same checks. The line at the top says 8 failed and lists \"Failed · No doubts\" and \"Failed · Passes review\". Further down, the scorecard Crates, reviewed by agents shows both as \"awaiting review\", so 6 failed and 2 wait. The page also puts Rust crate line coverage \"Outside scope\", as it is for all 42 crates, while Operations says the source rust-coverage has delivered nothing; \"Not recorded in this snapshot: Line coverage\" does not give that reason."
-    suggestion: "Use one classification for both lists, and say that the coverage source has delivered nothing."
+    reason: >-
+      The count at the top of seikika-api now agrees with the scorecards
+      further down. But "Not assessed · No doubts" in that list opens a page
+      that says "Failed · Rule No doubts" and "42 of 42 items failed for this
+      rule". The line coverage scorecard also has two states on one page: "No
+      results yet for anything" at the top and "Outside scope" under What does
+      this crate do. Its own page says "42 not in scope", while Operations
+      says that its source has delivered nothing. An unread source so still
+      reads as a decision to leave the crate out.
+    suggestion: >-
+      Open the list under the same outcome as the link names, and use "No
+      results yet" wherever a scorecard has no results at all, with the source
+      that is missing.
     quotes:
-      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "const state = classify(result,pending,card.rules?.[rule]);"}
-      - {path: "npm/report-ui/src/lib/standing.ts", text: "review: \"awaiting review\""}
-      - {path: "npm/report-ui/src/views/EntityLevelChips.vue", text: "Outside scope · "}
+    - path: npm/report-ui/src/views/ItemChecks.vue
+      text: >-
+        const href =
+        mapHref({scope:props.scope,role},name,listedAs,rule,1,props.id);
+    - path: npm/report-ui/src/entity-page/blocks/AboutBlock.vue
+      text: <dt>Outside scope</dt>
+    - path: npm/report-ui/src/views/EntityLevelChips.vue
+      text: "No results yet for anything · "
   - criterion: leads-somewhere
     revision: 1
-    verdict: fail
-    reason: "The owner opens a team page with Open an issue, Source goes to the repository, and failed checks give a fix. But \"Review assigned standards\", on the first screen at 1280 beside Refresh, ends at \"No visible standard assignments match this scope\" for the crate, a module, a doc and a scorecard, and so does the page without a filter. That reads as if no standard applied to a record with 16 checks, and it sends the reader to a \"portal operator\" without a name or link."
-    suggestion: "Show the link only where there are assignments, or let the empty page name the scorecards that rate the record and link to the owner."
+    verdict: pass
+    reason: >-
+      The owner opens a team page with Open an issue, Source goes to the file
+      in the repository, and each failed check on seikika-api gives a fix or a
+      command. The language profile, the unit, the assessment and the related
+      crate each opened their page. The link to assigned standards that ended
+      at an empty page is no longer shown on the crate, a module, a doc, a
+      language or a scorecard. An id that does not exist says so and links to
+      the overview and the catalog.
     quotes:
-      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: "Review assigned standards</a>"}
-      - {path: "npm/ui/src/components/PortalDecisions.vue", text: "No visible standard assignments match this scope. Ask your portal operator how to raise a concern about this requirement."}
+    - path: npm/ui/src/components/PortalEntityTools.vue
+      text: '@click="refresh">Refresh</button>'
   - criterion: plain-words
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: "The thing on the page has two names: \"16 checks on this record\" and \"Open record\", but \"Asking the connectors to re-read this entity\" and \"Entity connections\". The scorecard page has \"Filter entities (2)\" and \"Results for Agent doc records\" on one screen. The same state is \"Outside scope\" at the top and \"Not in scope\" below. After Refresh the page answers \"Refreshed at snapshot 273.16a3b8f876d9\", an internal id where a reader expects to hear whether anything changed."
-    suggestion: "Choose one word for the thing and one for the scope, and say \"Read again just now\"."
+    reason: >-
+      On the first screen of the scorecard Agent instruction files one thing
+      has two names: "Filter entities (2)" and "How do the entities it rates
+      do?", but "Results for Agent doc records under this scorecard". On
+      seikika-api one state has two names: "2 not assessed" at the top is "2
+      awaiting review" in the scorecard it links to. "No results yet for
+      anything" does not say that it is about the scorecard behind it.
+      "Record" is gone from the line of checks, and Refresh now answers in
+      plain words.
+    suggestion: >-
+      Say "entities" in the results line, choose one of "not assessed" and
+      "awaiting review", and write "This scorecard has no results yet".
     quotes:
-      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "on this record"}
-      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: "\"Refreshed at snapshot \" + snapshot"}
+      - {path: "npm/report-ui/src/views/StandardViews.vue", text: "Results for <strong>{{ target }}</strong> records under this {{ def.kind }}."}
+      - {path: npm/report-ui/src/ReportView.vue, text: '"Filter entities ("'}
+      - path: npm/report-ui/src/lib/standing.ts
+        text: 'review: "awaiting review"'
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: "With the keyboard, opened the owner, the language profile, the unit and the assessment and went Back: focus returned to the same link in view each time. The filter of the side list kept its text through opening a crate and Back. Refresh kept focus on its button while it ran and after. After \"Newer data — update\" the typed filter was still there and focus moved to the start of the content, as the button goes away."
+    reason: >-
+      With the keyboard at both widths, opened the owner, the language
+      profile, the unit, a scorecard, the assessment and a related crate and
+      went Back: focus returned to the same link in view each time. Back from
+      a check returned to it in the list, which was still open. Refresh kept
+      focus on its button until it had finished. After "Newer data — update"
+      focus moved to the start of the content, as the button goes away.
     quotes:
-      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: ":aria-disabled=\"running\" :aria-busy=\"running\" @click=\"refresh\">Refresh</button>"}
-summary: "A record shows its owner, checks and evidence quickly and keeps the reader's place. It counts two checks as failed that it elsewhere shows as awaiting review, offers a link that ends at an empty page, and uses two names for the same thing."
+    - path: npm/ui/src/components/PortalEntityTools.vue
+      text: >-
+        :aria-disabled="running" :aria-busy="running"
+        @click="refresh">Refresh</button>
+summary: >-
+  A record shows its owner, checks and evidence quickly, its links lead on
+  and it keeps the reader's place. A check it calls not assessed opens as
+  failed, a scorecard whose source is unread is called outside scope, and
+  some things have two names.

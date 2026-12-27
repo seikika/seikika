@@ -1,41 +1,82 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: "0ccb435d8acc"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: bd50d89bd6ab
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: search-reviewer-7, model: claude-opus-5-6}
-at: "2026-12-27T06:48:46Z"
+at: 2026-12-27T07:45:05Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "Searched seikika-api and manifest at both widths. The crate seikika-api is the first of 116 matches and manifest.schema.json the first of 49, both in sight before scrolling, with their kind. While typing, a list under the box offers the same matches with their kind."
+    reason: >-
+      Searched seikika-api and manifest at both widths. The crate seikika-api
+      is the first of 117 matches and manifest.schema.json the first of 49,
+      both in sight before scrolling, with their kind. While typing, a list
+      under the box offers the same matches with their kind.
     quotes:
       - {path: "npm/ui/src/components/PortalLiveView.vue", text: "<a :href=\"row.href\">{{ row.label }}</a>"}
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: "A search with more matches than it shows says \"The best 50 of 116 matches. Add a word to narrow them\", and the documentation below has its own count. A name that does not exist says that nothing matches, separately for entities and for documentation. With requests held back it said \"Searching entities…\" and with failing requests it gave an error with Retry, not an empty list. The portal had finished its first read, so the wording for sources still being read was seen in the source only."
+    reason: >-
+      A search with more matches than it shows says "The best 50 of 117
+      matches. Add a word to narrow them", and the documentation below has its
+      own count. A name that does not exist says that nothing matches,
+      separately for entities and for documentation. With requests held back
+      it said "Searching entities…", and with failing requests it gave an
+      error with Retry, not an empty list. The portal had finished its first
+      read, so the wording for sources still being read was seen in the source
+      only.
     quotes:
-      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them"}
-      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "Nothing that has been read so far matches"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: >-
+        The best ${items.length} of ${matches.length.toLocaleString()} matches.
+        Add a word to narrow them
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: Nothing that has been read so far matches
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: "Opened a result, an owner and a documentation result with the keyboard, and each led to its page. The owner page has Open an issue. A search without matches suggests other words and links to the catalog."
+    reason: >-
+      Opened a result, an owner and documentation results with the keyboard,
+      and each led to its page. The owner page has Open an issue. A search
+      without matches suggests other words and links to the catalog.
     quotes:
-      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "Try fewer or other words, or <a href=\"#catalog\">browse the catalog</a>."}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: "Read the first two screens of both searches. Results carry names and a kind in words. Where three results are all called seikika-api, each also shows its id and one sentence about its kind, which tells the crate, the module and the unit apart. Kinds such as \"Reviewed file\" and \"Testing contract\" say little alone, and get their sentence only when names repeat."
+    reason: >-
+      Read the first two screens of both searches. Results carry names and a
+      kind in words, and the page says "entities" throughout. Where three
+      results are all called seikika-api, each also shows its id and one
+      sentence about its kind, which tells the crate, the module and the unit
+      apart. Kinds such as "Reviewed file" and "Testing contract" say little
+      alone, and get their sentence only when names repeat.
     quotes:
-      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "/** Two rows that read the same are told apart by their id. */"}
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: /** Two rows that read the same are told apart by their id. */
   - criterion: keeps-place
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: "Searched manifest, chose \"Doc 14\" with the keyboard, opened the third of these results and went Back, at both widths. The filter was gone: \"All 49\" was selected again. Focus was on the opened result, but that row is now 1,027 pixels down at 1280x800 and 1,397 at 390x844, below the visible screen. A reload loses the filter too, as it is not in the address. The search words are kept, and an update of the data kept the filter."
-    suggestion: "Keep the chosen kind in the address, as the catalog does with its search."
+    reason: >-
+      The filter by kind now survives opening a result and Back, a reload and
+      an update of the data, with focus on the opened result in view. It is
+      still lost on Back between two searches. Searched manifest, chose "Doc
+      14", added the word schema, searched again and went Back: the page
+      showed "All 49" instead of "Doc 14", twice at 1280x800 and twice at
+      390x844. The history entry still held the choice; the page empties it
+      whenever the search words change, also when they change by going Back.
+    suggestion: >-
+      On a change of the search words, take the kind kept with that history
+      entry, and start from All only for a new search.
     quotes:
-      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "const onlyKind = ref(\"\");"}
-summary: "Search finds a thing by name at once and says what it leaves out. The filter by kind is lost on Back and on a reload."
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: watch(() => props.query, () => { onlyKind.value = ""; });
+summary: >-
+  Search finds a thing by name at once and says what it leaves out. The
+  filter by kind now survives opening a result, but not going back to an
+  earlier search.

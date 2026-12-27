@@ -71,7 +71,7 @@ const silent = computed(() => skipped.value.filter(name => scoredNothing(props.d
       </li>
     </ul>
     <p v-if="outside.length" class="lvchips-total sub">Outside scope · <template v-for="(name, i) in outside" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
-    <p v-if="silent.length" class="lvchips-total sub">No results yet for anything · <template v-for="(name, i) in silent" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
+    <p v-if="silent.length" class="lvchips-total sub">No results yet, for this entity or any other · <template v-for="(name, i) in silent" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template></p>
     <p v-if="m.total.all && !noTotals" class="lvchips-total sub">{{ totals }}</p>
   </div>
 </template>

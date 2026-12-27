@@ -138,7 +138,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset, changed } = useG
     <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
     <p v-else-if="!owned.length" class="sub">You see nothing yet that your teams own.</p>
     <template v-else-if="!scorecards.length">
-      <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "item" : "items" }}<template v-if="summary">: {{ summary }}</template></p>
+      <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "entity" : "entities" }}<template v-if="summary">: {{ summary }}</template></p>
       <table class="portal-list">
         <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-for="column in factColumns" :key="column.field" scope="col">{{ column.label }}</th></tr></thead>
         <tbody>

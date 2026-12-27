@@ -144,8 +144,17 @@ const stoppedBy = computed(() => {
 });
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
-/** The kind whose items a connector's records make, as the catalog calls it. Records are named by what stands before the colon of an item's id. */
-const recordKinds = computed(() => new Map(Object.entries(props.projected?.catalog ?? {}).flatMap(([kind, ids]) => ids.length ? [[ids[0].slice(0, ids[0].indexOf(":")), kindTitle(props.projected, kind)]] : [])));
+/**
+ * The kind whose entities a connector's records make, as the catalog calls it. Records are named by what stands
+ * before the colon of an entity's id. Where two kinds share that, it does not say which one is meant.
+ */
+const recordKinds = computed(() => {
+  const kinds = new Map<string, string | undefined>();
+  for (const [kind, ids] of Object.entries(props.projected?.catalog ?? {})) {
+    for (const prefix of new Set(ids.map(id => id.slice(0, id.indexOf(":"))))) kinds.set(prefix, kinds.has(prefix) ? undefined : kindTitle(props.projected, kind));
+  }
+  return kinds;
+});
 function recordTitle(record: string) {
   const kind = record.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join("");
   return recordKinds.value.get(record) ?? kindTitle(props.projected, kind);
@@ -266,7 +275,8 @@ const foundKinds = computed(() => {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 });
 const onlyKind = keptInPlace("search kind", "");
-watch(() => props.query, () => { onlyKind.value = ""; });
+// Back to an earlier search finds the kind that it was narrowed to.
+watch(() => props.query, () => { onlyKind.value = history.state?.kept?.["search kind"] ?? ""; });
 const listedRows = computed(() => searchRows.value.filter(row => !onlyKind.value || row.kind === onlyKind.value));
 /** Two rows that read the same are told apart by their id. */
 const repeated = computed(() => {
@@ -348,7 +358,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
             <div v-for="item in source.warnings" :key="item.message"><code>{{ item.message }}</code><span class="sub">Said {{ ago(item.at) }}.</span></div></li>
           <li v-for="[code, found] in diagnosed" :key="code">{{ explain(code).what }} <span class="sub">{{ explain(code).next }}</span>
             <KeptDetails :name="code" summary="Which ones, and where">
-              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns items of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
+              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns entities of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
               <p v-if="code === 'relation.dropped' && unlisted.length" class="sub">Some of these names may be among those left out of the catalog, below.</p>
               <p class="sub">To search its documentation: <code>{{ code }}</code></p></KeptDetails></li>
         </ul>
@@ -369,7 +379,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         </template>
       </SectionCard>
       <SectionCard v-if="unlisted.length" title="Left out of the catalog" heading="h3">
-        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which items of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
+        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which entities of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
         <ul class="ops-list">
           <li v-for="group in unlisted" :key="group.prefix"><strong>{{ group.title }}</strong>: {{ group.ids.length.toLocaleString() }}<template v-if="group.listed_by.length">. <strong>{{ listed(group.listed_by) }}</strong> {{ group.listed_by.length === 1 ? "lists" : "list" }} this kind<template v-if="group.facts_from.length">; facts also come from {{ listed(group.facts_from, 5) }}</template></template>.
             <details><summary>Show {{ group.ids.length > LISTED ? "the first " + LISTED : group.ids.length === 1 ? "it" : "all " + group.ids.length }}</summary><ul class="ops-ids"><li v-for="id in group.ids.slice(0, LISTED)" :key="id"><code>{{ id.slice(id.indexOf(":") + 1) }}</code></li></ul></details></li>

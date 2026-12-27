@@ -42,7 +42,7 @@ test("a team whose things are all in order has nothing listed", () => {
 test("failing rules are one line, and none when every rule passes", () => {
   const owned = [{ id: "component:shop", failing: ["ready:runbook"] }, { id: "component:old", failing: [] }];
   const [line] = fromStandards(data, owned);
-  assert.equal(line.label, "1 of 2 items your teams own by name fails a rule");
+  assert.equal(line.label, "1 of 2 entities your teams own by name fails a rule");
   assert.match(line.detail, /^The table below /);
   assert.deepEqual(fromStandards(data, owned.slice(1)), []);
 });

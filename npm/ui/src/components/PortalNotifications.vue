@@ -130,7 +130,8 @@ async function deeper() {
 }
 function append(response: ApiResult) {
   const held = new Set(items.value.map((n) => n.id));
-  items.value.push(...response.body.notifications.filter((n: Notification) => !held.has(n.id)));
+  // One that was opened from an older page can stand here already, and keeps its place by age.
+  items.value = [...items.value, ...response.body.notifications.filter((n: Notification) => !held.has(n.id))].sort((a, b) => b.revision - a.revision);
   next.value = response.body.next;
 }
 

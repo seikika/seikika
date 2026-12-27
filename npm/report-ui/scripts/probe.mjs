@@ -652,14 +652,14 @@ const contracts = {
     assert.match(await branch.innerText(), /How to fix it/);
     assert.equal(await branch.locator("li").count(), 2);
     const release = branch.locator("li").filter({ hasText:"release.yaml" });
-    assert.match(await branch.innerText(), /2 of 11 items failed/);
+    assert.match(await branch.innerText(), /2 of 11 entities failed/);
     await release.getByRole("button",{name:"Share finding"}).click();
     const address = await page.getByLabel("View link").inputValue();
     const target = new URL(address, page.url());
     assert.match(target.hash, /entity=.*release.yaml&edition=[a-f0-9]{64}$/);
     await page.keyboard.press("Escape");
     await page.evaluate(hash => { location.hash = hash; }, target.hash);
-    const back = branch.getByRole("link",{name:/Back to all 2 items/});
+    const back = branch.getByRole("link",{name:/Back to all 2 entities/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);

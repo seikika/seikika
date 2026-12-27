@@ -126,6 +126,12 @@ async function backFindsTheSameLink(context) {
   await page.goBack();
   await page.waitForFunction(() => document.querySelector(".portal-narrow button:nth-child(2)")?.getAttribute("aria-pressed") === "true", null, { timeout: PATIENCE })
     .catch(() => assert.fail("Search: Back forgets the kind that the results were narrowed to"));
+  await page.evaluate(() => { location.hash = "search?q=ratchet"; });
+  await page.waitForFunction(() => document.querySelector(".portal-narrow button")?.getAttribute("aria-pressed") === "true", null, { timeout: PATIENCE })
+    .catch(() => assert.fail("Search: a new search starts narrowed to the kind of the last one"));
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector(".portal-narrow button:nth-child(2)")?.getAttribute("aria-pressed") === "true", null, { timeout: PATIENCE })
+    .catch(() => assert.fail("Search: Back to an earlier search forgets its kind"));
   await open(page, "overview");
   await page.locator('.portal-teams a[href="#catalog"]').press("Enter", { timeout: PATIENCE });
   await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });

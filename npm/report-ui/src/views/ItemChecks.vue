@@ -20,11 +20,9 @@ const checks = computed(() => Object.entries(props.data.scorecards).flatMap(([na
   const role = scorecardRole(card) ?? undefined;
   return Object.entries(score.rules ?? {}).flatMap(([rule,result]) => {
     const pending = listed || noReviewYet(card.rules?.[rule], evidenceItems(score, rule));
-    const listedAs = classify(result,pending,card.rules?.[rule]);
-    if (!listedAs) return [];
-    // The scorecards on this page call a review that nobody has done "awaiting review", not a failure.
-    const state = listedAs === "fail" && noReviewYet(card.rules?.[rule], evidenceItems(score, rule)) ? "vacuous" : listedAs;
-    const href = mapHref({scope:props.scope,role},name,listedAs,rule,1,props.id);
+    const state = classify(result,pending,card.rules?.[rule],score.evidence?.[rule]);
+    if (!state) return [];
+    const href = mapHref({scope:props.scope,role},name,state,rule,1,props.id);
     return [{href,state,name,rule}];
   });
 }).sort((a,b) => buckets.indexOf(a.state)-buckets.indexOf(b.state)));

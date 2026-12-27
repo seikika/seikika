@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 0ccb435d8acc
+subjectHash: bd50d89bd6ab
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: operations-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T06:26:25Z
+at: 2026-12-27T07:58:01Z
 verdicts:
   - criterion: answers-first
     revision: 1
@@ -24,7 +24,7 @@ verdicts:
     verdict: pass
     reason: >-
       Four connectors that never delivered are called a problem and carry the
-      mark "Nothing delivered". The page also says that 2,665 reviewed files,
+      mark "Nothing delivered". The page also says that 2,692 reviewed files,
       5 languages, 2 units and 2 workflows were left out of the catalog, and
       that it shows the first 200. With the answer changed in the browser to
       say that four sources are still being read, the page says "No problems
@@ -40,11 +40,21 @@ verdicts:
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: |-
-      Each problem says what to do: the silent connectors point to connectors in seikika.yaml, where I found them, and the broken links say to add what is missing or correct the names. The one link in the problems, Reviewed file, opens its catalog page. Two things are weak but do not end nowhere. No connector's name is a link, although runner has a page at connector:seikika/runner, because the page looks for connector:runner. "Which ones, and where" gives 3 examples of 13 broken links, and not the files that name them.
+    reason: >-
+      Each problem says what to do: the silent connectors point to connectors
+      in seikika.yaml, where I found them, and the broken links say to add
+      what is missing or correct the names. The one link in the problems,
+      Reviewed file, opens its catalog page. In the table 23 of the 26
+      connectors are links; I opened runner and reached its own page. The
+      names in the problem itself are not links, and seikika,
+      seikika-assessments and seikika-languages have no page. "Which ones, and
+      where" gives 3 examples of 14 broken links, and not the files that name
+      them.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      text: <a v-if="known('connector:' + connector.name)"
+      text: >-
+        <a v-if="connectorIds.has(connector.name)"
+        :href="entityLink(connectorIds.get(connector.name)!)">
     - path: npm/ui/src/components/PortalLiveView.vue
       text: >-
         something to read, under <code>connectors</code> in the portal’s
@@ -53,27 +63,25 @@ verdicts:
     since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: >-
-      The headings and problems read well, but the lists of kinds under Last
-      full read use other names than the menu beside them. Opening the first
-      connector, workspace, shows "Sdlc layer" where the menu says "SDLC
-      layer", and "Team" where it says "Group". Under maintainer-openssf the
-      kind is the broken word "Open sSFCheck", which the menu calls "OpenSSF
-      check". Others read "Cli calls", "Mcp calls" and "Ui page" (the menu has
-      "Application page"). One thing has two names, and one name is no word at
-      all.
+    reason: |-
+      The headings and problems read well, and the garbled names are gone: the lists under Last full read now say "OpenSSF check", "SDLC layer" and "Application page" as the menu does. But two kinds now have the wrong name. Opening maintainer, the second connector on the first screen, lists "Declared connector" for the records that make what the menu calls "Connector binary" (connector:crates/seikika-connector-argocd and others). Opening seikika lists "Action dependency" for the portal's own self-service actions, which the menu calls "Action". Also "Team" stands where the menu says "Group", and "Js coverage" has odd capitals.
     suggestion: >-
-      Give every record kind the title the catalog gives it: map the record to
-      its kind by the portal's own rules, not by the prefix of the first id.
-      Add OpenSSF to the words that keep their capitals, or give that kind a
-      title, and write CLI, MCP, SDLC and UI in capitals in recordTitle too.
+      Two kinds can share the start of their ids: Connector and Declared
+      connector both use connector:, Action and Action dependency both use
+      action:. The last one wins for every connector. Take the kind from the
+      portal's own rule for that connector and record. Where that is not known
+      and several kinds share a start, show the record's name in words.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
       text: >-
-        const recordTitle = (record: string) => recordKinds.value.get(record) ??
-        words(record).replace(/^./, letter => letter.toUpperCase());
-    - path: npm/ui/src/catalog.ts
-      text: return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g
+        const recordKinds = computed(() => new
+        Map(Object.entries(props.projected?.catalog ?? {}).flatMap(([kind, ids])
+        => ids.length ? [[ids[0].slice(0, ids[0].indexOf(":")),
+        kindTitle(props.projected, kind)]] : [])));
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: >-
+        return recordKinds.value.get(record) ?? kindTitle(props.projected,
+        kind);
   - criterion: keeps-place
     revision: 1
     verdict: pass
@@ -85,6 +93,6 @@ verdicts:
     - path: npm/ui/src/components/PortalStatus.vue
       text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Problems come first and say what to do. The kinds under each connector
-  have other names than in the menu, and one is garbled (Open sSFCheck).
-  Connector names should link to the pages they have.
+  Problems come first and say what to do, and connectors now link to their
+  pages. Two kinds in the lists of what a connector read have the name of
+  another kind.

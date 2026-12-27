@@ -1,16 +1,16 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: 9d441cb22d65
+subjectHash: 8a1810b32985
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: docs-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T06:26:25Z
+at: 2026-12-27T07:58:01Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      At both widths the first screen has the repository's handbook with 516
+      At both widths the first screen has the repository's handbook with 519
       pages first, then the crates by name with their pages. Nothing needs
       sideways scrolling. One step further, seikika/seikika opens its README
       beside its list of pages, and on a phone that list is folded so that the
@@ -25,10 +25,10 @@ verdicts:
     verdict: pass
     reason: >-
       The list says "41 of 42 have pages" for crates, and the catalog also
-      counts 42 crates. The handbook says 516 pages, and its own list holds
-      516 links. With the answer changed in the browser to say that sources
+      counts 42 crates. The handbook says 519 pages, and its own list holds
+      519 links. With the answer changed in the browser to say that sources
       are still being read, a line at the top says that lists and counts are
-      incomplete. The menu's count of 1,093 docs beside 516 pages is not
+      incomplete. The menu's count of 1,099 docs beside 519 pages is not
       explained, and the crate without a page is not named.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
@@ -58,30 +58,30 @@ verdicts:
     reason: >-
       The words on the list are Documentation, What has documentation,
       Repository, Crate, Standards package and a number of pages, each beside
-      names the repository uses. On a page they are Pages, On this page, Owned
-      by, Source, Previous and Next. The headings of groups are in the
-      singular ("Crate 41 of 42 have pages"), which is clumsy but clear. Codes
-      such as D01M86BY3YQX3SA1W99QXF1QA1H are in the text of the documents,
-      not in the page's labels.
+      names the repository uses. The line at the top now says "entity" where
+      it said item, which is a word of the trade, but the link to the catalog
+      and the names below show what it means. On a page they are Pages, On
+      this page, Owned by, Source, Previous and Next. The headings of groups
+      are in the singular ("Crate 41 of 42 have pages"), which is clumsy but
+      clear. Codes such as D01M86BY3YQX3SA1W99QXF1QA1H are in the text of the
+      documents, not in the page's labels.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       text: <SectionCard v-else title="What has documentation" heading="h3">
     - path: npm/ui/src/components/PortalDocs.vue
       text: >-
         <p v-if="entities.length" class="sub">The pages that the portal shows
-        for each item.
+        for each entity.
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      I opened crates and packages far down the list by keyboard and by
-      pointer, and Back returned to the same link at the same height in seven
-      of eight tries. While the list loads again the title has the focus for
-      up to about four seconds. In the other try I looked after two seconds
-      and it was still on the title. A section of the handbook that I opened
-      stayed open on the next page. A link under On this page moves the focus
-      to its heading, and Back returns to that link. A newer catalog did not
-      move the list.
+      I opened a crate and a package far down the list by keyboard and by
+      pointer, six times in all, and Back returned to the same link at the
+      same height each time, already at the first look after a third of a
+      second. A section of the handbook that I opened stayed open on the next
+      page. A link under On this page moves the focus to its heading, and Back
+      returns to that link. A newer catalog did not move the list.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       text: >-
@@ -91,5 +91,5 @@ verdicts:
       text: "heading?.focus({ preventScroll: true });"
 summary: >-
   The handbook and each crate's README are a click away, with the owner
-  and the source beside them. The return to a long list is slow, and the
-  difference between 1,093 docs and 516 pages is not explained.
+  and the source beside them. Back returns to the same place in the long
+  list. The difference between 1,099 docs and 519 pages is not explained.

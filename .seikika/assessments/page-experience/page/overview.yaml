@@ -1,44 +1,98 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: "df84ef76c523"
-rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+subjectHash: 26121ae8533f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: overview-reviewer-7, model: claude-opus-5-6}
-at: "2026-12-27T06:48:46Z"
+at: 2026-12-27T07:45:05Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: "Opened Home as maintainer at 1280x800 and 390x844 and waited for it to settle. Before any scrolling both widths say \"60 of 107 items your teams own by name fail a rule\", say what is in order, and give the age of the reading. The phone needs no sideways scrolling for it. The whole-catalog result, 94% of checks passed, is on the second screen at 1280, and a link in the first panel jumps to it."
+    reason: >-
+      Opened Home as maintainer at 1280x800 and 390x844 and waited for it to
+      settle. Before any scrolling both widths say "60 of 107 items your teams
+      own by name fail a rule", what is in order, and how old the reading is.
+      The phone needs no sideways scrolling for it. The result for the whole
+      catalog starts on the second screen, and a link in the first panel jumps
+      to it.
     quotes:
-      - {path: "npm/ui/src/attention.ts", text: "your teams own by name ${failing.length === 1 ? \"fails\" : \"fail\"} a rule`"}
+    - path: npm/ui/src/attention.ts
+      text: >-
+        your teams own by name ${failing.length === 1 ? "fails" : "fail"} a
+        rule`
   - criterion: honest-gaps
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: "Home says 94% of checks passed \"across 52 scorecards\", while the side menu on the same page counts 55 and nothing explains the difference. The check map behind the number lists 52 rows; the three it lacks are the line coverage scorecards for Rust, Python and JavaScript. Operations says that rust-coverage, py-coverage, js-coverage and runner have delivered nothing so far, and Home does not mention any of them. \"Not run\" covers the checks of runner only, so the snapshot looks more complete than it is."
-    suggestion: "Beside the total, say that 3 of 55 scorecards have no results because their sources delivered nothing, name them and link to Operations."
+    reason: >-
+      Home now names the three line coverage scorecards that have no results
+      and are not counted, which explains 52 here and 55 in the menu. But its
+      646 "Failed" include checks that the records call "Not assessed". It
+      gives "Crates, reviewed by agents" 136 failures of 168, and the list
+      behind that says "No doubts" failed for 42 of 42 crates, for seikika-api
+      with the note "no current assessment". The page of seikika-api shows
+      that check as "Not assessed", and seikika-dx shows all four checks of
+      that scorecard so. A review nobody has done therefore reads as a failure
+      here, and the two pages count one thing differently.
+    suggestion: >-
+      Count a judged check without a current review as "Not assessed" in the
+      totals and the check map, by the rule the record page uses.
     quotes:
-      - {path: "npm/report-ui/src/views/ReportBriefing.vue", text: "One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded."}
+    - path: npm/report-ui/src/views/ItemChecks.vue
+      text: >-
+        // The scorecards on this page call a review that nobody has done
+        "awaiting review", not a failure.
+    - path: npm/report-ui/src/views/ReportBriefing.vue
+      text: no results yet and
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: "Followed the team, an owned item, a failed count, a scorecard, campaigns and the suggested investigation with the keyboard, and each opened a page about that thing. The team page has Open an issue. An item that fails here opens on its Results tab, which reads 2/2 gold; its two failures and how to fix them are one tab further, under Quality."
+    reason: >-
+      Followed the team, an owned item, a scorecard, campaigns, unrun checks
+      and the suggested investigation with the keyboard, and each opened a
+      page about that thing. The team page has Open an issue, and the three
+      scorecards without results are links. An item that fails here opens on
+      its Results tab, which reads 2/2 gold; its two failures and their fixes
+      are one tab further, under Quality. The list of unrun checks says only
+      "no data from connector runner", without a next step.
     quotes:
-      - {path: "npm/ui/src/components/PortalTeams.vue", text: "A team’s page lists its members and everything it owns."}
+    - path: npm/ui/src/components/PortalTeams.vue
+      text: A team’s page lists its members and everything it owns.
   - criterion: plain-words
-    since: "2026-12-27"
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: "One thing has two names. The search box offers \"entities\", the panels under it speak of \"items\", and the link \"9,990 items\" opens a page headed \"9,990 entities\". The second screen gives the repository as \"bronze\" and speaks of \"silver or above\", but Home never says what the levels are or how they are ordered; only the catalog has that explanation. \"Items marked skipped are excluded\" names a mark that nothing on the page shows."
-    suggestion: "Use one word for a catalog entry on every page, and put the catalog's explanation of the levels beside the first level on Home."
+    reason: >-
+      One thing still has two names on the first two screens. The search box
+      offers "entities" and the second screen says "One result per rule and
+      entity" and "42 entities", while the panels between them say "60 of 107
+      items", "107 owned items" and "10,058 items". That last link opens a
+      page headed "10,058 entities". The order of the levels is now given
+      beside the first one, and the puzzling "marked skipped" is gone.
+    suggestion: >-
+      Use one of the two words in the panels, the search box, the results and
+      the catalog.
     quotes:
-      - {path: "npm/ui/src/components/PortalSearch.vue", text: "'Search entities, docs and APIs'"}
-      - {path: "npm/ui/src/components/PortalTeams.vue", text: "None means that the first level is not reached yet."}
+    - path: npm/ui/src/components/PortalSearch.vue
+      text: "'Search entities, docs and APIs'"
+    - {path: npm/ui/src/components/PortalTeams.vue, text: "' owned items'"}
   - criterion: keeps-place
     revision: 1
-    verdict: fail
-    reason: "With the keyboard, opened the link \"9,990 items\" in What your teams own and went Back, at both widths and repeatedly. Focus landed on another link, \"Browse inventory\", 1,349 pixels further down at 1280 and 2,175 at 390, out of sight, and the next Tab scrolled the page there. The return takes the first link to the same address that is on the page while the panel above is still loading, and then stops looking. Other links returned to their place, and an update of the data kept typed text."
-    suggestion: "Wait until as many links to the address are there as before, or until loading ends, before settling for another one."
+    verdict: pass
+    reason: >-
+      With the keyboard, opened "10,058 items" twice, the team and ten other
+      links and went Back: once the page had loaded, focus was on the same
+      link in view. A condition typed into the table filter, its one matching
+      row and the focus on it survived opening that row and going Back, at
+      both widths. After "Newer data — update" focus moved to the start of the
+      content, as the button goes away. Once, while the portal was slow, Back
+      from the team ended at the first heading instead.
     quotes:
-      - {path: "npm/report-ui/src/ReportApp.vue", text: "const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];"}
-summary: "Home answers at once at both widths and its links lead on. Three scorecards without results are left out of the total unsaid, entries have two names, and Back can put focus on another link."
+    - path: npm/report-ui/src/ReportApp.vue
+      text: if (patient && links.length < of) return false;
+summary: >-
+  Home answers at once, now names the scorecards it leaves out, and
+  returns the reader to the right link. It counts reviews that nobody has
+  done as failures, against the records themselves, and calls one thing
+  both item and entity.
