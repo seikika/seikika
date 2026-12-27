@@ -138,7 +138,7 @@ The portal reads again within that time. It does not receive webhooks. A read as
 The kinds that a portal reads within a minute share these requests. Two kinds of project cost more:
 
 - A pattern in `paths`, such as `services/*/catalog-info.yaml`, lists all files under `services` after each push. A pattern that starts with `*` lists the whole repository. GitLab and Bitbucket Cloud list 100 files per request.
-- With `documents`, the first read asks once for each page and image. Later reads ask only for those that changed, except on Bitbucket Data Center, which reads the documents of a changed repository again. What the connector remembers is lost when it restarts.
+- With `documents`, the first read asks once for each page and image. Later reads ask only for those that changed, except on Bitbucket Data Center, which reads the documents of a changed repository again. After a restart the connector reads the files again.
 
 When a host limits requests, the connector waits up to a minute as the host asks. For a longer limit the read fails, the portal keeps what it has and tries again after the time the host gave. The connector remembers what it already read. Bitbucket Cloud allows [1,000 requests an hour](https://support.atlassian.com/bitbucket-cloud/docs/api-request-limits/) for most tokens, so choose a longer `freshness` there when you have many documents.
 

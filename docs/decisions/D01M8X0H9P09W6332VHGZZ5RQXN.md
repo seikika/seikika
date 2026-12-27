@@ -5,6 +5,8 @@ decided: 2026-12-03T18:00:00Z
 
 # Federated reads fail fast, remember, scope their tokens and cost little when unchanged
 
+## Decision Outcome
+
 The federated-storage acceptance cases found five limits, and the load runs found more. These
 rules close them.
 
@@ -61,12 +63,16 @@ rules close them.
 8. **A command source runs in its own process group,** and the group is killed when the read
    ends, so nothing the command started outlives it or holds its output open.
 
+## Considered Options
+
 Rejected:
 
 - An unbounded pool wait. It made a parent's read time out instead of seeing the outage.
 - A render cache keyed by time. A parent polling every few seconds would never hit it.
 - Splicing pre-serialized child reports. Composition rewrites deep trees (`sourceTree`) and
   reads every child's decisions, so it needs the parsed reports.
+
+## More Information
 
 Extends [federated storage](./D01M8WVY9E7G9NKSNS232FAKY7T.md). See
 [federated storage](../design/federated-storage.md) §8–§10 and

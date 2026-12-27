@@ -13,7 +13,7 @@ Bitbucket Data Center have only met stand-ins. [Evidence table](../design/integr
 
 | Run | Result |
 |---|---|
-| `cargo test -p seikika-connector-git-files` | 54 passed, 1 ignored. The stand-ins answer as the vendors' documentation describes |
+| `cargo test -p seikika-connector-git-files` | 61 passed, 1 ignored. The stand-ins answer as the vendors' documentation describes. Six tests of broken files, misspelled names and restarts run on checkouts and on each host |
 | `code-hosts/gitlab.py`, GitLab CE 19.6.1 | PASS. 16 entity and 236 document records equal those of local checkouts |
 | `code-hosts/portal.py`, the same server, `freshness: 5s` | PASS. 8 components keep their IDs and fields when the portal moves from checkouts to GitLab. A push arrived after 9 seconds. A revoked token removed nothing |
 | `code-hosts/public.sh`, one public repository of each hosted service, at two commits that follow each other | PASS. Every file equals the clone: 41 and 42 files on GitLab.com, 6 and 6 on Bitbucket Cloud, 1 and 2 on Azure DevOps Services |

@@ -19,7 +19,7 @@ mod cache;
 mod gitlab;
 mod http;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use crate::backstage::glob;
 use crate::documents::ReadError;
@@ -88,6 +88,8 @@ pub struct Remote {
     keep: Vec<GlobMatcher>,
     skip: Vec<GlobMatcher>,
     skip_forks: bool,
+    /// The settings that decide which repositories are read, without credentials.
+    scope: Value,
     look: Mutex<Look>,
     cache: Mutex<Cache>,
 }
@@ -102,6 +104,17 @@ const ONLY_HOSTS: [&str; 8] = [
     "tenantId",
     "clientId",
     "clientSecret",
+];
+
+/// The settings that decide which repositories are read.
+const SCOPE: [&str; 7] = [
+    "host",
+    "url",
+    "groups",
+    "projects",
+    "repos",
+    "skipRepos",
+    "skipForks",
 ];
 
 fn text(cfg: &Value, key: &str) -> Result<Option<String>, String> {
@@ -247,9 +260,16 @@ impl Remote {
             keep: matchers(cfg, "repos")?,
             skip: matchers(cfg, "skipRepos")?,
             skip_forks,
+            scope: SCOPE.iter().map(|key| cfg[*key].clone()).collect(),
             look: Mutex::default(),
             cache: Mutex::default(),
         }))
+    }
+
+    /// The settings that decide which repositories are read. What was read under others may not be
+    /// in this host at all.
+    pub fn scope(&self) -> &Value {
+        &self.scope
     }
 
     /// Start a command that reads `kinds`. A read that nobody waits for may use the repositories

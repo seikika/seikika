@@ -5,6 +5,8 @@ decided: 2026-12-13T17:19:00Z
 
 # Protect lasting obligations and test instructions in use
 
+## Decision Outcome
+
 The maintainer standards owner amends [guard coverage](D01M92BWVB63N28XT73VD7BR2V0.md)
 and [skill review](D01M92BWVM0DGQ2WAM3F7CZGK53.md). In the
 [portfolio audit](../audits/portfolio-2026-12-13.md), a missing review earned credit
@@ -16,6 +18,8 @@ requirement. A decision that records context or a replacement needs a cited sour
 and reason. Use a bespoke guard for a distinct remaining breach. Review existing
 records when the affected behavior changes. Reopen after a broken reference or a
 change of responsibility.
+
+## Decision Drivers
 
 A hypothetical review can justify a trial. Skill review earns gold only with a
 successful attempt on the current digest and no unresolved attempt on that digest.

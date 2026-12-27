@@ -47,13 +47,14 @@ Rehearse this on a copy before you need it, and note how long it takes with your
 
 ## Upgrade and roll back
 
-Start the new version against the same database. It updates the schema and becomes ready without another setting, as long as the manifest and access model have not changed. If they have, [roll out the policy](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.18 or earlier, [stop the old instance first](/operators/instances/#upgrade).
+Start the new version against the same database. It updates the schema and becomes ready without another setting, as long as the manifest and access model have not changed. If they have, [roll out the policy](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.19 or earlier, [stop the old instance first](/operators/instances/#upgrade).
 
 To go back to 0.19, which records the policy in another way, approve the replacement:
 
 1. Copy `manifest_hash` from `GET /v1/snapshot` of the running portal.
-2. Start the 0.19 instances with `SEIKIKA_REPLACES_POLICY` set to that value. They work with the newer schema.
-3. Check `/readyz`, then remove the setting.
+2. Stop every newer instance. A newer one that keeps running, or restarts, can take the policy back and leave 0.19 not ready.
+3. Start the 0.19 instances with `SEIKIKA_REPLACES_POLICY` set to that value. They work with the newer schema.
+4. Check `/readyz`, then remove the setting.
 
 Go back only to a release whose notes do not rule it out, and keep the backup from before the upgrade until you have decided to stay.
 

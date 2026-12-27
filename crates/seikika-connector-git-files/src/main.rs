@@ -362,17 +362,24 @@ impl GitFiles {
         on_github.then(|| url.into())
     }
 
-    /// With a `host`, read what every repository is asked for, several at once.
-    async fn warm(&self, repos: &[String]) -> Result<(), String> {
-        let Some(remote) = &self.remote else {
-            return Ok(());
-        };
-        let mut wanted = Vec::new();
-        for repo in repos {
-            wanted.extend(backstage::first_reads(repo, &self.paths));
-            wanted.extend(backstage::first_reads(repo, &self.files));
+    /// The repositories. With a `host`, what each is asked for is read ahead, several at once.
+    async fn warm_repos(&self) -> Result<Vec<String>, String> {
+        let repos = self.repos().await?;
+        if let Some(remote) = &self.remote {
+            let paths = self.paths.iter().chain(&self.files);
+            let paths: Vec<String> = paths.cloned().collect();
+            let wanted = repos.iter().flat_map(|r| backstage::first_reads(r, &paths));
+            remote.warm(wanted.collect()).await?;
         }
-        remote.warm(wanted).await
+        Ok(repos)
+    }
+
+    /// A file as Backstage writes a location. In checkouts it starts at `root`.
+    fn location(&self, repo: &str, path: &str) -> String {
+        match self.web_url(repo, path) {
+            Some(url) => format!("url:{url}"),
+            None => format!("file:{repo}/{path}"),
+        }
     }
 
     /// The descriptor files of one repository, with their text.
@@ -563,8 +570,7 @@ impl GitFiles {
             self.learn(out).await?;
         }
         let mut skipped = BTreeSet::new();
-        let repos = self.repos().await?;
-        self.warm(&repos).await?;
+        let repos = self.warm_repos().await?;
         for repo in &repos {
             if self.split || self.backstage.is_some() {
                 self.resync_split(repo, &kinds, &mut skipped, out).await?;
@@ -665,6 +671,18 @@ impl Source for GitFiles {
             refresh.insert(kind.clone(), json!(["external_ids"]));
         }
         self.timed(json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1}))
+    }
+
+    fn welcome(&mut self, welcome: &Value) {
+        // One that has read the files knows more than the portal kept of it.
+        // What it kept under other settings still says which repository holds each entity.
+        let kept = welcome["state"].as_str();
+        let kept = kept.or_else(|| welcome["previous_state"].as_str());
+        if let (Some(config), Some(kept)) = (&self.backstage, kept)
+            && self.state.is_new()
+        {
+            self.state = backstage::State::restore(self, config, kept);
+        }
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {

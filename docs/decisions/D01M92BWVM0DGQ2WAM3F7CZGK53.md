@@ -5,6 +5,8 @@ decided: 2026-12-05T16:00:00Z
 
 # Assessors are identified, and a rubric's calibration cases say which to trust
 
+## Context and Problem Statement
+
 This adopts the calibration part of the [clean-room assessment design](../clean-room-assessments.md)
 (§3.5). It builds on [quotes](./D01M92BWVDKYNJ0Z8V319RV4E96.md),
 [criteria carry revisions](./D01M92BWVFY8EDK7BBMXPY80K1G.md) and
@@ -15,6 +17,8 @@ answers an assessor commits. The design is [assessment-trust.md](../design/asses
 assessor's verdict counted the same. Nothing showed whether an assessor fails what a rubric means
 to fail, or gives the same verdict twice. Research cited by the clean-room design finds both
 wanting: model judges are weakest on fails and vary between runs of the same input.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -29,6 +33,8 @@ wanting: model judges are weakest on fails and vary between runs of the same inp
 | What does qualification change? | Assessments gain `assessorQualified`: true or false under a calibrated rubric, null otherwise. `assess check` names an unqualified assessor without failing, and meta-scoring's `meta-assessment` fails `qualified-assessor` at silver. Verdicts of an unqualified assessor still count; they are advisory, as in the clean-room design |
 | What makes `assess calibrate` exit 1? | A broken set: no cases, two cases with one name, an unknown criterion or verdict, a case expecting nothing, no case expecting a fail, or a run without `assessor.name` |
 
+## Pros and Cons of the Options
+
 **Not adopted.**
 
 | Clean-room proposal | Why not |
@@ -37,6 +43,8 @@ wanting: model judges are weakest on fails and vary between runs of the same inp
 | Human-adjudicated labels, and a bar relative to human–human agreement | The expected verdicts are whatever the rubric's author commits. A fixed bar per rubric is what a portal can set before it has two labellers |
 | Assessor rotation, spot audits, canary re-runs, cost per case | Seikika runs no assessor. A portal that wants them schedules them in its own CI |
 | Disputes as the main source of new cases | A disagreement already arrives as a new assessment by another assessor; the owner who wins it can add the case |
+
+## Consequences
 
 **Consequences.** A portal can now say which of its agents' verdicts it trusts and why, with
 numbers it can recompute. A rubric that revises a criterion asks its assessors to answer the cases

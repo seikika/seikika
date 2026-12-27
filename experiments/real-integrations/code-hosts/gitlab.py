@@ -226,6 +226,8 @@ def plain(records):
     records = json.loads(text)
     for data in records.values():
         data.pop("source", None)
+        annotations = data.get("metadata", {}).get("annotations", {})
+        annotations.pop("backstage.io/managed-by-location", None)
     return records
 
 
@@ -342,6 +344,44 @@ def follows_removals(world, connector, gitlab):
     return web
 
 
+def keeps_what_a_misspelled_location_named(world, binary, connector, url, token, ca):
+    """A `Location` that names no file removes nothing, also in a connector that starts then."""
+    web = world.repos["web"][1]
+    index = "kind: Location\nspec: {targets: [./more.yaml]}\n---\n" + component("web")
+    web.commit({"catalog-info.yaml": index, "more.yaml": component("more")})
+    answer = connector.resync(*KINDS)
+    check(
+        "a file that a Location names is read", "component:default/more" in refs(answer)
+    )
+    web.commit({"catalog-info.yaml": index.replace("more.yaml", "mroe.yaml")})
+    answer = connector.resync(*KINDS)
+    check(
+        "it stays when the name is misspelled", "component:default/more" in refs(answer)
+    )
+    said = [e["message"] for e in answer["errors"]]
+    check(
+        f"and the read says so: {said}",
+        any("mroe.yaml: no such file" in m for m in said),
+    )
+    again = Connector(
+        binary, world.config(url, token), {"SSL_CERT_FILE": ca}, answer["state"]
+    )
+    answer = again.resync(*KINDS)
+    again.close()
+    check(
+        "a restart changes nothing",
+        "component:default/more" in refs(answer),
+        answer["errors"],
+    )
+    web.commit({"catalog-info.yaml": component("web"), "more.yaml": None})
+    gone = "component:default/more" not in refs(connector.resync(*KINDS))
+    check("it goes when nothing names it", gone)
+
+
+def refs(answer):
+    return {record["ref"] for record in answer["records"].values()}
+
+
 def refuses(world, binary, gitlab, url):
     def failure(token, **more):
         connector = Connector(binary, world.config(url, token, **more))
@@ -448,6 +488,9 @@ def main():
         connector = reads_the_same(world, binary, counter, token["token"], ca)
         follows_changes(world, connector, counter)
         follows_removals(world, connector, gitlab)
+        keeps_what_a_misspelled_location_named(
+            world, binary, connector, counter.url, token["token"], ca
+        )
         refuses(world, binary, gitlab, gitlab.url)
         if "--quick" not in sys.argv:
             waits(world, binary, gitlab, gitlab.url, token["token"])

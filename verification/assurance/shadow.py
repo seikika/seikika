@@ -100,14 +100,18 @@ def run(report, engine):
     return result
 
 
-def trial(report):
+def build_engine():
     target = Path(os.environ.get("BUILD_DIR", ROOT.parent / "target/verification"))
     if not target.is_absolute():
         target = ROOT / target
     subprocess.run(["cargo", "build", "--locked", "--example", "impact", "--target-dir", target],
                    check=True, cwd=ROOT)
     engine = target / "debug/examples" / ("impact.exe" if os.name == "nt" else "impact")
-    return run(report, engine)
+    return engine
+
+
+def trial(report):
+    return run(report, build_engine())
 
 
 def main():

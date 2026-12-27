@@ -39,4 +39,5 @@ if args.check_ruff:
     check_ruff(paths)
 else:
     subjects = ["maintainer-python:" + path.decode() for path in paths]
-    print(json.dumps({"subjects": subjects}, indent=2))
+    tracked = {"prefix": "maintainer-python:", "include": ["**/*.py"], "exclude": ["experiments/**"]}
+    print(json.dumps({"subjects": subjects, "tracked": tracked}, indent=2))

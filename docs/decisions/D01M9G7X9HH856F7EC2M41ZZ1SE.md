@@ -5,6 +5,8 @@ decided: 2026-12-10T13:00:00Z
 
 # tokei and Open Code Review add their facts to the core's Unit and Language, and their own kinds go
 
+## Context and Problem Statement
+
 **The core's `Unit` and `Language` are the only units and languages a portal shows.** The
 `languages` package's `CodeUnit` and the `open-code-review` package's `ReviewLanguage` repeated
 them with tokei's names and directories. Their facts now sit on the core's kinds as namespaced
@@ -27,6 +29,8 @@ The Rust page was about 13,000px long, with the same crates in several relation 
 them headed "Languages". OpenFGA, which runs only the core kinds, has none of this: its Go page is
 2,581px. Three blind auditors rated it severity 2, and one of them severity 3.
 
+## Decision Outcome
+
 **Decision.**
 
 | Question | Answer |
@@ -38,6 +42,8 @@ them headed "Languages". OpenFGA, which runs only the core kinds, has none of th
 | What does the scorecard rate? | `${name}-languages` rates `Language` where `ocr.code` reaches `minCode`. `skipLanguages` names Linguist slugs, such as `shell` where it named tokei's `sh` |
 | What is lost? | A language tokei counts that Linguist finds in no file, such as code embedded in Markdown, is no longer scored for review. It had no `Language` page before either |
 
+## Decision Drivers
+
 **Reasons.**
 
 - The core decides identity (D01M9CRSW2S96VQCG91H9CDSGZN), so each language and each unit has one
@@ -47,6 +53,8 @@ them headed "Languages". OpenFGA, which runs only the core kinds, has none of th
 - The tools still work when taken out ([D01M7ZRAJT47W11X5X3FEJ6QTX8](D01M7ZRAJT47W11X5X3FEJ6QTX8.md)):
   the tokei connector's records and options do not change, apart from one added field.
 
+## Pros and Cons of the Options
+
 **Rejected.**
 
 | Option | Why not |
@@ -55,5 +63,7 @@ them headed "Languages". OpenFGA, which runs only the core kinds, has none of th
 | Keep both kinds and hide one by default | The counts still disagree, and two kinds still answer the same question |
 | Have tokei read the core's units | The connector would need the manifest's `languages` section and the resolver; naming the ecosystem in the group is enough |
 | A deprecated `CodeUnit` behind a parameter | Packages have no conditional kinds; declaring the kind over the connector's records is the migration |
+
+## Confirmation
 
 **Guarded by** `.seikika/guards/languages.yaml` (`tokei-counts-land-on-units`, `ocr-rates-the-core-language`).

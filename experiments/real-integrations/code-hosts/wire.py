@@ -9,13 +9,13 @@ import subprocess
 import threading
 import urllib.parse
 
-FEATURES = ["open", "retry", "progress", "snapshot_complete"]
+FEATURES = ["open", "retry", "progress", "snapshot_complete", "connector_state"]
 
 
 class Connector:
     """One running connector. It keeps what it learned between reads, as in a portal."""
 
-    def __init__(self, binary, config, env=None):
+    def __init__(self, binary, config, env=None, state=None):
         clean = {k: v for k, v in os.environ.items() if not k.endswith("_TOKEN")}
         clean["SEIKIKA_CONNECTOR_CONFIG"] = json.dumps(config)
         self.process = subprocess.Popen(
@@ -34,7 +34,7 @@ class Connector:
             "seikika": "test",
             "features": FEATURES,
         }
-        self._send(welcome)
+        self._send({**welcome, **({"state": state} if state else {})})
 
     def _line(self):
         line = self.process.stdout.readline()
@@ -57,7 +57,7 @@ class Connector:
             "deadline": "2099-01-01T00:00:00Z",
         }
         self._send({**head, **command})
-        answer = {"records": {}, "logs": [], "closed": [], "missing": []}
+        answer = {"records": {}, "logs": [], "closed": [], "missing": [], "state": None}
         while True:
             message = self._line()
             kind = message["type"]
@@ -69,6 +69,8 @@ class Connector:
                 answer["closed"].append(message["kind"])
             elif kind == "not_found":
                 answer["missing"].append(message["externalId"])
+            elif kind == "state":
+                answer["state"] = message["cursor"]
             elif kind == "complete":
                 answer["status"] = message["status"]
                 answer["errors"] = message.get("errors", [])

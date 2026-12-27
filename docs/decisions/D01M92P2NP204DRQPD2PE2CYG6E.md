@@ -5,6 +5,8 @@ decided: 2026-12-05T09:00:00Z
 
 # The connector control channel's rules run without I/O, and close the gaps a sandbox exposed
 
+## Context and Problem Statement
+
 This amends [connector control](./D01M7V9MT880000000000000000.md) (D48) and builds on the
 [box and the tools](./D01M7ZRAJT47W11X5X3FEJ6QTX8.md). The design is
 [connector-control.md](../design/connector-control.md) §5 and §8.
@@ -24,6 +26,8 @@ these gaps:
 | Connectors get helpful errors | One invalid record rejected its whole batch with a `oneOf` error and restarted the process |
 | `register` carries the protocol version | It did not; and the SDK acknowledged a command only after its handler finished |
 
+## Decision Outcome
+
 **Decision.**
 
 | Question | Answer |
@@ -38,10 +42,14 @@ these gaps:
 | What else changes on the wire? | Optional `register.protocol` (`v1`; another value is refused at registration), `command.attempt`, `state.command_id`, `complete.rate_limit`, `delete.observed_at`, and `x_` extension fields on every message. All additive: existing connectors stay valid. `delete` and `not_found` ids stay unchecked strings, so a delete of an older id is still accepted |
 | How do we know? | The kit gains checks for redelivery, deadlines, cancel and a malformed command line. `sim` runs four fault profiles over seeds and asserts six invariants for Seikika; CI runs it natively and in the browser engine |
 
+## Pros and Cons of the Options
+
 **Rejected.** Keeping the hub in `seikika-connect` and writing a JavaScript model for the docs site:
 the sandbox would show a model of Seikika, not Seikika, and the two would drift. Making the Python,
 Node and Go SDKs interruptible in this change: they process one command at a time and still pass,
 because the kit accepts a command that finishes before its cancel arrives.
+
+## Consequences
 
 **Consequences.** Commands are still held in memory; durable commands remain with M5. A connector
 that declared no `max_concurrency` and relied on Seikika pushing several commands at once now gets

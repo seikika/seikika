@@ -94,6 +94,172 @@ async fn failure(remote: &Remote, repo: &str, path: &str) -> String {
     }
 }
 
+/// Every host that [`on_disk`] stands in for.
+pub(crate) const HOSTS: [&str; 4] = [
+    "gitlab",
+    "azure-devops",
+    "bitbucket-cloud",
+    "bitbucket-data-center",
+];
+
+type Files = BTreeMap<String, String>;
+
+/// The repositories in the directory `root`, each at a commit named after its content.
+fn snapshot(root: &std::path::Path) -> BTreeMap<String, (String, Files)> {
+    use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+    fn add(base: &std::path::Path, dir: &std::path::Path, files: &mut Files) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                add(base, &path, files);
+            } else {
+                let name = path.strip_prefix(base).unwrap().to_str().unwrap();
+                files.insert(name.to_owned(), std::fs::read_to_string(&path).unwrap());
+            }
+        }
+    }
+    let repos = std::fs::read_dir(root).unwrap().map(|entry| {
+        let (dir, mut files) = (entry.unwrap().path(), Files::new());
+        add(&dir, &dir, &mut files);
+        let mut hash = DefaultHasher::new();
+        files.hash(&mut hash);
+        let name = dir.file_name().unwrap().to_str().unwrap().to_owned();
+        (name, (format!("{:016x}", hash.finish()), files))
+    });
+    repos.collect()
+}
+
+/// How `host` lists these repositories.
+fn listed(host: &str, repos: &BTreeMap<String, (String, Files)>) -> Value {
+    let each = repos.iter();
+    match host {
+        "gitlab" => {
+            let nodes = each.map(|(name, (sha, _))| {
+                json!({"id": format!("gid://gitlab/Project/{name}"), "group": {"id": "g"},
+                    "fullPath": format!("acme/{name}"), "repository": {"rootRef": "main",
+                    "empty": false, "tree": {"lastCommit": {"sha": sha}}}})
+            });
+            let nodes: Vec<Value> = nodes.collect();
+            json!({"data": {"group": {"fullPath": "acme", "projects":
+                {"pageInfo": {"hasNextPage": false}, "nodes": nodes}}}})
+        }
+        "azure-devops" => {
+            let list = each.map(|(name, _)| {
+                json!({"id": name, "name": name, "project": {"id": "p", "name": "PAY"},
+                    "defaultBranch": "refs/heads/main"})
+            });
+            json!({"value": list.collect::<Vec<_>>()})
+        }
+        "bitbucket-cloud" => {
+            let list = each.map(|(name, (sha, _))| {
+                json!({"slug": name, "mainbranch": {"name": "main", "target": {"hash": sha}}})
+            });
+            json!({"values": list.collect::<Vec<_>>()})
+        }
+        _ => {
+            let list = each.map(
+                |(name, _)| json!({"slug": name, "project": {"key": "PAY", "type": "NORMAL"}}),
+            );
+            json!({"isLastPage": true, "values": list.collect::<Vec<_>>()})
+        }
+    }
+}
+
+/// The paths that differ between two commits, as Bitbucket Cloud says it.
+fn differ(new: &Files, old: &Files) -> Value {
+    let paths: std::collections::BTreeSet<&String> = new.keys().chain(old.keys()).collect();
+    let changed = paths.into_iter().filter(|p| new.get(*p) != old.get(*p));
+    let changed = changed.map(|p| match (old.get(p), new.get(p)) {
+        (Some(_), Some(_)) => {
+            json!({"status": "modified", "old": {"path": p}, "new": {"path": p}})
+        }
+        (None, _) => json!({"status": "added", "new": {"path": p}}),
+        _ => json!({"status": "removed", "old": {"path": p}}),
+    });
+    json!({"values": changed.collect::<Vec<_>>()})
+}
+
+/// Serve the repositories in the directory `root` as `host` would. Every request sees them as they
+/// are then, and an earlier commit can still be read. Files are read by path, not listed.
+pub(crate) async fn on_disk(host: &'static str, root: std::path::PathBuf) -> String {
+    let commits: Mutex<BTreeMap<String, Files>> = Mutex::default();
+    let (url, _) = serve(move |request| {
+        let repos = snapshot(&root);
+        let mut commits = commits.lock().unwrap();
+        for (sha, files) in repos.values() {
+            commits.insert(sha.clone(), files.clone());
+        }
+        let (at, query) = request.split_once('?').unwrap_or((request, ""));
+        let at: Vec<&str> = at.split('/').skip(1).collect();
+        let sha_of = |name: &str| &repos[name].0;
+        let (sha, path) = match (host, at.as_slice()) {
+            ("gitlab", ["api", "graphql"])
+            | ("azure-devops", ["acme", "_apis", "git", "repositories"])
+            | ("bitbucket-cloud", ["repositories", "acme"])
+            | ("bitbucket-data-center", ["rest", "api", "1.0", "repos"]) => {
+                return ok(listed(host, &repos));
+            }
+            ("azure-devops", [.., name, "refs"]) => {
+                let head = json!({"name": "refs/heads/main", "objectId": sha_of(name)});
+                return ok(json!({"value": [head]}));
+            }
+            ("bitbucket-data-center", [.., name, "commits"]) => {
+                return ok(json!({"values": [{"id": sha_of(name)}]}));
+            }
+            ("bitbucket-cloud", [.., "diffstat", between]) => {
+                let (new, old) = between.split_once("..").unwrap();
+                return ok(differ(&commits[new], &commits[old]));
+            }
+            ("gitlab", [.., "files", path, "raw"]) => {
+                (query.strip_prefix("ref=").unwrap(), decode(path))
+            }
+            ("azure-devops", [.., "items"]) => {
+                let of = |key: &str| query.split('&').find_map(|q| q.strip_prefix(key)).unwrap();
+                let path = decode(of("path="));
+                (of("versionDescriptor.version="), path[1..].to_owned())
+            }
+            ("bitbucket-cloud", ["repositories", _, _, "src", sha, path @ ..]) => {
+                (*sha, decode(&path.join("/")))
+            }
+            ("bitbucket-data-center", [_, _, _, _, _, _, _, "raw", path @ ..]) => {
+                (query.strip_prefix("at=").unwrap(), decode(&path.join("/")))
+            }
+            _ => panic!("{host} was asked {request}"),
+        };
+        match commits[sha].get(&path) {
+            Some(text) => raw(text),
+            None => no(
+                404,
+                match host {
+                    "gitlab" => json!({"message": "404 File Not Found"}),
+                    "azure-devops" => json!({"typeKey": "GitItemNotFoundException"}),
+                    "bitbucket-cloud" => {
+                        json!({"error": {"message": format!("No such file or directory: {path}")}})
+                    }
+                    _ => json!({"errors": [{"exceptionName":
+                        "com.atlassian.bitbucket.content.NoSuchPathException"}]}),
+                },
+            ),
+        }
+    })
+    .await;
+    url
+}
+
+/// A connector with the settings `more` that reads `host` at the address of [`on_disk`].
+pub(crate) fn source_on(host: &str, url: &str, mut more: Value) -> GitFiles {
+    more["host"] = host.into();
+    more["org"] = "acme".into();
+    if host != "bitbucket-cloud" {
+        more["url"] = url.into();
+    }
+    let mut source = GitFiles::from_config(&more).unwrap();
+    if let Some(Kind::Cloud(cloud)) = source.remote.as_mut().map(|r| &mut r.kind) {
+        cloud.api = url.into();
+    }
+    source
+}
+
 #[test]
 fn settings_that_would_be_misread_are_refused() {
     for (cfg, said) in [

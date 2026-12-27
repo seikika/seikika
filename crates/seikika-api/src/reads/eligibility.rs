@@ -64,12 +64,9 @@ pub(super) async fn explain(
             "subjectKind":entity.kind, "eligibility":status, "reason":reason, "appliesTo":card.applies_to,
         }),
     );
-    if matches
-        && let Some(score) = state
-            .shape_scores(snapshot, caller, id, visibility)
-            .remove(&card.name)
-    {
-        result["score"] = score;
+    if matches && let Some(score) = score {
+        result["score"] =
+            super::shape_score(&snapshot.derived, caller, id, visibility, card, score);
     }
     Json(result).into_response()
 }

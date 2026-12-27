@@ -1,0 +1,104 @@
+name: Integer policy boundaries
+fixtureSet: edges
+assert:
+  - name: maintainer-agent-doc within-budget at 500
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/focused/AGENTS.md').rules['within-budget'] ==
+      'pass'
+  - name: maintainer-agent-doc within-budget at 501
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/partial/AGENTS.md').rules['within-budget'] ==
+      'fail'
+  - name: maintainer-connector has-tests at 1
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/focused').rules['has-tests'] == 'pass'
+  - name: maintainer-rust-coverage lines-covered at 1
+    expect: >-
+      score('maintainer-rust-coverage',
+      'crate:seikika-derive').rules['lines-covered'] == 'fail'
+  - name: maintainer-py-coverage lines-covered at 1
+    expect: >-
+      score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').rules['lines-covered']
+      == 'fail'
+  - name: maintainer-js-coverage lines-covered at 1
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/focused/package.json').rules['lines-covered']
+      == 'fail'
+  - name: maintainer-crate public-api-documented at 80
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['public-api-documented'] == 'pass'
+  - name: maintainer-crate public-api-documented at 79
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['public-api-documented'] == 'fail'
+  - name: maintainer-crate no-huge-functions at 150
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['no-huge-functions'] == 'pass'
+  - name: maintainer-crate no-huge-functions at 151
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['no-huge-functions'] == 'fail'
+  - name: maintainer-crate bounded-complexity at 30
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['bounded-complexity'] == 'pass'
+  - name: maintainer-crate bounded-complexity at 31
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-derive').rules['bounded-complexity'] == 'fail'
+  - name: maintainer-crate fully-documented at 99
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['fully-documented'] == 'fail'
+  - name: maintainer-example says-how-to-check at 1
+    expect: >-
+      score('maintainer-example',
+      'example:examples/demo/focused/README.md').rules['says-how-to-check'] ==
+      'pass'
+  - name: maintainer-package has-a-check at 1
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/focused/package.json').rules['has-a-check']
+      == 'pass'
+  - name: maintainer-package described at 1
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/focused/package.json').rules['described'] ==
+      'pass'
+  - name: maintainer-schema described at 1
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['described'] ==
+      'pass'
+  - name: maintainer-schema titled at 1
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['titled'] == 'pass'
+  - name: maintainer-site described at 1
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['described'] ==
+      'pass'
+  - name: maintainer-skill has-procedure at 3
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['has-procedure'] == 'pass'
+  - name: maintainer-skill has-procedure at 2
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['has-procedure'] == 'fail'
+  - name: maintainer-skill no-hidden-instructions at 1
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['no-hidden-instructions'] == 'fail'
+  - name: maintainer-task-runner config-valid at 1
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['config-valid'] == 'fail'

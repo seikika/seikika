@@ -5,6 +5,8 @@ decided: 2026-12-25T21:10:00Z
 
 # Events, metrics and logs are read when asked for, and never stored
 
+## Context and Problem Statement
+
 This is top-down work, on the central portal. The `read` command is about the box, and the `kubernetes`
 connector's answers to it are about a tool. It was made in a coding session and awaits the owner's
 review in the pull request. [Design](../design/kubernetes-workloads.md)
@@ -13,6 +15,8 @@ review in the pull request. [Design](../design/kubernetes-workloads.md)
 metrics, which Backstage's Kubernetes plugin shows. It also decided that the portal never calls a cluster
 while it answers a request. Events and metrics change by the second. A log can hold secrets, so a copy in
 the portal's store would be a new place to leak them from.
+
+## Decision Outcome
 
 **Decision.** This replaces that one answer of the earlier decision, for these three only. Workloads are
 still read on an interval.
@@ -27,6 +31,8 @@ still read on an interval.
 | What of events that quote a container? | Their text is for readers of logs. Others get the event without it |
 | Which pods? | Those the cluster says the workload controls, checked at each read |
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -37,9 +43,13 @@ still read on an interval.
 | Remove secrets from logs by pattern | It misses what it does not know, and people would trust it |
 | Logs on by default, for owners | The person who installs the package would open logs without deciding to |
 
+## Consequences
+
 **Limits.** Only connectors that run in the image can be asked, so a portal that reads a cluster through a
 remote connector shows no events, metrics or logs. A log does not follow. There is no shell. Each live read
 starts a process, at most eight at once on each instance.
+
+## Confirmation
 
 **Evidence.** `mise run acceptance:kubernetes` passed against a real k3s v1.34.1 with its metrics server and
 against the stand-in that CI uses. The

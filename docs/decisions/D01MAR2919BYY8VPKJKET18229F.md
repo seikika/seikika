@@ -5,12 +5,16 @@ decided: 2026-12-26T02:20:00Z
 
 # Mermaid diagrams are drawn in a frame without an origin, by Mermaid's own library
 
+## Context and Problem Statement
+
 This is about the box, which shows documents. It was made in a coding session and awaits the owner's review
 in the pull request. [Design](../design/documents.md)
 
 **Problem.** The Mermaid add-on is the most downloaded TechDocs add-on for Backstage. A page that uses it
 showed the diagram's source text in Seikika. Anyone who can push to a repository can write a diagram, and
 Mermaid has had cross-site scripting flaws, so its output cannot be put in the portal's page.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -24,6 +28,8 @@ Mermaid has had cross-site scripting flaws, so its output cannot be put in the p
 **Permission.** Mermaid is [MIT licensed](https://github.com/mermaid-js/mermaid/blob/develop/LICENSE), which
 allows shipping it in the binary. Its licence text stays in the embedded file. No service is called.
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -33,8 +39,12 @@ allows shipping it in the binary. Its licence text stays in the embedded file. N
 | A diagram service, such as Kroki | It sends private documents to another service, or adds a second container |
 | Leave the source text | The most used add-on would stay a reason to keep TechDocs |
 
+## Consequences
+
 **Cost.** The binary grows by about 3.6 MB, 2.7 MB of it for the file as it is and 0.9 MB for its compressed
 form. A page without a diagram loads none of it.
+
+## Confirmation
 
 **Owner and reopening.** The portal maintainers own it, and update Mermaid with the other interface
 dependencies. Reopen it when a diagram that TechDocs draws fails here, or when a browser gives a sandboxed

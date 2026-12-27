@@ -59,6 +59,10 @@ class Portal:
             items = self.get("/v1/entities?kind=Component&limit=200")["items"]
         except (OSError, urllib.error.URLError):
             return {}
+        # A checkout and a host name the place of a file differently.
+        for item in items:
+            annotations = item["fields"].get("annotations") or {}
+            annotations.pop("backstage.io/managed-by-location", None)
         return {item["id"]: item["fields"] for item in items}
 
     def until(self, wanted, seconds=60):

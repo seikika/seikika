@@ -5,6 +5,8 @@ decided: 2026-12-02T20:07:00Z
 
 # Agreement between assessors is out of scope for the meta standards
 
+## Decision Outcome
+
 The meta standards check that a rubric can be used: described, used, guided and illustrated
 with examples. They do not measure whether independent assessors agree. Calibration (M2 in
 [meta-standards-review.md](../design/meta-standards-review.md): two independent assessors, kappa

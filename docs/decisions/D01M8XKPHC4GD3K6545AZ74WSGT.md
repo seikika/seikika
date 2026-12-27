@@ -5,6 +5,8 @@ decided: 2026-12-03T20:00:00Z
 
 # A parent treats what a child publishes as untrusted input
 
+## Decision Outcome
+
 The federation threat model rates four findings as top risks, and each was exploited before it
 was patched. These rules close them.
 
@@ -36,6 +38,8 @@ Accepted, with reasons in the threat model:
 - A child's claim about how fresh its data is.
 - A child's version jump within one epoch.
 - Manifest authors and the state directory are trusted, as Backstage trusts its integrators.
+
+## More Information
 
 See [the federation threat model](../design/federation-threat-model.md). This extends
 [federated storage](./D01M8WVY9E7G9NKSNS232FAKY7T.md), [its load fixes](./D01M8X0H9P09W6332VHGZZ5RQXN.md)

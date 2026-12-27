@@ -5,9 +5,13 @@ decided: 2026-12-25T08:10:00Z
 
 # Answer a permission check from the snapshot's own tuples when they settle it
 
+## Context and Problem Statement
+
 The authorization maintainers amend how a served portal uses OpenFGA
 ([D38](D01M7V8P2VN0000000000000000.md)). OpenFGA still defines what a model means, still runs
 beside the server and still answers every check this decision does not name.
+
+## Decision Outcome
 
 **Decision.** Each published snapshot carries an index of the tuples derived for it. A read fenced
 to that snapshot, or any request on a portal without Postgres, takes its answer from the index when
@@ -22,6 +26,8 @@ has finished. When another instance installed the snapshot first, this one compa
 tuples with its own and leaves every check to OpenFGA if they differ, as they can during an upgrade
 to a release that derives other tuples.
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -31,9 +37,13 @@ to a release that derives other tuples.
 | Decide lists from group membership | It restates one model's rule in Rust. A portal's model can say anything |
 | Warm the decisions after each publication | It costs every caller's checks on every change, and the first read by a new caller is still slow |
 
+## Consequences
+
 **Operator control.** `SEIKIKA_AUTHZ_CHECKS` is `snapshot` by default. `verify` serves OpenFGA's answer
 and logs an error where the index would have differed. `openfga` turns the index off. Another
 `Authorizer` keeps every check unless it opts in, because its rules may not be OpenFGA's.
+
+## Confirmation
 
 **Evidence.** [Random models and tuples](../../crates/seikika-authz/tests/graph.rs) compare the index
 with OpenFGA 1.22.1, including tuples its write API would refuse. [Server tests](../../crates/seikika-api/tests/snapshot_checks.rs)

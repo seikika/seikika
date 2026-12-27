@@ -5,6 +5,8 @@ decided: 2026-12-03T14:00:00Z
 
 # The report's rail mirrors standards and meta-standards, and every list is one collection view
 
+## Decision Outcome
+
 This refines [the desktop-first shell](./D01M8WNGJV4QYBRY621KEVSM8DA.md). There, standards and
 meta-standards were two entries in one rail group. Now the separation runs through every list a
 reader browses.
@@ -36,5 +38,7 @@ reader browses.
   are deliberately not a hue: a meta color would collide with the medals and with judged purple
   (report-ux §7). The labels in the meta group drop the "Meta-" prefix because the group heading
   and its mark carry the role.
+
+## More Information
 
 See [the design system](../design/design-system.md) and [report UX](../design/report-ux.md).
