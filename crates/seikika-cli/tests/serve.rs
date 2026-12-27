@@ -130,6 +130,66 @@ fn a_mounted_secrets_directory_stops_the_server_before_any_connector_starts() {
     assert!(!ready(&addr), "the server never listened");
 }
 
+/// OpenFGA reads its key and its database's address from a private directory while it starts.
+#[test]
+fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_credentials() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (bin, pid, tmp) = ["openfga", "pid", "tmp"].map(|n| dir.path().join(n)).into();
+    std::fs::create_dir(&tmp).unwrap();
+    let never_healthy = format!(
+        "#!/bin/sh\n[ \"$1\" = run ] || exit 0\necho $$ >'{0}.new'\nmv '{0}.new' '{0}'\nexec sleep 60\n",
+        pid.display()
+    );
+    std::fs::write(&bin, never_healthy).unwrap();
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let left = || std::fs::read_dir(&tmp).unwrap().count();
+    let within = |limit: u64, done: &mut dyn FnMut() -> bool| {
+        let deadline = Instant::now() + Duration::from_secs(limit);
+        while !done() {
+            assert!(Instant::now() < deadline, "not within {limit} seconds");
+            std::thread::sleep(Duration::from_millis(1));
+        }
+    };
+
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
+    // The signal comes as soon as the directory exists, and once when OpenFGA runs.
+    for round in 0..12 {
+        let _ = std::fs::remove_file(&pid);
+        let addr = format!("127.0.0.1:{}", free_port());
+        let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
+            .env("SEIKIKA_OPENFGA_BIN", &bin)
+            .env("SEIKIKA_CONNECTORS", "off")
+            .env("SEIKIKA_STATE_DIR", dir.path().join("state"))
+            .env("TMPDIR", &tmp)
+            .env_remove("DATABASE_URL")
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        within(30, &mut || left() == 1 && (round > 0 || pid.exists()));
+        let term = Command::new("kill")
+            .args(["-TERM", &server.id().to_string()])
+            .status();
+        assert!(term.unwrap().success());
+        within(10, &mut || server.try_wait().unwrap().is_some());
+        assert!(server.wait().unwrap().success(), "round {round}");
+        assert_eq!(left(), 0, "the directory outlived the server");
+        // Killed before it wrote its id, or after.
+        let Ok(pid) = std::fs::read_to_string(&pid) else {
+            continue;
+        };
+        let running = format!("/proc/{}/cmdline", pid.trim());
+        // A process that ended but was not reaped yet has no command line.
+        within(5, &mut || {
+            std::fs::read_to_string(&running)
+                .unwrap_or_default()
+                .is_empty()
+        });
+    }
+}
+
 #[test]
 fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");

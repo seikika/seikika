@@ -390,6 +390,24 @@ async fn start_authz(
     Ok(Some(Arc::new(fga)))
 }
 
+/// What `start` returns, or `None` when `stop` ends first. That drops the start, which stops OpenFGA
+/// and removes the directory with its credentials. It does not stop a migration, because one that
+/// is cut off can leave an invalid index.
+async fn unless_stopped<T>(
+    stop: &mut (impl Future<Output = ()> + Unpin),
+    start: impl Future<Output = T>,
+) -> Option<T> {
+    tokio::select! {
+        // In this order, signals are handled before the directory exists.
+        biased;
+        () = stop => {
+            tracing::info!("stopped while starting");
+            None
+        }
+        started = start => Some(started),
+    }
+}
+
 fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
     let mode = auth_mode(
         listen,
@@ -630,15 +648,18 @@ pub fn serve(
         if let Some(pg) = &pg {
             warn_of_few_connections(pg, manifest.authz.is_some()).await;
         }
+        let mut stop = Box::pin(shutdown_signal());
         let authz = if manifest.authz.is_none() {
             None
         } else if openfga_available {
-            match start_authz(&src.root, &manifest, pg.as_ref(), database_url_for_fga.as_deref()).await {
-                Ok(a) => a,
-                Err(e) => {
+            let start = start_authz(&src.root, &manifest, pg.as_ref(), database_url_for_fga.as_deref());
+            match unless_stopped(&mut stop, start).await {
+                Some(Ok(a)) => a,
+                Some(Err(e)) => {
                     eprintln!("error: authorization: {e}");
                     return ExitCode::from(2);
                 }
+                None => return ExitCode::SUCCESS,
             }
         } else if auth_mode == Mode::Dev {
             tracing::warn!(
@@ -674,7 +695,7 @@ pub fn serve(
             authorization = authz_label,
             manifest = state.manifest_hash.as_str(),
         );
-        serve_until_stopped(state, listener, grace).await
+        serve_until_stopped(state, listener, grace, stop).await
     })
 }
 
@@ -684,15 +705,17 @@ const LEAVE: std::time::Duration = std::time::Duration::from_millis(500);
 const LAST_ANSWERS: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Serve requests until the server is told to stop, the work in progress has ended and the requests
-/// that arrived are answered, or `grace` has passed. A second signal stops it at once.
+/// that arrived are answered, or `grace` has passed. `stop` ends when it is told to, and a second
+/// signal stops it at once.
 async fn serve_until_stopped(
     state: Arc<seikika_api::AppState>,
     listener: tokio::net::TcpListener,
     grace: std::time::Duration,
+    stop: impl Future<Output = ()>,
 ) -> ExitCode {
-    let (stopped, stop) = tokio::sync::oneshot::channel::<()>();
+    let (stopped, answered) = tokio::sync::oneshot::channel::<()>();
     let stopping = async {
-        shutdown_signal().await;
+        stop.await;
         tracing::info!("shutting down");
         let deadline = tokio::time::Instant::now() + grace;
         let answer_the_rest = async {
@@ -712,7 +735,7 @@ async fn serve_until_stopped(
         }
     };
     let served = seikika_api::serve_until(state.clone(), listener, async {
-        let _ = stop.await;
+        let _ = answered.await;
     });
     tokio::select! {
         r = served => {
