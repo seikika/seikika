@@ -154,7 +154,7 @@ When you add an action, include a case that checks the expected effect and cases
 
 ## Check the action from the portal
 
-In a portal with **Run history**, use a disposable target and sign in with the same permissions as a requester. Find the action under **Create and request** and open **Action configuration** to check the target kind, executor, required permission and approval policy. Preview it and compare the displayed target and effects with the intended change. For a federated action, check the preview from the parent that will receive the request.
+In a portal with **Run history**, use a disposable target and sign in with the same permissions as a requester. Find the action under **Create and request** and open **How this action is defined** to check the target kind, executor, required permission and approval policy. Preview it and compare the displayed target and effects with the intended change. For a federated action, check the preview from the parent that will receive the request.
 
 Exercise an eligible approver and a requester who cannot approve their own run. After the executor finishes, compare the run's verification evidence with the target.
 
