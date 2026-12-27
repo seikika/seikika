@@ -5,12 +5,14 @@ decided: 2026-12-27T05:59:25Z
 
 # What a team needs after it leaves Backstage for its files
 
+## Context and Problem Statement
+
 This is operator work, top-down, about a tool, the Git files connector's `backstage` setting, and about the box, which
 hands a connector its earlier cursor. It extends [D01MATFDTW95SBHM7JP4XRVDN74](D01MATFDTW95SBHM7JP4XRVDN74.md) and
 replaces the first limit of [D01MAV06R7TGJ01ZZ9BJKTCR2Y2](D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md). It was decided in a coding
 session and awaits the owner's review in the pull request.
 
-**Problem.** Ten agents each moved a public catalog to its files, switched Backstage off and lived with the portal for a
+Ten agents each moved a public catalog to its files, switched Backstage off and lived with the portal for a
 week of edits. All ten would keep Backstage off, with conditions. The conditions and complaints that several shared:
 
 | Complaint | Agents |
@@ -20,7 +22,18 @@ week of edits. All ten would keep Backstage off, with conditions. The conditions
 | A `Location` that names a missing file shows only in the log | 2 |
 | A broken `Location` freezes the healthy files it names | 1 |
 
-**Decision.**
+## Considered Options
+
+Keeping `state` over a change would have other connectors resume from a cursor that no longer fits.
+Using neither of two declarations in one file is safe and leaves clients without an entity that Backstage had. A
+warning alone is what the agents did not see.
+
+The name without a file was first decided the other way: its entities were removed. Four more agents then tried a
+build with these repairs. All four saw that a misspelled name removes entities, that another repository can take one by
+declaring it, and that it keeps it after the correction. A real Backstage was asked too (catalog backend, files read
+every 5 seconds). It kept the entity for 90 seconds, both when the name was misspelled and when the file was deleted.
+
+## Decision Outcome
 
 1. Each entity carries `backstage.io/managed-by-location` with its file, as in Backstage.
 2. The last of several declarations in one file counts. Between files of one repository the first path still does.
@@ -34,19 +47,17 @@ week of edits. All ten would keep Backstage off, with conditions. The conditions
    resume there. The Git files connector takes from it which repository holds each entity, and under the same settings
    what the files declared.
 
-**Alternatives.** Keeping `state` over a change would have other connectors resume from a cursor that no longer fits.
-Using neither of two declarations in one file is safe and leaves clients without an entity that Backstage had. A
-warning alone is what the agents did not see.
+## Consequences
 
-**The name without a file** was first decided the other way: its entities were removed. Four more agents then tried a
-build with these repairs. All four saw that a misspelled name removes entities, that another repository can take one by
-declaring it, and that it keeps it after the correction. A real Backstage was asked too (catalog backend, files read
-every 5 seconds). It kept the entity for 90 seconds, both when the name was misspelled and when the file was deleted.
+An entity whose file was deleted stays, with an alert, until no `Location` names the file. Teams no longer need to repair
+broken files before an upgrade.
 
-**Evidence.** Connector and hub tests cover each point. The connector before and after read 13 public catalogs, as
+## Confirmation
+
+Connector and hub tests cover each point. The connector before and after read 13 public catalogs, as
 published and after the week. Apart from the new annotation, records differ only where one file declares an entity
 twice. Writing the kept text as a stream took 0.2 seconds and 3 MiB of memory for 50,000 made-up components, where a
 copy took 0.6 seconds and 370 MiB. [Agents and results](../../experiments/backstage-answer-key/README.md)
 
-**Reopen** when a connector resumes from `previous_state`, or when a name without a file is left on purpose and its
+Reopen when a connector resumes from `previous_state`, or when a name without a file is left on purpose and its
 alert is noise.
