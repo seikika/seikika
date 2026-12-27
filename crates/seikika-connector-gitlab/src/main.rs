@@ -16,11 +16,24 @@
 //! - `project` `gitlab:project/<id>`: numeric id, path (with its namespace), name, default_branch, archived,
 //!   web_url, namespace (the owning group's full path).
 //!
+//! - `repository-template` `gitlab:template/<action>` (with `templates`): one configured template and
+//!   the commit that its ref names.
+//! - `generated-repository` `gitlab:generated/<id>` (with `templates`): a project that a template
+//!   created, with the template's version and the values it was given.
+//!
+//! Actions: each name in `templates` runs a Backstage software template that is in a project of this
+//! GitLab: `{"create-service": {"repository": "acme/templates", "ref": "main", "template":
+//! "node/template.yaml"}}` (`seikika-templates`). They need a token with `api`.
+//!
 //! Endpoints: `GET /groups/:id`, `/groups/:id/descendant_groups`, `/groups/:id/members`,
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_templates::{
+    GENERATED, Host as _, Places, Runner, SoftwareTemplate, TEMPLATE, gitlab, template_id,
+};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use std::time::Duration;
 use tokio::task::JoinSet;
 
@@ -33,9 +46,30 @@ struct GitLab {
     min_access: u64,
     ci_lint: bool,
     kinds: Vec<String>,
+    /// `templates`: the action that runs a Backstage template.
+    templates: BTreeMap<String, SoftwareTemplate>,
+    /// Runs the templates, when there are any.
+    host: Option<gitlab::GitLab>,
+    /// What templates can change besides GitLab.
+    places: Places,
 }
 
 const KINDS: [&str; 2] = ["group", "project"];
+
+/// Read `templates`, which maps an action name to a template file.
+fn templates(config: &Value) -> Result<BTreeMap<String, SoftwareTemplate>, String> {
+    match config {
+        Value::Null => Ok(BTreeMap::new()),
+        Value::Object(entries) => entries
+            .iter()
+            .map(|(action, entry)| {
+                let template = seikika_templates::parse(action, entry, "gitlab")?;
+                Ok((action.clone(), template))
+            })
+            .collect(),
+        _ => Err("templates must map an action name to a template".into()),
+    }
+}
 
 /// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
 fn encode(path: &str) -> String {
@@ -71,14 +105,27 @@ impl GitLab {
         if ci_lint && token.is_none() {
             return Err("ciLint requires an authenticated GitLab token".into());
         }
+        let templates = templates(&cfg["templates"])?;
         let kinds: Vec<String> = match cfg.get("kinds") {
+            // A connector that only runs templates reads no inventory.
+            Some(Value::Array(none)) if none.is_empty() && !templates.is_empty() => vec![],
             None => KINDS.map(str::to_owned).to_vec(),
             Some(value) => serde_json::from_value(value.clone())
                 .map_err(|_| "kinds must be a list containing group, project, or both")?,
         };
-        if kinds.is_empty() || kinds.iter().any(|kind| !KINDS.contains(&kind.as_str())) {
+        let none = kinds.is_empty() && templates.is_empty();
+        if none || kinds.iter().any(|kind| !KINDS.contains(&kind.as_str())) {
             return Err("kinds must contain group, project, or both".into());
         }
+        let group = s("group").ok_or("config needs `group` (a GitLab group's full path)")?;
+        let host = match templates.is_empty() {
+            true => None,
+            false => {
+                let token = token.as_deref().ok_or("templates need a GitLab token")?;
+                let url = s("url").unwrap_or_else(|| api.trim_end_matches("/api/v4").to_owned());
+                Some(gitlab::GitLab::new(&url, Some(&api), token, &group)?)
+            }
+        };
         Ok(GitLab {
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -86,10 +133,13 @@ impl GitLab {
                 .build()
                 .map_err(|e| e.to_string())?,
             api,
-            group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
+            group,
             token,
             ci_lint,
             kinds,
+            templates,
+            host,
+            places: Places::parse(cfg, "gitlab")?,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -255,12 +305,58 @@ impl GitLab {
         Ok(())
     }
 
+    /// Emit the configured templates, or the projects that they created.
+    async fn emit_templates(
+        &self,
+        kind: &str,
+        ids: Option<&[String]>,
+        out: &mut Out,
+    ) -> Result<(), String> {
+        let host = self.host.as_ref().ok_or("no templates are configured")?;
+        let mut seen = vec![];
+        if kind == GENERATED {
+            seen = host.emit_generated(ids, out).await?;
+            seen.extend(self.places.emit_generated(ids, out).await?);
+        } else {
+            for (action, t) in &self.templates {
+                let id = template_id("gitlab", action);
+                if ids.is_some_and(|ids| !ids.contains(&id)) {
+                    continue;
+                }
+                let commit = host.commit(&t.repository, &t.reference).await?;
+                let commit = commit.ok_or_else(|| {
+                    format!(
+                        "the template {}@{} was not found",
+                        t.repository, t.reference
+                    )
+                })?;
+                let data = json!({"name": action, "repository": t.repository, "ref": t.reference,
+                                  "path": t.file, "commit": commit});
+                out.record(TEMPLATE, &id, data);
+                seen.push(id);
+            }
+        }
+        for id in ids.into_iter().flatten().filter(|id| !seen.contains(id)) {
+            out.not_found(kind, id);
+        }
+        Ok(())
+    }
+
+    /// The template that a command names, and what runs it.
+    fn template(&self, command: &Value) -> Result<(&str, &SoftwareTemplate, Runner<'_>), String> {
+        let action = command["action"].as_str().unwrap_or_default();
+        let found = self.templates.get_key_value(action).zip(self.host.as_ref());
+        let ((action, template), host) = found.ok_or(format!("unknown action {action:?}"))?;
+        Ok((action, template, Runner::new(host, &self.places)))
+    }
+
     async fn emit(&self, kind: &str, ids: Option<&[String]>, out: &mut Out) -> Result<(), String> {
         if KINDS.contains(&kind) && !self.kinds.iter().any(|enabled| enabled == kind) {
             return Err(format!("{kind} is disabled by the kinds configuration"));
         }
         let top = encode(&self.group);
         match (kind, ids) {
+            (TEMPLATE | GENERATED, ids) => self.emit_templates(kind, ids, out).await?,
             ("group", None) => {
                 let root = self.get(&format!("/groups/{top}")).await?.ok_or_else(|| {
                     format!("no GitLab group {} (or the token can't see it)", self.group)
@@ -363,13 +459,23 @@ impl Source for GitLab {
     }
 
     fn capabilities(&self) -> Value {
-        let refresh: Map<String, Value> = self
-            .kinds
-            .iter()
-            .map(|kind| (kind.clone(), json!(["external_ids"])))
+        let templates = match self.templates.is_empty() {
+            true => vec![],
+            false => vec![TEMPLATE, GENERATED],
+        };
+        let kinds = self.kinds.iter().map(String::as_str).chain(templates);
+        let refresh: Map<String, Value> = kinds
+            .map(|kind| (kind.to_owned(), json!(["external_ids"])))
             .collect();
         let resync: Vec<&String> = refresh.keys().collect();
-        json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
+        let mut capabilities = json!({"refresh": refresh, "resync": resync, "max_concurrency": 1});
+        if !self.templates.is_empty() {
+            let actions = self.templates.keys();
+            capabilities["actions"] = actions
+                .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
+                .collect();
+        }
+        capabilities
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
@@ -394,6 +500,14 @@ impl Source for GitLab {
                         .collect()
                 });
                 self.emit(kind, ids.as_deref(), out).await
+            }
+            Some("preview") => {
+                let (action, template, runner) = self.template(cmd)?;
+                runner.preview(action, template, cmd, out).await
+            }
+            Some("run") => {
+                let (action, template, runner) = self.template(cmd)?;
+                runner.run(action, template, cmd, out).await
             }
             other => Err(format!("unsupported command {other:?}")),
         }

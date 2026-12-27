@@ -1,0 +1,20 @@
+{
+  "name": "@seikika/scaffold-engine",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Backstage's template expressions, bundled for the interpreter in crates/seikika-scaffold.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node build.mjs --check"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsonata": "2.3.3",
+    "nunjitsu": "0.7.0",
+    "picomatch": "4.0.7",
+    "yaml": "2.9.1"
+  }
+}

@@ -25,13 +25,25 @@ const score = (value: unknown) => record(value) && level(value.level)
   && optionalMap(value.rules, item => typeof item === "string")
   && optionalMap(value.evidence, () => true)
   && optionalMap(value.measures, number) && optionalMap(value.values, () => true);
-const input = (value: unknown) => record(value) && textFields(value, ["type", "title", "description"])
-  && (value.enum == null || Array.isArray(value.enum) && value.enum.every(item => ["string", "number", "boolean"].includes(typeof item)));
+const list = (value: unknown, check: (value: unknown) => boolean) => value == null || Array.isArray(value) && value.every(check);
+const input = (value: unknown): boolean => record(value) && textFields(value, ["type", "title", "description", "x-seikika-widget", "x-seikika-placeholder"])
+  && list(value.enum, item => ["string", "number", "boolean"].includes(typeof item))
+  && ["enumNames", "x-seikika-entities"].every(key => value[key] == null || strings(value[key]))
+  && (value.items == null || input(value.items)) && inputFields(value);
+const inputFields = (value: Record<string, unknown>) => optionalMap(value.properties, input) && (value.required == null || strings(value.required));
+/** `const`, `enum` or `not` around one of them. */
+const comparison = (value: unknown): boolean => record(value) && (value.enum == null || Array.isArray(value.enum)) && (value.not == null || comparison(value.not));
+const condition = (value: unknown): boolean => record(value) && optionalMap(value.properties, comparison)
+  && (value.required == null || strings(value.required)) && list(value.allOf, condition) && list(value.anyOf, condition)
+  && (value.not == null || condition(value.not));
+const actionInputs = (value: unknown) => record(value) && inputFields(value)
+  && list(value.allOf, rule => record(rule) && condition(rule.if)
+    && [rule.then, rule.else].every(branch => branch == null || record(branch) && inputFields(branch)))
+  && list(value["x-seikika-sections"], section => record(section) && textFields(section, ["title", "description"]) && strings(section.inputs));
 const action = (value: unknown) => record(value) && textFields(value, ["description", "scope", "approval", "permission"])
   && typeof value.name === "string" && typeof value.kind === "string" && typeof value.executor === "string"
   && optionalMap(value.choices, targets => validMap(targets, strings))
-  && strings(value.entities) && (value.inputs == null || record(value.inputs)
-    && optionalMap(value.inputs.properties, input) && (value.inputs.required == null || strings(value.inputs.required)));
+  && strings(value.entities) && (value.inputs == null || actionInputs(value.inputs));
 const viewNext = (value: unknown) => record(value) && typeof value.state === "string" && textFields(value, ["level"])
   && (value.rules == null || strings(value.rules));
 /** A page spec's shape: sections, each with an id and one-key blocks. */

@@ -225,6 +225,9 @@
       "crate:crates/seikika-org/Cargo.toml": {
         "level": "gold"
       },
+      "crate:crates/seikika-scaffold/Cargo.toml": {
+        "level": "gold"
+      },
       "crate:crates/seikika-secrets/Cargo.toml": {
         "level": "gold"
       },
@@ -244,6 +247,9 @@
         "level": "gold"
       },
       "crate:crates/seikika-telemetry/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-templates/Cargo.toml": {
         "level": "gold"
       }
     }

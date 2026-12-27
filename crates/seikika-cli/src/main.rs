@@ -28,6 +28,7 @@ mod resync;
 mod run;
 mod server;
 mod standards_graph;
+mod template;
 mod tools;
 mod voice;
 mod waivers;
@@ -416,6 +417,11 @@ enum Command {
     Contract {
         #[command(subcommand)]
         command: contract::Command,
+    },
+    /// Bring Backstage software templates to a portal.
+    Template {
+        #[command(subcommand)]
+        command: template::Command,
     },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
@@ -989,17 +995,13 @@ fn main() -> ExitCode {
         } => plan(&path, &base, format),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
-        Command::Describe { what: None } => describe(),
-        Command::Describe {
-            what: Some(DescribeWhat::Portal { portals, results }),
-        } => meta::describe(&portals, &results)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Describe { what } => describe_command(what),
         Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
+        Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),
@@ -1021,6 +1023,15 @@ fn main() -> ExitCode {
         Command::Connector { command } => connector_command(command),
         Command::Token { command } => token_command(command),
         _ => unreachable!("read commands are handled by read_call"),
+    }
+}
+
+fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
+    match what {
+        None => describe(),
+        Some(DescribeWhat::Portal { portals, results }) => meta::describe(&portals, &results)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
     }
 }
 

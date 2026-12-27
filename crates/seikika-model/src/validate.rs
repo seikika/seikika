@@ -4,6 +4,7 @@
 //! authority and file checks are additional.
 
 mod collections;
+mod form;
 
 mod traits;
 
@@ -2422,7 +2423,8 @@ impl Checker {
     /// `{entity}` and `{inputs.<name>}` for a declared input. Anything else in braces would be
     /// committed literally.
     fn placeholders(&mut self, ai: usize, a: &crate::manifest::Action) {
-        let declared = |n: &str| a.inputs.pointer(&format!("/properties/{n}")).is_some();
+        let known = crate::action_inputs::declared(&a.inputs);
+        let declared = |n: &str| known.contains(n);
         for (field, inputs) in [("branch", false), ("message", true)] {
             let Some(t) = a.executor.get(field).and_then(Value::as_str) else {
                 continue;
@@ -2453,118 +2455,6 @@ impl Checker {
                     );
                 }
             }
-        }
-    }
-
-    /// D58: action inputs must stay within the form-renderable subset (docs/design/minimal-ui.md §4).
-    fn form_subset(&mut self, m: &Manifest) {
-        for (ai, a) in m.actions.iter().enumerate() {
-            let base = format!("/actions/{ai}/inputs");
-            if a.inputs.get("type").and_then(Value::as_str) != Some("object") {
-                self.push(
-                    "form.inputs",
-                    base.clone(),
-                    format!("action {}: inputs must be an object", a.name),
-                );
-            }
-            self.form_node(&a.inputs, &format!("action {} inputs", a.name), &base, 0);
-        }
-    }
-
-    fn form_node(&mut self, node: &Value, label: &str, ptr: &str, depth: usize) {
-        const KEYS: &[&str] = &[
-            "type",
-            "title",
-            "description",
-            "default",
-            "examples",
-            "enum",
-            "enumFrom",
-            "minLength",
-            "maxLength",
-            "pattern",
-            "format",
-            "minimum",
-            "maximum",
-            "items",
-            "minItems",
-            "maxItems",
-            "uniqueItems",
-            "properties",
-            "required",
-            "x-seikika-widget",
-        ];
-        const SCALAR: &[&str] = &["string", "integer", "number", "boolean"];
-        let Some(obj) = node.as_object() else {
-            self.push(
-                "form.subset",
-                ptr.to_string(),
-                format!("{label}: must be a schema object"),
-            );
-            return;
-        };
-        // A form never sends fields it doesn't show, so closing an object is within the subset.
-        let closed = obj.get("type").and_then(Value::as_str) == Some("object")
-            && obj.get("additionalProperties") == Some(&Value::Bool(false));
-        let bad: Vec<&str> = obj
-            .keys()
-            .map(String::as_str)
-            .filter(|k| !KEYS.contains(k) && !(closed && *k == "additionalProperties"))
-            .collect();
-        if !bad.is_empty() {
-            let hints: Vec<String> = bad
-                .iter()
-                .filter_map(|k| crate::split_value_hint(k, &obj[*k]))
-                .collect();
-            self.push(
-                "form.subset",
-                ptr.to_string(),
-                if hints.is_empty() {
-                    format!("{label}: keywords outside the form subset: {bad:?}")
-                } else {
-                    format!("{label}: {}", hints.join("; "))
-                },
-            );
-        }
-        match obj.get("type").and_then(Value::as_str) {
-            Some("object") => {
-                if depth > 1 {
-                    self.push(
-                        "form.subset",
-                        ptr.to_string(),
-                        format!("{label}: objects may be nested one level only"),
-                    );
-                }
-                if let Some(props) = obj.get("properties").and_then(Value::as_object) {
-                    for (name, sub) in props {
-                        self.form_node(
-                            sub,
-                            &format!("{label}.{name}"),
-                            &format!("{ptr}/properties/{name}"),
-                            depth + 1,
-                        );
-                    }
-                }
-            }
-            Some("array") => {
-                let item = obj
-                    .get("items")
-                    .and_then(|i| i.get("type"))
-                    .and_then(Value::as_str);
-                if !item.is_some_and(|t| SCALAR.contains(&t)) {
-                    self.push(
-                        "form.subset",
-                        ptr.to_string(),
-                        format!("{label}: arrays must hold scalars"),
-                    );
-                }
-            }
-            Some(t) if SCALAR.contains(&t) => {}
-            other => self.push(
-                "form.subset",
-                ptr.to_string(),
-                format!("{label}: unsupported type {other:?}"),
-            ),
         }
     }
 

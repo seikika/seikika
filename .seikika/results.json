@@ -494,13 +494,57 @@
           "29b2a3c3"
         ],
         "short-functions": [
-          "0a00b1c3",
           "29b2a3c3",
           "a3829b30"
         ],
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "fully-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "public-api-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "simple-functions": [
+          "1167b18d",
+          "5fbe8343",
+          "bf8ed005"
         ]
       },
       "crate:seikika-surface-port": {
@@ -539,6 +583,68 @@
         ],
         "simple-functions": [
           "72f5e70d"
+        ]
+      },
+      "crate:seikika-templates": {
+        "fully-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "public-api-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "short-functions": [
+          "37d32a0c",
+          "8290f317",
+          "94e5674b",
+          "ddba3909",
+          "e2736368"
+        ],
+        "simple-functions": [
+          "7a1458c2"
         ]
       }
     },
@@ -581,6 +687,19 @@
         ]
       },
       "example:examples/acme-live/seed/systems/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
+      "example:examples/backstage-templates/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "cites-the-design": [
           "a1817f31"
         ],
@@ -972,6 +1091,11 @@
       "task:mise:acceptance:singer": {
         "portable": [
           "432ac56e"
+        ]
+      },
+      "task:mise:acceptance:template-places": {
+        "portable": [
+          "7c4e8144"
         ]
       },
       "task:mise:acceptance:tool-panels": {
@@ -4077,7 +4201,7 @@
         "failing": {
           "bounded-complexity": 1,
           "no-huge-functions": 1,
-          "short-functions": 3,
+          "short-functions": 2,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4095,6 +4219,18 @@
       },
       "crate:seikika-org-wasm": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "failing": {
+          "fully-documented": 17,
+          "public-api-documented": 17,
+          "simple-functions": 3
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4154,6 +4290,19 @@
           "clippy-clean",
           "tests-pass"
         ]
+      },
+      "crate:seikika-templates": {
+        "failing": {
+          "fully-documented": 23,
+          "public-api-documented": 23,
+          "short-functions": 5,
+          "simple-functions": 1
+        },
+        "level": "bronze",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
       }
     },
     "maintainer-decision-coverage": {},
@@ -4182,6 +4331,9 @@
         "level": "gold"
       },
       "dependency:cargo:clap": {
+        "level": "gold"
+      },
+      "dependency:cargo:crypto_box": {
         "level": "gold"
       },
       "dependency:cargo:docker_credential": {
@@ -4268,6 +4420,9 @@
       "dependency:cargo:reqwest": {
         "level": "gold"
       },
+      "dependency:cargo:rquickjs": {
+        "level": "gold"
+      },
       "dependency:cargo:rustix": {
         "level": "gold"
       },
@@ -4281,6 +4436,9 @@
         "level": "gold"
       },
       "dependency:cargo:serde_norway": {
+        "level": "gold"
+      },
+      "dependency:cargo:sha1": {
         "level": "gold"
       },
       "dependency:cargo:sha2": {
@@ -4335,6 +4493,9 @@
         "level": "gold"
       },
       "dependency:cargo:tracing-subscriber": {
+        "level": "gold"
+      },
+      "dependency:cargo:url": {
         "level": "gold"
       },
       "dependency:cargo:walkdir": {
@@ -5122,6 +5283,9 @@
       "doc:examples/backstage-permissions/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-templates/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -5258,6 +5422,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-migration/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/backstage-templates/README.md": {
         "level": "silver"
       },
       "doc:experiments/backstage-ux/README.md": {
@@ -5508,6 +5675,19 @@
       "example:examples/backstage-permissions/README.md": {
         "level": "gold"
       },
+      "example:examples/backstage-templates/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -5757,6 +5937,9 @@
         "level": "gold"
       },
       "example:experiments/backstage-migration/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-templates/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-ux/README.md": {
@@ -6079,6 +6262,9 @@
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
+      "package-json:experiments/backstage-templates/engine/package.json": {
+        "level": "gold"
+      },
       "package-json:experiments/browser-sign-in/package.json": {
         "level": "gold"
       },
@@ -6098,6 +6284,9 @@
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {
+        "level": "gold"
+      },
+      "package-json:npm/scaffold-engine/package.json": {
         "level": "gold"
       },
       "package-json:npm/site/package.json": {
@@ -6590,7 +6779,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 863
+          "lines-covered": 844
         },
         "level": "bronze"
       },
@@ -7003,6 +7192,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/backstage-templates.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/branding.mdx": {
@@ -7520,6 +7712,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:backstage-templates": {
+        "level": "gold"
+      },
       "task:mise:acceptance:create-service": {
         "level": "gold"
       },
@@ -7546,6 +7741,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:acceptance:gitlab:templates": {
+        "level": "gold"
       },
       "task:mise:acceptance:kubernetes": {
         "failing": {
@@ -7605,6 +7803,12 @@
         "level": "bronze"
       },
       "task:mise:acceptance:singer": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:template-places": {
         "failing": {
           "portable": 1
         },
@@ -7788,6 +7992,9 @@
         "level": "gold"
       },
       "task:mise:check:research-log": {
+        "level": "gold"
+      },
+      "task:mise:check:scaffold-engine": {
         "level": "gold"
       },
       "task:mise:check:scale": {
@@ -8019,6 +8226,9 @@
         "level": "gold"
       },
       "task:mise:test:assurance": {
+        "level": "gold"
+      },
+      "task:mise:test:backstage-templates": {
         "level": "gold"
       },
       "task:mise:test:blog": {
@@ -14036,6 +14246,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:template-import": {
+        "level": "silver"
       },
       "command:test": {
         "level": "silver"

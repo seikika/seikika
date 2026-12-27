@@ -1,0 +1,120 @@
+# The portal that `seikika template import` writes for the Backstage template in templates/.
+# acceptance.mjs checks that it still does. See README.md.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: software-templates
+  title: Software templates
+  owner: group:platform
+  seikika: "0.1"
+connectors:
+  - name: github
+    package: builtin:github
+    runtime: in-image
+    config:
+      org: acme
+      token: ${secret:github-token}
+      inventory: false
+      templates:
+        node-service:
+          repository: acme/software-templates
+          ref: v1.0.0
+          template: templates/node-service/template.yaml
+    records: [repository-template, generated-repository]
+    refresh:
+      repository-template: [external_ids]
+      generated-repository: [external_ids]
+    freshness: {repository-template: 15m, generated-repository: 15m}
+kinds:
+  - name: SoftwareTemplate
+    identityFrom: [connector:github]
+    fields:
+      title: {type: string}
+      repository: {type: string}
+      version: {type: string}
+      commit: {type: string}
+      repositories:
+        type: list
+        items: string
+        description: Each repository created from this template.
+        computed: inbound.template.map(r, r.repository)
+    sources: {default: [connector:github]}
+    map:
+    - from: github/repository-template
+      id: "'template:' + record.name"
+      set: >-
+        {'title': record.name, 'repository': record.repository, 'version':
+        record.ref, 'commit': record.commit}
+  - name: GeneratedRepository
+    identityFrom: [connector:github]
+    fields:
+      title: {type: string}
+      repository: {type: string}
+      url: {type: string}
+      templateVersion: {type: string}
+      templateCommit: {type: string}
+    relations: {template: {to: SoftwareTemplate}}
+    sources: {default: [connector:github]}
+    map:
+    - from: github/generated-repository
+      id: "'repository:' + record.name"
+      set: >-
+        {'title': record.name, 'repository': record.path, 'url': record.web_url,
+        'templateVersion': record.template.ref, 'templateCommit':
+        record.template.commit}
+      relations: {template: "['template:' + record.template.name]"}
+actions:
+  - name: node-service
+    kind: SoftwareTemplate
+    scope: create
+    description: >-
+      Node.js service. Create a Node.js service with tests, code owners and a
+      catalog file.
+    inputs:
+      type: object
+      required: [name, description, owner, repoUrl]
+      properties:
+        name:
+          type: string
+          title: Service name
+          pattern: ^[a-z][a-z0-9-]{1,38}[a-z0-9]$
+          description: Lowercase letters, digits and hyphens.
+        description:
+          type: string
+          title: Description
+          maxLength: 200
+          x-seikika-widget: textarea
+        owner: {type: string, title: Owner}
+        store:
+          type: string
+          title: Database
+          enum: [none, postgres]
+          enumNames: [No database, PostgreSQL]
+          default: none
+        repoUrl:
+          type: string
+          title: Repository
+          pattern: ^[A-Za-z0-9._-]{1,100}$
+          description: The repository's name in acme.
+      allOf:
+        - if: {properties: {store: {const: postgres}}, required: [store]}
+          then:
+            properties:
+              tables:
+                type: array
+                title: Tables
+                description: One table name for each line.
+                items: {type: string}
+            required: [tables]
+      x-seikika-sections:
+        - title: About the service
+          inputs: [name, description, owner, store, tables]
+        - {title: Where it goes, inputs: [repoUrl]}
+    executor: {type: connector, connector: github, identity: service}
+    expect:
+      postcondition: has(outputs.repository) && outputs.repository in entity.repositories
+      refresh:
+        - connector: github
+          kind: generated-repository
+          ids: "[outputs.generatedId]"
+      within: 5m
+    annotations: {destructive: false, idempotent: false, openWorld: true}

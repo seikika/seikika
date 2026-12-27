@@ -1,0 +1,9 @@
+{
+  "name": "${{ values.name }}",
+  "version": "0.1.0",
+  "description": "A small HTTP service, created from the Node.js service template.",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {"start": "node src/server.mjs", "test": "node --test"}
+}
