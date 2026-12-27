@@ -574,12 +574,8 @@ async fn read(
     log_org(&org_said, out);
     resolve_definitions(source, &mut entities, out).await?;
     entities.extend(held);
-    if org_problem.is_some()
-        && let Some(last) = last.filter(|l| l.org_known)
-    {
-        entities.retain(|e| !is_org(&e.reference.kind));
-        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
-        entities.extend(org.cloned());
+    if org_problem.is_some() {
+        keep_org(&mut entities, last);
     }
     entities.sort_by_cached_key(|e| e.reference.canonical());
     Ok(Catalog {
@@ -595,6 +591,15 @@ async fn read(
         indexes: broken.indexes,
         without: found.without,
     })
+}
+
+/// Put the groups and users of the `last` look, if it knew them all, in place of these.
+fn keep_org(entities: &mut Vec<Entity>, last: Option<&Catalog>) {
+    if let Some(last) = last.filter(|l| l.org_known) {
+        entities.retain(|e| !is_org(&e.reference.kind));
+        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
+        entities.extend(org.cloned());
+    }
 }
 
 /// Log what is wrong with the groups and users. Someone who was taken out of a team keeps their
