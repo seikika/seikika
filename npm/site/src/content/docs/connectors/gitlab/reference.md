@@ -59,7 +59,7 @@ Look for a `group` record with an ID such as `gitlab:group/acme`. Check the `mem
 
 The members list includes active direct members at Developer access or higher by default. The access map also preserves the numeric levels of active direct members below the threshold. Set `config.minAccess` to a different GitLab numeric access level if your portal needs it. To represent inherited membership, map the parent relationship in your portal. The connector can resync both kinds and refresh by external ID. [GitLab group member API](https://docs.gitlab.com/api/group_members/) · [Group mapping in a working portal](https://github.com/seikika/seikika/blob/main/examples/federated-actions/gitlab-org/seikika.yaml)
 
-A full read lists active projects only, so an archived project leaves the catalog. Projects shared with the group are included unless `ciLint` is on.
+A full read lists active projects only, so an archived project leaves the catalog. Projects shared with the group are included unless `ciLint` is on. In the Next edition, a refresh of a single project or group follows the same rules. Up to 0.20 it can also report an archived project, or one outside the group, until the next full read.
 
 With `ciLint` enabled, each project also has `ciLint.revision`, a nullable Boolean `ciLint.valid` and a `ciLint.diagnostics` list. A branch or lint read failure leaves the verdict null. Use the recorded diagnostic to distinguish missing access and API failures from an invalid configuration. [Operator examples](/examples/) · [CI Lint API](https://docs.gitlab.com/api/lint/)
 

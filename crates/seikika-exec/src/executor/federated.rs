@@ -298,3 +298,75 @@ pub fn portal_repo_dir(portal: &Path) -> PathBuf {
         .map(PathBuf::from)
         .unwrap_or_else(|_| portal.to_path_buf())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An origin with one commit, and a clone of it.
+    fn clone_of_a_new_origin(root: &Path, name: &str) -> PathBuf {
+        let (origin, clone) = (root.join(format!("{name}-origin")), root.join(name));
+        std::fs::create_dir(&origin).unwrap();
+        git(&origin, &["init", "-q", "-b", "main"]).unwrap();
+        commit(&origin, "one");
+        let to = clone.to_str().unwrap();
+        git(&origin, &["clone", "-q", origin.to_str().unwrap(), to]).unwrap();
+        clone
+    }
+
+    fn commit(origin: &Path, text: &str) {
+        std::fs::write(origin.join("file"), text).unwrap();
+        git(origin, &["add", "file"]).unwrap();
+        let me = ["-c", "user.name=t", "-c", "user.email=t@example.test"];
+        let args = [&me[..], &["commit", "-q", "--no-gpg-sign", "-m", text]].concat();
+        git(origin, &args).unwrap();
+    }
+
+    /// Another process may read or run what is checked out while it holds the lock.
+    #[test]
+    fn a_clone_moves_only_when_nobody_else_holds_it() {
+        let root = std::env::temp_dir().join(crate::run::new_id("clones"));
+        std::fs::create_dir(&root).unwrap();
+        let root = root.canonicalize().unwrap();
+        let [busy, free] = ["busy", "free"].map(|name| {
+            let clone = clone_of_a_new_origin(&root, name);
+            commit(&root.join(format!("{name}-origin")), "two");
+            clone
+        });
+        let text = |clone: &Path| std::fs::read_to_string(clone.join("file")).unwrap();
+        let held = seikika_model::federation::lock_clone(&busy).unwrap();
+        std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| sync_clone(&busy, Some("main")));
+            // What the waiting one would need if it did not wait, several times over.
+            for _ in 0..5 {
+                sync_clone(&free, Some("main")).unwrap();
+            }
+            assert_eq!((text(&free), text(&busy)), ("two".into(), "one".into()));
+            assert!(!waiting.is_finished());
+            drop(held);
+            waiting.join().unwrap().unwrap();
+        });
+        assert_eq!(text(&busy), "two");
+
+        // It also keeps others out until it is done: here Git's hook looks on half way.
+        let hook =
+            r#"cd "$(dirname "$0")" && touch reached && while [ ! -e go ]; do sleep 0.02; done"#;
+        let hooks = free.join(".git/hooks");
+        crate::test_support::write_executable(
+            &hooks.join("post-checkout"),
+            &format!("#!/bin/sh\n{hook}\n"),
+        );
+        std::thread::scope(|scope| {
+            let moving = scope.spawn(|| sync_clone(&free, Some("main")));
+            while !hooks.join("reached").exists() && !moving.is_finished() {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            let lock = std::fs::File::open(root.join(".free.lock")).unwrap();
+            let kept_out = lock.try_lock().is_err();
+            std::fs::write(hooks.join("go"), "").unwrap();
+            moving.join().unwrap().unwrap();
+            assert!(kept_out && hooks.join("reached").exists());
+        });
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}
