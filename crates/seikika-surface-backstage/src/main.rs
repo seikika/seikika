@@ -708,6 +708,18 @@ async fn locations(_: Caller) -> Response {
     ok(json!([]))
 }
 
+/// Backstage's newer predicate queries, which its client sends only when it is given a `query`.
+async fn no_predicates(uri: Uri) -> Response {
+    error(
+        StatusCode::NOT_IMPLEMENTED,
+        "NotImplementedError",
+        format!(
+            "POST {}: this catalog does not evaluate predicate queries; send GET with filter",
+            uri.path()
+        ),
+    )
+}
+
 async fn unsupported(method: Method, uri: Uri) -> Response {
     error(
         StatusCode::NOT_IMPLEMENTED,
@@ -723,7 +735,7 @@ fn routes(app: Arc<App>) -> Router {
     use axum::routing::{get, post};
     let catalog = Router::new()
         .route("/entities", get(entities))
-        .route("/entities/by-query", get(by_query))
+        .route("/entities/by-query", get(by_query).post(no_predicates))
         .route("/entities/by-refs", post(by_refs))
         .route("/entities/by-name/{kind}/{namespace}/{name}", get(by_name))
         .route(
@@ -731,7 +743,7 @@ fn routes(app: Arc<App>) -> Router {
             get(ancestry),
         )
         .route("/entities/by-uid/{uid}", get(by_uid))
-        .route("/entity-facets", get(facets))
+        .route("/entity-facets", get(facets).post(no_predicates))
         .route("/refresh", post(refresh))
         .route("/locations", get(locations).fallback(unsupported))
         .fallback(unsupported)

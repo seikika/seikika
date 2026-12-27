@@ -40,5 +40,6 @@ says what the surface promises from now on.
 
 ## Not checked
 
-- No reader has tried the final build.
+- No reader had tried the final build when this was written. Two did the next day:
+  [their decisions](../../experiments/backstage-answer-key/README.md#ten-readers).
 - The entities that a portal lists are larger. We did not time lists.
