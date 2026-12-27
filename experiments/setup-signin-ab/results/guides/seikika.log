@@ -1,0 +1,196 @@
++ cd /work
++ tar xf /downloads/seikika-cli-x86_64-unknown-linux-gnu.tar.xz
+++ echo /work/seikika-cli-x86_64-unknown-linux-gnu/
++ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/work/seikika-cli-x86_64-unknown-linux-gnu/
++ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/work/seikika-cli-x86_64-unknown-linux-gnu/
++ seikika init portal --name acme --from-catalog /repos --org-from org --owner devex
+Created portal/seikika.yaml and portal/authz/model.fga.
+It reads catalog-info.yaml, org.yaml in 32 repositories, and again when a file changes.
+Groups and users come only from org, whose writers decide who is in a team (backstage.orgFrom).
+Portal owner: group:default/devex.
+Administrator: none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start.
+
+Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
+  seikika install portal
+  SEIKIKA_AUTH_MODE=token seikika serve portal --listen 127.0.0.1:8080 --detach
+  seikika token create --user catalog-reader --scope read
+To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
+  SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
+  SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080, and SEIKIKA_PUBLIC_URL/auth/callback as redirect address
+`install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
+for a program: any name that is nobody's reads what every signed-in person reads.
+Guide: https://seikika.com/next/operators/catalog-files/
++ seikika install portal
+package github:seikika/seikika/packages/backstage@v0.17.0 → /root/.cache/seikika/packages/seikika/seikika/0.17.0/packages/backstage
+catalog github:seikika/seikika/seikika-connector-git-files@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-git-files
+seikika github:seikika/seikika/seikika-connector-runner@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-runner
+seikika-assessments github:seikika/seikika/seikika-connector-assessments@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-assessments
+openfga 1.22.1 → /root/.cache/seikika/tools/openfga/1.22.1/x86_64-unknown-linux-gnu/openfga
+pinned in portal/seikika.lock
++ seikika connector records --portal portal --name catalog
++ wc -l
+97
++ umask 077
++ cat
++ . ./portal.env
+++ export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+++ DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+++ export SEIKIKA_AUTH_MODE=oidc
+++ SEIKIKA_AUTH_MODE=oidc
+++ export SEIKIKA_ISSUER=http://127.0.0.1:9000
+++ SEIKIKA_ISSUER=http://127.0.0.1:9000
+++ export SEIKIKA_OIDC_CLIENT_ID=portal
+++ SEIKIKA_OIDC_CLIENT_ID=portal
+++ export SEIKIKA_OIDC_CLIENT_SECRET=portal-secret
+++ SEIKIKA_OIDC_CLIENT_SECRET=portal-secret
+++ export SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
+++ SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
++ seikika serve portal --listen 127.0.0.1:8080 --detach
+seikika: serving acme on http://127.0.0.1:8080 (pid 66, log /root/.local/state/seikika/served/acme/serve.log)
+it starts again by itself after a crash, but not after a reboot; stop it with: seikika serve portal --stop
++ seikika token create --user catalog-reader --scope read
+personal access token for catalog-reader, limited to read (shown once; only its hash is stored)
++ jq -r '.items[] | .id, .fields.owner'
+++ cat token
++ curl -s -H 'Authorization: Bearer (token)' 'http://127.0.0.1:8080/v1/entities?kind=Component&limit=200'
+component:default/cloudcost-exporter
+group:default/platform-monitoring
+component:default/codejen
+group:default/platform-monitoring
+component:default/cog
+group:default/grafana-app-platform-squad
+component:default/crossplane-provider-grafana
+group:default/platform-monitoring
+component:default/flagger-k6-webhook
+group:default/platform-productivity
+component:default/gcx
+group:default/grafana-app-platform-squad
+component:default/grafana-openapi-client-go
+group:default/platform-monitoring
+component:default/grafana-operator
+group:default/devex
+component:default/grafanactl
+group:default/grafana-app-platform-squad
+component:default/grafonnet
+group:default/platform-monitoring
+component:default/grizzly
+group:default/platform-monitoring
+component:default/har-to-k6
+group:default/k6-frontend
+component:default/k6
+group:default/k6-core
+component:default/k6-ci
+group:default/k6-core
+component:default/k6-jslib-testing
+group:default/k6-core
+component:default/k6-operator
+group:default/k6-cloud-data
+component:default/k6-studio
+group:default/k6-studio
+component:default/kost
+group:default/platform-monitoring
+component:default/openapi-to-k6
+group:default/k6-cloud-provisioning
+component:default/run-k6-action
+group:default/k6-cloud-provisioning
+component:default/setup-k6-action
+group:default/k6-cloud-provisioning
+component:default/shared-workflows
+group:default/platform-productivity
+component:default/shared-workflows-annotate-coverage
+group:default/platform-productivity
+component:default/shared-workflows-argo-lint
+group:default/platform-productivity
+component:default/shared-workflows-aws-auth
+group:default/platform-productivity
+component:default/shared-workflows-azure-trusted-signing
+group:default/o11y-dept
+component:default/shared-workflows-cleanup-branches
+group:default/platform-productivity
+component:default/shared-workflows-component-change-detection
+group:default/platform-productivity
+component:default/shared-workflows-create-github-app-token
+group:default/platform-infrasec
+component:default/shared-workflows-dependabot-auto-triage
+group:default/platform-productivity
+component:default/shared-workflows-docker-build-push-image
+group:default/platform-productivity
+component:default/shared-workflows-docker-export-digest
+group:default/platform-productivity
+component:default/shared-workflows-docker-import-digests-push-manifest
+group:default/platform-productivity
+component:default/shared-workflows-dockerhub-login
+group:default/platform-productivity
+component:default/shared-workflows-download-branch-workflow-artifact
+group:default/platform-productivity
+component:default/shared-workflows-find-pr-for-commit
+group:default/platform-productivity
+component:default/shared-workflows-generate-openapi-clients
+group:default/platform-cat
+component:default/shared-workflows-get-latest-workflow-artifact
+group:default/platform-productivity
+component:default/shared-workflows-get-vault-secrets
+group:default/platform-productivity
+component:default/shared-workflows-go-flaky-tests
+group:default/platform-productivity
+component:default/shared-workflows-govulncheck
+group:default/platform-productivity
+component:default/shared-workflows-issues-update-project-status
+group:default/platform-productivity
+component:default/shared-workflows-lint-pr-title
+group:default/o11y-frontend
+component:default/shared-workflows-login-to-gar
+group:default/platform-productivity
+component:default/shared-workflows-login-to-gcs
+group:default/platform-productivity
+component:default/shared-workflows-push-to-gcs
+group:default/platform-productivity
+component:default/shared-workflows-remove-checkout-credentials
+group:default/platform-productivity
+component:default/shared-workflows-run-capslock
+group:default/platform-productivity
+component:default/shared-workflows-send-slack-message
+group:default/platform-productivity
+component:default/shared-workflows-setup-argo
+group:default/platform-productivity
+component:default/shared-workflows-setup-conftest
+group:default/platform-productivity
+component:default/shared-workflows-setup-jrsonnet
+group:default/platform-productivity
+component:default/shared-workflows-signed-commits-info
+group:default/platform-productivity
+component:default/shared-workflows-socket-export-sbom
+group:default/platform-productivity
+component:default/shared-workflows-techdocs-rewrite-relative-links
+group:default/platform-productivity
+component:default/shared-workflows-trigger-argo-workflow
+group:default/platform-productivity
+component:default/shared-workflows-validate-policy-bot-config
+group:default/platform-productivity
+component:default/shared-workflows-validate-renovate-config
+group:default/platform-productivity
+component:default/shared-workflows-validate-zizmor-config
+group:default/platform-productivity
+component:default/shared-workflows-wait-for-docker-publish
+group:default/platform-productivity
+component:default/shared-workflows-zizmor-collection-paths
+group:default/platform-productivity
+component:default/synthetic-monitoring-agent
+group:default/synthetic-monitoring-be
+component:default/synthetic-monitoring-api-go-client
+group:default/synthetic-monitoring-be
+component:default/tanka
+group:default/platform-productivity
+component:default/terraform-provider-grafana
+group:default/platform-monitoring
+component:default/xk6
+group:default/k6-extensions
+component:default/xk6-dashboard
+group:default/k6-extensions
+component:default/xk6-disruptor
+group:default/k6-extensions
+component:default/xk6-faker
+group:default/k6-extensions
+component:default/xk6-kubernetes
+group:default/k6-extensions
+exit 0

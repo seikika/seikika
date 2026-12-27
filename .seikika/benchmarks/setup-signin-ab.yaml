@@ -1,0 +1,31 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: setup-signin-ab
+    title: Set up a portal with sign-in, from catalog files and without them
+    question: >-
+      How long does a fresh agent need to set up a portal with browser
+      sign-in, an API token and PostgreSQL, when each product's documentation
+      holds an equally complete guide?
+    layers: [operator]
+    stages: [operator/deploy, operator/verify]
+    hypotheses: [setup-time, setup-tokens, setup-calls]
+    rival: >-
+      Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
+      already filled, its documentation at the release tag and a guide for
+      this task added
+    repos: [backstage/backstage@ea7e5d28e1f4b3cdfeb7c3837a5538b5071f8351]
+    status: planned
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/setup-signin-ab/README.md
+    protocol: 2
+    prompts: experiments/setup-signin-ab/prompts
+    runsPerArm: 6
+    measure: wall time, tokens and tool calls reported by the runtime
+    designer: >-
+      the agent that wrote the design, the harness, both guides and the change
+      under test
+    adjudicator: a fresh agent that designed nothing in it
