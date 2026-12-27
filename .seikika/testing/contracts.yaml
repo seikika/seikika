@@ -175,10 +175,15 @@
   title: Connector credential isolation
   contract: >-
     On supported Linux hosts, an in-image connector runs in its own Landlock
-    domain and cannot inspect peer credentials. Required mode refuses to
-    start the connector if confinement is unavailable. Best-effort mode
-    makes an unconfined start visible. Secrets stay in memory: the server
-    reads none from a file and refuses to start when one is mounted.
+    domain and cannot inspect peer credentials. A shared server also keeps
+    its state directory, the files that hold its own credentials and other
+    connectors' temporary files from connectors and surfaces, and lets them
+    change neither the portal nor the settings of its programs, except in
+    directories that the manifest gives them. This part needs Linux 6.2.
+    Required mode refuses to start the connector if confinement is
+    unavailable. Best-effort mode makes an unconfined start visible. Secrets
+    stay in memory: the server reads none from a file and refuses to start
+    when one is mounted.
   specification: docs/design/security-operations.md#product-security
   implementation:
   - crates/seikika-api/src/actions.rs
@@ -186,11 +191,16 @@
   - crates/seikika-api/src/lib.rs
   - crates/seikika-authz/src/openfga.rs
   - crates/seikika-api/src/confine.rs
+  - crates/seikika-api/src/confine/files.rs
+  - crates/seikika-api/src/surfaces.rs
   - crates/seikika-cli/src/install.rs
   - crates/seikika-cli/src/server.rs
   - crates/seikika-secrets/src/config.rs
   tests:
   - crates/seikika-api/src/confine.rs
+  - crates/seikika-api/src/confine/files.rs
+  - crates/seikika-api/src/connectors.rs
+  - crates/seikika-api/src/surfaces.rs
   - crates/seikika-authz/src/openfga.rs
   - crates/seikika-cli/src/install.rs
   - crates/seikika-cli/tests/serve.rs

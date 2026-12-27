@@ -258,8 +258,80 @@ mod rules {
 pub(super) use rules::{available, give, handle};
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
+
+    /// Whether this kernel applies the rules. A run that requires them fails without them.
+    #[cfg(target_os = "linux")]
+    fn available_here() -> bool {
+        let available = crate::confine::files_available();
+        assert!(
+            available || std::env::var_os("SEIKIKA_REQUIRE_LANDLOCK").is_none(),
+            "SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel cannot keep files from a connector"
+        );
+        if !available {
+            eprintln!("skipped: this kernel cannot keep files from a connector");
+        }
+        available
+    }
+
+    /// A program that tries to read what a server keeps in its state directory, for the server
+    /// to start as it starts any other.
+    #[cfg(target_os = "linux")]
+    pub(crate) struct Probe {
+        pub program: PathBuf,
+        _files: (Files, tempfile::NamedTempFile, tempfile::TempDir),
+    }
+
+    #[cfg(target_os = "linux")]
+    impl Probe {
+        pub fn new() -> Probe {
+            let state = seikika_model::federation::state_dir();
+            let other = Files::keeping(&state, None, "other", &Value::Null);
+            let token = other.temporary().unwrap().join("token");
+            std::fs::write(&token, "secret").unwrap();
+            let run = tempfile::NamedTempFile::new_in(&state).unwrap();
+            let dir = tempfile::tempdir().unwrap();
+            let program = dir.path().join("probe");
+            let script = format!(
+                "#!/bin/sh
+                 {{ cat '{}' && echo run; cat '{}' && echo ' of another'
+                    f=$(mktemp) && rm \"$f\" && echo own; }} >\"$0.out\" 2>/dev/null\n",
+                run.path().display(),
+                token.display()
+            );
+            // Another process writes it: one that this process has open for writing while a
+            // second test starts a program cannot be started itself.
+            let written = std::process::Command::new("sh")
+                .args(["-c", r#"printf %s "$1" >"$0" && chmod 700 "$0""#])
+                .args([program.as_os_str(), script.as_ref()])
+                .status();
+            assert!(written.unwrap().success());
+            Probe {
+                program,
+                _files: (other, run, dir),
+            }
+        }
+
+        /// The settings of a shared server and of one that keeps nothing from its connectors, each
+        /// with what the program can do there.
+        pub fn servers() -> Vec<(crate::Config, &'static str)> {
+            let server = |connector_files| crate::Config {
+                auth_mode: "token".into(),
+                connector_files,
+                ..Default::default()
+            };
+            let mut servers = vec![(server(FileAccess::Open), "run\nsecret of another\nown\n")];
+            if available_here() {
+                servers.push((server(FileAccess::ByMode), "own\n"));
+            }
+            servers
+        }
+
+        pub fn could(&self) -> String {
+            std::fs::read_to_string(self.program.with_extension("out")).unwrap()
+        }
+    }
 
     #[test]
     fn a_shared_server_protects_its_files_and_dev_mode_does_not() {
@@ -348,7 +420,7 @@ mod tests {
             other.temporary().unwrap().display()
         );
         let allowed = "read-portal\nown-temporary\nown-clone\nown-journal\nelsewhere\n";
-        if crate::confine::files_available() {
+        if available_here() {
             assert_eq!(attempt(Some(&mine), &dir, &script).await, allowed);
         }
         // Without the rules every one of them works, so the script tests what it says.

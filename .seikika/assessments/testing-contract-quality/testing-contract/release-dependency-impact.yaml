@@ -1,74 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 352ea1c69c25
+subjectHash: c38e70634e9b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
-at: 2026-12-26T03:10:41Z
-verdicts:
-  - criterion: risk-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      scripts/release/impact.test.ts compares every three-node topology with
-      an independent transitive closure. scripts/test-npm-changesets.py
-      exercises a Rust binary packaged for npm and invalid graphs, and
-      scripts/test-npm-release-selection.mjs exercises a report-only release
-      with a local UI tarball present.
-    quotes:
-    - path: scripts/release/impact.test.ts
-      line: 66
-      text: >-
-        test("exhaustive three-node topologies agree with independent transitive
-        closure", () => {
-    - path: scripts/test-npm-changesets.py
-      line: 222
-      text: self.rejected("unknown release graph endpoint")
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      The independent closure in scripts/release/impact.test.ts detects
-      missing or extra transitive releases for the supplied edges. It cannot
-      detect a mistake in the input graph itself.
-      scripts/test-npm-changesets.py checks dry-run and apply parity, repeat
-      application, lockfile contents and downstream tarball installs.
-      scripts/test-npm-release-selection.mjs requires the exact registry UI
-      version alongside the selected report tarball.
-    quotes:
-    - path: scripts/release/impact.test.ts
-      line: 79
-      text: if (from === n && !seen.has(to)) {
-    - path: scripts/release/impact.test.ts
-      line: 85
-      text: new Set(plan(edges, [[seed, "patch"]]).releases.keys()),
-  - criterion: reliable-execution
-    revision: 2
-    verdict: pass
-    reason: >-
-      The 0.19 projection selects 74 portable artifacts and no npm
-      publication. The 21 release tool tests, 19 npm changeset cases and
-      separate report-only selection test passed. The workflow tests reserve
-      the output digest comparison for the rebuilt Version Packages PR.
-      Neither that comparison nor registry availability follows from these
-      local tests.
-    quotes:
-    - path: scripts/test-npm-release-selection.mjs
-      line: 8
-      text: >-
-        test("report-only rehearsal uses the exact public UI even with a UI
-        tarball present", (t) => {
-    - path: scripts/test-npm-changesets.py
-      line: 219
-      text: "def test_graph_errors_never_write_partial_outputs(self):"
-    - path: scripts/test-npm-changesets.py
-      line: 395
-      text: "def test_unchanged_importer_must_match_lock(self):"
-    - path: scripts/test-version-packages.py
-      line: 17
-      text: >-
-        @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs
-        on the rebuilt Version Packages PR")
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -84,3 +22,74 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
+  - Codex 0.19 release assessor
+at: 2026-12-27T13:24:11Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      impact.test.ts covers every three-node graph, reciprocal edges, diamonds
+      and cycles. test-npm-changesets.py covers a cascade across ecosystems, a
+      Rust binary shipped through npm, and graphs and lockfiles that must be
+      refused. test-npm-release-selection.mjs covers a report-only release.
+      The registry now also reads packages in packages/tools. No fixture has
+      that second folder. In this checkout the registry lists all 13 of them,
+      and a dry run puts them on the seikika tag.
+    quotes:
+    - path: scripts/release/impact.test.ts
+      line: 66
+      text: >-
+        test("exhaustive three-node topologies agree with independent transitive
+        closure", () => {
+    - path: scripts/test-npm-changesets.py
+      line: 222
+      text: self.rejected("unknown release graph endpoint")
+    - path: scripts/test-npm-changesets.py
+      line: 225
+      text: self.rejected("cyclic publication")
+    - path: .changeset/config.json
+      line: 23
+      text: '"packages/tools/*/seikika-package.yaml"'
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The expected releases come from a small closure in the test, not from
+      the planner. That finds a missing or extra release for the given edges,
+      but not a wrong edge. test-npm-changesets.py compares every file before
+      and after a dry run and a refused plan, and installs the packed results
+      in a consumer. The selection test captures the arguments npm receives
+      and requires the exact registry version of the unchanged UI.
+    quotes:
+    - path: scripts/release/impact.test.ts
+      line: 85
+      text: new Set(plan(edges, [[seed, "patch"]]).releases.keys()),
+    - path: scripts/test-npm-changesets.py
+      line: 95
+      text: self.assertEqual(self.cli().stdout, preview)
+    - path: scripts/test-npm-release-selection.mjs
+      line: 29
+      text: assert.match(reportOnly, /\n@seikika\/ui@0\.4\.0\n/);
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The planner runs as a command on a copied workspace, with real npm,
+      lockfiles and tarballs, offline. The 19 changeset cases, the impact and
+      publication tests and the selection test passed on this version. The
+      selection test replaces npm, so it cannot show that a version exists in
+      the registry. The digest comparison runs only on the rebuilt Version
+      Packages PR and is skipped elsewhere.
+    quotes:
+    - path: scripts/test-npm-changesets.py
+      line: 219
+      text: 'def test_graph_errors_never_write_partial_outputs(self):'
+    - path: scripts/test-npm-changesets.py
+      line: 395
+      text: 'def test_unchanged_importer_must_match_lock(self):'
+    - path: scripts/test-version-packages.py
+      line: 17
+      text: >-
+        @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs
+        on the rebuilt Version Packages PR")
