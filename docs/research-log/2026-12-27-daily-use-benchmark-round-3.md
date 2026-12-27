@@ -119,11 +119,33 @@ model**, not on correctness — Backstage's owner-only policy hides whole non-ow
 Seikika keeps entities and summaries visible and gates the scorecard detail. That difference is the
 Round-3 result a reviewer should take away, now that both are configured fairly.
 
+## Role runs (lived-experience layer)
+
+Fresh agents, two at a time (coordinator pacing, no Fable), each given one product's HTTP API, a role
+task, and a per-user identity, told to answer from the API and report every call (effort) and any
+friction (experience). Graded against `/tmp/bc/r3/org.json`.
+
+| Role task | Seikika | Backstage |
+|---|---|---|
+| **On-call incident** — owner, system, co-services, who-to-page for `platform-svc-1` | correct; **3 calls**; no friction | correct; **3 calls**; no friction |
+| **Core-system escalation sheet** (multi-hop) — every `core` component with owner, team members, deprecated flag | correct; **3 calls**; no friction | correct; **3 calls**; no friction |
+
+On shared-fact tasks the two products **tie on correctness and on effort**: identical call counts,
+and the same join shape on both (list once, then one group fetch per distinct owning team). Neither
+API exposes a single "component with its owning team expanded" endpoint, so both agents did the same
+manual join — equal friction, flagged on each side. A member-ref-prefix snag the Seikika agent raised
+was traced to the run's own brief wording, not the Seikika contract (the payload returns bare member
+names plus structural relation edges), so it is **not** a fault. This confirms the deterministic pass:
+the products separate on the **access model** (measured above), not on whether an engineer can get the
+answer or how hard it is on routine tasks.
+
 ## Still open (next)
 
-The role runs with several fresh agents per product on these hard tasks (lived-experience layer:
-can an agent get the right answer, and with how much effort, on each surface), held to ≤2 agents at a
-time per the coordinator's pacing. The clean cross-product change-action A/B awaits real GitHub.
+The clean cross-product change-action A/B (R2-B) against a **real** Gitea/GitLab container (run by the
+"Run real Backstage templates in Seikika" thread) — both products open the same change (PR/MR adding a
+file) against the same real server; awaiting that thread's setup. Further role coverage (service-owner
+and security-reviewer, the access-scoped roles) can be added, but those exercise the access-model
+difference already quantified above.
 
 ## Reproduce
 
