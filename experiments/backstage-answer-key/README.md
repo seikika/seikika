@@ -44,7 +44,7 @@ its owner's to publish.
 valid in Backstage. These still get lost without a request noticing: annotations and labels of people, the letter
 case of emails, and `spec.dependencyOf`, whose relation stays.
 
-## Twenty-nine readers
+## Thirty-one readers
 
 Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7. The last two had catalogs that no
 earlier reader had seen.
@@ -172,13 +172,40 @@ served portal, 0.20.0 gave the component to the other repository for good. The r
 over the claim, a restart, a change of settings and the correction. An older portal that already gave an entity away
 does not take it back.
 
-Open after this round: duplicates, a misspelled kind and held removals raise no alert, and an owner that does not exist
-is not mentioned at all.
+Open after that round: duplicates, a misspelled kind and held removals raised no alert, and an owner that does not exist
+was not mentioned at all.
+
+**Readers 30 and 31 had a check before merges,** [`seikika catalog check`](../../docs/decisions/D01MAVNCQGSTY446T2K4MYXCE2X.md),
+and the alerts for duplicates and misspelled kinds. Reader 30 moved a catalog of 34 repositories in a company with
+GitLab, reader 31 one repository with 50 entities in a company with GitHub. The task was that of readers 24 to 29. It
+also said that colleagues change the files through merge or pull requests, and asked them to set up what they would
+really run. It did not name the check. The guide did.
+
+**Both would keep Backstage off, both with conditions, and the check is still one of them.** What changed is its form:
+
+| | Readers 24 to 29 | Readers 30 and 31 |
+|---|---|---|
+| Check before a merge | Write one, with a list of what to ignore | Make the supplied one a required job, set up once per repository |
+| Mistakes of the week that it stopped | | All five for each reader, with the file and the reason |
+| Alerts | Three metrics, and lines of the log | Metrics and readiness |
+| The other conditions | Update the checkouts, revoke a leaver's token, protect the people, a service manager and backups | The same |
+
+They found faults in the check too, repaired since:
+
+| Fault | Now |
+|---|---|
+| With a portal to ask, it refused all five repairs of a broken file in the repository with the groups | All five pass. The 17 commits of reader 31's week were checked again against the running portal: each mistake fails and each repair passes |
+| A withdrawn claim on another repository's entity counted as a removal | A note names the repository that has it |
+| A person leaves while a file with groups is broken, and nothing says that they may keep access | A note says so |
+| The example for GitLab did not ask the portal, so an owner that does not exist passed | Both examples pass the portal's address and token |
+
+Open: a checkout that disappears removes its entities without an alert when it holds less than 90% of them. The guide
+now has a script that updates checkouts in place, which both readers missed.
 
 ## Limits
 
 - Descriptors with a remote `$text` or URL target were not fetched, so those entities are missing on both sides.
-- The largest compared catalog has 307 entities, and most have few people. Readers 14 to 29 were agents of one model.
+- The largest compared catalog has 307 entities, and most have few people. Readers 14 to 31 were agents of one model.
   They added invented people to most catalogs, read local checkouts, and spent minutes, not a week. The larger entities were not timed.
 - The Backstages ran without a permission policy, and the comparison reads as an administrator.
 - Requests come from templates, not from recorded traffic. Readers were agents, whose context held this repository's

@@ -83,6 +83,8 @@ struct Read {
     mistakes: BTreeSet<String>,
     /// What only the log says.
     remarks: BTreeSet<String>,
+    /// The mistakes that keep groups and users as they were.
+    frozen: BTreeSet<String>,
     /// What the portal keeps for the next read.
     state: Value,
 }
@@ -180,6 +182,10 @@ fn check(options: &Options, name: &str, change: &Change) -> Result<(Findings, us
         ));
     }
     let mut found = compare(before.as_ref(), &after);
+    let target = target(options)?;
+    let portal = Portal::new(target.as_ref())?;
+    let slug = change::slug();
+    let slug = slug.as_deref();
     if let Some(before) = &before {
         let gone: Vec<_> = before
             .entries
@@ -192,7 +198,13 @@ fn check(options: &Options, name: &str, change: &Change) -> Result<(Findings, us
         };
         for (entity, was) in gone {
             let what = format!("{name}/{}: {entity} is no longer declared", was.path);
-            match meant.contains(entity) {
+            if let Some(Some(place)) = portal.holder(&was.id, name, slug)? {
+                found.notes.push(format!("{what} here. {place} is used"));
+                continue;
+            }
+            // A person's id in the portal is their email.
+            let id = was.login.as_ref().map(|l| format!("user:default/{l}"));
+            match meant.contains(entity) || id.is_some_and(|id| meant.contains(&id)) {
                 true => found
                     .notes
                     .push(format!("{what}, as a commit message says")),
@@ -203,8 +215,6 @@ fn check(options: &Options, name: &str, change: &Change) -> Result<(Findings, us
             }
         }
     }
-    let target = target(options)?;
-    let portal = Portal::new(target.as_ref())?;
     others(options, name, &portal, before.as_ref(), &after, &mut found)?;
     Ok((found, after.entries.len()))
 }
@@ -231,6 +241,11 @@ fn compare(before: Option<&Read>, after: &Read) -> Findings {
     let mut found = Findings::default();
     for what in &after.mistakes {
         match before.is_some_and(|b| b.mistakes.contains(what)) {
+            // Nobody knows here what the file held for the portal.
+            true if after.frozen.contains(what) => found.notes.push(format!(
+                "groups and users may stay as they were until this is fixed: {what} (not from \
+                 this change)"
+            )),
             true => found.notes.push(format!("{what} (not from this change)")),
             false => found.mistakes.push(what.clone()),
         }
@@ -296,15 +311,20 @@ fn others(
     after: &Read,
     found: &mut Findings,
 ) -> Result<(), String> {
+    let slug = change::slug();
+    let slug = slug.as_deref();
     // A portal knows better, and does not say it of a person.
     let has_all = options.org && !portal.is_known() && before.is_some_and(Read::has_every_owner);
     for (entity, now) in &after.entries {
         let was = before.and_then(|b| b.entries.get(entity));
         let here = format!("{name}/{}", now.path);
         if was.is_none()
-            && let Some(holder) = portal.holder(&now.id, name)?
+            && let Some(holder) = portal.holder(&now.id, name, slug)?
         {
             found.mistakes.push(match holder {
+                // The portal does not know the file of a group or a person, and the connector
+                // reports two in the repositories that may define them.
+                None if entity.starts_with("group:") || entity.starts_with("user:") => continue,
                 Some(place) => {
                     let mut places = [place.as_str(), &here];
                     places.sort_unstable();
@@ -408,9 +428,13 @@ impl Connector {
             return Err(why.unwrap_or("the connector did not finish its read".into()));
         };
         // The log says each mistake too, with what follows from it.
-        let remarks = of("log")
-            .filter(|f| matches!(f["level"].as_str(), Some("warn" | "error")))
-            .map(|f| text(&f["message"]))
+        let said = of("log").filter(|f| matches!(f["level"].as_str(), Some("warn" | "error")));
+        let said: Vec<String> = said.map(|f| text(&f["message"])).collect();
+        let stays = "groups and users stay as they were until this is fixed: ";
+        let frozen = said.iter().filter_map(|said| said.strip_prefix(stays));
+        let frozen = frozen.map(str::to_owned).collect();
+        let remarks = said
+            .into_iter()
             .filter(|said| !mistakes.iter().any(|what| said.contains(what)));
         let remarks = remarks.collect();
         let ours = of("record").filter(|f| f["data"]["repo"] == self.name.as_str());
@@ -418,6 +442,7 @@ impl Connector {
             entries: ours.map(|f| entry(&f["data"])).collect(),
             mistakes,
             remarks,
+            frozen,
             state: state["cursor"].clone(),
         })
     }

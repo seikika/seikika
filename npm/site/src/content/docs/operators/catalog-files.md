@@ -202,7 +202,18 @@ The API writes the slash in an ID as `%2F`. The command `seikika get` needs a to
 
 In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 
-The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub, or [another code host](https://seikika.com/next/operators/code-hosts/) in the Next edition, shows the change within the `freshness` interval, plus the time of one read.
+The portal sees what is on disk, so something must update the checkouts. Run a script such as this one every minute, for example from cron, and raise an alert when it fails or stops running, because the portal cannot tell old files from current ones:
+
+```sh
+status=0
+for repo in /srv/catalog/*/; do
+  git -C "$repo" fetch --quiet origin &&
+    git -C "$repo" reset --quiet --hard '@{upstream}' || status=1
+done
+exit $status
+```
+
+Update the checkouts in place instead of deleting them to clone them again. A portal that reads GitHub, or [another code host](https://seikika.com/next/operators/code-hosts/) in the Next edition, shows the change within the `freshness` interval, plus the time of one read.
 
 **A file with an error keeps the entities it declared before,** and every other file goes on updating. A `Location` that names a file which does not exist, such as a misspelled one, also keeps what its repository declared before. The log names each file. An administrator can also ask the portal, which names the first one. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
 
@@ -235,7 +246,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: seikika/seikika/actions/catalog-check@vVERSION
-        with: {seikika-version: VERSION}
+        with:
+          seikika-version: VERSION
+          portal-url: ${{ vars.SEIKIKA_URL }}
+          portal-token: ${{ secrets.SEIKIKA_TOKEN }}
 ```
 
 On GitLab, in `.gitlab-ci.yml`:
@@ -247,6 +261,8 @@ catalog:
   rules: [{if: $CI_PIPELINE_SOURCE == "merge_request_event"}]
   script: [seikika catalog check]
 ```
+
+Give all repositories the variables `SEIKIKA_URL`, the address of your portal, and `SEIKIKA_TOKEN`, a token with `--scope read` that CI keeps secret. On GitHub these are an organization variable and secret, on GitLab group variables that branches which are not protected can read. With them, the check asks the portal whether another repository has the entity already, and whether the group that owns it exists. Without them it leaves both out. The runner must reach the portal. A change from a fork usually gets no secrets, and then the check fails.
 
 Then make the job required: a required status check on GitHub, or **Pipelines must succeed** on GitLab. In another CI system or on your own machine, name the branch that the change goes into, with the whole history in the checkout: `seikika catalog check --base origin/main`.
 
@@ -263,17 +279,16 @@ error: shop/svc/web.yaml: component:default/web is no longer declared, so the po
 | Groups and users in a repository that `orgFrom` does not name | Ignore them |
 | An owner that does not exist, where the check can know it | Show the entity with an owner that nobody belongs to |
 
-Three things need an option. The action has inputs with the same names.
+Two kinds of repositories need an option, or the input of the same name in the action:
 
 | Your repository | Option |
 |---|---|
 | Has catalog files other than `catalog-info.yaml` | `--path org.yaml`, with every entry of `paths` in the portal. The action's input is `paths`, one per line |
-| Defines the groups and users | `--org`, or `org: true`. The check then reads them too. If every owner was declared in this repository before the change, it fails for one that is not |
-| Is one of several | `--url` and `--token`, or `portal-url` and `portal-token`. The check asks your portal whether another repository has the entity already, and whether the group that owns it exists. Create the token with `--scope read` and keep it in a CI secret. The runner must reach the portal, and a change from a fork usually gets no secrets, so the check fails there |
+| Defines the groups and users | `--org`, or `org: true`. The check then reads them too. Without a portal to ask, it fails for an owner that the repository does not declare, if it declared every owner before the change |
 
 **To remove an entity on purpose,** write the line that the error shows in a commit message of the change. A comma separates several entities. To move one to another repository, remove it first, wait until the portal has read that, and then add it. A new owner that exists does not fail the job. The check prints it as a note, for the reviewer.
 
-What was wrong before the change is a note too, so you can add the check to a catalog that still has mistakes. Without a base to compare with, the check says so, and every mistake fails it. Exit code 1 means a mistake, and 2 that the check could not tell, such as when the portal does not answer.
+What was wrong before the change is a note too, so you can add the check to a catalog that still has mistakes. Read the notes when somebody leaves: while a file with groups or users is broken, the portal keeps everyone's membership, so the person you remove keeps access until the file is repaired. Without a base to compare with, the check says so, and every mistake fails it. Exit code 1 means a mistake, and 2 that the check could not tell, such as when the portal does not answer.
 
 The check does not see two open changes that add the same entity. The portal does when both are merged: the first one that it read keeps the entity, and the [alert](#5-check-that-edits-arrive) fires. The check also does not read the portal's own configuration. For that, run `seikika connector records --portal portal --name catalog --strict` in the CI of the repository that holds `portal`.
 

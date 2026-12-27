@@ -303,7 +303,8 @@ fn portal() -> String {
                 }
                 "component:default/taken" => ("200 OK", place("file:api/catalog-info.yaml")),
                 "component:default/mine" => ("200 OK", place("file:shop/svc/web.yaml")),
-                "group:default/platform" => ("200 OK", place("file:org/org.yaml")),
+                // As in a portal, which has no file for a group.
+                "group:default/platform" => ("200 OK", json!({"id": id, "fields": {}})),
                 _ => ("404 Not Found", json!({"code": "not-found"})),
             };
             let body = body.to_string();
@@ -347,6 +348,52 @@ fn a_portal_knows_the_other_repositories() {
                 not have";
     assert!(output.contains(said), "{output}");
     assert_eq!(ask("bad").0, 2);
+    // A claim that is withdrawn removes nothing, because another repository has the entity.
+    add("taken", "platform");
+    repo.commit("Claim it");
+    repo.write("svc/web.yaml", &web);
+    let (code, output) = repo.check(&["--base", "main", "--url", &url, "--token", "good"]);
+    assert_eq!(code, 0, "{output}");
+    let said = "component:default/taken is no longer declared here. api/catalog-info.yaml is used";
+    assert!(output.contains(said), "{output}");
+}
+
+/// While the file is broken, the portal has what it declared, and the check does not know that.
+#[test]
+fn a_repair_of_the_groups_passes() {
+    let repo = Repo::new();
+    let url = portal();
+    let ask = || repo.check(&["--org", "--base", "main", "--url", &url, "--token", "good"]);
+    let org = "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: platform}\n\
+               spec: {type: team, children: []}\n---\napiVersion: backstage.io/v1alpha1\n\
+               kind: User\nmetadata: {name: ada}\nspec: {profile: {email: ada@acme.example}, \
+               memberOf: [platform]}\n";
+    repo.write("svc/pay.yaml", org);
+    repo.commit("Add a group");
+    // The portal's id of a person names them too.
+    repo.git(&["checkout", "--quiet", "-b", "leave"]);
+    repo.write("svc/pay.yaml", org.split("---").next().unwrap());
+    let (code, output) = ask();
+    assert_eq!(code, 1, "{output}");
+    assert!(output.contains("Catalog-Removes: user:default/ada"));
+    repo.commit("Ada leaves\n\nCatalog-Removes: user:ada@acme.example");
+    let (code, output) = ask();
+    assert_eq!(code, 0, "{output}");
+    repo.git(&["checkout", "--quiet", "main"]);
+    repo.write(
+        "svc/pay.yaml",
+        &org.replace("spec: {type", "spec: {type: {"),
+    );
+    repo.commit("Break it");
+    repo.write("other.txt", "");
+    let (code, output) = ask();
+    assert_eq!(code, 0, "{output}");
+    let said =
+        "note: groups and users may stay as they were until this is fixed: shop/svc/pay.yaml: ";
+    assert!(output.contains(said), "{output}");
+    repo.write("svc/pay.yaml", org);
+    let (code, output) = ask();
+    assert_eq!(code, 0, "{output}");
 }
 
 #[test]

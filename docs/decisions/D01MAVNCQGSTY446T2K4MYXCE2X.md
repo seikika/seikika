@@ -36,7 +36,8 @@ The last one, as `seikika catalog check`, with an action for GitHub around it an
 4. A new owner is a note: it is the reviewer's decision, and nobody can tell it from a mistake. An owner that does not
    exist fails where the check can know it, from a running portal, or from a repository that
    declared every owner before.
-5. A running portal is optional. It says which repository has an entity already.
+5. A running portal is optional. It says which repository has an entity already. It names no file for groups and
+   people, so the check leaves those to the connector.
 6. A check that cannot tell exits with 2 and does not pass.
 
 ## Consequences
@@ -51,7 +52,9 @@ The check cannot see two open changes that add one entity, and it does not check
 
 Tests in `crates/seikika-cli/tests/catalog_check.rs` run the real connector on repositories with each mistake, on a
 shallow checkout as GitHub makes it and against a stand-in for the portal. A served portal gave the same words for two
-repositories that declare one entity. RESULTS
+repositories that declare one entity. On 13 public catalogs, unchanged files gave no mistake. Two more agents used the
+check for a week of edits. It stopped every mistake, and both make it a required job, so the condition stays and costs
+one setup. [Agents and results](../../experiments/backstage-answer-key/README.md)
 
 Reopen when a mistake that the check let pass removes, freezes or hands over an entity, or when teams write
 `Catalog-Removes` without reading it.

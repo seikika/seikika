@@ -13,6 +13,7 @@ pub struct Portal<'a> {
 }
 
 impl<'a> Portal<'a> {
+    /// A client for `target`.
     pub fn new(target: Option<&'a Target>) -> Result<Self, String> {
         let connect = |target| -> Result<_, String> {
             let client = reqwest::Client::builder().timeout(Duration::from_secs(30));
@@ -31,19 +32,24 @@ impl<'a> Portal<'a> {
         self.target.is_some()
     }
 
-    /// Where another repository than `repo` declares the entity `id`, if one does. `Some(None)`
-    /// is an entity that the portal has from somewhere it does not say.
-    pub fn holder(&self, id: &str, repo: &str) -> Result<Option<Option<String>>, String> {
+    /// Where another repository declares the entity `id`, if one does. `name` is this repository's
+    /// name in the portal, and `slug` its whole path on its host. `Some(None)` is an entity that
+    /// the portal has from somewhere it does not say.
+    pub fn holder(
+        &self,
+        id: &str,
+        name: &str,
+        slug: Option<&str>,
+    ) -> Result<Option<Option<String>>, String> {
         let Some(entity) = self.get(id)? else {
             return Ok(None);
         };
         let place = &entity["fields"]["annotations"]["backstage.io/managed-by-location"];
         let place = place.as_str().and_then(place_of);
-        let own = |place: &String| {
-            let holder = place.split('/').next().unwrap_or_default();
-            holder.eq_ignore_ascii_case(repo)
-        };
-        Ok((!place.as_ref().is_some_and(own)).then_some(place))
+        Ok(match place {
+            Some(place) if place.is_in(name, slug) => None,
+            place => Some(place.map(|p| format!("{}/{}", p.repo, p.path))),
+        })
     }
 
     /// Whether the portal has the group `owner`, whose id there is `id`. Nobody can tell without a
@@ -88,17 +94,63 @@ impl<'a> Portal<'a> {
     }
 }
 
-/// The repository and path in a location, as `file:web/catalog-info.yaml` or an address on GitHub.
-fn place_of(location: &str) -> Option<String> {
-    if let Some(place) = location.strip_prefix("file:") {
-        return Some(place.to_owned());
+/// A file in a repository.
+#[derive(Debug, PartialEq)]
+struct Place {
+    /// The name of a checkout, or the whole path of a repository on its host.
+    repo: String,
+    is_whole: bool,
+    path: String,
+}
+
+impl Place {
+    fn is_in(&self, name: &str, slug: Option<&str>) -> bool {
+        let repo = self.repo.to_lowercase();
+        match slug.filter(|_| self.is_whole) {
+            Some(slug) => repo == slug.to_lowercase(),
+            None => format!("/{repo}").ends_with(&format!("/{}", name.to_lowercase())),
+        }
+    }
+}
+
+/// The file in a location, as `file:web/catalog-info.yaml` or an address on one of the hosts that
+/// the connector reads.
+fn place_of(location: &str) -> Option<Place> {
+    let place = |repo: &[&str], path: &str, is_whole| Place {
+        repo: repo.join("/").replace("%20", " "),
+        is_whole,
+        path: path.trim_start_matches('/').replace("%20", " "),
+    };
+    if let Some(file) = location.strip_prefix("file:") {
+        let (repo, path) = file.split_once('/')?;
+        return Some(place(&[repo], path, false));
     }
     let url = reqwest::Url::parse(location.strip_prefix("url:")?).ok()?;
     let parts: Vec<&str> = url.path_segments()?.collect();
-    let [_, repo, "blob" | "tree", _, path @ ..] = parts.as_slice() else {
-        return None;
-    };
-    Some(format!("{repo}/{}", path.join("/")))
+    let at = |name: &str| parts.iter().position(|part| *part == name);
+    // GitLab, whose repositories are in groups of any depth.
+    if let Some(i) = at("-") {
+        return Some(place(&parts[..i], &parts.get(i + 3..)?.join("/"), true));
+    }
+    // Azure DevOps.
+    if let Some(i) = at("_git") {
+        let (_, path) = url.query_pairs().find(|(key, _)| key == "path")?;
+        let repo = [&parts[..i], &[*parts.get(i + 1)?]].concat();
+        return Some(place(&repo, &path, true));
+    }
+    // Bitbucket Data Center, which can be below a path of its own.
+    if let Some(i) = at("projects")
+        && let [_, project, "repos", repo, "browse", path @ ..] = &parts[i..]
+    {
+        return Some(place(&[project, repo], &path.join("/"), true));
+    }
+    match parts.as_slice() {
+        // GitHub and Bitbucket Cloud.
+        [owner, repo, "blob" | "tree" | "src", _, path @ ..] => {
+            Some(place(&[owner, repo], &path.join("/"), true))
+        }
+        _ => None,
+    }
 }
 
 #[cfg(test)]
@@ -107,15 +159,39 @@ mod tests {
 
     #[test]
     fn a_location_names_the_repository_and_the_file() {
-        for (location, place) in [
-            ("file:web/a/b.yaml", Some("web/a/b.yaml")),
+        for (location, repo) in [
+            ("file:web/a/b.yaml", "web"),
             (
                 "url:https://github.com/acme/web/blob/HEAD/a/b.yaml",
-                Some("web/a/b.yaml"),
+                "acme/web",
             ),
-            ("url:https://portal.example/x", None),
+            (
+                "url:https://git.example/acme/pay/web/-/blob/HEAD/a/b.yaml",
+                "acme/pay/web",
+            ),
+            (
+                "url:https://dev.azure.com/acme/Web%20Shop/_git/web?path=%2Fa%2Fb.yaml",
+                "acme/Web Shop/web",
+            ),
+            (
+                "url:https://bitbucket.org/acme/web/src/HEAD/a/b.yaml",
+                "acme/web",
+            ),
+            (
+                "url:https://git.example/projects/PAY/repos/web/browse/a/b.yaml",
+                "PAY/web",
+            ),
         ] {
-            assert_eq!(place_of(location).as_deref(), place, "{location}");
+            let place = place_of(location).unwrap();
+            assert_eq!(
+                (place.repo.as_str(), place.path.as_str()),
+                (repo, "a/b.yaml")
+            );
+            assert!(place.is_in("Web", None), "{location}");
+            assert!(!place.is_in("eb", None), "{location}");
+            let other = place.is_in("web", Some("acme/other/web"));
+            assert_eq!(other, !place.is_whole, "{location}");
         }
+        assert_eq!(place_of("url:https://portal.example/x"), None);
     }
 }

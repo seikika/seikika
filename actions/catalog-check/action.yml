@@ -1,5 +1,7 @@
 name: Check catalog files
-description: Fail a pull request that would remove, freeze or hand over a catalog entry.
+description: >-
+  Fail a pull request that would remove, freeze or hand over a catalog
+  entry.
 author: Seikika
 
 inputs:
@@ -7,9 +9,7 @@ inputs:
     description: Published Seikika version to download and verify.
   seikika-dir:
     description: Directory containing prebuilt binaries. Use this or seikika-version.
-  working-directory:
-    description: Checkout to check.
-    default: .
+  working-directory: {description: Checkout to check., default: .}
   paths:
     description: >-
       The repository's catalog files, by path or pattern, one per line. The

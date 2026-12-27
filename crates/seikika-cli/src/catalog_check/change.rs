@@ -55,8 +55,7 @@ impl Change {
 
     /// The repository's name on GitHub or GitLab, or of its checkout.
     pub fn name(&self) -> String {
-        let of = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
-        let named = of("GITHUB_REPOSITORY").or_else(|| of("CI_PROJECT_PATH"));
+        let named = slug();
         let named = named.or_else(|| self.git(["remote", "get-url", "origin"]).ok());
         let named = named.unwrap_or_else(|| self.dir.display().to_string());
         let named = named.trim_end_matches(['/', '\\']);
@@ -161,6 +160,12 @@ impl Change {
         ];
         git(&self.dir, ["read-tree", "-u", "--reset", tree], &env).map(drop)
     }
+}
+
+/// The repository's whole path on GitHub or GitLab, in their CI.
+pub fn slug() -> Option<String> {
+    let of = |name: &str| std::env::var(name).ok().filter(|v| !v.is_empty());
+    of("GITHUB_REPOSITORY").or_else(|| of("CI_PROJECT_PATH"))
 }
 
 /// Where the change starts that a CI system runs for.

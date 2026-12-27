@@ -982,12 +982,7 @@ fn main() -> ExitCode {
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
-        Command::Catalog { command } => match command {
-            CatalogCommand::Draft(options) => init::catalog_draft::run(&options)
-                .map(|()| ExitCode::SUCCESS)
-                .unwrap_or_else(fail),
-            CatalogCommand::Check(options) => catalog_check::run(&options),
-        },
+        Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
@@ -1097,6 +1092,15 @@ fn token_command(command: TokenCommand) -> ExitCode {
             user,
             database_url,
         } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
+    }
+}
+
+fn catalog(command: &CatalogCommand) -> ExitCode {
+    match command {
+        CatalogCommand::Draft(options) => init::catalog_draft::run(options)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        CatalogCommand::Check(options) => catalog_check::run(options),
     }
 }
 
