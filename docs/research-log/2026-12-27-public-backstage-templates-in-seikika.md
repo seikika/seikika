@@ -119,6 +119,10 @@ The three more that differ are templates of one repository. They copy all of its
 on a workspace refuses. This check also showed that a first limit of 100 changes in a run stopped templates that ask
 a service 240 times whether it is ready. The limit now counts only the steps that publish files.
 
+The engine's `package-lock.json` first lacked the React packages that Backstage asks its host to supply, so a plain
+`npm ci` refused it and only `--legacy-peer-deps` worked. Eight packages were added and no other version changed.
+CI now installs the engine and runs the comparison's own tests.
+
 ## Checks of the product itself
 
 `examples/backstage-templates/acceptance.mjs --browser` imports a template, serves the portal, fills in the form,

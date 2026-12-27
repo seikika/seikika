@@ -105,6 +105,7 @@ impl From<String> for Stop {
     }
 }
 
+/// Read one entry of `templates` in the settings.
 pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
     let at = format!("templates.{action}");
     let fields = entry.as_object().ok_or(format!("{at} must be an object"))?;
@@ -474,7 +475,77 @@ impl GitHub {
         confirmed: Option<&[Value]>,
     ) -> Result<Pass, Stop> {
         let mut read = Read::default();
-        let (text, commit, address) = self.software_template(t, pins, &mut read).await?;
+        let mut pass = self.begin(action, t, command, pins, &mut read).await?;
+        let mut logged = 0;
+        let mut waited = Duration::ZERO;
+        loop {
+            // A cancelled command stops here, however much the template computes.
+            tokio::task::yield_now().await;
+            let need = pass.run.need();
+            if let Some(out) = out.as_deref_mut() {
+                for line in &pass.run.log[logged..] {
+                    out.log("info", line);
+                }
+                logged = pass.run.log.len();
+            }
+            let supplied = match need {
+                Need::Finished => return Ok(pass),
+                Need::Wait(time) => {
+                    waited += time;
+                    if waited > MAX_WAIT {
+                        pass.run.fail(&format!(
+                            "the template waits for more than {} minutes in all",
+                            MAX_WAIT.as_secs() / 60
+                        ));
+                    } else if out.is_some() {
+                        tokio::time::sleep(time).await;
+                    }
+                    Ok(())
+                }
+                Need::Directory(url) => self
+                    .fetch(t, pins, &mut read, &url, true)
+                    .await
+                    .map(|tree| pass.run.tree(tree)),
+                Need::File(url) => self
+                    .fetch(t, pins, &mut read, &url, false)
+                    .await
+                    .map(|tree| pass.run.tree(tree)),
+                Need::Entities(references) => requests::entities(&t.endpoints, &references)
+                    .await
+                    .map(|found| pass.run.entities(found)),
+                Need::Operation(operation) => {
+                    let marker = self.marked(action, t, &pass, &operation);
+                    let context = steps::Context {
+                        template: t,
+                        command,
+                        marker,
+                        confirmed,
+                    };
+                    let act = out.as_deref_mut();
+                    self.operate(&context, &operation, &mut pass.made, act)
+                        .await
+                        .map(|outputs| pass.run.done(outputs))
+                }
+            };
+            match supplied {
+                Ok(()) => {}
+                // A preview ends at the first problem. A run lets the template's own steps see it.
+                Err(stop) if out.is_none() => return Err(stop),
+                Err(stop) => pass.run.fail(&stop.message()),
+            }
+        }
+    }
+
+    /// Read the template, check the answers and start it.
+    async fn begin(
+        &self,
+        action: &str,
+        t: &SoftwareTemplate,
+        command: &Value,
+        pins: &mut Pins,
+        read: &mut Read,
+    ) -> Result<Pass, Stop> {
+        let (text, commit, address) = self.software_template(t, pins, read).await?;
         let blocked = |e: String| Stop::Blocked(vec![e]);
         let answers = run::answers(&text, None, &command["inputs"], &self.web(), &self.org);
         let answers = answers.map_err(blocked)?;
@@ -507,76 +578,13 @@ impl GitHub {
             now: pins.now,
         };
         let run = Run::start(&text, None, options).map_err(blocked)?;
-        let mut pass = Pass {
+        Ok(Pass {
             text,
             run,
             made: Made::default(),
             commit,
             values: values.as_object().cloned().unwrap_or_default(),
-        };
-        let mut logged = 0;
-        let mut waited = Duration::ZERO;
-        loop {
-            // A cancelled command stops here, however much the template computes.
-            tokio::task::yield_now().await;
-            let need = pass.run.need();
-            if let Some(out) = out.as_deref_mut() {
-                for line in &pass.run.log[logged..] {
-                    out.log("info", line);
-                }
-                logged = pass.run.log.len();
-            }
-            match need {
-                Need::Finished => break,
-                Need::Wait(time) => {
-                    waited += time;
-                    if waited > MAX_WAIT {
-                        pass.run.fail(&format!(
-                            "the template waits for more than {} minutes in all",
-                            MAX_WAIT.as_secs() / 60
-                        ));
-                    } else if out.is_some() {
-                        tokio::time::sleep(time).await;
-                    }
-                }
-                Need::Directory(url) => match self.fetch(t, pins, &mut read, &url, true).await {
-                    Ok(tree) => pass.run.tree(tree),
-                    Err(stop) if out.is_none() => return Err(stop),
-                    Err(stop) => pass.run.fail(&stop.message()),
-                },
-                Need::File(url) => match self.fetch(t, pins, &mut read, &url, false).await {
-                    Ok(tree) => pass.run.tree(tree),
-                    Err(stop) if out.is_none() => return Err(stop),
-                    Err(stop) => pass.run.fail(&stop.message()),
-                },
-                Need::Entities(references) => {
-                    match requests::entities(&t.endpoints, &references).await {
-                        Ok(found) => pass.run.entities(found),
-                        Err(stop) if out.is_none() => return Err(stop),
-                        Err(stop) => pass.run.fail(&stop.message()),
-                    }
-                }
-                Need::Operation(operation) => {
-                    let marker = self.marked(action, t, &pass, &operation);
-                    let context = steps::Context {
-                        template: t,
-                        command,
-                        marker,
-                        confirmed,
-                    };
-                    let act = out.as_deref_mut();
-                    match self
-                        .operate(&context, &operation, &mut pass.made, act)
-                        .await
-                    {
-                        Ok(outputs) => pass.run.done(outputs),
-                        Err(stop) if out.is_none() => return Err(stop),
-                        Err(stop) => pass.run.fail(&stop.message()),
-                    }
-                }
-            }
-        }
-        Ok(pass)
+        })
     }
 
     /// The record that a new repository carries of where it came from.

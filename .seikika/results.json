@@ -494,13 +494,57 @@
           "29b2a3c3"
         ],
         "short-functions": [
-          "0a00b1c3",
           "29b2a3c3",
           "a3829b30"
         ],
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "fully-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "public-api-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "simple-functions": [
+          "1167b18d",
+          "5fbe8343",
+          "bf8ed005"
         ]
       },
       "crate:seikika-surface-port": {
@@ -581,6 +625,19 @@
         ]
       },
       "example:examples/acme-live/seed/systems/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
+      "example:examples/backstage-templates/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "cites-the-design": [
           "a1817f31"
         ],
@@ -4050,7 +4107,7 @@
         "failing": {
           "bounded-complexity": 1,
           "no-huge-functions": 1,
-          "short-functions": 3,
+          "short-functions": 2,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4068,6 +4125,18 @@
       },
       "crate:seikika-org-wasm": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "failing": {
+          "fully-documented": 17,
+          "public-api-documented": 17,
+          "simple-functions": 3
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4241,6 +4310,9 @@
       "dependency:cargo:reqwest": {
         "level": "gold"
       },
+      "dependency:cargo:rquickjs": {
+        "level": "gold"
+      },
       "dependency:cargo:rustix": {
         "level": "gold"
       },
@@ -4308,6 +4380,9 @@
         "level": "gold"
       },
       "dependency:cargo:tracing-subscriber": {
+        "level": "gold"
+      },
+      "dependency:cargo:url": {
         "level": "gold"
       },
       "dependency:cargo:walkdir": {
@@ -5092,6 +5167,9 @@
       "doc:examples/backstage-permissions/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-templates/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -5216,6 +5294,9 @@
         "level": "silver"
       },
       "doc:experiments/backstage-migration/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/backstage-templates/README.md": {
         "level": "silver"
       },
       "doc:experiments/backstage-ux/README.md": {
@@ -5460,6 +5541,19 @@
       "example:examples/backstage-permissions/README.md": {
         "level": "gold"
       },
+      "example:examples/backstage-templates/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -5688,6 +5782,9 @@
         "level": "gold"
       },
       "example:experiments/backstage-migration/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-templates/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-ux/README.md": {
@@ -6001,6 +6098,9 @@
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
+      "package-json:experiments/backstage-templates/engine/package.json": {
+        "level": "gold"
+      },
       "package-json:experiments/browser-sign-in/package.json": {
         "level": "gold"
       },
@@ -6020,6 +6120,9 @@
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {
+        "level": "gold"
+      },
+      "package-json:npm/scaffold-engine/package.json": {
         "level": "gold"
       },
       "package-json:npm/site/package.json": {
@@ -6512,7 +6615,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 863
+          "lines-covered": 844
         },
         "level": "bronze"
       },
@@ -6925,6 +7028,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/backstage-templates.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/branding.mdx": {
@@ -7433,6 +7539,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:backstage-templates": {
+        "level": "gold"
+      },
       "task:mise:acceptance:create-service": {
         "level": "gold"
       },
@@ -7697,6 +7806,9 @@
       "task:mise:check:research-log": {
         "level": "gold"
       },
+      "task:mise:check:scaffold-engine": {
+        "level": "gold"
+      },
       "task:mise:check:scale": {
         "level": "gold"
       },
@@ -7926,6 +8038,9 @@
         "level": "gold"
       },
       "task:mise:test:assurance": {
+        "level": "gold"
+      },
+      "task:mise:test:backstage-templates": {
         "level": "gold"
       },
       "task:mise:test:blog": {
@@ -13925,6 +14040,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:template-import": {
+        "level": "silver"
       },
       "command:test": {
         "level": "silver"

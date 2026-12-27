@@ -43,8 +43,19 @@ impl Made {
         out.effect(effect.clone());
         self.effects.push(effect);
     }
+
+    /// Keep what GitHub answered in place of what the preview predicted.
+    fn learn(&mut self, predicted: &Outputs, outputs: &Outputs) {
+        for (name, real) in outputs {
+            let shown = predicted.iter().find(|(found, _)| found == name);
+            if let Some((_, shown)) = shown.filter(|(_, shown)| shown != real) {
+                self.answered.push((real.clone(), shown.clone()));
+            }
+        }
+    }
 }
 
+/// What a step's changes depend on besides the step.
 pub struct Context<'a> {
     pub template: &'a SoftwareTemplate,
     pub command: &'a Value,
@@ -415,6 +426,7 @@ fn effect(resource: String, operation: Does, after: Value, detail: String) -> Va
     effect_on(format!("github:{resource}"), operation, after, detail)
 }
 
+/// One change, as a requester confirms it.
 pub fn effect_on(resource: String, operation: Does, after: Value, detail: String) -> Value {
     let operation = match operation {
         Does::Create => "create",
@@ -506,6 +518,101 @@ fn protection(input: &Input<'_>, slug: &str, branch: &str) -> Act {
         sent.push(call(Method::POST, signatures, Value::Null));
     }
     calls(false, effect, sent)
+}
+
+/// Start the workflow that stands in for a step: its repository, its file and the ref to run.
+fn workflow_run(context: &Context<'_>, operation: &Operation, started: [&str; 3]) -> Act {
+    let [repository, workflow, reference] = started;
+    let Operation { step, action, .. } = operation;
+    // Everyone who can read the repository sees a workflow's inputs.
+    let sent = context.template.without_secrets(&operation.input);
+    let inputs = json!({"action": action, "step": step, "input": sent.to_string()});
+    let effect = effect(
+        format!("workflow-run/{repository}/{workflow}/{step}"),
+        Does::Create,
+        json!({"ref": reference, "input": sent}),
+        format!("Start {workflow} in {repository} for {action}"),
+    );
+    let path = format!("/repos/{repository}/actions/workflows/{workflow}/dispatches");
+    let body = json!({"ref": reference, "inputs": inputs});
+    calls(true, effect, vec![call(Method::POST, path, body)])
+}
+
+fn issue(operation: &Operation, slug: &str) -> Result<Act, Stop> {
+    let input = Input(&operation.input);
+    let title = input.need("title")?;
+    let after = body(json!({
+        "title": title, "body": input.0["body"], "assignees": input.0["assignees"],
+        "milestone": input.0["milestone"], "labels": input.0["labels"],
+    }));
+    let mut sent = call(Method::POST, format!("/repos/{slug}/issues"), after.clone());
+    sent.returns = &[("issueUrl", "html_url"), ("issueNumber", "number")];
+    let detail = format!("Create the issue \"{title}\" in {slug}");
+    let resource = format!("issue/{slug}/{}", operation.step);
+    let effect = effect(resource, Does::Create, after, detail);
+    Ok(calls(true, effect, vec![sent]))
+}
+
+fn label(operation: &Operation, slug: &str) -> Act {
+    let input = Input(&operation.input);
+    let number = match &input.0["number"] {
+        Value::String(s) => s.parse().unwrap_or(0),
+        value => value.as_u64().unwrap_or(0),
+    };
+    let labels = input.texts("labels");
+    let effect = effect(
+        format!("issue-labels/{slug}/{}", operation.step),
+        Does::Update,
+        json!({"number": number, "labels": labels}),
+        format!("Label #{number} of {slug}"),
+    );
+    let path = format!("/repos/{slug}/issues/{number}/labels");
+    let sent = call(Method::POST, path, json!({"labels": labels}));
+    calls(false, effect, vec![sent])
+}
+
+fn webhook(input: &Input<'_>, slug: &str) -> Result<Act, Stop> {
+    let url = input.need("webhookUrl")?;
+    let kind = input.or("contentType", json!("form"));
+    let insecure = input.flag("insecureSsl", false);
+    let config = body(json!({
+        "url": url, "content_type": kind, "secret": input.0["webhookSecret"],
+        "insecure_ssl": if insecure { "1" } else { "0" },
+    }));
+    let events = input.or("events", json!(["push"]));
+    let active = input.flag("active", true);
+    let after = json!({"url": url, "events": events, "active": active,
+                       "content_type": kind, "insecure_ssl": insecure});
+    let effect = effect(
+        format!("webhook/{slug}/{url}"),
+        Does::Create,
+        after,
+        format!("Send events of {slug} to {url}"),
+    );
+    let sent = json!({"config": config, "events": events, "active": active});
+    let sent = call(Method::POST, format!("/repos/{slug}/hooks"), sent);
+    Ok(calls(false, effect, vec![sent]))
+}
+
+/// What a requester sees of a pull request.
+fn shown_pull(input: &Input<'_>, files: &Files, base: &str) -> Value {
+    let mut after = described(files);
+    after["base"] = json!(base);
+    if let Some(author) = input.author() {
+        after["author"] = author;
+    }
+    for (field, name) in [
+        ("description", "description"),
+        ("draft", "draft"),
+        ("reviewers", "reviewers"),
+        ("team_reviewers", "teamReviewers"),
+        ("assignees", "assignees"),
+    ] {
+        if !input.0[name].is_null() {
+            after[field] = input.0[name].clone();
+        }
+    }
+    after
 }
 
 /// The settings of a new repository, and what else `publish:github` sets on it.
@@ -668,22 +775,8 @@ impl GitHub {
                 workflow,
                 reference,
             }) => {
-                // Everyone who can read the repository sees a workflow's inputs.
-                let sent = context.template.without_secrets(&operation.input);
-                let inputs = json!({"action": action, "step": step, "input": sent.to_string()});
-                let after = json!({"ref": reference, "input": sent});
-                let body = json!({"ref": reference, "inputs": inputs});
-                let effect = effect(
-                    format!("workflow-run/{repository}/{workflow}/{step}"),
-                    Does::Create,
-                    after,
-                    format!("Start {workflow} in {repository} for {action}"),
-                );
-                let path = format!("/repos/{repository}/actions/workflows/{workflow}/dispatches");
-                (
-                    vec![calls(true, effect, vec![call(Method::POST, path, body)])],
-                    vec![],
-                )
+                let started = [repository.as_str(), workflow, reference];
+                (vec![workflow_run(context, operation, started)], vec![])
             }
             None if action == requests::REQUEST => {
                 return requests::request(context, operation, made, out).await;
@@ -712,41 +805,53 @@ impl GitHub {
                 made.effects.push(act.effect);
                 continue;
             };
-            let files = match &act.todo {
-                Todo::Commit(commit) => Some(&commit.files),
-                Todo::PullRequest(asked) => Some(&asked.commit.files),
-                Todo::Create(_) | Todo::Calls(_) => None,
-            };
-            context.confirm(&act.effect, files, made)?;
-            made.begun = false;
             let slug = Target::parse(input.0).map(|t| t.slug()).unwrap_or_default();
-            match self.act(&slug, act.todo, made, &mut outputs, out).await {
-                Ok(true) => made.record(act.effect, out),
-                Ok(false) => {}
-                Err(e) => {
-                    let detail = act.effect["detail"].as_str().unwrap_or_default().to_owned();
-                    if made.begun {
-                        let mut effect = act.effect;
-                        effect["detail"] = json!(format!("{detail} (only a part of it)"));
-                        made.record(effect, out);
-                    }
-                    if act.must {
-                        return Err(Stop::Failed(e));
-                    }
-                    let left = if made.begun { "unfinished" } else { "skipped" };
-                    out.log("warn", &format!("{left}: {detail}: {e}"));
-                }
-            }
+            self.carry_out(context, &slug, act, made, &mut outputs, out)
+                .await?;
         }
         if out.is_some() {
-            for (name, real) in &outputs {
-                let shown = predicted.iter().find(|(found, _)| found == name);
-                if let Some((_, shown)) = shown.filter(|(_, shown)| shown != real) {
-                    made.answered.push((real.clone(), shown.clone()));
-                }
-            }
+            made.learn(&predicted, &outputs);
         }
         Ok(outputs)
+    }
+
+    /// Make one confirmed change, and record it, also when only a part of it was made.
+    async fn carry_out(
+        &self,
+        context: &Context<'_>,
+        slug: &str,
+        act: Act,
+        made: &mut Made,
+        outputs: &mut Outputs,
+        out: &mut Out,
+    ) -> Result<(), Stop> {
+        let files = match &act.todo {
+            Todo::Commit(commit) => Some(&commit.files),
+            Todo::PullRequest(asked) => Some(&asked.commit.files),
+            Todo::Create(_) | Todo::Calls(_) => None,
+        };
+        context.confirm(&act.effect, files, made)?;
+        made.begun = false;
+        let e = match self.act(slug, act.todo, made, outputs, out).await {
+            Ok(true) => {
+                made.record(act.effect, out);
+                return Ok(());
+            }
+            Ok(false) => return Ok(()),
+            Err(e) => e,
+        };
+        let detail = act.effect["detail"].as_str().unwrap_or_default().to_owned();
+        if made.begun {
+            let mut effect = act.effect;
+            effect["detail"] = json!(format!("{detail} (only a part of it)"));
+            made.record(effect, out);
+        }
+        if act.must {
+            return Err(Stop::Failed(e));
+        }
+        let left = if made.begun { "unfinished" } else { "skipped" };
+        out.log("warn", &format!("{left}: {detail}: {e}"));
+        Ok(())
     }
 
     /// The repository that a step changes, if the operator lets this template change it.
@@ -815,16 +920,7 @@ impl GitHub {
         let new = made.branches.contains_key(&key);
         let action = operation.action.as_str();
         if matches!(action, "publish:github" | "github:repo:create") {
-            if new || self.get(&format!("/repos/{slug}")).await?.is_some() {
-                return blocked(format!("{slug} already exists"));
-            }
-            made.branches.insert(key, input.branch().to_owned());
-            let mut acts = vec![creation(&input, at, &slug)];
-            acts.extend(settings(&input, at, &slug));
-            if action == "publish:github" {
-                acts.extend(self.first_commit(context, operation, &slug)?);
-            }
-            return Ok(acts);
+            return self.new_repository(context, operation, at, made).await;
         }
         if !new && self.get(&format!("/repos/{slug}")).await?.is_none() {
             return blocked(format!(
@@ -843,109 +939,97 @@ impl GitHub {
                 self.first_commit(context, operation, &slug)?
             }
             "publish:github:pull-request" => {
-                let base = match (input.text("targetBranchName"), made.branches.get(&key)) {
-                    (Some(base), _) => base.to_owned(),
-                    (None, Some(branch)) => branch.clone(),
-                    (None, None) => self.default_branch(&slug).await?,
-                };
+                let base = input.text("targetBranchName");
+                let base = self.branch_or_default(base, &slug, made).await?;
                 vec![
                     self.pull_request(context, operation, &slug, base, made)
                         .await?,
                 ]
             }
             "github:actions:dispatch" => {
-                let workflow = match &input.0["workflowId"] {
-                    Value::Number(id) => id.to_string(),
-                    _ => input.need("workflowId")?.to_owned(),
-                };
-                let reference = input.need("branchOrTagName")?;
-                let inputs = input.or("workflowInputs", json!({}));
-                let path = format!("/repos/{slug}/actions/workflows/{}", segment(&workflow));
-                if !new && self.get(&path).await?.is_none() {
-                    return blocked(format!("{slug} has no workflow {workflow}"));
-                }
-                let mut sent = json!({"ref": reference, "inputs": inputs});
-                if input.flag("returnWorkflowRunDetails", false) {
-                    sent["return_run_details"] = json!(true);
-                }
-                let mut sent = call(Method::POST, format!("{path}/dispatches"), sent);
-                sent.returns = &[
-                    ("workflowRunId", "workflow_run_id"),
-                    ("workflowRunUrl", "run_url"),
-                    ("workflowRunHtmlUrl", "html_url"),
-                ];
-                let effect = effect(
-                    format!("workflow-run/{slug}/{workflow}/{}", operation.step),
-                    Does::Create,
-                    json!({"ref": reference, "inputs": inputs}),
-                    format!("Start the workflow {workflow} of {slug} on {reference}"),
-                );
-                vec![calls(true, effect, vec![sent])]
+                vec![self.dispatch(operation, &slug, new).await?]
             }
-            "github:issues:create" => {
-                let title = input.need("title")?;
-                let after = body(json!({
-                    "title": title, "body": input.0["body"], "assignees": input.0["assignees"],
-                    "milestone": input.0["milestone"], "labels": input.0["labels"],
-                }));
-                let mut sent = call(Method::POST, format!("/repos/{slug}/issues"), after.clone());
-                sent.returns = &[("issueUrl", "html_url"), ("issueNumber", "number")];
-                let detail = format!("Create the issue \"{title}\" in {slug}");
-                let resource = format!("issue/{slug}/{}", operation.step);
-                vec![calls(
-                    true,
-                    effect(resource, Does::Create, after, detail),
-                    vec![sent],
-                )]
-            }
-            "github:issues:label" => {
-                let number = match &input.0["number"] {
-                    Value::String(s) => s.parse().unwrap_or(0),
-                    value => value.as_u64().unwrap_or(0),
-                };
-                let sent = json!({"labels": input.texts("labels")});
-                let after = json!({"number": number, "labels": input.texts("labels")});
-                let path = format!("/repos/{slug}/issues/{number}/labels");
-                let detail = format!("Label #{number} of {slug}");
-                let resource = format!("issue-labels/{slug}/{}", operation.step);
-                let sent = call(Method::POST, path, sent);
-                vec![calls(
-                    false,
-                    effect(resource, Does::Update, after, detail),
-                    vec![sent],
-                )]
-            }
+            "github:issues:create" => vec![issue(operation, &slug)?],
+            "github:issues:label" => vec![label(operation, &slug)],
             "github:environment:create" => vec![self.environment(&input, at, &slug).await?],
-            "github:webhook" => {
-                let url = input.need("webhookUrl")?;
-                let config = body(json!({
-                    "url": url, "content_type": input.or("contentType", json!("form")),
-                    "secret": input.0["webhookSecret"],
-                    "insecure_ssl": if input.flag("insecureSsl", false) { "1" } else { "0" },
-                }));
-                let events = input.or("events", json!(["push"]));
-                let active = input.flag("active", true);
-                let sent = json!({"config": config, "events": events, "active": active});
-                let sent = call(Method::POST, format!("/repos/{slug}/hooks"), sent);
-                let after = json!({
-                    "url": url, "events": events, "active": active,
-                    "content_type": input.or("contentType", json!("form")),
-                    "insecure_ssl": input.flag("insecureSsl", false),
-                });
-                let detail = format!("Send events of {slug} to {url}");
-                let effect = effect(format!("webhook/{slug}/{url}"), Does::Create, after, detail);
-                vec![calls(false, effect, vec![sent])]
-            }
+            "github:webhook" => vec![webhook(&input, &slug)?],
             "github:branch-protection:create" => {
-                let branch = match (input.text("branch"), made.branches.get(&key)) {
-                    (Some(branch), _) => branch.to_owned(),
-                    (None, Some(branch)) => branch.clone(),
-                    (None, None) => self.default_branch(&slug).await?,
-                };
+                let branch = input.text("branch");
+                let branch = self.branch_or_default(branch, &slug, made).await?;
                 vec![protection(&input, &slug, &branch)]
             }
             other => return blocked(format!("{other} is not supported")),
         })
+    }
+
+    /// Create a repository, set it up and for `publish:github` fill it.
+    async fn new_repository(
+        &self,
+        context: &Context<'_>,
+        operation: &Operation,
+        at: &Target,
+        made: &mut Made,
+    ) -> Result<Vec<Act>, Stop> {
+        let input = Input(&operation.input);
+        let slug = at.slug();
+        let key = slug.to_lowercase();
+        let there = made.branches.contains_key(&key);
+        if there || self.get(&format!("/repos/{slug}")).await?.is_some() {
+            return blocked(format!("{slug} already exists"));
+        }
+        made.branches.insert(key, input.branch().to_owned());
+        let mut acts = vec![creation(&input, at, &slug)];
+        acts.extend(settings(&input, at, &slug));
+        if operation.action == "publish:github" {
+            acts.extend(self.first_commit(context, operation, &slug)?);
+        }
+        Ok(acts)
+    }
+
+    /// The branch that a step names, or the default one, also of a repository that this template
+    /// creates.
+    async fn branch_or_default(
+        &self,
+        named: Option<&str>,
+        slug: &str,
+        made: &Made,
+    ) -> Result<String, String> {
+        match (named, made.branches.get(&slug.to_lowercase())) {
+            (Some(branch), _) => Ok(branch.to_owned()),
+            (None, Some(branch)) => Ok(branch.clone()),
+            (None, None) => self.default_branch(slug).await,
+        }
+    }
+
+    async fn dispatch(&self, operation: &Operation, slug: &str, new: bool) -> Result<Act, Stop> {
+        let input = Input(&operation.input);
+        let workflow = match &input.0["workflowId"] {
+            Value::Number(id) => id.to_string(),
+            _ => input.need("workflowId")?.to_owned(),
+        };
+        let reference = input.need("branchOrTagName")?;
+        let inputs = input.or("workflowInputs", json!({}));
+        let path = format!("/repos/{slug}/actions/workflows/{}", segment(&workflow));
+        if !new && self.get(&path).await?.is_none() {
+            return blocked(format!("{slug} has no workflow {workflow}"));
+        }
+        let mut sent = json!({"ref": reference, "inputs": inputs});
+        if input.flag("returnWorkflowRunDetails", false) {
+            sent["return_run_details"] = json!(true);
+        }
+        let mut sent = call(Method::POST, format!("{path}/dispatches"), sent);
+        sent.returns = &[
+            ("workflowRunId", "workflow_run_id"),
+            ("workflowRunUrl", "run_url"),
+            ("workflowRunHtmlUrl", "html_url"),
+        ];
+        let effect = effect(
+            format!("workflow-run/{slug}/{workflow}/{}", operation.step),
+            Does::Create,
+            json!({"ref": reference, "inputs": inputs}),
+            format!("Start the workflow {workflow} of {slug} on {reference}"),
+        );
+        Ok(calls(true, effect, vec![sent]))
     }
 
     async fn default_branch(&self, slug: &str) -> Result<String, String> {
@@ -1011,56 +1095,30 @@ impl GitHub {
             }
         }
         let update = input.flag("update", false);
-        let mut replaced = None;
         if branch == base {
             return blocked(format!("its branch and its target are both {branch}"));
         }
-        if !new {
-            let heads = format!("/repos/{slug}/git/ref/heads");
-            // A tag of that name would only be refused after the branch was pushed.
-            if self.get(&format!("{heads}/{base}")).await?.is_none() {
-                return blocked(format!("{slug} has no branch {base}"));
-            }
-            replaced = self.get(&format!("{heads}/{branch}")).await?;
-            if !update && replaced.is_some() {
-                return blocked(format!("{slug} already has a branch {branch}"));
-            }
-            if replaced.is_some() && self.default_branch(slug).await? == branch {
-                return blocked(format!("{branch} is the default branch of {slug}"));
-            }
-        }
+        let replaced = match new {
+            true => None,
+            false => self.replaced(slug, &base, branch, update).await?,
+        };
         let pushed = !made.pushed.insert(format!("{slug} {branch}"));
         if pushed && !update {
             return blocked(format!("an earlier step already uses the branch {branch}"));
         }
         let files = sendable(operation)?;
         let said = input.text("commitMessage").unwrap_or(title);
-        let mut after = described(&files);
+        let mut after = shown_pull(&input, &files, &base);
         after["title"] = json!(title);
         after["message"] = json!(said);
-        if let Some(author) = input.author() {
-            after["author"] = author;
-        }
-        after["base"] = json!(base);
-        for (field, name) in [
-            ("description", "description"),
-            ("draft", "draft"),
-            ("reviewers", "reviewers"),
-            ("team_reviewers", "teamReviewers"),
-            ("assignees", "assignees"),
-        ] {
-            if !input.0[name].is_null() {
-                after[field] = input.0[name].clone();
-            }
-        }
         let mut detail = format!(
             "Open a pull request in {slug} from {branch} to {base} with {} files",
             files.len()
         );
         if pushed {
             detail += &format!(", replacing what an earlier step put in {branch}");
-        } else if let Some(head) = &replaced {
-            after["replaces"] = head["object"]["sha"].clone();
+        } else if let Some(commit) = replaced {
+            after["replaces"] = commit;
             detail += &format!(", replacing what {branch} holds");
         }
         Ok(Act {
@@ -1089,6 +1147,32 @@ impl GitHub {
                 base,
             })),
         })
+    }
+
+    /// The commit of `branch` that a pull request to `base` replaces, if the branch is there and may
+    /// be replaced.
+    async fn replaced(
+        &self,
+        slug: &str,
+        base: &str,
+        branch: &str,
+        update: bool,
+    ) -> Result<Option<Value>, Stop> {
+        let heads = format!("/repos/{slug}/git/ref/heads");
+        // A tag of that name would only be refused after the branch was pushed.
+        if self.get(&format!("{heads}/{base}")).await?.is_none() {
+            return blocked(format!("{slug} has no branch {base}"));
+        }
+        let Some(head) = self.get(&format!("{heads}/{branch}")).await? else {
+            return Ok(None);
+        };
+        if !update {
+            return blocked(format!("{slug} already has a branch {branch}"));
+        }
+        if self.default_branch(slug).await? == branch {
+            return blocked(format!("{branch} is the default branch of {slug}"));
+        }
+        Ok(Some(head["object"]["sha"].clone()))
     }
 
     async fn environment(&self, input: &Input<'_>, at: &Target, slug: &str) -> Result<Act, Stop> {
@@ -1292,7 +1376,19 @@ impl GitHub {
         let commit = self
             .send_commit(&git, &asked.commit, &tree, &parent)
             .await?;
-        let branch = &asked.commit.branch;
+        self.push_branch(&git, &asked.commit.branch, &commit)
+            .await?;
+        made.begun = true;
+        let opened = self.pull(slug, asked).await?;
+        let number = &opened["number"];
+        out.external(&format!("{slug}#{number}"), opened["html_url"].as_str());
+        set(outputs, "remoteUrl", opened["html_url"].clone());
+        set(outputs, "pullRequestNumber", number.clone());
+        self.ask_people(slug, asked, number, out).await;
+        Ok(true)
+    }
+
+    async fn push_branch(&self, git: &str, branch: &str, commit: &str) -> Result<(), String> {
         let there = self.get(&format!("{git}/ref/heads/{branch}")).await?;
         if there.is_some() {
             let body = json!({"sha": commit, "force": true});
@@ -1303,40 +1399,38 @@ impl GitHub {
             self.write(Method::POST, &format!("{git}/refs"), &body)
                 .await?;
         }
-        made.begun = true;
+        Ok(())
+    }
+
+    /// Open the pull request, or with `update` change the one that is open for its branch.
+    async fn pull(&self, slug: &str, asked: &PullRequest) -> Result<Value, String> {
+        let branch = &asked.commit.branch;
         let owner = slug.split('/').next().unwrap_or_default();
         let pulls = format!("/repos/{slug}/pulls");
-        let open = match asked.update {
-            true => {
-                let query = format!("{pulls}?state=open&head={owner}:{}", segment(branch));
-                let found = self.get(&query).await?.unwrap_or_default();
-                found[0]["number"].as_u64()
-            }
-            false => None,
-        };
         let mut content = body(json!({"title": asked.title, "body": asked.body}));
-        let opened = match open {
-            Some(number) => {
+        if asked.update {
+            let query = format!("{pulls}?state=open&head={owner}:{}", segment(branch));
+            let found = self.get(&query).await?.unwrap_or_default();
+            if let Some(number) = found[0]["number"].as_u64() {
                 let path = format!("{pulls}/{number}");
-                self.write(Method::PATCH, &path, &content).await?
+                return self.write(Method::PATCH, &path, &content).await;
             }
-            None => {
-                content["head"] = json!(branch);
-                content["base"] = json!(asked.base);
-                content["draft"] = json!(asked.draft);
-                self.write(Method::POST, &pulls, &content).await?
-            }
-        };
-        let number = &opened["number"];
-        out.external(&format!("{slug}#{number}"), opened["html_url"].as_str());
-        set(outputs, "remoteUrl", opened["html_url"].clone());
-        set(outputs, "pullRequestNumber", number.clone());
+        }
+        content["head"] = json!(branch);
+        content["base"] = json!(asked.base);
+        content["draft"] = json!(asked.draft);
+        self.write(Method::POST, &pulls, &content).await
+    }
+
+    /// Ask for reviews and assign people. The pull request stays open when that fails.
+    async fn ask_people(&self, slug: &str, asked: &PullRequest, number: &Value, out: &mut Out) {
         let empty = |v: &Value| v.as_array().is_none_or(Vec::is_empty);
         let mut people = vec![];
         if !empty(&asked.reviewers) || !empty(&asked.team_reviewers) {
             let body =
                 json!({"reviewers": asked.reviewers, "team_reviewers": asked.team_reviewers});
-            people.push((format!("{pulls}/{number}/requested_reviewers"), body));
+            let path = format!("/repos/{slug}/pulls/{number}/requested_reviewers");
+            people.push((path, body));
         }
         if !empty(&asked.assignees) {
             let path = format!("/repos/{slug}/issues/{number}/assignees");
@@ -1347,7 +1441,6 @@ impl GitHub {
                 out.log("warn", &format!("the pull request is open, but {e}"));
             }
         }
-        Ok(true)
     }
 }
 

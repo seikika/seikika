@@ -3,6 +3,7 @@
   "description": "The pinned Backstage scaffolder that the Backstage arm runs.",
   "private": true,
   "license": "MIT",
+  "scripts": { "check": "BACKSTAGE_ENGINE=\"$PWD\" node --test ../*.test.mjs" },
   "engines": { "node": ">=22" },
   "dependencies": {
     "@backstage/backend-defaults": "0.19.1",

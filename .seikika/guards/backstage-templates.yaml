@@ -34,8 +34,8 @@ records:
     decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
     decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
     statement: >-
-      A run stops at a change that differs from the confirmed one in more
-      than what GitHub answered.
+      A run stops at a change that differs from the confirmed one in more than
+      what GitHub answered.
     basis: measured
     check: scripts/github-emulate/scaffold.test.mjs
     scope:

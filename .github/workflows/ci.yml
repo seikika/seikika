@@ -772,6 +772,11 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: GitHub connector integration with Emulate
         run: mise run test:github-connector
+      - name: Install the Backstage scaffolder that templates are compared with
+        working-directory: experiments/backstage-templates/engine
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test the comparison of Backstage templates
+        run: mise run test:backstage-templates
   acceptance:
     needs: changes
     if: ${{ needs.changes.outputs.acceptance != 'false' }}
@@ -898,13 +903,15 @@ jobs:
           repository's real records, on a desktop and a phone)
         run: mise run acceptance:self-pages
       - name: >-
-          Create a service (a repository from a template: preview, approval, the
-          repository and its catalog entry, against Emulate and in a browser)
+          Create a service (a repository from a template of ours and from a
+          Backstage template: preview, approval, the repository and its catalog
+          entry, against Emulate and in a browser)
         run: |
           npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
           : "${PLAYWRIGHT_CHROMIUM_EXECUTABLE:=$(node -p 'require("playwright").chromium.executablePath()')}"
           export PLAYWRIGHT_CHROMIUM_EXECUTABLE
           mise run acceptance:create-service
+          mise run acceptance:backstage-templates
       - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)

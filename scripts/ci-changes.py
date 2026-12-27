@@ -148,7 +148,7 @@ JOBS = {
     "connector-sdk-runtime-floors": ["extensions/connectors/python/**", "extensions/connectors/node/**"],
     "go-sdk": ["extensions/connectors/go/**", "extensions/connectors/tests/**"],
     "github-connector": [Crates("seikika-connector-github")]
-    + ["scripts/github-emulate/**"],
+    + ["scripts/github-emulate/**", "experiments/backstage-templates/**"],
     "acceptance": RUST
     + EMBEDDED_UI
     + [

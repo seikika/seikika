@@ -129,6 +129,7 @@ fn template(action: &str, entry: &Value) -> Result<Template, String> {
     })
 }
 
+/// Refuse a setting that has no meaning here.
 pub fn only(at: &str, fields: &Map<String, Value>, known: &[&str]) -> Result<(), String> {
     match fields.keys().find(|k| !known.contains(&k.as_str())) {
         Some(k) => Err(format!(
@@ -331,6 +332,7 @@ pub fn template_id(action: &str) -> String {
     format!("github:template/{action}")
 }
 
+/// The external id of a repository that a template created.
 pub fn generated_id(id: &Value) -> String {
     format!("github:generated/{id}")
 }

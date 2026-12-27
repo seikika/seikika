@@ -253,7 +253,24 @@ mod tests {
     fn conditions_that_contradict_each_other_still_end() {
         let schema = json!({"type": "object", "allOf": [
             {"if": {"not": {"required": ["b"]}}, "then": {"properties": {"b": {"type": "string", "default": "x"}}}}]});
-        ActionInputs::new(&schema).with_defaults(&Map::new());
+        let filled = ActionInputs::new(&schema).with_defaults(&Map::new());
+        // The default takes away the condition that gives it, so either answer is right.
+        assert!(filled.is_empty() || filled == map(json!({"b": "x"})));
+    }
+
+    #[test]
+    fn only_a_condition_that_compiles_decides_anything() {
+        let plain = json!({"type": "object", "properties": {"a": {"default": 1}}});
+        let filled = ActionInputs::new(&plain).with_defaults(&Map::new());
+        assert_eq!(filled, map(json!({"a": 1})));
+        let schema = json!({"type": "object", "allOf": [
+            {"if": {"type": 5}, "then": {"properties": {"a": {"default": 1}}},
+             "else": {"properties": {"b": {"default": 2}}}}]});
+        assert!(
+            ActionInputs::new(&schema)
+                .with_defaults(&Map::new())
+                .is_empty()
+        );
     }
 
     #[test]
@@ -277,6 +294,12 @@ mod tests {
                 json!({"required": ["a"], "anyOf": [{"properties": {"b": {"const": true}}}, {"not": {"required": ["c"]}}]}),
                 "a is given and (b is true or c is not given)",
                 "a is not given or (b is not true and c is given)",
+            ),
+            // A test that has no words is left out.
+            (
+                json!({"properties": {"a": {"const": 1}, "b": {"minLength": 2}}}),
+                "a is 1",
+                "a is not 1",
             ),
         ] {
             assert_eq!(condition_in_words(&condition, false), yes);

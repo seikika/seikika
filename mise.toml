@@ -1038,6 +1038,11 @@ description = "Backstage templates acceptance: import, preview, repository and c
 run = "node examples/backstage-templates/acceptance.mjs --browser"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."test:backstage-templates"]
+description = "Test the comparison of Backstage templates with Backstage's own scaffolder (after npm ci in experiments/backstage-templates/engine)"
+run = "npm --prefix experiments/backstage-templates/engine run check"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:sign-in"]
 description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
 run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]

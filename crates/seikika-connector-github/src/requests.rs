@@ -14,6 +14,7 @@ use seikika_scaffold::run::Outputs;
 use serde_json::{Map, Value, json};
 use std::time::Duration;
 
+/// The scaffolder action that asks the Backstage backend.
 pub const REQUEST: &str = "http:backstage:request";
 const CATALOG: &str = "/catalog";
 const TIMEOUT: Duration = Duration::from_secs(30);
@@ -83,6 +84,7 @@ fn headers(at: &str, given: &Value) -> Result<HeaderMap, String> {
     Ok(headers)
 }
 
+/// Read `endpoints` of a template: what serves each path of the Backstage backend.
 pub fn endpoints(at: &str, given: &Map<String, Value>) -> Result<Vec<Endpoint>, String> {
     let mut found = vec![];
     for (path, entry) in given {
@@ -190,19 +192,50 @@ pub async fn request(
     }
     let method = input["method"].as_str().unwrap_or("GET").to_uppercase();
     let reads = matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS");
-    let output = |(code, headers, body): (u16, Value, Value)| {
-        vec![
-            ("code".into(), json!(code)),
-            ("headers".into(), headers),
-            ("body".into(), body),
-        ]
-    };
-    let body = match &input["body"] {
-        Value::Null => None,
-        Value::String(text) => Some(text.clone()),
-        other => Some(other.to_string()),
-    };
-    let mut carried = headers("headers", &input["headers"]).map_err(blocked)?;
+    let headers = carried(operation, endpoint, made).map_err(blocked)?;
+    if !reads {
+        let effect = change(operation, &method, &url);
+        let Some(out) = out else {
+            made.effects.push(effect);
+            made.asked.insert(operation.step.clone());
+            return Ok(outputs((200, json!({}), json!({}))));
+        };
+        context.confirm(&effect, None, made)?;
+        // It counts as made from here on: a failed answer does not say that nothing happened.
+        made.record(effect, out);
+    }
+    let method = Method::from_bytes(method.as_bytes())
+        .map_err(|_| blocked("its method is not valid".into()))?;
+    let mut request = client()?.request(method, url).headers(headers);
+    if !reads && !input["body"].is_null() {
+        let body = input["body"].as_str().map(str::to_owned);
+        request = request.body(body.unwrap_or_else(|| input["body"].to_string()));
+    }
+    let answer = send(request)
+        .await
+        .map_err(|e| blocked(format!("{path}: {e}")))?;
+    if answer.0 >= 400 && input["continueOnBadResponse"] != true {
+        return Err(blocked(format!("{path} answered HTTP {}", answer.0)));
+    }
+    Ok(outputs(answer))
+}
+
+/// What the step gives to later ones, from the status, headers and body of an answer.
+fn outputs((code, headers, body): (u16, Value, Value)) -> Outputs {
+    vec![
+        ("code".into(), json!(code)),
+        ("headers".into(), headers),
+        ("body".into(), body),
+    ]
+}
+
+/// The headers of a request: the template's, without those it may not set, and the operator's.
+fn carried(
+    operation: &Operation,
+    endpoint: &Endpoint,
+    made: &mut Made,
+) -> Result<HeaderMap, String> {
+    let mut carried = headers("headers", &operation.input["headers"])?;
     for name in RESERVED {
         if carried.remove(name).is_some() {
             made.warnings.push(format!(
@@ -211,51 +244,33 @@ pub async fn request(
             ));
         }
     }
-    if !reads {
-        let does = if method == "DELETE" {
-            Does::Delete
-        } else {
-            Does::Update
-        };
-        let mut shown = url.clone();
-        shown.set_query(None);
-        let mut after = json!({"method": method, "body": input["body"]});
-        if let Some(query) = url.query() {
-            after["query"] = json!(query);
-        }
-        let effect = effect_on(
-            format!("http:{shown}#{}", operation.step),
-            does,
-            after,
-            format!("Send {method} {shown}"),
-        );
-        let Some(out) = out else {
-            made.effects.push(effect);
-            made.asked.insert(operation.step.clone());
-            return Ok(output((200, json!({}), json!({}))));
-        };
-        context.confirm(&effect, None, made)?;
-        // It counts as made from here on: a failed answer does not say that nothing happened.
-        made.record(effect, out);
-    }
-    if input["body"].is_object() && !carried.contains_key("content-type") {
+    if operation.input["body"].is_object() && !carried.contains_key("content-type") {
         carried.insert("content-type", HeaderValue::from_static("application/json"));
     }
     // What the operator set wins over the template, and a person's token stays out.
     carried.extend(endpoint.headers.clone());
-    let method = Method::from_bytes(method.as_bytes())
-        .map_err(|_| blocked("its method is not valid".into()))?;
-    let mut request = client()?.request(method, url).headers(carried);
-    if let Some(body) = body.filter(|_| !reads) {
-        request = request.body(body);
+    Ok(carried)
+}
+
+/// A request that may change something, as its requester confirms it.
+fn change(operation: &Operation, method: &str, url: &Url) -> Value {
+    let does = match method {
+        "DELETE" => Does::Delete,
+        _ => Does::Update,
+    };
+    let mut shown = url.clone();
+    shown.set_query(None);
+    let mut after = json!({"method": method, "body": operation.input["body"]});
+    if let Some(query) = url.query() {
+        after["query"] = json!(query);
     }
-    let answer = send(request)
-        .await
-        .map_err(|e| blocked(format!("{path}: {e}")))?;
-    if answer.0 >= 400 && input["continueOnBadResponse"] != true {
-        return Err(blocked(format!("{path} answered HTTP {}", answer.0)));
-    }
-    Ok(output(answer))
+    let detail = format!("Send {method} {shown}");
+    effect_on(
+        format!("http:{shown}#{}", operation.step),
+        does,
+        after,
+        detail,
+    )
 }
 
 /// `catalog:fetch`, from the Backstage-compatible catalog that `/api/catalog` leads to: null for an

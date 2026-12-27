@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::{Command as Process, ExitCode};
 
+/// `seikika template` and what it takes.
 #[derive(clap::Subcommand)]
 pub enum Command {
     /// Write the actions and the GitHub connector's settings that run Backstage templates in a
@@ -198,19 +199,9 @@ fn text(root: &Path, host: &str, repository: &str, path: &str) -> Result<String,
     run::include(&source, None, &included)
 }
 
-pub fn command(command: Command) -> Result<ExitCode, String> {
-    let Command::Import {
-        paths,
-        portal: portal_path,
-        repository,
-        reference,
-        org,
-        host,
-        format,
-    } = command;
-    let portal = portal_path.as_deref().map(portal).transpose()?;
-    let files = files(&paths)?;
-    let first = std::fs::canonicalize(&files[0]).map_err(|e| e.to_string())?;
+/// The directory that the paths of the templates start at.
+fn root(paths: &[PathBuf], file: &Path) -> Result<PathBuf, String> {
+    let first = std::fs::canonicalize(file).map_err(|e| e.to_string())?;
     let directory = first.parent().unwrap_or(&first);
     let root = match git(directory, &["rev-parse", "--show-toplevel"]) {
         Some(root) => PathBuf::from(root),
@@ -228,7 +219,71 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
             root.to_owned()
         }
     };
-    let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
+    std::fs::canonicalize(root).map_err(|e| e.to_string())
+}
+
+/// The templates that were named, sorted by what happens to them.
+#[derive(Default)]
+struct Found {
+    /// The path and the text of each one to import.
+    templates: Vec<(String, String)>,
+    refused: Vec<String>,
+    /// The paths of those that the portal already has.
+    present: Vec<String>,
+}
+
+impl Found {
+    fn add(
+        &mut self,
+        file: &Path,
+        root: &Path,
+        (host, repository): (&str, &str),
+        portal: Option<&Portal>,
+    ) -> Result<(), String> {
+        let file = std::fs::canonicalize(file).map_err(|e| e.to_string())?;
+        let path = file
+            .strip_prefix(root)
+            .map_err(|_| format!("{} is outside {}", file.display(), root.display()))?
+            .to_string_lossy()
+            .replace('\\', "/");
+        let has = |p: &Portal| {
+            let mut own = p.templates.iter();
+            own.any(|(r, t)| r.eq_ignore_ascii_case(repository) && *t == path)
+        };
+        if portal.is_some_and(has) {
+            self.present.push(path);
+            return Ok(());
+        }
+        match text(root, host, repository, &path) {
+            Ok(text) => {
+                let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+                for other in run::names(&source)?.iter().skip(1) {
+                    self.refused.push(format!(
+                        "{path}: the template {other} is not the first in its file. Give it a file of its own"
+                    ));
+                }
+                self.templates.push((path, text));
+            }
+            Err(e) => self.refused.push(format!("{path}: {e}")),
+        }
+        Ok(())
+    }
+}
+
+/// Run `seikika template`.
+pub fn command(command: Command) -> Result<ExitCode, String> {
+    let Command::Import {
+        paths,
+        portal: portal_path,
+        repository,
+        reference,
+        org,
+        host,
+        format,
+    } = command;
+    let portal = portal_path.as_deref().map(portal).transpose()?;
+    let files = files(&paths)?;
+    let root = root(&paths, &files[0])?;
     let origin = git(&root, &["remote", "get-url", "origin"]).and_then(|a| remote(&a));
     let host = host
         .or_else(|| portal.as_ref().and_then(|p| p.host.clone()))
@@ -248,37 +303,15 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
     let Some((owner, _)) = repository.split_once('/').filter(|_| is_slug(&repository)) else {
         return Err(format!("--repository {repository} is not OWNER/NAME"));
     };
-    let mut templates = vec![];
-    let mut refused = vec![];
-    let mut present = vec![];
+    let mut found = Found::default();
     for file in &files {
-        let file = std::fs::canonicalize(file).map_err(|e| e.to_string())?;
-        let path = file
-            .strip_prefix(&root)
-            .map_err(|_| format!("{} is outside {}", file.display(), root.display()))?
-            .to_string_lossy()
-            .replace('\\', "/");
-        let has = |p: &Portal| {
-            let mut own = p.templates.iter();
-            own.any(|(r, t)| r.eq_ignore_ascii_case(&repository) && *t == path)
-        };
-        if portal.as_ref().is_some_and(has) {
-            present.push(path);
-            continue;
-        }
-        match text(&root, &host, &repository, &path) {
-            Ok(text) => {
-                let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
-                for other in run::names(&source)?.iter().skip(1) {
-                    refused.push(format!(
-                        "{path}: the template {other} is not the first in its file. Give it a file of its own"
-                    ));
-                }
-                templates.push((path, text));
-            }
-            Err(e) => refused.push(format!("{path}: {e}")),
-        }
+        found.add(file, &root, (&host, &repository), portal.as_ref())?;
     }
+    let Found {
+        templates,
+        refused,
+        present,
+    } = found;
     let known = portal.as_ref();
     let own = |f: fn(&Portal) -> &Option<String>| known.and_then(|p| f(p).clone());
     let mut imported = run::import(

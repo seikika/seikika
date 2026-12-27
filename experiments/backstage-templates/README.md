@@ -97,7 +97,7 @@ cd experiments/backstage-templates
 export DATA=/tmp/tpl/data SRC=/tmp/tpl/src ENGINE=/tmp/tpl/bsarm OUT=/tmp/tpl/results/backstage
 
 # The engine
-mkdir -p "$ENGINE" && cp engine/package*.json "$ENGINE" && npm --prefix "$ENGINE" ci --ignore-scripts --legacy-peer-deps
+mkdir -p "$ENGINE" && cp engine/package*.json "$ENGINE" && npm --prefix "$ENGINE" ci --ignore-scripts
 
 # The corpus. Code search changes, so a new search gives another corpus. corpus.tsv is the one that was used.
 python3 -I corpus/search.py "$DATA" && python3 -I corpus/fetch.py "$DATA"

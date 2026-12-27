@@ -547,6 +547,7 @@ connectors:
               - packages/*/tests/repository/**
               # Content of the repositories an action creates. Its acceptance script tests one.
               - examples/create-service/template/**
+              - examples/backstage-templates/templates/*/skeleton/**
             docs:
               - "*.md"
               - docs/**/*.md
@@ -618,6 +619,7 @@ connectors:
               - packages/*/tests/repository/**
               # Content of the repositories an action creates. Its acceptance script tests one.
               - examples/create-service/template/**
+              - examples/backstage-templates/templates/*/skeleton/**
             # The SDLC layers and their stages, declared as data (D87)
             data:
               - kind: sdlc-layer
@@ -683,6 +685,7 @@ connectors:
               - packages/*/tests/repository/**
               # Content of the repositories an action creates. Its acceptance script tests one.
               - examples/create-service/template/**
+              - examples/backstage-templates/templates/*/skeleton/**
             # npm manifests (docs/design/package-standards.md). One record per package.json.
             packages: ["**/package.json"]
     records:
