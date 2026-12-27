@@ -6,8 +6,8 @@ records:
     decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
     decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
     statement: >-
-      A template's web request reaches only an address that the operator listed,
-      also when its path holds an encoded parent directory.
+      A template's web request reaches only an address that the operator
+      listed, also when its path holds an encoded parent directory.
     basis: measured
     check: crates/seikika-connector-github/src/requests.rs
     scope:
@@ -20,8 +20,8 @@ records:
     decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
     decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
     statement: >-
-      A preview of a template sends no change, and the secrets it uses are in no
-      preview, log or result.
+      A preview of a template sends no change, and the secrets it uses are in
+      no preview, log or result.
     basis: measured
     check: scripts/github-emulate/scaffold.test.mjs
     scope:

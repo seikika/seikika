@@ -10,6 +10,7 @@ const list = (value) => (value === undefined || value === null ? [] : [value].fl
 const SCALARS = new Set(["string", "integer", "number", "boolean"]);
 const FORMATS = new Set(["email", "uri", "date", "date-time", "time", "hostname", "ipv4", "ipv6", "uuid"]);
 const COPIED = ["title", "description", "examples", "minLength", "maxLength", "pattern", "minimum", "maximum", "minItems", "maxItems", "uniqueItems"];
+const SHORT = 70;
 const NAME = "^[A-Za-z0-9._-]{1,100}$";
 const REPOSITORY = new Set(["RepoUrlPicker", "RepoBranchPicker"]);
 const PICKERS = { OwnerPicker: ["Group", "User"], MyGroupsPicker: ["Group"], EntityPicker: [], OwnedEntityPicker: [], MultiEntityPicker: [] };
@@ -413,5 +414,16 @@ export function manifest(imported, { org, connector, portal }) {
       }],
       kinds, actions,
     };
-  return yaml.stringify(out, { lineWidth: 100, aliasDuplicateObjects: false });
+  const document = new yaml.Document(out, { aliasDuplicateObjects: false });
+  // Short lists and objects on one line, as people write them.
+  yaml.visit(document, {
+    Collection(key, node, path) {
+      const holdsOne = path.length < 3;
+      if (!holdsOne && node.items.length && JSON.stringify(node.toJSON()).length <= SHORT) {
+        node.flow = true;
+        return yaml.visit.SKIP;
+      }
+    },
+  });
+  return document.toString({ lineWidth: 100, flowCollectionPadding: false });
 }

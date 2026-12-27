@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -48,8 +49,9 @@ async function importsTheTemplate() {
   await run('git', ['init', '-q', checkout]);
   await run('git', ['-C', checkout, 'remote', 'add', 'origin', 'git@github.com:acme/software-templates.git']);
   const { stdout, stderr } = await run(join(bin, 'seikika'), ['template', 'import', '--ref', 'v1.0.0', checkout]);
-  const kept = (await readFile(join(portal, 'seikika.yaml'), 'utf8')).replace(/^(#.*\n)+/, '');
-  assert.equal(stdout, kept, 'seikika.yaml is not what `seikika template import` writes');
+  const { parse } = createRequire(new URL('../../scripts/github-emulate/package.json', import.meta.url))('yaml');
+  const kept = await readFile(join(portal, 'seikika.yaml'), 'utf8');
+  assert.deepEqual(parse(stdout), parse(kept), 'seikika.yaml is not what `seikika template import` writes');
   assert.match(stderr, /^node-service \(templates\/node-service\/template\.yaml\): runs unchanged/);
   console.log('ok: the import writes the portal in seikika.yaml');
 }
