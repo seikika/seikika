@@ -150,12 +150,20 @@ pub fn names(text: &str) -> Result<Vec<String>, String> {
     engine()?.call("names", &json!({"text": text}))
 }
 
+/// The documents of a YAML text, such as a Kubernetes manifest.
+pub fn documents(text: &str) -> Result<Vec<Value>, String> {
+    engine()?.call("documents", &json!({"text": text}))
+}
+
 /// Write the actions and connector settings for templates, given as their paths and texts.
 pub fn import(templates: &[(String, String)], options: &Import) -> Result<Imported, String> {
     let mut options = json!(options);
     options["local"] = json!(LOCAL);
     options["github"] = json!(publish::GITHUB);
     options["gitlab"] = json!(publish::GITLAB);
+    options["gitea"] = json!(publish::GITEA);
+    options["argocd"] = json!(publish::ARGO_CD);
+    options["kubernetes"] = json!(publish::KUBERNETES);
     let templates: Vec<Value> = templates
         .iter()
         .map(|(path, text)| json!({"path": path, "text": text}))

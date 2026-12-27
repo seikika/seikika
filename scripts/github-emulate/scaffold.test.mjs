@@ -395,17 +395,17 @@ test('a template calls the services that the operator named, and shows no secret
   const headers = { Authorization: 'Bearer hush-hush' };
   const options = {
     endpoints: { '/api/proxy/billing': { url: `${at}/v1`, headers }, '/api/catalog': { url: `${at}/api/catalog`, headers } },
-    secrets: { KEY: 'quiet"key' },
+    secrets: { KEY: 'quiet"key' }, passwords: { pin: 'quiet-pin' },
   };
   try {
     const request = (id, input) => ({ id, action: 'http:backstage:request', input });
     await publish({
-      parameters: {},
+      parameters: { required: ['pin'], properties: { pin: { type: 'string', 'ui:widget': 'password' } } },
       steps: [
         { id: 'owner', action: 'catalog:fetch', input: { entityRef: 'component:ledger' } },
         request('plan', { path: '/proxy/billing/plans', method: 'GET', params: { tier: 'gold' } }),
         request('account', { path: '/api/proxy/billing/accounts', method: 'POST', body: {
-          plan: '${{ steps.plan.output.body.plan }}', owner: '${{ steps.owner.output.entity.spec.owner }}', key: '${{ secrets.KEY }}',
+          plan: '${{ steps.plan.output.body.plan }}', owner: '${{ steps.owner.output.entity.spec.owner }}', key: '${{ secrets.KEY }}', pin: '${{ parameters.pin }}',
         } }),
         { id: 'say', action: 'debug:log', input: { message: 'the key is ${{ secrets.KEY }}' } },
       ],
@@ -414,17 +414,19 @@ test('a template calls the services that the operator named, and shows no secret
     const preview = await act('preview', {}, {}, options);
     assert.deepEqual(preview.effects, [{
       resource: `http:${at}/v1/accounts#account`, operation: 'update', detail: `Send POST ${at}/v1/accounts`,
-      after: { method: 'POST', body: { plan: 'gold-1', owner: 'payments', key: '***' } },
+      after: { method: 'POST', body: { plan: 'gold-1', owner: 'payments', key: '***', pin: '***' } },
     }]);
     assert.ok(calls.every(([method, url]) => method === 'GET' || url.endsWith('by-refs')), 'a preview only reads');
     const run = await act('run', {}, { run_id: 'run_1', plan: preview.plan, confirmed_effects: preview.effects }, options);
     assert.equal(run.status, 'succeeded', JSON.stringify(run));
     assert.deepEqual(run.outputs.text[0].content, '7 ***');
     assert.deepEqual(calls.filter(([method, url]) => method === 'POST' && url === '/v1/accounts'), [
-      ['POST', '/v1/accounts', 'Bearer hush-hush', '{"key":"quiet\\"key","owner":"payments","plan":"gold-1"}'],
+      ['POST', '/v1/accounts', 'Bearer hush-hush', '{"key":"quiet\\"key","owner":"payments","pin":"quiet-pin","plan":"gold-1"}'],
     ]);
     for (const shown of [preview, run]) assert.doesNotMatch(JSON.stringify(shown), /hush|quiet/);
     assert.ok(run.log.includes('the key is ***'), JSON.stringify(run.log));
+
+    assert.match((await act('preview', { pin: 'x' }, {}, options)).blockers.join(), /pin is set for the template, and takes no answer/);
 
     await publish({ parameters: {}, steps: [request('missing', { path: '/proxy/billing/nothing', method: 'GET' })] });
     assert.match((await act('preview', {}, {}, options)).blockers.join(), /answered HTTP 404/);

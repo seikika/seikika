@@ -47,6 +47,8 @@ pub struct Made {
     pub groups: BTreeSet<String>,
     /// The branches that pull requests of this pass pushed, as `owner/name branch`.
     pub pushed: BTreeSet<String>,
+    /// The Kubernetes objects that this template applies, by the id of their effect.
+    pub applied: BTreeSet<String>,
     /// The steps that sent a web request whose answer a preview does not know.
     pub asked: BTreeSet<String>,
     /// What a host answered in place of what the preview predicted, such as a commit.

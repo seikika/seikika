@@ -231,7 +231,7 @@ fn the_report_says_where_a_form_differs() {
         pin: {type: string, 'ui:widget': password}, \
         size: {type: number, exclusiveMinimum: 0}, \
         constructor: {type: string}, \
-        limits: {type: object, default: {cpu: 2}, properties: {cpu: {type: integer}, ram: {type: integer}}}, \
+        limits: {type: object, default: {cpu: 2}, properties: {cpu: {type: integer}, ram: {type: integer}, key: {type: string, 'ui:widget': password}}}, \
         repo: {type: string, 'ui:field': RepoUrlPicker, 'ui:options': {allowedOwners: [acme-labs]}}}, \
         if: {properties: {size: {const: 1}}}, then: {required: [constructor]}}";
     std::fs::write(
@@ -243,9 +243,10 @@ fn the_report_says_where_a_form_differs() {
     assert_eq!(code, Some(1));
     for line in [
         "note: env: cannot be changed in Backstage. The form leaves it out, and the template always gets \"prod\"",
-        "unsupported: pin: asks for a password",
+        "edit: pin: asks for a password",
         "note: size: has the rule exclusiveMinimum. The preview checks it, not the form",
         "edit: owners: changes repositories of acme-labs",
+        "unsupported: limits.key: asks for a password inside another field",
     ] {
         assert!(report.contains(line), "{line}\n{report}");
     }
@@ -263,6 +264,44 @@ fn the_report_says_where_a_form_differs() {
     );
     let settings = &manifest["connectors"][0]["config"]["templates"]["form"];
     assert_eq!(settings["owners"][0], "acme-labs");
+    assert_eq!(settings["passwords"]["pin"], "${secret:pin}");
+}
+
+#[test]
+fn a_template_that_publishes_to_gitea_and_deploys_brings_their_settings() {
+    let root = checkout("  - {action: 'debug:log', input: {}}\n");
+    let form = "{properties: {repoUrl: {type: string, 'ui:field': RepoUrlPicker, \
+        'ui:options': {allowedHosts: ['gitea.example:8443'], allowedOwners: [platform]}}}}";
+    let steps = "  - {action: 'publish:gitea', input: {repoUrl: '${{ parameters.repoUrl }}'}}\n  \
+        - {action: 'argocd:create-resources', input: {argoInstance: Main, appName: a, namespace: b, repoUrl: c, path: d}}\n  \
+        - {action: 'kube:apply', input: {namespaced: true, manifest: '{}', token: '${{ secrets.OIDC }}'}}\n  \
+        - {action: 'cnoe:kubernetes:apply', input: {namespaced: true, manifestPath: a.yaml}}\n";
+    let text = template("deploy", form).replace("  - {action: 'debug:log', input: {}}\n", steps);
+    std::fs::write(root.path().join("job/template.yaml"), text).expect("write");
+    let (code, manifest, report) = import(root.path(), &[]);
+    assert_eq!(code, Some(1), "{report}");
+    for line in [
+        "edit: gitea: publishes to gitea.example:8443",
+        "changes Argo CD Main. Under `argocd`",
+        "changes the cluster main. Under `kubernetes`",
+        "uses the input token",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+    let manifest: serde_json::Value = serde_norway::from_str(&manifest).expect("YAML");
+    let config = &manifest["connectors"][0]["config"];
+    assert_eq!(
+        config["gitea"],
+        serde_json::json!({"url": "https://gitea.example:8443", "org": "platform", "token": "${secret:gitea-token}"})
+    );
+    assert_eq!(
+        config["argocd"]["Main"]["token"],
+        "${secret:argocd-main-token}"
+    );
+    assert_eq!(
+        config["kubernetes"]["main"]["url"],
+        "https://FILL-IN.example"
+    );
 }
 
 #[test]

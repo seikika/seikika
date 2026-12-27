@@ -30,7 +30,7 @@
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use seikika_templates::{
-    GENERATED, Host as _, Runner, SoftwareTemplate, TEMPLATE, gitlab, template_id,
+    GENERATED, Host as _, Places, Runner, SoftwareTemplate, TEMPLATE, gitlab, template_id,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -50,6 +50,8 @@ struct GitLab {
     templates: BTreeMap<String, SoftwareTemplate>,
     /// Runs the templates, when there are any.
     host: Option<gitlab::GitLab>,
+    /// What templates can change besides GitLab.
+    places: Places,
 }
 
 const KINDS: [&str; 2] = ["group", "project"];
@@ -137,6 +139,7 @@ impl GitLab {
             kinds,
             templates,
             host,
+            places: Places::parse(cfg, "gitlab")?,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -313,6 +316,7 @@ impl GitLab {
         let mut seen = vec![];
         if kind == GENERATED {
             seen = host.emit_generated(ids, out).await?;
+            seen.extend(self.places.emit_generated(ids, out).await?);
         } else {
             for (action, t) in &self.templates {
                 let id = template_id("gitlab", action);
@@ -343,8 +347,7 @@ impl GitLab {
         let action = command["action"].as_str().unwrap_or_default();
         let found = self.templates.get_key_value(action).zip(self.host.as_ref());
         let ((action, template), host) = found.ok_or(format!("unknown action {action:?}"))?;
-        let hosts: Vec<&dyn seikika_templates::Host> = vec![host];
-        Ok((action, template, Runner { hosts }))
+        Ok((action, template, Runner::new(host, &self.places)))
     }
 
     async fn emit(&self, kind: &str, ids: Option<&[String]>, out: &mut Out) -> Result<(), String> {

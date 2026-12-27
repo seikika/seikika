@@ -11,11 +11,10 @@
 
 use crate::requests::{self, Endpoint};
 use crate::step::{Context, Made, blocked};
-use crate::{Entry, Host, Listing, only, valid_group, valid_name, valid_path, valid_ref};
+use crate::{Entry, Host, Listing, Places, only, valid_group, valid_name, valid_path, valid_ref};
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use seikika_connect::sdk::{Hidden, Out};
 use seikika_scaffold::location::{self, Location};
-use seikika_scaffold::publish;
 use seikika_scaffold::run::{self, AnswerHost, Answers, Outputs};
 use seikika_scaffold::{File, Need, Operation, Options, Run, Tree};
 use serde_json::{Map, Value, json};
@@ -47,6 +46,8 @@ pub struct SoftwareTemplate {
     pub actions: BTreeMap<String, Stand>,
     /// What `secrets.NAME` reads in a step.
     secrets: Map<String, Value>,
+    /// What a password field of its form holds, which nobody is asked for.
+    passwords: Map<String, Value>,
     /// Where the web requests of its steps go.
     pub endpoints: Vec<Endpoint>,
 }
@@ -54,7 +55,8 @@ pub struct SoftwareTemplate {
 impl SoftwareTemplate {
     /// Keep the values of the secrets out of what people see.
     fn hide(&self, out: &mut Out) {
-        let own = self.secrets.values().filter_map(Value::as_str);
+        let own = self.secrets.values().chain(self.passwords.values());
+        let own = own.filter_map(Value::as_str);
         let carried = self.endpoints.iter().flat_map(Endpoint::secrets);
         own.chain(carried).for_each(|s| out.hide(s));
     }
@@ -62,7 +64,8 @@ impl SoftwareTemplate {
     /// `value` with `***` for each secret that the template was given.
     pub fn without_secrets(&self, value: &Value) -> Value {
         let mut hidden = Hidden::default();
-        let secrets = self.secrets.values().filter_map(Value::as_str);
+        let secrets = self.secrets.values().chain(self.passwords.values());
+        let secrets = secrets.filter_map(Value::as_str);
         secrets.for_each(|s| hidden.add(s));
         let mut shown = value.clone();
         hidden.clear_in(&mut shown);
@@ -128,6 +131,7 @@ pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate
         "owners",
         "actions",
         "secrets",
+        "passwords",
         "endpoints",
     ];
     only(&at, fields, &known)?;
@@ -169,10 +173,13 @@ pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate
             Ok((name.clone(), stand))
         })
         .collect::<Result<_, String>>()?;
-    let secrets = object("secrets")?;
-    if let Some((name, _)) = secrets.iter().find(|(_, v)| !v.is_string()) {
-        return Err(format!("{at}.secrets.{name} must be a string"));
-    }
+    let texts = |key: &str| {
+        let found = object(key)?;
+        match found.iter().find(|(_, v)| !v.is_string()) {
+            Some((name, _)) => Err(format!("{at}.{key}.{name} must be a string")),
+            None => Ok(found),
+        }
+    };
     Ok(SoftwareTemplate {
         repository: text("repository", repository, slug)?,
         reference: text("ref", &valid_ref, "name a branch, tag or commit")?,
@@ -180,7 +187,8 @@ pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate
         sources: list("sources", &source, "repositories as owner/name or owner/*")?,
         owners: list("owners", &valid_group, "organizations or groups")?,
         actions,
-        secrets,
+        secrets: texts("secrets")?,
+        passwords: texts("passwords")?,
         endpoints: requests::endpoints(&format!("{at}.endpoints"), &object("endpoints")?)?,
     })
 }
@@ -309,7 +317,8 @@ fn invalid(answers: &Answers) -> Result<Vec<String>, String> {
 /// Runs templates that are read from the first of `hosts`. Their steps can also read from and
 /// publish to the others.
 pub struct Runner<'a> {
-    pub hosts: Vec<&'a dyn Host>,
+    hosts: Vec<&'a dyn Host>,
+    places: &'a Places,
 }
 
 /// Whether `slug` is one of `allowed`, or in an account or group of it that ends in `/*`.
@@ -331,7 +340,21 @@ fn too_much() -> String {
     )
 }
 
-impl Runner<'_> {
+impl<'a> Runner<'a> {
+    /// A runner of the templates in `home`.
+    pub fn new(home: &'a dyn Host, places: &'a Places) -> Runner<'a> {
+        Runner {
+            hosts: [home].into_iter().chain(places.hosts()).collect(),
+            places,
+        }
+    }
+
+    /// Keep every secret out of what people see.
+    fn hide(&self, t: &SoftwareTemplate, out: &mut Out) {
+        t.hide(out);
+        self.places.secrets().for_each(|s| out.hide(s));
+    }
+
     fn home(&self) -> &dyn Host {
         self.hosts[0]
     }
@@ -397,24 +420,29 @@ impl Runner<'_> {
         if action == requests::REQUEST {
             return requests::request(context, operation, made, out).await;
         }
-        let Some(host) = hosts.into_iter().find(|h| h.runs(action)) else {
-            return blocked(match publish::GITLAB.contains(&action.as_str()) {
-                true => format!(
-                    "step {step} uses {action}: give the connector access to GitLab under `gitlab`"
-                ),
-                false => format!(
-                    "step {step} uses {action}, which this connector does not run. Under the template's `actions`, map it to a workflow, or to \"skip\""
-                ),
-            });
-        };
-        let done = host.operate(context, operation, made, out).await;
-        done.map_err(|stop| match stop {
+        let named = |stop| match stop {
             Stop::Blocked(why) => {
                 let why = why.iter().map(|w| format!("step {step} ({action}): {w}"));
                 Stop::Blocked(why.collect())
             }
             failed => failed,
-        })
+        };
+        if Places::runs(action) {
+            let done = self.places.operate(context, operation, made, out).await;
+            return done.map_err(named);
+        }
+        let Some(host) = hosts.into_iter().find(|h| h.runs(action)) else {
+            return blocked(match Places::setting(action) {
+                Some(setting) => format!(
+                    "step {step} uses {action}: give the connector access under `{setting}`"
+                ),
+                None => format!(
+                    "step {step} uses {action}, which this connector does not run. Under the template's `actions`, map it to a workflow, or to \"skip\""
+                ),
+            });
+        };
+        let done = host.operate(context, operation, made, out).await;
+        done.map_err(named)
     }
 
     async fn pinned(
@@ -663,7 +691,16 @@ impl Runner<'_> {
                 account: h.account().to_owned(),
             })
             .collect();
-        let answers = run::answers(&text, None, &command["inputs"], &hosts);
+        let mut given = command["inputs"].clone();
+        if let Some(asked) = t.passwords.keys().find(|name| !given[*name].is_null()) {
+            return blocked(format!(
+                "{asked} is set for the template, and takes no answer"
+            ));
+        }
+        for (name, value) in &t.passwords {
+            given[name] = value.clone();
+        }
+        let answers = run::answers(&text, None, &given, &hosts);
         let answers = answers.map_err(bad)?;
         let mut problems = invalid(&answers).map_err(bad)?;
         problems.extend(
@@ -703,7 +740,14 @@ impl Runner<'_> {
             run,
             made: Made::default(),
             commit,
-            values: values.as_object().cloned().unwrap_or_default(),
+            // The new repository carries these.
+            values: values
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter(|(name, _)| !t.passwords.contains_key(*name))
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
         })
     }
 
@@ -736,7 +780,7 @@ impl Runner<'_> {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
-        t.hide(out);
+        self.hide(t, out);
         let mut pins = Pins::of(action, command);
         let mut pass = match self.pass(action, t, command, &mut pins, None, None).await {
             Ok(pass) => pass,
@@ -782,7 +826,7 @@ impl Runner<'_> {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
-        t.hide(out);
+        self.hide(t, out);
         let plan = &command["plan"];
         let mut pins =
             Pins::previewed(action, command).ok_or("the run carries no previewed template")?;

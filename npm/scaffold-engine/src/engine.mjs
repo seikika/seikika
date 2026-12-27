@@ -354,14 +354,15 @@ function secretNames(value, found = new Set()) {
   return found;
 }
 
-/** A connector has access to one GitLab, with the group of the first template that needs it. */
-function oneGitLab(one, imported) {
-  const first = imported.map((other) => other.gitlab).find(Boolean);
-  if (!one.gitlab || !first) return;
-  if (one.gitlab.host !== first.host) {
-    one.notes.push({ level: "unsupported", at: "gitlab", message: `publishes to ${one.gitlab.host}, and the connector has access to one GitLab, ${first.host}` });
+/** A connector has access to one GitLab and one Gitea, with the account of the first template that needs it. */
+function oneOfEach(one, imported) {
+  const first = imported.map((other) => other.second).find((second) => second && second.kind === one.second?.kind);
+  if (!first) return;
+  const { host, account, kind } = one.second;
+  if (host !== first.host) {
+    one.notes.push({ level: "unsupported", at: kind, message: `publishes to ${host}, and the connector has access to one ${NAMES[kind]}, ${first.host}` });
     one.status = "unsupported";
-  } else if (one.gitlab.group !== first.group) one.template.owners = [...new Set([...(one.template.owners ?? []), `${first.host}/${one.gitlab.group}`])];
+  } else if (account !== first.account) one.template.owners = [...new Set([...(one.template.owners ?? []), `${first.host}/${account}`])];
 }
 
 const input = () => run.input;
@@ -380,6 +381,12 @@ const calls = {
   },
   /** The name of each template in a file. Only the first one runs. */
   names: ({ text }) => yaml.parseAllDocuments(text, { merge: false }).filter((d) => !d.errors.length).map((d) => d.toJSON()).filter((e) => e?.kind === "Template").map((e) => String(e.metadata?.name)),
+  /** The documents of a Kubernetes manifest, as js-yaml reads them for Backstage's actions. */
+  documents({ text }) {
+    const found = [yaml.parseAllDocuments(text, { merge: true })].flat();
+    for (const { errors } of found) if (errors.length) throw errors[0];
+    return found.map((d) => d.toJSON()).filter((d) => d !== null && d !== undefined);
+  },
   include: ({ text, doc, files }) => JSON.stringify(included(template(text, doc), (loader, address) => LOADERS[loader](files[address]))),
   /** What the page of Backstage would send for the answers of a Seikika action's form. */
   answers({ text, doc, values, hosts }) {
@@ -397,7 +404,7 @@ const calls = {
         const one = { ...importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] }), path };
         for (let suffix = 2, { name } = one; names.has(one.name); suffix++) one.name = one.action.name = `${name}-${suffix}`;
         names.add(one.name);
-        oneGitLab(one, imported);
+        oneOfEach(one, imported);
         imported.push(one);
       } catch (error) {
         refused.push(`${path}: ${error.message}`);

@@ -12,11 +12,18 @@ use seikika_scaffold::run::Outputs;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
+pub mod argocd;
+pub mod gitea;
 pub mod gitlab;
+pub mod kubernetes;
+pub mod places;
+mod push;
 pub mod requests;
 pub mod run;
+mod service;
 pub mod step;
 
+pub use places::Places;
 pub use run::{Runner, SoftwareTemplate, Stand, Stop, parse};
 pub use step::{Context, Made};
 
@@ -68,7 +75,7 @@ pub struct Entry {
 
 /// A source host: where templates are read from, and what their steps change.
 pub trait Host: Send + Sync {
-    /// The integration's kind in Backstage: `github` or `gitlab`.
+    /// The integration's kind in Backstage, such as `github`.
     fn kind(&self) -> &'static str;
 
     /// The host in the addresses that people see, such as `github.com`.

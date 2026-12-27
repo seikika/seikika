@@ -1,7 +1,9 @@
 """Find public files that declare a Backstage v1beta3 template, with GitHub code search through `gh`.
 
 Writes search.json: repository, path, the commit of the hit, and the queries that found it.
-Usage: python3 -I search.py DATA_DIR
+Usage: python3 -I search.py DATA_DIR [--by-size]
+
+--by-size asks for one range of file sizes after another instead, each small enough to be answered in full.
 """
 
 import json
@@ -19,8 +21,8 @@ QUERIES = [
 ]
 
 
-def page(query, number):
-    command = ["gh", "api", "-X", "GET", "search/code", "-f", f"q={query}", "-F", "per_page=100", "-F", f"page={number}"]
+def page(query, number, count=100):
+    command = ["gh", "api", "-X", "GET", "search/code", "-f", f"q={query}", "-F", f"per_page={count}", "-F", f"page={number}"]
     for _ in range(6):
         done = subprocess.run(command, capture_output=True, text=True, check=False)
         if done.returncode == 0:
@@ -30,11 +32,24 @@ def page(query, number):
     return None
 
 
+def sizes(low, high):
+    """Ranges of file sizes in bytes that hold fewer files than a query can return."""
+    result = page(f"{API_VERSION} size:{low}..{high}", 1, 1)
+    time.sleep(7)
+    if result and result["total_count"] > 900 and high - low > 20:
+        middle = (low + high) // 2
+        yield from sizes(low, middle)
+        yield from sizes(middle + 1, high)
+    elif result and result["total_count"]:
+        yield f"size:{low}..{high}"
+
+
 def main():
     data = pathlib.Path(sys.argv[1])
     data.mkdir(parents=True, exist_ok=True)
     found = {}
-    for index, terms in enumerate(QUERIES):
+    queries = sizes(0, 40_000) if "--by-size" in sys.argv[2:] else QUERIES
+    for index, terms in enumerate(queries):
         for number in range(1, 11):
             result = page(f"{API_VERSION} {terms}", number)
             if result is None:

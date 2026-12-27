@@ -3,7 +3,7 @@
 // Emulate (https://github.com/vercel-labs/emulate) supplies the API; install it first with
 //   npm --prefix scripts/github-emulate ci --ignore-scripts
 import { createServer } from 'node:http';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -98,7 +98,8 @@ export async function start(port = 0, { repository = 'service-template', directo
   const files = await Promise.all(entries.filter((e) => e.isFile()).map(async (entry) => {
     const file = join(entry.parentPath, entry.name);
     const path = relative(directory, file).split(sep).join('/');
-    return { path, mode: '100644', type: 'blob', content: await readFile(file, 'utf8') };
+    const executable = (await stat(file)).mode & 0o100;
+    return { path, mode: executable ? '100755' : '100644', type: 'blob', content: await readFile(file, 'utf8') };
   }));
   const commit = await publish(files, version);
   return {

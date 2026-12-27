@@ -293,7 +293,7 @@ test('a template on GitHub publishes to GitLab', async () => {
     assert.ok((await tree(`${org}/infrastructure`, 'from-github'))['github/main.go']);
     const command = { command: 'refresh', kind: 'generated-repository', external_ids: [run.outputs.generatedId, 'github:generated/999'] };
     const refreshed = await connector(command, entry, more);
-    assert.deepEqual(refreshed.filter((m) => ['record', 'not_found'].includes(m.type)).map((m) => m.data?.path ?? m.external_id), [`${org}/from-github`, 'github:generated/999']);
+    assert.deepEqual(refreshed.filter((m) => ['record', 'not_found'].includes(m.type)).map((m) => m.data?.path ?? m.externalId), [`${org}/from-github`, 'github:generated/999']);
 
     const without = await act('preview', { repoUrl: 'x' }, {}, entry, { ...more, gitlab: undefined });
     assert.match(without.blockers.join(), /give the connector access to GitLab under `gitlab`/);

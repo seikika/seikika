@@ -104,11 +104,14 @@ pub fn resolve(address: &str, base: &str) -> Result<String, String> {
     if address.starts_with('/') {
         // Everything up to the branch: `/owner/repository/tree/ref`, or GitLab's `/-/tree/ref`.
         let segments: Vec<&str> = base.path_segments().into_iter().flatten().collect();
-        let kept = segments
-            .iter()
-            .position(|s| ["tree", "blob", "raw", "edit", "src"].contains(s))
-            .map_or(2, |at| at + 2)
-            .min(segments.len());
+        let mut named = segments.iter().skip(2);
+        let kept = named.position(|s| ["tree", "blob", "raw", "edit", "src"].contains(s));
+        // Gitea says what the name after it is: `/src/branch/main`.
+        let kept = kept.map_or(2, |at| match segments.get(at + 2..at + 4) {
+            Some(["src", "branch" | "tag" | "commit"]) => at + 5,
+            _ => at + 4,
+        });
+        let kept = kept.min(segments.len());
         let root = format!("/{}{address}", segments[..kept].join("/"));
         base.set_path(&root);
         return Ok(base.into());
@@ -140,6 +143,11 @@ mod tests {
         ] {
             assert_eq!(resolve(address, base).unwrap(), expected);
         }
+        let gitea = "https://gitea.example/acme/src/src/branch/main/";
+        assert_eq!(
+            resolve("/catalog-info.yaml", gitea).unwrap(),
+            "https://gitea.example/acme/src/src/branch/main/catalog-info.yaml"
+        );
     }
 
     #[test]

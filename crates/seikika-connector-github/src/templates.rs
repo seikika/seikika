@@ -19,8 +19,8 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
 use seikika_templates::{
-    GENERATED, Host, MARKER, Runner, SoftwareTemplate, TEMPLATE, generated_id, generated_record,
-    only, template_id, trailers, valid_name, valid_path, valid_ref, valid_slug,
+    GENERATED, MARKER, Runner, SoftwareTemplate, TEMPLATE, generated_id, generated_record, only,
+    template_id, trailers, valid_name, valid_path, valid_ref, valid_slug,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -274,10 +274,7 @@ pub type Tree<'a> = Vec<(&'a str, Option<(&'a str, &'a [u8])>)>;
 impl GitHub {
     /// Runs the Backstage templates that this connector can read.
     fn runner(&self) -> Runner<'_> {
-        let gitlab = self.gitlab.as_ref().map(|gitlab| gitlab as &dyn Host);
-        Runner {
-            hosts: [self as &dyn Host].into_iter().chain(gitlab).collect(),
-        }
+        Runner::new(self, &self.places)
     }
 
     /// Send a write, or a read whose status matters. GitHub's own message explains a refusal.
@@ -729,11 +726,9 @@ impl GitHub {
         out: &mut Out,
         seen: &mut Vec<String>,
     ) -> Result<(), String> {
-        if let Some(gitlab) = &self.gitlab {
-            seen.extend(gitlab.emit_generated(ids, out).await?);
-        }
+        seen.extend(self.places.emit_generated(ids, out).await?);
         // An id names its host: `github:generated/7`.
-        let here = ids.map(|ids| ids.iter().filter(|id| !id.starts_with("gitlab:")));
+        let here = ids.map(|ids| ids.iter().filter(|id| id.starts_with("github:")));
         let here: Option<Vec<String>> = here.map(|ids| ids.cloned().collect());
         for repository in self.repositories(here.as_deref()).await? {
             let id = generated_id("github", &repository["id"]);

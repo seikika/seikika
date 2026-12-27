@@ -30,7 +30,7 @@ mod templates;
 
 use seikika_connect::github_app::Installation;
 use seikika_connect::sdk::{Out, Source, run_stdio};
-use seikika_templates::gitlab::GitLab;
+use seikika_templates::Places;
 use seikika_templates::{GENERATED, TEMPLATE};
 use serde_json::{Value, json};
 use templates::{SoftwareTemplates, Templates};
@@ -50,8 +50,8 @@ struct GitHub {
     templates: Templates,
     /// `templates` with a `template` file: the action that runs a Backstage template.
     scaffolds: SoftwareTemplates,
-    /// `gitlab`: where templates can publish to besides GitHub.
-    gitlab: Option<GitLab>,
+    /// What templates can change besides GitHub.
+    places: Places,
 }
 
 /// The default inventory kinds. The catalog inventory is opt-in.
@@ -111,7 +111,7 @@ impl GitHub {
             inventory,
             templates,
             scaffolds,
-            gitlab: GitLab::parse(&cfg["gitlab"])?,
+            places: Places::parse(cfg, "github")?,
             app: match (s("appId"), s("privateKey"), s("installationId")) {
                 (Some(a), Some(k), id) => Installation::with_optional_installation_id(a, k, id),
                 _ => Installation::default(),

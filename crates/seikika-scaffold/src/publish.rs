@@ -71,6 +71,16 @@ pub fn files(tree: &Tree, action: &str, input: &Value) -> Result<Option<Files>, 
         "publish:bitbucketCloud:pull-request" | "publish:bitbucketServer:pull-request" => {
             write(proposed(tree))
         }
+        action if KUBERNETES.contains(&action) => {
+            let Some(path) = text("manifestPath") else {
+                return Ok(None);
+            };
+            let path = workspace::inside(path)?;
+            let file = tree
+                .get(&path)
+                .ok_or(format!("there is no file {path} in the workspace"))?;
+            write(Tree::from([(path, file.clone())]))
+        }
         _ => return Ok(None),
     }))
 }
@@ -316,6 +326,15 @@ pub const GITLAB: [&str; 7] = [
     "gitlab:issues:create",
     "gitlab:pipeline:trigger",
 ];
+
+/// The actions of Backstage's module for Gitea.
+pub const GITEA: [&str; 1] = ["publish:gitea"];
+
+/// The actions of the community that create an Argo CD application.
+pub const ARGO_CD: [&str; 2] = ["argocd:create-resources", "cnoe:create-argocd-app"];
+
+/// The actions of the community that apply a manifest to a cluster.
+pub const KUBERNETES: [&str; 3] = ["kubernetes:apply", "cnoe:kubernetes:apply", "kube:apply"];
 
 /// The outputs of a GitHub step that succeeds. Commits and numbers are not known before it runs.
 pub fn predict(action: &str, input: &Value) -> Result<Outputs, String> {
