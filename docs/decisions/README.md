@@ -54,9 +54,16 @@ State which part and cite its predecessor.
 
 From the checkout root, run `python3 scripts/decision-id.py --index` with PyYAML installed.
 It prints Markdown with links relative to the checkout root. Search by title, id or section.
-Only reviewed dispositions appear. An absent disposition leaves current applicability open.
+The index joins both guard and disposition records. A measured entry names a
+check, a judged entry names a review criterion and an unguarded entry records a gap.
+A decision can have both a check and an open gap. Read each statement separately.
+Follow the [historical review](../design/assessment-trust.md#historical-review) for the limits.
 A missing section means the author did not label it separately. The original prose can still
 explain the trade-off. Two records lack a frontmatter date and appear as unknown.
 
-Run `python3 scripts/decision-id.py --self-test` to check ids against the ULID test vector
-and require one nonempty outcome per record. Reviewers still judge the reasoning.
+With PyYAML installed, run `python3 scripts/decision-id.py --self-test` from the
+checkout root. It checks the ULID vector and requires one nonempty outcome in
+each record. Put the choice in prose outside code fences and HTML comments.
+A placeholder such as `TBD` or the unfilled outcome prompt fails. The check also
+reconciles the historical inventory with its evidence. Reviewers still judge
+the reasoning and whether a named check detects the breach.
