@@ -1,0 +1,29 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: add-doc-pr
+  title: Add a doc via pull request
+spec:
+  owner: group:platform
+  type: service
+  parameters: []
+  steps:
+    - id: fetch
+      name: Fetch skeleton
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values: {}
+    - id: pr
+      name: Open PR
+      action: publish:github:pull-request
+      input:
+        repoUrl: "github.com?owner=acme&repo=service-template"
+        branchName: add-doc-benchmark
+        title: "Add DOC.md (benchmark change action)"
+        description: "Adds DOC.md via the portal's self-service action."
+        targetBranchName: main
+  output:
+    links:
+      - title: Pull request
+        url: ${{ steps.pr.output.remoteUrl }}
