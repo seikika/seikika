@@ -1,0 +1,10 @@
+name: catalog
+assert:
+  - name: The catalog files become components and APIs
+    expect: >-
+      entity('component:payments').title == 'Payments service' &&
+      entity('api:payments').owner == 'group:payments'
+  - name: Only the ledger is restricted to its owners
+    expect: >-
+      entity('component:ledger').restricted && entity('api:ledger').restricted
+      && !entity('component:payments').restricted

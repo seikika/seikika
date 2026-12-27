@@ -32,6 +32,8 @@ struct App {
     scim_token: Option<String>,
     users: Mutex<HashMap<String, Value>>, // SCIM id → user resource
     groups: Mutex<HashMap<String, Value>>, // SCIM id → group resource
+    /// Held for a whole write, so that a group sent beside its new member still finds that user.
+    writes: tokio::sync::Mutex<()>,
 }
 
 fn authorized(app: &App, h: &HeaderMap) -> bool {
@@ -41,6 +43,28 @@ fn authorized(app: &App, h: &HeaderMap) -> bool {
             h.get("authorization").and_then(|v| v.to_str().ok()) == Some(&format!("Bearer {t}"))
         }
     }
+}
+
+/// Whether the provider has deactivated this user. Some send the word instead of the boolean.
+fn inactive(u: &Value) -> bool {
+    match &u["active"] {
+        Value::String(word) => word.eq_ignore_ascii_case("false"),
+        active => *active == false,
+    }
+}
+
+/// The groups that list the user `id`, as `users` now says who may be a member.
+fn groups_of(
+    users: &HashMap<String, Value>,
+    groups: &HashMap<String, Value>,
+    id: &str,
+) -> Vec<Value> {
+    let lists = |g: &&Value| {
+        let mut members = g["members"].as_array().into_iter().flatten();
+        members.any(|m| m["value"] == id)
+    };
+    let listing = groups.values().filter(lists);
+    listing.map(|g| group_record(users, g)).collect()
 }
 
 fn user_record(u: &Value) -> Value {
@@ -57,17 +81,13 @@ fn user_record(u: &Value) -> Value {
     json!({"type": "record", "kind": "user", "externalId": format!("idp:user/{login}"), "data": {"login": login, "name": name, "email": email}})
 }
 
-fn group_record(app: &App, g: &Value) -> Result<Value, StatusCode> {
+fn group_record(users: &HashMap<String, Value>, g: &Value) -> Value {
     let display = g["displayName"].as_str().unwrap_or_default();
     let ext = &g[EXT];
     let slug = ext["slug"]
         .as_str()
         .map(str::to_owned)
         .unwrap_or_else(|| display.to_lowercase().replace(' ', "-"));
-    let users = app
-        .users
-        .lock()
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let members: Vec<Value> = g["members"]
         .as_array()
         .into_iter()
@@ -76,6 +96,7 @@ fn group_record(app: &App, g: &Value) -> Result<Value, StatusCode> {
         .filter_map(|id| {
             users
                 .get(id)
+                .filter(|u| !inactive(u))
                 .and_then(|u| u["userName"].as_str())
                 .map(|s| json!(s))
         })
@@ -86,9 +107,70 @@ fn group_record(app: &App, g: &Value) -> Result<Value, StatusCode> {
             data[k] = json!(v);
         }
     }
-    Ok(
-        json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data}),
-    )
+    json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data})
+}
+
+fn record(users: &HashMap<String, Value>, is_user: bool, v: &Value) -> Value {
+    if is_user {
+        user_record(v)
+    } else {
+        group_record(users, v)
+    }
+}
+
+/// The messages that make the portal match `body` as the resource `id`. A record's ID holds the
+/// login or slug, so a rename also deletes the record under the old name. Otherwise a group would
+/// keep its old members there. A renamed login is sent again in every group that lists the user.
+/// A deactivated user is deleted and leaves those groups, until the provider activates them again.
+///
+/// `users` is as before when this returns: `body` is in it only while the groups are read, which
+/// saves a copy of every user for each write.
+fn changes(
+    users: &mut HashMap<String, Value>,
+    groups: &HashMap<String, Value>,
+    resource: &str,
+    id: &str,
+    body: &Value,
+) -> Vec<Value> {
+    let is_user = resource == "Users";
+    let external = |v: &Value| record(users, is_user, v)["externalId"].clone();
+    let store = if is_user { &*users } else { groups };
+    let left = is_user && inactive(body);
+    let was_left = is_user && store.get(id).is_some_and(inactive);
+    let new = external(body);
+    let old = store.get(id).map(external).filter(|old| *old != new);
+    // Another resource can already have taken the old name.
+    let taken = |name: &Value| {
+        store
+            .iter()
+            .any(|(other, v)| other != id && !(is_user && inactive(v)) && external(v) == *name)
+    };
+    let vacated = old.clone().filter(|old| !taken(old));
+    let leaves = left && !taken(&new);
+    let before = is_user.then(|| users.insert(id.to_owned(), body.clone()));
+    let current = record(users, is_user, body);
+    let delete =
+        |name: Value| json!({"type": "delete", "kind": current["kind"], "externalId": name});
+    let mut messages: Vec<Value> = leaves.then(|| delete(new)).into_iter().collect();
+    messages.extend(vacated.map(delete));
+    if !left {
+        messages.insert(0, current);
+    }
+    if is_user && (old.is_some() || left || was_left) {
+        messages.extend(groups_of(users, groups, id));
+    }
+    if let Some(before) = before {
+        put_back(users, id, before);
+    }
+    messages
+}
+
+/// Make `users` hold what it held for `id` before a change.
+fn put_back(users: &mut HashMap<String, Value>, id: &str, before: Option<Value>) {
+    match before {
+        Some(user) => users.insert(id.to_owned(), user),
+        None => users.remove(id),
+    };
 }
 
 async fn send(app: &App, msgs: Vec<Value>) -> Result<(), Response> {
@@ -108,30 +190,28 @@ async fn upsert(
         return StatusCode::UNAUTHORIZED.into_response();
     }
     body["id"] = json!(id);
-    let msg = match resource.as_str() {
-        "Users" => {
-            let Ok(mut users) = app.users.lock() else {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-            };
-            users.insert(id.clone(), body.clone());
-            user_record(&body)
-        }
-        "Groups" => {
-            let msg = match group_record(&app, &body) {
-                Ok(msg) => msg,
-                Err(status) => return status.into_response(),
-            };
-            let Ok(mut groups) = app.groups.lock() else {
-                return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-            };
-            groups.insert(id.clone(), body.clone());
-            msg
-        }
+    let store = match resource.as_str() {
+        "Users" => &app.users,
+        "Groups" => &app.groups,
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
-    if let Err(r) = send(&app, vec![msg]).await {
+    let _write = app.writes.lock().await;
+    let messages = {
+        let (Ok(mut users), Ok(groups)) = (app.users.lock(), app.groups.lock()) else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        changes(&mut users, &groups, &resource, &id, &body)
+    };
+    if let Err(r) = send(&app, messages).await {
         return r;
     }
+    // Stored only once the portal has it, so that a retry after a failed push still knows the
+    // name to delete.
+    let Ok(mut map) = store.lock() else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    map.insert(id, body.clone());
+    drop(map);
     (StatusCode::OK, Json(body)).into_response()
 }
 
@@ -189,6 +269,7 @@ async fn remove(
         "Groups" => &app.groups,
         _ => return StatusCode::NOT_FOUND.into_response(),
     };
+    let _write = app.writes.lock().await;
     let current = match store.lock() {
         Ok(map) => map.get(&id).cloned(),
         Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
@@ -196,26 +277,28 @@ async fn remove(
     let Some(current) = current else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let msg = if resource == "Users" {
-        json!({"type": "delete", "kind": "user", "externalId": user_record(&current)["externalId"]})
-    } else {
-        match group_record(&app, &current) {
-            Ok(record) => {
-                json!({"type": "delete", "kind": "group", "externalId": record["externalId"]})
-            }
-            Err(status) => return status.into_response(),
+    let messages = {
+        let (Ok(mut users), Ok(groups)) = (app.users.lock(), app.groups.lock()) else {
+            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+        };
+        if resource == "Users" {
+            // To the portal, a deleted user is one who was deactivated: gone, from groups too.
+            let mut gone = current;
+            gone["active"] = json!(false);
+            changes(&mut users, &groups, "Users", &id, &gone)
+        } else {
+            vec![
+                json!({"type": "delete", "kind": "group", "externalId": group_record(&users, &current)["externalId"]}),
+            ]
         }
     };
-    if let Err(r) = send(&app, vec![msg]).await {
+    if let Err(r) = send(&app, messages).await {
         return r;
     }
     let Ok(mut map) = store.lock() else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
-    // Keep a resource the IdP wrote again while the delete was in flight.
-    if map.get(&id) == Some(&current) {
-        map.remove(&id);
-    }
+    map.remove(&id);
     StatusCode::NO_CONTENT.into_response()
 }
 
@@ -310,6 +393,7 @@ async fn main() {
         scim_token,
         users: Mutex::new(HashMap::new()),
         groups: Mutex::new(HashMap::new()),
+        writes: tokio::sync::Mutex::new(()),
     });
     let token = app.token.clone();
     tokio::spawn(async move {
@@ -355,6 +439,7 @@ mod tests {
             scim_token: scim_token.map(str::to_owned),
             users: Mutex::new(HashMap::new()),
             groups: Mutex::new(HashMap::new()),
+            writes: tokio::sync::Mutex::new(()),
         }
     }
 
@@ -643,12 +728,147 @@ mod tests {
             "members": [{"value": "u1"}, {"value": "gone"}],
             EXT: {"parent": "eng", "githubTeam": "acme/platform"}
         });
-        let r = group_record(&a, &g).unwrap();
+        let r = group_record(&a.users.lock().unwrap(), &g);
         assert_eq!(r["externalId"], "idp:group/platform-team");
         assert_eq!(r["data"]["members"], json!(["ada"]));
         assert_eq!(r["data"]["parent"], "eng");
         assert_eq!(r["data"]["githubTeam"], "acme/platform");
-        let r = group_record(&a, &json!({"displayName": "X", EXT: {"slug": "core"}})).unwrap();
+        let r = group_record(
+            &a.users.lock().unwrap(),
+            &json!({"displayName": "X", EXT: {"slug": "core"}}),
+        );
         assert_eq!(r["externalId"], "idp:group/core");
+    }
+
+    #[tokio::test]
+    async fn a_rename_deletes_the_old_record_even_after_a_failed_push() {
+        let (url, pushes) = flaky_seikika().await;
+        let mut a = app(None);
+        a.seikika = url;
+        let app = Arc::new(a);
+        app.users
+            .lock()
+            .unwrap()
+            .insert("u1".into(), json!({"userName": "ada"}));
+        app.groups.lock().unwrap().insert(
+            "g1".into(),
+            json!({"displayName": "Core", "members": [{"value": "u1"}]}),
+        );
+        let put = |resource: &str, id: &str, body: Value| {
+            let path = Path((resource.to_owned(), id.to_owned()));
+            upsert(State(app.clone()), HeaderMap::new(), path, Json(body))
+        };
+
+        let failed = put("Groups", "g1", json!({"displayName": "Base"})).await;
+        assert_eq!(failed.status(), StatusCode::BAD_GATEWAY);
+        let base = json!({"displayName": "Base", "members": [{"value": "u1"}]});
+        assert_eq!(put("Groups", "g1", base).await.status(), StatusCode::OK);
+        let renamed = put("Users", "u1", json!({"userName": "ada.l"})).await;
+        assert_eq!(renamed.status(), StatusCode::OK);
+
+        let pushes = pushes.lock().unwrap();
+        let sent = |i: usize| {
+            pushes[i]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| {
+                    let field = |k: &str| m[k].as_str().unwrap().to_owned();
+                    let members = m["data"]["members"].clone();
+                    (field("type"), field("externalId"), members)
+                })
+                .collect::<Vec<_>>()
+        };
+        let message = |t: &str, id: &str, members: Value| (t.to_owned(), id.to_owned(), members);
+        assert_eq!(
+            sent(1),
+            [
+                message("record", "idp:group/base", json!(["ada"])),
+                message("delete", "idp:group/core", Value::Null),
+            ]
+        );
+        assert_eq!(
+            sent(2),
+            [
+                message("record", "idp:user/ada.l", Value::Null),
+                message("delete", "idp:user/ada", Value::Null),
+                message("record", "idp:group/base", json!(["ada.l"])),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_user_who_leaves_is_gone_from_the_portal_and_from_every_group() {
+        let user = |active: Value| json!({"userName": "ada", "active": active});
+        let mut users = HashMap::from([
+            ("u1".to_owned(), user(json!(true))),
+            ("u2".to_owned(), json!({"userName": "bob"})),
+        ]);
+        let core = json!({"displayName": "Core", "members": [{"value": "u1"}, {"value": "u2"}]});
+        let groups = HashMap::from([("g1".to_owned(), core)]);
+        for left in [json!(false), json!("False")] {
+            let messages = changes(&mut users, &groups, "Users", "u1", &user(left));
+            assert_eq!(messages.len(), 2);
+            assert_eq!(messages[0]["type"], "delete");
+            assert_eq!(messages[0]["externalId"], "idp:user/ada");
+            assert_eq!(messages[1]["data"]["members"], json!(["bob"]));
+        }
+        // A later change to the group does not bring them back, and activating them does.
+        users.insert("u1".into(), user(json!(false)));
+        let group = changes(&mut users, &groups, "Groups", "g1", &groups["g1"]);
+        assert_eq!(group[0]["data"]["members"], json!(["bob"]));
+        let back = changes(&mut users, &groups, "Users", "u1", &user(json!(true)));
+        assert_eq!(back[0]["type"], "record");
+        assert_eq!(back[1]["data"]["members"], json!(["ada", "bob"]));
+    }
+
+    #[tokio::test]
+    async fn deleting_a_user_takes_them_out_of_their_groups() {
+        let (url, pushes) = flaky_seikika().await;
+        let mut a = app(None);
+        a.seikika = url;
+        let app = Arc::new(a);
+        let ada = json!({"userName": "ada"});
+        app.users.lock().unwrap().insert("u1".into(), ada);
+        app.groups.lock().unwrap().insert(
+            "g1".into(),
+            json!({"displayName": "Core", "members": [{"value": "u1"}]}),
+        );
+        let path = || Path(("Users".to_owned(), "u1".to_owned()));
+        for status in [StatusCode::BAD_GATEWAY, StatusCode::NO_CONTENT] {
+            let answer = remove(State(app.clone()), HeaderMap::new(), path()).await;
+            assert_eq!(answer.status(), status);
+        }
+        let last = pushes.lock().unwrap().pop().unwrap();
+        assert_eq!(last[0]["externalId"], "idp:user/ada");
+        assert_eq!(last[1]["externalId"], "idp:group/core");
+        assert_eq!(last[1]["data"]["members"], json!([]));
+    }
+
+    #[test]
+    fn a_change_is_not_stored_before_the_portal_has_it() {
+        let ada = json!({"userName": "ada"});
+        let mut users = HashMap::from([("u1".to_owned(), ada.clone())]);
+        let core = json!({"displayName": "Core", "members": [{"value": "u1"}]});
+        let groups = HashMap::from([("g1".to_owned(), core)]);
+        for id in ["u1", "u2"] {
+            let body = json!({"userName": "ada.l"});
+            let messages = changes(&mut users, &groups, "Users", id, &body);
+            assert_eq!(messages[0]["externalId"], "idp:user/ada.l");
+            assert_eq!(users, HashMap::from([("u1".to_owned(), ada.clone())]));
+        }
+    }
+
+    #[test]
+    fn a_name_that_another_group_has_taken_is_not_deleted() {
+        let mut users = HashMap::new();
+        let groups = HashMap::from([
+            ("g1".to_owned(), json!({"displayName": "Core"})),
+            ("g2".to_owned(), json!({"displayName": "Core"})),
+        ]);
+        let body = json!({"displayName": "Base"});
+        let messages = changes(&mut users, &groups, "Groups", "g1", &body);
+        assert_eq!(messages.len(), 1);
+        assert_eq!(messages[0]["externalId"], "idp:group/base");
     }
 }

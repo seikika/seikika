@@ -10,6 +10,7 @@
     "test": "node --test connector.test.mjs"
   },
   "devDependencies": {
+    "ajv": "8.20.0",
     "emulate": "0.15.0"
   }
 }

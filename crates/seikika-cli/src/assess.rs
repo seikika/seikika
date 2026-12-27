@@ -8,6 +8,7 @@ mod calibrate;
 mod findings;
 mod frozen;
 mod impact;
+mod needed;
 mod queue;
 mod run;
 
@@ -105,75 +106,159 @@ fn entity_body(d: &seikika_derive::Derived, id: &str) -> Option<Value> {
     Some(json!({"id": id, "kind": e.kind, "fields": e.fields}))
 }
 
-/// Print the brief for `entity` (markdown for an agent, or JSON) from the portal's current state.
-pub fn brief(
-    replay: &crate::report::portable::Replay,
-    portal: &Path,
-    entity: &str,
-    rubric: Option<&str>,
+/// CLI options for `seikika assess brief`.
+#[derive(clap::Args)]
+pub struct Brief {
+    #[command(flatten)]
+    replay: crate::report::portable::Replay,
+    /// Entity id, e.g. rule:portal/user-mcp/contract-tested. Name several to brief them from one
+    /// run of the connectors.
+    #[arg(required = true, value_name = "ENTITY")]
+    entities: Vec<String>,
+    /// Rubric name (default: the only rubric for the entity's kind).
+    #[arg(long)]
+    rubric: Option<String>,
+    /// A portal directory (containing seikika.yaml) or a manifest file.
+    #[arg(long, default_value = ".")]
+    portal: PathBuf,
+    /// Use the portal's fixtures instead of running its connectors.
+    #[arg(long)]
     fixtures: bool,
-    skip: &[String],
-    output: &str,
-) -> ExitCode {
+    /// Connectors not to run (comma-separated), e.g. a slow runner. Those that supply nothing to
+    /// the brief are left out already.
+    #[arg(long, value_delimiter = ',')]
+    skip: Vec<String>,
+    /// Output: md (instructions for an agent, default) or json (an array for several entities).
+    #[arg(short = 'o', long, default_value = "md")]
+    output: String,
+}
+
+/// Print each entity's brief (markdown for an agent, or JSON) from the portal's current state.
+pub fn brief(o: &Brief) -> ExitCode {
     let mut trace = crate::report::portable::Trace::default();
-    let (root, m, d) = match replay.load(portal, skip, fixtures, &mut trace) {
-        Ok(Some((root, m, inputs))) => {
-            let d = crate::report::derive_live(&m, &inputs);
-            (root, m, d)
+    let loaded = match o.replay.load(&o.portal, &o.skip, o.fixtures, &mut trace) {
+        Ok(Some(loaded)) => loaded,
+        Ok(None) => {
+            let rubric = o.rubric.as_deref();
+            match entity_inputs(&o.portal, o.fixtures, &o.entities, rubric, &o.skip) {
+                Ok(loaded) => loaded,
+                Err(e) => return fail(e),
+            }
         }
-        Ok(None) => match crate::report::live(portal, fixtures, skip) {
-            Ok(x) => x,
-            Err(e) => return fail(e),
-        },
         Err(e) => return fail(e),
     };
-    let Some(mut body) = entity_body(&d, entity) else {
-        return fail(format!("no entity {entity}"));
+    let (root, m, inputs) = loaded;
+    let d = crate::report::derive_live(&m, &inputs);
+    let files = source_documents(&root, &m, &trace, &o.replay);
+    let briefs: Result<Vec<Value>, String> = o
+        .entities
+        .iter()
+        .map(|entity| brief_for(o, entity, &m, &d, &trace, &files))
+        .collect();
+    let briefs = match briefs {
+        Ok(briefs) => briefs,
+        Err(e) => return fail(e),
     };
-    let files = source_documents(&root, &m, &trace, replay);
+    if o.output == "json" {
+        let doc = match briefs.as_slice() {
+            [one] => one.clone(),
+            _ => json!(briefs),
+        };
+        println!("{}", seikika_derive::pyjson::pretty(&doc));
+        return ExitCode::SUCCESS;
+    }
+    for (index, brief) in briefs.iter().enumerate() {
+        if index > 0 {
+            println!("\n---\n");
+        }
+        println!("{}", assess::markdown(brief));
+        if let Some(input) = brief.get("observationTrace") {
+            println!("Verified inputs: {input}");
+        }
+    }
+    ExitCode::SUCCESS
+}
+
+/// The portal's current inputs, from only the connectors that supply `entities`.
+fn entity_inputs(
+    portal: &Path,
+    fixtures: bool,
+    entities: &[String],
+    rubric: Option<&str>,
+    skip: &[String],
+) -> Result<
+    (
+        PathBuf,
+        seikika_model::Manifest,
+        seikika_store::InputSnapshot,
+    ),
+    String,
+> {
+    let plan = crate::report::evidence::Plan::default();
+    crate::report::live_inputs_skipping(portal, fixtures, &plan, skip, |m| {
+        if fixtures {
+            return skip.to_vec();
+        }
+        needed::entity_skip(m, entities, rubric, skip)
+    })
+    .map_err(|e| e.message)
+}
+
+/// Why the portal has no `entity`, naming a connector the caller skipped that supplies its kind.
+fn missing_entity(m: &seikika_model::Manifest, entity: &str, skipped: &[String]) -> String {
+    let suppliers: Vec<&str> = needed::named_kind(m, entity)
+        .map(needed::suppliers)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|name| skipped.iter().find(|s| *s == name))
+        .map(String::as_str)
+        .collect();
+    if suppliers.is_empty() {
+        return format!("no entity {entity}");
+    }
+    format!(
+        "no entity {entity}: --skip leaves out {}, which supplies its kind",
+        suppliers.join(", ")
+    )
+}
+
+fn brief_for(
+    o: &Brief,
+    entity: &str,
+    m: &seikika_model::Manifest,
+    d: &seikika_derive::Derived,
+    trace: &crate::report::portable::Trace,
+    files: &[(String, Result<Value, String>)],
+) -> Result<Value, String> {
+    let mut body = entity_body(d, entity).ok_or_else(|| missing_entity(m, entity, &o.skip))?;
     // The root judges grain; give it the measured agreement it would otherwise have to count.
     if body["kind"] == "Portal" {
-        body["fields"]["rollUps"] = json!(crate::model::roll_ups(&files, &m, &d));
+        body["fields"]["rollUps"] = json!(crate::model::roll_ups(files, m, d));
     }
-    let brief = assess::brief(&m, &body, rubric).map(|mut b| {
-        if let Some(r) = m.rubrics.iter().find(|r| b["rubric"]["name"] == r.name)
-            && let Some(input) = trace.for_subject(entity, &d.entities[entity], r)
-        {
-            b["observationTrace"] = input;
-        }
-        if let Some((_, name)) = entity.split_once('/')
-            && let Some(pins) = seikika_connect::assessment::package::pins(
-                &m,
-                body["kind"].as_str().unwrap_or_default(),
-                name,
-                b["rubric"]["name"].as_str().unwrap_or_default(),
-            )
-        {
-            b["definitionReview"] = pins;
-        }
-        let previous = files.into_iter().find_map(|(_, doc)| {
-            doc.ok()
-                .filter(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"])
-        });
-        if let Some(previous) = previous {
-            assess::carry_findings(&m, &mut b, &previous);
-        }
-        b
-    });
-    match brief {
-        Ok(b) if output == "json" => {
-            println!("{}", seikika_derive::pyjson::pretty(&b));
-            ExitCode::SUCCESS
-        }
-        Ok(b) => {
-            println!("{}", assess::markdown(&b));
-            if let Some(input) = b.get("observationTrace") {
-                println!("Verified inputs: {input}");
-            }
-            ExitCode::SUCCESS
-        }
-        Err(e) => fail(e),
+    let mut b = assess::brief(m, &body, o.rubric.as_deref())?;
+    if let Some(r) = m.rubrics.iter().find(|r| b["rubric"]["name"] == r.name)
+        && let Some(input) = trace.for_subject(entity, &d.entities[entity], r)
+    {
+        b["observationTrace"] = input;
     }
+    if let Some((_, name)) = entity.split_once('/')
+        && let Some(pins) = seikika_connect::assessment::package::pins(
+            m,
+            body["kind"].as_str().unwrap_or_default(),
+            name,
+            b["rubric"]["name"].as_str().unwrap_or_default(),
+        )
+    {
+        b["definitionReview"] = pins;
+    }
+    let previous = files
+        .iter()
+        .filter_map(|(_, doc)| doc.as_ref().ok())
+        .find(|d| d["entity"] == entity && d["rubric"] == b["rubric"]["name"]);
+    if let Some(previous) = previous {
+        assess::carry_findings(m, &mut b, previous);
+    }
+    Ok(b)
 }
 
 /// Effective assessments, including opted-in package reviews with local precedence.
@@ -687,7 +772,7 @@ fn check_inputs(
                 &plan,
                 &options.skip,
                 |m| {
-                    skipped = check_skip(options, m);
+                    skipped = needed::check_skip(options, m);
                     skipped.clone()
                 },
             ) {
@@ -711,140 +796,6 @@ fn check_scope(options: &mut Check) -> Result<(), String> {
         return Err("--share-rubrics requires JSON output (-o json)".into());
     }
     read_entity_file(options)
-}
-
-/// The connectors `assess check` leaves out: those `--skip` names, and every in-image connector
-/// the output doesn't need. A slow one, such as a runner that tests every crate, then costs
-/// nothing when no rubric's subjects or versions come from it.
-///
-/// - A listing needs what its rubrics read. A queue also routes reviews by the facts of the
-///   reserved connectors and names each subject's `path`.
-/// - Briefs carry every field of the entity, and a computed one can turn wrong without its source,
-///   so they run them all. The ones no rubric reads are named first, with the option to skip them.
-/// - A campaign's progress and gate read scorecards, so it runs them all.
-fn check_skip(options: &Check, m: &seikika_model::Manifest) -> Vec<String> {
-    let mut skip = options.skip.clone();
-    if options.fixtures || options.campaign.is_some() {
-        return skip;
-    }
-    let Some(needed) = needed_connectors(m, options.queue) else {
-        return skip;
-    };
-    let unneeded: Vec<String> = m
-        .connectors
-        .iter()
-        .filter(|c| c.runtime == "in-image" && !needed.contains(&c.name))
-        .filter(|c| !(options.queue && c.reserved) && !skip.contains(&c.name))
-        .map(|c| c.name.clone())
-        .collect();
-    if unneeded.is_empty() {
-        return skip;
-    }
-    if options.with_briefs {
-        eprintln!(
-            "seikika assess check: no rubric reads {}, but briefs can include \
-             their facts. To save the time and do without those facts, and any computed from \
-             them, add --skip {}",
-            unneeded.join(", "),
-            unneeded.join(",")
-        );
-        return skip;
-    }
-    eprintln!(
-        "seikika assess check: not running {} (no rubric reads them)",
-        unneeded.join(", ")
-    );
-    skip.extend(unneeded);
-    skip
-}
-
-/// The connectors a rubric listing reads: those that create the entities of each rubric's kind
-/// (`identityFrom`) and those that supply the fields its freshness depends on (the subject, the
-/// scope field and each criterion's evidence fields), from the kind's `sources`. A computed field
-/// needs what its expression reads. With `path`, also where a kind's `path` comes from.
-///
-/// Every rubric counts, whatever `--rubric` names, because each recorded assessment is checked
-/// against its subject. `None` when the manifest can't tell (an undeclared field, or an expression
-/// that reads related entities or an entity by index), so every connector runs.
-fn needed_connectors(m: &seikika_model::Manifest, path: bool) -> Option<BTreeSet<String>> {
-    let mut needed = BTreeSet::new();
-    for r in &m.rubrics {
-        let kind = m.kinds.iter().find(|k| k.name == r.kind)?;
-        needed.extend(kind.identity_from.iter().filter_map(|id| connector_of(id)));
-        let evidence = r
-            .criteria
-            .iter()
-            .flat_map(|c| c.evidence_fields.iter().map(String::as_str));
-        let path = (path && kind.fields.contains_key("path")).then_some("path");
-        for field in std::iter::once(r.subject())
-            .chain(r.scope_field.as_deref())
-            .chain(path)
-            .chain(evidence)
-        {
-            field_connectors(kind, field, 0, &mut needed)?;
-        }
-    }
-    Some(needed)
-}
-
-fn connector_of(source: &str) -> Option<String> {
-    source.strip_prefix("connector:").map(str::to_owned)
-}
-
-/// Add the connectors `field` of `kind` comes from; `None` when that can't be told.
-fn field_connectors(
-    kind: &seikika_model::manifest::Kind,
-    field: &str,
-    depth: u8,
-    needed: &mut BTreeSet<String>,
-) -> Option<()> {
-    let declared = kind.fields.get(field)?;
-    let Some(expr) = &declared.computed else {
-        let sources = kind
-            .sources
-            .fields
-            .get(field)
-            .unwrap_or(&kind.sources.default);
-        needed.extend(sources.iter().filter_map(|s| connector_of(s)));
-        return Some(());
-    };
-    if depth > 8
-        || ["inbound", "outbound", "related", "entity["]
-            .iter()
-            .any(|w| expr.contains(w))
-    {
-        return None;
-    }
-    for read in entity_reads(expr) {
-        // `entity.meta.inReview` is the extension field `meta.inReview`, else a nested value.
-        let name = if kind.fields.contains_key(read) {
-            read
-        } else {
-            read.split('.').next().unwrap_or(read)
-        };
-        field_connectors(kind, name, depth + 1, needed)?;
-    }
-    Some(())
-}
-
-/// The `entity.<name>` and `entity.<namespace>.<name>` paths an expression reads.
-fn entity_reads(expr: &str) -> Vec<&str> {
-    let word = |c: char| c.is_ascii_alphanumeric() || c == '_';
-    let mut reads = Vec::new();
-    for (at, _) in expr.match_indices("entity.") {
-        if expr[..at].chars().next_back().is_some_and(word) {
-            continue;
-        }
-        let rest = &expr[at + "entity.".len()..];
-        let mut end = rest.find(|c: char| !word(c)).unwrap_or(rest.len());
-        if rest[end..].starts_with('.') {
-            let after = &rest[end + 1..];
-            let more = after.find(|c: char| !word(c)).unwrap_or(after.len());
-            end += 1 + more;
-        }
-        reads.push(&rest[..end]);
-    }
-    reads
 }
 
 fn check_markdown(report: &Value) -> String {
@@ -928,12 +879,15 @@ pub fn refresh(o: &Refresh) -> ExitCode {
     if by.is_empty() {
         return fail("--by must name who re-checked the verdicts");
     }
-    let (root, m, d) = match crate::report::live(&o.portal, o.fixtures, &o.skip) {
+    let entities = std::slice::from_ref(&o.entity);
+    let rubric = o.rubric.as_deref();
+    let (root, m, inputs) = match entity_inputs(&o.portal, o.fixtures, entities, rubric, &o.skip) {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
+    let d = crate::report::derive_live(&m, &inputs);
     let Some(body) = entity_body(&d, &o.entity) else {
-        return fail(format!("no entity {}", o.entity));
+        return fail(missing_entity(&m, &o.entity, &o.skip));
     };
     let b = match assess::brief(&m, &body, o.rubric.as_deref()) {
         Ok(b) => b,
@@ -1327,66 +1281,5 @@ mod refresh_tests {
             serde_norway::from_str(&repinned(none, "b", "r", "2026-12-02", "me")).unwrap();
         assert_eq!(doc["contributors"], serde_json::json!(["me"]));
         assert_eq!(doc["assessor"]["kind"], "agent");
-    }
-}
-
-#[cfg(test)]
-mod check_skip_tests {
-    use super::*;
-
-    fn manifest(criterion_fields: &str, flag: &str) -> seikika_model::Manifest {
-        let yaml = format!(
-            "apiVersion: seikika.com/v1\nportal: {{name: t, owner: group:t, seikika: \">=0.1\"}}\nconnectors:\n  - {{name: files, package: builtin:workspace, runtime: in-image, records: [doc]}}\n  - {{name: slow, package: builtin:runner, runtime: in-image, records: [test]}}\nkinds:\n  - name: Doc\n    identityFrom: [connector:files]\n    fields:\n      hash: {{type: string}}\n      tests: {{type: object}}\n      inScope: {{type: boolean, computed: \"{flag}\"}}\n    sources:\n      default: [connector:files]\n      fields: {{tests: [connector:slow]}}\nrubrics:\n  - name: doc-review\n    kind: Doc\n    scopeField: inScope\n    criteria:\n      - {{name: clear, question: Is it clear?{criterion_fields}}}\n"
-        );
-        serde_norway::from_str(&yaml).unwrap_or_else(|e| panic!("{e}\n{yaml}"))
-    }
-
-    #[test]
-    fn a_listing_needs_only_the_connectors_its_subjects_and_versions_come_from() {
-        let m = manifest("", "entity.hash != ''");
-        let needed = needed_connectors(&m, false).unwrap();
-        assert_eq!(needed, BTreeSet::from(["files".to_owned()]));
-    }
-
-    #[test]
-    fn evidence_fields_bring_in_their_connector() {
-        let m = manifest(", evidenceFields: [hash, tests]", "entity.hash != ''");
-        let needed = needed_connectors(&m, false).unwrap();
-        assert_eq!(
-            needed,
-            BTreeSet::from(["files".to_owned(), "slow".to_owned()])
-        );
-        // A computed scope field needs what it reads.
-        let m = manifest("", "has(entity.tests)");
-        assert!(needed_connectors(&m, false).unwrap().contains("slow"));
-    }
-
-    #[test]
-    fn a_queue_needs_the_connector_that_supplies_the_path() {
-        let mut m = manifest("", "entity.hash != ''");
-        let kind = m.kinds.iter_mut().find(|k| k.name == "Doc").unwrap();
-        let tests = kind.fields["tests"].clone();
-        kind.fields.insert("path".into(), tests);
-        let slow = vec!["connector:slow".to_owned()];
-        kind.sources.fields.insert("path".into(), slow);
-        assert!(!needed_connectors(&m, false).unwrap().contains("slow"));
-        assert!(needed_connectors(&m, true).unwrap().contains("slow"));
-    }
-
-    #[test]
-    fn what_the_manifest_cannot_tell_runs_every_connector() {
-        let m = manifest("", "inbound.reviews.size() > 0");
-        assert_eq!(needed_connectors(&m, false), None);
-        let m = manifest("", "entity['tests'] != null");
-        assert_eq!(needed_connectors(&m, false), None);
-        let m = manifest(", evidenceFields: [notDeclared]", "true");
-        assert_eq!(needed_connectors(&m, false), None);
-    }
-
-    #[test]
-    fn reads_plain_and_namespaced_entity_fields() {
-        let reads = entity_reads("entity.portal == 'x' && entity.meta.inReview && myentity.y");
-        assert_eq!(reads, ["portal", "meta.inReview"]);
-        assert_eq!(entity_reads("size(entity.tags)"), ["tags"]);
     }
 }

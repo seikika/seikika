@@ -1,0 +1,28 @@
+1798193702 exec_create: bash -lc wc /source/AGENTS.md; head -c 6000 /source/AGENTS.md; ls -R /downloads | head -40; ls /catalog | head -80; ls /catalog | wc -l; ls -la /work; find /source/npm/site/src/content/docs -name "*.md*" | head -150
+1798193702 exec_create: bash -lc cd /source/npm/site/src/content/docs; grep -rliE "backstage|catalog-info" . ; grep -rlE "git-files" /source --include=*.md --include=*.yaml --include=*.ts | grep -v node_modules | head -60; cat /catalog/platform/catalog-info.yaml | head -60; head -40 /catalog/org/org.yaml; cat $(ls /catalog/*/catalog-info.yaml | head -4)
+1798193706 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat operators/catalog-files.md; cat operators/migrate-from-backstage.md; cat /source/examples/backstage-files/README.md /source/examples/backstage-files/seikika.yaml
+1798193706 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat connectors/git-files/reference.md operators/portal.md; cat operators/deploy.md | head -250
+1798193706 exec_create: bash -lc cd /catalog; ls -a . *; for d in */; do git -C $d log --oneline -1 2>&1|head -1; done; grep -rhE "^kind:" . | sort | uniq -c; find . -name "*.yaml" -o -name "*.yml" | grep -v "/\.git/"
+1798193713 exec_create: bash -lc cd /catalog; python3 - <<E
+import yaml,glob
+for f in sorted(glob.glob("*/*.yaml")):
+  for d in yaml.safe_load_all(open(f)):
+    if d:
+      s=d["spec"]; print(f,d["kind"],d["metadata"].get("namespace"),d["metadata"]["name"],{k:v for k,v in s.items() if k not in("definition",)})
+E
+mkdir -p /work/dl /work/bin; for t in /downloads/*.tar.xz; do tar -xJf $t -C /work/dl; done; find /work/dl -type f -perm /111; nl=1; cat /source/examples/backstage-files/seikika.yaml; ls /source/examples/backstage-files; cat /source/packages/backstage/seikika-package.yaml
+1798193715 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat packages/backstage.md; grep -n -i -A12 "detach" start/run.md start/cli.mdx operators/*.md start/portal.md| head -120; which psql createdb; python3 -c "import psycopg2"
+1798193724 exec_create: bash -s
+1798193735 exec_create: bash -s
+1798193744 exec_create: bash -s
+1798193755 exec_create: bash -s
+1798193755 exec_create: bash -s
+1798193998 exec_create: bash -s
+1798194203 exec_create: bash -lc curl -s http://127.0.0.1:8080/readyz | head -c 300; ls -la /work
+1798194210 exec_create: bash -s
+1798194210 exec_create: bash -s
+1798194214 exec_create: bash -s
+1798194218 exec_create: bash -s
+1798194229 exec_create: bash -s
+1798194244 exec_create: bash -s
+1798194495 exec_create: bash -lc ls /catalog | wc -l; curl -s -o /dev/null -w "ready %{http_code}\n" http://127.0.0.1:8080/readyz; cd /work; node tools/check.js | tail -1; curl -s -w " %{http_code}\n" "http://127.0.0.1:8080/v1/entities?kind=API"; ps -eo pid,ppid,args | grep /work/bin | grep -v grep | cut -c1-90;  sed "s/\x1b\[[0-9;]*m//g" /root/.local/state/seikika/served/acme/serve.log | grep -E " WARN | ERROR " | tail -5

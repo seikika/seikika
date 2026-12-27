@@ -1,0 +1,9 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments
+  title: Payments
+  annotations:
+    # Every workload labelled backstage.io/kubernetes-id: payments, in any namespace.
+    backstage.io/kubernetes-id: payments
+spec: {type: service, lifecycle: production, owner: payments}

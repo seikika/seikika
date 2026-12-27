@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import { keptInPlace } from "@seikika/ui/place";
 import { scorecardRole } from "@seikika/ui/standard-role";
 import { buckets, classify, labels, mapHref } from "../lib/briefing";
+import { evidenceItems, noReviewYet } from "../lib/entity-scores";
 import { title } from "../lib/rings";
 import { ruleTitle } from "../lib/rules";
 import { plural } from "../lib/words";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; id: string; scope?: string; compact?: boolean }>();
+const open = keptInPlace("checks " + props.id, false);
 // Look up the displayed record directly. A relationship alone says nothing
 // about the check result, even when both records share a source location.
 const checks = computed(() => Object.entries(props.data.scorecards).flatMap(([name,card]) => {
   const score = props.data.scores?.[name]?.[props.id];
   if (!score || score.level === "skipped") return [];
-  const pending = props.data.unassessed?.[name]?.includes(props.id) ?? false;
+  const listed = props.data.unassessed?.[name]?.includes(props.id) ?? false;
   const role = scorecardRole(card) ?? undefined;
   return Object.entries(score.rules ?? {}).flatMap(([rule,result]) => {
+    const pending = listed || noReviewYet(card.rules?.[rule], evidenceItems(score, rule));
     const state = classify(result,pending,card.rules?.[rule]);
     if (!state) return [];
     const href = mapHref({scope:props.scope,role},name,state,rule,1,props.id);
@@ -32,7 +36,7 @@ const single = computed(() => props.compact && checks.value.length === 1 ? check
 
 <template>
   <a v-if="allowed && single" class="single" :href="single.href">{{ labels[single.state] }} · {{ ruleTitle(single.name,single.rule) }}</a>
-  <details v-else-if="allowed" class="item-checks">
+  <details v-else-if="allowed" class="item-checks" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
     <summary>{{ plural(checks.length,"check") }} on this record · {{ outcomes.join(' · ') }}</summary>
     <a v-for="c in checks" :key="c.href" :href="c.href">
       <strong>{{ labels[c.state] }} · {{ ruleTitle(c.name,c.rule) }}</strong>

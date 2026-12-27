@@ -1,0 +1,7 @@
+openapi: 3.0.3
+info: {title: Payments, version: 1.0.0}
+paths:
+  /refunds:
+    post:
+      summary: Refund a payment
+      responses: {'201': {description: The refund was accepted.}}

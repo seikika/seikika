@@ -84,7 +84,9 @@ def check_port_mode(command, env, directory, mode, token):
     # Landlock, required confinement refuses all three and best-effort runs all three unconfined.
     connectors = 3
     expected = {"confinement": mode, "refused": connectors * (mode == "required"),
-                "unconfined": connectors * (mode == "best-effort")}
+                "unconfined": connectors * (mode == "best-effort"),
+                # A refused connector never reads, so it must not count as one that still does.
+                "reading": 0}
     with (directory / f"{mode}.log").open("w+") as log:
         server = subprocess.Popen(
             command, env={**env, "PORT": str(port), "SEIKIKA_CONNECTOR_CONFINEMENT": mode},
@@ -171,4 +173,6 @@ def main(binary):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        sys.exit(f"usage: {sys.argv[0]} SEIKIKA_BINARY, for example target/debug/seikika")
     main(sys.argv[1])

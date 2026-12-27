@@ -1,5 +1,6 @@
-import { globSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, globSync, readFileSync } from "node:fs";
+import { dirname, posix, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { inspect } from "./page-discovery.mjs";
 import { destination, examples } from "./page-stories.mjs";
@@ -7,7 +8,20 @@ import { destination, examples } from "./page-stories.mjs";
 const root = fileURLToPath(new URL("../../../",import.meta.url));
 const read = path => readFileSync(resolve(root,path),"utf8");
 
-export function reconcile(routes, declarations, stories, journeys) {
+/**
+ * What a page was made of when someone reviewed it: the file that declares it and the ones that file
+ * imports from beside it. A change further away, such as a shared style, does not change the hash.
+ */
+export function sourceHash(path, text = read, exists = file => existsSync(resolve(root,file))) {
+  const code = text(path);
+  const hash = createHash("sha256").update(code);
+  const near = [...code.matchAll(/(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/g)].map(match => posix.join(dirname(path),match[1]))
+    .map(file => [file,file + ".ts",file + ".vue"].find(candidate => /\.\w+$/.test(candidate) && exists(candidate))).filter(Boolean);
+  for (const file of [...new Set(near)].sort()) hash.update("\0" + file + "\0" + text(file));
+  return hash.digest("hex").slice(0,12);
+}
+
+export function reconcile(routes, declarations, stories, journeys, hashOf = () => "") {
   const mapped = new Set(journeys.flatMap(j => j.scenarios.map(s => s.id)));
   // Two shells can use the same address. Only an explicit selection can
   // distinguish them. Never let a story claim an unrelated route.
@@ -36,6 +50,7 @@ export function reconcile(routes, declarations, stories, journeys) {
     const related = (direct.get(id) ?? []).sort();
     rows.push({ id, route:found?.route ?? "", router:found?.router ?? "", problems,
       path:doc?.path ?? "", line:doc?.line ?? 0, audience:doc?.audience ?? "", task:doc?.task ?? "",
+      entry:doc?.entry ?? false, hash:doc?.path ? hashOf(doc.path) : "",
       purpose:doc?.purpose ?? "", alternative:doc?.alternative ?? "", reason:doc?.reason ?? "",
       alternativeExists: Boolean(doc && doc.alternative !== id && routes.has(doc.alternative)),
       stories:related, mapped:related.filter(s => mapped.has(s)) });
@@ -52,7 +67,7 @@ export function inventory() {
   if (!routes.has("overview") || !routes.has("search")) throw new Error("Expected report and hosted routers");
   const stories = globSync("npm/report-ui/stories/*.stories.ts",{cwd:root}).sort().flatMap(path => examples(path,read(path)));
   const journeys = JSON.parse(read("npm/report-ui/stories/review-map.json"));
-  return {pages:reconcile(routes,declarations,stories,journeys),stories};
+  return {pages:reconcile(routes,declarations,stories,journeys,sourceHash),stories};
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -35,9 +35,13 @@ Import `entityOverview` to prepare `EntityOverview` data from catalog fields. Th
 
 Import `entityHref` to map an entity ID to the hosted portal's `/e/` route. For example, `entityHref('service:checkout')` returns `/e/service%3Acheckout`. Supply your own resolver for a different route or base path.
 
+`lifecycleTone(value)` returns the badge tone for a `lifecycle` value: `warning` for something on its way out, such as `deprecated`, `accent` for something unfinished, such as `experimental`, and `undefined` for the rest.
+
+`reviewTitle(id, fields, titleOf)` names an assessment or a finding after what it judged, such as "Crate design of seikika-api". It returns `undefined` for any other entity.
+
 ### `@seikika/ui/components/EntityPage.vue`
 
-Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.
+Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, an `ownerLabel` to show a name instead of the ID, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.
 
 | Slot | Content |
 |---|---|
@@ -45,6 +49,7 @@ Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link t
 | `header` | Replacement for the built-in header. |
 | `meta` | Replacement for the ID, kind, and snapshot line in the built-in header. |
 | `header-actions` | Controls in the built-in header. |
+| `facts` | Short facts beside the owner in the built-in header. |
 | `default` | Main content after the owner and link list. |
 | `scorecards` | Scorecards after the main content. |
 | `actions` | Action controls after the scorecards. |
@@ -194,6 +199,10 @@ One list of things, such as tracks, campaigns or kinds, as cards or a grid. Pass
 
 The cards-or-grid switch that `CollectionView` shows, for a page that lays out its own list. `v-model` is the layout. Pass `label`, the accessible name of the group, such as "Show tracks as". It is a `.sk-segmented` row of buttons with icons, the current one marked `aria-pressed`.
 
+### `@seikika/ui/place`
+
+`keptInPlace(key, initial)` is a `ref` for something that belongs to the reader's place, such as the text in a search box or a grid's filters. The browser's history entry keeps it, so going back finds it as it was, and a new visit starts from `initial`. `key` names the value among those of one page. Values must survive `JSON.stringify`.
+
 ### `@seikika/ui/collection-view`
 
 `CollectionLayout` is `cards` or `grid`. `COLLECTION_LAYOUTS` lists them with the words the switch shows. `isCollectionLayout(value)` says whether a value, such as a `view` query parameter, names one. `useCollectionLayout(key, fallback, requested)` keeps one list's layout in local storage under `key`; a `requested` layout wins, so a shared link opens as it was sent. Storage failures keep the choice in memory.
@@ -231,6 +240,34 @@ Parts of a whole as one bar with a legend, such as what a repository is written 
 
 `SharePart` is one part: a `label`, a `share` from 0 to 100, an optional `color` and `href`. `ShareSegment` is a part as the bar draws it, with a safe colour and `rest` on the folded segment. `shareSegments(parts, max, restLabel, keep)` sorts the parts largest first, drops those with no share, rounds to two decimal places and folds the parts past `max`, never the one labelled `keep`. `segmentName(segment)` is a segment's name in the legend, such as `4 other languages` for the folded one, and `shareSummary(segments)` is the bar's text alternative. `formatShare(share)` writes `71.2%`, a hundredth below 0.1% such as `0.05%`, and `<0.01%` below that. `safeColor(color)` returns a `#RGB` or `#RRGGBB` colour or `undefined`, and `categoryColor(index)` the token colour for a part with none of its own.
 
+### `@seikika/ui/components/FlowMap.vue`
+
+Boxes and labelled arrows that show who asks whom, and for what. Pass `nodes` and `edges` (see `@seikika/ui/flow-map`) and a `label` for the drawing's accessible name. It runs left to right, and top to bottom in a container narrower than 36rem. It measures nothing, so it renders on the server. The drawing is hidden from assistive technology, which reads the nodes' details and the arrows as a list. Keep it to about four columns and two rows, because three nodes side by side are too narrow on a phone. For entities and relations from a catalog, use `RelationGraph`.
+
+### `@seikika/ui/flow-map`
+
+`FlowNode` is one place: an `id`, a `label`, an optional `detail`, its `col` along the flow and `row` across it (a half sits between two rows), and a `state` of `active` (the default), `quiet` or `off`. `FlowEdge` joins `from` and `to` with a `label`. An `idle` edge is a dashed line without a label. `flowLayout(nodes, edges, direction)` returns a `FlowLayout`: each node as a `FlowBox` and each edge as a `FlowLine`, in percent of the drawing, for `wide` or `tall`. It throws when an edge names a missing node or two nodes share an id. `flowSentences(nodes, edges)` writes the edges in use as text.
+
+### `@seikika/ui/components/StepPlayer.vue`
+
+Walks a reader through a sequence, such as the stages of a migration. Pass `steps`, each with a unique `title`, and a `label`. `v-model` is the current position, from 0. Every step is a button, Previous and Next walk in order, and the arrow keys, Home and End move between the step buttons. A container narrower than 36rem shows the numbers and keeps the titles for assistive technology.
+
+| Slot | Content |
+|---|---|
+| `default` | The current step. It receives `step`, the whole object you passed, and `index`. |
+
+### `@seikika/ui/components/LayerMap.vue`
+
+A system as stacked layers of blocks. Pass `layers` (see `@seikika/ui/layer-map`), a `label`, and `lit`, the ids of the blocks that one feature uses. Lit blocks are filled, the others are dashed, and each layer counts how many are used. An empty `lit` shows every block alike.
+
+| Slot | Content |
+|---|---|
+| `after` | Content under a layer's blocks. It receives `layer`. |
+
+### `@seikika/ui/layer-map`
+
+`Layer` has an `id`, a `label`, an optional `detail`, its `blocks`, and `dense` to draw many small blocks as chips. `LayerBlock` has an `id` unique in the whole map, a `label` and an optional `note`. `litCount(layer, lit)` is the layer's count in words. `unknownBlocks(layers, lit)` lists lit ids that no layer has.
+
 ### `@seikika/ui/components/DataValue.vue`
 
 Pass a `value` from a catalog field. The component shows nullish values as a dash, arrays as lists, and objects as key-value pairs. A redaction marker displays its available visibility or reason text. Supply `entityHref` to link entity references. Omit it to display those references as text. Supply `entityName` to show a reference by its name, such as `Rust` for `language:rust`, with the id as the link's title. `limit` (default 12) shows that many array items and a button for the rest. Set `tables` to show a list of similar scalar records as a table. Pass `field` with an optional `type` or `unit` to format the outer value with readable numbers, units, enum chips, short list chips, dates, or web links.
@@ -257,9 +294,9 @@ One column of the cascade select, plus the next column when a branch is highligh
 
 ### `@seikika/ui/components/DataGrid.vue`
 
-Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
+Pass `columns`, `rows`, a `rowKey` function, and a `caption`. Each column supplies an `id`, `header`, and `value`. Set `group` so contiguous columns share a header band. Set `compact` to leave out that band and the visible caption where the page already names the table. Set `groupKey` when the visible value is not a stable identity. Set `href` to link a leaf and `context` for a second line. `aggregate` is `count` or `sum-series`. A `sum-series` column reads a seven-number array and uses `seriesLabel` in the accessible name. Columns with `visible: false` start hidden. Columns with `groupable: false` cannot become a grouping level. `size` is the initial width in pixels.
 
-`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `pinned` lists column ids stuck to the start edge. `initialSort` is applied once; later header clicks replace it. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. Pass `none` when the list should grow with the page instead of scrolling inside the card. The grid mounts only the rows near that scrollport. The **Columns** button, at the right end of the toolbar, opens a panel over the table that shows, hides, reorders, pins, and groups columns; Escape or a click outside closes it. Dragging a header reorders with the pointer; each header's column menu moves it left or right from the keyboard. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
+`grouping` is the ordered list of column ids. `columnOrder` is empty to keep declaration order. `columnVisibility` overrides the `visible` flag. `place` names the grid among those of its page, so that going back finds it scrolled as it was. `pinned` lists column ids stuck to the start edge. `initialSort` is applied once; later header clicks replace it. `height` is the scrollport's maximum block size and defaults to `min(70vh, 32rem)`. Pass `none` when the list should grow with the page instead of scrolling inside the card. The grid mounts only the rows near that scrollport. The **Columns** button, at the right end of the toolbar, opens a panel over the table that shows, hides, reorders, pins, and groups columns; Escape or a click outside closes it. Dragging a header reorders with the pointer; each header's column menu moves it left or right from the keyboard. The component emits `update:grouping`, `update:columnOrder`, `update:columnVisibility`, and `update:pinned`. It does not edit row values.
 
 `sortValue` compares a column when the displayed text would sort in the wrong order, such as a formatted date or a level name. Missing sort values sort last. `sortDescFirst` makes the first header click descending. `presentation` is `text`, `level`, or `status`. A level cell uses `LevelBadge`. A status cell uses the theme's tinted word and reads `status` for the key (`pass`, `fail`, `unsure`, `unknown`, or `recorded`). `time` supplies the `datetime` attribute while the cell still shows `value`. `leafNoun` is the plural word in the status line when grouping changes the row count. It defaults to `entities`.
 

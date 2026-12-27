@@ -1,5 +1,6 @@
 // Same-origin API client. In dev mode the identity comes from `?as=<user>`
-// (remembered per browser), behind an identity-aware proxy it comes from the proxy.
+// (remembered per browser), behind an identity-aware proxy it comes from the proxy, and with
+// browser sign-in it comes from the session cookie.
 
 export type Json = any; // responses are shaped by the server's OpenAPI; typed clients arrive with codegen
 
@@ -13,6 +14,12 @@ function devUser(): string | null {
   } catch {
     return q;
   }
+}
+
+// A signed-in browser repeats this cookie in a header on each change, which a page on another
+// site cannot read. It changes with each sign-in, in any tab, so read it for each request.
+export function csrfToken(): string | null {
+  return document.cookie.match(/(?:^|;\s*)(?:__Host-)?seikika-csrf=([^;]+)/)?.[1] ?? null;
 }
 
 export interface ApiResult {
@@ -29,6 +36,8 @@ export function portalClient(): PortalApi {
   return async (path, init = {}) => {
     const headers = new Headers(init.headers);
     if (user) headers.set("x-seikika-user", user);
+    const csrf = csrfToken();
+    if (csrf && !["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase())) headers.set("x-seikika-csrf", csrf);
     if (init.body) headers.set("content-type", "application/json");
     const response = await fetch(path, { ...init, headers });
     const body = await response.json().catch(() => null);

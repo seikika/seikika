@@ -1,0 +1,210 @@
+# Each alert fires for the fault it is for, and stays silent while the portal is healthy.
+# Run with `promtool test rules`.
+rule_files: [../portal.yaml, ../snapshot-lag.yaml, ../index-freshness.yaml]
+evaluation_interval: 1m
+tests:
+  - name: >-
+      a healthy portal is quiet, also with slow polls, a stopped instance and
+      an old source
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0 2 0 1 0 0+0x55
+    - series: seikika_index_freshness_seconds{job="portal",instance="a",index="documents"}
+      values: 0+0x60
+    - series: seikika_http_request_seconds_count{job="portal",instance="a",method="GET",route="/v1/entities",status="200"}
+      values: 0+600x60
+    # Below one failed request in fifty.
+    - series: seikika_http_request_seconds_count{job="portal",instance="a",method="GET",route="/v1/entities",status="503"}
+      values: 0+6x60
+    - series: seikika_http_request_seconds_count{job="portal",instance="a",method="GET",route="/readyz",status="503"}
+      values: 0+60x60
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/entities",status="200",le="0.25"}
+      values: 0+600x60
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/entities",status="200",le="+Inf"}
+      values: 0+600x60
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/connectors/{name}/commands",status="200",le="0.25"}
+      values: 0+0x60
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/connectors/{name}/commands",status="200",le="+Inf"}
+      values: 0+300x60
+    # Full at some scrapes, but not at all of them.
+    - series: seikika_postgres_connections{job="portal",instance="a",state="busy"}
+      values: 10 10 3 10 10 2 10 10 10 4 10 10 1 10 10 3 10 10 2 10 10 10 4 10 10 1
+    - series: seikika_postgres_connections{job="portal",instance="a",state="limit"}
+      values: 10+0x25
+    # One failover.
+    - series: seikika_publication_failures_total{job="portal",instance="a"}
+      values: 0+0x20 2+0x40
+    # No freshness policy: read once, when the portal started.
+    - series: seikika_connector_lag_seconds{job="portal",instance="a",connector="files",kind="service"}
+      values: 0+60x60
+    - series: seikika_connector_failed_reads{job="portal",instance="a",connector="files",kind="service"}
+      values: 1 2 0+0x58
+    - series: seikika_connector_lag_seconds{job="portal",instance="a",connector="github",kind="repository"}
+      values: 0+60x15 0+60x15 0+60x15 0+60x12
+    - series: seikika_connector_freshness_seconds{job="portal",instance="a",connector="github",kind="repository"}
+      values: 900+0x60
+    # A portal without a database sets no limit.
+    - series: seikika_postgres_connections{job="other",instance="b",state="limit"}
+      values: 0+0x60
+    - series: seikika_postgres_connections{job="other",instance="b",state="busy"}
+      values: 0+0x60
+    promql_expr_test:
+    - expr: count(ALERTS) or vector(0)
+      eval_time: 25m
+      exp_samples: [{labels: "{}", value: 0}]
+    - expr: count(ALERTS{alertstate="firing"}) or vector(0)
+      eval_time: 60m
+      exp_samples: [{labels: "{}", value: 0}]
+
+  - name: no portal answers a scrape
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0 0 0 stale
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 7m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 9m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaMetricsMissing",severity="critical"}
+        value: 1
+
+  - name: one request in ten fails
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_http_request_seconds_count{job="portal",instance="a",method="GET",route="/v1/entities",status="200"}
+      values: 0+90x20
+    - series: seikika_http_request_seconds_count{job="portal",instance="a",method="GET",route="/v1/entities",status="503"}
+      values: 0+10x20
+    alert_rule_test:
+    - alertname: SeikikaRequestsFail
+      eval_time: 12m
+      exp_alerts:
+      - exp_labels: {severity: critical, job: portal}
+        exp_annotations:
+          summary: Seikika answers requests with server errors
+          description: >-
+            10% of the requests failed in the last 5m. Group
+            seikika_http_request_seconds_count by route and status, then look for
+            the same route in the portal's log.
+
+  - name: reads take 2 s
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/entities",status="200",le="1"}
+      values: 0+50x20
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/entities",status="200",le="2.5"}
+      values: 0+60x20
+    - series: seikika_http_request_seconds_bucket{job="portal",instance="a",method="GET",route="/v1/entities",status="200",le="+Inf"}
+      values: 0+60x20
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 9m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 15m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaReadsSlow",job="portal",severity="warning"}
+        value: 1
+
+  - name: writes hold every database connection of one instance
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_postgres_connections{job="portal",instance="a",state="busy"}
+      values: 2+0x4 10+0x20
+    - series: seikika_postgres_connections{job="portal",instance="a",state="limit"}
+      values: 10+0x25
+    - series: seikika_postgres_connections{job="portal",instance="b",state="busy"}
+      values: 2+0x25
+    - series: seikika_postgres_connections{job="portal",instance="b",state="limit"}
+      values: 10+0x25
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 8m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 12m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaDatabaseConnectionsFull",instance="a",job="portal",severity="warning"}
+        value: 1
+
+  - name: every publication fails
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_publication_failures_total{job="portal",instance="a"}
+      values: 0+3x20
+    promql_expr_test:
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 10m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaPublicationFails",instance="a",job="portal",severity="critical"}
+        value: 1
+
+  - name: a source is down since the portal started
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_connector_failed_reads{job="portal",instance="a",connector="backstage",kind="component"}
+      values: 1 2 3 3 4 4 5+0x20
+    - series: seikika_connector_failed_reads{job="portal",instance="b",connector="backstage",kind="component"}
+      values: 1 2 3 3 4 4 5+0x20
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 10m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 14m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaSourceFails",connector="backstage",job="portal",kind="component",severity="warning"}
+        value: 1
+
+  - name: a file with an error is left out of every read, and no read fails
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_connector_failed_reads{job="portal",instance="a",connector="catalog",kind="backstage-group"}
+      values: 0+0x60
+    - series: seikika_connector_incomplete_read{job="portal",instance="a",connector="catalog",kind="backstage-group"}
+      values: 0 1+0x20 0+0x20
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 9m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 12m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaSourceIncomplete",connector="catalog",job="portal",kind="backstage-group",severity="warning"}
+        value: 1
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 30m, exp_samples: []}
+
+  - name: a connector stopped, so nothing is read and nothing fails
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_connector_lag_seconds{job="portal",instance="a",connector="github",kind="repository"}
+      values: 0+60x60
+    - series: seikika_connector_freshness_seconds{job="portal",instance="a",connector="github",kind="repository"}
+      values: 900+0x60
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 40m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 45m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaSourceStale",connector="github",job="portal",kind="repository",severity="warning"}
+        value: 1
+
+  - name: a stored change is not published
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+60x20
+    promql_expr_test:
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 8m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaSnapshotLagHigh",instance="a",job="portal",severity="warning"}
+        value: 1

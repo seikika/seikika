@@ -1,0 +1,84 @@
+1798236662 exec_create: bash -lc cat /source/AGENTS.md | head -150; echo =======; cat /source/docs/getting-started/catalog-files.md; ls -a /work /catalog | head -80
+1798236662 exec_create: bash -lc cd /catalog; ls | wc -l; find . -name "catalog-info*" -o -name "*.yaml" -path "*org*" | grep -v .git/ | wc -l; find . -name "*.yaml" -o -name "*.yml" | grep -v "/.git/" | awk -F/ "{print NF, \$NF}" | sort | uniq -c; grep -rhE "^kind:" --include=*.yaml . | sort | uniq -c; head -60 platform/catalog-info.yaml; head -40 org/org.yaml; grep -rnE "\\\$(text|json|yaml|openapi)|kind: Location" --include=*.yaml . | head; env | grep -i -E "proxy|yarn|npm|node"; nproc; free -g|head -2; git status --short | head
+1798236668 exec_create: bash -lc cd /work && (time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal)) > create.log 2>&1; tail -25 create.log
+cd portal && cat backstage.json && 
+cat > app-config.production.yaml <<"E"
+app:
+  title: Developer portal
+  baseUrl: http://127.0.0.1:8080
+
+backend:
+  baseUrl: http://127.0.0.1:8080
+  listen:
+    host: 127.0.0.1
+    port: 8080
+  cors:
+    origin: http://127.0.0.1:8080
+  database:
+    client: pg
+    connection:
+      host: 127.0.0.1
+      port: 5432
+      user: postgres
+      password: ${POSTGRES_PASSWORD}
+  auth:
+    externalAccess:
+      - type: static
+        options:
+          token: ${CATALOG_TOKEN}
+          subject: catalog-reader
+        accessRestrictions:
+          - plugin: catalog
+
+catalog:
+  processingInterval: { seconds: 10 }
+  orphanStrategy: delete
+  rules:
+    - allow: [API, Component, Domain, Group, Location, Resource, System, User]
+  locations:
+    - type: file
+      target: /catalog/*/catalog-info.yaml
+    - type: file
+      target: /catalog/org/org.yaml
+E
+cat app-config.yaml
+1798236718 exec_create: bash -lc cd /work/portal && (time yarn build:backend) > /work/build.log 2>&1; tail -8 /work/build.log
+tar xzf packages/backend/dist/bundle.tar.gz --exclude=package.json || exit 1
+umask 077; openssl rand -hex 32 | tr -d "\n" > /work/token
+cat > /work/start.sh <<"E"
+#!/bin/bash
+# Starts the portal in the background with the saved token.
+cd /work/portal
+export POSTGRES_PASSWORD=portal CATALOG_TOKEN="$(cat /work/token)" NODE_ENV=production
+setsid nohup node packages/backend --config app-config.yaml --config app-config.production.yaml > app.log 2>&1 < /dev/null &
+echo $! > app.pid
+E
+chmod +x /work/start.sh; /work/start.sh
+timeout 120 bash -c "until curl -sf http://127.0.0.1:8080/.backstage/health/v1/readiness; do sleep 1; done"; echo; sleep 20
+grep -iE "warn|error" portal/app.log app.log | cut -c1-300 | head -30
+1798236764 exec_create: bash -lc cat > /work/check.js <<"E"
+const fs=require("fs"),Y=require("/work/portal/node_modules/yaml");
+const want=new Map();
+for(const d of fs.readdirSync("/catalog"))for(const f of ["catalog-info.yaml","org.yaml"]){const p=`/catalog/${d}/${f}`;if(fs.existsSync(p))for(const x of Y.parseAllDocuments(fs.readFileSync(p,"utf8"))){const e=x.toJS();if(e)want.set(e.kind+"/"+(e.metadata.namespace||"default")+"/"+e.metadata.name,e)}}
+(async()=>{const r=await fetch("http://127.0.0.1:8080/api/catalog/entities",{headers:{Authorization:"Bearer "+fs.readFileSync("/work/token","utf8")}});
+const got=new Map((await r.json()).map(e=>[e.kind+"/"+e.metadata.namespace+"/"+e.metadata.name,e]));
+let bad=0;const c={};for(const[k,e]of want){const g=got.get(k);c[e.kind]=(c[e.kind]||0)+1;if(!g){bad++;console.log("missing",k);continue}
+for(const f of Object.keys(e.spec))if(JSON.stringify(e.spec[f])!==JSON.stringify(g.spec[f])){bad++;console.log("differs",k,f)}}
+console.log(r.status,"want",want.size,c,"bad",bad,"extra",[...got.keys()].filter(k=>!want.has(k)&&!k.startsWith("Location")))})()
+E
+U=http://127.0.0.1:8080/api/catalog; H="Authorization: Bearer $(cat /work/token)"
+node /work/check.js
+echo none: $(curl -s -o /dev/null -w "%{http_code}" $U/entities) wrong: $(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer wrongwrong" $U/entities) ui: $(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/)
+D=/catalog/zz-portal-test; mkdir $D
+w(){ printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-portal-test\nspec:\n  type: service\n  owner: team-a\n  lifecycle: %s\n" $1 > $D/catalog-info.yaml; }
+g(){ curl -s -H "$H" $U/entities/by-name/component/default/zz-portal-test | jq -r ".spec.lifecycle // .error.name"; }
+p(){ s=$SECONDS; until [ "$(g)" = $1 ]; do [ $((SECONDS-s)) -gt 200 ] && break; sleep 1; done; echo "$1 $(g) after $((SECONDS-s))s"; }
+w experimental; p experimental; w production; p production; rm -r $D; p NotFoundError
+psql --version; cd /work/portal
+kill $(cat app.pid); sleep 4; /work/start.sh
+timeout 120 bash -c "until curl -sf http://127.0.0.1:8080/.backstage/health/v1/readiness; do sleep 1; done"; echo
+node /work/check.js; node -e "
+const {Client}=require(\"pg\");(async()=>{let c=new Client(\"postgres://postgres:portal@127.0.0.1:5432/postgres\");await c.connect();console.log((await c.query(\"select datname from pg_database\")).rows.map(r=>r.datname).join());await c.end();
+c=new Client(\"postgres://postgres:portal@127.0.0.1:5432/backstage_plugin_catalog\");await c.connect();console.log((await c.query(\"select count(*),min(first_seen_at) from final_entities f join refresh_state r using(entity_id)\").catch(async e=>(console.log(e.message),await c.query(\"select count(*) from final_entities\")))).rows);await c.end()})()"
+ls /catalog | wc -l; ps -eo pid,ppid,sid,etimes,args | grep -v "ps -eo" | cut -c1-150; ls -l /work
+1798236833 exec_create: bash -lc cat /catalog/petstore/catalog-info.yaml | cut -c1-200|head -40; H="Authorization: Bearer $(cat /work/token)"; curl -s -H "$H" http://127.0.0.1:8080/api/catalog/entities/by-name/component/default/petstore | jq -c .spec,.relations; curl -s -H "$H" "http://127.0.0.1:8080/api/catalog/entity-facets?facet=kind" | jq -c .facets; grep "\"level\":\"error\"" /work/portal/app.log | head -3; grep -c petstore /work/portal/app.log; kill -0 $(cat /work/portal/app.pid) && echo alive; ls /catalog | grep -c zz

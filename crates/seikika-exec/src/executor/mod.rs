@@ -78,6 +78,8 @@ pub struct Preview {
     /// What the executor wants back with the run (a connector's `plan`). The confirm token
     /// covers it.
     pub plan: Option<Value>,
+    /// The connector that lists the effects could not be asked, so `effects` leaves them out.
+    pub unreached: bool,
 }
 
 pub use crate::machine::Outcome;

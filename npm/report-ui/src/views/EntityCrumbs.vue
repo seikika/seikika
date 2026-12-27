@@ -6,12 +6,15 @@ import { computed } from "vue";
 import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { entitySide, hasBothRoles } from "../lib/roles";
 import { kindList, kindListPath } from "../lib/routes";
+import { entityLabel } from "../lib/explore";
 import { kindTitle } from "../lib/kinds";
 import { shortId } from "../lib/rings";
+import { modelTitle, useWorkspace } from "../lib/workspace";
 import type { Summary } from "../lib/summary";
 import type { CatalogReport } from "../types";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; id: string }>();
+const workspace = useWorkspace();
 const kind = computed<string | undefined>(() => props.summary.kindOf[props.id]);
 // An entity of the portal's own model lives in the meta-catalog.
 const side = computed(() => entitySide(props.data, props.id, kind.value));
@@ -26,12 +29,15 @@ const last = computed(() => {
   const decision = !props.data.publicCatalog && readDecision(props.data.entities?.[props.id]?.fields);
   if (decision) return decision.subject;
   const name = kind.value === "Language" ? props.data.entities?.[props.id]?.fields?.name : undefined;
-  return typeof name === "string" && name.trim() ? name : shortId(props.id);
+  if (typeof name === "string" && name.trim()) return name;
+  // The same name as the page's heading, when it has one.
+  const label = entityLabel(props.data, props.id);
+  return label === props.id ? shortId(props.id) : label;
 });
 </script>
 
 <template>
-  <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + shortId(id) }}</nav>
+  <nav v-if="standardCard" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo('scorecards')">Scorecards</a>{{ " / " + last }}</nav>
   <nav v-else-if="standardList && kind" class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(standardList)">{{ kindTitle(data, kind) }}</a>{{ " / " + last }}</nav>
-  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? "Meta-catalog" : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
+  <nav v-else class="crumb" aria-label="Breadcrumb"><a :href="hrefTo(meta ? 'catalog?role=meta' : 'catalog')">{{ meta ? modelTitle(workspace()) : "Catalog" }}</a><span v-if="kind">{{ " / " }}<a :href="hrefTo(kindListPath(kind, meta ? 'meta' : undefined, data.kinds))">{{ kindTitle(data, kind) }}</a></span>{{ " / " + last }}</nav>
 </template>

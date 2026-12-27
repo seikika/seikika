@@ -22,7 +22,8 @@ export const ReviewMap = {
       h("nav", { class: "review-journeys", "aria-label": "Review journeys" }, [
         h("h2", "Choose a journey"),
         h("ul", sections.map((section, index) => h("li", [
-          h("a", { href: `#review-journey-${index + 1}` }, [
+          // Storybook aims every link at the page around the canvas. This one stays inside it.
+          h("a", { href: `#review-journey-${index + 1}`, target: "_self" }, [
             h("span", section.title),
             h("span", { class: "review-journey-count" }, `${section.scenarios.length} ${section.scenarios.length === 1 ? "scenario" : "scenarios"}`),
           ]),
@@ -31,13 +32,14 @@ export const ReviewMap = {
       ...sections.map((section, index) => h("section", { id: `review-journey-${index + 1}`, tabindex: "-1", class: "review-section", "aria-label": section.title }, [
         h("div", { class: "review-heading" }, [h("h2", section.title), h("p", section.purpose)]),
         h("div", { class: "review-grid" }, section.scenarios.map(item => h("article", { class: "review-card" }, [
-          item.state === "preview" || item.state === "pending" || item.state === "recovery" || item.state === "error"
-            ? h("div", { class: "review-preview review-replay" }, "Open this story to replay the interaction.")
+          // A story that acts by itself would take the keyboard focus, even inside a preview.
+          item.state === "preview" || item.state === "pending" || item.state === "recovery" || item.state === "error" || item.state === "interactive"
+            ? h("div", { class: "review-preview review-replay" }, "Open this story to see the state and try its next step.")
             : h("div", { class: "review-preview", "aria-hidden": "true", inert: true }, [
                 h("iframe", { title: `${item.name} preview`, src: `./iframe.html?id=${item.id}&viewMode=story`, loading: "lazy", tabindex: "-1" }),
               ]),
           h("div", { class: "review-card-copy" }, [
-            h("p", { class: "review-card-note" }, item.note),
+            h("p", { class: "review-card-note" }, `${item.note} · ${item.state}`),
             h("h3", item.name),
             h("a", { href: `./?path=/story/${item.id}`, target: "_top", "aria-label": `Open interactive story: ${item.name}` }, "Open interactive story →"),
           ]),
@@ -45,7 +47,7 @@ export const ReviewMap = {
       ])),
       h("aside", { class: "review-gap" }, [
         h("h2", "Review coverage is still growing"),
-        h("p", "Real approval decisions and representative reader research remain open. The Storybook probe cannot establish that the experience works for real people."),
+        h("p", "The examples answer from fixtures, so no approval here reaches a real portal. Representative reader research remains open. The Storybook probe cannot establish that the experience works for real people."),
         h("a", { href: "./?path=/story/start-here--assessment-at-two-widths", target: "_top" }, "Compare an assessment at two widths →"),
       ]),
     ]),

@@ -423,6 +423,10 @@ eleventh: GitLab names the fork in such a token's `project_id`, the project in
 `job_project_id`, and the fork's ref in `ref_path`
 ([research log](../research-log/2026-12-07-portal-identity-on-a-real-gitlab.md)).
 
+A CI run found a twelfth, in GitLab: it can accept a push to a protected branch when something reads
+the branch while its rule is being replaced. The script now waits until GitLab reports the branch as
+protected ([research log](../research-log/2026-12-25-a-gitlab-push-to-a-protected-branch-that-was-accepted.md)).
+
 The benchmark [experiments/actions-gitlab](../../experiments/actions-gitlab/README.md) runs
 fresh agents against the same harness. Round 1 passed its pre-registered bar against GitLab CE
 on its own: all six runs fully passed the probes, and Seikika's medians were 247 lines to maintain

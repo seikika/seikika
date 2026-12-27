@@ -171,7 +171,7 @@ export async function checkPortalFederation(browser, origin) {
       }
     });
     await signedIn.goto(new URL("#github-actions", origin).href);
-    const identity = signedIn.getByText("Signed in as fixture-user");
+    const identity = signedIn.getByRole("button", { name: /^Account:\s*fixture-user$/ });
     await identity.waitFor();
     await signedIn.clock.runFor(10_000);
     await signedIn.getByText("The service is temporarily unavailable.", { exact: false }).waitFor();

@@ -1,0 +1,966 @@
+//! `backstage: {deployment, orgFrom, uiUrl}`: Backstage descriptor files as the records
+//! `seikika-connector-backstage` sends, with no Backstage running.
+//!
+//! - **The same records.** Each entity is one `backstage-<kind>` record with the id, slug and
+//!   login the Catalog REST API's connector gives it ([`model`]), so `packages/backstage` maps
+//!   both and ids do not change when a team turns Backstage off.
+//! - **Relations** come from `spec` across every file read, in both directions, with the default
+//!   kinds and namespaces of Backstage's `BuiltinKindsEntityProcessor` ([`relations`]).
+//! - **Files.** `paths` may hold globs, and a `Location` adds files of its own repository. Another
+//!   repository's files and URLs are never followed.
+//! - **Groups and users decide access**, so they are read only from the repositories `orgFrom`
+//!   names, and never with a guess: a problem in one of those files leaves both kinds as they
+//!   were, and Seikika keeps the last good membership.
+//! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
+//!   before, and every other file goes on being read ([`emit`]), after a restart too ([`kept`]).
+//! - **An owner can hold access too**, so a second repository that declares an entity never
+//!   changes it: the repository already read keeps the entry, also over a restart, and where none
+//!   was, neither declaration is used ([`settle`]).
+
+mod files;
+mod kept;
+
+use crate::documents::{Content, Files, ReadError, definition};
+use crate::{GitFiles, repo_name};
+use files::Problems;
+pub use files::{Descriptors, check_paths};
+use seikika_connect::sdk::Out;
+use seikika_connector_backstage::model::{self, DEFAULT_KINDS, EntityRef};
+use serde::Deserialize as _;
+use serde_json::{Value, json};
+use std::collections::{BTreeMap, BTreeSet};
+use std::time::{Duration, Instant};
+
+/// How long one read may answer for the kinds it has not answered yet. A portal asks for each
+/// kind in its own command, and reading every repository once per kind would spend the API limit.
+const SHARE: Duration = Duration::from_secs(60);
+/// How many reasons for an incomplete read a portal is told. The log has them all.
+const SHOWN: usize = 20;
+/// The kinds that decide who belongs to what.
+const ORG_KINDS: [&str; 2] = ["group", "user"];
+
+/// The `backstage` setting.
+pub struct Config {
+    deployment: String,
+    ui: Option<String>,
+    /// The repositories whose groups and users count.
+    org_from: BTreeSet<String>,
+}
+
+impl Config {
+    /// Read the setting, refusing one that would be misread.
+    pub fn parse(value: &Value) -> Result<Self, String> {
+        let given = value
+            .as_object()
+            .ok_or("`backstage` must be an object with a `deployment`")?;
+        if let Some(key) = given
+            .keys()
+            .find(|k| !["deployment", "orgFrom", "uiUrl"].contains(&k.as_str()))
+        {
+            return Err(format!("`backstage` has no setting `{key}`"));
+        }
+        let text = |key: &str| match given.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::String(s)) => Ok(Some(s.clone())),
+            Some(_) => Err(format!("`backstage.{key}` must be text")),
+        };
+        let deployment = text("deployment")?
+            .filter(|d| model::valid_deployment(d))
+            .ok_or(
+                "`backstage.deployment` must be lowercase letters, digits and hyphens. Use the \
+                 label the Backstage connector used, and ids stay the same",
+            )?;
+        let org_from = match given.get("orgFrom") {
+            None | Some(Value::Null) => BTreeSet::new(),
+            Some(Value::Array(names)) => names
+                .iter()
+                .map(|n| {
+                    n.as_str().filter(|n| repo_name(n)).map(str::to_owned).ok_or(
+                        "`backstage.orgFrom` must list repository names, without patterns: their \
+                         files decide who belongs to each group",
+                    )
+                })
+                .collect::<Result<_, _>>()?,
+            Some(_) => return Err("`backstage.orgFrom` must be a list of repository names".into()),
+        };
+        let ui = text("uiUrl")?;
+        if ui
+            .as_ref()
+            .is_some_and(|u| !u.starts_with("https://") && !u.starts_with("http://"))
+        {
+            return Err("`backstage.uiUrl` must be an http or https URL".into());
+        }
+        Ok(Config {
+            deployment,
+            ui,
+            org_from,
+        })
+    }
+}
+
+/// The record kinds offered. Groups and users are among them without `orgFrom` too, so asking for
+/// them fails with the reason instead of finding none.
+pub fn kinds() -> Vec<String> {
+    DEFAULT_KINDS
+        .iter()
+        .map(|k| model::record_kind(k))
+        .collect()
+}
+
+/// One entity and the file that declares it.
+#[derive(Clone)]
+struct Entity {
+    reference: EntityRef,
+    repo: String,
+    path: String,
+    doc: Value,
+}
+
+/// The repository each entity was last read from, by the entity's canonical reference.
+pub type Known = BTreeMap<String, String>;
+
+/// What the connector remembers between commands.
+#[derive(Default)]
+pub struct State {
+    pub known: Known,
+    last: Option<Look>,
+}
+
+impl State {
+    /// Start from what the portal kept of an earlier process, as far as it still applies.
+    pub fn restore(source: &GitFiles, config: &Config, kept: &str) -> Self {
+        kept::restore(source, config, kept).unwrap_or_default()
+    }
+
+    /// Whether no files have been read, and nothing was restored.
+    pub fn is_new(&self) -> bool {
+        self.last.is_none() && self.known.is_empty()
+    }
+
+    /// Have the next command look at the files again. What they declared until now stays, for the
+    /// ones that turn out to be broken.
+    pub fn forget(&mut self) {
+        if let Some(last) = &mut self.last {
+            last.at = None;
+        }
+    }
+}
+
+/// What the repositories declare.
+#[derive(Default)]
+struct Catalog {
+    entities: Vec<Entity>,
+    /// Whether `entities` has all groups and users: those of this look at the files, or of the last
+    /// one that found no problem with them.
+    org_known: bool,
+    /// Why the groups and users of this look cannot be trusted to be all of them.
+    org_problem: Option<String>,
+    /// Whether everything that broken files declared is known, and among `entities`. It is not when
+    /// they were broken when a portal first read them.
+    whole: bool,
+    /// Files and entries that could not be read, and why.
+    broken: Vec<String>,
+    /// The repositories with such a file or entry.
+    broken_repos: BTreeSet<String>,
+    /// The files that name others, as (repository, path), and the broken ones that did.
+    indexes: BTreeSet<(String, String)>,
+}
+
+impl Catalog {
+    fn holders(&self) -> Known {
+        let entities = by_repo(&self.entities);
+        entities.map(|(repo, name)| (name, repo.into())).collect()
+    }
+
+    /// Whether a file that cannot be read may have declared a group or user, itself or through
+    /// the files it names. One that did not, when everything could be read, holds up nobody's
+    /// removal.
+    fn org_file(&self, repo: &str, path: &str) -> bool {
+        let mut org = self.entities.iter().filter(|e| is_org(&e.reference.kind));
+        !(self.whole && self.org_known)
+            || self.indexes.contains(&(repo.to_owned(), path.to_owned()))
+            || org.any(|e| e.repo == repo && e.path == path)
+    }
+}
+
+/// The last look at the files, and the kinds it has answered.
+struct Look {
+    /// When, unless a file changed since.
+    at: Option<Instant>,
+    catalog: Catalog,
+    /// The text that lets a later process start from this look.
+    kept: String,
+    answered: BTreeSet<String>,
+}
+
+impl Look {
+    /// Whether this look can answer `kinds`: it is recent, no person waits for a newer one, and
+    /// it has answered none of them, so a kind is never read twice from one look at the files.
+    fn answers(&self, kinds: &BTreeSet<String>, priority: &str) -> bool {
+        self.at.is_some_and(|at| at.elapsed() < SHARE)
+            && matches!(priority, "background" | "freshness")
+            && self.answered.is_disjoint(kinds)
+    }
+}
+
+/// Answer a resync of `record_kinds`.
+pub async fn resync(
+    source: &GitFiles,
+    config: &Config,
+    record_kinds: &[String],
+    priority: &str,
+    state: &mut State,
+    out: &mut Out,
+) -> Result<(), String> {
+    let kinds = record_kinds
+        .iter()
+        .map(|k| {
+            model::backstage_kind(k)
+                .filter(|_| self::kinds().contains(k))
+                .map(str::to_owned)
+                .ok_or(format!("{k} is not a record kind of `backstage`"))
+        })
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    if kinds.is_empty() {
+        return Ok(());
+    }
+    if config.org_from.is_empty() && ORG_KINDS.iter().any(|k| kinds.contains(*k)) {
+        return Err(
+            "groups and users decide access, so they are read only from repositories you name: \
+             set `backstage.orgFrom`, or leave backstage-group and backstage-user out of `records`"
+                .into(),
+        );
+    }
+    if !state
+        .last
+        .as_ref()
+        .is_some_and(|l| l.answers(&kinds, priority))
+    {
+        look(source, config, state, out).await?;
+    }
+    let last = state.last.as_mut().expect("looked above");
+    emit(config, &last.catalog, &kinds, out)?;
+    // With each command, because the portal keeps none from one that fails.
+    out.connector_state(&last.kept);
+    last.answered.extend(kinds);
+    Ok(())
+}
+
+/// Send the records of `kinds`.
+///
+/// A portal removes what a complete read of a kind leaves out, so a kind is complete only when what
+/// the broken files declared before is known and sent again. Each problem is reported, which makes
+/// the read `partial`: it shows as failed, and the next one comes as soon as after a good one. An
+/// export, which has no `welcome` and keeps nothing, gets what could be read.
+fn emit(
+    config: &Config,
+    catalog: &Catalog,
+    kinds: &BTreeSet<String>,
+    out: &mut Out,
+) -> Result<(), String> {
+    let serving = out.has("open");
+    let org_known = catalog.org_known && (serving || catalog.org_problem.is_none());
+    let (records, unsent) = records(config, catalog, kinds, org_known, out);
+    if let Some(problem) = &catalog.org_problem
+        && !org_known
+        && (kinds.iter().all(|k| is_org(k)) || (!serving && lacks_org(kinds, unsent)))
+    {
+        return Err(problem.clone());
+    }
+    for (kind, id, data) in records {
+        out.record(&kind, &id, data);
+    }
+    for kind in kinds {
+        let complete = match is_org(kind) {
+            true => org_known,
+            false => !serving || (catalog.whole && unsent == 0),
+        };
+        if complete {
+            out.snapshot_complete(&model::record_kind(kind));
+        }
+    }
+    if serving {
+        report(catalog, unsent, kinds, out);
+    }
+    Ok(())
+}
+
+/// The records of `kinds`, as (kind, id, data), and how many entities have to wait until the
+/// groups and users are known.
+fn records(
+    config: &Config,
+    catalog: &Catalog,
+    kinds: &BTreeSet<String>,
+    org_known: bool,
+    out: &mut Out,
+) -> (Vec<(String, String, Value)>, usize) {
+    let mut relations = relations(&catalog.entities);
+    let docs: Vec<Value> = catalog.entities.iter().map(|e| e.doc.clone()).collect();
+    let logins = model::logins(&docs);
+    if kinds.contains("user")
+        && let Some(shared) = model::shared_logins(&logins)
+    {
+        out.log("warn", &shared);
+    }
+    let absent = absent_apis(&relations, &catalog.entities);
+    let (mut records, mut unsent) = (Vec::new(), 0);
+    for (entity, mut doc) in catalog.entities.iter().zip(docs) {
+        let kind = entity.reference.kind.to_lowercase();
+        if !kinds.contains(&kind) || (is_org(&kind) && !org_known) {
+            continue;
+        }
+        let related = relations
+            .remove(&entity.reference.canonical())
+            .unwrap_or_default();
+        // A person's id is their email, which only the organization's files hold. Without them an
+        // owner would become somebody else.
+        if !org_known && related.iter().any(|(_, to)| to.starts_with("user:")) {
+            unsent += 1;
+            continue;
+        }
+        doc["relations"] = related
+            .into_iter()
+            .map(|(relation, target)| json!({"type": relation, "targetRef": target}))
+            .collect();
+        doc["metadata"]["namespace"] = entity.reference.namespace.clone().into();
+        if let Some((id, mut data)) =
+            model::record(&config.deployment, &doc, config.ui.as_deref(), &logins)
+        {
+            model::name_missing_apis(&mut data, &absent);
+            data["repo"] = entity.repo.clone().into();
+            data["path"] = entity.path.clone().into();
+            records.push((model::record_kind(&kind), id, data));
+        }
+    }
+    (records, unsent)
+}
+
+/// Whether an answer for `kinds` misses something when the groups and users are not known.
+fn lacks_org(kinds: &BTreeSet<String>, unsent: usize) -> bool {
+    unsent > 0 || kinds.iter().any(|k| is_org(k))
+}
+
+/// Tell a portal why what it got is not all, or not new.
+fn report(catalog: &Catalog, unsent: usize, kinds: &BTreeSet<String>, out: &mut Out) {
+    let org = catalog.org_problem.iter();
+    let org = org.filter(|_| lacks_org(kinds, unsent));
+    for problem in catalog.broken.iter().take(SHOWN).chain(org) {
+        out.error("source", problem, None);
+    }
+    if unsent > 0 {
+        out.log(
+            "warn",
+            &format!(
+                "{unsent} entities name a person and stay as they were, because people's emails \
+                 are not known until the groups and users can be read"
+            ),
+        );
+    }
+}
+
+/// The APIs that entities use or provide and that no file declares.
+fn absent_apis(relations: &Relations, entities: &[Entity]) -> BTreeSet<String> {
+    let mut absent: BTreeSet<String> = relations
+        .values()
+        .flatten()
+        .filter(|(relation, _)| matches!(*relation, "consumesApi" | "providesApi"))
+        .map(|(_, target)| target.clone())
+        .collect();
+    for entity in entities {
+        absent.remove(&entity.reference.canonical());
+    }
+    absent
+}
+
+/// Learn which repository holds each entity, for a command that needs no records of them.
+pub async fn learn(
+    source: &GitFiles,
+    config: &Config,
+    state: &mut State,
+    out: &mut Out,
+) -> Result<(), String> {
+    if state.known.is_empty() {
+        look(source, config, state, out).await?;
+    }
+    Ok(())
+}
+
+/// Look at every repository's files, and remember what they declare.
+async fn look(
+    source: &GitFiles,
+    config: &Config,
+    state: &mut State,
+    out: &mut Out,
+) -> Result<(), String> {
+    let last = state.last.as_ref().map(|l| &l.catalog);
+    let catalog = read(source, config, &state.known, last, out).await?;
+    let mut known = std::mem::take(&mut state.known);
+    // What a broken file declared may not be among the entities. Its repository holds it until the
+    // file can be read.
+    known.retain(|_, repo| !catalog.whole && catalog.broken_repos.contains(repo));
+    known.extend(catalog.holders());
+    state.known = known;
+    state.last = Some(Look {
+        at: Some(Instant::now()),
+        kept: kept::keep(source, config, &catalog, &state.known),
+        catalog,
+        answered: BTreeSet::new(),
+    });
+    Ok(())
+}
+
+/// Read every repository's descriptor files. What a broken file declared comes from the `last` look.
+async fn read(
+    source: &GitFiles,
+    config: &Config,
+    known: &Known,
+    last: Option<&Catalog>,
+    out: &mut Out,
+) -> Result<Catalog, String> {
+    let repos = source.repos().await?;
+    let mut org_said: Vec<String> = config
+        .org_from
+        .iter()
+        .find(|r| !repos.contains(r))
+        .map(|missing| {
+            format!("`backstage.orgFrom` names {missing}, which is not among the repositories read")
+        })
+        .into_iter()
+        .collect();
+    let mut found = Found::default();
+    let mut broken = Broken::default();
+    for repo in &repos {
+        let trusted = config.org_from.contains(repo);
+        let descriptors = Descriptors::read(source, repo).await?;
+        let org_problems =
+            found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
+        org_said.extend_from_slice(org_problems.said());
+    }
+    let mut org_problem = org_said.first().cloned();
+    let why = broken.why();
+    for why in &why {
+        out.log(
+            "warn",
+            &format!("{why}; what it declared before stays until it is repaired"),
+        );
+    }
+    if found.declared.is_empty() && org_problem.is_none() {
+        return Err(format!(
+            "no Backstage entities found in {} repositories; check `org`, `root`, `paths` and what \
+             the token may read",
+            repos.len()
+        ));
+    }
+    found.tell(out);
+    if let Some(last) = last {
+        let named = last.indexes.intersection(&broken.files);
+        broken.indexes.extend(named.cloned());
+    }
+    let held = broken.held(last, &found.declared);
+    let names = broken.unreadable(last, known, &held, &found.declared);
+    let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+    if org_said.is_empty() {
+        org_said.extend(org_problem.clone());
+    }
+    // Someone who was taken out of a team keeps their access until this is fixed, so it is said in
+    // the log as well as in the failed read.
+    for problem in &org_said {
+        out.log(
+            "error",
+            &format!("groups and users stay as they were until this is fixed: {problem}"),
+        );
+    }
+    resolve_definitions(source, &mut entities, out).await?;
+    entities.extend(held);
+    if org_problem.is_some()
+        && let Some(last) = last.filter(|l| l.org_known)
+    {
+        entities.retain(|e| !is_org(&e.reference.kind));
+        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
+        entities.extend(org.cloned());
+    }
+    entities.sort_by_cached_key(|e| e.reference.canonical());
+    Ok(Catalog {
+        entities,
+        org_known: org_problem.is_none() || last.is_some_and(|l| l.org_known),
+        org_problem,
+        whole: why.is_empty() || last.is_some_and(|l| l.whole),
+        broken: why,
+        broken_repos: broken.why.into_keys().collect(),
+        indexes: broken.indexes,
+    })
+}
+
+/// What could not be read.
+#[derive(Default)]
+struct Broken {
+    /// Why, by repository.
+    why: BTreeMap<String, Problems>,
+    files: BTreeSet<(String, String)>,
+    /// Entities whose entry is refused, with the repository and file it is in.
+    entries: BTreeSet<(String, String)>,
+    /// The files that were read.
+    read: BTreeSet<(String, String)>,
+    /// The files that name others, now or before they broke.
+    indexes: BTreeSet<(String, String)>,
+}
+
+impl Broken {
+    fn file(&mut self, repo: &str, path: &str, why: String) {
+        self.files.insert((repo.to_owned(), path.to_owned()));
+        self.why.entry(repo.to_owned()).or_default().push(why);
+    }
+
+    /// Why, with each repository's first problem ahead of anyone's second.
+    fn why(&self) -> Vec<String> {
+        let each = self.why.values().flat_map(|p| p.said().iter().enumerate());
+        let mut why: Vec<_> = each.collect();
+        why.sort_by_key(|(nth, _)| *nth);
+        why.into_iter().map(|(_, said)| said.clone()).collect()
+    }
+
+    /// An entry that Backstage would refuse. Without a name it could be any entity of its file.
+    fn entry(&mut self, repo: &str, path: &str, reference: Option<String>, why: String) {
+        match reference {
+            Some(reference) => {
+                self.entries.insert((repo.to_owned(), reference));
+                self.why.entry(repo.to_owned()).or_default().push(why);
+            }
+            None => self.file(repo, path, why),
+        }
+    }
+
+    /// The entities that nobody else may declare now: those `held`, or when it is not known what
+    /// the broken files declared, those `known` to be of a repository that has one.
+    fn unreadable(
+        &self,
+        last: Option<&Catalog>,
+        known: &Known,
+        held: &[Entity],
+        declared: &[Entity],
+    ) -> BTreeSet<String> {
+        if last.is_some_and(|l| l.whole) {
+            return by_repo(held).map(|(_, name)| name).collect();
+        }
+        let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
+        let missing = known.iter().filter(|(name, repo)| {
+            self.why.contains_key(*repo) && !declared.contains(&(repo.as_str(), (*name).clone()))
+        });
+        missing.map(|(name, _)| name.clone()).collect()
+    }
+
+    /// The entities last read from what is broken now, and not declared by their repository
+    /// elsewhere. A broken file can also have named the files that others were in.
+    fn held(&self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
+        let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
+        let indexes = self.files.intersection(&self.indexes);
+        let repos: BTreeSet<&str> = indexes.map(|(repo, _)| repo.as_str()).collect();
+        let before = last.map(|l| l.entities.as_slice()).unwrap_or_default();
+        let held = before.iter().filter(|e| {
+            let name = e.reference.canonical();
+            let place = (e.repo.clone(), e.path.clone());
+            !declared.contains(&(e.repo.as_str(), name.clone()))
+                && (self.entries.contains(&(e.repo.clone(), name))
+                    || self.files.contains(&place)
+                    || (repos.contains(e.repo.as_str()) && !self.read.contains(&place)))
+        });
+        held.cloned().collect()
+    }
+}
+
+/// What the documents of every file turned out to be.
+#[derive(Default)]
+struct Found {
+    declared: Vec<Entity>,
+    /// Kinds that are not read, and how many documents have each.
+    skipped: BTreeMap<String, usize>,
+    /// Files with groups or users in a repository that `orgFrom` does not name.
+    org_elsewhere: BTreeSet<String>,
+}
+
+impl Found {
+    /// Sort what one repository's files declare, and return what is wrong with its groups and
+    /// users. Only an organization repository has any, and comes with what the `last` look found.
+    fn collect(
+        &mut self,
+        repo: &str,
+        descriptors: Descriptors,
+        org: Option<Option<&Catalog>>,
+        broken: &mut Broken,
+        out: &mut Out,
+    ) -> Problems {
+        for problem in &descriptors.outside {
+            out.log("warn", problem);
+        }
+        // What an organization repository gets wrong could take people out of their groups, so
+        // it leaves groups and users as they were. An entry of another kind says nothing of them.
+        let trusted = org.is_some();
+        let org_file = |path: &str| org.is_some_and(|l| l.is_none_or(|l| l.org_file(repo, path)));
+        let mut org_problems = Problems::default();
+        let mut others = Problems::default();
+        match trusted {
+            true => org_problems = descriptors.problems,
+            false => others = descriptors.problems,
+        }
+        for (path, why) in descriptors.missing {
+            match org_file(&path) {
+                true => org_problems.push(why),
+                false => others.push(why),
+            }
+        }
+        for problem in others.said() {
+            out.log("warn", problem);
+        }
+        let named = descriptors.indexes.into_iter();
+        broken
+            .indexes
+            .extend(named.map(|path| (repo.to_owned(), path)));
+        for (path, why) in descriptors.unread {
+            if org_file(&path) {
+                org_problems.push(why.clone());
+            }
+            broken.file(repo, &path, why);
+        }
+        for (path, text) in &descriptors.files {
+            broken.read.insert((repo.to_owned(), path.clone()));
+            for doc in documents(text) {
+                let doc = match doc {
+                    Ok(doc) => doc,
+                    Err(e) => {
+                        let why = format!("{repo}/{path}: {e}");
+                        if org_file(path) {
+                            org_problems.push(why.clone());
+                        }
+                        broken.file(repo, path, why);
+                        continue;
+                    }
+                };
+                let kind = doc["kind"].as_str().unwrap_or_default().to_owned();
+                let reference = EntityRef::of(&doc).map(|r| r.canonical());
+                if let Err(e) = self.sort(repo, path, trusted, doc) {
+                    let why = format!("{repo}/{path}: {e}");
+                    if is_org(&kind) {
+                        org_problems.push(why);
+                    } else {
+                        broken.entry(repo, path, reference, why);
+                    }
+                }
+            }
+        }
+        org_problems
+    }
+
+    fn sort(&mut self, repo: &str, path: &str, trusted: bool, doc: Value) -> Result<(), String> {
+        let kind = doc["kind"].as_str().unwrap_or("no kind");
+        if !DEFAULT_KINDS.contains(&kind) {
+            if kind != "Location" {
+                *self.skipped.entry(kind.to_owned()).or_default() += 1;
+            }
+        } else if is_org(kind) && !trusted {
+            self.org_elsewhere.insert(format!("{repo}/{path}"));
+        } else {
+            self.declared.push(Entity {
+                reference: check(&doc)?,
+                repo: repo.to_owned(),
+                path: path.to_owned(),
+                doc,
+            });
+        }
+        Ok(())
+    }
+
+    fn tell(&self, out: &mut Out) {
+        if !self.org_elsewhere.is_empty() {
+            out.log(
+                "warn",
+                &format!(
+                    "groups and users in {} are not read: `backstage.orgFrom` does not name the \
+                     repository",
+                    some(&self.org_elsewhere)
+                ),
+            );
+        }
+        if !self.skipped.is_empty() {
+            let kinds = self.skipped.iter().map(|(kind, n)| format!("{kind} ({n})"));
+            let kinds = some(&kinds.collect());
+            out.log("warn", &format!("kinds not read: {kinds}"));
+        }
+    }
+}
+
+fn is_org(kind: &str) -> bool {
+    ORG_KINDS.iter().any(|k| k.eq_ignore_ascii_case(kind))
+}
+
+/// Which repository declares which entity.
+fn by_repo(entities: &[Entity]) -> impl Iterator<Item = (&str, String)> {
+    let entities = entities.iter();
+    entities.map(|e| (e.repo.as_str(), e.reference.canonical()))
+}
+
+/// One declaration for each entity.
+///
+/// Whoever writes an entity's file chooses its owner and tags, and a portal may grant access on
+/// both. So when two repositories declare one entity, the one it was last read from keeps it.
+/// When neither was, as on a portal's first read, neither is used: picking one, by name or by
+/// order, would let anybody take an entity over. Groups and users fail the read instead, which
+/// keeps the last good membership.
+fn settle(
+    declared: Vec<Entity>,
+    known: &Known,
+    held: &BTreeSet<String>,
+    org_problem: &mut Option<String>,
+    out: &mut Out,
+) -> Vec<Entity> {
+    let mut by_reference: BTreeMap<String, Vec<Entity>> = BTreeMap::new();
+    for entity in declared {
+        let same = by_reference.entry(entity.reference.canonical());
+        same.or_default().push(entity);
+    }
+    let mut settled = Vec::new();
+    for (key, same) in by_reference {
+        if held.contains(&key) {
+            // Its own file is broken, and nobody else may take it over meanwhile.
+            let (other, holder) = (&same[0], &known[&key]);
+            out.log(
+                "warn",
+                &format!(
+                    "{key} is declared in {}/{}, and belongs to {holder}, where it cannot be read \
+                     now, so it stays as it was",
+                    other.repo, other.path
+                ),
+            );
+            continue;
+        }
+        if same.len() > 1 {
+            let places = same
+                .iter()
+                .map(|e| format!("{}/{}", e.repo, e.path))
+                .collect();
+            let what = format!("{key} is declared in {}", some(&places));
+            if is_org(&same[0].reference.kind) {
+                org_problem.get_or_insert(what);
+                continue;
+            }
+            let one_repo = same.iter().all(|e| e.repo == same[0].repo);
+            let holder = if one_repo {
+                Some(same[0].repo.clone())
+            } else {
+                known.get(&key).cloned()
+            };
+            let Some(kept) = same.into_iter().find(|e| Some(&e.repo) == holder.as_ref()) else {
+                out.log(
+                    "error",
+                    &format!("{what}, so it is left out until only one repository declares it"),
+                );
+                continue;
+            };
+            out.log(
+                "warn",
+                &format!("{what}; {}/{} is used", kept.repo, kept.path),
+            );
+            settled.push(kept);
+        } else {
+            settled.extend(same);
+        }
+    }
+    settled
+}
+
+/// The first few names, and how many more there are.
+fn some(names: &BTreeSet<String>) -> String {
+    let shown: Vec<&str> = names.iter().take(5).map(String::as_str).collect();
+    match names.len().saturating_sub(shown.len()) {
+        0 => shown.join(", "),
+        more => format!("{} and {more} more", shown.join(", ")),
+    }
+}
+
+/// The YAML documents of a file. Reading stops at the first one that is not YAML.
+///
+/// A key written twice is an error, as in YAML itself and in Backstage. The JSON value would keep
+/// the last one, so two entities without a `---` between them would read as the second, and the
+/// first would be removed.
+fn documents(text: &str) -> Vec<Result<Value, String>> {
+    let mut found = Vec::new();
+    let strict = serde_norway::Deserializer::from_str(text);
+    for (doc, strict) in serde_norway::Deserializer::from_str(text).zip(strict) {
+        match Value::deserialize(doc) {
+            Ok(Value::Null) => {}
+            Ok(doc) => found.push(match serde_norway::Value::deserialize(strict) {
+                Ok(_) => Ok(doc),
+                Err(e) => Err(format!(
+                    "not valid YAML: {e}. A `---` may be missing between two entities"
+                )),
+            }),
+            Err(e) => {
+                found.push(Err(format!("not valid YAML: {e}")));
+                break;
+            }
+        }
+    }
+    found
+}
+
+/// The entity's reference, if Backstage would accept it: its API version, a valid name, and the
+/// `spec` fields its kind requires.
+fn check(doc: &Value) -> Result<EntityRef, String> {
+    let kind = doc["kind"].as_str().unwrap_or_default();
+    let name = doc["metadata"]["name"].as_str().unwrap_or_default();
+    let what = format!("{kind} {name:?}");
+    if !matches!(
+        doc["apiVersion"].as_str(),
+        Some("backstage.io/v1alpha1" | "backstage.io/v1beta1")
+    ) {
+        return Err(format!("{what} has no Backstage apiVersion"));
+    }
+    // Backstage also refuses a name over 63 characters. It says nothing about the entity, so a
+    // component Backstage never showed can appear here.
+    let reference = EntityRef::of(doc)
+        .filter(|r| [&r.name, &r.namespace].into_iter().all(|n| is_name(n)))
+        .ok_or_else(|| format!("{what} has no valid name and namespace"))?;
+    let required: &[&str] = match kind {
+        "Component" => &["type", "lifecycle", "owner"],
+        "API" => &["type", "lifecycle", "owner", "definition"],
+        "Resource" => &["type", "owner"],
+        "System" | "Domain" => &["owner"],
+        "Group" => &["type", "children"],
+        "User" => &["memberOf"],
+        _ => &[],
+    };
+    // An MCP server API names `remotes` where the others have a definition.
+    let remotes = !doc["spec"]["remotes"].is_null();
+    match required
+        .iter()
+        .find(|f| doc["spec"][**f].is_null() && !(**f == "definition" && remotes))
+    {
+        Some(field) => Err(format!("{what} has no spec.{field}")),
+        None => Ok(reference),
+    }
+}
+
+/// Letters and digits, with `-`, `_` and `.` between them.
+fn is_name(name: &str) -> bool {
+    let edge = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
+    edge(name.chars().next())
+        && edge(name.chars().next_back())
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
+/// Put the text of the file `spec.definition` names in its place. One that cannot be read is
+/// left out: the API stays in the catalog without its definition.
+async fn resolve_definitions(
+    source: &GitFiles,
+    entities: &mut [Entity],
+    out: &mut Out,
+) -> Result<(), String> {
+    let mut listed: BTreeMap<String, Files> = BTreeMap::new();
+    for entity in entities {
+        if !entity.doc["spec"]["definition"].is_object() {
+            continue;
+        }
+        let mut text = None;
+        if let Some(Content::File { path, limit }) =
+            definition(&entity.repo, &entity.path, &entity.doc, out)
+        {
+            if !listed.contains_key(&entity.repo) {
+                let files = Files::list(source, &entity.repo).await?;
+                listed.insert(entity.repo.clone(), files);
+            }
+            match listed[&entity.repo].text(&path, limit).await {
+                Ok(None) => out.log("warn", &format!("{}/{path}: no such file", entity.repo)),
+                Ok(found) => text = found,
+                Err(ReadError::File(e)) => {
+                    out.log("warn", &format!("{}: {e}; skipped", entity.repo));
+                }
+                Err(ReadError::Source(e)) => return Err(e),
+            }
+        }
+        if let Some(spec) = entity.doc["spec"].as_object_mut() {
+            match text {
+                Some(text) => spec.insert("definition".into(), text.into()),
+                None => spec.remove("definition"),
+            };
+        }
+    }
+    Ok(())
+}
+
+/// Every entity's relations, by its canonical reference, as (type, target reference).
+type Relations = BTreeMap<String, BTreeSet<(&'static str, String)>>;
+
+/// The relations of `entities`. This is `BuiltinKindsEntityProcessor` of Backstage's catalog
+/// backend: each `spec` field gives a relation and its inverse, wherever the other entity is
+/// declared.
+fn relations(entities: &[Entity]) -> Relations {
+    let mut found = Relations::new();
+    for entity in entities {
+        let own = entity.reference.canonical();
+        for &(field, default_kind, outgoing, incoming) in fields(&entity.reference.kind) {
+            let value = &entity.doc["spec"][field];
+            let many = value.as_array().into_iter().flatten();
+            for target in value
+                .as_str()
+                .into_iter()
+                .chain(many.filter_map(Value::as_str))
+            {
+                let target = EntityRef::parse(target, default_kind, &entity.reference.namespace);
+                let Some(target) = target.map(|t| t.canonical()) else {
+                    continue;
+                };
+                found
+                    .entry(own.clone())
+                    .or_default()
+                    .insert((outgoing, target.clone()));
+                found
+                    .entry(target)
+                    .or_default()
+                    .insert((incoming, own.clone()));
+            }
+        }
+    }
+    found
+}
+
+/// A `spec` field that names entities: its default kind, its relation and the inverse.
+type Field = (
+    &'static str,
+    Option<&'static str>,
+    &'static str,
+    &'static str,
+);
+
+const OWNER: Field = ("owner", Some("Group"), "ownedBy", "ownerOf");
+const SYSTEM: Field = ("system", Some("System"), "partOf", "hasPart");
+const DEPENDS_ON: Field = ("dependsOn", None, "dependsOn", "dependencyOf");
+const DEPENDENCY_OF: Field = ("dependencyOf", None, "dependencyOf", "dependsOn");
+
+fn fields(kind: &str) -> &'static [Field] {
+    match kind {
+        "Component" => &[
+            OWNER,
+            SYSTEM,
+            DEPENDS_ON,
+            DEPENDENCY_OF,
+            ("subcomponentOf", Some("Component"), "partOf", "hasPart"),
+            ("providesApis", Some("API"), "providesApi", "apiProvidedBy"),
+            ("consumesApis", Some("API"), "consumesApi", "apiConsumedBy"),
+        ],
+        "API" => &[OWNER, SYSTEM],
+        "Resource" => &[OWNER, SYSTEM, DEPENDS_ON, DEPENDENCY_OF],
+        "System" => &[OWNER, ("domain", Some("Domain"), "partOf", "hasPart")],
+        "Domain" => &[OWNER, ("subdomainOf", Some("Domain"), "partOf", "hasPart")],
+        "Group" => &[
+            ("parent", Some("Group"), "childOf", "parentOf"),
+            ("children", Some("Group"), "parentOf", "childOf"),
+            ("members", Some("User"), "hasMember", "memberOf"),
+        ],
+        "User" => &[("memberOf", Some("Group"), "memberOf", "hasMember")],
+        _ => &[],
+    }
+}
+
+#[cfg(test)]
+mod tests;

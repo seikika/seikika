@@ -1,0 +1,29 @@
+# GitLab on a component’s page
+
+Shows a project’s latest pipelines and open merge requests. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+[Set up tool panels](https://seikika.com/next/operators/tool-panels/)
+
+1. Store `gitlab-token`, an access token with the `read_api` scope, in your [secret store](https://seikika.com/operators/secrets/).
+2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/gitlab@REVISION
+    with:
+      url: https://gitlab.example.com
+```
+
+3. Annotate a component with `gitlab.com/project-slug`: the project’s path. `gitlab.com/project-id` with its number works too.
+
+```yaml
+metadata:
+  annotations:
+    gitlab.com/project-slug: shop/payments
+```
+
+4. Run `seikika install` and `seikika validate`, restart the portal and open the component.
+   The panels list its latest pipelines and open merge requests.
+
+The manifest describes [every setting](seikika-package.yaml). [`tests/`](tests/seikika.yaml) is the smallest
+portal that can include the package: check it with `seikika test packages/tools/gitlab/tests`.
+[`examples/tool-panels`](../../../examples/tool-panels/README.md) runs it against a stand-in of the tool.

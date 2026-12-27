@@ -1,0 +1,10 @@
+expect: [xref.kind /panels/0/kinds/0]
+why: A panel that names a kind the portal does not have would never show.
+patch:
+  /panels:
+    - name: builds
+      title: Builds
+      kinds: [Servise]
+      from: '*/ci-build'
+      select: "'x'"
+      show: "{'title': record.name}"

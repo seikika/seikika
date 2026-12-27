@@ -73,7 +73,7 @@ export interface ViewNext {
 
 /** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
 export interface EntityViewFacts {
-  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" | "steward"; team?: string | null };
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "owner" | "kind" | "portal" | "steward"; team?: string | null };
   location?: { url: string; repository?: string; path?: string | null; from: string };
   next?: Record<string, ViewNext>;
   /** The page's display expressions evaluated for this entity, keyed `section/index`. */
@@ -442,6 +442,8 @@ export interface ActionInput {
   enum?: (string | number | boolean)[];
   default?: unknown;
   items?: ActionInput;
+  pattern?: string;
+  maxLength?: number;
 }
 
 export interface ReportAction {

@@ -111,6 +111,16 @@
         "$ref": "#/$defs/surface"
       }
     },
+    "notifications": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "description": "Where notifications go besides the portal's inbox. Needs a server with Postgres.",
+      "properties": {
+        "email": {"$ref": "#/$defs/notificationEmail"},
+        "webhooks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/notificationWebhook"}}
+      }
+    },
     "traits": {
       "type": "array",
       "description": "Named field contracts that concrete kinds can implement. A trait has no entity identity.",
@@ -144,6 +154,11 @@
       "items": {
         "$ref": "#/$defs/kindExtension"
       }
+    },
+    "panels": {
+      "type": "array",
+      "description": "Other tools' data shown on entity pages, such as builds, incidents or code quality.",
+      "items": {"$ref": "#/$defs/panelRule"}
     },
     "scorecards": {
       "type": "array",
@@ -1017,8 +1032,7 @@
           "type": "array",
           "items": {
             "$ref": "#/$defs/name"
-          },
-          "minItems": 1
+          }
         },
         "refresh": {
           "type": "object",
@@ -1034,12 +1048,23 @@
             }
           }
         },
+        "notify": {
+          "type": "boolean",
+          "description": "Let this connector send people notifications in the portal (default false). A connector that only notifies may leave `records` empty."
+        },
         "freshness": {
           "type": "object",
           "additionalProperties": {
             "$ref": "#/$defs/duration"
           }
         }
+      },
+      "if": {
+        "properties": { "notify": { "const": true } },
+        "required": ["notify"]
+      },
+      "else": {
+        "properties": { "records": { "minItems": 1 } }
       }
     },
     "field": {
@@ -1168,6 +1193,101 @@
           }
         }
       ]
+    },
+    "documentRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Attaches a page, an API definition or an image to an entity from each record of one kind. Documents are shown to readers and searched; rules and scorecards never read them.",
+      "required": ["from", "id", "document"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>; `*/<record kind>` reads every connector entry that declares the record kind."
+        },
+        "id": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL giving the id of the entity the document belongs to."
+        },
+        "document": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL giving null, or a map: `path` (relative, unique within the entity), `format` (markdown, openapi, text or image), `content` (base64 for an image), and optionally `title`, `section` (navigation headings, outermost first), `position` and `source` (an http(s) link to the original)."
+        },
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may read the document, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        }
+      }
+    },
+    "panelRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Shows what another tool knows about an entity on its page, such as builds, incidents or code quality. Panels are shown to readers; rules and scorecards never read them.",
+      "required": ["name", "title", "kinds", "from", "select", "show"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name", "description": "The panel's name in the API and MCP, unique in the portal."},
+        "title": {"type": "string", "minLength": 1, "description": "Its heading on the page."},
+        "kinds": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"$ref": "#/$defs/kindName"},
+          "description": "The kinds of entity it can appear on."
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>, or `*/<record kind>` for every connector entry that declares it."
+        },
+        "select": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `entity` and `policy` giving the entity's key in the tool, such as `acme/payments`, a list of keys, or null when it has none and the panel is left out."
+        },
+        "key": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `record` giving the key or list of keys a stored record belongs to. Leave it out for a live panel, whose connector is asked about the entity's keys when someone looks. A live answer is kept for a minute and never stored."
+        },
+        "show": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `record` and `key` giving null to leave the record out, or a map: `title`, and optionally `url` (http or https), `status`, `tone` (success, accent, warning, danger or neutral), `at` (an RFC 3339 time), `detail` (one line of text) and `facts` (a list of [label, value] pairs; a pair whose value is null is left out)."
+        },
+        "link": {"$ref": "#/$defs/cel", "description": "CEL over `key` giving the address where the tool shows the same."},
+        "empty": {"type": "string", "minLength": 1, "description": "What the panel says when the tool has nothing to show, such as `No open incidents`."},
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may see the panel, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        },
+        "team": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also show it on the page of each entity that owns entities of these kinds, such as a team, with the lines of everything it owns. A reader gets the lines of the entities whose panel they may see."
+        }
+      }
+    },
+    "workloadRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Finds an entity's running workloads by their labels, as Backstage's Kubernetes plugin does. They are shown to readers; rules and scorecards never read them.",
+      "required": ["from", "select"],
+      "properties": {
+        "from": {
+          "type": "string",
+          "pattern": "^([a-z0-9-]+|\\*)/[a-z0-9-]+$",
+          "description": "<connector>/<record kind>, such as `*/kubernetes-workload` for every cluster the portal reads."
+        },
+        "select": {
+          "$ref": "#/$defs/cel",
+          "description": "CEL over `entity` giving null, or a map: `selector` (a Kubernetes label selector such as `app=web,tier in (api,job)`), and optionally `namespace` and `cluster` (the name in the connector's config)."
+        },
+        "facet": {
+          "$ref": "#/$defs/name",
+          "description": "Who may see the workloads, as for a field: public (the default, anyone who can view the entity), operator (portal admins), or any other name for the entity's owners."
+        },
+        "logs": {
+          "$ref": "#/$defs/name",
+          "description": "Who of those may also read the containers' logs, which can hold anything a program prints, secrets included: none (the default), operator (portal admins), public (anyone who may see the workloads), or any other name for the entity's owners. Logs are read from the cluster when asked for and never stored."
+        }
+      }
     },
     "mapRule": {
       "type": "object",
@@ -1408,10 +1528,21 @@
             }
           }
         },
+        "workloads": {
+          "$ref": "#/$defs/workloadRule",
+          "description": "Which running workloads to show beside the kind's entities."
+        },
         "writeBack": {
           "type": "object",
           "additionalProperties": {
             "type": "string"
+          }
+        },
+        "documents": {
+          "type": "array",
+          "description": "Documentation pages, API definitions and images shown with the kind's entities.",
+          "items": {
+            "$ref": "#/$defs/documentRule"
           }
         },
         "map": {
@@ -2414,6 +2545,39 @@
         }
       }
     },
+    "notificationEmail": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Email each person's notifications to the `email` of their catalog User.",
+      "required": ["from", "server"],
+      "dependentRequired": {"username": ["password"], "password": ["username"]},
+      "properties": {
+        "from": {"type": "string", "pattern": "^[^\\r\\n]*[^@\\s<]+@[^@\\s>]+>?$", "maxLength": 300, "description": "The sender, as `portal@example.com` or `Portal <portal@example.com>`."},
+        "server": {"type": "string", "pattern": "^smtps?://[^/@\\s?#]+$", "maxLength": 300, "description": "`smtps://host[:port]` (port 465), or `smtp://host[:port]` (port 587), which must offer STARTTLS."},
+        "username": {"type": "string", "minLength": 1, "maxLength": 300},
+        "password": {"$ref": "#/$defs/secretReference"},
+        "severity": {"$ref": "#/$defs/notificationSeverity", "description": "The least severity that is emailed (default `high`)."}
+      }
+    },
+    "notificationWebhook": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Sends the notifications in one catalog user's inbox to another system.",
+      "required": ["name", "url", "inbox"],
+      "properties": {
+        "name": {"$ref": "#/$defs/name"},
+        "url": {"$ref": "#/$defs/secretReference", "description": "An https address. Chat systems put their credential in it, so it is a secret."},
+        "inbox": {"type": "string", "pattern": "^user:[^:\\s]+$", "maxLength": 300, "description": "The catalog user whose inbox it receives. Their permissions decide what is sent."},
+        "format": {"enum": ["json", "slack"], "description": "`json` (default) is a signed event. `slack` is the text a Slack incoming webhook takes."},
+        "secret": {"$ref": "#/$defs/secretReference", "description": "The signing key: `whsec_` and 24 to 64 random bytes in base64."},
+        "severity": {"$ref": "#/$defs/notificationSeverity", "description": "The least severity that is sent (default `normal`)."}
+      },
+      "if": {"required": ["format"], "properties": {"format": {"const": "slack"}}},
+      "then": {"properties": {"secret": false}},
+      "else": {"required": ["secret"]}
+    },
+    "notificationSeverity": {"enum": ["low", "normal", "high", "critical"]},
+    "secretReference": {"type": "string", "pattern": "^\\$\\{secret:[a-zA-Z0-9_.-]+\\}$"},
     "uiBundle": {
       "type": "object",
       "additionalProperties": false,

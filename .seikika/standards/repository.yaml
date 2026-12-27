@@ -67,6 +67,26 @@ kinds:
          'securityPolicy': record.securityPolicy, 'workflowOwners': record.workflowOwners,
          'watchOverride': has(record.watchOverride) ? record.watchOverride : []}
 
+    # The handbook: every reference, design doc and decision, so Documentation and search find them
+    # here. A page links to its file, where it is edited.
+    documents:
+    - from: workspace/document
+      id: "'repo:seikika/seikika'"
+      document: >-
+        record.path.startsWith('crates/') ||
+        (record.path.startsWith('packages/') &&
+        !record.path.startsWith('packages/tools/') &&
+        !record.path.startsWith('packages/portfolio/')) ? null : {'path':
+        record.path, 'format': record.format, 'content': record.content,
+        'section': record.path.startsWith('docs/design/') ? ['Design'] :
+        record.path.startsWith('docs/decisions/') ? ['Decisions'] :
+        record.path.startsWith('docs/reference/') ? ['Reference'] :
+        record.path.startsWith('docs/examples/') ? ['Examples'] :
+        record.path.startsWith('packages/') ? ['Packages'] :
+        record.path.startsWith('docs/') ? ['Project'] : [], 'position':
+        record.path == 'README.md' ? 0 : 1, 'source': policy.repository.url +
+        '/blob/' + policy.repository.branch + '/' + record.path}
+
 scorecards:
   # The files that turn GitHub Advanced Security on. Alert counts need the API and are not gated.
   # This repository has none of the three bronze files, so the live entity is none until they exist.

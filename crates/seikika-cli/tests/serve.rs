@@ -4,7 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 fn free_port() -> u16 {
@@ -26,6 +26,42 @@ fn ready(addr: &str) -> bool {
     out.starts_with("HTTP/1.1 200") || out.starts_with("HTTP/1.0 200")
 }
 
+/// Wait for a server, and fail with what it logged to `log` if it ends first or takes too long.
+fn wait_until_ready(server: &mut Child, addr: &str, log: &Path) {
+    let said = || std::fs::read_to_string(log).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready(addr) {
+        if let Some(status) = server.try_wait().unwrap() {
+            panic!(
+                "the server ended before it was ready, with {status}: {}",
+                said()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = server.kill();
+            panic!(
+                "the server was not ready on {addr} after 30 seconds: {}",
+                said()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// The body of a request as the user `alice`.
+fn body(addr: &str, path: &str) -> String {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(addr).unwrap();
+    write!(
+        s,
+        "GET {path} HTTP/1.0\r\nHost: {addr}\r\nx-seikika-user: alice\r\n\r\n"
+    )
+    .unwrap();
+    let mut out = String::new();
+    s.read_to_string(&mut out).unwrap();
+    out.split_once("\r\n\r\n").unwrap().1.to_owned()
+}
+
 fn is_root() -> bool {
     std::fs::read_to_string("/proc/self/status")
         .unwrap()
@@ -40,24 +76,20 @@ fn a_same_user_process_cannot_read_the_server_environment() {
         return;
     }
     let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");
+    let state = tempfile::tempdir().unwrap();
+    let log = tempfile::NamedTempFile::new().unwrap();
     let addr = format!("127.0.0.1:{}", free_port());
     let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
         .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
         .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
         .env("SEIKIKA_CONNECTORS", "off")
         .env("SEIKIKA_SECRET_PROBE", "not-for-connectors")
+        .env("SEIKIKA_STATE_DIR", state.path())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(log.reopen().unwrap())
         .spawn()
         .unwrap();
-    let start = Instant::now();
-    while !ready(&addr) {
-        assert!(
-            start.elapsed() < Duration::from_secs(30),
-            "server not ready on {addr}"
-        );
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    wait_until_ready(&mut server, &addr, log.path());
     let pid = server.id();
     let environ = std::fs::read(format!("/proc/{pid}/environ"));
     let status = std::fs::read_to_string(format!("/proc/{pid}/status"));
@@ -132,6 +164,15 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     assert!(out.contains(&format!("http://{addr}")), "{out}");
     assert!(out.contains("run records: "), "{out}");
     assert!(ready(&addr), "it returns only once the server answers");
+    let log = out
+        .split("log ")
+        .nth(1)
+        .and_then(|rest| rest.split(')').next());
+    let log = std::fs::read_to_string(log.unwrap()).unwrap();
+    assert!(
+        !log.is_empty() && !log.contains('\u{1b}'),
+        "no colour codes: {log}"
+    );
     let again = seikika(&["--listen", &addr, "--detach"]);
     assert_eq!(
         again.status.code(),
@@ -152,6 +193,84 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     let _ = std::fs::remove_dir_all(&state);
 }
 
+/// A connector that takes a second for its first read, and fails it for the kind `broken`.
+const SLOW: &str = r#"#!/bin/sh
+printf '%s\n' '{"type":"register","connector":"slow","version":"1","instance":"t","capabilities":{"resync":["thing","broken"]}}'
+while read -r message; do
+  id=$(printf '%s' "$message" | sed -n 's/.*"command_id":"\([^"]*\)".*/\1/p')
+  [ -n "$id" ] || continue
+  sleep 1
+  case "$message" in
+    *'"broken"'*)
+      printf '{"type":"complete","command_id":"%s","status":"failed","error":"no such source"}\n' "$id" ;;
+    *)
+      printf '{"type":"record","kind":"thing","externalId":"slow:a","command_id":"%s","data":{}}\n' "$id"
+      printf '{"type":"snapshot_complete","kind":"thing","command_id":"%s"}\n' "$id"
+      printf '{"type":"complete","command_id":"%s","status":"succeeded"}\n' "$id" ;;
+  esac
+done
+"#;
+
+#[test]
+fn a_detached_server_has_read_its_connectors_once() {
+    use std::os::unix::fs::PermissionsExt;
+    let root = tempfile::tempdir().unwrap();
+    let program = root.path().join("seikika-connector-slow");
+    std::fs::write(&program, SLOW).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let version = concat!(
+        env!("CARGO_PKG_VERSION_MAJOR"),
+        ".",
+        env!("CARGO_PKG_VERSION_MINOR")
+    );
+    // A read that fails must not hold the command up until its limit.
+    for (kind, entities) in [("thing", 1), ("broken", 0)] {
+        let portal = root.path().join(kind);
+        std::fs::create_dir(&portal).unwrap();
+        let manifest = format!(
+            "apiVersion: seikika.com/v1alpha1\nportal: {{name: slow-{kind}, owner: 'group:owners', seikika: '{version}'}}\n\
+             connectors:\n  - {{name: slow, package: 'builtin:slow', runtime: in-image, records: [{kind}]}}\n\
+             kinds:\n  - name: Thing\n    identityFrom: [connector:slow]\n    \
+             sources: {{default: [connector:slow]}}\n    fields: {{}}\n    \
+             map:\n      - {{from: slow/{kind}, id: \"'thing:a'\", set: '{{}}'}}\n"
+        );
+        std::fs::write(portal.join("seikika.yaml"), manifest).unwrap();
+        let addr = format!("127.0.0.1:{}", free_port());
+        let seikika = |args: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .arg("serve")
+                .arg(&portal)
+                .args(args)
+                .env("SEIKIKA_STATE_DIR", root.path().join("state"))
+                .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+                .env("SEIKIKA_CONNECTORS_DIR", root.path())
+                .env_remove("SEIKIKA_CONNECTORS")
+                .env_remove("DATABASE_URL")
+                .output()
+                .unwrap()
+        };
+        let began = Instant::now();
+        let started = seikika(&["--listen", &addr, "--detach"]);
+        let took = began.elapsed();
+        let said = format!(
+            "{}{}",
+            String::from_utf8_lossy(&started.stdout),
+            String::from_utf8_lossy(&started.stderr)
+        );
+        assert!(started.status.success(), "{said}");
+        let body = body(&addr, "/v1/entities?kind=Thing");
+        assert!(seikika(&["--stop"]).status.success());
+        let list: serde_json::Value = serde_json::from_str(&body).expect(&body);
+        assert_eq!(
+            list["items"].as_array().map(Vec::len),
+            Some(entities),
+            "{body}"
+        );
+        assert!(!said.contains("have not finished"), "{said}");
+        assert!(took < Duration::from_secs(12), "{kind}: {took:?}");
+    }
+}
+
 /// Exercise `seikika collection` and its pagination against a served fixture.
 #[test]
 fn a_collection_can_be_paged_from_the_cli() {
@@ -169,10 +288,11 @@ fn a_collection_can_be_paged_from_the_cli() {
     let portal =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/mixed-software-inventory");
     let state = tempfile::tempdir().unwrap();
+    let log = tempfile::NamedTempFile::new().unwrap();
     let addr = format!("127.0.0.1:{}", free_port());
     let url = format!("http://{addr}");
     let cli = env!("CARGO_BIN_EXE_seikika");
-    let _server = Server(
+    let mut server = Server(
         Command::new(cli)
             .arg("serve")
             .arg(portal)
@@ -180,15 +300,11 @@ fn a_collection_can_be_paged_from_the_cli() {
             .env("SEIKIKA_STATE_DIR", state.path())
             .env("SEIKIKA_CONNECTORS", "off")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(log.reopen().unwrap())
             .spawn()
             .unwrap(),
     );
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !ready(&addr) {
-        assert!(Instant::now() < deadline, "fixture not ready on {addr}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    wait_until_ready(&mut server.0, &addr, log.path());
 
     let read = |args: &[&str]| -> Value {
         let out = Command::new(cli)

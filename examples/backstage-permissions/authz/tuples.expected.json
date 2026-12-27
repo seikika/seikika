@@ -1,0 +1,107 @@
+[
+  {
+    "object": "component:acme/build-tools",
+    "relation": "open_to",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/build-tools",
+    "relation": "owner",
+    "user": "group:acme/engineering#member"
+  },
+  {
+    "object": "component:acme/build-tools",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/fraud-rules",
+    "relation": "owner",
+    "user": "group:acme/payments#member"
+  },
+  {
+    "object": "component:acme/fraud-rules",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/payments",
+    "relation": "open_to",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/payments",
+    "relation": "owner",
+    "user": "group:acme/payments#member"
+  },
+  {
+    "object": "component:acme/payments",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/sandbox",
+    "relation": "open_to",
+    "user": "portal:acme"
+  },
+  {
+    "object": "component:acme/sandbox",
+    "relation": "owner",
+    "user": "user:sam@acme.example"
+  },
+  {
+    "object": "component:acme/sandbox",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "group:acme/engineering",
+    "relation": "member",
+    "user": "group:acme/payments#member"
+  },
+  {
+    "object": "group:acme/engineering",
+    "relation": "member",
+    "user": "user:eli@acme.example"
+  },
+  {
+    "object": "group:acme/payments",
+    "relation": "member",
+    "user": "user:jun@acme.example"
+  },
+  {
+    "object": "group:acme/platform",
+    "relation": "member",
+    "user": "user:ada@acme.example"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "admin",
+    "user": "group:acme/platform#member"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "template_user",
+    "user": "user:sam@acme.example"
+  },
+  {
+    "object": "portal:acme",
+    "relation": "viewer",
+    "user": "user:*"
+  },
+  {
+    "object": "resource:acme/payments-db",
+    "relation": "owner",
+    "user": "group:acme/payments#member"
+  },
+  {
+    "object": "resource:acme/payments-db",
+    "relation": "portal",
+    "user": "portal:acme"
+  },
+  {
+    "object": "system:acme/commerce",
+    "relation": "portal",
+    "user": "portal:acme"
+  }
+]

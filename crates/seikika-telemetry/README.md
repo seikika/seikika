@@ -31,7 +31,7 @@ standard `OTEL_*` env vars; does not override operator-set samplers.
 | `OTEL_TRACES_SAMPLER` (+ `_ARG`) | Honored when set |
 | `SEIKIKA_TELEMETRY` | `local` \| `ci` \| `prod` |
 | `SEIKIKA_LOG_FORMAT` | `json` \| `pretty` |
-| `TELEMETRY_PROM_ALIASES` | Dual-export `seikika_snapshot_age_seconds` (default on) |
+| `TELEMETRY_PROM_ALIASES` | Export `seikika_snapshot_age_seconds`, the time since the last publication (default on) |
 
 Local/CI completeness: [Telemetry testbed](https://github.com/seikika/seikika/tree/25a208a3bc1a97f184588c512afcb12d636ce7be/experiments/otel-testbed).
 

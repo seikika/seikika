@@ -207,6 +207,14 @@ kinds:
         linePercent: [connector:rust-coverage]
         uncoveredLines: [connector:rust-coverage]
         uncoveredLineCount: [connector:rust-coverage]
+    documents:
+    - from: workspace/document
+      id: "'crate:' + record.folder"
+      document: >-
+        !record.path.startsWith('crates/') ? null : {'path': 'README.md',
+        'format': record.format, 'content': record.content, 'source':
+        policy.repository.url + '/blob/' + policy.repository.branch + '/' +
+        record.path}
     map:
     - from: workspace/crate
       id: "'crate:' + record.name"

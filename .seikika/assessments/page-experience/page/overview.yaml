@@ -1,0 +1,88 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview
+rubric: page-experience
+subjectHash: 632ad3b31722
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
+at: 2026-12-26T21:36:11Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      This is a second look at the same page, in the new build. At 1280 and at
+      390 pixels the first card still says that 60 of 107 things the reader's
+      teams own by name fail a rule, and when they were last read. Nothing
+      needs sideways scrolling to read it at 390 pixels.
+    quotes:
+    - path: npm/ui/src/components/PortalHome.vue
+      line: 40
+      text: <PortalAttention :data="data" :owned="known"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: fail
+    reason: >-
+      This is a second look at the same page, in the new build. I started my
+      own portal again and opened Home while 13 sources were unread. The
+      campaign cards now say "waiting for scorecards" or "not scored yet", so
+      that half is mended. The brief still says "Repository none" and "11
+      standards below bronze, including Design and reference docs", although
+      the documents had not been read. The settled page says bronze, with 10
+      of 13 standards at silver or above. The banner says that counts are
+      incomplete, but the brief states a level for what nobody has read. The
+      settled counts agree with the team page: 107 owned and 9,944 without an
+      owner.
+    suggestion: >-
+      In ReportBriefing.vue, use useReading as OverviewHero.vue does. While
+      sources are unread, count the standards without results as not read yet,
+      and do not name one of them as below the level.
+    quotes:
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 82
+        text: "{{ plural(repo.holding.length,\"standard\") }} below {{ repo.next }}, including"
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: |-
+      This is a second look at the same page, in the new build. "Results for the whole catalog" works now: with the keyboard and with the mouse, at 1280 and at 390 pixels, it moved the page and the focus to the brief, and the next Tab reached its print button. The link about the 60 failing things moved to the table, the owner's name opened the team page, a row opened its scorecard, and Investigate opened the 41 failing items.
+    quotes:
+    - path: npm/ui/src/components/PortalAttention.vue
+      line: 90
+      text: const results = document.querySelector<HTMLElement>(".hero, .briefing");
+  - criterion: plain-words
+    revision: 1
+    verdict: fail
+    reason: |-
+      This is a second look at the same page, in the new build. I read the first two screens again. One thing still has several names there: "60 of 107 things your teams own", "Your teams' entities", "107 owned entities", and then "one result per rule and item". Nothing on those screens says what an entity is. The brief's heading ends in "Snapshot #236.6ed2f7013a4c", an internal code with no date or explanation. The levels and the meta-standard columns are explained in place.
+    suggestion: >-
+      Choose one word for a thing in the catalog and use it in
+      PortalAttention.vue, PortalTeams.vue and ReportBriefing.vue. In the
+      heading of ReportBriefing.vue, give the time of the snapshot and keep
+      its id for a tooltip or the print brief.
+    quotes:
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 134
+        text: >-
+          <SectionCard title="Your teams’ entities" heading="h2"
+          class="portal-teams">
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 56
+        text: "· Snapshot #{{ data.snapshot }}</span>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      This is a second look at the same page, in the new build. I checked one
+      path again: I filtered the table to 8 of 107 rows, opened CI security
+      with the keyboard and went back. The filter and the focus on that row
+      returned. In the first look the inventory search, the update button and
+      Try again also kept the reader's input and focus. I did not repeat those
+      three.
+    quotes:
+    - path: npm/ui/src/components/PortalTeams.vue
+      line: 24
+      text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
+summary: >-
+  Second look. The button to the whole catalog's results works now and
+  unread campaigns say so. The brief still puts unread standards below
+  bronze, and one thing still has several names.

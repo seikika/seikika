@@ -16,6 +16,7 @@
     {"$ref": "#/$defs/snapshotComplete"},
     {"$ref": "#/$defs/complete"},
     {"$ref": "#/$defs/progress"},
+    {"$ref": "#/$defs/notification"},
     {"$ref": "#/$defs/log"}
   ],
   "$defs": {
@@ -29,6 +30,7 @@
     },
     "kind": {"type": "string", "pattern": "^[a-z0-9-]+$"},
     "actionName": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "An action's name as the portal manifest declares it."},
+    "readName": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "description": "What a connector answers on demand, such as `logs`."},
     "effect": {
       "type": "object",
       "additionalProperties": false,
@@ -78,6 +80,12 @@
               "description": "How long each command usually takes, in seconds. Seikika sets this deadline on the work it schedules itself (initial sync, freshness, a command the connector opens without a deadline); a requester's own deadline is unchanged.",
               "properties": {"resync": {"type": "integer", "minimum": 1, "maximum": 86400}, "refresh": {"type": "integer", "minimum": 1, "maximum": 86400}}
             },
+            "reads": {
+              "type": "object",
+              "description": "What the connector can answer about one record on demand, by record kind, such as `{\"kubernetes-workload\": [\"activity\", \"logs\"]}`. Seikika sends `read` only for what is listed here, only to a process it starts for that one read, and stores nothing of the answer.",
+              "propertyNames": {"$ref": "#/$defs/kind"},
+              "additionalProperties": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/readName"}}
+            },
             "actions": {
               "type": "object",
               "description": "The portal's actions this connector carries out, by name. Seikika sends `preview` and `run` only for an action listed here, and only after its `welcome` lists `actions`.",
@@ -103,7 +111,7 @@
       "properties": {
         "type": {"const": "command"},
         "command_id": {"$ref": "#/$defs/commandId"},
-        "command": {"enum": ["refresh", "resync", "cancel", "preview", "run"]},
+        "command": {"enum": ["refresh", "resync", "cancel", "preview", "run", "read"]},
         "kind": {"$ref": "#/$defs/kind"},
         "kinds": {"type": "array", "items": {"$ref": "#/$defs/kind"}},
         "external_ids": {"type": "array", "items": {"type": "string"}},
@@ -117,7 +125,8 @@
         "action": {"$ref": "#/$defs/actionName", "description": "For preview and run: the action, one the connector lists in `capabilities.actions`."},
         "action_version": {"type": "string", "description": "For preview and run: the manifest hash of the action's definition."},
         "entity": {"type": "object", "required": ["id"], "description": "For preview and run: the target entity as Seikika saw it at the preview."},
-        "inputs": {"type": "object", "description": "For preview and run: the inputs, validated against the action's schema."},
+        "inputs": {"type": "object", "description": "For preview and run: the inputs, validated against the action's schema. For read: its options, such as the container whose log to read."},
+        "read": {"$ref": "#/$defs/readName", "description": "For read: what to answer about the one record in `external_ids`, as `capabilities.reads` lists it. The answer is the `outputs` of `complete`. A connector reports no records for it."},
         "identity": {"$ref": "#/$defs/identity"},
         "related": {"type": "object", "description": "For preview and run: the results of the action's `context` lookups at the same snapshot as `entity` (name to list of entities)."},
         "run_id": {"type": "string", "minLength": 1, "description": "For run: the run. A run with the same `run_id` is the same run, so a connector that sees it again reports what it did instead of doing it twice."},
@@ -129,6 +138,8 @@
          "then": {"required": ["kind", "priority", "deadline"],
                   "oneOf": [{"required": ["external_ids"]}, {"required": ["selector"]}, {"required": ["since"]}]}},
         {"if": {"properties": {"command": {"const": "resync"}}}, "then": {"required": ["kinds"]}},
+        {"if": {"properties": {"command": {"const": "read"}}},
+         "then": {"required": ["kind", "external_ids", "read", "inputs", "deadline"], "properties": {"external_ids": {"minItems": 1, "maxItems": 1}}}},
         {"if": {"properties": {"command": {"const": "cancel"}}}, "then": {"required": ["target"]}},
         {"if": {"properties": {"command": {"const": "preview"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline"]}},
         {"if": {"properties": {"command": {"const": "run"}}}, "then": {"required": ["action", "action_version", "entity", "inputs", "identity", "deadline", "run_id", "confirmed_effects"]}}
@@ -144,7 +155,7 @@
         "type": {"const": "welcome"},
         "protocol": {"enum": ["v1"]},
         "seikika": {"type": "string", "description": "The portal's version."},
-        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions` and, over HTTP, `batch_sequence`. Later portals add names."},
+        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions`, `notifications` when the manifest lets this connector send them and, over HTTP, `batch_sequence`. Later portals add names."},
         "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
       }
     },
@@ -246,7 +257,7 @@
         "warnings": {"type": "array", "items": {"type": "string"}, "description": "For preview: what the requester should know before confirming."},
         "blockers": {"type": "array", "items": {"type": "string"}, "description": "For preview: why the action cannot run now. Seikika refuses to run it."},
         "plan": {"description": "For preview: anything the connector wants back with the run, such as ids it resolved. Seikika binds it to the confirmation and returns it unchanged in `run`. At most 64 KiB as JSON."},
-        "outputs": {"type": "object", "description": "For run: values the run produced, which the action's postcondition can read as `outputs`."},
+        "outputs": {"type": "object", "description": "For run: values the run produced, which the action's postcondition can read as `outputs`. For read: the answer."},
         "tracks": {
           "type": "object",
           "additionalProperties": false,
@@ -255,6 +266,25 @@
           "properties": {"kind": {"$ref": "#/$defs/kind"}, "externalId": {"$ref": "#/$defs/externalId"}}
         }
       }
+    },
+    "notification": {
+      "type": "object", "additionalProperties": false, "required": ["type", "id"],
+      "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
+      "description": "A message to people in the portal's inbox. The same `id` again is the same notification: an identical one changes nothing, a changed one replaces it and is unread again, and `withdrawn` takes it back. Only people who may view `entity` see it. Send it only after `welcome` lists `notifications`.",
+      "properties": {
+        "type": {"const": "notification"},
+        "id": {"type": "string", "minLength": 1, "maxLength": 200, "description": "The sender's own id for what this is about, such as `incident-4413`."},
+        "title": {"type": "string", "minLength": 1, "maxLength": 200, "description": "One line of plain text."},
+        "body": {"type": "string", "maxLength": 2000, "description": "Plain text. It is shown as written, never as markup."},
+        "entity": {"type": "string", "pattern": "^[a-z][a-z0-9]*:.+$", "maxLength": 500, "description": "The catalog entity it is about, such as `service:checkout`."},
+        "to": {"type": "array", "minItems": 1, "maxItems": 50, "uniqueItems": true, "items": {"type": "string", "pattern": "^(owner|everyone|(user|group):\\S+)$", "maxLength": 300}, "description": "Who it is for: `user:<id>`, `group:<id>`, `owner` (whoever owns the entity, the default) or `everyone`."},
+        "severity": {"enum": ["critical", "high", "normal", "low"], "description": "How much it matters to the reader (default `normal`)."},
+        "topic": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 60, "description": "What kind of notification it is, such as `deploys`."},
+        "link": {"type": "string", "maxLength": 2000, "pattern": "^https?://", "description": "Where the reader can act on it."},
+        "withdrawn": {"const": true, "description": "Take back the notification with this `id`, such as when the incident is over."}
+      },
+      "if": {"not": {"required": ["withdrawn"]}},
+      "then": {"required": ["title", "entity"]}
     },
     "progress": {
       "type": "object", "additionalProperties": false, "required": ["type", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},

@@ -1,7 +1,8 @@
 # Seikika against Backstage, beyond DX
 
 *Status: v1 design and round 3 results, 2026-11-23 (D01M857ZB468ZM2YS6GNSEG6YB9,
-D01M857ZB3FZJZWX8G3BF5W1RNR). About the box (running, pinning, reporting, distributing), not a
+D01M857ZB3FZJZWX8G3BF5W1RNR); a round 4 rehearsal on the shipped 0.17.0 image followed on 2026-12-25,
+pending the scored run on 0.18. About the box (running, pinning, reporting, distributing), not a
 tool: it says what the box must do as well as Backstage, and records a measured comparison in the
 box's own scorecards. The harness is [experiments/backstage-compare](../../experiments/backstage-compare/README.md).
 This is the top-down end of the focus (D01M80Y0XEK069GD08VCCNF0WB8): the central portal against
@@ -33,6 +34,17 @@ nothing in rounds 1 and 2, which round 3 caught with an equivalence gate
 ([RESULTS.md](../../experiments/backstage-compare/RESULTS.md)). Both products listen on every
 interface as shipped. And the round 3 adjudication found that a same-user connector still reads
 OpenFGA's memory on a host without Yama, so credential isolation fails for both products.
+
+The round 4 rehearsal reran the comparison against the shipped 0.17.0 image and added three
+measures. It holds the factor verdict and moves one rule: with each in-image connector now in its
+own Landlock domain, a hostile connector on the image reaches no sibling's memory and no OpenFGA
+key, so credential isolation passes on a Landlock-capable host (the default is best-effort, so an
+older or sandboxed kernel needs `SEIKIKA_CONNECTOR_CONFINEMENT=required`), lifting security to three
+rules ahead. Round 4 also publishes a loss round 3 did not show: on reads that miss the per-snapshot
+decision cache, Seikika is about half Backstage's throughput on single-entity gets and far behind on
+filtered lists, because it pays full OpenFGA authorization on the first touch after each catalog
+change. The run is release-agnostic, so the scored round reruns against 0.18 when it publishes
+([RESULTS.md](../../experiments/backstage-compare/RESULTS.md)).
 
 ## 2. Factors
 

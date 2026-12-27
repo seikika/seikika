@@ -1,0 +1,24 @@
+name: backstage-migration
+assert:
+  - name: An entity in Backstage's default namespace keeps its reference as its id
+    expect: >-
+      entity('component:default/www-artist').owner == 'group:default/team-a'
+      && entity('component:default/www-artist').system ==
+      'system:default/artist-engagement-portal'
+  - name: >-
+      A person is keyed by email, so two Backstage users with one email are
+      one user
+    expect: >-
+      entity('user:guest@example.com').email == 'guest@example.com' &&
+      entity('component:default/playback-order').owner ==
+      'user:guest@example.com'
+  - name: The group hierarchy carries over
+    expect: >-
+      entity('group:default/team-a').parent == 'group:default/backstage' &&
+      entity('group:default/backstage').parent ==
+      'group:default/infrastructure'
+  - name: Annotations stay with the entity, and the extension names one of them
+    expect: >-
+      entity('component:default/www-artist').annotations['backstage.io/managed-by-location'].startsWith('file:')
+      && entity('component:default/www-artist').source.template ==
+      'template:default/react-ssr-template'

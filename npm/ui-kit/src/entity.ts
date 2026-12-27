@@ -120,3 +120,27 @@ export function principalLabel(id: string): string {
 export function words(name: string): string {
   return name.replace(/[._-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
 }
+
+/** An assessment or a finding has no name of its own, so it is called after what it judged: "Crate design of seikika-api". */
+export function reviewTitle(id: string, fields: Record<string, unknown>, titleOf: (id: string) => string): string | undefined {
+  const { rubric, criterion } = fields;
+  const subject = fields.subject ?? fields.entity;
+  if (!/^(assessment|finding):/.test(id) || typeof rubric !== "string" || typeof subject !== "string" || !rubric || !subject || subject === id) return undefined;
+  const title = words(rubric).replace(/^./, letter => letter.toUpperCase()) + " of " + titleOf(subject);
+  return typeof criterion === "string" && criterion ? title + ": " + words(criterion) : title;
+}
+
+const EARLY = new Set(["experimental", "alpha", "beta", "preview", "development"]);
+const LEAVING = new Set(["deprecated", "decommissioned", "retired"]);
+
+/**
+ * How a `lifecycle` value stands out among others.
+ *
+ * @param lifecycle - The value as the catalog has it. Case does not matter.
+ * @returns `warning` for something on its way out, `accent` for something not finished yet, and
+ * `undefined` for every other value, such as `production`.
+ */
+export function lifecycleTone(lifecycle: unknown): "warning" | "accent" | undefined {
+  const value = typeof lifecycle === "string" ? lifecycle.trim().toLowerCase() : "";
+  return LEAVING.has(value) ? "warning" : EARLY.has(value) ? "accent" : undefined;
+}

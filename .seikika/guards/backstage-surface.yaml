@@ -1,0 +1,39 @@
+# Guards for what the Backstage surface answers. See reserved-kinds.yaml for the format.
+records:
+  - id: backstage-surface-answers-as-the-original
+    name: references_are_spelled_as_the_descriptor_spells_them
+    decision: D01MAT57XNBKS0HSB3F6JGJ3JEK
+    decisionDoc: docs/decisions/D01MAT57XNBKS0HSB3F6JGJ3JEK.md
+    statement: >-
+      With `deployment`, an entity keeps its Backstage reference, `spec` has
+      the descriptor's keys and spelling of references, and filters match what
+      they match in Backstage.
+    basis: measured
+    check: crates/seikika-surface-backstage/src/catalog.rs
+    scope:
+    - crates/seikika-connector-backstage/src/model.rs
+    - packages/backstage/fragments/catalog.yaml
+  - id: read-tokens-use-surfaces
+    name: a_token_that_only_reads_may_use_a_surface
+    decision: D01MAT57XNBKS0HSB3F6JGJ3JEK
+    decisionDoc: docs/decisions/D01MAT57XNBKS0HSB3F6JGJ3JEK.md
+    statement: >-
+      A token with the `read` scope may call a surface, and the credential
+      that a surface gets may not.
+    basis: measured
+    check: crates/seikika-surface/tests/proxy.rs
+    scope:
+    - crates/seikika-authz/src/authn.rs
+    - crates/seikika-api/src/surfaces.rs
+  - id: missing-apis-keep-their-consumers
+    name: an_api_that_backstage_lacks_keeps_its_consumers
+    decision: D01MATDRQ9F34EN78RY82SF650Y
+    decisionDoc: docs/decisions/D01MATDRQ9F34EN78RY82SF650Y.md
+    statement: >-
+      A component keeps its relation to an API that its Backstage names and
+      does not have.
+    basis: measured
+    check: crates/seikika-surface-backstage/src/catalog.rs
+    scope:
+    - crates/seikika-connector-backstage/src/model.rs
+    - crates/seikika-connector-git-files/src/backstage.rs

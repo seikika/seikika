@@ -2,6 +2,7 @@
 //! a `preview`, `run`, verification `refresh` or `cancel` is queued, delivered and completed like
 //! any other connector command, whatever transport the connector uses.
 
+use crate::control::Cancel;
 use crate::state::AppState;
 use seikika_connect::{Command, Request, Status};
 use seikika_exec::line::{Call, Line, Reply};
@@ -83,7 +84,7 @@ impl Line for HubLine {
         let ms = u64::try_from(call.timeout.as_millis()).unwrap_or(u64::MAX);
         let reason = call.body["reason"].as_str().unwrap_or_default().to_owned();
         let request = match call.command {
-            "cancel" => return cancel(&s, connector, &call.body, &reason),
+            "cancel" => return rt.block_on(cancel(&s, connector, &call.body, &reason)),
             "refresh" => Request {
                 kind: call.body["kind"].as_str().map(str::to_owned),
                 external_ids: strings(&call.body["external_ids"]),
@@ -107,7 +108,7 @@ impl Line for HubLine {
             },
             other => return Err(format!("no {other} command on a hub line")),
         };
-        let id = s.hub.enqueue(request);
+        let id = rt.block_on(crate::control::enqueue(&s, request))?;
         let done = rt
             .block_on(
                 s.hub
@@ -115,7 +116,14 @@ impl Line for HubLine {
             )
             .ok_or_else(|| format!("command {id} is gone"))?;
         if !done.status.terminal() {
-            s.hub.cancel(&id, "nobody waits for it any more");
+            let unwanted = Cancel {
+                id: id.clone(),
+                reason: "nobody waits for it any more".into(),
+                unknown_to: None,
+            };
+            if let Err(e) = rt.block_on(crate::control::cancel(&s, unwanted)) {
+                tracing::warn!(command = %id, error = %e, "could not cancel a connector command");
+            }
             return Err(format!(
                 "connector {connector} did not complete {} {id} in time",
                 call.command
@@ -126,15 +134,24 @@ impl Line for HubLine {
 }
 
 /// A cancel goes out on the connector's session; nothing waits for the connector to stop.
-fn cancel(s: &AppState, connector: &str, body: &Value, reason: &str) -> Result<Reply, String> {
+async fn cancel(
+    s: &Arc<AppState>,
+    connector: &str,
+    body: &Value,
+    reason: &str,
+) -> Result<Reply, String> {
     let target = body["target"].as_str().ok_or("a cancel names its target")?;
     let before = s.hub.get(target);
-    // The hub forgets commands on restart; a tracked run still lives at the connector.
-    let sent = if before.is_some() {
-        s.hub.cancel(target, reason)
-    } else {
-        s.hub.cancel_unknown(connector, target, reason)
-    };
+    // The hub forgets old commands; a tracked run still lives at the connector.
+    let sent = crate::control::cancel(
+        s,
+        Cancel {
+            id: target.to_owned(),
+            reason: reason.to_owned(),
+            unknown_to: before.is_none().then(|| connector.to_owned()),
+        },
+    )
+    .await?;
     let stopped = s
         .hub
         .get(target)

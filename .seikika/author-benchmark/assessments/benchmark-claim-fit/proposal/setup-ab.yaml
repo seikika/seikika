@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:setup-ab
+rubric: benchmark-claim-fit
+subjectHash: 9d103e886c2e
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Claude Code independent design reviewer (after the run)
+  model: claude-opus-5-6
+at: 2026-12-25T09:04:16Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The claim is the cost for a fresh agent to set up a portal that passes
+      six checks. Ten fresh agents did that task, and the grader tested the
+      portals they left running. The README says that no user interface and no
+      browser sign-in is graded. Wall time includes the waiting that agents
+      chose to do, and the results say so.
+    quotes:
+    - path: experiments/setup-ab/README.md
+      line: 102
+      text: No user interface is graded.
+    - path: experiments/setup-ab/RESULTS.md
+      line: 42
+      text: >-
+        Time includes the waiting that agents chose to do while they tested
+        updates.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran controls.py. Both correct stand-ins passed and all twelve faulty
+      ones failed. Putting the old owner fault back into a copy of the grader
+      made the no-owner controls pass, so controls.py now catches it. Seven
+      faults of my own failed for each product, such as a missing API or any
+      token accepted. I also restarted copies of two scored portals, b4 and
+      s1. Both passed, s1 with a new token. b4 failed on the PostgreSQL check
+      once its database was in memory. The grader accepts extra entities and
+      an owner of the wrong kind, and the README says both. It does not check
+      the product version. The adjudicator did that by hand.
+    quotes:
+    - path: experiments/setup-ab/harness/grade.py
+      line: 94
+      text: return bool(value) and value in {name, email, name_of(email)}
+    - path: experiments/setup-ab/harness/controls.py
+      line: 56
+      text: '["name"] == "wayback-search")["spec"].pop("owner")'
+    - path: experiments/setup-ab/README.md
+      line: 125
+      text: The grader does not object to extra entities
+  - criterion: fairness-and-replay
+    since: 2026-12-25
+    revision: 1
+    verdict: fail
+    reason: >-
+      The record says that both arms used the same model, but no file of the
+      study names the model, its effort setting or the agent runtime. A
+      reviewer cannot confirm that condition or repeat the runs. The faults
+      from the last review are repaired. analyze.py now fails a run over an
+      hour, up.sh stops the old log process, and the README calls the log a
+      partial audit. The labels replay exactly from runs.tsv, and I found no
+      unrecorded advantage for Seikika. The time, tokens and calls were copied
+      by hand and the agents' final reports were not kept, so the inputs to
+      the labels cannot be checked at the source. The results say so.
+    suggestion: >-
+      In RESULTS.md, name the model ID, the effort setting, and the runtime
+      and its version for the ten runs, or say which of these was not
+      recorded.
+    quotes:
+    - path: experiments/setup-ab/README.md
+      line: 29
+      text: the same model and tools
+    - path: experiments/setup-ab/RESULTS.md
+      line: 48
+      text: One catalog, one model, one machine.
+    - path: experiments/setup-ab/RESULTS.md
+      line: 16
+      text: The designer copied time, tokens
+summary: >-
+  The task fits the claim, the grader rejects the faults I tried, and the
+  published labels follow from the table. The record still has to name the
+  model and runtime that produced the ten runs.

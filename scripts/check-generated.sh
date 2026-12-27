@@ -64,6 +64,16 @@ ci_tool_setup_hint() {
   echo '  setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
 }
 
+# A missing or wrong tool makes the ratchet fail minutes later for a reason that is not in the
+# files. This asks first, which takes a second.
+"$seikika" doctor .seikika >"$tmp/doctor" 2>&1 || {
+  grep -E '^(MISSING|WRONG)|^ {10}' "$tmp/doctor" >&2 || cat "$tmp/doctor" >&2
+  echo "Nothing was checked: the tools above are missing or have the wrong version." >&2
+  echo "Run it with CI's tools: python3 scripts/ci-local.py exec -- $0${1:+ $1}" >&2
+  ci_tool_setup_hint >&2
+  exit 2
+}
+
 # A generated file: the command that prints it, and where it lives.
 generated() {
   local file=$1
@@ -194,30 +204,33 @@ if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")
   echo "FAIL    ratchet: the npm workspace has no node_modules: run pnpm install --frozen-lockfile, then rerun"
+elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1; then
+  # One report both checks and rewrites the baseline, so --write does not run it twice.
+  if cmp -s "$tmp/before" .seikika/results.json; then
+    echo "ok      .seikika/results.json"
+  # The portal also scores what the baseline says, such as whether a waiver is still needed, so an
+  # update can change a score that it has just recorded. One more records that (#843).
+  elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
+    "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1 &&
+      "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
+  }; then
+    echo "wrote   .seikika/results.json"
+  else
+    stale+=("ratchet")
+    echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
+    show_regressions "$tmp/ratchet"
+  fi
 elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1; then
   echo "ok      .seikika/results.json"
 elif grep -q "out of date" "$tmp/ratchet"; then
-  if ! $write; then
-    stale+=(".seikika/results.json")
-    echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
-  elif "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1; then
-    # The portal also scores what the baseline says, such as whether a waiver is still needed, so
-    # an update can change a score that it has just recorded. One more records that (#843).
-    if "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
-      "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1 &&
-        "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
-    }; then
-      echo "wrote   .seikika/results.json"
-    else
-      stale+=("ratchet")
-      echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
-      show_regressions "$tmp/ratchet"
-    fi
-  else
+  if $write; then
     # --update refuses what --ci accepts under a local hold: say so rather than stop silently.
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/update" || tail -1 "$tmp/update")"
     show_regressions "$tmp/update"
+  else
+    stale+=(".seikika/results.json")
+    echo "STALE   .seikika/results.json (regenerate: seikika ${baseline[*]} --update)"
   fi
 else
   # A regression or an unexplained unknown is never written: read its evidence instead.

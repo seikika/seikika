@@ -20,7 +20,7 @@ From a Seikika source checkout, run the CLI against the packaged fixtures. Open 
 seikika report examples/reference-portal --fixtures -o html --out git-files-report.html
 ```
 
-Open **Catalog → Repository → payments-api**. The heading is **Payments API**. Under **Fields**, compare `ownerClaim` from `git:catalog-info` with `ownership` from `authority:codeowners`. The latter verifies `group:payments`.
+Open **Catalog → Repository → Payments API**. Its ID is `repository:payments-api`. Under **Fields**, compare **Owner claim** with **Ownership**. Select **View provenance** beside each value. The claim comes from `git:catalog-info`. The ownership comes from `authority:codeowners`, which verifies Payments.
 
 ![Trace the owner on a service page in the Seikika fixture report for repository:payments-api](/connectors/screens/git-files.png)
 

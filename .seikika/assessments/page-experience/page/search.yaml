@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:search
+rubric: page-experience
+subjectHash: 1fc3eb36d278
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: search-reviewer, model: claude-opus-5-6}
+at: 2026-12-26T21:42:18Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      Second look at the same page. "seikika-api" gives the crate of that name
+      first at 1280 and 390 pixels, with its description, kind and owner.
+      "maintainers" gives the team first. Nothing scrolls sideways at 390.
+    quotes:
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 202
+      text: >-
+        /** Best matches first, and the portal's own model after what people
+        work on. */
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      Second look at the same page. I had failed it because a list cut at 50
+      while sources were read said only "50 results." On a new portal of my
+      own, with 8 and then 5 sources unread, it now says "50 results. There
+      may be more matches, so refine your search." Later it said "The best 50
+      of 96 matches", and 113 once settled. With nothing read it says "Nothing
+      that has been read so far matches".
+    quotes:
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 273
+      text: >-
+        items.length === LIMIT && (reading || !projected) ? ". There may be more
+        matches, so refine your search" : ""
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      Second look at the same page. A result opened its page with Enter. The
+      owner of each row is a link to Seikika maintainers, which I followed in
+      my first look to a page that offers "Open an issue". Documentation
+      results link to their page.
+    quotes:
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 284, text: "<a v-if=\"typeof row.ownerValue === 'string' && known(row.ownerValue)\" :href=\"entityLink(row.ownerValue)\">{{ row.owner }}</a>"}
+      - {path: npm/ui/src/components/PortalDocSearch.vue, line: 33, text: "<a :href=\"documentHref(item.entity, item.path, item.focus)\">{{ item.title }}</a>"}
+  - criterion: plain-words
+    revision: 1
+    verdict: fail
+    reason: >-
+      Second look at the same page, and this has not changed. "seikika-api"
+      still gives three rows of that name that differ by Crate, Module or
+      Unit, and crates/seikika-api/README.md twice, as Prose file and Reviewed
+      file. "CLAUDE.md" gives Agent doc, Doc, Prose file and Reviewed file.
+      The page shows the bare words. The sentences that explain them are only
+      in the catalog, so a reader who does not know the type cannot choose.
+    suggestion: >-
+      In the Kind cell of npm/ui/src/components/PortalLiveView.vue, show the
+      first sentence of the kind's description for rows whose name occurs more
+      than once, or join rows of one file into one result that lists its
+      records.
+    quotes:
+      - {path: npm/ui/src/components/PortalLiveView.vue, line: 282, text: "<td data-label=\"Kind\">{{ row.kind }}<span v-if=\"row.role\" class=\"sub\">{{ ROLE[row.role].label }}</span></td>"}
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      Second look at the same page. I had failed it because Retry in the
+      documentation half sent the reader to the top. I forced the same error
+      through page.route and pressed Enter on Retry at scroll 2,330. The focus
+      now goes to the documentation results, and the next Tab reaches the
+      first of them without a jump. Back from a result 651 pixels down kept
+      the scroll and the focus on its link.
+    quotes:
+    - path: npm/ui/src/components/PortalStatus.vue
+      line: 16
+      text: onUnmounted(() => giveBack?.(props.next));
+    - path: npm/ui/src/components/PortalDocSearch.vue
+      line: 26
+      text: :next="() => answer" @retry="reload" />
+summary: >-
+  Second look: a cut list and a documentation retry are now handled, but
+  same-named results are still told apart only by kinds that the page does
+  not explain.

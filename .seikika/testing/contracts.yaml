@@ -142,18 +142,27 @@
     all interfaces and defaults to token authentication; development
     authentication off loopback requires an explicit acknowledgement.
     Protected REST and MCP routes reject unauthenticated clients. Shared JWT
-    modes bind issuer and audience. External identities require one catalog
-    mapping and unrestricted shared access requires explicit opt-in.
+    modes bind issuer and audience. Browser sign-in accepts only the
+    configured provider's answer to a request from the same browser.
+    External identities require one catalog mapping and unrestricted shared
+    access requires explicit opt-in.
   specification: docs/design/security-operations.md#product-security
   implementation:
   - crates/seikika-cli/src/server.rs
   - crates/seikika-authz/src/authn.rs
   - crates/seikika-api/src/access.rs
+  - crates/seikika-api/src/routes.rs
+  - crates/seikika-api/src/signin.rs
+  - crates/seikika-authz/src/signin.rs
+  - crates/seikika-authz/src/signin/github.rs
   - image/Dockerfile
   tests:
   - crates/seikika-cli/src/server.rs
+  - crates/seikika-api/tests/anonymous.rs
   - crates/seikika-api/tests/api.rs
   - crates/seikika-api/tests/authz.rs
+  - crates/seikika-api/tests/signin.rs
+  - crates/seikika-api/tests/signin_github.rs
   - crates/seikika-authz/tests/authn.rs
   - scripts/security-smoke.py
   fixtures: [examples/reference-portal/authz/model.fga]
@@ -203,11 +212,16 @@
   - crates/seikika-store/migrations/0004_publication_head.sql
   - crates/seikika-cli/src/server.rs
   - crates/seikika-authz/src/openfga.rs
+  - crates/seikika-authz/src/graph.rs
+  - crates/seikika-authz/tests/graph.rs
+  - crates/seikika-api/src/access.rs
+  - crates/seikika-api/src/decisions.rs
   - crates/seikika-authz/tests/fga.rs
   - crates/seikika-api/tests/authorizer_compatibility.rs
   - crates/seikika-api/src/state.rs
   - crates/seikika-api/src/routes.rs
   - crates/seikika-api/tests/authz.rs
+  - crates/seikika-api/tests/snapshot_checks.rs
   - crates/seikika-store/tests/publication.rs
   tests: [scripts/m2-acceptance.sh, scripts/m3-acceptance.sh]
   fixtures: [examples/reference-portal/authz/model.fga]
@@ -228,10 +242,13 @@
   implementation:
   - crates/seikika-api/src/actions.rs
   - crates/seikika-api/src/actions/storage.rs
+  - crates/seikika-api/src/control.rs
   - crates/seikika-api/tests/authz.rs
+  - crates/seikika-api/tests/actions_republish.rs
   - crates/seikika-store/src/pg.rs
   - crates/seikika-store/tests/publication.rs
   - scripts/action-durability-acceptance.py
+  - scripts/connector-ha-acceptance.py
   tests: [scripts/m2-acceptance.sh, scripts/m5-acceptance.sh]
   fixtures: [examples/reference-portal/seikika.yaml]
   ci: .github/workflows/ci.yml
@@ -385,6 +402,31 @@
   tests:
   - npm/report-ui/scripts/docs-simulators.mjs
   - npm/site/scripts/data-guides.test.mjs
+  ci: .github/workflows/pages.yml
+  ciCommands:
+    build:
+      - mise run build:docs:inputs
+      - mise run build:docs:editions
+      - mise run test:docs-simulators
+
+- id: docs-explainers
+  title: Pictures of the core and of a move from Backstage
+  contract: >-
+    The maintainer picture shows the crates, programs and packages the
+    checkout has, and the build fails when code has no place in it. The
+    operator checklist shows the migration guide's own answers. Readers can
+    step through both from the keyboard and use them at phone width.
+  specification: docs/design/frontend.md#explainers
+  implementation:
+  - npm/site/src/components/explainers/CoreExplorer.vue
+  - npm/site/src/components/explainers/FlowExplorer.vue
+  - npm/site/src/components/explainers/MoveExplorer.vue
+  - npm/site/src/components/explainers/CarryOver.vue
+  - npm/site/scripts/architecture-data.mjs
+  - npm/site/scripts/backstage-move-data.mjs
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/explainers.test.mjs
   ci: .github/workflows/pages.yml
   ciCommands:
     build:

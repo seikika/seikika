@@ -13,13 +13,16 @@ publish.workspace = true
 [dependencies]
 async-trait.workspace = true
 jsonwebtoken.workspace = true
+oauth2.workspace = true
 reqwest.workspace = true
+seikika-model.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 sha2.workspace = true
 sqlx.workspace = true
 tempfile.workspace = true
+tracing.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]

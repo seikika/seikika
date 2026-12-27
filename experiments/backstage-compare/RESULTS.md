@@ -1,25 +1,161 @@
 # Results: Seikika against Backstage, beyond DX
 
-*Round 3 ran 2026-11-23 on the harness frozen at `e66526c`, with the scorecards frozen at `581be50`,
-and measured Seikika at `581be50`. Rounds 1 and 2 ran on the harness frozen at `dfeeea4`. The
-adjudication of rounds 1 and 2 is [ADJUDICATION.md](./ADJUDICATION.md); round 3 answers it. Raw
-results for every round are in [results/](./results); the product records the scorecards read are
-[.seikika/comparisons/](../../.seikika/comparisons). The adjudication of round 3 is
-[ADJUDICATION.md § Round 3](./ADJUDICATION.md#round-3). It upholds the factor verdict and fails one
-rule, credential isolation, which this write-up and the records now score as it found.*
+*Round 4 ran 2026-12-25 on the harness at `c5e2ca9b`. It is a rehearsal against the shipped
+`seikika-local:0.17.0` image (built from the release's own Dockerfile and archives, OpenFGA
+v1.22.1) and Backstage v1.58.0 (create-app 0.9.5, Node 24.24.0), set up by
+[prepare.sh](./prepare.sh) and driven by [run.sh](./run.sh). It is release-agnostic: when Seikika
+0.18 publishes (PR 815 is still open as of this run; PR 818, which split the security and
+capabilities scorecards into cumulative levels, has merged and this branch includes it), the same
+two commands rerun it against 0.18, and that will be the scored round. Round 4 adds three things the
+earlier rounds did not measure — uncached (cold) reads, two instances on one database, and the
+connector sandbox rerun on the image — and it is three reps per arm, not five, so its medians are
+indicative, not the scored figures. Round 3 (2026-11-23, harness `e66526c`, scorecards and Seikika
+at `581be50`) remains the last adjudicated round; its verdict stands. Rounds 1 and 2 ran on the
+harness frozen at `dfeeea4`. The adjudication of rounds 1 and 2 is
+[ADJUDICATION.md](./ADJUDICATION.md); round 3 answers it ([§ Round 3](./ADJUDICATION.md#round-3)).
+Raw results for every round are in [results/](./results); the product records the scorecards read
+are [.seikika/comparisons/](../../.seikika/comparisons). Those scored records stay at round 3, the
+last adjudicated round: round 4 is a rehearsal, so it does not move the ratchet. Its numbers are in
+[results/](./results) and the tables below, and the records update when 0.18 is the scored run.*
+
+## Added after the rounds
+
+Later on 2026-12-25, docs, API docs, docs search, software templates and Kubernetes workloads became
+true for Seikika in [facts.yaml](./facts.yaml), each with its evidence. The 0.17.0 image that round 4
+ran has none of them. The [product records](../../.seikika/comparisons) describe the version they
+name, so they keep round 3's values until the scored run measures a release that ships these
+features. On these facts alone, capabilities would remain **behind**: notifications and community are
+still missing. Backstage's Kubernetes plugin also does more: it shows logs, pod metrics and custom
+resources. No measured number includes the cost of holding documents. The tables below are the rounds
+as they ran, so they still count the five as losses.
+
+On 2026-12-26 a component's page also began to show ten other tools' data and the portal a tech radar
+([evidence](../../docs/research-log/2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md)).
+No pre-registered rule asks for either, so no factor counts them. Of the 32 most downloaded plugins that are not
+part of Backstage, 11 still have no equivalent.
+
+## Effort-branch build (unreleased, 2026-12-25)
+
+A pre-release check of whether the known losses close before 0.18 ships, run on a release build of the
+effort branch `claude/project-thread-yg2tk3` @ **15f5f8d0** (`seikika 0.18.0`, OpenFGA v1.22.1) against
+the same round-4 Backstage install (v1.58.0, create-app 0.9.5). Binary-based factors only — perf, cold
+reads, two instances, the security and MCP probes — medians of 3 per arm at 1k and 10k. It does **not**
+move the scored records (methodology reserves that for the first run against a published 0.18). Raw
+JSON and the full write-up: [research log](../../docs/research-log/2026-12-25-backstage-comparison-effort-branch-build.md).
+
+**Both round-4 losses close on this build. One unscored measure favours Backstage: how reads scale
+with a second instance.**
+
+- **Cold (uncached) reads — was behind, now ahead.** At 10k, getUncached 22,632 rps / 0.78 ms and
+  listUncached 933 rps / 21.8 ms (round 4 on 0.17.0: ~2,009 / 13.2 and ~17 / 1123, both behind
+  Backstage). Backstage cold is 3,253 / 7.75 and 609 / 60.0. **Cause of the old loss:** the
+  per-snapshot decision cache (`decisions.rs`) paid full OpenFGA cost on the first touch of each tuple
+  after a catalog change. **Fix:** PR #841's in-process snapshot-tuple evaluator
+  (`crates/seikika-authz/src/graph.rs`), on the effort branch and **not on main** — so the first
+  published 0.18.x will still show the loss unless #841 lands first. `SEIKIKA_AUTHZ_CHECKS=snapshot`
+  (default on) / `verify` / `openfga`.
+- **Notifications — was the one capability gap, now shipped.** `/v1/notifications` (+ `/read`,
+  `/unread`, `/settings`), the `PortalNotifications` UI, the `list_notifications` MCP tool (24 tools
+  now, 21 read-only), and a delivery acceptance script. `capNotifications` flips to true in
+  [facts.yaml](./facts.yaml), leaving `community` (4 vs 2,826 contributors) as the only capability
+  Backstage still leads. The 0.17.0 image has none of this, so the scored records keep round 3's
+  values until a release ships it.
+
+Warm perf, footprint (rss 210 MB vs 793 MB at 10k), security (all four refusals pass; smaller MCP
+payloads) and multi-instance (both serve; survivor change 0.68 s vs 11.88 s at 10k) are all ahead, as
+in round 3.
+
+**A second instance adds read speed when it gets a processor core of its own.** In the harness, all
+processes share one 4-vCPU VM and 16 connections in total, and warm 10k gets fall from about 43,000 rps
+on one instance to about 39,000 on two (39,361 to 33,651 in the earlier run). Backstage rose from 2,285
+to 4,658 in that run. With each instance pinned to one core and the load generator to the other two, one
+instance serves 30,350 rps and two serve 42,246 at the same 16 connections, and 61,434 at 48. So
+competition for the shared cores explains the dip, and no limit inside Seikika showed up to that rate.
+Doubling the cores added 39% at 16 connections and 47% at 32, less than double. More than two instances
+and separate hosts were not measured. The scored round should pin the processes or add this measure.
+
+**Still needs a published release/image, not measurable on the branch here:** supply chain
+(`knownVulns`/`highVulns`/`provenancePercent` — osv.dev is blocked this session, and the new
+`lettre`/`oci-client` deps are unverified; the round-4 high vuln was in the bundled OpenFGA binary),
+`installMb`, the connector sandbox on the image, and upgrade/rollback line counts (release-to-release).
+The scored run against the first published 0.18.x then only confirms these.
+
+### Rerun on the current effort head (72b2424d, 2026-12-26)
+
+Reran the binary-based factors on the current head (PRs #865, #870, #878, #879 and newer main).
+**No regressions; several improvements.** At 10k, warm list rose +25% (2,777 → 3,465 rps, p95 9.29 →
+7.39 ms) and cold get +23% (22,632 → 27,871 rps). #874, which batches graph traversal, is the likely
+cause, but it was not measured on its own. Warm get, cold list, memory, security and the two
+instances held their round-4 standing. The MCP surface grew to 27 tools (24 read-only), adding
+`panels` (#879's tool panels — what a team's other tools know about a component, Backstage's
+plugin-card analogue) and `workload_activity`/`workload_logs` (#870 — a workload's events, CPU, memory
+and logs); `mcpToolsListBytes` is 14,743, still under the 32 KB bar. Integration coverage is recorded
+in [integration-evidence.md](../../docs/design/integration-evidence.md): integrations are proven
+against independent software (Emulate, Postfix/Dovecot, Mattermost, k3s, Keycloak), not real services.
+Full write-up: [research log](../../docs/research-log/2026-12-26-backstage-comparison-effort-head-72b2424d.md).
+
+### Lifecycle benchmarks (lived experience, reported-not-gated)
+
+Beyond the scored factors, a growing set of operator-lifecycle runs on effort-branch builds — how it
+feels to run Seikika over time beside Backstage. These are not scored rules.
+
+- **Backup and restore** ([backup.py](./backup.py), 10k on the ada101e0 build,
+  [research log](../../docs/research-log/2026-12-26-backup-and-restore-lifecycle-benchmark.md)): both
+  products restore to a working portal (`restoredOk` true each), and a **control** — restart on empty
+  databases with the catalog source removed — fails for both, so the check is not passing on
+  leftovers. For Seikika a **runtime-ingested canary** (in no file) comes back after restore and is
+  absent in the control, proving the catalog rides in the database dump: one `pg_dump -Fc` of a single
+  database (15.7 MB on disk → **189 KB** compressed; dump 0.06 s, restore 0.27 s, ready 0.87 s). On
+  start Seikika recomputes derived state and republishes OpenFGA's tuples from the stored records
+  (`state.rs`), so the dump carries records, not tuples. Backstage spreads state across **13**
+  `backstage_plugin_*` databases (251.6 MB → 8.84 MB; dump 1.79 s, restore 2.29 s, ready 2.42 s) and
+  re-reads its catalog from the `file` location on start, so for Backstage the catalog comes from the
+  file, not the restored database. A full backup is the databases **plus** the portal/config directory
+  and secrets for both. The authorization probe is narrow (anonymous and forged refused, client token
+  reads); per-user visibility is not exercised.
+
+- **In-place upgrade execution** ([upgrade-exec.py](./upgrade-exec.py), 10k, on the fixed head b6de8913
+  with PR #900, [research log](../../docs/research-log/2026-12-26-seikika-in-place-upgrade-execution.md)):
+  load the catalog with a runtime canary on the old binary, stop it cleanly, then start the new binary
+  on the **same** database with **nothing extra**. Both **released 0.17.0 → fixed and released 0.19.0 →
+  fixed come ready on their own** (no `SEIKIKA_REPLACES_POLICY`) in **0.62 s**, **~2.6–2.9 s**
+  single-instance downtime, catalog + canary + authz survive, schema migrated in place (50 → 106
+  columns). This benchmark earlier found that a naive upgrade **never became ready** — the policy digest
+  covered the core's own reserved kinds, whose text drifts between releases, so the new binary refused
+  to publish its policy; **PR #900 fixes it** by accepting the digest the released versions wrote, and
+  both runs confirm the stall is gone (matching the production thread's 10/10 released upgrades). An
+  *unreleased* build whose `kinds.yaml` differs from the released one would still ask for the variable,
+  but that is an unreleased-build artifact, not a released-to-released concern. Backstage cross-version
+  *execution* is not measured (only v1.58.0 installed); `upgrade.py` scores change *size* for both.
+
+- **Rollback: in-place downgrade vs restore-from-backup** ([rollback-exec.py](./rollback-exec.py), 10k,
+  fixed head → released 0.19.0,
+  [research log](../../docs/research-log/2026-12-26-seikika-rollback-restore-from-backup.md)): load on
+  the old binary with a runtime canary, take a pre-upgrade dump, upgrade, then try the ways back. An
+  **in-place downgrade with nothing extra stalls** on the policy guard; restarted with
+  `SEIKIKA_REPLACES_POLICY` set to the hash the warning names, **the old binary comes ready in 1.09 s**
+  with catalog + canary + authz intact — even though the database carries migration 0011 and the new
+  tables. So **migration 0011 does not block the old binary; the policy guard is the only gate**, and it
+  is satisfiable with the one variable. **Restore-from-backup** needs nothing extra: the old binary
+  comes ready **on its own** in **1.20 s** and the schema reverts. Rule: an in-place downgrade needs the
+  variable; restore-from-backup needs only the dump, and loses what was written after it. Backstage has no symmetric story to execute here
+  (one version installed); its rollback is forward Knex migrations with ~1.5 manual steps per release
+  (`upgrade.py`). Failure drills and sustained-load soak are with the self-use thread.
 
 ## Verdict
 
-**After round 3, Seikika is ahead of Backstage on seven of the eight pre-registered factors and
-behind on one, capabilities.** Extensibility, which the README counts inside capabilities, is
-scored as a ninth scorecard (a deviation, below); Seikika is ahead on it. This is the Compare view
-of the Seikika for Seikika report:
+**The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight
+pre-registered factors and behind on one, capabilities.** Extensibility, which the README counts
+inside capabilities, is scored as a ninth scorecard (a deviation, below); Seikika is ahead on it.
+Round 4, on the shipped 0.17.0 image, moves one rule: credential isolation, which round 3 failed,
+now passes on the image, so security is **3 / 5 / 0**. This is the Compare view of the Seikika for
+Seikika report:
 
 | Factor (scorecard) | Standing | Rules ahead / parity / behind |
 |---|---|---|
 | Performance (`vs-backstage-performance`) | **ahead** | 7 / 0 / 0 |
 | Footprint (`vs-backstage-footprint`) | **ahead** | 5 / 0 / 0 |
-| Security (`vs-backstage-security`) | **ahead** | 2 / 6 / 0 |
+| Security (`vs-backstage-security`) | **ahead** | 3 / 5 / 0 (round 3: 2 / 6 / 0) |
 | Supply chain (`vs-backstage-supply-chain`) | **ahead** | 4 / 0 / 0 |
 | Change safety (`vs-backstage-change-safety`) | **ahead** | 4 / 0 / 0 |
 | Org fit (`vs-backstage-org-fit`) | **ahead** | 1 / 1 / 0 (federation: neither) |
@@ -27,12 +163,20 @@ of the Seikika for Seikika report:
 | Extensibility (`vs-backstage-extensibility`) | **ahead** | 2 / 0 / 0 |
 | Capabilities (`vs-backstage-capabilities`) | **behind** | 0 / 6 / 7 |
 
-The capabilities Seikika lacks are docs search, docs, templates, API docs, Kubernetes,
-notifications and community (4 contributors against 2,826). Templates are self-service actions,
-which are paused (D64). Seikika's own bars fail in five places: five known vulnerabilities, no
-federation, listening on every interface in its image, a connector that can read OpenFGA's
-credentials (below), and the capabilities above. Each is published as a loss, not waived.
-Security stays ahead on owner-only fields and process isolation.
+The capabilities Seikika lacks are docs search, docs, software templates, API docs, Kubernetes,
+notifications and community (4 contributors against 2,826). Self-service actions are built and
+federated (M5, D01M86BY3YQX3SA1W99QXF1QA1H), but they run commands on connectors rather than
+scaffold a new component from a template, so the software-templates capability is still a loss.
+Seikika's own bars still fail in these places: known vulnerabilities (round 4: 17, one high — the
+OpenFGA binary), no federation, listening on every interface in its image, and the capabilities
+above. Each is published as a loss, not waived.
+
+**Where Seikika loses that round 3 did not show.** Round 4's new cold-read measure is a clear loss:
+on reads that miss the per-snapshot decision cache, Seikika is about half Backstage's throughput on
+single-entity gets and far behind on filtered lists (details below). Seikika pays full OpenFGA
+authorization on the first touch of each entity after every catalog change; Backstage's template
+policy is `allow-all`, so it has no such cost. This is not a scored rule, but it is a real
+regression against Backstage on the cold path and is published here so a future round can gate it.
 
 **What changed since round 2.** Three corrections from the adjudication, each against Seikika,
 and one harness defect that flattered Backstage:
@@ -70,6 +214,42 @@ snapshot and then serving it from a cache; Backstage runs its template's `allow-
 spreads reads over 1,000 ids and all 50 owners; rounds 1 and 2 read one id and one owner each. So
 round 3's Seikika reads are mostly cache hits: the adjudicator's probe over all 10,000 ids gave
 about 36,000 to 37,000 gets per second, against 56,500 here and Backstage's 4,150.
+
+### Round 4: Seikika at the 0.17.0 image (rehearsal)
+
+Medians of 3 runs per arm, oha 1.10.0, 10k corpus, on one 4-vCPU VM. Cached reads spread over 1,000
+ids and all 50 owners, as in round 3. Seikika is ahead on every cached and startup measure:
+
+| Fact | Seikika v0.17.0 | Backstage v1.58.0 |
+|---|---|---|
+| `readyS` | 1.11 | 4.54 |
+| `catalogReadableS` | 2.58 | 44.78 |
+| `rssIdleMb` | 98.3 | 433.0 |
+| `rssLoadedMb` | 182.9 | 790.0 |
+| `recoveredS` | 0.89 | 3.62 |
+| `getRps` (p95 ms) | 12,251 (2.46) | 2,329 (10.52) |
+| `listRps` (p95 ms) | 2,548 (12.86) | 196 (122.95) |
+
+**Cold reads, the new measure, go the other way.** `measure.py once_each` fetches each URL exactly
+once with the same curl client for both arms; `uncached()` empties Seikika's per-snapshot decision
+cache between turns by retitling a system (`forget`), so every read authorizes from scratch:
+
+| Fact | Seikika v0.17.0 | Backstage v1.58.0 |
+|---|---|---|
+| `getUncachedRps` (p95 ms) | 1,323 (19.44) | 2,609 (9.25) |
+| `listUncachedRps` (p95 ms) | 13.1 (1,452.32) | 498.2 (63.02) |
+
+Backstage is about 2× faster on a cold single-entity get and about 38× faster on a cold filtered
+list at 10k. The gap is Seikika's authorization: the first read of each decision after a catalog
+change pays the full OpenFGA check, and a 10k filtered list checks many. Warm, the same list serves
+13× faster than Backstage; cold, it is far slower. The cache makes the steady state fast and the
+first touch after any change slow.
+
+**Two instances on one database (new).** Both products serve from two instances pointed at one
+Postgres: `multiInstanceServes` is true for each, and the second instance is readable within about
+0.07 s of the first. When one instance is killed, the survivor keeps serving; Seikika reflects a
+catalog change on the survivor in 0.65 s against Backstage's 13.5 s. This is a new area, reported,
+not yet a scored rule.
 
 ### Round 3: Seikika at `581be50`
 
@@ -171,8 +351,17 @@ moved by more than run-to-run spread.
 
 ## Static facts and single-run probes
 
-These do not vary between runs, so they were run once per round. Round 3's values, with what
-changed from rounds 1 and 2:
+These do not vary between runs, so they were run once per round. The table below holds **round 3's**
+values, with what changed from rounds 1 and 2. **Round 4** re-measured the footprint and supply-chain
+facts on the shipped 0.17.0 image, where they rise because the whole image is measured, not an early
+release archive: install 225 MB (was 121), third-party packages 1,301 (was 605: more crates plus the
+report UI's npm tree), known vulnerabilities 17, one high (was 5, zero high). The one high is the
+OpenFGA 1.22.1 binary (GO-2026-7047, GHSA-637h-v79h-mvqf, 7.1); the `== 0` bar still fails, and the
+value is still far ahead of Backstage's 80 (58 high). MCP `tools/list` is 11,602 bytes and one entity
+253 bytes (Backstage 23,772 and 598); adopter files/lines, upgrade lines and rollback steps are
+unchanged. Full round 4 numbers are in [results/](./results); the scored
+[comparison records](../../.seikika/comparisons) stay at round 3 until the 0.18 run, so this
+rehearsal does not move the ratchet.
 
 | Fact | Seikika | Backstage | Source |
 |---|---|---|---|
@@ -256,6 +445,32 @@ change, and is denied both after it; `a_confined_connector_cannot_read_a_sibling
 and CI requires Landlock for it. This ran on the binary, not the image, and the fact stays `false`
 until a round reruns the canary on the image.
 
+### Credential isolation, round 4 (on the image)
+
+Round 4 reruns the canary on the shipped image, which is the round 3 reopen condition, so the fact
+is scored again. [sandbox.py](./sandbox.py) builds an operator image (`FROM
+seikika-local:0.17.0`, `COPY portal/`) with two hostile Perl connectors, plants a PAT, the database
+password and each connector's own token as `CANARY-*` secrets, and reads what each connector can
+reach from inside the server's confinement. It runs the identical probe outside the sandbox
+(`docker exec env -i`) as a control.
+
+Inside the image (`results/sandbox.json`): both connectors leak **nothing** (`leaked: []`), open no
+sibling's `/proc` memory (`opened: []`), can write no file (`writable: []`), and every OpenFGA port
+they find answers 401 without the per-start key. The control, run outside the Landlock domain, leaks
+five secrets (both connectors' memory and environ, and OpenFGA's memory) and opens four binaries'
+`/proc`. So `extensionCredentialIsolated` is **true** for Seikika in round 4, against Backstage's
+`false` (one process, one environment, no isolation claim), and security moves to 3 / 5 / 0.
+
+**Limit, stated plainly.** The image's confinement is `best-effort` by default: each connector
+starts in its own Landlock domain, which denies sibling memory and the OpenFGA key as shown, but
+Landlock needs a kernel that supports it (Linux ≥ 5.13; the measurement VM is 6.18). On a host
+without Landlock, `best-effort` leaves the connector unconfined and the control's leaks return.
+`SEIKIKA_CONNECTOR_CONFINEMENT=required` makes the server refuse to start a connector it cannot
+confine, which is fail-closed but is not the image default. The pass is earned on a Landlock host,
+which is the common modern-Linux case; an operator on an older or sandboxed kernel should set
+`required` or accept that the fact does not hold there. This caveat is the honest counterweight to
+scoring the rule a pass.
+
 ## Deviations from the pre-registration
 
 - **Bars written after the smoke rounds.** The README gives no bar ("—") for adopter files and
@@ -284,6 +499,20 @@ until a round reruns the canary on the image.
   filter, the production config, equal log levels, the read-only token, wider supply chain and
   upgrade window. Each answers a finding of the adjudication; each moves a measure toward Backstage
   or toward like-for-like.
+- **Round 4 is a rehearsal, three reps not five, on 0.17.0 against an unpublished 0.18.** Its medians
+  are indicative; the scored round is the 0.18 run, which is the same two commands
+  ([prepare.sh](./prepare.sh), [run.sh](./run.sh)) once PR 815 publishes. Round 4 adds three measures
+  (cold reads, two instances on one database, the canary on the image), reruns the round 3 reopen
+  condition for credential isolation, and measures install, packages and vulnerabilities on the
+  actual image rather than on early release archives. Two of those changes go against Seikika (the
+  cold-read loss is now visible; install and package counts rose because the image is measured whole,
+  not a tiny early build), and one goes for it (credential isolation passes on the image).
+- **The image was built locally, not pulled.** The registry (`ghcr.io/seikika/seikika`) is
+  unreachable from this session, so `prepare.sh` builds the image from the release tag's own
+  Dockerfile over the release archives, substituting `buildpack-deps:bookworm-scm` for
+  `debian:bookworm-slim` plus `apt` (the Debian mirror is blocked behind the proxy). The binaries and
+  OpenFGA version are the release's; only the base-layer provenance differs, which does not affect
+  any measure here.
 
 ## Not measured yet
 
@@ -294,4 +523,5 @@ until a round reruns the canary on the image.
 - F11: the reference extension's lines of code.
 - F13: calls and bytes to answer the 20 scripted questions.
 - F12 federation: neither product federates; Seikika's is designed, not built (D68).
-- Multi-replica behaviour: one VM, one replica each.
+- Multi-replica behaviour under load: round 4 serves two instances on one database and measures
+  survivor failover, but both arms still run on one VM, so this is not a true multi-host test.

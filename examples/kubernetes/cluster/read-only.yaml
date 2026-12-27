@@ -1,0 +1,36 @@
+# The access seikika-connector-kubernetes needs: get and list on what it reads, and nothing else.
+# No Secrets, ConfigMaps, logs, exec or writes; logs.yaml adds logs. To read some namespaces only, bind the same rules
+# in each with a RoleBinding instead, and list them in the connector's `namespaces`.
+apiVersion: v1
+kind: Namespace
+metadata: {name: seikika}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: seikika-reader, namespace: seikika}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: {name: seikika-workload-reader}
+rules:
+  - {apiGroups: [""], resources: [pods, services], verbs: [get, list]}
+  - apiGroups: [apps]
+    resources: [deployments, replicasets, statefulsets, daemonsets]
+    verbs: [get, list]
+  - {apiGroups: [batch], resources: [jobs, cronjobs], verbs: [get, list]}
+  - {apiGroups: [networking.k8s.io], resources: [ingresses], verbs: [get, list]}
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list]
+  # Read when someone opens a workload, and never stored. Leave them out to show neither.
+  - {apiGroups: [""], resources: [events], verbs: [list]}
+  - {apiGroups: [metrics.k8s.io], resources: [pods], verbs: [list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: {name: seikika-workload-reader}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: seikika-workload-reader
+subjects: [{kind: ServiceAccount, name: seikika-reader, namespace: seikika}]

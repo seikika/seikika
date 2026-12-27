@@ -1,0 +1,13 @@
+expect: [panel.placeholder /panels/0/link]
+why: >-
+  Only connector settings are filled in from the environment. A link that
+  names a variable would never show.
+patch:
+  /panels:
+    - name: builds
+      title: Builds
+      kinds: [Service]
+      from: '*/ci-build'
+      select: entity.path
+      show: "{'title': record.name}"
+      link: "'${env:CI_URL}/' + key"

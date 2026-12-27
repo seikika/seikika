@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Exercise the assessment pilot against disposable Git trees and local fake adapters."""
 
+import contextlib
 import importlib.util
+import io
 import json
 from pathlib import Path
 import sqlite3
@@ -232,6 +234,21 @@ class AssessmentTests(unittest.TestCase):
         self.assertEqual(result, "superseded")
         with sqlite3.connect(self.ledger) as conn:
             self.assertTrue(pilot.is_current(conn, self.key, "new-plan"))
+
+    def test_a_check_that_times_out_keeps_its_output_and_says_so(self):
+        out = self.root / "timed-out"
+        plan = {"head": "h", "digest": "d", "checks": ["slow"], "selected": []}
+        slow = [sys.executable, "-c", "import time; print('step 1', flush=True); time.sleep(60)"]
+        with (
+            patch.object(pilot, "commit", return_value="h"),
+            patch.object(pilot, "git", return_value=b""),
+            patch.object(pilot, "DEADLINE", 1),
+            contextlib.redirect_stderr(io.StringIO()) as said,
+        ):
+            evidence = pilot.run_checks(self.root, plan, {"slow": slow}, [], out)
+        self.assertEqual(evidence["checks"]["slow"]["status"], "timeout")
+        self.assertEqual((out / "slow.log").read_text(), "step 1\n")
+        self.assertIn("error: check slow timed out after 1 s", said.getvalue())
 
 
 if __name__ == "__main__":

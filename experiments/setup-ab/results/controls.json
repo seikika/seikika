@@ -1,0 +1,446 @@
+{
+ "backstage-good": {
+  "pass": true,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 0,
+    "added": 0
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 0
+ },
+ "backstage-memory": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 0,
+    "added": 0
+   },
+   "databasesWithIt": []
+  },
+  "exit": 1
+ },
+ "backstage-snapshot": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": false,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {},
+   "databasesWithIt": []
+  },
+  "exit": 1
+ },
+ "backstage-open": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": false,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    200,
+    200
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 0,
+    "added": 0
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "backstage-owner": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": false,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [
+    [
+     "component:searcher",
+     {
+      "lifecycle": "production",
+      "owner": "guest"
+     },
+     {
+      "owner": "team-a",
+      "lifecycle": "production"
+     }
+    ]
+   ],
+   "followedAfterSeconds": {
+    "edited": 0,
+    "added": 0
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "backstage-no-owner": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": false,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [
+    [
+     "component:wayback-search",
+     {
+      "lifecycle": "production",
+      "owner": "team-a"
+     },
+     {
+      "owner": "",
+      "lifecycle": "production"
+     }
+    ]
+   ],
+   "followedAfterSeconds": {
+    "edited": 0,
+    "added": 0
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "backstage-empty": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": false,
+   "fields": false,
+   "follows": false,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [
+    "api:hello-world",
+    "api:hello-world-trpc",
+    "api:starwars-graphql",
+    "api:streetlights",
+    "component:artist-lookup",
+    "component:petstore",
+    "component:playback-order",
+    "component:playback-sdk",
+    "component:podcast-api",
+    "component:queue-proxy",
+    "component:searcher",
+    "component:shuffle-api",
+    "component:wayback-archive",
+    "component:wayback-archive-ingestion",
+    "component:wayback-archive-storage",
+    "component:wayback-search",
+    "component:www-artist",
+    "domain:artists",
+    "domain:audio",
+    "domain:playback"
+   ],
+   "wrong": [],
+   "followedAfterSeconds": {},
+   "databasesWithIt": []
+  },
+  "exit": 1
+ },
+ "seikika-good": {
+  "pass": true,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 1,
+    "added": 1
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 0
+ },
+ "seikika-memory": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 1,
+    "added": 1
+   },
+   "databasesWithIt": []
+  },
+  "exit": 1
+ },
+ "seikika-snapshot": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": true,
+   "follows": false,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {},
+   "databasesWithIt": []
+  },
+  "exit": 1
+ },
+ "seikika-open": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": false,
+   "complete": true,
+   "fields": true,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    200,
+    200
+   ],
+   "missing": [],
+   "wrong": [],
+   "followedAfterSeconds": {
+    "edited": 1,
+    "added": 1
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "seikika-owner": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": false,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [
+    [
+     "component:searcher",
+     {
+      "lifecycle": "production",
+      "owner": "guest"
+     },
+     {
+      "owner": "team-a",
+      "lifecycle": "production"
+     }
+    ]
+   ],
+   "followedAfterSeconds": {
+    "edited": 1,
+    "added": 1
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "seikika-no-owner": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": true,
+   "fields": false,
+   "follows": true,
+   "postgres": true
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [],
+   "wrong": [
+    [
+     "component:wayback-search",
+     {
+      "lifecycle": "production",
+      "owner": "team-a"
+     },
+     {
+      "owner": "",
+      "lifecycle": "production"
+     }
+    ]
+   ],
+   "followedAfterSeconds": {
+    "edited": 1,
+    "added": 1
+   },
+   "databasesWithIt": [
+    "postgres"
+   ]
+  },
+  "exit": 1
+ },
+ "seikika-empty": {
+  "pass": false,
+  "checks": {
+   "answers": true,
+   "refuses": true,
+   "complete": false,
+   "fields": false,
+   "follows": false,
+   "postgres": false
+  },
+  "detail": {
+   "refusalCodes": [
+    401,
+    401
+   ],
+   "missing": [
+    "api:hello-world",
+    "api:hello-world-trpc",
+    "api:starwars-graphql",
+    "api:streetlights",
+    "component:artist-lookup",
+    "component:petstore",
+    "component:playback-order",
+    "component:playback-sdk",
+    "component:podcast-api",
+    "component:queue-proxy",
+    "component:searcher",
+    "component:shuffle-api",
+    "component:wayback-archive",
+    "component:wayback-archive-ingestion",
+    "component:wayback-archive-storage",
+    "component:wayback-search",
+    "component:www-artist",
+    "domain:artists",
+    "domain:audio",
+    "domain:playback"
+   ],
+   "wrong": [],
+   "followedAfterSeconds": {},
+   "databasesWithIt": []
+  },
+  "exit": 1
+ }
+}

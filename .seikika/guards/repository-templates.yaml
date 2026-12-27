@@ -1,0 +1,25 @@
+# Guards for creating repositories from templates. See reserved-kinds.yaml for the format.
+records:
+  - id: template-runs-what-was-confirmed
+    name: >-
+      a run creates the previewed repository, and a refresh reads its template
+      back
+    decision: D01MANTEAM8KWB0X7J16P2YGQXB
+    decisionDoc: docs/decisions/D01MANTEAM8KWB0X7J16P2YGQXB.md
+    statement: >-
+      A run creates the repository from the template commit its preview
+      resolved, even when the ref has moved, and the new repository records
+      that commit.
+    basis: measured
+    check: scripts/github-emulate/connector.test.mjs
+    scope: [crates/seikika-connector-github/src/templates.rs]
+  - id: template-leftovers-are-named
+    name: a run that stops halfway names the repository it left behind
+    decision: D01MANTEAM8KWB0X7J16P2YGQXB
+    decisionDoc: docs/decisions/D01MANTEAM8KWB0X7J16P2YGQXB.md
+    statement: >-
+      A run that fails after the repository exists names it and deletes
+      nothing.
+    basis: measured
+    check: scripts/github-emulate/connector.test.mjs
+    scope: [crates/seikika-connector-github/src/templates.rs]

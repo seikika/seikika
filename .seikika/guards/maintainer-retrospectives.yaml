@@ -1,0 +1,12 @@
+# Guards for the maintainer-retrospective decision. See reserved-kinds.yaml for the format.
+records:
+  - id: ci-local-reads-ci-yml
+    name: ci-local.one-list
+    decision: D01MASA671JDC82786A8VK650PK
+    decisionDoc: docs/decisions/D01MASA671JDC82786A8VK650PK.md
+    statement: >-
+      scripts/ci-local.py can read every condition, expression and action of
+      the ci.yml jobs it runs, and shows a step it cannot run as not run.
+    basis: measured
+    check: scripts/test_ci_local.py
+    scope: [scripts/ci-local.py, .github/workflows/ci.yml]

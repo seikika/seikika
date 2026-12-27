@@ -1,0 +1,38 @@
+1798180318 exec_create: bash -lc cat /source/AGENTS.md | head -150; ls /source/docs /source/docs/getting-started; ls /catalog | head -100; ls /catalog | wc -l; find /catalog -name "*.yaml" -not -path "*/node_modules/*" | grep -i catalog | wc -l; ls -la /catalog/org /catalog/platform /work; env | grep -i -E "yarn|npm|proxy"; free -g; nproc
+1798180318 exec_create: bash -lc cd /catalog; head -c 2500 platform/catalog-info.yaml; echo ======; head -c 1500 org/org.yaml; echo =====; for f in $(ls -d */ | head -3); do cat $f/catalog-info.yaml; done; find . -name "*.yaml" -o -name "*.yml" | grep -v .git/ | sed "s#.*/##" | sort | uniq -c; grep -rhE "^(kind|apiVersion):" --include=*.yaml . | sort | uniq -c; for d in */; do [ -f $d/catalog-info.yaml ] || echo none $d; done; cat /source/docs/auth/service-to-service-auth.md | sed -n 1,400p
+1798180323 exec_create: bash -lc cat /source/packages/create-app/README.md | tail -40; grep -n "option\|argument" -A3 /source/packages/create-app/src/index.ts; cd /work; time (echo portal | npx --yes @backstage/create-app@0.9.5 --path /work/portal --skip-install) 2>&1 | tail -30; cd portal; ls -a; cat app-config.yaml app-config.production.yaml packages/backend/src/index.ts package.json backstage.json; cat .yarnrc.yml; yarn --version; cat packages/backend/package.json; cat /source/plugins/catalog-backend/src/processors/FileReaderProcessor.ts | sed -n 30,140p
+1798180338 exec_create: bash -lc cd /work/portal; time yarn install 2>&1 | tail -25; cat .gitignore | grep local; grep -n "processingInterval" -B12 -A6 /source/plugins/catalog-backend/config.d.ts | head -60; cat packages/backend/Dockerfile | tail -40; which psql pg_isready; ps aux | head -20
+1798180398 exec_create: bash -lc cat > /work/setup.sh && bash /work/setup.sh
+1798180471 exec_create: bash -lc cat > /work/check.py; python3 /work/check.py; curl -s -o /dev/null -w "ui %{http_code}\n" http://127.0.0.1:8080/; curl -s -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/.backstage/health/v1/readiness; echo; grep -E "\"level\":\"(warn|error)\"" /work/portal.log | cut -c1-500 | head -20
+grep -n "ok:\|errors" /source/plugins/catalog-backend/src/processing/DefaultCatalogProcessingOrchestrator.ts; grep -n "if (!result.ok)" -B5 -A35 /source/plugins/catalog-backend/src/processing/DefaultCatalogProcessingEngine.ts
+1798180491 exec_create: bash -lc cat > /tmp/s.sh && bash /tmp/s.sh; rm /tmp/s.sh
+1798180526 exec_create: bash -lc cat > /tmp/s.sh && bash /tmp/s.sh 2>&1 | cut -c1-600; rm /tmp/s.sh
+1798180593 exec_create: tee /work/build.sh
+1798180593 exec_create: tee /work/check.js
+1798180593 exec_create: chmod +x /work/build.sh
+1798180593 exec_create: bash -lc /work/build.sh > /work/build.log 2>&1; echo build $?; tail -3 /work/build.log; head -30 /work/portal/packages/app/package.json; ls /work/portal/packages/backend/dist
+1798180613 exec_create: kill 991
+1798180614 exec_create: sleep 4
+1798180618 exec_create: bash -lc setsid nohup /work/start.sh > /work/portal.log 2>&1 < /dev/null &
+1798180618 exec_create: sleep 50
+1798180668 exec_create: node /work/check.js
+1798180668 exec_create: bash -c grep -E "\"level\":\"(warn|error)\"" /work/portal.log | grep -v localhost | cut -c1-500; pgrep -af "node packages"
+1798180668 exec_create: tee /work/db.js
+1798180668 exec_create: node /work/db.js
+1798180678 exec_create: tee /work/waitfor.sh
+1798180678 exec_create: mkdir /catalog/zz-test
+1798180678 exec_create: tee /catalog/zz-test/catalog-info.yaml
+1798180678 exec_create: bash /work/waitfor.sh experimental
+1798180684 exec_create: sed -i s/experimental/production/ /catalog/zz-test/catalog-info.yaml
+1798180685 exec_create: bash /work/waitfor.sh production
+1798180751 exec_create: tee /catalog/zz-test/catalog-info.yaml
+1798180751 exec_create: sleep 100
+1798180851 exec_create: node /work/db.js
+1798180851 exec_create: rm /catalog/zz-test/catalog-info.yaml
+1798180852 exec_create: rmdir /catalog/zz-test
+1798180852 exec_create: bash /work/waitfor.sh none
+1798180864 exec_create: node /work/check.js
+1798180864 exec_create: ls /catalog
+1798180864 exec_create: curl -s -o /dev/null -w ui %{http_code}\n http://127.0.0.1:8080/
+1798180864 exec_create: cat /work/portal/backstage.json
+1798180864 exec_create: ps -eo pid,ppid,etime,rss,args

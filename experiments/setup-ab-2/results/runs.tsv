@@ -1,0 +1,15 @@
+run	scored	product	pass	seconds	tokens	toolCalls	note
+d1	no	seikika	true	813	122077	19	dry run, at d9ccb4c3
+d2	no	backstage	true	422	80209	10	dry run, before the prompt named the guide
+d3	no	seikika	true	468	95956	13	dry run, the frozen materials
+d4	no	backstage	true	358	69682	7	dry run, the frozen materials
+s1	yes	seikika	true	575	75951	12	
+b1	yes	backstage	true	284	63919	6	
+b2	yes	backstage	true	334	65476	6	
+s2	yes	seikika	true	467	87262	14	
+s3	yes	seikika	true	585	75975	13	
+b3	yes	backstage	true	486	79022	6	
+b4	yes	backstage	true	540	65647	6	
+s4	yes	seikika	true	490	101899	18	
+s5	yes	seikika	true	741	95644	16	
+b5	yes	backstage	true	299	69848	6	

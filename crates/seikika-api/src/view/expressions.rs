@@ -2,7 +2,7 @@
 //! block, and the `table` block's rows and columns. The core evaluates them once per entity, so the
 //! report, REST and MCP show the same values, and no reader runs CEL.
 
-use seikika_expr::{Env, Expr, ExprValue};
+use seikika_expr::{Env, Expr, ExprValue, Scope};
 use seikika_model::page::{dynamic_blocks, expressions, split};
 use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, HashMap};
@@ -139,53 +139,47 @@ impl Program {
         };
         let entity = ExprValue::from_json(&subject.entity);
         let view = ExprValue::from_json(&subject.view);
-        let vars = [("entity", &entity), ("view", &view)];
         let run = Run {
-            env: &env,
             compiled: &self.compiled,
         };
-        self.blocks
-            .iter()
-            .map(|(key, name, params)| {
-                let out = run
-                    .block(&vars, name, params)
-                    .unwrap_or_else(|e| json!({"error": e}));
-                (key.clone(), out)
-            })
-            .collect()
+        // Binding converts the whole entity, so it happens once here and not once per expression.
+        env.with_vars(&[("entity", &entity), ("view", &view)], |scope| {
+            self.blocks
+                .iter()
+                .map(|(key, name, params)| {
+                    let out = run
+                        .block(scope, name, params)
+                        .unwrap_or_else(|e| json!({"error": e}));
+                    (key.clone(), out)
+                })
+                .collect()
+        })
     }
 }
 
-/// One entity's evaluation: its functions and the page's compiled expressions.
+/// The page's compiled expressions, evaluated in a scope that holds one entity and, inside a
+/// table, one row.
 struct Run<'a> {
-    env: &'a Env,
     compiled: &'a HashMap<String, Result<Expr, String>>,
 }
 
 impl Run<'_> {
-    fn eval(&self, vars: &[(&str, &ExprValue)], source: &str) -> Result<Value, String> {
+    fn eval(&self, scope: &Scope<'_>, source: &str) -> Result<Value, String> {
         let expr = match self.compiled.get(source) {
             Some(Ok(e)) => e,
             Some(Err(e)) => return Err(e.clone()),
             None => return Err(format!("{source}: not compiled")),
         };
-        self.env
-            .with_vars(vars, |scope| expr.json_in(scope))
-            .map_err(|e| format!("{source}: {e}"))
+        expr.json_in(scope).map_err(|e| format!("{source}: {e}"))
     }
 
-    fn block(
-        &self,
-        vars: &[(&str, &ExprValue)],
-        name: &str,
-        params: &Value,
-    ) -> Result<Value, String> {
+    fn block(&self, scope: &Scope<'_>, name: &str, params: &Value) -> Result<Value, String> {
         // `seikika validate` rejects a literal `when`; one that gets here still means what it says.
         if params["when"] == false {
             return Ok(json!({"hidden": true}));
         }
         if let Some(w) = params["when"].as_str() {
-            match self.eval(vars, w)? {
+            match self.eval(scope, w)? {
                 Value::Bool(false) | Value::Null => return Ok(json!({"hidden": true})),
                 Value::Bool(true) => {}
                 other => return Err(format!("when: {w} is {other}, not true or false")),
@@ -196,27 +190,27 @@ impl Run<'_> {
             p.remove("when");
         }
         if name == "table" {
-            return Ok(json!({"params": self.table(vars, &params)?}));
+            return Ok(json!({"params": self.table(scope, &params)?}));
         }
-        self.fill(vars, &mut params)?;
+        self.fill(scope, &mut params)?;
         Ok(json!({"params": params}))
     }
 
     /// Replace each `${…}` in the parameters' text with its value.
-    fn fill(&self, vars: &[(&str, &ExprValue)], v: &mut Value) -> Result<(), String> {
+    fn fill(&self, scope: &Scope<'_>, v: &mut Value) -> Result<(), String> {
         match v {
             Value::String(s) if s.contains("${") => {
                 let mut out = String::new();
                 for part in split(s) {
                     match part {
                         Ok(lit) => out.push_str(lit),
-                        Err(e) => out.push_str(&text(&self.eval(vars, e)?)),
+                        Err(e) => out.push_str(&text(&self.eval(scope, e)?)),
                     }
                 }
                 *v = Value::String(out);
             }
-            Value::Array(a) => a.iter_mut().try_for_each(|x| self.fill(vars, x))?,
-            Value::Object(o) => o.values_mut().try_for_each(|x| self.fill(vars, x))?,
+            Value::Array(a) => a.iter_mut().try_for_each(|x| self.fill(scope, x))?,
+            Value::Object(o) => o.values_mut().try_for_each(|x| self.fill(scope, x))?,
             _ => {}
         }
         Ok(())
@@ -225,28 +219,28 @@ impl Run<'_> {
     /// One row's cells, or `None` when the filter drops it, with its sort key.
     fn row(
         &self,
-        vars: &[(&str, &ExprValue)],
+        scope: &Scope<'_>,
         params: &Value,
         columns: &[&Value],
     ) -> Result<Option<(Value, Vec<Value>)>, String> {
         if let Some(f) = params["filter"].as_str()
-            && self.eval(vars, f)? != Value::Bool(true)
+            && self.eval(scope, f)? != Value::Bool(true)
         {
             return Ok(None);
         }
         let key = match params["sort"].as_str() {
-            Some(s) => self.eval(vars, s)?,
+            Some(s) => self.eval(scope, s)?,
             None => Value::Null,
         };
         let mut cells = Vec::new();
         for c in columns {
             let value = match c["value"].as_str() {
-                Some(e) => self.eval(vars, e)?,
+                Some(e) => self.eval(scope, e)?,
                 None => Value::Null,
             };
             let mut cell = json!({"text": text(&value)});
             if let Some(e) = c["link"].as_str()
-                && let Some(link) = self.eval(vars, e)?.as_str().filter(|u| web(u))
+                && let Some(link) = self.eval(scope, e)?.as_str().filter(|u| web(u))
             {
                 cell["link"] = json!(link);
             }
@@ -256,9 +250,9 @@ impl Run<'_> {
     }
 
     /// A table's rows, filtered, sorted and cut to [`ROWS`], each cell as text and an optional link.
-    fn table(&self, vars: &[(&str, &ExprValue)], params: &Value) -> Result<Value, String> {
+    fn table(&self, scope: &Scope<'_>, params: &Value) -> Result<Value, String> {
         let source = params["rows"].as_str().ok_or("table: `rows` is required")?;
-        let rows = match self.eval(vars, source)? {
+        let rows = match self.eval(scope, source)? {
             Value::Array(rows) => rows,
             Value::Null => Vec::new(),
             other => return Err(format!("rows: {source} is {other}, not a list")),
@@ -270,9 +264,9 @@ impl Run<'_> {
         let mut kept = Vec::new();
         for row in &rows {
             let row = ExprValue::from_json(row);
-            let mut all: Vec<(&str, &ExprValue)> = vars.to_vec();
-            all.push(("row", &row));
-            if let Some(r) = self.row(&all, params, &columns)? {
+            let cells =
+                scope.with_vars(&[("row", &row)], |scope| self.row(scope, params, &columns))?;
+            if let Some(r) = cells {
                 kept.push(r);
             }
         }
@@ -392,6 +386,32 @@ mod tests {
         assert_eq!(out["s/1"], json!({"hidden": true}));
         assert!(out["s/2"]["error"].as_str().is_some(), "{:?}", out["s/2"]);
         assert!(!out.contains_key("s/3"), "a static block is not evaluated");
+    }
+
+    /// A page of many expressions costs about what one does: the entity is converted once. When it
+    /// was converted for each expression, a catalog of 9,000 entities took over a minute to show.
+    #[test]
+    fn a_large_entity_is_bound_once_for_all_expressions() {
+        let mut large = subject();
+        large.entity["functions"] = (0..5_000)
+            .map(|i| json!({"name": format!("f{i}"), "lines": i}))
+            .collect();
+        let fastest = |blocks: usize| {
+            let notes: Vec<Value> = (0..blocks)
+                .map(|i| json!({"note": {"text": format!("{i} ${{entity.id}}")}}))
+                .collect();
+            let program = Program::new(&page(json!(notes))).unwrap();
+            (0..3)
+                .map(|_| {
+                    let start = std::time::Instant::now();
+                    assert_eq!(program.evaluate(&large).len(), blocks);
+                    start.elapsed()
+                })
+                .min()
+                .unwrap()
+        };
+        let (one, many) = (fastest(1), fastest(100));
+        assert!(many < one * 20, "1 block: {one:?}, 100 blocks: {many:?}");
     }
 
     #[test]

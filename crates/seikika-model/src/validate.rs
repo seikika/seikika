@@ -1265,6 +1265,14 @@ impl Checker {
             "/surfaces",
             m.surfaces.iter().map(|s| s.name.as_str()),
         );
+        self.duplicates(
+            "webhook",
+            "/notifications/webhooks",
+            m.notifications
+                .iter()
+                .flat_map(|n| &n.webhooks)
+                .map(|w| w.name.as_str()),
+        );
 
         for (ci, c) in m.connectors.iter().enumerate() {
             for rec in c.refresh.keys().chain(c.freshness.keys()) {
@@ -1281,6 +1289,8 @@ impl Checker {
             }
         }
 
+        self.document_sources(m);
+        self.workload_sources(m);
         for (ki, k) in m.kinds.iter().enumerate() {
             let mut provided: BTreeSet<String> = BTreeSet::from(["native".to_string()]);
             for (i, r) in k.map.iter().enumerate() {
@@ -1426,6 +1436,7 @@ impl Checker {
         self.rubrics(m, &kinds);
         self.kind_groups(m, &kinds);
         self.collections(m, &kinds);
+        self.panels(m, &kinds);
         let tracks: BTreeSet<&str> = m.tracks.iter().map(|t| t.name.as_str()).collect();
         let scorecards: BTreeMap<&str, &crate::manifest::Scorecard> =
             m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
@@ -2438,6 +2449,98 @@ impl Checker {
         }
     }
 
+    /// Each document rule reads a record kind that a declared connector sends.
+    fn document_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            for (di, d) in k.documents.iter().enumerate() {
+                let (conn, rec) = d.from_parts();
+                // A package offers documents from any connector that sends them. Unlike a kind's
+                // map, a kind without documents still works, so a portal need not have one.
+                if conn == crate::entries::ANY {
+                    continue;
+                }
+                let mut named = m.connectors.iter().filter(|c| c.name == conn);
+                if !named.any(|c| c.records.iter().any(|r| r == rec)) {
+                    self.push(
+                        "xref.document-from",
+                        format!("/kinds/{ki}/documents/{di}/from"),
+                        format!(
+                            "kind {}: documents from {} name no connector whose records list {rec}",
+                            k.name, d.from
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
+    /// Each workload rule reads a record kind that a declared connector sends. A wildcard may match
+    /// none: a package can offer workloads to portals that read no cluster.
+    fn workload_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            let Some(rule) = &k.workloads else { continue };
+            let sent = m
+                .connectors
+                .iter()
+                .any(|c| c.records.iter().any(|r| rule.reads(&c.name, r)));
+            if !sent && !rule.from.starts_with("*/") {
+                self.push(
+                    "xref.workloads-from",
+                    format!("/kinds/{ki}/workloads/from"),
+                    format!(
+                        "kind {}: workloads from {} name no connector whose records list it",
+                        k.name, rule.from
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Each panel has a name of its own, known kinds and a record kind that a declared connector
+    /// sends. As with workloads, a wildcard may match none.
+    fn panels(&mut self, m: &Manifest, kinds: &BTreeMap<&str, usize>) {
+        self.duplicates("panel", "/panels", m.panels.iter().map(|p| p.name.as_str()));
+        for (pi, p) in m.panels.iter().enumerate() {
+            for (ki, k) in p.kinds.iter().enumerate() {
+                if !kinds.contains_key(k.as_str()) {
+                    self.push(
+                        "xref.kind",
+                        format!("/panels/{pi}/kinds/{ki}"),
+                        format!("panel {}: unknown kind {k}", p.name),
+                    );
+                }
+            }
+            let sent = m
+                .connectors
+                .iter()
+                .any(|c| c.records.iter().any(|r| p.reads(&c.name, r)));
+            if !sent && !p.from.starts_with("*/") {
+                self.push(
+                    "xref.panel-from",
+                    format!("/panels/{pi}/from"),
+                    format!(
+                        "panel {}: {} names no connector whose records list it",
+                        p.name, p.from
+                    ),
+                );
+            }
+            // Only connector settings are filled in from the environment, so a link would be lost.
+            let link = p.link.as_deref().unwrap_or_default();
+            for (at, expr) in [("show", p.show.as_str()), ("link", link)] {
+                if expr.contains("${env:") || expr.contains("${secret:") {
+                    self.push(
+                        "panel.placeholder",
+                        format!("/panels/{pi}/{at}"),
+                        format!(
+                            "panel {}: `{at}` cannot read the environment; write the tool's address itself",
+                            p.name
+                        ),
+                    );
+                }
+            }
+        }
+    }
+
     /// Every CEL expression parses and reads only the variables available at its site (§6.2).
     fn cel(&mut self, m: &Manifest) {
         let mut exprs: Vec<(String, &str, Site)> = Vec::new();
@@ -2457,6 +2560,21 @@ impl Checker {
                     ));
                 }
             }
+            for (di, d) in k.documents.iter().enumerate() {
+                exprs.push((format!("/kinds/{ki}/documents/{di}/id"), &d.id, Site::Map));
+                exprs.push((
+                    format!("/kinds/{ki}/documents/{di}/document"),
+                    &d.document,
+                    Site::Map,
+                ));
+            }
+            if let Some(w) = &k.workloads {
+                exprs.push((
+                    format!("/kinds/{ki}/workloads/select"),
+                    &w.select,
+                    Site::Workloads,
+                ));
+            }
             for (fname, f) in &k.fields {
                 if let Some(e) = &f.computed {
                     exprs.push((
@@ -2471,6 +2589,7 @@ impl Checker {
                 }
             }
         }
+        exprs.extend(panel_expressions(m));
         for (si, s) in m.scorecards.iter().enumerate() {
             if let Some(e) = &s.applies_to {
                 exprs.push((format!("/scorecards/{si}/appliesTo"), e, Site::Scorecard));
@@ -2594,6 +2713,23 @@ impl Checker {
     }
 }
 
+/// The CEL of each panel, with where it is and what it may read.
+fn panel_expressions(m: &Manifest) -> Vec<(String, &str, Site)> {
+    let mut exprs = Vec::new();
+    for (pi, p) in m.panels.iter().enumerate() {
+        let given = [
+            ("select", Some(p.select.as_str()), Site::Workloads),
+            ("show", Some(p.show.as_str()), Site::PanelShow),
+            ("key", p.key.as_deref(), Site::PanelKey),
+            ("link", p.link.as_deref(), Site::PanelLink),
+        ];
+        for (name, e, site) in given {
+            exprs.extend(e.map(|e| (format!("/panels/{pi}/{name}"), e, site)));
+        }
+    }
+    exprs
+}
+
 /// Every expression that reads `entity`, with where it is and the kind it reads.
 fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
     let mut reads: Vec<(String, &str, &str)> = Vec::new();
@@ -2602,6 +2738,14 @@ fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
             if let Some(e) = &f.computed {
                 reads.push((format!("/kinds/{ki}/fields/{fname}/computed"), e, &k.name));
             }
+        }
+        if let Some(w) = &k.workloads {
+            reads.push((format!("/kinds/{ki}/workloads/select"), &w.select, &k.name));
+        }
+    }
+    for (pi, p) in m.panels.iter().enumerate() {
+        for kind in &p.kinds {
+            reads.push((format!("/panels/{pi}/select"), &p.select, kind));
         }
     }
     for (si, s) in m.scorecards.iter().enumerate() {

@@ -1,0 +1,213 @@
+1798181372 exec_create: bash -lc ls -la /downloads /work /catalog | head -60; ls /catalog | wc -l; head -c 9000 /source/AGENTS.md; cd /source/npm/site/src/content/docs; find . -type f | head -150
+1798181372 exec_create: bash -lc cd /catalog; cat org/org.yaml | head -60; head -80 platform/catalog-info.yaml; find . -name "catalog-info*" | wc -l; find . -name "*.yaml" -o -name "*.yml" | grep -v .git/ | sed "s|./[^/]*/||" | sort | uniq -c; for d in */; do [ -f $d/catalog-info.yaml ] || echo none $d; done; grep -rhE "^kind:" --include=*.y*ml . | sort | uniq -c; cat $(ls -d */catalog-info.yaml | head -3); git status 2>&1 | head -5; ls -la org | head; cd /source/npm/site/src/content/docs; grep -rliE "catalog-info|backstage" . 
+1798181375 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat start/portal.md start/run.md start/troubleshooting.md
+1798181376 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat packages/backstage.md packages/backstage/example.md; ls -R /source/packages/backstage | head -40; grep -rliE "catalog-info" /source/examples /source/packages /source/docs/design /source/npm/site/src/content/docs| head -30
+1798181376 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat operators/deploy.md operators/access.md
+1798181379 exec_create: bash -lc cd /source/npm/site/src/content/docs/connectors; ls; cat git-files.md git-files/*.md; ls /source/connectors 2>/dev/null; ls /source/crates; cat /source/packages/backstage/fragments/catalog.yaml
+1798181379 exec_create: bash -lc cd /source/npm/site/src/content/docs; cat operators/manifest.md; ls -R /source/examples/service-catalog* /source/packages/service-catalog* | head -60; cat packages/service-catalog.md; ls /source/examples
+1798181383 exec_create: bash -lc cd /source/crates/seikika-connector-git-files; wc -l src/*; cat src/*.rs | grep -v "^ *//" | head -700; ls tests ; ls /source/examples/openfga-portal; cat /source/examples/openfga-portal/README.md
+1798181383 exec_create: bash -lc cd /source; grep -rn "schedule\|interval\|resync\|SYNC" crates/seikika-model/schema/manifest.schema.json crates/seikika-connect/src crates/seikika-api/src crates/seikika-cli/src docs/v1-spec.md -i | grep -iE "sync|schedule|interval" | head -50; cat examples/openfga-portal/seikika.yaml | head -150; env | grep -i seikika
+1798181388 exec_create: bash -lc cd /source; grep -rn "freshness" crates/*/src docs/design/connector-control.md docs/v1-spec.md npm/site/src/content/docs | grep -v "schemas\?/" | cut -c1-260| head -60; which mise pnpm; mkdir -p /work/bin /tmp/x; for f in cli connector-git-files connector-runner connector-assessments facts connector-backstage; do tar xJf /downloads/seikika-$f-x*.tar.xz -C /tmp/x; done; find /tmp/x -type f | head -50
+1798181389 exec_create: bash -lc cd /source/npm/site/src/content/docs; ls connectors/workspace connectors/runner; cat connectors/runner/reference.md connectors/workspace/*.md | head -300; cat users/api.md | head -120
+1798181400 exec_create: bash -lc cd /source; ls -R examples/reference-portal/authz; cat examples/reference-portal/authz/model.fga; grep -n -A60 "^authz" examples/reference-portal/seikika.yaml; grep -n "SEIKIKA_[A-Z_]*" -roh crates/seikika-cli/src crates/seikika-api/src crates/seikika-authz/src crates/seikika-connect/src| cut -d: -f2 | sort | uniq -c; python3 -c "import yaml;print(yaml.__version__)"; sed -n 300,350p crates/seikika-api/src/connectors.rs; for h in "serve" "token create" "init"; do /tmp/x/seikika-cli*/seikika $h --help; done
+1798181401 exec_create: bash -lc cd /source; sed -n 1,130p crates/seikika-model/src/reserved.rs; grep -rn "ALLOW_UNRESTRICTED" crates/*/src | head; ls docs/reference; sed -n 1,200p docs/reference/runner-connector.md; grep -hE "^  (owner|lifecycle|system|domain|parent|memberOf|type):" -r /catalog --include=*.yaml | sort | uniq -c; grep -n "namespace" -r /catalog | cut -c1-120| head
+1798181407 exec_create: bash -lc cd /source; sed -n "/name: Group/,/^  - name: [A-FH-TV-Z]/p" crates/seikika-model/reserved/kinds.yaml | head -90; sed -n 1,60p crates/seikika-model/src/reserved/authz.rs; grep -rn "can_view" crates/*/src --include=*.rs | grep -v test | head -40; grep -rn "SEED_ADMIN" crates/*/src docs/v1-spec.md | head; sed -n 120,260p crates/seikika-cli/src/server.rs
+1798181407 exec_create: bash -lc cd /source; grep -n "authz" -i docs/authorization.md | head -40; sed -n 1,80p examples/reference-portal/authz/model.fga.yaml; grep -n -A45 "name: User\|name: Group" examples/reference-portal/seikika.yaml | head -80; grep -rln "^authz:" --include=*.yaml . | head; grep -rn "CONNECTORS_DIR" crates/seikika-cli/src | head -5; grep -n "spec" /catalog/org/org.yaml | head -2; tail -30 /catalog/org/org.yaml
+1798181410 exec_create: bash -lc cd /source; sed -n 215,350p crates/seikika-api/src/access.rs; cat examples/cloudflare-containers/seikika-forks/seikika.yaml | grep -n -A30 "^authz"; find examples/cloudflare-containers/seikika-forks -name "*.fga" | xargs cat; cat examples/federated-storage/company/*/*.fga; which npm; fgrep -n "OPENFGA_BIN" -r crates/seikika-authz/src | head
+1798181461 exec_create: bash -lc mkdir -p /work/portal /work/bin /work/reader && cp /tmp/x/*/seikika /tmp/x/*/seikika-connector-* /tmp/x/*/seikika-facts /work/bin/ && cp /downloads/openfga /work/bin/ && cd /work/reader && npm init -y >/dev/null && npm i yaml 2>&1 | tail -3
+cat > /work/reader/read-catalog.mjs <<"JS"
+// Prints one Seikika connector record per Backstage document in <root>/*/{catalog-info.yaml,org.yaml}.
+// A file that does not parse is skipped with a warning, so it cannot hold back the others.
+import { readdirSync, readFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { parseAllDocuments } from "yaml";
+
+const root = process.argv[2];
+const KINDS = ["api", "component", "domain", "group", "resource", "system", "user"];
+const str = (v) => (v == null ? null : String(v));
+
+// "kind:namespace/name" with optional kind and namespace -> entity id
+function ref(value, kind) {
+  if (value == null || value === "") return null;
+  let rest = String(value);
+  const colon = rest.indexOf(":");
+  if (colon > 0) { kind = rest.slice(0, colon).toLowerCase(); rest = rest.slice(colon + 1); }
+  return `${kind}:${rest.replace(/^default\//, "")}`;
+}
+const refs = (list, kind) => (Array.isArray(list) ? list : []).map((v) => ref(v, kind)).filter(Boolean);
+
+const found = new Map();
+for (const repo of readdirSync(root).sort()) {
+  for (const file of ["catalog-info.yaml", "org.yaml"]) {
+    const path = join(root, repo, file);
+    if (!existsSync(path)) continue;
+    try {
+      const docs = parseAllDocuments(readFileSync(path, "utf8"));
+      for (const d of docs) if (d.errors.length) throw d.errors[0];
+      for (const d of docs) {
+        const doc = d.toJS();
+        const kind = String(doc?.kind ?? "").toLowerCase();
+        const m = doc?.metadata;
+        if (!KINDS.includes(kind) || !m?.name) continue;
+        const slug = m.namespace && m.namespace !== "default" ? `${m.namespace}/${m.name}` : String(m.name);
+        const id = `${kind}:${slug}`;
+        if (found.has(id)) { console.error(`${path}: ${id} is already declared in ${found.get(id).path}; ignored`); continue; }
+        const s = doc.spec ?? {};
+        found.set(id, { id, kind, slug, path: `${repo}/${file}`, name: String(m.name),
+          title: str(s.profile?.displayName ?? m.title ?? m.name), description: str(m.description),
+          tags: (m.tags ?? []).map(String), owner: str(s.owner), ownerRef: ref(s.owner, "group"),
+          type: str(s.type), lifecycle: str(s.lifecycle), email: str(s.profile?.email),
+          system: ref(s.system, "system"), domain: ref(s.domain, "domain"), parent: ref(s.parent, "group"),
+          dependsOn: refs(s.dependsOn, "component"), providesApis: refs(s.providesApis, "api"),
+          consumesApis: refs(s.consumesApis, "api"), memberOf: refs(s.memberOf, "group"),
+          members: refs(s.members, "user").map((u) => u.slice(5)) });
+      }
+    } catch (e) { console.error(`${path}: skipped: ${e.message}`); }
+  }
+}
+for (const u of found.values()) if (u.kind === "user") for (const g of u.memberOf) {
+  const group = found.get(g);
+  if (group && !group.members.includes(u.slug)) group.members.push(u.slug);
+}
+for (const { id, ...data } of found.values())
+  console.log(JSON.stringify({ type: "record", kind: data.kind, externalId: id, data }));
+JS
+cat > /work/portal/model.fga <<"F"
+model
+  schema 1.1
+
+type user
+
+type portal
+  relations
+    define admin: [user]
+    define viewer: [user]
+    define can_view: viewer or admin
+    define can_view_details: admin
+F
+python3 - <<"P"
+base = """    identityFrom: [connector:catalog]
+    sources: {default: [connector:catalog]}
+"""
+common = [("title","string"),("description","string"),("tags","{type: list, items: string}"),("sourceFile","string")]
+kinds = {
+ "Domain": [("owner","string"),("ownerId","string")],
+ "System": [("owner","string"),("ownerId","string"),("domain","Domain")],
+ "Component": [("owner","string"),("ownerId","string"),("lifecycle","string"),("type","string"),("system","System")],
+ "API": [("owner","string"),("ownerId","string"),("lifecycle","string"),("type","string"),("system","System")],
+ "Resource": [("owner","string"),("ownerId","string"),("type","string"),("system","System")],
+}
+rel = {"Component": [("dependsOn","[Component, Resource]"),("providesApis","API"),("consumesApis","API")],
+       "Resource": [("dependsOn","[Component, Resource]")]}
+src = {"sourceFile":"path","ownerId":"ownerRef"}
+o = """# The organization catalog: every Backstage descriptor under /catalog, read by /work/reader.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: catalog
+  title: Developer portal
+  owner: group:acme-corp
+  seikika: "0.17"
+
+connectors:
+  - name: catalog
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: catalog
+      root: /catalog
+      jobs:
+        - name: descriptors
+          command: [node, /work/reader/read-catalog.mjs, /catalog]
+          parse: ndjson
+          kinds: &records [api, component, domain, group, resource, system, user]
+    records: *records
+    # How often each kind is read again without a restart.
+    freshness: {api: 1m, component: 1m, domain: 1m, group: 1m, resource: 1m, system: 1m, user: 1m}
+
+authz:
+  model: model.fga
+  tuples:
+    - static:
+        # admin, so that contact fields (User.email) are not redacted; its token is read-only.
+        - {user: user:portal-reader, relation: admin, object: portal:catalog}
+
+kinds:
+"""
+for k, fs in kinds.items():
+    fs = common + fs
+    o += f"  - name: {k}\n{base}    fields:\n"
+    for n,t in fs:
+        o += f"      {n}: " + (t if t[0]=="{" else f"{{type: ref, to: {t}}}" if t in kinds else f"{{type: {t}}}") + "\n"
+    if k in rel:
+        o += "    relations:\n" + "".join(f"      {n}: {{to: {t}, many: true}}\n" for n,t in rel[k])
+    o += f"    map:\n      - from: catalog/{k.lower()}\n        id: \"'{k.lower()}:' + record.slug\"\n        set: >-\n          {{"
+    o += ",\n           ".join(f"'{n}': record.{src.get(n,n)}" for n,_ in fs) + "}\n"
+    if k in rel:
+        o += "        relations:\n" + "".join(f"          {n}: record.{n}\n" for n,_ in rel[k])
+o += f"""  - name: Group
+{base}    map:
+      - from: catalog/group
+        id: "'group:' + record.slug"
+        set: "{{'title': record.title, 'type': record.type, 'parent': record.parent, 'members': record.members}}"
+  - name: User
+{base}    map:
+      - from: catalog/user
+        id: "'user:' + record.slug"
+        set: "{{'name': record.title, 'email': record.email}}"
+"""
+open("/work/portal/seikika.yaml","w").write(o)
+P
+export PATH=/work/bin:$PATH; node /work/reader/read-catalog.mjs /catalog | jq -r .kind | sort | uniq -c
+seikika --version; seikika validate /work/portal; seikika doctor /work/portal; seikika connector records --portal /work/portal --name catalog | tail -3 | cut -c1-500
+1798181471 exec_create: bash -lc cat > /work/start.sh <<"S"
+#!/usr/bin/env bash
+# Starts the portal in the background. Stop it with: /work/start.sh --stop
+export PATH=/work/bin:$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+export SEIKIKA_AUTH_MODE=token SEIKIKA_OPENFGA_BIN=/work/bin/openfga SEIKIKA_STATE_DIR=/work/state
+exec seikika serve /work/portal --listen 127.0.0.1:8080 "${1:---detach}"
+S
+chmod +x /work/start.sh; which psql
+python3 -c "import psycopg" 2>&1|tail -1
+psql postgres://postgres:portal@127.0.0.1:5432/postgres -c "create database seikika"
+/work/start.sh; umask 077; export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+/work/bin/seikika token create --user portal-reader --label "catalog reader" --scope read > /work/token.out; sed "s/[A-Za-z0-9_-]\{20,\}/<redacted>/g" /work/token.out; sleep 8; curl -s 127.0.0.1:8080/readyz; find /work/state -type f; tail -20 $(find /work/state -name "*.log")
+1798181483 exec_create: bash -lc mkdir -p /work/dbtool && cd /work/dbtool && npm init -y >/dev/null && npm i pg 2>&1 | tail -1
+cat > q.mjs <<"J"
+import pg from "pg"; const c=new pg.Client(process.argv[2]); await c.connect(); const r=await c.query(process.argv[3]); console.log(JSON.stringify(r.rows)); await c.end();
+J
+node q.mjs postgres://postgres:portal@127.0.0.1:5432/postgres "create database seikika"
+/work/start.sh; umask 077; export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+/work/bin/seikika token create --user portal-reader --label "catalog reader" --scope read > /work/token.out; sed "s/[A-Za-z0-9_-]\{20,\}/<redacted>/g" /work/token.out; sleep 8; curl -s 127.0.0.1:8080/readyz; echo; tail -15 /work/state/served/catalog/serve.log
+1798181505 exec_create: bash -lc umask 077; grep -v " " /work/token.out | tail -1 | tr -d "\n" > /work/token; wc -c /work/token; cat > /work/check.mjs <<"J"
+import fs from "fs"; import {createRequire} from "module"; const Y=createRequire("/work/reader/")("yaml");
+const T=fs.readFileSync("/work/token","utf8").trim(), B="http://127.0.0.1:8080/v1/entities?kind=";
+let bad=0;
+const want={}; for(const d of fs.readdirSync("/catalog")) for(const f of ["catalog-info.yaml","org.yaml"]){const p=`/catalog/${d}/${f}`; if(fs.existsSync(p)) for(const x of Y.parseAllDocuments(fs.readFileSync(p,"utf8"))){const j=x.toJS(); if(j)(want[j.kind]??=[]).push(j)}}
+for(const k of Object.keys(want).sort()){ let got=[],cur; do{ const r=await fetch(B+k+(cur?"&cursor="+encodeURIComponent(cur):""),{headers:{authorization:"Bearer "+T}}); const j=await r.json(); if(!got.length&&k=="Component"&&process.argv[2])console.log(JSON.stringify((j.items??j.entities)?.[0])); got.push(...(j.items??j.entities??[])); cur=j.next_cursor }while(cur);
+ const ids=new Set(got.map(e=>e.id)); const w=want[k].map(j=>k.toLowerCase()+":"+j.metadata.name); const miss=w.filter(i=>!ids.has(i));
+ let mism=0; if(k=="Component") for(const j of want[k]){const e=got.find(e=>e.id=="component:"+j.metadata.name); const f=e?.fields??e; if(f?.owner!==j.spec.owner||f?.lifecycle!==j.spec.lifecycle){mism++;console.log("mismatch",j.metadata.name,f?.owner,f?.lifecycle)}}
+ console.log(k,"files",w.length,"api",got.length,"missing",miss.length,"mismatch",mism) }
+J
+node /work/check.mjs v
+U="http://127.0.0.1:8080/v1/entities?kind=Component"
+curl -s -o /dev/null -w "none %{http_code}\n" $U; curl -s -o /dev/null -w "bad %{http_code}\n" -H "Authorization: Bearer nope" $U; curl -s -o /dev/null -w "header-identity %{http_code}\n" -H "x-seikika-user: portal-reader" $U
+curl -s -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/v1/entities/user:eva.macdowell
+mkdir /catalog/zz-probe; printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-probe\nspec:\n  type: service\n  lifecycle: experimental\n  owner: team-a\n  system: no-such-system\n  dependsOn: [resource:nope]\n" > /catalog/zz-probe/catalog-info.yaml
+cat > /work/get.sh <<"S"
+curl -s -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities/$1"
+S
+s=$(date +%s); until bash /work/get.sh component:zz-probe | grep -q experimental; do sleep 2; [ $(($(date +%s)-s)) -gt 100 ] && break; done; echo "add seen after $(($(date +%s)-s))s"; bash /work/get.sh component:zz-probe | head -c 1500
+1798181556 exec_create: bash -lc sed -i s/experimental/deprecated/ /catalog/zz-probe/catalog-info.yaml; s=$(date +%s); until bash /work/get.sh component:zz-probe | grep -q deprecated; do sleep 2; [ $(($(date +%s)-s)) -gt 100 ] && break; done; echo "edit seen after $(($(date +%s)-s))s"; bash /work/get.sh component:artist-lookup | jq -c .outbound,.inbound; bash /work/get.sh group:team-a | jq -c .fields
+DB=postgres://postgres:portal@127.0.0.1:5432/seikika; node /work/dbtool/q.mjs $DB "select relname,n_live_tup from pg_stat_user_tables where n_live_tup>0 order by 2 desc limit 12"
+1798181617 exec_create: rm /catalog/zz-probe/catalog-info.yaml
+1798181617 exec_create: rmdir /catalog/zz-probe
+1798181624 exec_create: bash -lc s=$(date +%s); while bash /work/get.sh component:zz-probe | grep -q deprecated; do sleep 2; [ $(($(date +%s)-s)) -gt 100 ] && break; done; echo "removal seen after $(($(date +%s)-s))s"
+mkdir -p /work/t/bad /work/t/good; printf "kind: Component\nmetadata: {name: [\n" >/work/t/bad/catalog-info.yaml; printf "kind: API\nmetadata: {name: ok}\n" >/work/t/good/catalog-info.yaml; node /work/reader/read-catalog.mjs /work/t | cut -c1-80; echo rc $?
+/work/start.sh --stop; curl -s -m2 -o /dev/null -w "down %{http_code}\n" http://127.0.0.1:8080/readyz
+/work/start.sh; DB=postgres://postgres:portal@127.0.0.1:5432/seikika
+bash /work/get.sh component:petstore | jq -c .snapshot,.fields.owner
+node /work/dbtool/q.mjs $DB "select count(*) from snapshots"; sleep 75; node /work/dbtool/q.mjs $DB "select count(*) from snapshots"; grep -E "WARN|ERROR" /work/state/served/catalog/serve.log | tail -5 | cut -c1-300; ls /catalog | wc -l; ls -l /work/token /work/token.out; grep -c "" /work/token.out
+1798181744 exec_create: bash -lc node /work/check.mjs; curl -s 127.0.0.1:8080/readyz; echo; ps -eo pid,ppid,etimes,args | grep -vE "ps -eo|postgres: " | cut -c1-140; ls -A /catalog; curl -s -o /dev/null -w "none %{http_code}\n" "http://127.0.0.1:8080/v1/entities?kind=User"
+1798181748 exec_create: bash -lc DB=postgres://postgres:portal@127.0.0.1:5432/seikika; Q="select relname,n_live_tup from pg_stat_user_tables where relname in ('snapshots','input_versions','raw_records')"; node /work/dbtool/q.mjs $DB "$Q"; curl -s 127.0.0.1:8080/readyz; sleep 90; node /work/dbtool/q.mjs $DB "$Q"; curl -s 127.0.0.1:8080/readyz; echo; grep -E "WARN|ERROR" /work/state/served/catalog/serve.log | tail -5 | cut -c1-300; ls -l /work/token*; ps -eo pid,args | grep -cE "[s]leep 75|[g]et.sh"
+1798181841 exec_create: bash -lc cd /source; grep -rniE "delete from .*(snapshots|input_versions)|prune|retention" crates/seikika-store/src crates/seikika-api/src | head; node /work/dbtool/q.mjs postgres://postgres:portal@127.0.0.1:5432/seikika "select relname, pg_total_relation_size(relid) bytes, n_live_tup from pg_stat_user_tables where relname in ('snapshots','input_versions')"; curl -s -o /dev/null -w "%{http_code}\n" 127.0.0.1:8080/readyz; pgrep -a seikika

@@ -30,7 +30,7 @@ const { chromium } = require("playwright");
   });
   await page.goto(`${url}/e/repository%3Apayments-api?as=alice`);
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
-  const before = await page.locator(".asof code").first().textContent();
+  const before = await page.locator(".portal-snapshot code").first().textContent();
   // The rule sits in its scorecard's row of the report card, which may start folded.
   const ruleId = page.locator(".rid", { hasText: "branch-protected" });
   const failedRule = page.locator(".report-card .rule.fail").filter({ has: ruleId });
@@ -51,8 +51,8 @@ const { chromium } = require("playwright");
   if (!finalSnapshot || !(await page.getByRole("status").filter({ hasText: "Refreshed at snapshot" }).innerText()).includes(finalSnapshot)) {
     throw new Error("Refresh status must identify the final connector snapshot");
   }
-  await page.waitForFunction((b) => document.querySelector(".asof code")?.textContent !== b, before, { timeout: 10000 });
-  const after = await page.locator(".asof code").first().textContent();
+  await page.waitForFunction((b) => document.querySelector(".portal-snapshot code")?.textContent !== b, before, { timeout: 10000 });
+  const after = await page.locator(".portal-snapshot code").first().textContent();
   await ruleRow.waitFor({ state: "attached" });
   if (!(await ruleRow.evaluate(row => row.open))) await ruleRow.locator(":scope > summary").click();
   await failedRule.first().waitFor();
