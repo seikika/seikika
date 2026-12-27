@@ -1,89 +1,97 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: 6bdc87d4135a
+subjectHash: ab51334effb1
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: notifications-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T08:59:19Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [notifications-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
-  - criterion: answers-first
-    revision: 1
-    verdict: pass
-    reason: >-
-      The maintainer has no notifications, and at both widths the first screen
-      says "Nothing unread" with a link to all of them. All says "Nothing yet"
-      and what will come here. With invented messages put in by the browser, a
-      request that waits for approval comes first at 1280, under Waiting for
-      your approval, then the rest from new to old.
-    quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: unread. <a href="#notifications?view=all">Show all notifications</a>
-  - criterion: honest-gaps
-    revision: 1
-    verdict: pass
-    reason: >-
-      The portal's own count is 0 and the page says nothing is unread. When I
-      made the service fail, the page said it was unavailable and offered
-      Retry, and did not say that nothing is unread. A list that goes on has
-      Show older. With sources said to be still read, a line at the top says
-      that lists are incomplete. By its source the page also says when
-      approvals could not be checked, which I did not see.
-    quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: Requests that wait for your approval could not be checked.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: The list could not be updated, so newer notifications may be missing.
-  - criterion: leads-somewhere
-    revision: 1
-    verdict: pass
-    reason: >-
-      In the real portal the only item is the link to all notifications, and
-      it works. With invented messages, the request to approve and the failed
-      run each open the run's address, the item named opens its catalog page,
-      and a message from a tool has a link named after the site it opens. An
-      announcement names who sent it and links to their team. I could not see
-      a real run open, because the portal has none.
-    quotes:
-      - path: npm/ui/src/components/PortalNotifications.vue
-        text: "const runHref = (n: Notification) =>"
-      - {path: npm/ui/src/components/PortalNotifications.vue, text: ">Open on {{ host(n.link)?.name }}</a>"}
-  - criterion: plain-words
-    revision: 1
-    verdict: pass
-    reason: >-
-      I read Unread, All, Settings, Announce, Nothing unread, Muted senders
-      and the form for an announcement, and each says what it does. The form
-      says that everyone who can sign in sees the message on each page until
-      they dismiss it. A run is named in words, for example "Refresh on
-      seikika-cli failed", not by its id. Announcement, Take back and Mute
-      with the sender's name are clear.
-    quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: >-
-        Nothing yet. You will see approvals that wait on you, how your own runs
-        ended, and messages from connected systems.
-  - criterion: keeps-place
-    revision: 1
-    verdict: pass
-    reason: >-
-      With 45 invented runs in pages of 20, I pressed Show older, opened the
-      31st with Enter and went Back, at 1280 and at 390. The run was still
-      31st, shown as read, with the focus on it at the same height, and the
-      list was in order from new to old, also after a reload. Runs opened from
-      the first page, by keyboard and by pointer, kept their place too, and
-      the next Tab went to the link after the run. Show older moved the focus
-      to the first new row. On my earlier looks Take back, Mute, Retry and an
-      unsent announcement kept the place.
-    quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: >-
-        // One that was opened from an older page can stand here already, and
-        keeps its place by age.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      text: const opened = keptInPlace<Notification[]>("opened notifications", []);
+- criterion: answers-first
+  revision: 1
+  verdict: pass
+  reason: >-
+    The maintainer has no notifications, and at both widths the first screen
+    says "Nothing unread" with a link to all of them. In a separate portal
+    built from the starter, the owner of a repository that falls short of a
+    campaign got one message, "Repository basics to silver: due by
+    2026-12-30".
+  quotes:
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 287
+    text: unread. <a href="#notifications?view=all">Show all notifications</a>
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 250
+    text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
+- criterion: honest-gaps
+  revision: 1
+  verdict: pass
+  reason: >-
+    The page says nothing is unread and the portal's own answer is an empty
+    list. In the trial portal somebody who owns nothing in the campaign saw
+    no message, and the owner's message went away once the repository had
+    reached the goal. By its source the page says when approvals could not
+    be checked and when the list could not be updated, which I did not see.
+  quotes:
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 248
+    text: Requests that wait for your approval could not be checked.
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 247
+    text: The list could not be updated, so newer notifications may be missing.
+- criterion: leads-somewhere
+  revision: 1
+  verdict: pass
+  reason: >-
+    The one link in the empty inbox opens the list of all notifications, at
+    both widths. By its source a run opens the run, an entity its page and a
+    reminder the campaign it is about. I did not open a real run from here,
+    because the portal has none.
+  quotes:
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 149
+    text: 'const runHref = (n: Notification) =>'
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 267
+    text: >-
+      <a v-else-if="n.campaign" :href="'#campaign/' + encodeURIComponent(n.campaign)"
+      @click="open(n)">{{ n.title }}</a>
+- criterion: plain-words
+  revision: 1
+  verdict: pass
+  reason: >-
+    Read Unread, All, Settings, Announce, Nothing unread and the text of the
+    empty list, which now also says that reminders of campaigns come here. A
+    request that waits names who asked and what it is about, by the source.
+  quotes:
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 286
+    text: Reminders of campaigns come here too.
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 255
+    text: '" asked for this. "'
+- criterion: keeps-place
+  revision: 1
+  verdict: pass
+  reason: >-
+    Opened the link to all notifications with the keyboard and went Back at
+    both widths: the focus was on the same link in view. The earlier review
+    tried Show older and opening a run with 45 invented messages. The code
+    that keeps the place, and shows an opened message as read when the
+    reader comes back, is unchanged since then.
+  quotes:
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 70
+    text: >-
+      const opened = keptInPlace<Notification[]>("opened notifications", []);
+  - path: npm/ui/src/components/PortalNotifications.vue
+    line: 135
+    text: >-
+      // One that was opened from an older page can stand here already, and
+      keeps its place by age.
 summary: >-
-  An empty inbox is honest and clear, and a full one, tried with invented
-  messages, puts approvals first. Back from an opened run keeps the
-  reader's place, also after Show older.
+  An empty inbox is honest and clear. Reminders of campaigns reached only
+  the owner of what falls short, and went away once it was done.

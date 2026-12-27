@@ -1,29 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: fde0b52079bf
+subjectHash: 5fab55c3baed
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-27T16:47:08Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate still turns the catalog files of repositories into records. It
-      now also reads them from GitLab, Azure DevOps and Bitbucket, and the
-      crate docs say so. That is the same job on other hosts, and it matches
-      the connector role in docs/v1-spec.md. Each host has its own module
-      behind one small set of questions, and caching and waiting are shared.
-      The limit is size: with its tests the crate has about 9,100 lines, most
-      of them for Backstage and the hosts.
+      The crate turns the catalog files of repositories into records, from
+      checkouts, GitHub, GitLab, Azure DevOps and Bitbucket. The new claims
+      module decides which repository a name belongs to while another one
+      cannot be read, which is part of that job. Each host has its own module
+      behind one small set of questions. The limit is size: with its tests the
+      crate has about 9,500 lines, most of them for Backstage and the hosts.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
       line: 5
@@ -39,9 +39,9 @@ verdicts:
     verdict: pass
     reason: >-
       It has only a binary target and no workspace crate depends on it. The
-      host reaches it through Source and run_stdio. The pub items in its
-      modules are not reachable from outside. The contract is its settings,
-      record kinds, IDs and a cursor the portal stores as opaque text.
+      host reaches it through Source and run_stdio. The contract is its
+      settings, record kinds, IDs and a cursor the portal stores as opaque
+      text.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
       line: 29
@@ -63,42 +63,44 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The riskiest path is a partial read that ends as complete, because a
-      portal then removes records. The three cases that the last review left
-      are repaired and tested: a folder that GitHub lists only in part, a page
-      that cannot be read, and a slip in a name with splitKinds. Other tests
-      cover broken files in each mode, a directory that cannot be listed, a
-      pattern that is not followed, and refused or half answers from the other
-      hosts. All 76 tests that ran passed, and the built binary kept its
-      records in every case of the earlier reviews. That includes a file cut
-      down to a single word with splitKinds, which now has a test. A file of
-      something else beside the descriptors does not stop a deliberate
-      removal.
+      Two paths are the riskiest. The first is a partial read that ends as
+      complete, because a portal then removes records. The cases of the
+      earlier reviews have tests: broken files, a folder listed in part, a
+      slip in a name, half an answer from a host. The second is new: a
+      component that changes hands while a file cannot be read. I broke six of
+      its rules. Five losses failed a test, among them what a repository may
+      claim on a new portal, what is remembered after a restart, and who keeps
+      a name when a file breaks later. One narrow case went unnoticed: whether
+      a name that two repositories dispute is still held back when one of them
+      breaks again. All 79 tests passed here.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 1096
+      line: 1098
       text: async fn a_file_that_is_not_yaml_removes_nothing() {
-    - path: crates/seikika-connector-git-files/src/main.rs
-      line: 1136
-      text: async fn a_slip_in_a_kind_or_a_name_removes_nothing() {
-    - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 1409
-      text: >-
-        async fn
-        from_github_a_folder_of_a_large_repository_is_listed_by_itself() {
     - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 580
-      text: async fn a_broken_file_keeps_the_documents_of_its_entities() {
-    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 612
+      line: 625
       text: async fn a_directory_that_cannot_be_listed_removes_nothing() {
-    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 483
-      text: async fn a_slip_in_a_kind_a_name_or_a_pattern_removes_nothing() {
     - path: crates/seikika-connector-git-files/src/hosts/tests.rs
       line: 689
       text: async fn half_an_answer_and_no_repositories_are_failures() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 1522
+      text: >-
+        async fn
+        a_new_portal_shows_what_can_be_read_and_lets_nobody_keep_a_disputed_claim()
+        {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 983
+      text: >-
+        async fn a_restart_while_a_file_is_broken_gives_its_entities_to_nobody()
+        {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 1580
+      text: async fn a_file_that_breaks_later_keeps_its_say_on_new_names_only() {
+    - path: crates/seikika-connector-git-files/src/backstage/claims.rs
+      line: 83
+      text: 'pub fn is_disputed(&self, name: &str) -> bool {'
 summary: >-
-  The connector keeps one job on more hosts, and a private implementation.
-  Reads that are partial no longer end as complete in the cases of the
-  earlier reviews, and tests hold that.
+  The connector keeps one job on several hosts, and a private
+  implementation. Tests hold that a partial read removes nothing and that
+  a broken file gives its names to nobody.

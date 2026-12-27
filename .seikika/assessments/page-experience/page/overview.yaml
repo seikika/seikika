@@ -1,23 +1,27 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 54e2625e9dce
+subjectHash: be2e2c74b3f7
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: overview-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T09:13:39Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [overview-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Opened Home as maintainer at 1280x800 and 390x844 and waited for it to
-      settle. Before any scrolling both widths say "60 of 107 entities your
-      teams own by name fail a rule", what is in order, and how old the
-      reading is. The phone needs no sideways scrolling for it. The result for
-      the whole catalog starts on the second screen, and a link in the first
-      panel jumps to it.
+      Opened Home as maintainer at 1280x800 and 390x844. Before any scrolling
+      both widths say "60 of 107 entities your teams own by name fail a rule",
+      what is in order, and how old the reading is. The page took five to
+      seven seconds to settle, and once more than 25 while the portal was
+      starting. The phone needs no sideways scrolling.
     quotes:
     - path: npm/ui/src/attention.ts
+      line: 88
       text: >-
         your teams own by name ${failing.length === 1 ? "fails" : "fail"} a
         rule`
@@ -25,62 +29,60 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Compared the totals on Home with the check map, the lists behind it and
-      two records, at both widths. Home and the map both say 534 failed, 145
-      not run, 173 not assessed, 2 waived and 12,695 passed of 13,549.
-      "Crates, reviewed by agents" now has 29 failed and 130 not assessed, and
-      "No doubts" on seikika-api is not assessed in the list and on its own
-      page. Home names the three line coverage scorecards that have no results
-      and says they are not counted. The portal had finished its first read,
-      so its wording for that time was not seen.
+      Compared Home with the check map: both say 507 failed, 150 not run, 144
+      not assessed, 2 waived and 14,145 passed. Home names the three line
+      coverage scorecards that have no results and says they are not counted.
+      While sources were being read it said so, and a line at the top said
+      that lists and counts were incomplete. By its source the repository's
+      level waits until then.
     quotes:
     - path: npm/report-ui/src/views/ReportBriefing.vue
+      line: 81
       text: no results yet and
+    - path: npm/report-ui/src/views/ReportBriefing.vue
+      line: 87
+      text: Its level appears here once the sources have been read.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Followed the team, an owned item, a scorecard, campaigns, unrun checks
-      and the suggested investigation with the keyboard, and each opened a
-      page about that thing. The team page has Open an issue, and the three
-      scorecards without results are links. An item that fails here opens on
-      its Results tab, which reads 2/2 gold; its two failures and their fixes
-      are one tab further, under Quality. The list of unrun checks says only
-      "no data from connector runner", without a next step.
+      Followed the team, a scorecard that fails, one without results, the most
+      failures and the check map with the keyboard, and each opened a page
+      about that thing. The team page has Open an issue. The headline moves
+      the reader to the table that names the rules.
     quotes:
     - path: npm/ui/src/components/PortalTeams.vue
+      line: 135
       text: A team’s page lists its members and everything it owns.
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Read the first two screens at both widths. The headline, the panel What
-      your teams own, its row count and caption, the results and the search
-      box now all say "entities", as in "60 of 107 entities your teams own by
-      name", "10,063 entities that name no owner" and "107 owned entities",
-      and the word item is nowhere on the page. The order of the levels, what
-      None means and what a meta-standard column scores are each said in a
-      sentence. "Not run", "Not assessed" and "Waived" name different things,
-      and rows carry names, not ids.
+      Read the first two screens at both widths. The headline, the panel, its
+      row count and caption and the results all say "entities". The order of
+      the levels, what None means and what a meta-standard column scores are
+      each said in a sentence. Rows carry names, not ids.
     quotes:
-    - {path: npm/ui/src/components/PortalTeams.vue, text: "' owned entities'"}
+    - path: npm/ui/src/components/PortalTeams.vue
+      line: 162
+      text: "' owned entities'"
     - path: npm/ui/src/attention.ts
+      line: 88
       text: '"entity" : "entities"} your teams own by name'
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard, opened the link to the items without an owner twice,
-      the team and ten other links and went Back: once the page had loaded,
-      focus was on the same link in view. A condition typed into the table
-      filter, its one matching row and the focus on it survived opening that
-      row and going Back, at both widths. After "Newer data — update" focus
-      moved to the start of the content, as the button goes away. Once, while
-      the portal was slow, Back from the team ended at the first heading
-      instead.
+      With the keyboard at both widths, opened the team, two scorecards, the
+      most failures and the check map and went Back: the focus was on the same
+      link in view each time. The headline moves the focus to the heading of
+      the table. Following a link puts the focus on the heading of the new
+      page.
     quotes:
     - path: npm/report-ui/src/ReportApp.vue
+      line: 552
       text: if (patient && links.length < of) return false;
 summary: >-
   Home answers at once in one vocabulary, its counts agree with the check
-  map and the records, and it returns the reader to the right link.
+  map, it says when the portal is still reading, and it returns the reader
+  to the right link.
