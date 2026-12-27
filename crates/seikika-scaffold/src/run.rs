@@ -101,9 +101,11 @@ pub struct Import {
     pub repository: String,
     #[serde(rename = "ref")]
     pub reference: String,
-    /// The GitHub host, such as `github.com`.
+    /// The source host, such as `github.com`.
     pub host: String,
-    /// The organization that new repositories go to.
+    /// `github` or `gitlab`.
+    pub kind: String,
+    /// The organization or group that new repositories go to.
     pub org: String,
     pub connector: String,
     /// The kind of the action's target.
@@ -153,6 +155,7 @@ pub fn import(templates: &[(String, String)], options: &Import) -> Result<Import
     let mut options = json!(options);
     options["local"] = json!(LOCAL);
     options["github"] = json!(publish::GITHUB);
+    options["gitlab"] = json!(publish::GITLAB);
     let templates: Vec<Value> = templates
         .iter()
         .map(|(path, text)| json!({"path": path, "text": text}))
@@ -161,6 +164,16 @@ pub fn import(templates: &[(String, String)], options: &Import) -> Result<Import
         "import",
         &json!({"templates": templates, "options": options}),
     )
+}
+
+/// A host that a repository picker can lead to.
+#[derive(Debug, serde::Serialize)]
+pub struct AnswerHost {
+    pub host: String,
+    /// `github` or `gitlab`.
+    pub kind: String,
+    /// The owner that a bare repository name gets.
+    pub account: String,
 }
 
 /// The answers to a template's form, as Backstage's own page would send them.
@@ -181,7 +194,7 @@ pub fn answers(
     text: &str,
     doc: Option<usize>,
     values: &Value,
-    hosts: &[(String, String)],
+    hosts: &[AnswerHost],
 ) -> Result<Answers, String> {
     let asked = json!({"text": text, "doc": doc, "values": values, "hosts": hosts});
     engine()?.call("answers", &asked)

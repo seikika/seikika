@@ -86,6 +86,73 @@ fn an_import_into_a_portal_prints_only_what_it_lacks() {
     assert!(manifest.contains("kind: ServiceTemplate"), "{manifest}");
 }
 
+/// The manifest and the report of an import, whose manifest is a valid portal.
+fn valid(root: &Path, more: &[&str]) -> (serde_json::Value, String) {
+    let (_, manifest, report) = import(root, more);
+    let portal = root.join("seikika.yaml");
+    std::fs::write(&portal, &manifest).expect("write the manifest");
+    let checked = seikika(&["validate", root.to_str().expect("a plain path")]);
+    let said = String::from_utf8_lossy(&checked.stdout);
+    assert!(checked.status.success(), "{said}\n{manifest}");
+    std::fs::remove_file(portal).expect("remove the manifest");
+    (serde_norway::from_str(&manifest).expect("YAML"), report)
+}
+
+const TO_GITLAB: &str = "  - {id: fetch, action: 'fetch:template', input: {url: 'https://gitlab.com/acme/eng/skeletons/-/tree/main/go'}}\n  \
+    - {id: publish, action: 'publish:gitlab', input: {repoUrl: 'gitlab.com?owner=acme/eng&repo=x'}}\n  \
+    - {id: open, action: 'publish:gitlab:merge-request', input: {repoUrl: 'gitlab.com?owner=acme/ops&repo=y'}}\n";
+
+#[test]
+fn a_template_on_github_can_publish_to_gitlab() {
+    let root = checkout(TO_GITLAB);
+    let (manifest, report) = valid(root.path(), &[]);
+    assert!(
+        report.starts_with("cron-job (job/template.yaml): check the points below"),
+        "{report}"
+    );
+    assert!(
+        report.contains("edit: gitlab: publishes to gitlab.com. Store a GitLab token"),
+        "{report}"
+    );
+    let config = &manifest["connectors"][0]["config"];
+    assert_eq!(config["org"], "acme");
+    assert_eq!(
+        config["gitlab"],
+        serde_json::json!({"group": "acme/eng", "token": "${secret:gitlab-token}"})
+    );
+    let template = &config["templates"]["cron-job"];
+    assert_eq!(template["sources"][0], "gitlab.com/acme/eng/skeletons");
+    assert_eq!(template["owners"][0], "gitlab.com/acme/ops");
+    assert!(!manifest["actions"][0]["expect"].is_null());
+}
+
+#[test]
+fn a_template_can_live_on_gitlab() {
+    let steps = TO_GITLAB.replace("gitlab.com", "git.acme.dev");
+    let root = checkout(&steps);
+    let more = [
+        "--host",
+        "git.acme.dev",
+        "--host-kind",
+        "gitlab",
+        "--repository",
+        "acme/eng/templates",
+    ];
+    let (manifest, report) = valid(root.path(), &more);
+    assert!(!report.contains("unsupported"), "{report}");
+    let connector = &manifest["connectors"][0];
+    assert_eq!(connector["package"], "builtin:gitlab");
+    let config = &connector["config"];
+    assert_eq!(
+        (&config["group"], &config["url"]),
+        (&"acme/eng".into(), &"https://git.acme.dev".into())
+    );
+    let template = &config["templates"]["cron-job"];
+    assert_eq!(template["repository"], "acme/eng/templates");
+    assert_eq!(template["sources"][0], "acme/eng/skeletons");
+    assert_eq!(template["owners"][0], "acme/ops");
+}
+
 #[test]
 fn a_directory_without_templates_is_an_error() {
     let root = tempfile::tempdir().expect("a directory");

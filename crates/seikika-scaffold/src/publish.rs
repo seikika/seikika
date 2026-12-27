@@ -306,6 +306,17 @@ pub const GITHUB: [&str; 10] = [
     "github:branch-protection:create",
 ];
 
+/// The GitLab actions that `seikika-templates` carries out.
+pub const GITLAB: [&str; 7] = [
+    "publish:gitlab",
+    "publish:gitlab:merge-request",
+    "gitlab:repo:push",
+    "gitlab:group:ensureExists",
+    "gitlab:projectVariable:create",
+    "gitlab:issues:create",
+    "gitlab:pipeline:trigger",
+];
+
 /// The outputs of a GitHub step that succeeds. Commits and numbers are not known before it runs.
 pub fn predict(action: &str, input: &Value) -> Result<Outputs, String> {
     let target = Target::parse(input)?;

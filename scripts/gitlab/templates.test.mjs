@@ -4,13 +4,16 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { before, after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { start, token as practice } from '../../examples/create-service/practice-github.mjs';
 import { parseMessages } from '../github-emulate/messages.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const binary = `${root}/target/debug/seikika-connector-gitlab`;
+const binary = (host) => `${root}/target/debug/seikika-connector-${host}`;
 const env = Object.fromEntries(readFileSync(execFileSync(`${root}/scripts/gitlab/harness.sh`, ['env'], { encoding: 'utf8' }).trim(), 'utf8')
   .trim().split('\n').map((line) => line.split(/=(.*)/s)));
 const url = env.GITLAB_URL;
@@ -87,11 +90,11 @@ async function publish({ parameters, steps, output = {} }, files = {}) {
   commit = await send('templates', Object.fromEntries(all.map(([path, content]) => [`t${directory}/${path}`, content])));
 }
 
-async function connector(command, options = {}, more = {}) {
+async function connector(command, options = {}, { program = 'gitlab', ...more } = {}) {
   const templates = { create: { repository: `${org}/templates`, ref: 'main', template: `t${directory}/template.yaml`, ...options } };
   const config = { group: org, url, token, kinds: [], templates, ...more };
   const stdout = await new Promise((resolve, reject) => {
-    const child = execFile(binary, { env: { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify(config) }, timeout: 60_000 }, (error, output, stderr) => (
+    const child = execFile(binary(program), { env: { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify(config) }, timeout: 60_000 }, (error, output, stderr) => (
       error ? reject(new Error(stderr, { cause: error })) : resolve(output)));
     child.stdin.end(`${JSON.stringify({ type: 'command', command_id: 'cmd_1', ...command })}\n`);
   });
@@ -265,6 +268,39 @@ test('groups are made before the project that goes into them', async () => {
   assert.equal((await api(`/groups/${id(`${org}/payments`)}`)).name, 'Pay ments');
   const project = await api(`/projects/${id(`${org}/payments/api/gateway`)}`);
   assert.deepEqual([project.id, project.empty_repo], [run.outputs.project, true]);
+});
+
+test('a template on GitHub publishes to GitLab', async () => {
+  const checkout = mkdtempSync(join(tmpdir(), 'templates-'));
+  const steps = [
+    { id: 'fetch', action: 'fetch:template', input: { url: './skeleton', values: {} } },
+    { id: 'publish', action: 'publish:gitlab', input: { repoUrl } },
+    { id: 'open', action: 'publish:gitlab:merge-request', input: { repoUrl: infrastructure, title: 'From GitHub', branchName: 'from-github', sourcePath: '.', targetPath: 'github' } },
+  ];
+  writeFileSync(join(checkout, 'template.yaml'), JSON.stringify({
+    apiVersion: 'scaffolder.backstage.io/v1beta3', kind: 'Template', metadata: { name: 'service' }, spec: { type: 'service', parameters: { properties: { repoUrl: { type: 'string', 'ui:field': 'RepoUrlPicker' } } }, steps },
+  }));
+  mkdirSync(join(checkout, 'skeleton'));
+  writeFileSync(join(checkout, 'skeleton/main.go'), 'package main\n');
+  const github = await start(0, { repository: 'templates', directory: checkout });
+  try {
+    const entry = { repository: 'acme/templates', ref: 'v1.0.0', template: 'template.yaml' };
+    const more = { program: 'github', org: 'acme', apiUrl: github.url, token: practice, inventory: false, gitlab: { url, token, group: org } };
+    // The picker does not say which host it is for: the steps do.
+    const { run } = await both({ repoUrl: 'from-github' }, entry, more);
+    assert.equal(run.outputs.repository, `${org}/from-github`);
+    assert.deepEqual(Object.keys(await tree(`${org}/from-github`, 'master')), ['.seikika-template.json', 'main.go']);
+    assert.ok((await tree(`${org}/infrastructure`, 'from-github'))['github/main.go']);
+    const command = { command: 'refresh', kind: 'generated-repository', external_ids: [run.outputs.generatedId, 'github:generated/999'] };
+    const refreshed = await connector(command, entry, more);
+    assert.deepEqual(refreshed.filter((m) => ['record', 'not_found'].includes(m.type)).map((m) => m.data?.path ?? m.external_id), [`${org}/from-github`, 'github:generated/999']);
+
+    const without = await act('preview', { repoUrl: 'x' }, {}, entry, { ...more, gitlab: undefined });
+    assert.match(without.blockers.join(), /give the connector access to GitLab under `gitlab`/);
+  } finally {
+    await github.close();
+    rmSync(checkout, { recursive: true });
+  }
 });
 
 test('a pipeline is started, and no trigger token stays behind', async () => {

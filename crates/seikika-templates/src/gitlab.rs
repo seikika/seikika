@@ -14,22 +14,13 @@ use futures_util::future::BoxFuture;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
 use seikika_scaffold::Operation;
+use seikika_scaffold::publish::GITLAB;
 use seikika_scaffold::run::Outputs;
 use serde_json::{Value, json};
 use std::time::Duration;
 
 mod steps;
 
-/// The actions that this host carries out.
-pub const ACTIONS: [&str; 7] = [
-    "publish:gitlab",
-    "publish:gitlab:merge-request",
-    "gitlab:repo:push",
-    "gitlab:group:ensureExists",
-    "gitlab:projectVariable:create",
-    "gitlab:issues:create",
-    "gitlab:pipeline:trigger",
-];
 /// GitLab lists 100 files in a page.
 const MAX_LISTED: usize = 20_000;
 
@@ -341,7 +332,7 @@ impl Host for GitLab {
     }
 
     fn runs(&self, action: &str) -> bool {
-        ACTIONS.contains(&action)
+        GITLAB.contains(&action)
     }
 
     fn fills(&self, action: &str) -> bool {

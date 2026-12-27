@@ -16,6 +16,7 @@ get /orgs/{org}/installations
 get /orgs/{org}/repos
 get /orgs/{org}/teams/{team_slug}
 get /repos/{owner}/{repo}
+get /repos/{owner}/{repo}/actions/secrets/public-key
 get /repos/{owner}/{repo}/actions/workflows
 get /repos/{owner}/{repo}/actions/workflows/{workflow_id}
 get /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs
@@ -23,6 +24,7 @@ get /repos/{owner}/{repo}/branches/{branch}
 get /repos/{owner}/{repo}/collaborators
 get /repos/{owner}/{repo}/commits/{ref}
 get /repos/{owner}/{repo}/contents/{path}
+get /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key
 get /repos/{owner}/{repo}/git/blobs/{file_sha}
 get /repos/{owner}/{repo}/git/ref/{ref}
 get /repos/{owner}/{repo}/git/trees/{tree_sha}
@@ -51,9 +53,11 @@ post /repos/{owner}/{repo}/pulls
 post /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
 put /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
 put /repos/{owner}/{repo}/actions/oidc/customization/sub
+put /repos/{owner}/{repo}/actions/secrets/{secret_name}
 put /repos/{owner}/{repo}/branches/{branch}/protection
 put /repos/{owner}/{repo}/collaborators/{username}
 put /repos/{owner}/{repo}/environments/{environment_name}
+put /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}
 put /repos/{owner}/{repo}/topics
 `.trim().split('\n').map((line) => line.split(' '));
 const PROSE = new Set(['description', 'summary', 'externalDocs', 'tags', 'operationId', 'x-github', 'example']);

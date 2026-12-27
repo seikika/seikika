@@ -300,7 +300,7 @@ function answered(field, value, where) {
   if (isObject(value) && isObject(field.properties)) return completed([field], value, where);
   if (typeof value !== "string" || !value) return value;
   if (REPOSITORY_FIELDS.has(field["ui:field"]) && !value.includes("?")) {
-    const [host, account] = where.find(([host]) => options.allowedHosts?.includes(host)) ?? where[0];
+    const { host, account } = where.find(({ host }) => options.allowedHosts?.includes(host)) ?? where[0];
     const owner = options.allowedOwners?.length === 1 ? options.allowedOwners[0] : account;
     return `${host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
   }
@@ -335,6 +335,13 @@ function completed(sections, values, where) {
   return { ...out, ...Object.fromEntries(Object.entries(values).filter(([name]) => !Object.hasOwn(out, name) && !set.has(name))) };
 }
 
+/** The hosts, with one that the steps publish to first: a picker does not have to say which it is for. */
+function ordered(hosts, steps) {
+  const actions = steps.map((step) => String(step.action));
+  const publishes = ({ kind }) => actions.some((action) => action.startsWith(`${kind}:`) || action.startsWith(`publish:${kind}`));
+  return [...hosts].sort((a, b) => publishes(b) - publishes(a));
+}
+
 /** The names that a template's steps read from `secrets`. A `token` input is not used here. */
 function secretNames(value, found = new Set()) {
   if (Array.isArray(value)) for (const item of value) secretNames(item, found);
@@ -345,6 +352,16 @@ function secretNames(value, found = new Set()) {
       for (const [, dotted, quoted] of expression.matchAll(/\bsecrets(?:\.(\w+)|\[["']([^"']+)["']\])/g)) found.add(dotted ?? quoted);
   }
   return found;
+}
+
+/** A connector has access to one GitLab, with the group of the first template that needs it. */
+function oneGitLab(one, imported) {
+  const first = imported.map((other) => other.gitlab).find(Boolean);
+  if (!one.gitlab || !first) return;
+  if (one.gitlab.host !== first.host) {
+    one.notes.push({ level: "unsupported", at: "gitlab", message: `publishes to ${one.gitlab.host}, and the connector has access to one GitLab, ${first.host}` });
+    one.status = "unsupported";
+  } else if (one.gitlab.group !== first.group) one.template.owners = [...new Set([...(one.template.owners ?? []), `${first.host}/${one.gitlab.group}`])];
 }
 
 const input = () => run.input;
@@ -368,7 +385,7 @@ const calls = {
   answers({ text, doc, values, hosts }) {
     const { parameters, steps } = template(text, doc).spec;
     const sections = [parameters ?? []].flat().filter(isObject);
-    return { sections: sections.filter((s) => !("when" in s)).map(withoutSecrets), parameters: JSON.stringify(completed(sections, values, hosts)), secrets: [...secretNames(steps)] };
+    return { sections: sections.filter((s) => !("when" in s)).map(withoutSecrets), parameters: JSON.stringify(completed(sections, values, ordered(hosts, steps))), secrets: [...secretNames(steps)] };
   },
   /** The action, settings and notes for each template, and the manifest that holds them. */
   import({ templates, options }) {
@@ -380,6 +397,7 @@ const calls = {
         const one = { ...importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] }), path };
         for (let suffix = 2, { name } = one; names.has(one.name); suffix++) one.name = one.action.name = `${name}-${suffix}`;
         names.add(one.name);
+        oneGitLab(one, imported);
         imported.push(one);
       } catch (error) {
         refused.push(`${path}: ${error.message}`);

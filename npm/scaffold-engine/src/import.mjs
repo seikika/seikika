@@ -41,9 +41,10 @@ function pickedKinds(options) {
 }
 
 class Form {
-  constructor({ org, host, kinds, note }) {
+  constructor({ org, host, gitlab, kinds, note }) {
     this.org = org;
     this.host = host;
+    this.gitlab = gitlab;
     this.owners = new Set();
     this.kinds = new Map(kinds.map((kind) => [kind.toLowerCase(), kind]));
     this.note = note;
@@ -152,15 +153,18 @@ class Form {
       out.pattern = NAME;
       delete out.format;
       const owners = list(options.allowedOwners).filter((owner) => typeof owner === "string");
-      const owner = owners.length === 1 ? owners[0] : this.org;
+      const hosts = list(options.allowedHosts).filter((host) => typeof host === "string");
+      // The host that the connector completes a bare name with.
+      const elsewhere = this.gitlab && (hosts.length ? !hosts.includes(this.host) && hosts.includes(this.gitlab.host) : this.gitlab.only);
+      const org = elsewhere ? this.gitlab.group : this.org;
+      const owner = owners.length === 1 ? owners[0] : org;
       out.description = `${out.description ? `${out.description.trimEnd()} ` : ""}The repository's name in ${owner}.`;
       const names = list(options.allowedRepos).filter((repo) => typeof repo === "string");
       if (names.length) out.enum = names;
-      if (owners.length === 1 && owner.toLowerCase() !== this.org.toLowerCase()) this.owners.add(owner);
-      if (owners.length > 1) this.note("edit", name, `lets people choose between ${owners.join(", ")}. A name goes to ${this.org}`);
-      const hosts = list(options.allowedHosts).filter((host) => typeof host === "string");
-      if (hosts.length && !hosts.includes(this.host)) this.note("unsupported", name, `is for ${hosts.join(", ")}`);
-      if (options.requestUserCredentials) this.note("note", name, "asks for the person's own GitHub access in Backstage. Here the connector's access is used, and the run records who asked");
+      if (owners.length === 1 && !inside(owner, org, elsewhere || this.gitlab?.home)) this.owners.add(elsewhere ? `${this.gitlab.host}/${owner}` : owner);
+      if (owners.length > 1) this.note("edit", name, `lets people choose between ${owners.join(", ")}. A name goes to ${org}`);
+      if (hosts.length && !elsewhere && !hosts.includes(this.host)) this.note("unsupported", name, `is for ${hosts.join(", ")}`);
+      if (options.requestUserCredentials) this.note("note", name, "asks for the person's own access in Backstage. Here the connector's access is used, and the run records who asked");
     } else if (Object.hasOwn(PICKERS, picker ?? "")) {
       const wanted = pickedKinds(options).length ? pickedKinds(options) : PICKERS[picker];
       const kinds = wanted.map((kind) => this.kinds.get(kind.toLowerCase())).filter(Boolean);
@@ -302,6 +306,47 @@ class Form {
   }
 }
 
+/** Whether `owner` is what `org` already allows. A GitLab group allows the groups in it. */
+const inside = (owner, org, nested) => {
+  const [a, b] = [owner.toLowerCase(), org.toLowerCase()];
+  return a === b || (nested && a.startsWith(`${b}/`));
+};
+
+/** The host and the parts that a step's `repoUrl` names, as far as it is written out. */
+function named(step) {
+  const [, host, query] = /^([^?$]+)\??(.*)$/.exec(String(step.input?.repoUrl ?? "")) ?? [];
+  let owner = /(?:^|&)owner=([^&$]+)(?:&|$)/.exec(query ?? "")?.[1];
+  try {
+    owner &&= decodeURIComponent(owner);
+  } catch {
+    // It stays as it is written.
+  }
+  return { host, owner };
+}
+
+/** The repository pickers of a form, wherever they are in it. */
+function* pickers(value) {
+  if (Array.isArray(value)) for (const item of value) yield* pickers(item);
+  else if (isObject(value)) {
+    if (REPOSITORY.has(value["ui:field"])) yield isObject(value["ui:options"]) ? value["ui:options"] : {};
+    for (const item of Object.values(value)) yield* pickers(item);
+  }
+}
+
+/** The GitLab that a template changes: its host, the group it goes to, and whether it is the only host. */
+function gitlabOf(entity, { host, org, kind, github, gitlab }) {
+  const steps = entity.spec.steps.filter((step) => gitlab.includes(step.action));
+  if (kind === "gitlab") return { host, group: org, home: true, only: false };
+  if (!steps.length) return undefined;
+  const options = [...pickers(entity.spec.parameters)];
+  const written = steps.map(named).filter((at) => at.host);
+  const offered = options.flatMap((o) => list(o.allowedHosts)).filter((h) => typeof h === "string" && h !== host && !/github|bitbucket|azure|gitea|gerrit/.test(h));
+  const owners = options.map((o) => list(o.allowedOwners)).filter((o) => o.length === 1).flat();
+  const only = !entity.spec.steps.some((step) => github.includes(step.action));
+  const group = written.map((at) => at.owner).find(Boolean) ?? (only ? owners[0] : undefined);
+  return { host: written[0]?.host ?? offered[0] ?? "gitlab.com", group: /^[\w.-]+(\/[\w.-]+)*$/.test(group ?? "") ? group : org, home: false, only };
+}
+
 /** Every step's strings, and the repositories and owners that they name. */
 function* strings(value) {
   if (typeof value === "string") yield value;
@@ -310,40 +355,42 @@ function* strings(value) {
 }
 
 /** What the connector has to know to run the steps, and what it cannot run. */
-function settings(entity, { repository, ref, path, org, host: own, local, github, secrets, picked, note }) {
+function settings(entity, { repository, ref, path, org, host: own, kind, local, github, gitlab, elsewhere, secrets, picked, note }) {
   const out = { repository, ref, template: path };
   const [sources, owners, actions, endpoints] = [new Set(), new Set(picked), {}, {}];
-  const elsewhere = "https://FILL-IN.example";
+  const fill = "https://FILL-IN.example";
   for (const step of entity.spec.steps) {
     const { action } = step;
     if (action.startsWith("fetch:")) {
       const url = step.input?.url;
-      const at = typeof url === "string" ? /^https?:\/\/([^/]+)\/([^/]+)\/([^/?#]+)/.exec(url) : undefined;
+      const at = typeof url === "string" ? /^https?:\/\/([^/]+)\/([^?#]+?)\/([^/?#]+?)(?:\.git)?(?=\/-\/|\/(?:tree|blob|raw|edit)\/|\/?(?:[?#]|$))/.exec(url) : undefined;
+      const other = at && at[1] !== own && at[1] === elsewhere?.host;
       if (at && at[0].includes("${{")) note("edit", step.id ?? action, `reads ${url}. List the repositories it may read under the template's \`sources\``);
-      else if (at && at[1] !== own) note("unsupported", step.id ?? action, `reads from ${at[1]}`);
-      else if (at && `${at[2]}/${at[3]}` !== repository) sources.add(`${at[2]}/${at[3]}`);
+      else if (at && at[1] !== own && !other) note("unsupported", step.id ?? action, `reads from ${at[1]}`);
+      else if (at && `${at[2]}/${at[3]}` !== repository) sources.add(`${other ? `${at[1]}/` : ""}${at[2]}/${at[3]}`);
     }
-    if (github.includes(action))
-      for (const [, host, query] of String(step.input?.repoUrl ?? "").matchAll(/^([^?$]+)\?(.*)$/g)) {
-        const owner = /(?:^|&)owner=([A-Za-z0-9_.-]+)(?:&|$)/.exec(query)?.[1];
-        if (host !== own) note("unsupported", step.id ?? action, `changes a repository on ${host}`);
-        else if (owner && owner.toLowerCase() !== org.toLowerCase()) owners.add(owner);
-      }
+    const published = (kind === "github" ? github : []).includes(action) || gitlab.includes(action);
+    if (published) {
+      const { host, owner } = named(step);
+      const [home, allowed, prefix] = gitlab.includes(action) ? [elsewhere.host, elsewhere.group, elsewhere.home ? "" : `${elsewhere.host}/`] : [own, org, ""];
+      if (host && host !== home) note("unsupported", step.id ?? action, `changes a repository on ${host}`);
+      else if (owner && /^[\w./-]+$/.test(owner) && !inside(owner, allowed, gitlab.includes(action))) owners.add(`${prefix}${owner}`);
+    }
     if (step.input?.copyWithoutRender) note("edit", step.id ?? action, "uses `copyWithoutRender`, which Backstage has removed and now ignores. Rename it to `copyWithoutTemplating`");
     if (action === "http:backstage:request") {
       const path = String(step.input?.path ?? "").replace(/^\/*(?:api\/)?/, "");
       const place = /^(proxy\/[\w.-]+|(?!proxy\b)[\w.-]+)/.exec(path)?.[1] ?? "PATH";
-      endpoints[`/api/${place}`] = { url: elsewhere };
+      endpoints[`/api/${place}`] = { url: fill };
       note("edit", step.id ?? action, `sends a request to /api/${place} of the Backstage backend. Under \`endpoints\`, say where that is, and the headers it needs`);
       continue;
     }
     if (action === "catalog:fetch") {
-      endpoints["/api/catalog"] = { url: `${elsewhere}/api/catalog` };
+      endpoints["/api/catalog"] = { url: `${fill}/api/catalog` };
       note("edit", step.id ?? action, "reads the catalog. Under `endpoints`, name a catalog that answers as Backstage's does, such as Backstage or a portal with the Backstage API");
       continue;
     }
-    if (local.includes(action) || github.includes(action)) {
-      if (list(Object.keys(step.input?.secrets ?? {})).length) note("unsupported", step.id ?? action, `sets repository secrets with ${action}`);
+    if (local.includes(action) || published) {
+      if (step.input?.signCommit === true && gitlab.includes(action)) note("unsupported", step.id ?? action, "signs its commit (`signCommit`)");
       if (step.input?.forceFork) note("unsupported", step.id ?? action, "opens its pull request from a fork (`forceFork`)");
       continue;
     }
@@ -351,8 +398,9 @@ function settings(entity, { repository, ref, path, org, host: own, local, github
       actions[action] = "skip";
       note("note", step.id ?? action, "sends a Backstage notification. Seikika tells people how their run ended, so the step is skipped");
     } else {
-      if (!(action in actions)) note("unsupported", step.id ?? action, `uses ${action}. Map it to a workflow that does the same, or to "skip"`);
-      actions[action] = { workflow: `${org}/REPOSITORY/.github/workflows/WORKFLOW.yml@main` };
+      const [what, stand] = kind === "gitlab" ? ["pipeline", `${org}/PROJECT@main`] : ["workflow", `${org}/REPOSITORY/.github/workflows/WORKFLOW.yml@main`];
+      if (!(action in actions)) note("unsupported", step.id ?? action, `uses ${action}. Map it to a ${what} that does the same, or to "skip"`);
+      actions[action] = { [what]: stand };
     }
   }
   if (sources.size) out.sources = [...sources];
@@ -382,11 +430,14 @@ export function importOne(entity, options) {
   const note = (level, at, message) => {
     if (!notes.some((n) => n.at === at && n.message === message)) notes.push({ level, at, message });
   };
-  const form = new Form({ org: options.org, host: options.host, kinds: options.kinds, note });
+  const elsewhere = gitlabOf(entity, options);
+  const form = new Form({ org: options.org, host: options.host, gitlab: elsewhere, kinds: options.kinds, note });
   for (const section of list(entity.spec.parameters)) if (isObject(section)) form.section(section);
-  const template = settings(entity, { ...options, picked: form.owners, note });
+  const template = settings(entity, { ...options, elsewhere, picked: form.owners, note });
+  if (elsewhere && !elsewhere.home) note("edit", "gitlab", `publishes to ${elsewhere.host}. Store a GitLab token with the scope \`api\` for the connector, and check the group under \`gitlab\``);
   const name = slug(entity.metadata.name);
-  const creates = entity.spec.steps.some((step) => ["publish:github", "github:repo:push"].includes(step.action));
+  // A project without a first commit does not say which template made it.
+  const creates = entity.spec.steps.some(({ action, input }) => ["publish:github", "github:repo:push"].includes(action) || (action === "publish:gitlab" && input?.sourcePath !== false && !input?.skipExisting));
   const written = [entity.metadata.title, entity.metadata.description].filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim().replace(/\s+/g, " ").replace(/\.$/, "")).join(". ");
   const action = {
     name,
@@ -401,7 +452,7 @@ export function importOne(entity, options) {
     annotations: { destructive: false, idempotent: false, openWorld: true },
   };
   const worst = ["unsupported", "edit"].find((level) => notes.some((n) => n.level === level));
-  return { name, template, action, notes, status: worst ?? "unchanged" };
+  return { name, template, action, notes, status: worst ?? "unchanged", ...(elsewhere && !elsewhere.home && { gitlab: elsewhere }) };
 }
 
 const KINDS = [
@@ -425,7 +476,7 @@ const KINDS = [
 ];
 
 /** The manifest for the imported templates: a whole portal, or what an existing one needs besides. */
-export function manifest(imported, { org, host, connector, portal }) {
+export function manifest(imported, { org, host, kind: source, connector, portal }) {
   const templates = Object.fromEntries(imported.map(({ name, template }) => [name, template]));
   const records = ["repository-template", "generated-repository"];
   const kinds = KINDS.map((kind) => ({
@@ -434,14 +485,20 @@ export function manifest(imported, { org, host, connector, portal }) {
   }));
   const actions = imported.map(({ action }) => action);
   const read = { records, refresh: Object.fromEntries(records.map((r) => [r, ["external_ids"]])), freshness: Object.fromEntries(records.map((r) => [r, "15m"])) };
+  const other = imported.map((one) => one.gitlab).find(Boolean);
+  const address = (at) => at !== "gitlab.com" && { url: `https://${at}` };
+  const gitlab = other && { gitlab: { ...address(other.host), group: other.group, token: "${secret:gitlab-token}" } };
+  const access = source === "gitlab"
+    ? { group: org, ...address(host), token: "${secret:gitlab-token}", kinds: [] }
+    : { org, ...(host !== "github.com" && { apiUrl: `https://${host}/api/v3` }), token: "${secret:github-token}", inventory: false, ...gitlab };
   const out = portal
-    ? { connectors: [{ name: connector, config: { templates }, ...read }], ...(portal.templateKind ? {} : { kinds }), actions }
+    ? { connectors: [{ name: connector, config: { ...gitlab, templates }, ...read }], ...(portal.templateKind ? {} : { kinds }), actions }
     : {
       apiVersion: "seikika.com/v1alpha1",
       portal: { name: "software-templates", title: "Software templates", owner: "group:platform", seikika: "0.1" },
       connectors: [{
-        name: connector, package: "builtin:github", runtime: "in-image",
-        config: { org, ...(host !== "github.com" && { apiUrl: `https://${host}/api/v3` }), token: "${secret:github-token}", inventory: false, templates },
+        name: connector, package: `builtin:${source}`, runtime: "in-image",
+        config: { ...access, templates },
         ...read,
       }],
       kinds, actions,

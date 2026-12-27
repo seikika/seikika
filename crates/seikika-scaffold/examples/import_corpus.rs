@@ -73,6 +73,7 @@ fn check(t: &Value, options: &BTreeMap<&str, &str>) -> Option<Value> {
         repository: repository.to_owned(),
         reference: "main".into(),
         host: "github.com".into(),
+        kind: "github".into(),
         org: repository.split('/').next().unwrap_or_default().to_owned(),
         connector: "github".into(),
         template_kind: "SoftwareTemplate".into(),

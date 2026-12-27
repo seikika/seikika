@@ -11,11 +11,12 @@
 
 use crate::requests::{self, Endpoint};
 use crate::step::{Context, Made, blocked};
-use crate::{Entry, Host, Listing, gitlab, only, valid_group, valid_name, valid_path, valid_ref};
+use crate::{Entry, Host, Listing, only, valid_group, valid_name, valid_path, valid_ref};
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use seikika_connect::sdk::{Hidden, Out};
 use seikika_scaffold::location::{self, Location};
-use seikika_scaffold::run::{self, Answers, Outputs};
+use seikika_scaffold::publish;
+use seikika_scaffold::run::{self, AnswerHost, Answers, Outputs};
 use seikika_scaffold::{File, Need, Operation, Options, Run, Tree};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
@@ -397,7 +398,7 @@ impl Runner<'_> {
             return requests::request(context, operation, made, out).await;
         }
         let Some(host) = hosts.into_iter().find(|h| h.runs(action)) else {
-            return blocked(match gitlab::ACTIONS.contains(&action.as_str()) {
+            return blocked(match publish::GITLAB.contains(&action.as_str()) {
                 true => format!(
                     "step {step} uses {action}: give the connector access to GitLab under `gitlab`"
                 ),
@@ -655,7 +656,13 @@ impl Runner<'_> {
         let (text, commit, address) = self.software_template(t, pins, read).await?;
         let bad = |e: String| Stop::Blocked(vec![e]);
         let hosts = self.hosts.iter();
-        let hosts: Vec<_> = hosts.map(|h| (h.web(), h.account().to_owned())).collect();
+        let hosts: Vec<_> = hosts
+            .map(|h| AnswerHost {
+                host: h.web(),
+                kind: h.kind().to_owned(),
+                account: h.account().to_owned(),
+            })
+            .collect();
         let answers = run::answers(&text, None, &command["inputs"], &hosts);
         let answers = answers.map_err(bad)?;
         let mut problems = invalid(&answers).map_err(bad)?;

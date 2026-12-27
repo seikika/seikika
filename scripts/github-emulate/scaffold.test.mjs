@@ -14,7 +14,14 @@ const org = 'seikika-fixture';
 const token = 'emulate-test-token';
 const source = `/repos/${org}/software-templates`;
 /** What the emulator does not have. GitHub's description still checks each request. */
-const ABSENT = /\/(environments|actions\/variables|actions\/oidc)(\/|$)/;
+const ABSENT = /\/(environments|actions\/variables|actions\/oidc|actions\/secrets)(\/|$)/;
+/** Requests to set a secret, as their path and what they send. */
+const secrets = [];
+function absent(method, url, body) {
+  if (url.endsWith('/secrets/public-key')) return { status: 200, body: { key_id: '7', key: Buffer.alloc(32, 9).toString('base64') } };
+  if (method === 'PUT' && url.includes('/secrets/')) secrets.push([url, typeof body === 'string' || Buffer.isBuffer(body) ? JSON.parse(body) : body]);
+  return { status: 201, body: {} };
+}
 let github;
 let checked;
 
@@ -45,7 +52,7 @@ before(async () => {
     },
   });
   const pass = forward(github.url);
-  checked = await serve(async (method, url, body, headers) => (ABSENT.test(url) ? { status: 201, body: {} } : pass(method, url, body, headers)));
+  checked = await serve(async (method, url, body, headers) => (ABSENT.test(url) ? absent(method, url, body) : pass(method, url, body, headers)));
 });
 
 beforeEach(async () => {
@@ -111,11 +118,11 @@ test('a template creates a repository with its settings, as the preview said', a
       { id: 'publish', action: 'publish:github', input: {
         allowedHosts: ['github.com'], repoUrl: '${{ parameters.repoUrl }}', description: 'A ledger\n', defaultBranch: 'trunk', repoVisibility: 'public',
         topics: ['Java'], collaborators: [{ team: 'group:default/payments', access: 'push' }, { user: 'user:default/ann', access: 'admin' }],
-        repoVariables: { REGION: 'eu' }, gitCommitMessage: 'Start', gitAuthorName: 'Ann', requiredCommitSigning: false,
+        repoVariables: { REGION: 'eu' }, secrets: { NPM: 'npm-token-value' }, gitCommitMessage: 'Start', gitAuthorName: 'Ann', requiredCommitSigning: false,
       } },
       { id: 'environment', action: 'github:environment:create', input: {
         repoUrl: '${{ parameters.repoUrl }}', name: 'prod', reviewers: ['group:default/payments', 'user:default/ann'], customBranchPolicyNames: ['main'],
-        deploymentBranchPolicy: { protected_branches: false, custom_branch_policies: true }, environmentVariables: { A: 'b' },
+        deploymentBranchPolicy: { protected_branches: false, custom_branch_policies: true }, environmentVariables: { A: 'b' }, secrets: { DEPLOY: 'deploy-token-value' },
       } },
       { id: 'hook', action: 'github:webhook', input: { repoUrl: '${{ parameters.repoUrl }}', webhookUrl: 'https://hooks.example/x', webhookSecret: 'hush' } },
       { id: 'register', action: 'catalog:register', input: { repoContentsUrl: '${{ steps.publish.output.repoContentsUrl }}', catalogInfoPath: '/catalog-info.yaml' } },
@@ -130,13 +137,17 @@ test('a template creates a repository with its settings, as the preview said', a
   assert.deepEqual(preview.warnings, ['publish:github has no input allowedHosts, so it is ignored']);
   assert.deepEqual(preview.effects.map((e) => `${e.operation} ${e.resource}`), [
     `create github:repository/${org}/ledger`, `grant github:team/${org}/payments`, 'grant github:user/ann',
-    `update github:topics/${org}/ledger`, `create github:actions-variable/${org}/ledger/REGION`, `create github:contents/${org}/ledger`,
-    `update github:branch-protection/${org}/ledger/trunk`, `create github:environment/${org}/ledger/prod`,
+    `update github:topics/${org}/ledger`, `create github:actions-variable/${org}/ledger/REGION`, `update github:actions-secret/${org}/ledger/NPM`, `create github:contents/${org}/ledger`,
+    `update github:branch-protection/${org}/ledger/trunk`, `create github:environment/${org}/ledger/prod`, `update github:actions-secret/${org}/ledger/prod/DEPLOY`,
     `create github:webhook/${org}/ledger/https://hooks.example/x`,
   ]);
-  assert.ok(!JSON.stringify(preview).includes('hush'));
+  assert.ok(!/hush|token-value/.test(JSON.stringify([preview, run])));
+  const sent = secrets.splice(0);
+  assert.deepEqual(sent.map(([url, body]) => [url.split(`${org}/ledger/`)[1], body.key_id]), [['actions/secrets/NPM', '7'], ['environments/prod/secrets/DEPLOY', '7']]);
+  // A sealed box is 48 bytes longer than what it holds.
+  assert.deepEqual(sent.map(([, body]) => Buffer.from(body.encrypted_value, 'base64').length), [15 + 48, 18 + 48]);
   assert.deepEqual(run.effects, preview.effects);
-  assert.deepEqual(preview.effects[5].after.files, ['.seikika-template.json', 'LEDGER.md', 'catalog-info.yaml', 'start.sh']);
+  assert.deepEqual(preview.effects[6].after.files, ['.seikika-template.json', 'LEDGER.md', 'catalog-info.yaml', 'start.sh']);
   assert.equal(await read('ledger', 'LEDGER.md'), 'port {{ x }} high\n');
   assert.match(await read('ledger', 'catalog-info.yaml'), /name: ledger\nspec:\n {2}owner: group:default\/payments/);
   const made = await api(`/repos/${org}/ledger`);
@@ -205,8 +216,8 @@ test('a preview says what stops a template', async () => {
   assert.match(await blockers(step('acme:thing')), /step s uses acme:thing, which this connector does not run/);
   assert.match(await blockers(step('publish:github', { repoUrl: 'github.com?owner=other&repo=x' })), /add other to the template's `owners`/);
   assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=infrastructure` })), /already exists/);
-  assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=x`, secrets: { A: 'b' } })), /its input secrets is not supported/);
-  assert.match(await blockers(step('fetch:template', { url: 'https://github.com/other/templates/tree/main/x' })), /reads other\/templates: add it to the template's `sources`/);
+  assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=x`, secrets: { 'A B': 'b' } })), /"A B" is not the name of a secret/);
+  assert.match(await blockers(step('fetch:template', { url: 'https://github.com/other/templates/tree/main/x' })), /reads other\/templates: add other\/templates to the template's `sources`/);
   assert.match(await blockers(step('fetch:plain', { url: 'https://evil.example/a/b' })), /not in github\.com/);
   assert.match(await blockers(step('github:actions:dispatch', { repoUrl: `github.com?owner=${org}&repo=infrastructure`, workflowId: 'x.yml', branchOrTagName: 'main' })), /no workflow x\.yml/);
   assert.match(await blockers(step('debug:log', { message: '${{ secrets.KEY }}' })), /reads secrets\.KEY/);

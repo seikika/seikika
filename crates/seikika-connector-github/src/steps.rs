@@ -32,6 +32,14 @@ enum Todo {
     Commit(Commit),
     PullRequest(Box<PullRequest>),
     Calls(Vec<Call>),
+    Secret(Secret),
+}
+
+/// A secret of a repository or environment, whose secrets are at `path`.
+struct Secret {
+    path: String,
+    name: String,
+    value: String,
 }
 
 struct Call {
@@ -220,6 +228,39 @@ fn call(method: Method, path: String, body: Value) -> Call {
         body,
         returns,
     }
+}
+
+/// The secrets that a step sets on a repository or environment. A requester sees their names.
+fn secrets(input: &Input<'_>, whose: &str, path: &str) -> Result<Vec<Act>, Stop> {
+    let mut acts = vec![];
+    for (name, value) in input.pairs("secrets") {
+        let known = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+        let (Some(value), true) = (value.as_str(), !name.is_empty() && name.bytes().all(known))
+        else {
+            return blocked(format!("{name:?} is not the name of a secret with a text"));
+        };
+        let effect = effect(
+            format!("actions-secret/{whose}/{name}"),
+            Does::Update,
+            json!({"name": name}),
+            format!("Set the Actions secret {name} of {whose}"),
+        );
+        let (path, name, value) = (path.to_owned(), name.clone(), value.to_owned());
+        acts.push(Act {
+            effect,
+            must: true,
+            todo: Todo::Secret(Secret { path, name, value }),
+        });
+    }
+    Ok(acts)
+}
+
+/// Encrypt a secret so that only the owner of the public key can read it, as GitHub asks for.
+fn sealed(value: &str, key: &str) -> Result<String, String> {
+    let key = BASE64.decode(key).map_err(|e| e.to_string())?;
+    let key = crypto_box::PublicKey::from_slice(&key).map_err(|e| e.to_string())?;
+    let sealed = key.seal(&mut crypto_box::aead::OsRng, value.as_bytes());
+    Ok(BASE64.encode(sealed.map_err(|e| e.to_string())?))
 }
 
 fn protection(input: &Input<'_>, slug: &str, branch: &str) -> Act {
@@ -493,7 +534,7 @@ impl Doer<Todo> for Step<'_> {
         match todo {
             Todo::Commit(commit) => Some(&commit.files),
             Todo::PullRequest(asked) => Some(&asked.commit.files),
-            Todo::Create(_) | Todo::Calls(_) => None,
+            Todo::Create(_) | Todo::Calls(_) | Todo::Secret(_) => None,
         }
     }
 
@@ -673,7 +714,7 @@ impl GitHub {
                 "token" if !empty => made.warnings.push(format!(
                     "{action} uses the connector's own access, not the token of the person who asks"
                 )),
-                "secrets" | "forceFork" if !empty => {
+                "forceFork" if !empty => {
                     return blocked(format!("its input {name} is not supported"));
                 }
                 "subscribe" | "autoInit" => {}
@@ -730,7 +771,7 @@ impl GitHub {
             }
             "github:issues:create" => vec![issue(operation, &slug)?],
             "github:issues:label" => vec![label(operation, &slug)],
-            "github:environment:create" => vec![self.environment(&input, at, &slug).await?],
+            "github:environment:create" => self.environment(&input, at, &slug).await?,
             "github:webhook" => vec![webhook(&input, &slug)?],
             "github:branch-protection:create" => {
                 let branch = input.text("branch");
@@ -759,6 +800,8 @@ impl GitHub {
         made.branches.insert(key, input.branch().to_owned());
         let mut acts = vec![creation(&input, at, &slug)];
         acts.extend(settings(&input, at, &slug));
+        let path = format!("/repos/{slug}/actions/secrets");
+        acts.extend(secrets(&input, &slug, &path)?);
         if operation.action == "publish:github" {
             acts.extend(self.first_commit(context, operation, &slug)?);
         }
@@ -954,7 +997,12 @@ impl GitHub {
         Ok(Some(head["object"]["sha"].clone()))
     }
 
-    async fn environment(&self, input: &Input<'_>, at: &Target, slug: &str) -> Result<Act, Stop> {
+    async fn environment(
+        &self,
+        input: &Input<'_>,
+        at: &Target,
+        slug: &str,
+    ) -> Result<Vec<Act>, Stop> {
         let name = input.need("name")?;
         let mut reviewers = vec![];
         for reference in input.texts("reviewers") {
@@ -992,7 +1040,7 @@ impl GitHub {
         }
         let shown = input.0.as_object().into_iter().flatten();
         let after: Map<String, Value> = shown
-            .filter(|(key, _)| !["repoUrl", "token"].contains(&key.as_str()))
+            .filter(|(key, _)| !["repoUrl", "token", "secrets"].contains(&key.as_str()))
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let detail = format!("Create the environment {name} in {slug}");
@@ -1002,7 +1050,27 @@ impl GitHub {
             json!(after),
             detail,
         );
-        Ok(calls(true, effect, sent))
+        let mut acts = vec![calls(true, effect, sent)];
+        let whose = format!("{slug}/{name}");
+        acts.extend(secrets(input, &whose, &format!("{path}/secrets"))?);
+        Ok(acts)
+    }
+
+    /// Set a secret, for which GitHub hands out a key.
+    async fn set_secret(&self, secret: &Secret, out: &mut Out) -> Result<(), String> {
+        out.hide(&secret.value);
+        let read = call(
+            Method::GET,
+            format!("{}/public-key", secret.path),
+            Value::Null,
+        );
+        let key = self.send(&read).await?;
+        let sealed = sealed(&secret.value, key["key"].as_str().unwrap_or_default())
+            .map_err(|e| format!("the secret {}: {e}", secret.name))?;
+        let sent = json!({"encrypted_value": sealed, "key_id": key["key_id"]});
+        let path = format!("{}/{}", secret.path, secret.name);
+        self.send_once(Method::PUT, &path, Some(&sent)).await?;
+        Ok(())
     }
 
     /// Send the requests. False when there was nothing to change.
@@ -1040,6 +1108,7 @@ impl GitHub {
             Todo::PullRequest(asked) => {
                 return self.open(slug, &asked, made, outputs, out).await;
             }
+            Todo::Secret(secret) => self.set_secret(&secret, out).await?,
             Todo::Calls(calls) => {
                 for call in calls {
                     let answer = self.send(&call).await?;
@@ -1245,4 +1314,29 @@ fn entries(files: &Files) -> Tree<'_> {
             (path.as_str(), found)
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_owner_of_the_key_can_read_a_sealed_secret() {
+        let owner = crypto_box::SecretKey::generate(&mut crypto_box::aead::OsRng);
+        let key = BASE64.encode(owner.public_key().as_bytes());
+        let sent = BASE64.decode(sealed("hunter2", &key).unwrap()).unwrap();
+        assert_eq!(owner.unseal(&sent).unwrap(), b"hunter2");
+        assert!(sealed("hunter2", "short").is_err());
+    }
+
+    #[test]
+    fn a_preview_names_a_secret_and_does_not_show_it() {
+        let input = json!({"secrets": {"KEY": "hunter2"}});
+        let acts = secrets(&Input(&input), "acme/ledger", "/x").ok().unwrap();
+        assert_eq!(acts[0].effect["after"], json!({"name": "KEY"}));
+        for bad in ["", "../KEY", "A B"] {
+            let input = json!({"secrets": {bad: "x"}});
+            assert!(secrets(&Input(&input), "acme/ledger", "/x").is_err());
+        }
+    }
 }

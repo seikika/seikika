@@ -1,6 +1,6 @@
 //! `seikika template import`: a portal's settings for Backstage software templates.
 //!
-//! The templates stay as they are. This writes the action, with its form, and the GitHub
+//! The templates stay as they are. This writes the action, with its form, and the GitHub or GitLab
 //! connector's entry for each one, and says what a person still has to look at.
 
 use seikika_scaffold::location;
@@ -13,7 +13,7 @@ use std::process::{Command as Process, ExitCode};
 /// `seikika template` and what it takes.
 #[derive(clap::Subcommand)]
 pub enum Command {
-    /// Write the actions and the GitHub connector's settings that run Backstage templates in a
+    /// Write the actions and the connector's settings that run Backstage templates in a
     /// portal. The manifest goes to stdout and the list of what to check goes to stderr. The
     /// templates are read, not run or changed. Exit 1 when one of them needs something that
     /// Seikika does not support.
@@ -32,23 +32,44 @@ pub enum Command {
         /// The tag, branch or commit to run the templates from.
         #[arg(long = "ref", default_value = "main")]
         reference: String,
-        /// The organization that new repositories go to. The portal's, or the owner of the
+        /// The organization or group that new repositories go to. The portal's, or the owner of the
         /// repository, when left out.
         #[arg(long)]
         org: Option<String>,
-        /// The GitHub Enterprise Server that holds the templates, such as `github.example.com`. The
-        /// portal's, or the `origin` remote's, when left out.
+        /// The GitHub Enterprise Server or GitLab that holds the templates, such as
+        /// `github.example.com`. The portal's, or the `origin` remote's, when left out.
         #[arg(long)]
         host: Option<String>,
+        /// What the host is. The portal's connector or the host's name says it when left out.
+        #[arg(long, value_enum)]
+        host_kind: Option<HostKind>,
         /// How to print the result.
         #[arg(long, value_enum, default_value = "text")]
         format: crate::Format,
     },
 }
 
+/// A source host that templates can be read from.
+#[derive(Clone, Copy, PartialEq, clap::ValueEnum)]
+pub enum HostKind {
+    Github,
+    Gitlab,
+}
+
+impl HostKind {
+    fn name(self) -> &'static str {
+        match self {
+            HostKind::Github => "github",
+            HostKind::Gitlab => "gitlab",
+        }
+    }
+}
+
 /// What the import needs from an existing portal.
 #[derive(Default)]
 struct Portal {
+    /// The kind of host that its connector is for.
+    kind: Option<HostKind>,
     connector: Option<String>,
     org: Option<String>,
     host: Option<String>,
@@ -60,12 +81,18 @@ struct Portal {
     templates: Vec<(String, String)>,
 }
 
-fn portal(path: &Path) -> Result<Portal, String> {
+/// Read a portal: its connector for this kind of host, or the first one that it has.
+fn portal(path: &Path, kind: Option<HostKind>) -> Result<Portal, String> {
     let (_, manifest) = crate::install::manifest(path)?;
-    let github = manifest
-        .connectors
-        .iter()
-        .find(|c| c.package == "builtin:github");
+    let kinds = [HostKind::Github, HostKind::Gitlab].into_iter();
+    let found = kinds
+        .filter(|one| kind.is_none_or(|kind| kind == *one))
+        .find_map(|kind| {
+            let package = format!("builtin:{}", kind.name());
+            let connector = manifest.connectors.iter().find(|c| c.package == package)?;
+            Some((kind, connector))
+        });
+    let github = found.map(|(_, connector)| connector);
     let source = github.map(|c| format!("{}/repository-template", c.name));
     let shows_templates = |maps: &Value| {
         let maps = maps.as_array().into_iter().flatten();
@@ -80,8 +107,10 @@ fn portal(path: &Path) -> Result<Portal, String> {
     let named = templates.iter().map(|(name, _)| (*name).clone());
     let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
     Ok(Portal {
-        host: config["apiUrl"]
-            .as_str()
+        kind: found.map(|(kind, _)| kind),
+        host: ["url", "apiUrl"]
+            .iter()
+            .find_map(|key| config[key].as_str())
             .and_then(|url| url::Url::parse(url).ok()?.host_str().map(str::to_owned))
             .map(|host| match host.as_str() {
                 "api.github.com" => "github.com".to_owned(),
@@ -93,8 +122,9 @@ fn portal(path: &Path) -> Result<Portal, String> {
             .map(|(_, t)| (text(&t["repository"]), text(&t["template"])))
             .collect(),
         connector: github.map(|c| c.name.clone()),
-        org: github
-            .and_then(|c| c.config.as_ref()?["org"].as_str())
+        org: ["org", "group"]
+            .iter()
+            .find_map(|key| config[key].as_str())
             .map(str::to_owned),
         kinds: manifest.kinds.iter().map(|k| k.name.clone()).collect(),
         template_kind: manifest
@@ -125,12 +155,13 @@ fn remote(address: &str) -> Option<(String, String)> {
     let path = path.trim_start_matches(|c: char| c.is_ascii_digit() && address.contains("://"));
     let path = path.trim_start_matches('/').trim_end_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    is_slug(path).then(|| (host.to_owned(), path.to_owned()))
+    is_slug(path, true).then(|| (host.to_owned(), path.to_owned()))
 }
 
-fn is_slug(text: &str) -> bool {
+/// `owner/name`. In GitLab the owner can be a path of groups.
+fn is_slug(text: &str, nested: bool) -> bool {
     let parts: Vec<&str> = text.split('/').collect();
-    parts.len() == 2 && parts.iter().all(|part| !part.is_empty())
+    (parts.len() == 2 || nested && parts.len() > 2) && parts.iter().all(|part| !part.is_empty())
 }
 
 fn is_template(path: &Path) -> bool {
@@ -279,9 +310,11 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
         reference,
         org,
         host,
+        host_kind,
         format,
     } = command;
-    let portal = portal_path.as_deref().map(portal).transpose()?;
+    let portal = portal_path.as_deref().map(|path| portal(path, host_kind));
+    let portal = portal.transpose()?;
     let files = files(&paths)?;
     let root = root(&paths, &files[0])?;
     let origin = git(&root, &["remote", "get-url", "origin"]).and_then(|a| remote(&a));
@@ -289,18 +322,27 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
         .or_else(|| portal.as_ref().and_then(|p| p.host.clone()))
         .or_else(|| repository.is_none().then_some(origin.as_ref()?.0.clone()))
         .unwrap_or_else(|| "github.com".into());
-    if ["gitlab", "bitbucket", "dev.azure", "gitea", "codeberg"]
+    let kind = host_kind.or_else(|| portal.as_ref()?.kind);
+    let kind = kind.unwrap_or(match host.contains("gitlab") {
+        true => HostKind::Gitlab,
+        false => HostKind::Github,
+    });
+    if ["bitbucket", "dev.azure", "gitea", "codeberg"]
         .iter()
         .any(|other| host.contains(other))
     {
         return Err(format!(
-            "{host} is not a GitHub host, and Seikika runs templates only from GitHub"
+            "Seikika runs templates from GitHub and GitLab, and {host} is neither"
         ));
     }
+    let nested = kind == HostKind::Gitlab;
     let repository = repository
         .or_else(|| Some(origin?.1))
-        .ok_or("name the GitHub repository that holds the templates: --repository OWNER/NAME")?;
-    let Some((owner, _)) = repository.split_once('/').filter(|_| is_slug(&repository)) else {
+        .ok_or("name the repository that holds the templates: --repository OWNER/NAME")?;
+    let Some((owner, _)) = repository
+        .rsplit_once('/')
+        .filter(|_| is_slug(&repository, nested))
+    else {
         return Err(format!("--repository {repository} is not OWNER/NAME"));
     };
     let mut found = Found::default();
@@ -318,12 +360,13 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
         &templates,
         &Import {
             host,
+            kind: kind.name().into(),
             org: org
                 .or_else(|| own(|p| &p.org))
                 .unwrap_or_else(|| owner.to_owned()),
             repository: repository.clone(),
             reference,
-            connector: own(|p| &p.connector).unwrap_or_else(|| "github".into()),
+            connector: own(|p| &p.connector).unwrap_or_else(|| kind.name().into()),
             template_kind: own(|p| &p.template_kind).unwrap_or_else(|| "SoftwareTemplate".into()),
             kinds: known.map(|p| p.kinds.clone()).unwrap_or_default(),
             portal: known.map_or(
@@ -404,6 +447,10 @@ mod tests {
                 ("ghe.example", "acme/templates")
             );
         }
+        assert_eq!(
+            remote("git@gitlab.com:acme/eng/templates.git"),
+            Some(("gitlab.com".into(), "acme/eng/templates".into()))
+        );
         assert_eq!(remote("https://github.com/acme"), None);
         assert_eq!(remote("/srv/git/templates"), None);
     }
