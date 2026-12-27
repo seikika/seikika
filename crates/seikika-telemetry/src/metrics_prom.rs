@@ -44,6 +44,7 @@ pub struct Catalog {
     pub connector_freshness_seconds: IntGaugeVec,
     pub connector_failed_reads: IntGaugeVec,
     pub connector_incomplete_read: IntGaugeVec,
+    pub connector_never_read: IntGaugeVec,
     pub scoring_backlog: IntGauge,
     pub action_runs_total: IntCounterVec,
     pub index_freshness_seconds: IntGaugeVec,
@@ -62,15 +63,16 @@ struct Labelled {
     connector_freshness_seconds: IntGaugeVec,
     connector_failed_reads: IntGaugeVec,
     connector_incomplete_read: IntGaugeVec,
+    connector_never_read: IntGaugeVec,
     action_runs_total: IntCounterVec,
     index_freshness_seconds: IntGaugeVec,
     http_request_seconds: HistogramVec,
     postgres_connections: IntGaugeVec,
 }
 
-/// What each connector's reads look like, by connector and record kind: lag, freshness, failed reads
-/// and whether the last one was incomplete.
-fn connector_gauges() -> Result<[IntGaugeVec; 4], prometheus::Error> {
+/// What each connector's reads look like, by connector and record kind: lag, freshness, failed
+/// reads, whether the last one was incomplete and whether there was none yet.
+fn connector_gauges() -> Result<[IntGaugeVec; 5], prometheus::Error> {
     let connector = |name, help| IntGaugeVec::new(Opts::new(name, help), &["connector", "kind"]);
     Ok([
         connector(
@@ -88,6 +90,10 @@ fn connector_gauges() -> Result<[IntGaugeVec; 4], prometheus::Error> {
         connector(
             names::CONNECTOR_INCOMPLETE_READ,
             "1 while the last read left something out, such as a file with an error",
+        )?,
+        connector(
+            names::CONNECTOR_NEVER_READ,
+            "1 until a first read of the kind has ended, well or badly",
         )?,
     ])
 }
@@ -118,6 +124,7 @@ impl Labelled {
             connector_freshness_seconds,
             connector_failed_reads,
             connector_incomplete_read,
+            connector_never_read,
         ] = connector_gauges()?;
         let action_runs_total = IntCounterVec::new(
             Opts::new(names::ACTION_RUNS_TOTAL, "Action runs by action and state"),
@@ -157,6 +164,7 @@ impl Labelled {
             connector_freshness_seconds,
             connector_failed_reads,
             connector_incomplete_read,
+            connector_never_read,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -212,6 +220,7 @@ impl Catalog {
             connector_freshness_seconds,
             connector_failed_reads,
             connector_incomplete_read,
+            connector_never_read,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -238,6 +247,7 @@ impl Catalog {
             connector_freshness_seconds,
             connector_failed_reads,
             connector_incomplete_read,
+            connector_never_read,
             scoring_backlog,
             action_runs_total,
             index_freshness_seconds,
@@ -279,6 +289,8 @@ impl Catalog {
         self.registry
             .register(Box::new(self.connector_incomplete_read.clone()))?;
         self.registry
+            .register(Box::new(self.connector_never_read.clone()))?;
+        self.registry
             .register(Box::new(self.scoring_backlog.clone()))?;
         self.registry
             .register(Box::new(self.action_runs_total.clone()))?;
@@ -304,6 +316,7 @@ impl Catalog {
         let _ = self
             .connector_incomplete_read
             .with_label_values(&["_", "_"]);
+        let _ = self.connector_never_read.with_label_values(&["_", "_"]);
         let _ = self.action_runs_total.with_label_values(&["_", "pending"]);
         let _ = self
             .index_freshness_seconds

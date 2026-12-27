@@ -33,12 +33,13 @@ Scrape `/metrics` from inside your network. The portal serves it on its own addr
 | Why is it behind? | `seikika_publication_failures_total` | `SeikikaPublicationFails` |
 | Does a source not answer? | `seikika_connector_failed_reads` by `connector` and `kind` | `SeikikaSourceFails` |
 | Is part of a source left out, such as a file with an error? | `seikika_connector_incomplete_read` by `connector` and `kind`, which is 1 until a read is complete | `SeikikaSourceIncomplete` |
+| Has a source never been read, because its connector does not start? | `seikika_connector_never_read` by `connector` and `kind`, in the Next edition | `SeikikaSourceNeverRead` |
 | Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
 | Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 
 The repository has these [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts). Load the three files with `rule_files`, then set the thresholds from your own baseline. A route that waits on purpose, such as a connector's request for commands, has a long duration, so the latency rule leaves it out. Status 499 means that the sender gave up before the portal answered.
 
-A kind without a `freshness` policy is read once, when the portal starts. Its lag grows for as long as the portal runs, and no alert uses it. A connector that never starts has neither lag nor failures. `/readyz` counts such connectors under `connectors.reading`, and those that confinement refused under `connectors.refused`.
+A kind without a `freshness` policy is read once, when the portal starts. Its lag grows for as long as the portal runs, and no alert uses it. A connector that never starts has neither lag nor failures. In the Next edition, `seikika_connector_never_read` is 1 for its kinds. `/readyz` counts such connectors under `connectors.reading`, and those that confinement refused under `connectors.refused`.
 
 ## Fix a connector that fails or falls behind
 

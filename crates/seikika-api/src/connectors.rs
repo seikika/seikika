@@ -359,6 +359,13 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let Some(c) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return;
     };
+    if let Some(said) = s
+        .hub
+        .registration(connector)
+        .and_then(|r| not_offered(c, &r.capabilities))
+    {
+        tracing::warn!(connector = %connector, "{said}");
+    }
     let kinds: Vec<String> = c
         .records
         .iter()
@@ -400,6 +407,26 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             accept_removals: None,
         });
     }
+}
+
+/// What to say when `records` lists kinds that a connector which can read others does not offer. A
+/// misspelled kind would otherwise bring nothing, without a word.
+fn not_offered(c: &seikika_model::manifest::Connector, capabilities: &Value) -> Option<String> {
+    let reads: Vec<&str> = capabilities["resync"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let offers = |kind: &str| reads.contains(&kind) || !capabilities["refresh"][kind].is_null();
+    let unknown = c.records.iter().filter(|kind| !offers(kind));
+    let unknown: Vec<&str> = unknown.map(String::as_str).collect();
+    (!unknown.is_empty() && !reads.is_empty()).then(|| {
+        format!(
+            "`records` lists {}, which the connector does not offer to read. It reads {}",
+            unknown.join(", "),
+            reads.join(", ")
+        )
+    })
 }
 
 /// What `kind` is read from together with other kinds of `c`, or `None` when it is read alone: the
@@ -610,6 +637,25 @@ pub(crate) fn unreadable(s: &AppState) -> usize {
         })
     };
     s.manifest.connectors.iter().filter(failed).count()
+}
+
+/// Whether nothing has come back yet for `kind`, not even a failure, although the portal has it
+/// read. A remote connector without a `freshness` policy may only push, and so may one that does
+/// not offer to read the kind, so nothing is missing then.
+pub(crate) fn never_read(
+    s: &AppState,
+    connector: &seikika_model::manifest::Connector,
+    kind: &str,
+) -> bool {
+    let run_here = connector.runtime == "in-image" && !disabled();
+    let offered =
+        s.hub.registration(&connector.name).is_none() || s.hub.can_resync(&connector.name, kind);
+    (run_here || freshness(connector, kind).is_some())
+        && offered
+        && s.hub.read(|h| {
+            h.last_read(&connector.name, kind).is_none()
+                && h.failed_read(&connector.name, kind).is_none()
+        })
 }
 
 /// How many of the connectors that this portal runs have a first read of entities or documents that is not in
@@ -1201,6 +1247,23 @@ mod tests {
     use seikika_store::{MemStore, SharedMem};
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn a_kind_that_the_connector_does_not_offer_is_named() {
+        let files = |records: Value| -> seikika_model::manifest::Connector {
+            serde_json::from_value(json!({"name": "files", "package": "builtin:git-files",
+                "runtime": "in-image", "records": records}))
+            .unwrap()
+        };
+        let offered = json!({"resync": ["repository"], "refresh": {"alert": ["external_ids"]}});
+        let said = |records| not_offered(&files(records), &offered);
+        assert_eq!(said(json!(["repository", "alert"])), None);
+        let said = said(json!(["repository", "repositry"])).unwrap();
+        assert!(said.contains("lists repositry, which"), "{said}");
+        assert!(said.ends_with("It reads repository"), "{said}");
+        // One that only pushes offers nothing, so nothing can be told.
+        assert_eq!(not_offered(&files(json!(["any"])), &json!({})), None);
+    }
 
     /// Only the federation connector's GitHub organization mode is handed a GitHub token
     /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.

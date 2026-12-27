@@ -180,6 +180,24 @@ tests:
         value: 1
     - {expr: 'ALERTS{alertstate="firing"}', eval_time: 30m, exp_samples: []}
 
+  - name: a connector never starts
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_connector_never_read{job="portal",instance="a",connector="github",kind="repository"}
+      values: 1+0x40 0+0x20
+    - series: seikika_connector_never_read{job="portal",instance="a",connector="files",kind="service"}
+      values: 1+0x10 0+0x50
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 29m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 32m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaSourceNeverRead",connector="github",job="portal",kind="repository",severity="warning"}
+        value: 1
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 45m, exp_samples: []}
+
   - name: a connector stopped, so nothing is read and nothing fails
     interval: 1m
     input_series:

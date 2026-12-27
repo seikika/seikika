@@ -579,6 +579,8 @@ impl AppState {
                 });
                 catalog::set_connector_failed_reads(&connector.name, kind, failed);
                 catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
+                let never = crate::connectors::never_read(self, connector, kind);
+                catalog::set_connector_never_read(&connector.name, kind, never);
             }
         }
         if let Some(pg) = &self.pg {

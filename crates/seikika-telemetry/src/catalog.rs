@@ -40,6 +40,8 @@ pub mod names {
     pub const CONNECTOR_FAILED_READS: &str = "seikika_connector_failed_reads";
     /// Whether the last read of a kind left something out.
     pub const CONNECTOR_INCOMPLETE_READ: &str = "seikika_connector_incomplete_read";
+    /// Whether a kind that the portal has read has had no answer yet, not even a failure.
+    pub const CONNECTOR_NEVER_READ: &str = "seikika_connector_never_read";
     /// Entities waiting for score recomputation.
     pub const SCORING_BACKLOG: &str = "seikika_scoring_backlog";
     /// Action runs, labelled by action and state.
@@ -257,6 +259,15 @@ pub fn set_connector_incomplete_read(connector: &str, kind: &str, incomplete: bo
         c.connector_incomplete_read
             .with_label_values(&[connector, kind])
             .set(i64::from(incomplete));
+    }
+}
+
+/// Set whether no read of a kind has ended yet, well or badly, since the connector was configured.
+pub fn set_connector_never_read(connector: &str, kind: &str, never: bool) {
+    if let Some(c) = global() {
+        c.connector_never_read
+            .with_label_values(&[connector, kind])
+            .set(i64::from(never));
     }
 }
 
