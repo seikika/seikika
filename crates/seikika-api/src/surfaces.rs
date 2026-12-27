@@ -202,6 +202,8 @@ async fn run_once(
     api: &str,
 ) -> Result<Option<std::process::ExitStatus>, String> {
     let key = new_key().map_err(|e| format!("no key: {e}"))?;
+    let own = format!("surface-{name}");
+    let files = crate::connectors::files_of(s, &own, config);
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -215,7 +217,9 @@ async fn run_once(
             .stderr(Stdio::inherit())
             .kill_on_drop(true),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    crate::connectors::keep_files(s, &own, files);
     let mut child = match spawned {
         Ok((child, _)) => child,
         Err(e) if crate::confine::is_refused(&e) => {

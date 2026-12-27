@@ -146,6 +146,8 @@ class Instance:
                 [binary, "serve", ".", "--listen", address], cwd=portal, stdout=log, stderr=log,
                 env={**os.environ, "DATABASE_URL": database, "HOSTNAME": name, "SEIKIKA_AUTH_MODE": "dev", "SEIKIKA_CONNECTORS": "",
                      "SEIKIKA_STATE_DIR": str(portal.parent / f"{name}.state"),
+                     # The probe connector writes its log beside the portal.
+                     "SEIKIKA_CONNECTOR_FILES": "open",
                      "SEIKIKA_SHUTDOWN_GRACE_SECONDS": "20",
                      "RUST_LOG": "warn,seikika_api::control=debug", "NO_COLOR": "1", **environ})
 

@@ -96,14 +96,28 @@ read its program (mode `0711`), and Linux makes such a process non-dumpable. For
 installations each in-image connector starts in its own Landlock domain
 (`crates/seikika-api/src/confine.rs`): a process in one cannot ptrace, or open `/proc/<pid>/mem`
 or `environ` of, any process outside it, OpenFGA and other connectors included. From Linux 6.12 it
-cannot signal one either. Its files and network are unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
+cannot signal one either. Its network is unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
 (D01M88668MR8K559A1NYSNQQTX0). `best-effort`, the default, starts the connector unconfined and
 says so: the server logs a warning, `/readyz` counts the connectors that started unconfined, and
 `/v1/connectors` names them. A field's explain includes `sourceConfinement` when an in-image
 connector supplied it, and `seikika doctor` says whether the host it runs on would confine them.
 `required` refuses to start an unconfined connector. `serve` also warns when the database URL arrives on `--database-url`, since argv
-is readable by every local user. A connector can still write any file the server's user can, and
-one that must not reach the database at all runs remotely, holding only its own token.
+is readable by every local user.
+
+On a shared server the same domain keeps the server's files from the connector
+(`confine/files.rs`, D01MAVCMZV9QFG9XKZ88JNXP4YN), from Linux 6.2:
+
+| Files | Connector |
+|---|---|
+| State directory, files that give the server access to a secret store | Neither reads nor writes |
+| Portal, package cache, connectors directory, directories on `PATH`, Git and SSH settings of the user | Reads |
+| Its own temporary directory (`TMPDIR`), what its configuration names inside the state directory, a directory of the portal that its configuration names | Reads and writes |
+| Everything else | As the server's user |
+
+A rule covers a directory with all it holds, so nothing can be added directly to a directory above a
+protected one. `SEIKIKA_CONNECTOR_FILES=open` gives connectors every file, as in `dev` mode, and
+`protected` applies the rules in `dev` mode too. A connector that must not reach the database at all
+runs remotely, holding only its own token.
 
 ## 4. Messages
 

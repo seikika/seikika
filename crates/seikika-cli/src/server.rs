@@ -407,6 +407,7 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
         policy_changes: seikika_api::state::PolicyChanges::from_env()?,
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
+        connector_files: seikika_api::confine::files::FileAccess::from_env()?,
         authz_checks: seikika_api::decisions::Checks::from_env()?,
         public_url: env::var("SEIKIKA_PUBLIC_URL")
             .ok()

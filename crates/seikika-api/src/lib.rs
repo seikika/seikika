@@ -103,6 +103,7 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
+        connector_files: Default::default(),
         warnings: Default::default(),
         outside: Default::default(),
         live: Default::default(),

@@ -242,6 +242,9 @@ pub struct AppState {
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// What each running connector and surface may not use, with its own directory.
+    pub(crate) connector_files:
+        std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::files::Files>>,
     /// In-image connector → what it warned about lately, for Operations.
     pub(crate) warnings: std::sync::Mutex<std::collections::BTreeMap<String, Vec<(String, u64)>>>,
     /// Where notifications go outside the portal, once first asked for.
@@ -290,6 +293,8 @@ pub struct Config {
     pub notify_internal: crate::notifications::Internal,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
+    /// Whether an in-image connector is kept from the server's files.
+    pub connector_files: crate::confine::files::FileAccess,
     /// Who answers a permission check that the snapshot's tuples settle.
     pub authz_checks: crate::decisions::Checks,
 }
@@ -343,6 +348,7 @@ impl Default for Config {
             public_url: None,
             notify_internal: Vec::new(),
             connector_confinement: Default::default(),
+            connector_files: Default::default(),
             authz_checks: Default::default(),
         }
     }

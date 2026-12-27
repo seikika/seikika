@@ -1,0 +1,12 @@
+# The guard for the files an in-image connector may use. See reserved-kinds.yaml for the format.
+records:
+  - id: connector-cannot-use-the-servers-files
+    name: a_connector_keeps_its_own_files_and_not_the_servers
+    decision: D01MAVCMZV9QFG9XKZ88JNXP4YN
+    decisionDoc: docs/decisions/D01MAVCMZV9QFG9XKZ88JNXP4YN.md
+    statement: >-
+      Under the file rules a connector cannot read the server's state or another
+      connector's temporary files, or change the portal.
+    basis: measured
+    check: crates/seikika-api/src/confine/files.rs
+    scope: [crates/seikika-api/src/confine.rs]

@@ -3,6 +3,7 @@
 //! endpoint for remote connectors, refresh requests, command status, initial and freshness-driven
 //! resyncs, and resync reconciliation with the deletion safety valve.
 
+use crate::confine::files::Files;
 use crate::control::Lead;
 use crate::routes::problem;
 use crate::state::AppState;
@@ -725,6 +726,8 @@ pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
         tracing::info!(
             setting = s.config.connector_confinement.as_str(),
             landlock = crate::confine::available(),
+            files_protected = s.config.connector_files.protects(&s.config.auth_mode)
+                && crate::confine::files_available(),
             "connector confinement"
         );
     }
@@ -768,6 +771,22 @@ pub fn connector_env() -> Vec<(String, String)> {
         .collect()
 }
 
+/// The files that the connector or surface `name` may not use.
+pub(crate) fn files_of(s: &AppState, name: &str, config: &Value) -> Option<Files> {
+    let (setting, mode) = (s.config.connector_files, &s.config.auth_mode);
+    let root = s.config.report_root.as_deref();
+    Files::of(setting, mode, root, name, config)
+}
+
+/// Keep the directory of the process that just started, and remove its predecessor's.
+pub(crate) fn keep_files(s: &AppState, name: &str, files: Option<Files>) {
+    let mut kept = s.connector_files.lock().unwrap();
+    match files {
+        Some(files) => kept.insert(name.to_owned(), files),
+        None => kept.remove(name),
+    };
+}
+
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
 pub(crate) fn start(
@@ -776,6 +795,7 @@ pub(crate) fn start(
     program: &str,
     config: &Value,
 ) -> Option<std::io::Result<tokio::process::Child>> {
+    let files = files_of(s, name, config);
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -787,7 +807,9 @@ pub(crate) fn start(
             .stderr(Stdio::inherit())
             .kill_on_drop(true),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    keep_files(s, name, files);
     let started = match &spawned {
         Ok((_, started)) => *started,
         Err(e) if crate::confine::is_refused(e) => crate::confine::Started::Refused,
