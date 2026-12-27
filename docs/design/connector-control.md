@@ -81,9 +81,10 @@ opt-in token store that writes to a secret manager
 It still runs as the server's user, and a same-user process can read `/proc/<pid>/environ` of any
 dumpable process. So on Linux `seikika serve` makes itself non-dumpable at start-up, and the
 OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a
-`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux
-that entry points at OpenFGA's own standard input, which is memory, so the secrets are on no disk.
-Elsewhere it is a `0600` file that is deleted once OpenFGA is up. The configuration also gives
+`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux,
+when the server can create and reopen an anonymous file in memory, that entry points at
+OpenFGA's standard input. If either step fails, or on other systems, the server writes a private
+temporary file (`0600` on Unix) and deletes it once OpenFGA is up. The configuration also gives
 each OpenFGA process a preshared key of its own, so a local process that finds its loopback port
 cannot read or rewrite the authorization model. Before the server sends that key it asks for proof
 that it reached OpenFGA: 32 random keys, of which only the configuration says which 16 are
@@ -172,6 +173,13 @@ expose `on_resync(kind)` but no scoped refresh.
   "features": ["open", "connector_state", "retry", "progress", "batch_sequence"],
   "state": "wal:0/16B3748" }
 ```
+
+`"new": true` says that the portal has never held a record of this connector, as far as it can
+tell. It holds none now, and it keeps its records in Postgres or runs in `dev`. A shared portal
+without Postgres starts empty each time, so it never says so. The git-files connector then uses
+what it can read while a file of another repository is broken. Without `new` and without a kept
+`state`, it cannot know whom an entity belonged to, so a new claim waits until that file is
+repaired.
 
 A connector uses a feature's messages only after `welcome` lists the feature, and ignores message
 types, fields and features it does not know. Until it gets a `welcome`, a connector sends only

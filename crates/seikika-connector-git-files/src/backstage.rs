@@ -12,16 +12,18 @@
 //!   names, and never with a guess: a problem in one of those files leaves both kinds as they
 //!   were, and Seikika keeps the last good membership.
 //! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
-//!   before, and every other file goes on being read ([`emit`]), after a restart too ([`kept`]).
+//!   before. Without that history, new claims that could conflict wait for repair ([`read`]).
 //! - **An owner can hold access too**, so a second repository that declares an entity never
 //!   changes it: the repository already read keeps the entry, also over a restart, and where none
 //!   was, neither declaration is used ([`settle`]).
 
+mod claims;
 mod files;
 mod kept;
 
 use crate::documents::{Content, Files, ReadError, definition};
 use crate::{GitFiles, repo_name};
+use claims::Claims;
 use files::Problems;
 pub use files::{Descriptors, MAX_DESCRIPTOR, check_paths, first_reads, glob};
 use seikika_connect::sdk::Out;
@@ -138,6 +140,7 @@ type Dead = BTreeSet<(String, String)>;
 pub struct State {
     pub known: Known,
     dead: Dead,
+    claims: Claims,
     last: Option<Look>,
 }
 
@@ -156,6 +159,14 @@ impl State {
         let is_same = source.root.is_some() && self.last.is_some();
         let holders = self.known.values().filter(|_| is_same);
         holders.filter(|r| !repos.contains(r)).cloned().collect()
+    }
+
+    /// Start on a portal that has no records of this connector.
+    pub fn of_a_new_portal() -> Self {
+        State {
+            claims: Claims::of_a_new_portal(),
+            ..State::default()
+        }
     }
 
     /// Whether no files have been read, and nothing was restored.
@@ -192,6 +203,8 @@ struct Catalog {
     dead: Dead,
     /// The repositories with such a file or entry.
     broken_repos: BTreeSet<String>,
+    /// Those, and the ones where a `Location` names a file that is not there.
+    unread: BTreeSet<String>,
     /// The files that name others, as (repository, path), and the broken ones that did.
     indexes: BTreeSet<(String, String)>,
     /// The repositories with none of the files in `paths`.
@@ -468,17 +481,24 @@ async fn look(
     state: &mut State,
     out: &mut Out,
 ) -> Result<(), String> {
-    let catalog = read(source, config, state, out).await?;
-    let mut known = std::mem::take(&mut state.known);
+    let mut claims = state.claims.clone();
+    let catalog = read(source, config, state, &mut claims, out).await?;
+    let before = std::mem::take(&mut state.known);
+    let mut known = before.clone();
     // What a broken file declared may not be among the entities. Its repository holds it until the
     // file can be read.
-    known.retain(|_, repo| !catalog.whole && catalog.broken_repos.contains(repo));
+    known.retain(|name, repo| {
+        !catalog.whole && catalog.broken_repos.contains(repo) && !claims.is_disputed(name)
+    });
     known.extend(catalog.holders());
+    let unread = catalog.unread.iter().map(String::as_str).collect();
+    claims.looked(&before, &known, &unread);
     state.known = known;
     state.dead = catalog.dead.clone();
+    state.claims = claims;
     state.last = Some(Look {
         at: Some(Instant::now()),
-        kept: kept::keep(source, config, &catalog, &state.known),
+        kept: kept::keep(source, config, &catalog, state),
         catalog,
         answered: BTreeSet::new(),
     });
@@ -498,6 +518,7 @@ async fn read(
     source: &GitFiles,
     config: &Config,
     state: &State,
+    claims: &mut Claims,
     out: &mut Out,
 ) -> Result<Catalog, String> {
     let State { known, dead, .. } = state;
@@ -526,7 +547,8 @@ async fn read(
         org_said.extend(broken.lost_person(&held));
     }
     let mut org_problem = org_said.first().cloned();
-    let why = broken.tell(out);
+    let whole = broken.why.is_empty() || last.is_some_and(|l| l.whole);
+    let why = broken.tell(whole, claims.is_sure(), out);
     if last.is_none_or(|l| l.without != found.without) {
         tell_without(&found.without, repos.len(), &source.paths, out);
     }
@@ -539,7 +561,11 @@ async fn read(
     }
     found.tell(out);
     let names = broken.unreadable(last, known, &held, &found.declared);
-    let (mut entities, twice) = settle(found.declared, known, &names, &mut org_problem, out);
+    let (mut entities, twice) =
+        settle(found.declared, known, claims, &names, &mut org_problem, out);
+    let all_sent = broken.retain_confirmed(&mut entities, known, claims, whole, out);
+    // A portal that has what waits here, from before this connector's memory, must not remove it.
+    let whole = whole && (all_sent || last.is_some_and(|l| l.whole));
     broken.missing.extend(found.misspelled);
     broken.missing.extend(twice);
     if org_said.is_empty() {
@@ -548,26 +574,32 @@ async fn read(
     log_org(&org_said, out);
     resolve_definitions(source, &mut entities, out).await?;
     entities.extend(held);
-    if org_problem.is_some()
-        && let Some(last) = last.filter(|l| l.org_known)
-    {
-        entities.retain(|e| !is_org(&e.reference.kind));
-        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
-        entities.extend(org.cloned());
+    if org_problem.is_some() {
+        keep_org(&mut entities, last);
     }
     entities.sort_by_cached_key(|e| e.reference.canonical());
     Ok(Catalog {
         entities,
         org_known: org_problem.is_none() || last.is_some_and(|l| l.org_known),
         org_problem,
-        whole: why.is_empty() || last.is_some_and(|l| l.whole),
+        whole,
         broken: why,
+        unread: broken.unread().into_iter().map(Into::into).collect(),
         missing: broken.missing,
         dead: broken.dead,
         broken_repos: broken.why.into_keys().collect(),
         indexes: broken.indexes,
         without: found.without,
     })
+}
+
+/// Put the groups and users of the `last` look, if it knew them all, in place of these.
+fn keep_org(entities: &mut Vec<Entity>, last: Option<&Catalog>) {
+    if let Some(last) = last.filter(|l| l.org_known) {
+        entities.retain(|e| !is_org(&e.reference.kind));
+        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
+        entities.extend(org.cloned());
+    }
 }
 
 /// Log what is wrong with the groups and users. Someone who was taken out of a team keeps their
@@ -584,6 +616,9 @@ fn log_org(said: &[String], out: &mut Out) {
 /// What could not be read.
 #[derive(Default)]
 struct Broken {
+    /// Repositories with a `Location` that names a file in vain. That can confirm a deletion, but
+    /// cannot settle an earlier conflict between repositories where neither held the entity.
+    vain: BTreeSet<String>,
     /// Why, by repository.
     why: BTreeMap<String, Problems>,
     files: BTreeSet<(String, String)>,
@@ -603,6 +638,48 @@ struct Broken {
 }
 
 impl Broken {
+    /// A partial upsert can change access even without snapshot_complete. Decide before
+    /// computing relations, learning document holders or saving the cursor for another kind.
+    /// Returns whether all of them are.
+    fn retain_confirmed(
+        &self,
+        entities: &mut Vec<Entity>,
+        known: &Known,
+        claims: &Claims,
+        whole: bool,
+        out: &mut Out,
+    ) -> bool {
+        if !out.has("open") || (self.why.is_empty() && self.vain.is_empty()) {
+            return true;
+        }
+        let before = entities.len();
+        let unread = self.unread();
+        // Membership has its own trust boundary and must still reflect removals when unrelated
+        // files break. With complete history, settle already protected previous holders.
+        entities.retain(|entity| {
+            let name = entity.reference.canonical();
+            is_org(&entity.reference.kind)
+                || known
+                    .get(&name)
+                    .is_some_and(|repo| whole || repo == &entity.repo)
+                || claims.may_claim(&name, &entity.repo, &unread)
+        });
+        let all = entities.len() == before;
+        if !all {
+            out.log(
+                "warn",
+                "new catalog entries are waiting for other repositories to be readable",
+            );
+        }
+        all
+    }
+
+    /// The repositories that may declare more than could be read.
+    fn unread(&self) -> BTreeSet<&str> {
+        let repos = self.vain.iter().chain(self.why.keys());
+        repos.map(String::as_str).collect()
+    }
+
     fn file(&mut self, repo: &str, path: &str, why: String) {
         self.files.insert((repo.to_owned(), path.to_owned()));
         self.why.entry(repo.to_owned()).or_default().push(why);
@@ -625,6 +702,7 @@ impl Broken {
             if org_file(&path) {
                 org_problems.push(why.clone());
             }
+            self.vain.insert(repo.to_owned());
             self.absent.insert((repo.to_owned(), path), why);
         }
         let named = std::mem::take(&mut descriptors.indexes).into_iter();
@@ -694,13 +772,17 @@ impl Broken {
     }
 
     /// Log what could not be read, and return it.
-    fn tell(&self, out: &mut Out) -> Vec<String> {
+    fn tell(&self, whole: bool, sure: bool, out: &mut Out) -> Vec<String> {
+        let effect = if whole {
+            "what it declared before stays until it is repaired"
+        } else if sure {
+            "what it declares is not known until it is repaired"
+        } else {
+            "repair the catalog before accepting new claims from other repositories"
+        };
         let why = self.why();
         for why in &why {
-            out.log(
-                "warn",
-                &format!("{why}; what it declared before stays until it is repaired"),
-            );
+            out.log("warn", &format!("{why}; {effect}"));
         }
         why
     }
@@ -918,6 +1000,7 @@ fn by_repo(entities: &[Entity]) -> impl Iterator<Item = (&str, String)> {
 fn settle(
     declared: Vec<Entity>,
     known: &Known,
+    claims: &mut Claims,
     held: &BTreeSet<String>,
     org_problem: &mut Option<String>,
     out: &mut Out,
@@ -963,7 +1046,8 @@ fn settle(
         let holder = if one_repo {
             Some(same[0].repo.clone())
         } else {
-            known.get(&key).cloned()
+            let declarers = same.iter().map(|e| e.repo.clone()).collect();
+            claims.holder(&key, declarers, known)
         };
         let (level, what) = match holder.and_then(|repo| pick(same, &repo)) {
             None => (

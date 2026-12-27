@@ -838,6 +838,8 @@ impl Source for GitFiles {
             && self.state.is_new()
         {
             self.state = backstage::State::restore(self, config, kept);
+        } else if welcome["new"] == true && self.state.is_new() {
+            self.state = backstage::State::of_a_new_portal();
         }
     }
 

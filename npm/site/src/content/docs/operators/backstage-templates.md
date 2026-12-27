@@ -71,6 +71,7 @@ These differ from Backstage:
 | Access | Steps use the connector's credential. A template's `token` input is ignored, with a warning. The run records who asked. |
 | Undeclared inputs | An input that an action does not have, such as `allowedHosts` on `publish:github`, gives a warning. Current Backstage releases refuse it. |
 | Origin | A new repository also holds `.seikika-template.json`, with the template, its commit and the answers. The catalog reads it. |
+| Names with a meaning for everyone | The preview stops at a new repository that would become the profile or website of a whole organization or group: `.github`, `.github-private` and `OWNER.github.io` on GitHub, `gitlab-profile` and `OWNER.gitlab.io` on GitLab, `.profile` and `.profile-private` on Gitea. On your own GitLab server, a name that could be the group's Pages site gives a warning. |
 | `github:repo:push` | It can push only to a repository that the same run created. |
 | GitLab files | A merge request sends only the files that differ from its target branch. The default branch of a new project is `master`, as in Backstage, unless the step names one. |
 | Argo CD | An application or project that already exists stays as it is. With other settings than the template's, it stops the preview. |

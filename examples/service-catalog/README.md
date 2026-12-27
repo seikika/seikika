@@ -13,7 +13,7 @@ scripts/ci-tools.sh target/debug openfga
 SEIKIKA_OPENFGA_BIN="$PWD/target/debug/openfga" scripts/service-catalog-acceptance.sh
 ```
 
-The kit needs Docker, Python 3, Node, curl and jq. Set `SEIKIKA_BIN_DIR` to use another build and `SEIKIKA_CHROMIUM` to use an installed Chromium executable. It uses an isolated temporary state directory, dynamic loopback ports, and synthetic telemetry. It removes the emulators and Grafana container on exit. No platform credentials are needed.
+The kit needs Docker, Python 3, Node, curl and jq. Set `SEIKIKA_BIN_DIR` to use another build and `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to use an installed Chromium executable. It uses an isolated temporary state directory, dynamic loopback ports, and synthetic telemetry. It removes the emulators and Grafana container on exit. No platform credentials are needed.
 
 ## Replay the service page
 

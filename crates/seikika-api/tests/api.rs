@@ -535,6 +535,31 @@ async fn a_dev_server_does_not_take_your_word_where_the_forge_says_who_you_are()
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A shared portal without a database starts empty each time, so no connector may take it for new.
+#[tokio::test]
+async fn a_shared_portal_that_forgets_its_records_is_not_called_new() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
+    let config = seikika_api::Config {
+        auth_mode: "token".into(),
+        connector_tokens: vec![("things".into(), "secret".into())],
+        ..seikika_api::Config::default()
+    };
+    let url = start_with_config(dir.path(), config).await;
+    let register = serde_json::json!([{"type": "register", "connector": "things", "version": "1",
+                                       "instance": "i", "capabilities": {"resync": ["thing"]}}]);
+    let r = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .bearer_auth("secret")
+        .json(&register)
+        .send()
+        .await
+        .unwrap();
+    let r: Value = r.json().await.unwrap();
+    assert_eq!(r["welcome"]["type"], "welcome", "{r}");
+    assert!(r["welcome"].get("new").is_none(), "{r}");
+}
+
 /// HTTP batch numbering through `/v1/ingest` (D01M939Q54YMW25S35NCQ97VXP5): a duplicate is answered
 /// without being applied, a gap names the number expected, and a rejected batch uses up its number.
 #[tokio::test]
@@ -563,6 +588,7 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     assert!(r.status().is_success(), "{}", r.status());
     let first: Value = r.json().await.unwrap();
     assert_eq!(first["welcome"]["type"], "welcome", "{first}");
+    assert_eq!(first["welcome"]["new"], true, "{first}");
 
     let r = post("2", thing("a")).await.unwrap();
     assert!(r.status().is_success(), "{}", r.status());
@@ -573,6 +599,10 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     assert_eq!(
         r["welcome"]["type"], "welcome",
         "a resent registration still gets its welcome: {r}"
+    );
+    assert!(
+        r["welcome"].get("new").is_none(),
+        "the portal has a record of it now: {r}"
     );
 
     let r = post("4", thing("c")).await.unwrap();

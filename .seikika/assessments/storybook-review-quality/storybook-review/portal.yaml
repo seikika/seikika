@@ -5,9 +5,11 @@ subjectHash: 8a4ff66d73c8
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.20 independent Storybook reviewer
+  model: GPT-6
 contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex 0.20 evidence reconciliation
   - claude-code
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
@@ -16,116 +18,124 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.14.0 release assessor
   - Independent Storybook review
-at: 2026-12-27T08:07:48Z
+at: 2026-12-27T13:49:09Z
 verdicts:
-- criterion: reader-navigation
-  revision: 1
-  verdict: pass
-  reason: >-
-    The root address opened the review map inside Storybook. By Tab alone I
-    reached the first of ten journey links in 4 stops at 390 px and 10 at
-    1280 px. Enter on each of the ten moved into its section, and the next
-    Tab reached a story link there. The map shows 95 cards, each with a task
-    and a state, so no fixture name is needed.
-  suggestion: >-
-    Add a link back to the journey list after each section, or a filter by
-    state: the first journey now has 20 cards.
-  quotes:
-  - path: npm/report-ui/stories/review-board.stories.ts
-    line: 26
-    text: 'h("a", { href: `#review-journey-${index + 1}`, target: "_self" }, ['
-  - path: npm/report-ui/stories/review-board.stories.ts
-    line: 42
-    text: 'h("p", { class: "review-card-note" }, `${item.note} · ${item.state}`),'
-- criterion: task-and-state-coverage
-  revision: 1
-  verdict: pass
-  reason: >-
-    All 95 mapped stories rendered at both sizes, and I read the closing
-    text of each beside its label. Restricted, failed, unavailable, empty,
-    pending and uncertain states are shown, not only named. The new
-    documentation list shows a handbook of 480 pages above two short
-    entries, as its card says. I approved a request, and previewed and
-    submitted one. The design document names the two hosted surfaces without
-    a story. The restricted federated view still differs from the full one
-    only by lines that are absent, and its card does not say what to
-    compare.
-  suggestion: >-
-    Say on the Check the visibility boundary card which source is missing
-    beside the parent view. Name the whole Workloads panel as a gap, because
-    its status list has no story either.
-  quotes:
-  - path: npm/report-ui/stories/review-map.json
-    line: 117
-    text: >-
-      "note": "Documentation · a handbook of 480 pages ahead of short
-      READMEs",
-  - path: npm/report-ui/stories/review-map.json
-    line: 393
-    text: '"note": "Restricted parent view",'
-  - path: docs/design/storybook-review.md
-    line: 29
-    text: >-
-      Two surfaces have no story yet: the hosted GitHub Actions page, and the
-      logs and pods of a workload.
-- criterion: responsive-and-accessible
-  revision: 1
-  verdict: pass
-  reason: >-
-    No mapped story overflowed sideways or raised a script error at 390 or
-    1280 px. The probe finished without a finding over 1,040 views, which
-    cover desktop and phone, light and dark, with axe. By keyboard at both
-    sizes I approved a request, previewed one and submitted it: each control
-    had a visible outline, and focus moved to the note field, the preview
-    heading and the result. Focus still falls to the page body after a link
-    that changes the portal page, seen on the documentation list, a radar
-    entry and a search result. A reviewer can find that product defect here,
-    so it does not fail the review material. I did not use a screen reader.
-  suggestion: >-
-    Move focus to the heading or main region of the new page after a link
-    inside the portal, and check it by keyboard. At 390 px the Copy button
-    lies over the end of a long command; give it its own space. Record a
-    screen-reader review.
-  quotes:
-  - path: docs/design/storybook-review.md
-    line: 58
-    text: >-
-      It checks script errors, severe automated axe findings and page
-      overflow.
-  - path: npm/ui/src/components/PortalRadar.vue
-    line: 64
-    text: <a :href="href(dot.id)">{{ dot.title }}</a>
-- criterion: evidence-honesty
-  revision: 1
-  verdict: fail
-  reason: >-
-    I found no story that contradicts its card. The map says that its
-    examples are fixtures, that no approval reaches a real portal, that
-    reader research is open and what the probe cannot establish. The design
-    document says that no reader sessions took place. But neither lists a
-    known limit: focus falls to the page body after a link inside the
-    portal, which the last review reported and I saw again. The note at the
-    end of the map also leaves out the two surfaces without a story, and the
-    document does not say that the status list of a workload has none
-    either.
-  suggestion: >-
-    List the lost focus as a known defect in the design document and in the
-    note at the end of the map until it is fixed. Add the surfaces without a
-    story, with the workload status list, to that note.
-  since: 2026-12-27
-  quotes:
-  - path: npm/report-ui/stories/review-board.stories.ts
-    line: 50
-    text: >-
-      The examples answer from fixtures, so no approval here reaches a real
-      portal. Representative reader research remains open.
-  - path: docs/design/storybook-review.md
-    line: 53
-    text: >-
-      No representative-reader sessions have been conducted for this
-      iteration.
+  - criterion: reader-navigation
+    revision: 1
+    verdict: pass
+    reason: >-
+      In the Start here review map canvas, Tab reached Find and understand an
+      entity. Enter moved focus to that section and Tab reached Start at the
+      portal, linked to the home story. This worked at 390 and 1280 px. The
+      ten journeys show counts, tasks and states. All 95 destinations resolved
+      in the built index. Swapping two valid IDs in a copy also passed the
+      index check, so I checked sampled labels against the stories.
+    quotes:
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 26
+      text: 'h("a", { href: `#review-journey-${index + 1}`, target: "_self" }, ['
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 42
+      text: 'h("p", { class: "review-card-note" }, `${item.note} · ${item.state}`),'
+    - path: npm/report-ui/stories/review-map.json
+      line: 8
+      text: '"name": "Start at the portal",'
+  - criterion: task-and-state-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      Find the documentation showed the 480-page handbook above Checkout and
+      billing at both widths. The sign-in example offered a sign-in link. The
+      restricted ownership example told me whom to contact. In a separate
+      failure case I retried unavailable connector details and recovered the
+      source panel. Approve opened the decision note on a pending request. I
+      stopped before confirmation and sampled only part of the map.
+    quotes:
+    - path: npm/report-ui/stories/review-map.json
+      line: 117
+      text: >-
+        "note": "Documentation · a handbook of 480 pages ahead of short
+        READMEs",
+    - path: npm/report-ui/stories/portal.stories.ts
+      line: 369
+      text: expect(links).toEqual(["acme/handbook", "Checkout", "billing"]);
+    - path: npm/report-ui/stories/review-map.json
+      line: 260
+      text: '"name": "Sign in to continue",'
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 403
+      text: >-
+        Ownership explanation is restricted for your account. Contact your
+        portal operator if you need access.
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 398
+      text: Where this was read from, and what you can request
+  - criterion: responsive-and-accessible
+    revision: 1
+    verdict: pass
+    reason: >-
+      In Chromium at 390 px dark and 1280 px light I tabbed to Retry connector
+      details and pressed Enter. The replacement panel gained a visible
+      outline. Pressing Enter on Approve moved focus to the note field.
+      Neither task overflowed the page. This keyboard walk used the canvas
+      with embedded previews blocked. I did not check screen readers or the
+      earlier report of lost focus on route changes. The probe passed all 28
+      views of seven stories and three of four map views. Desktop light timed
+      out twice pressing Enter on Decide on a request. I repeated the two
+      jumps alone with previews enabled. Focus reached the request section and
+      stayed for three seconds. This leaves the full probe timing open.
+    quotes:
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 400
+      text: focus continues at the details that replaced the button
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 262
+      text: >-
+        await map.getByRole("link", { name: /Decide on a request/
+        }).press("Enter");
+    - path: npm/report-ui/src/ActionRunView.vue
+      line: 191
+      text: else if (choice) reviewNote.value?.focus();
+    - path: npm/report-ui/src/ActionRunView.vue
+      line: 320
+      text: Decision note (optional)
+  - criterion: evidence-honesty
+    revision: 1
+    verdict: fail
+    reason: >-
+      The coverage note explains that approvals are simulated and reader
+      research remains open. It omits the hosted GitHub Actions page and
+      workload logs and pods. The design guide explicitly lists those missing
+      surfaces. A designer starting in Storybook cannot tell whether these
+      tasks are absent or just hard to find. The #979 reviewer also found no
+      workload status example and reported lost focus after following
+      documentation, radar and search links. The sampled keyboard checks here
+      did not repeat those paths.
+    quotes:
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 50
+      text: Representative reader research remains open.
+    - path: docs/design/storybook-review.md
+      line: 29
+      text: >-
+        Two surfaces have no story yet: the hosted GitHub Actions page, and the
+        logs and pods of a workload.
+    - path: npm/ui/src/components/PortalWorkloads.vue
+      line: 31
+      text: >-
+        <SectionCard v-else-if="body && shown" title="Workloads"
+        class="portal-workloads">
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 64
+      text: <span class="sub">{{ dot.number }}</span> <a :href="href(dot.id)">{{ dot.title
+        }}</a><span v-if="moved(dot.moved)" class="sub"> · {{ moved(dot.moved) }}</span>
+    suggestion: >-
+      Name the missing surfaces in the map's coverage note and link to the
+      design guide for the remaining limits and open checks. Add a route focus
+      test and restore focus on navigation.
+    since: 2026-12-27
+
 summary: >-
-  Rendered on 2026-12-27 at 390 and 1280 px from a build of cbf8170d.
-  Navigation, coverage and the responsive evidence pass. The material does
-  not list a known defect: focus is still lost after links that change the
-  portal page. There is no screen-reader or real-reader evidence.
+  I built and sampled Storybook at e43c04631 on 27 December 2026. Keyboard
+  paths and representative transitions worked at both widths. The map
+  still omits known gaps in coverage.

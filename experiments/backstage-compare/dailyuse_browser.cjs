@@ -41,7 +41,7 @@ async function seikikaEntity(browser, user) {
 }
 
 (async () => {
-  const b = await chromium.launch();
+  const b = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined });
   const out = { component: COMPONENT };
 
   out.seikika = {

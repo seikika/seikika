@@ -53,6 +53,11 @@ enum Todo {
     },
 }
 
+/// Whether Gitea shows this repository of an organization as its profile, to all or to members.
+fn is_profile(name: &str) -> bool {
+    [".profile", ".profile-private"].contains(&name.to_ascii_lowercase().as_str())
+}
+
 impl Gitea {
     /// Read `{"url", "token", "org", "ca"?}`.
     pub fn parse(at: &str, fields: &Map<String, Value>) -> Result<Gitea, String> {
@@ -176,6 +181,12 @@ impl Gitea {
             return blocked(format!("{branch:?} is not a branch"));
         }
         context.may_change(self, &target.owner, &slug)?;
+        if is_profile(&target.repository) {
+            return blocked(format!(
+                "Gitea uses the repository {slug} for the profile of all of {}; create it by hand",
+                target.owner
+            ));
+        }
         if self
             .there(&format!("/api/v1/orgs/{}", target.owner))
             .await?
@@ -402,5 +413,16 @@ impl Host for Gitea {
         _: Option<&'a mut Out>,
     ) -> BoxFuture<'a, Result<Outputs, Stop>> {
         Box::pin(async { blocked("Gitea starts nothing in place of an action".into()) })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_profile;
+
+    #[test]
+    fn a_profile_repository_is_known() {
+        assert!(is_profile(".profile") && is_profile(".Profile-Private"));
+        assert!(!is_profile("profile") && !is_profile(".profiles"));
     }
 }
