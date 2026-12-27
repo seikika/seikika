@@ -3,9 +3,11 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, suppress
+import itertools
 import json
 import os
 from pathlib import Path
+import random
 import signal
 import socket
 import subprocess
@@ -83,13 +85,23 @@ def write_portal(work):
     (work / "seikika.yaml").write_text(json.dumps(manifest))
 
 
+# Below the ports that systems give to connections, and each of them once in this process. A port
+# the system calls free can go to another portal of a parallel run before this one listens on it.
+ports = itertools.count(random.randrange(12000, 28000))
+
+
+def free_port():
+    for port in ports:
+        with socket.socket() as sock, suppress(OSError):
+            sock.bind(("127.0.0.1", port))
+            return port
+
+
 @contextmanager
 def server(binary, database, work, name, *, environ=None):
     if environ is None:
         environ = os.environ
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        address = "127.0.0.1:" + str(sock.getsockname()[1])
+    address = "127.0.0.1:" + str(free_port())
     url = "http://" + address
     with (work / (name + ".log")).open("w+") as log:
         proc = subprocess.Popen([binary, "serve", ".", "--listen", address], cwd=work,
