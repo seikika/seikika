@@ -56,6 +56,7 @@ impl Portal {
         std::fs::create_dir_all(&dir).unwrap();
         let mut action = json!({"name": "touch", "kind": "Thing", "description": "Add a line.",
             "inputs": {"type": "object"}, "unverified": true,
+            "preconditions": ["entity.team != 'closed'"],
             "executor": {"type": "command", "preview": true,
                 "run": ["sh", "-c", COMMAND, "sh", dir.to_str().unwrap()]}});
         let remote = json!({"name": "remote", "kind": "Thing", "description": "Ask things.",
@@ -359,5 +360,41 @@ async fn a_group_approves_nothing_where_no_model_says_who_is_in_it() {
     let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
     let (code, refused) = p.post("bob", &path, json!({})).await;
     assert_eq!((code, &refused["code"]), (403, &json!("not-an-approver")));
+    assert_eq!(p.effects(), 0);
+}
+
+/// Approvers saw a run that could start. One that no longer can must not.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_that_became_blocked_does_not_start_when_it_is_approved() {
+    let p = Portal::start(json!("['user:bob']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    p.report("x", "closed").await;
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (_, blocked) = p.post("bob", &path, json!({})).await;
+    assert_eq!(blocked["state"], "failed", "{blocked}");
+    let why = blocked["error"].as_str().unwrap_or_default();
+    assert!(why.contains("blocked after approval"), "{blocked}");
+    assert_eq!(p.effects(), 0);
+}
+
+/// An instance that is told to stop refuses new work, and the same request works on another.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopping_instance_starts_no_run() {
+    let p = Portal::start(json!("['user:bob']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!(code, 202, "{run}");
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    seikika_api::control::drain(&p.state, Duration::ZERO).await;
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    for (user, path, body) in [
+        ("ann", "/v1/actions/touch/runs", body),
+        ("bob", path.as_str(), json!({})),
+    ] {
+        let (code, refused) = p.post(user, path, body).await;
+        assert_eq!((code, &refused["code"]), (503, &json!("stopping")));
+    }
     assert_eq!(p.effects(), 0);
 }

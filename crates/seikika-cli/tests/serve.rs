@@ -271,6 +271,53 @@ fn a_detached_server_has_read_its_connectors_once() {
     }
 }
 
+/// A shared portal stops at the start where it could not hold to its own access rules.
+#[test]
+fn a_shared_portal_without_what_protects_it_does_not_start() {
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
+    let state = tempfile::tempdir().unwrap();
+    let seed = ("SEIKIKA_SEED_ADMIN", "ann", "in cloudflare-access mode");
+    let public = "SEIKIKA_PUBLIC_REPOSITORIES";
+    for (name, value, why) in [
+        ("SEIKIKA_AUTH_MODE", "token", "needs the `openfga` binary"),
+        (
+            public,
+            "acme/checkout-web",
+            "requires cloudflare-access mode",
+        ),
+        seed,
+    ] {
+        let addr = format!("127.0.0.1:{}", free_port());
+        let mut serve = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        serve
+            .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
+            .env("SEIKIKA_AUTH_MODE", "token")
+            .env(name, value)
+            .env("SEIKIKA_STATE_DIR", state.path())
+            .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+            .env("SEIKIKA_CONNECTORS", "off")
+            .env_remove("DATABASE_URL")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        // One that starts after all would run until it is stopped.
+        let log = std::fs::File::create(state.path().join("log")).unwrap();
+        let mut server = serve.stderr(log).spawn().unwrap();
+        let end = Instant::now() + Duration::from_secs(20);
+        let status = loop {
+            let status = server.try_wait().unwrap();
+            if status.is_some() || Instant::now() > end {
+                break status;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        let _ = server.kill();
+        let _ = server.wait();
+        let said = std::fs::read_to_string(state.path().join("log")).unwrap();
+        assert_eq!(status.and_then(|s| s.code()), Some(2), "{name}: {said}");
+        assert!(said.contains(why), "{name}: {said}");
+    }
+}
+
 /// Servers that share a manifest share its approval key, so it comes from the variable the manifest
 /// names, not from a file one of them keeps.
 #[test]
