@@ -864,7 +864,8 @@ async fn campaign_and_pending_run_over_tools_call() {
     )
     .await;
     assert!(text.contains("**ownership-drive**"), "{text}");
-    // Without Postgres there is no history, and the answer says why.
+    // Without Postgres there is no history, and the answer says why. What it answers with one is in
+    // `history_counts_only_what_the_caller_may_see`, which scripts/m3-acceptance.sh runs.
     for arguments in [json!({"campaign": "ownership-drive"}), json!({})] {
         let params = json!({"name": "result_history", "arguments": arguments});
         let (_, text, refused) = call(&url, params).await;
@@ -874,6 +875,7 @@ async fn campaign_and_pending_run_over_tools_call() {
             "{text}"
         );
     }
+    observed("mcp-calls", "result_history");
 
     let inputs =
         json!({"app": "snyk-security", "justification": "dependency scanning for checkout"});

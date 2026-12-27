@@ -646,6 +646,36 @@ async fn history_counts_only_what_the_caller_may_see() {
         .await;
     assert_eq!(seen["changes"][0]["to"], "silver");
     assert_eq!(seen["changes"][0]["rules"], json!([]));
+    // An agent gets the same, told by the days on which it changed.
+    for (arguments, told) in [
+        (
+            json!({"scorecard": "ready", "days": 4}),
+            format!("- {}: 1 bronze\n- {}: 1 silver", day(3), day(2)),
+        ),
+        (
+            json!({"campaign": "silver", "days": 4, "owner": "group:g0"}),
+            format!("- {}: 0 of 1 meet it\n- {}: 1 of 1 meet it", day(3), day(2)),
+        ),
+        (
+            json!({"id": "component:c0"}),
+            format!("- {} ready: bronze → silver; oncall fail → pass", day(2)),
+        ),
+    ] {
+        let params = json!({"name": "result_history", "arguments": arguments});
+        let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params});
+        let request = axum::http::Request::post("/mcp")
+            .header("x-seikika-user", "ann")
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(call.to_string()))
+            .unwrap();
+        let response = portal.app.clone().oneshot(request).await.unwrap();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        let text = body["result"]["content"][0]["text"].as_str();
+        assert!(text.is_some_and(|t| t.trim() == told), "{body}");
+    }
     for (path, user) in [
         ("/v1/entities/component:c2/history", "ann"),
         ("/v1/entities/component:gone/history", "root"),
