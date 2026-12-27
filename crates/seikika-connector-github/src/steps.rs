@@ -15,7 +15,6 @@ use seikika_connect::sdk::Out;
 use seikika_scaffold::publish::{self, Files, Target};
 use seikika_scaffold::run::Outputs;
 use seikika_scaffold::{Change, File, Operation};
-use serde_json::{Map, Value, json};
 use seikika_templates::step::{
     self, Context, Doer, Does, Input, Made, Repository, blocked, body, carry_out, described,
     effect_on, segment, sendable, set, short,
@@ -23,6 +22,7 @@ use seikika_templates::step::{
 use seikika_templates::{
     Entry, Host, Listing, MARKER, Stand, Stop, trailers, valid_name, valid_ref, valid_slug,
 };
+use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
 type Act = step::Act<Todo>;

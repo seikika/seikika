@@ -5,7 +5,7 @@
 //! else than the other.
 
 use crate::run::{SoftwareTemplate, Stop};
-use crate::{Host, valid_path};
+use crate::{Host, generated_id, valid_path};
 use seikika_connect::sdk::Out;
 use seikika_scaffold::publish::Files;
 use seikika_scaffold::run::Outputs;
@@ -27,7 +27,7 @@ pub struct Repository {
 impl Repository {
     /// The external id of the record of where it came from.
     pub fn generated_id(&self) -> String {
-        format!("{}:generated/{}", self.kind, self.id)
+        generated_id(self.kind, &self.id)
     }
 }
 
@@ -40,6 +40,11 @@ pub struct Made {
     pub repositories: Vec<Repository>,
     /// The default branch of each repository that this template creates.
     pub branches: BTreeMap<String, String>,
+    /// The path of each GitLab project that this template creates, by its number and by the number that
+    /// a preview shows for it.
+    pub projects: BTreeMap<String, String>,
+    /// The GitLab groups that this template creates, in lower case.
+    pub groups: BTreeSet<String>,
     /// The branches that pull requests of this pass pushed, as `owner/name branch`.
     pub pushed: BTreeSet<String>,
     /// The steps that sent a web request whose answer a preview does not know.
@@ -410,9 +415,11 @@ pub fn set(outputs: &mut Outputs, name: &str, value: Value) {
 /// The files of a step, if a repository can hold them.
 pub fn sendable(operation: &Operation) -> Result<Files, Stop> {
     let files = operation.files.clone().unwrap_or_default();
-    match files.keys().find(|path| !(valid_path(path) && !workspace::holds_git(path))) {
+    match files
+        .keys()
+        .find(|path| !(valid_path(path) && !workspace::holds_git(path)))
+    {
         Some(path) => blocked(format!("{path:?} cannot be a file in a repository")),
         None => Ok(files),
     }
 }
-

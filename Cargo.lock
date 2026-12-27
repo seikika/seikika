@@ -3695,6 +3695,7 @@ version = "0.19.0"
 dependencies = [
  "reqwest",
  "seikika-connect",
+ "seikika-templates",
  "serde_json",
  "tokio",
 ]
@@ -4124,6 +4125,7 @@ dependencies = [
  "seikika-connect",
  "seikika-scaffold",
  "serde_json",
+ "sha1",
  "sha2 0.11.3",
  "tokio",
  "url",

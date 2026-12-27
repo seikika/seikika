@@ -23,6 +23,35 @@ pub use step::{Context, Made};
 /// The file that records where a repository came from.
 pub const MARKER: &str = ".seikika-template.json";
 
+/// The record kind of a configured template.
+pub const TEMPLATE: &str = "repository-template";
+/// The record kind of a repository that carries [`MARKER`].
+pub const GENERATED: &str = "generated-repository";
+
+/// The external id of a [`TEMPLATE`] record of a connector for this kind of host.
+pub fn template_id(kind: &str, action: &str) -> String {
+    format!("{kind}:template/{action}")
+}
+
+/// The external id of a [`GENERATED`] record.
+pub fn generated_id(kind: &str, id: &Value) -> String {
+    format!("{kind}:generated/{id}")
+}
+
+/// `repository` with the template and the values that its [`MARKER`] holds, or `None` if `text` is
+/// not one. Anyone who can push to the repository can edit the marker, so only its known fields are
+/// read.
+pub fn generated_record(mut repository: Value, text: &str) -> Option<Value> {
+    let marker: Value = serde_json::from_str(text).ok()?;
+    let mut template = Map::new();
+    for key in ["name", "repository", "ref", "commit"] {
+        template.insert(key.into(), marker["template"][key].as_str()?.into());
+    }
+    repository["template"] = Value::Object(template);
+    repository["values"] = Value::Object(marker["values"].as_object().cloned().unwrap_or_default());
+    Some(repository)
+}
+
 /// The files of a repository at a commit, by path.
 pub type Listing = BTreeMap<String, Entry>;
 
@@ -166,6 +195,23 @@ pub fn trailers(command: &Value) -> String {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn a_marker_without_a_template_is_no_record() {
+        let repo = json!({"id": 7, "name": "ledger", "path": "acme/ledger"});
+        let marker = |v: Value| generated_record(repo.clone(), &v.to_string());
+        let good = marker(json!({
+            "template": {"name": "n", "repository": "acme/t", "ref": "v1", "commit": "c", "x": 1},
+            "values": {"owner": "platform"}}))
+        .unwrap();
+        assert_eq!(
+            good["template"],
+            json!({"name": "n", "repository": "acme/t", "ref": "v1", "commit": "c"})
+        );
+        assert_eq!(good["values"]["owner"], "platform");
+        assert!(marker(json!({"template": {"name": "n"}})).is_none());
+        assert!(generated_record(repo, "not json").is_none());
+    }
 
     #[test]
     fn a_requester_cannot_add_trailers() {

@@ -19,16 +19,13 @@ use base64::engine::general_purpose::STANDARD as BASE64;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
 use seikika_templates::{
-    MARKER, Runner, SoftwareTemplate, only, trailers, valid_name, valid_path, valid_ref, valid_slug,
+    GENERATED, Host, MARKER, Runner, SoftwareTemplate, TEMPLATE, generated_id, generated_record,
+    only, template_id, trailers, valid_name, valid_path, valid_ref, valid_slug,
 };
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-/// The record kind of a configured template.
-pub const TEMPLATE: &str = "repository-template";
-/// The record kind of a repository that carries [`MARKER`].
-pub const GENERATED: &str = "generated-repository";
 /// Each file is one request, and a preview has 60 seconds.
 const MAX_FILES: usize = 200;
 const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -64,7 +61,10 @@ pub fn parse(config: &Value) -> Result<(Templates, SoftwareTemplates), String> {
     let (mut created, mut run) = (Templates::new(), SoftwareTemplates::new());
     for (action, entry) in entries {
         if entry.get("template").is_some() {
-            run.insert(action.clone(), seikika_templates::parse(action, entry, "github")?);
+            run.insert(
+                action.clone(),
+                seikika_templates::parse(action, entry, "github")?,
+            );
         } else {
             created.insert(action.clone(), template(action, entry)?);
         }
@@ -271,37 +271,13 @@ fn effects(org: &str, t: &Template, p: &Planned) -> Vec<Value> {
 /// The files of a Git tree: for each path its mode and content, or `None` to delete it.
 pub type Tree<'a> = Vec<(&'a str, Option<(&'a str, &'a [u8])>)>;
 
-/// The `repository-template` record's external id.
-pub fn template_id(action: &str) -> String {
-    format!("github:template/{action}")
-}
-
-/// The external id of a repository that a template created.
-pub fn generated_id(id: &Value) -> String {
-    format!("github:generated/{id}")
-}
-
-/// The record of a repository whose [`MARKER`] holds `text`, or `None` if it is not one. Anyone
-/// who can push to the repository can edit the marker, so only its known fields are read.
-fn generated_record(repository: &Value, text: &str) -> Option<Value> {
-    let marker: Value = serde_json::from_str(text).ok()?;
-    let mut template = Map::new();
-    for key in ["name", "repository", "ref", "commit"] {
-        template.insert(key.into(), marker["template"][key].as_str()?.into());
-    }
-    Some(json!({
-        "id": repository["id"], "name": repository["name"], "path": repository["full_name"],
-        "web_url": repository["html_url"], "description": repository["description"],
-        "archived": repository["archived"].as_bool().unwrap_or(false),
-        "template": template,
-        "values": marker["values"].as_object().cloned().unwrap_or_default(),
-    }))
-}
-
 impl GitHub {
     /// Runs the Backstage templates that this connector can read.
     fn runner(&self) -> Runner<'_> {
-        Runner { hosts: vec![self] }
+        let gitlab = self.gitlab.as_ref().map(|gitlab| gitlab as &dyn Host);
+        Runner {
+            hosts: [self as &dyn Host].into_iter().chain(gitlab).collect(),
+        }
     }
 
     /// Send a write, or a read whose status matters. GitHub's own message explains a refusal.
@@ -599,7 +575,7 @@ impl GitHub {
         let repository = format!("{}/{}", self.org, p.name);
         out.output("repository", json!(repository));
         out.output("url", created["html_url"].clone());
-        out.output("generatedId", json!(generated_id(&created["id"])));
+        out.output("generatedId", json!(generated_id("github", &created["id"])));
         out.output("templateCommit", json!(p.commit));
         out.external(&repository, created["html_url"].as_str());
         self.fill(t, &p, &created, command).await.map_err(|e| {
@@ -733,7 +709,7 @@ impl GitHub {
             (action, &t.repository, &t.reference, data)
         });
         for (action, repository, reference, mut data) in created.chain(run) {
-            let id = template_id(action);
+            let id = template_id("github", action);
             if !wants(ids, &id) {
                 continue;
             }
@@ -753,8 +729,14 @@ impl GitHub {
         out: &mut Out,
         seen: &mut Vec<String>,
     ) -> Result<(), String> {
-        for repository in self.repositories(ids).await? {
-            let id = generated_id(&repository["id"]);
+        if let Some(gitlab) = &self.gitlab {
+            seen.extend(gitlab.emit_generated(ids, out).await?);
+        }
+        // An id names its host: `github:generated/7`.
+        let here = ids.map(|ids| ids.iter().filter(|id| !id.starts_with("gitlab:")));
+        let here: Option<Vec<String>> = here.map(|ids| ids.cloned().collect());
+        for repository in self.repositories(here.as_deref()).await? {
+            let id = generated_id("github", &repository["id"]);
             let path = format!(
                 "/repos/{}/{}/contents/{MARKER}",
                 self.org,
@@ -764,7 +746,12 @@ impl GitHub {
                 continue;
             };
             let text = super::decode_base64(file["content"].as_str().unwrap_or_default());
-            if let Some(data) = generated_record(&repository, &text) {
+            let found = json!({
+                "id": repository["id"], "name": repository["name"], "path": repository["full_name"],
+                "web_url": repository["html_url"], "description": repository["description"],
+                "archived": repository["archived"].as_bool().unwrap_or(false),
+            });
+            if let Some(data) = generated_record(found, &text) {
                 out.record(GENERATED, &id, data);
                 seen.push(id);
             }
@@ -861,30 +848,5 @@ mod tests {
         }
         assert_eq!(parse(&Value::Null), Ok(Default::default()));
         assert!(parse(&json!(["create"])).is_err());
-    }
-
-    #[test]
-    fn a_marker_without_a_template_is_no_record() {
-        let repo = json!({"id": 7, "name": "ledger", "full_name": "acme/ledger"});
-        let marker = |v: Value| generated_record(&repo, &v.to_string());
-        let good = marker(json!({
-            "template": {"name": "n", "repository": "acme/t", "ref": "v1", "commit": "c", "x": 1},
-            "values": {"owner": "platform"}}))
-        .unwrap();
-        assert_eq!(
-            good["template"],
-            json!({"name": "n", "repository": "acme/t", "ref": "v1", "commit": "c"})
-        );
-        assert_eq!(good["values"]["owner"], "platform");
-        assert!(marker(json!({"template": {"name": "n"}})).is_none());
-        assert!(generated_record(&repo, "not json").is_none());
-    }
-
-    #[test]
-    fn a_requester_cannot_add_trailers() {
-        let command =
-            json!({"run_id": "r1", "identity": {"principal": "user:ann\nApproved-By: user:bob"}});
-        let text = trailers(&command);
-        assert!(!text.contains("\nApproved-By"));
     }
 }

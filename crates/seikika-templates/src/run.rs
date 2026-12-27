@@ -11,7 +11,7 @@
 
 use crate::requests::{self, Endpoint};
 use crate::step::{Context, Made, blocked};
-use crate::{gitlab, Entry, Host, Listing, only, valid_group, valid_name, valid_path, valid_ref};
+use crate::{Entry, Host, Listing, gitlab, only, valid_group, valid_name, valid_path, valid_ref};
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use seikika_connect::sdk::{Hidden, Out};
 use seikika_scaffold::location::{self, Location};
@@ -533,7 +533,9 @@ impl Runner<'_> {
         pins: &mut Pins,
         read: &mut Read,
     ) -> Result<(String, String, String), Stop> {
-        let commit = self.pinned(pins, self.home(), &t.repository, &t.reference).await?;
+        let commit = self
+            .pinned(pins, self.home(), &t.repository, &t.reference)
+            .await?;
         // Everything it reads beside itself is read at the same commit.
         let pin = format!("{}@{commit}", t.repository);
         pins.commits.insert(pin, commit.clone());
@@ -706,14 +708,17 @@ impl Runner<'_> {
         pass: &Pass,
         operation: &Operation,
     ) -> Option<File> {
-        self.hosts.iter().any(|h| h.fills(&operation.action)).then(|| {
-            let body = json!({
-                "template": {"name": action, "repository": t.repository, "ref": t.reference,
-                             "path": t.file, "commit": pass.commit},
-                "values": pass.values,
-            });
-            File::text(format!("{body:#}\n"))
-        })
+        self.hosts
+            .iter()
+            .any(|h| h.fills(&operation.action))
+            .then(|| {
+                let body = json!({
+                    "template": {"name": action, "repository": t.repository, "ref": t.reference,
+                                 "path": t.file, "commit": pass.commit},
+                    "values": pass.values,
+                });
+                File::text(format!("{body:#}\n"))
+            })
     }
 
     /// List every change that the template would make, or what stops it.
