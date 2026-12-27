@@ -5,6 +5,8 @@ decided: 2026-12-03T10:00:00Z
 
 # Keep the Seikika design language, with Ark UI as its headless primitives
 
+## Decision Outcome
+
 Seikika keeps its own design system, named Calibration, rather than adopting an off-the-shelf
 component library's look. It changes three things.
 
@@ -25,10 +27,14 @@ component library's look. It changes three things.
    Storybook documents them, with the brand, the foundations, voice, accessibility, personas and
    patterns, under "Design system".
 
+## Decision Drivers
+
 PrimeVue 5 is commercially licensed. Vuetify and Material bring their own visual language.
 Tailwind-based kits fight a single-file offline report. Ark gives accessible behavior under MIT,
 for Vue and also for React, Solid and Svelte, which suits the multi-framework extension contract.
 It leaves every pixel to our tokens.
+
+## More Information
 
 This supersedes the single `#2f5d8a` accent and the "no Zag machine in the kit" clauses of
 [the token decision](./D01M8TRQXY3Z6QWG3SY26BZPKKE.md). Medal colors move into the token files.

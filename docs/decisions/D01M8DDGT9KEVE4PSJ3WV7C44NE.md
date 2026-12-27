@@ -5,6 +5,8 @@ decided: 2026-11-27T02:32:00Z
 
 # Give interface lookups a Reference home
 
+## Decision Outcome
+
 Group task pages under Guides and interface lookups under Reference in the Starlight sidebar.
 Link the Reference landing page from the docs home. Keep the existing CLI, HTTP, manifest,
 and npm directory routes when placing them in the new group.

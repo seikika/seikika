@@ -5,6 +5,8 @@ decided: 2026-11-28T00:21:57Z
 
 # Stage complete child reports and reconcile catalog identities explicitly
 
+## Decision Outcome
+
 Parents can compose committed child snapshots and build-staged report artifacts.
 A source key path qualifies definitions and catalog records. An operator may
 alias a child record of a declared kind to a known parent record. The canonical

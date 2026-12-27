@@ -5,6 +5,8 @@ decided: 2026-11-30T03:31:41Z
 
 # Merge the rolling Version Packages PR to release
 
+## Decision Outcome
+
 A maintainer's merge of the same-repository Version Packages PR into main authorizes
 publication of the versions changed by that PR. Verify the exact merge commit and
 its main CI result before publishing. A portable version requires fresh assessments,

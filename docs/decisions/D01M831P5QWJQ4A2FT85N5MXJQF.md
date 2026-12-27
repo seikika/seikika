@@ -5,6 +5,8 @@ decided: 2026-11-23T03:00:00Z
 
 # Meta gold means well-formed, not good; reviews are independent and findings come first
 
+## Decision Outcome
+
 **The deterministic meta scorecards (`meta-rule`, `meta-scorecard`, `meta-kind`, `meta-field`,
 `meta-connector`) measure the form of a standard: tested, explained, decided on fixtures,
 described. They stay as the ratchet's floor for new standards, and their gold is called
@@ -14,6 +16,8 @@ changes make those assessments count:**
    findings come first;
 2. a review written by the assessment's own assessor doesn't count;
 3. the campaign `close-review-findings` works the findings off.
+
+## Decision Drivers
 
 1. **Why:** 0 of 19 meta-gold rules and scorecards that agents reviewed passed review. A random,
    adversarial sample of 16 failed in full, each `hard-to-game` failure with a concrete gaming route.
@@ -29,6 +33,8 @@ changes make those assessments count:**
 4. **Withdrawn:** the prediction that a standard is promoted to `mandatory` at meta gold
    ([scorecards-for-scorecards.md](../design/scorecards-for-scorecards.md) §7). Promotion needs a
    current, independent, passing review and, when there is one, an agent trial.
+
+## More Information
 
 **Status:** ✅ amends D71, D79 and D80
 

@@ -5,6 +5,8 @@ decided: 2026-12-03T14:00:00Z
 
 # Federation reads publications, whatever each layer stores
 
+## Decision Outcome
+
 Each layer of a federation keeps its inputs where its team chooses: memory, Postgres, an
 adapter process that speaks the store protocol (protocol 1, JSON lines over stdio), or no
 server at all, with a committed report. Federation depends only on the **report publication**,

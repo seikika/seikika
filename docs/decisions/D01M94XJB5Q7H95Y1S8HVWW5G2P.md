@@ -5,6 +5,8 @@ decided: 2026-12-06T05:34:59Z
 
 # mise tasks run this repository's scripts, and Seikika scores task runners
 
+## Decision Outcome
+
 **This repository runs its checks and scripts through mise tasks**, declared in `mise.toml` next
 to the tool pins (D90, D01M800DHD0Z1RTPH7CM46GZS3B). One task name is used by people, agents,
 `AGENTS.md`, CI and the SDLC stage records.
@@ -36,12 +38,16 @@ to the tool pins (D90, D01M800DHD0Z1RTPH7CM46GZS3B). One task name is used by pe
    passed through. `seikika tasks config --for mise|just|task` prints those tasks, as
    `seikika tools config` prints pins. Seikika never runs the runner itself.
 
+## Pros and Cons of the Options
+
 Rejected:
 - **Keeping root `package.json` scripts as the entry point.** They reach only the npm workspace
   and need Node for checks that are Rust, Python or shell.
 - **A Seikika task runner, or `seikika run` for scripts.** That would make the box a factory (D45
   sprawl budget). `seikika run` stays the self-service actions command.
 - **A Makefile.** It has no native Windows build and no machine-readable listing.
+
+## More Information
 
 Owning docs: [task-runners.md](../design/task-runners.md),
 [task-runner-standards.md](../design/task-runner-standards.md),
