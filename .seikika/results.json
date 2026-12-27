@@ -969,6 +969,11 @@
           "0bacdc7c"
         ]
       },
+      "task:mise:check:example-registrations": {
+        "portable": [
+          "ebacc932"
+        ]
+      },
       "task:mise:check:generated": {
         "portable": [
           "23f1be1a"
@@ -7624,6 +7629,12 @@
         "level": "gold"
       },
       "task:mise:check:embedded-assets": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:check:example-registrations": {
         "failing": {
           "portable": 1
         },
