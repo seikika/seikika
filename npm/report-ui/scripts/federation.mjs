@@ -226,7 +226,12 @@ try {
     await showSections(page);
     await page.getByRole("tab", { name: isLive ? "Create and request" : /Actions/ }).click();
     const actionPicker = page.getByRole("combobox", { name: /^Action/ });
-    await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
+    // The portal's own action: a server runs a child's only when the child names a `federation.runner`.
+    if (isLive) {
+      const listed = page.locator(".action-list");
+      await listed.getByRole("link", { name: "Review workflow · Child portal · alpha portal" }).waitFor();
+      await listed.getByRole("link", { name: "Review workflow · Local · parent portal" }).click();
+    } else await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
     if (!isLive) await actionPicker.selectOption({ label: "review-workflow · Child portal · alpha portal" });
     await page.getByLabel("Reviewer notes", { exact: false }).fill("Do not run this fixture.");
     await page.getByRole("combobox", { name: /Review team/ }).selectOption("security");
@@ -238,6 +243,7 @@ try {
     assert.equal(writes.length, isLive ? 1 : 0);
     if (isLive) {
       const payloads = [];
+      const again = () => page.getByRole("button", { name: "Change answers" }).click();
       await page.route("**/v1/actions/*/previews", async route => {
         payloads.push(route.request().postDataJSON());
         if (payloads.length === 3) await new Promise(resolve => setTimeout(resolve, 500));
@@ -248,6 +254,7 @@ try {
           : payloads.length < 4 ? { confirm_token: "ready", effects: "Ready" } : { detail: "Preview unavailable" };
         await route.fulfill({ status: payloads.length === 4 ? 503 : 200, json: response });
       });
+      await again();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("heading", { name: "Blockers" }).waitFor();
       assert.equal(await send.isEnabled(), false);
@@ -259,6 +266,7 @@ try {
       await page.getByText("Approval required", { exact: true }).waitFor();
       await page.getByText("Approvers: security", { exact: true }).waitFor();
       assert.equal(Object.hasOwn(payloads[0].inputs, "notify"), false);
+      await again();
       await page.getByLabel("Notify team").selectOption("false");
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByText("Ready", { exact: true }).waitFor();
@@ -276,6 +284,7 @@ try {
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByText("Preparing preview…").waitFor();
       await page.getByText("Ready", { exact: true }).waitFor();
+      await again();
       await page.getByRole("button", { name: "Preview action" }).click();
       await page.getByRole("alert").getByText("Preview unavailable").waitFor();
       assert.equal(await send.count(), 0);
@@ -299,7 +308,7 @@ try {
     await handoff.getByRole("link", { name: "review-workflow · portal:alpha" }).click();
     await handoff.getByText("Run metadata", { exact: true }).waitFor();
     await handoff.getByRole("link", { name: "Available actions" }).click();
-    await handoff.getByRole("link", { name: "All actions", exact: true }).waitFor();
+    await handoff.getByRole("link", { name: "Actions for everything", exact: true }).waitFor();
     assert.equal(new URLSearchParams(new URL(handoff.url()).hash.split("?")[1]).get("entity"), scope);
   } finally { await handoff.close(); }
   await checkPortalActionRuns(browser, binary);

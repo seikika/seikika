@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 0b0e411f8299
+subjectHash: 614fd22e61cb
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-24
   - Codex release crate and stage assessor
@@ -13,39 +16,42 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-25T21:37:09Z
+at: 2026-12-27T07:36:30Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/lib.rs documents the action lifecycle, approval
-      grants, executor selection and CI/forge drivers. Each component supports
-      previewing or executing an action. The caller decides visibility. The
-      resolver applies that decision when naming child targets and reporting
-      unavailable actions.
-    revision: 1
+      The crate docs name one job, action runs, and list previews, executors,
+      the run lifecycle and approval grants between portals. They leave
+      authorization and storage to the caller, and the code follows:
+      resolution takes the caller's visibility decision as a function. The
+      change to previews since the last review, a mark for a connector that
+      could not be reached, belongs to the same job.
     quotes:
-    - path: crates/seikika-exec/src/federation.rs
-      line: 453
+    - path: crates/seikika-exec/src/lib.rs
+      line: 1
       text: >-
-        fn broken(d: &Derived, only: Option<&str>, seen: &dyn Fn(&str) -> bool)
-        -> String {
-    - path: crates/seikika-exec/src/federation.rs
-      line: 502
-      text: .filter(|(id, e)| e.kind == o.action.kind && seen(id))
+        //! Action runs (docs/design/action-runs.md,
+        docs/design/federated-actions.md): the Seikika layer of
+    - path: crates/seikika-exec/src/lib.rs
+      line: 5
+      text: >-
+        //! and the server drive runs through this crate; authorization and
+        storage are theirs.
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
       crates/seikika-cli/src/run.rs composes federation, prepare, run and
-      observer APIs individually. crates/seikika-api/src/actions.rs also
-      switches on string-valued run states, so both consumers must know
-      lifecycle details. Adding a predicate to resolution required edits in
-      both callers. The API still branches on run states.
+      observer functions one by one, and crates/seikika-api/src/actions.rs
+      does the same. The API still compares run states as strings, so both
+      consumers must know the lifecycle. The new unreached flag on a preview
+      adds to this: the API interprets it itself, and no CLI code reads it.
     suggestion: >-
       Expose a typed transition and recovery facade, and make callers consume
       it for state-dependent operations.
     since: 2026-12-05
-    revision: 1
     quotes:
     - path: crates/seikika-cli/src/run.rs
       line: 468
@@ -53,44 +59,69 @@ verdicts:
         let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
         true)
     - path: crates/seikika-api/src/actions.rs
-      line: 411
+      line: 1568
       text: >-
-        federation::resolve(all, &p.derived, name, entity, &|id|
-        seen.contains(id)).map_err(|e| {
+        const WAITING: [&str; 4] = ["proposed", "dispatched",
+        "executor_succeeded", "verifying"];
     - path: crates/seikika-api/src/actions.rs
-      line: 100
-      text: run.state.as_str(),
+      line: 1028
+      text: >-
+        if e == lifecycle::TokenError::Stale && p.preview.unreached {
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/executor/mod.rs defines Executor and parses
-      configured implementations. The lifecycle can dispatch through that
-      interface without exposing the CI or forge client's types. Resolution
-      accepts a caller function without binding the executor to the server or
-      OpenFGA.
-    revision: 1
+      Executor is a Seikika-owned trait, and configured implementations are
+      parsed behind it. The lifecycle dispatches through it without naming a
+      CI or forge client type. Resolution takes a plain function for
+      visibility, so it does not bind to the server or OpenFGA.
     quotes:
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 100
+      line: 102
       text: 'pub trait Executor: std::fmt::Debug + Send + Sync + Any {'
     - path: crates/seikika-exec/src/federation.rs
       line: 476
       text: 'seen: &dyn Fn(&str) -> bool,'
   - criterion: tests-match-risk
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/run.rs checks confirmation and self-approval.
-      src/decision.rs distinguishes an unknown baseline from an observed
-      change. scripts/m5-acceptance.sh exercises rejected requests, signed
-      approvals and recovery after a lost executor response. All 60 executor
-      unit tests passed. The hidden-child test compares refusal text with an
-      absent action and proves the visible offer resolves. It covers both
-      named and implicit targets.
-    revision: 1
+      Riskiest first: running something nobody confirmed. Tests bind a token
+      to its preview, require another approver, fail a connector run with
+      unconfirmed effects and refuse a change that no longer matches its
+      preview. Federation: a hidden child's action reads as absent, a child
+      cannot redirect the parent's token, and a grant needs its key and
+      expires. Unreached connectors: two API tests make approval and dispatch
+      wait. All 60 unit tests and those API tests passed here. Limits:
+      src/executor/federated.rs has no unit test of its own.
+      scripts/m5-acceptance.sh exercises federated runs, and I did not run it.
     quotes:
+    - path: crates/seikika-exec/src/run.rs
+      line: 646
+      text: fn tokens_confirm_only_the_preview_they_came_from() {
+    - path: crates/seikika-exec/src/run.rs
+      line: 694
+      text: fn approvals_need_someone_other_than_the_requester() {
+    - path: crates/seikika-exec/src/executor/connector.rs
+      line: 495
+      text: >-
+        fn a_run_carries_the_plan_and_fails_on_effects_nobody_confirmed() {
+    - path: crates/seikika-exec/src/executor/change.rs
+      line: 743
+      text: >-
+        fn a_change_that_no_longer_matches_its_preview_lands_nothing() {
     - path: crates/seikika-exec/src/federation.rs
-      line: 679
-      text: assert!(refused("deploy", None, true).is_ok());
+      line: 673
+      text: >-
+        fn an_action_of_a_hidden_child_is_one_that_does_not_exist() {
     - path: crates/seikika-exec/src/federation.rs
-      line: 683
-      text: assert_eq!(hidden.replace("deploy", "nothing"), missing);
+      line: 913
+      text: fn a_child_cannot_choose_where_the_parents_token_goes() {
+    - path: crates/seikika-exec/src/grant.rs
+      line: 170
+      text: fn a_grant_opens_only_with_its_key_and_before_it_expires() {
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 286
+      text: >-
+        async fn a_run_waits_for_its_connector_and_for_a_preview_that_asked_it()
+        {

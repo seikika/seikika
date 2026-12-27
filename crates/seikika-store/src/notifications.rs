@@ -165,11 +165,18 @@ mod postgres {
         for change in changes {
             match change {
                 Change::Withdraw { source, key } => {
-                    sqlx::query("DELETE FROM seikika.notifications WHERE id = $1")
-                        .bind(id(portal, source, key))
-                        .execute(&mut *conn)
-                        .await
-                        .map_err(err)?;
+                    // What was sent stays on record, for the hourly limits.
+                    for statement in [
+                        "DELETE FROM seikika.notifications WHERE id = $1",
+                        "DELETE FROM seikika.notification_deliveries
+                         WHERE id = $1 AND state = 'pending'",
+                    ] {
+                        sqlx::query(statement)
+                            .bind(id(portal, source, key))
+                            .execute(&mut *conn)
+                            .await
+                            .map_err(err)?;
+                    }
                 }
                 Change::Put(n) => put(&mut *conn, portal, n).await?,
             }
@@ -373,8 +380,18 @@ mod postgres {
             Ok(())
         }
 
-        /// Drop notifications past [`RETENTION_DAYS`]. Every instance may run this.
+        /// Drop notifications past [`RETENTION_DAYS`], and what is known of messages sent outside the
+        /// portal after two days: limits and counts look back one day at most. Every instance may
+        /// run this.
         pub async fn expire_notifications(&self, portal: &str) -> Result<u64, StoreError> {
+            sqlx::query(
+                "DELETE FROM seikika.notification_deliveries
+                 WHERE portal = $1 AND changed < now() - interval '2 days'",
+            )
+            .bind(portal)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
             sqlx::query(
                 "DELETE FROM seikika.notifications
                  WHERE portal = $1 AND NOT kept AND at < now() - make_interval(days => $2)",

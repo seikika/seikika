@@ -1,0 +1,55 @@
+why: >-
+  A form converted from a Backstage template: fields under conditions,
+  labels, suggestions from the catalog, a list of choices, a nested object
+  and sections.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: {type: string, enum: [aws, gcp]}
+          owner:
+            type: string
+            x-seikika-entities: [Service]
+            x-seikika-placeholder: service:web
+          reviewers:
+            type: array
+            items: {type: string, x-seikika-entities: [Service]}
+          features:
+            type: array
+            items:
+              type: string
+              enum: [db, cache]
+              enumNames: [Database, Cache]
+          notes: {type: string, x-seikika-widget: textarea}
+          repo:
+            type: object
+            required: [name]
+            properties: {name: {type: string}, private: {type: boolean}}
+        allOf:
+          - if: {properties: {provider: {const: aws}}, required: [provider]}
+            then:
+              properties:
+                region: {type: string, enum: [us, eu]}
+                account: {type: string}
+              required: [account]
+            else: {properties: {region: {type: string}}}
+          - if:
+              anyOf:
+                - properties: {region: {enum: [us, eu]}}
+                - not: {required: [notes]}
+              allOf: [{properties: {provider: {not: {const: gcp}}}}]
+            then:
+              properties:
+                vpc: {type: object, properties: {id: {type: string}}}
+              required: [notes]
+        x-seikika-sections:
+          - {title: Service, description: What to create, inputs: [owner, repo]}
+          - {title: Hosting, inputs: [provider, region, vpc]}
+warn: []

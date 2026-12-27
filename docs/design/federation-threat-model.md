@@ -73,7 +73,7 @@ written first and seen failing against the unpatched code, then the patch made i
 | **B3** viewer → parent | Report reads under the parent's audiences, scoped tokens, conditional reads | federated-storage.md §6, D01M8X0H9P09W6332VHGZZ5RQXN |
 | **B4** parent → child runs | A dispatch, its signed approval grant, the child's run | [federated-actions.md](./federated-actions.md) §5.3 |
 | **B5** org repository → org portal | Each repository's published report, read from its default branch | [federation.md](./federation.md) |
-| **B6** state at rest | Remembered publications, the approval signing key, run records | federated-storage.md §8, federated-actions.md §5.2 |
+| **B6** state at rest | Remembered publications, run records, the approval signing key of a checkout or a `dev` server | federated-storage.md §8, federated-actions.md §5.2 |
 
 ### 3.2 Assets
 
@@ -153,7 +153,7 @@ service, **E**levation of privilege. *L*, *I* and *R* are likelihood, impact and
 | T21 | A repository's large report makes every org portal read copy and walk it | D | 8 MiB cap per committed report | 3 | 2 | **6** | **F1, patched**: the ETag path borrows each repository's report and shares the rollup |
 | T22 | A repository publishes a report that claims anything | S | keyed and labelled by the repository it came from | 3 | 1 | 3 | Accepted, by design |
 | T23 | A remembered publication is planted or edited | T | 0600 files in a 0700 directory; digest; source identity; pinned digest | 1 | 2 | 2 | Accepted: the state directory is trusted |
-| T24 | The approval signing key is read from the state directory | S, E | the key is kept with the server's other secrets | 1 | 3 | 3 | Accepted: holding the host already means holding the key |
+| T24 | The approval signing key is read from the state directory | S, E | a shared server takes the key from a variable and keeps none (D01MAV7T41CK786NQKT4V1HWYZ7); `seikika run` in a checkout and `dev` mode keep one | 1 | 3 | 3 | Accepted for a checkout and `dev` mode, where a caller says who they are |
 
 ## 5. Top risk areas
 

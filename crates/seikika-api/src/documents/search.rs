@@ -6,7 +6,7 @@
 //! cannot open.
 
 use super::{Document, Format, markdown, openapi};
-use crate::access::facet_needs;
+use crate::access::Guard;
 use crate::state::Published;
 use seikika_model::Manifest;
 use serde_json::{Value, json};
@@ -102,7 +102,7 @@ pub(super) fn entries(document: &Document) -> Vec<Entry> {
         Format::Image => Vec::new(),
         Format::Text => vec![Entry::new(title, "", "", document.text().to_owned())],
         Format::Markdown => {
-            let sections = markdown::page(document.text(), &|_| None).sections;
+            let sections = markdown::sections(document.text());
             if sections.is_empty() {
                 return vec![Entry::new(title, "", "", String::new())];
             }
@@ -161,7 +161,7 @@ fn entity_entries(manifest: &Manifest, p: &Published) -> Vec<(String, Entry)> {
                 .filter(|f| {
                     k.fields
                         .get(*f)
-                        .is_some_and(|d| facet_needs(d.facet.as_deref()).is_none())
+                        .is_some_and(|d| !Guard::field(Some(d)).restricted())
                 })
                 .collect();
             (k.name.as_str(), open)

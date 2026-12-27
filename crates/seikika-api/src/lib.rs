@@ -25,6 +25,7 @@ mod public_catalog;
 pub mod reads;
 mod rebellion;
 pub mod report;
+pub mod resync;
 mod rounds;
 pub mod routes;
 pub mod scope;
@@ -103,7 +104,9 @@ pub fn app_state_with(
         config,
         report_publications,
         confinement: Default::default(),
+        connector_files: Default::default(),
         warnings: Default::default(),
+        not_started: Default::default(),
         outside: Default::default(),
         live: Default::default(),
         panel_answers: Default::default(),
@@ -153,6 +156,12 @@ pub async fn serve_until(
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),
+        Err(e) if state.pg.is_none() => {
+            return Err(std::io::Error::other(format!(
+                "action runs: {e}, in {}; set SEIKIKA_STATE_DIR to a directory this server can write",
+                seikika_model::federation::state_dir().display()
+            )));
+        }
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     keep_running("action runs", &state, actions::runs_loop);
@@ -160,6 +169,9 @@ pub async fn serve_until(
     keep_running("notification expiry", &state, notifications::expiry_loop);
     keep_running("score history", &state, history::record_loop);
     keep_running("campaign reminders", &state, notifications::reminder_loop);
+    if let Some(said) = actions::missing_signing_key(&state.manifest, &state.config.auth_mode) {
+        tracing::error!("{said}");
+    }
     if let Some(k) = actions::approval_key(&state) {
         tracing::info!(
             approval_key = %k,

@@ -168,7 +168,8 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
         .split("log ")
         .nth(1)
         .and_then(|rest| rest.split(')').next());
-    let log = std::fs::read_to_string(log.unwrap()).unwrap();
+    let log_file = log.unwrap().to_owned();
+    let log = std::fs::read_to_string(&log_file).unwrap();
     assert!(
         !log.is_empty() && !log.contains('\u{1b}'),
         "no colour codes: {log}"
@@ -179,6 +180,38 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
         Some(2),
         "one server per portal and host"
     );
+    for file in ["serve.pid", "keep.pid"] {
+        let pid = std::fs::read_to_string(Path::new(&log_file).with_file_name(file)).unwrap();
+        let environ = std::fs::read(format!("/proc/{}/environ", pid.trim()));
+        assert!(
+            is_root() || environ.is_err(),
+            "{file}: connectors run as this user and must not read the store's address"
+        );
+    }
+    let pid = out.split("(pid ").nth(1).and_then(|r| r.split(',').next());
+    let killed = Command::new("kill").args(["-9", pid.unwrap()]).status();
+    // It failed here once on GitHub, because the server had already ended. The log says why.
+    assert!(
+        killed.unwrap().success(),
+        "{out}{}",
+        std::fs::read_to_string(&log_file).unwrap()
+    );
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while ready(&addr)
+        || !std::fs::read_to_string(&log_file)
+            .unwrap()
+            .contains("ended (")
+    {
+        assert!(Instant::now() < deadline, "the crash was not noticed");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    while !ready(&addr) {
+        assert!(
+            Instant::now() < deadline,
+            "a server that crashed is started again"
+        );
+        std::thread::sleep(Duration::from_millis(100));
+    }
     let stopped = seikika(&["--stop"]);
     assert!(
         stopped.status.success(),
@@ -269,6 +302,124 @@ fn a_detached_server_has_read_its_connectors_once() {
         assert!(!said.contains("have not finished"), "{said}");
         assert!(took < Duration::from_secs(12), "{kind}: {took:?}");
     }
+}
+
+/// A shared portal stops at the start where it could not hold to its own access rules.
+#[test]
+fn a_shared_portal_without_what_protects_it_does_not_start() {
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
+    let state = tempfile::tempdir().unwrap();
+    let seed = ("SEIKIKA_SEED_ADMIN", "ann", "in cloudflare-access mode");
+    let public = "SEIKIKA_PUBLIC_REPOSITORIES";
+    for (name, value, why) in [
+        ("SEIKIKA_AUTH_MODE", "token", "needs the `openfga` binary"),
+        (
+            public,
+            "acme/checkout-web",
+            "requires cloudflare-access mode",
+        ),
+        seed,
+    ] {
+        let addr = format!("127.0.0.1:{}", free_port());
+        let mut serve = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        serve
+            .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
+            .env("SEIKIKA_AUTH_MODE", "token")
+            .env(name, value)
+            .env("SEIKIKA_STATE_DIR", state.path())
+            .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+            .env("SEIKIKA_CONNECTORS", "off")
+            .env_remove("DATABASE_URL")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null());
+        // One that starts after all would run until it is stopped.
+        let log = std::fs::File::create(state.path().join("log")).unwrap();
+        let mut server = serve.stderr(log).spawn().unwrap();
+        let end = Instant::now() + Duration::from_secs(20);
+        let status = loop {
+            let status = server.try_wait().unwrap();
+            if status.is_some() || Instant::now() > end {
+                break status;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        };
+        let _ = server.kill();
+        let _ = server.wait();
+        let said = std::fs::read_to_string(state.path().join("log")).unwrap();
+        assert_eq!(status.and_then(|s| s.code()), Some(2), "{name}: {said}");
+        assert!(said.contains(why), "{name}: {said}");
+    }
+}
+
+/// Servers that share a manifest share its approval key, so it comes from the variable the manifest
+/// names, not from a file one of them keeps.
+#[test]
+fn a_shared_server_signs_only_with_the_key_it_is_given() {
+    let root = tempfile::tempdir().unwrap();
+    let kept = root.path().join("state/served/org/signing-key");
+    let seed = "07".repeat(32);
+    let public = seikika_exec::grant::public_key(&seed).unwrap();
+    // The manifest's `signingKey`, the key children should pin, and what the log says.
+    let start = |signing: &str| {
+        let version = concat!(
+            env!("CARGO_PKG_VERSION_MAJOR"),
+            ".",
+            env!("CARGO_PKG_VERSION_MINOR")
+        );
+        std::fs::write(
+            root.path().join("seikika.yaml"),
+            format!(
+                "apiVersion: seikika.com/v1alpha1\nportal: {{name: org, owner: 'group:owners', seikika: '{version}'}}\n\
+                 federation: {{portals: Portal{signing}}}\n"
+            ),
+        )
+        .unwrap();
+        let addr = format!("127.0.0.1:{}", free_port());
+        let seikika = |args: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .arg("serve")
+                .arg(root.path())
+                .args(args)
+                .env("SEIKIKA_AUTH_MODE", "token")
+                .env("SEIKIKA_ALLOW_UNRESTRICTED", "1")
+                .env("APPROVAL_KEY", &seed)
+                .env("SEIKIKA_STATE_DIR", root.path().join("state"))
+                .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+                .env_remove("SEIKIKA_CONNECTORS")
+                .env_remove("DATABASE_URL")
+                .output()
+                .unwrap()
+        };
+        let started = seikika(&["--listen", &addr, "--detach"]);
+        let said = String::from_utf8_lossy(&started.stdout).into_owned();
+        let error = String::from_utf8_lossy(&started.stderr).into_owned();
+        assert!(started.status.success(), "{said}{error}");
+        assert!(seikika(&["--stop"]).status.success());
+        let log = said.split("log ").nth(1).and_then(|s| s.split(')').next());
+        let log = std::fs::read_to_string(log.unwrap()).unwrap();
+        // One file for every start.
+        let last = log.rsplit("telemetry initialized").next().unwrap();
+        (said, last.to_owned())
+    };
+
+    let (said, log) = start("");
+    assert!(!said.contains("approval key"), "{said}");
+    assert!(log.contains("set federation.signingKey"), "{log}");
+    assert!(!kept.exists());
+
+    // As an earlier release left it.
+    std::fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    std::fs::write(&kept, &seed).unwrap();
+    let (said, log) = start("");
+    assert!(!said.contains("approval key"), "{said}");
+    assert!(log.contains("It no longer uses the key in"), "{log}");
+    assert!(!log.contains(&seed) && !log.contains(&public), "{log}");
+
+    std::fs::remove_file(&kept).unwrap();
+    let (said, log) = start(", signingKey: APPROVAL_KEY");
+    assert!(said.contains(&public), "{said}");
+    assert!(!log.contains("set federation.signingKey"), "{log}");
+    assert!(!kept.exists());
 }
 
 /// Exercise `seikika collection` and its pagination against a served fixture.

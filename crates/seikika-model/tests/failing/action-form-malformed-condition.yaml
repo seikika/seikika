@@ -1,0 +1,27 @@
+expect:
+  - form.subset /actions/0/inputs/properties/provider
+  - form.subset /actions/0/inputs/properties/region
+  - form.subset /actions/0/inputs/allOf/0/if/required
+  - form.subset /actions/0/inputs/allOf/0/if/properties
+  - form.subset /actions/0/inputs/allOf/1/if/anyOf
+why: >-
+  A field or a condition of the wrong shape is reported where it is. Left
+  alone, the form would leave the field out, or never apply the condition.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: true
+          region: {type: fancy}
+          tier: {type: string}
+        allOf:
+          - if: {required: tier, properties: [tier]}
+            then: {properties: {pager: {type: string}}}
+          - {if: {anyOf: tier}, then: {properties: {pager: {type: string}}}}

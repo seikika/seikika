@@ -1,0 +1,18 @@
+# Guards for groups named as readers of a restricted part. See reserved-kinds.yaml for the format.
+records:
+  - id: named-readers-gain-only-what-is-named
+    name: >-
+      a group named as a reader gains the parts it is named for and nothing
+      else
+    decision: D01MAVGR827VKDRDBAX04BYE6CC
+    decisionDoc: docs/decisions/D01MAVGR827VKDRDBAX04BYE6CC.md
+    statement: >-
+      Members of a group in authz.readers read the named fields and scorecard
+      parts of entities they may view. No other answer changes, for them or
+      for anyone else.
+    basis: measured
+    check: crates/seikika-api/tests/named_readers.rs
+    scope:
+    - crates/seikika-api/src/access.rs
+    - crates/seikika-api/src/reads.rs
+    - crates/seikika-api/src/report.rs

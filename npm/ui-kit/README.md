@@ -39,6 +39,8 @@ Import `entityHref` to map an entity ID to the hosted portal's `/e/` route. For 
 
 `reviewTitle(id, fields, titleOf)` names an assessment or a finding after what it judged, such as "Crate design of seikika-api". It returns `undefined` for any other entity.
 
+`anyOf(approvers, nameOf)` says who can give an approval that a portal writes as `user:ann|group:platform`, such as "Ann or Platform".
+
 ### `@seikika/ui/components/EntityPage.vue`
 
 Pass an `entity` from `entityOverview`. Optionally pass an `ownerHref` to link the owner, an `ownerLabel` to show a name instead of the ID, a `snapshot` ID to show its version, and a `heading` for the built-in header. The heading defaults to `h1`.

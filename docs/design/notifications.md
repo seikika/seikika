@@ -289,7 +289,9 @@ Each channel keeps a cursor over revisions. A notification rests for 15 seconds 
 By then the catalog it arrived with is published, and one that its sender withdraws at once is not
 sent. An instance queues what is new and moves the cursor in one
 transaction, and that transaction fails if another instance moved it first. Each message to one
-person on one channel is one row, claimed for three minutes by one instance.
+person on one channel is one row, claimed for three minutes by one instance. An instance works on
+each channel separately, so a receiver that does not answer delays no other channel. A row outlives
+its notification by up to two days. Otherwise withdrawing messages would reset the hourly limits.
 
 | What happens | What the portal does |
 |---|---|

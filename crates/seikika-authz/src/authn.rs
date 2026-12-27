@@ -223,6 +223,11 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
         .next()
         .and_then(|p| p.split_once('='))
         .ok_or("write subject=token")?;
+    if !token.trim().starts_with(PAT_PREFIX) {
+        return Err(format!(
+            "a token starts with {PAT_PREFIX}, and any other is refused as a bearer token"
+        ));
+    }
     let mut limits = Limits::default();
     for attribute in parts {
         match attribute.trim().split_once('=') {
@@ -362,13 +367,16 @@ pub fn pat_hash(token: &str) -> String {
         .collect()
 }
 
+/// How a personal access token starts, which tells it from a JWT.
+const PAT_PREFIX: &str = "tbx_";
+
 /// A new personal access token: `tbx_` + 48 hex digits from the OS random source.
 pub fn new_pat() -> std::io::Result<String> {
     use std::io::Read;
     let mut bytes = [0u8; 24];
     std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
     Ok(format!(
-        "tbx_{}",
+        "{PAT_PREFIX}{}",
         bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
     ))
 }
@@ -433,6 +441,25 @@ impl Drop for Delegation {
     }
 }
 
+/// Whether the provider says that the email in `claims` is not verified. One that says nothing is
+/// trusted, because several providers never say, and the log tells the operator once.
+pub(crate) fn unverified(claims: &Value) -> bool {
+    static SILENT: std::sync::Once = std::sync::Once::new();
+    match claims.get("email_verified") {
+        Some(verified) => verified != &Value::Bool(true),
+        None => {
+            SILENT.call_once(|| {
+                tracing::warn!(
+                    "the identity provider does not say whether it verified an email \
+                     (`email_verified`): make sure that nobody can choose their own there, or set \
+                     another subject claim"
+                );
+            });
+            false
+        }
+    }
+}
+
 impl Authenticator {
     /// Create an authenticator; `pats` adds a persistent lookup alongside configured static PATs.
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
@@ -460,6 +487,11 @@ impl Authenticator {
     /// Browser sign-in, when the operator configured it.
     pub fn sign_in(&self) -> Option<&SignIn> {
         self.sign_in.as_ref()
+    }
+
+    /// Whether a request needs a token of its own: no proxy adds one and no browser can sign in.
+    pub fn only_tokens(&self) -> bool {
+        self.config.mode == Mode::Token && self.sign_in.is_none()
     }
 
     /// The session a request's cookie names, live or not.
@@ -639,10 +671,7 @@ impl Authenticator {
         let data = decode::<Value>(token, &key, &v).map_err(|e| format!("JWT rejected: {e}"))?;
         if self.config.mode == Mode::Oidc
             && self.config.subject_claim == "email"
-            && data
-                .claims
-                .get("email_verified")
-                .is_some_and(|verified| verified != &Value::Bool(true))
+            && unverified(&data.claims)
         {
             return Err("OIDC provider marked email unverified".into());
         }
@@ -676,7 +705,7 @@ impl Authenticator {
         if let Some(bearer) =
             header("authorization").and_then(|v| v.strip_prefix("Bearer ").map(str::to_owned))
         {
-            if bearer.starts_with("tbx_") {
+            if bearer.starts_with(PAT_PREFIX) {
                 return self.personal_access_token(&bearer).await;
             }
             if bearer.starts_with("tbs_") {

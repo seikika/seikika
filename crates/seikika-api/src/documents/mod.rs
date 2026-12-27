@@ -13,7 +13,7 @@ mod search;
 
 pub(crate) use room::Room;
 
-use crate::access::Visibility;
+use crate::access::{Guard, Reader, Visibility};
 use seikika_derive::{Derived, Diagnostic};
 use seikika_expr::{Expr, ExprValue, with_vars};
 use seikika_model::Manifest;
@@ -155,8 +155,8 @@ impl Document {
     }
 
     /// Whether someone who sees `vis` of the entity may read this document.
-    pub(crate) fn readable(&self, admin: bool, vis: Visibility) -> bool {
-        vis.allows_facet(admin, self.facet.as_deref())
+    pub(crate) fn readable(&self, reader: &Reader, vis: Visibility) -> bool {
+        vis.allows(reader, Guard::rule(self.facet.as_deref()))
     }
 
     fn same(&self, facet: &Option<String>, content: &Content) -> bool {

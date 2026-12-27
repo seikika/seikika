@@ -128,6 +128,75 @@ pub struct Comparison {
     pub verdict_rule: String,
 }
 
+/// Entities of one mapping rule that several records describe differently, where the last record
+/// wins.
+#[derive(Default)]
+struct Overwritten {
+    ids: BTreeSet<String>,
+    example: Option<String>,
+}
+
+impl Overwritten {
+    /// `values` of the record `later` go over `kept`, which `earlier` set for the entity `id`.
+    fn note(
+        &mut self,
+        id: &str,
+        earlier: &str,
+        later: &str,
+        kept: &Map<String, Value>,
+        values: &Map<String, Value>,
+    ) {
+        let differ: Vec<&str> = values
+            .iter()
+            .filter(|(name, v)| !v.is_null() && kept.get(*name).is_some_and(|old| old != *v))
+            .map(|(name, _)| name.as_str())
+            .collect();
+        if differ.is_empty() {
+            return;
+        }
+        self.ids.insert(id.to_owned());
+        self.example.get_or_insert_with(|| {
+            let differ = differ.join(", ");
+            format!("{id} comes from {earlier} and {later}, which differ in {differ}")
+        });
+    }
+
+    fn message(&self) -> Option<String> {
+        let example = self.example.as_ref()?;
+        Some(format!(
+            "{} id(s) come from several records with different values, and the last record wins \
+             (e.g. {example}); check the id expression",
+            self.ids.len()
+        ))
+    }
+}
+
+/// What a mapping rule sets for nothing, because the kind's `sources` do not list its connector.
+fn unlisted(kind: &Kind, source: &str, values: &Map<String, Value>) -> Option<String> {
+    let unread: Vec<&str> = values
+        .keys()
+        .filter(|name| {
+            let spec = kind.fields.get(*name);
+            spec.is_some_and(|spec| spec.computed.is_none() && spec.authority.is_none())
+        })
+        .filter(|name| {
+            let order = kind.sources.fields.get(*name);
+            !order
+                .unwrap_or(&kind.sources.default)
+                .iter()
+                .any(|s| s == source)
+        })
+        .map(String::as_str)
+        .collect();
+    (!unread.is_empty()).then(|| {
+        format!(
+            "sets {}, but `sources` of kind {} does not list {source} for it; the value is dropped",
+            unread.join(", "),
+            kind.name
+        )
+    })
+}
+
 /// A problem found while deriving (never fatal: the pipeline always produces a result).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Diagnostic {
@@ -474,6 +543,7 @@ impl<'m> Pipeline<'m> {
                     })
                     .collect();
                 let mut sampled = false;
+                let mut overwritten = Overwritten::default();
                 let mut ids_decorated: Vec<String> = Vec::new();
                 for (rec, item) in recs.iter().zip(mapped) {
                     match item {
@@ -498,6 +568,13 @@ impl<'m> Pipeline<'m> {
                                         ),
                                     });
                                 }
+                                if let Some(message) = unlisted(kind, &source, &values) {
+                                    d.diagnostics.push(Diagnostic {
+                                        code: "map.unlisted-source",
+                                        location: format!("kinds[{}].map[{at}]", kind.name),
+                                        message,
+                                    });
+                                }
                             }
                             if rule.namespace.is_some() {
                                 ids_decorated.push(id.clone());
@@ -509,7 +586,14 @@ impl<'m> Pipeline<'m> {
                                     sources.push(source.clone());
                                 }
                             }
-                            records_of.entry(id.clone()).or_default().push((
+                            let records = records_of.entry(id.clone()).or_default();
+                            let twin = records
+                                .iter()
+                                .find(|(c, k, x)| {
+                                    *c == rec.connector && *k == rec.kind && *x != rec.external_id
+                                })
+                                .map(|(_, _, x)| x.clone());
+                            records.push((
                                 rec.connector.clone(),
                                 rec.kind.clone(),
                                 rec.external_id.clone(),
@@ -519,6 +603,9 @@ impl<'m> Pipeline<'m> {
                                 .or_default()
                                 .entry(source.clone())
                                 .or_default();
+                            if let Some(twin) = twin {
+                                overwritten.note(&id, &twin, &rec.external_id, frag, &values);
+                            }
                             frag.extend(values.into_iter().filter(|(_, v)| !v.is_null()));
                             if !rels.is_empty() {
                                 edges.push(relations::Observation {
@@ -535,6 +622,13 @@ impl<'m> Pipeline<'m> {
                             message: e,
                         }),
                     }
+                }
+                if let Some(message) = overwritten.message() {
+                    d.diagnostics.push(Diagnostic {
+                        code: "map.same-id",
+                        location: format!("kinds[{}].map[{at}]", kind.name),
+                        message,
+                    });
                 }
                 if !ids_decorated.is_empty() {
                     decorated.push((format!("kinds[{}].map[{at}]", kind.name), ids_decorated));

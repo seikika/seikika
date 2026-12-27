@@ -19,7 +19,7 @@ Declare one connector entry per Port installation. Include the [Port catalog sta
 | `allowEmpty` | `false` | Accept an empty blueprint inventory when the account is intentionally empty. |
 | `includeWorkflows` | `false` | Read modern workflow summaries along with legacy self-service actions. |
 | `actions` | Empty | Map each Seikika action name to a Port `identifier`. Use `remote: workflow` for a modern workflow. Use `triggerNode` if the workflow requires a particular trigger. |
-| `journalDir` | Required for actions | Existing absolute path to a persistent directory. Workers for the same portal must share atomic file creation and rename on this directory. |
+| `journalDir` | Required for actions | Existing absolute path to a persistent directory. Workers for the same portal must share atomic file creation and rename on this directory. In the Next edition, choose one that does not contain the server's state directory. |
 | `uiUrl` | Omitted | Optional Port app URL to link to the legacy self-service page. |
 
 ## Read an installation

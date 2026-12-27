@@ -494,13 +494,57 @@
           "29b2a3c3"
         ],
         "short-functions": [
-          "0a00b1c3",
           "29b2a3c3",
           "a3829b30"
         ],
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "fully-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "public-api-documented": [
+          "00feec97",
+          "049ec95b",
+          "22b14c16",
+          "2a8004b4",
+          "3ef000ba",
+          "43e35fbf",
+          "4d9334a7",
+          "5a5d562e",
+          "7b9f8300",
+          "8c3e2176",
+          "943a5db3",
+          "9db7dc3a",
+          "a3bd5cb5",
+          "ad719479",
+          "b51bd47e",
+          "de212780",
+          "e4097413"
+        ],
+        "simple-functions": [
+          "1167b18d",
+          "5fbe8343",
+          "bf8ed005"
         ]
       },
       "crate:seikika-surface-port": {
@@ -539,6 +583,68 @@
         ],
         "simple-functions": [
           "72f5e70d"
+        ]
+      },
+      "crate:seikika-templates": {
+        "fully-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "public-api-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "short-functions": [
+          "37d32a0c",
+          "8290f317",
+          "94e5674b",
+          "ddba3909",
+          "e2736368"
+        ],
+        "simple-functions": [
+          "7a1458c2"
         ]
       }
     },
@@ -588,12 +694,30 @@
           "825aff0c"
         ]
       },
+      "example:examples/backstage-templates/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ],
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:examples/catalog-ui-extensions/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
       },
       "example:examples/create-service/template/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:examples/linux-host/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
@@ -658,6 +782,11 @@
           "825aff0c"
         ]
       },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/backstage-ux/template/content/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -677,6 +806,11 @@
         ]
       },
       "example:experiments/benchmark-authoring/study/grader-calibration/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/deployment/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
@@ -959,6 +1093,11 @@
           "432ac56e"
         ]
       },
+      "task:mise:acceptance:template-places": {
+        "portable": [
+          "7c4e8144"
+        ]
+      },
       "task:mise:acceptance:tool-panels": {
         "portable": [
           "dca89480"
@@ -1007,14 +1146,6 @@
       "task:mise:test:otel": {
         "portable": [
           "e8fba728"
-        ]
-      }
-    },
-    "meta-assessment": {
-      "assessment:crate-design/crate:seikika-connector-tokei": {
-        "cites-everything": [
-          "1ee55f38",
-          "4834f2fd"
         ]
       }
     },
@@ -3210,6 +3341,9 @@
       "benchmark:setup-ab-4": {
         "level": "gold"
       },
+      "benchmark:setup-signin-ab": {
+        "level": "gold"
+      },
       "benchmark:spec-ab": {
         "failing": {
           "method-registered": 1,
@@ -4059,7 +4193,7 @@
         "failing": {
           "bounded-complexity": 1,
           "no-huge-functions": 1,
-          "short-functions": 3,
+          "short-functions": 2,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4077,6 +4211,18 @@
       },
       "crate:seikika-org-wasm": {
         "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
+      "crate:seikika-scaffold": {
+        "failing": {
+          "fully-documented": 17,
+          "public-api-documented": 17,
+          "simple-functions": 3
+        },
+        "level": "bronze",
         "unknown": [
           "clippy-clean",
           "tests-pass"
@@ -4136,6 +4282,19 @@
           "clippy-clean",
           "tests-pass"
         ]
+      },
+      "crate:seikika-templates": {
+        "failing": {
+          "fully-documented": 23,
+          "public-api-documented": 23,
+          "short-functions": 5,
+          "simple-functions": 1
+        },
+        "level": "bronze",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
       }
     },
     "maintainer-decision-coverage": {},
@@ -4164,6 +4323,9 @@
         "level": "gold"
       },
       "dependency:cargo:clap": {
+        "level": "gold"
+      },
+      "dependency:cargo:crypto_box": {
         "level": "gold"
       },
       "dependency:cargo:docker_credential": {
@@ -4250,6 +4412,9 @@
       "dependency:cargo:reqwest": {
         "level": "gold"
       },
+      "dependency:cargo:rquickjs": {
+        "level": "gold"
+      },
       "dependency:cargo:rustix": {
         "level": "gold"
       },
@@ -4263,6 +4428,9 @@
         "level": "gold"
       },
       "dependency:cargo:serde_norway": {
+        "level": "gold"
+      },
+      "dependency:cargo:sha1": {
         "level": "gold"
       },
       "dependency:cargo:sha2": {
@@ -4317,6 +4485,9 @@
         "level": "gold"
       },
       "dependency:cargo:tracing-subscriber": {
+        "level": "gold"
+      },
+      "dependency:cargo:url": {
         "level": "gold"
       },
       "dependency:cargo:walkdir": {
@@ -4556,6 +4727,9 @@
         "level": "silver"
       },
       "doc:docs/audits/portal-and-backstage-2026-12-26.md": {
+        "level": "silver"
+      },
+      "doc:docs/audits/portal-and-backstage-2026-12-27.md": {
         "level": "silver"
       },
       "doc:docs/audits/portfolio-2026-12-13.md": {
@@ -5101,6 +5275,9 @@
       "doc:examples/backstage-permissions/README.md": {
         "level": "silver"
       },
+      "doc:examples/backstage-templates/README.md": {
+        "level": "silver"
+      },
       "doc:examples/catalog-ui-extensions/README.md": {
         "level": "silver"
       },
@@ -5153,6 +5330,9 @@
         "level": "silver"
       },
       "doc:examples/kubernetes/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/linux-host/README.md": {
         "level": "silver"
       },
       "doc:examples/mixed-software-inventory/README.md": {
@@ -5236,6 +5416,9 @@
       "doc:experiments/backstage-migration/README.md": {
         "level": "silver"
       },
+      "doc:experiments/backstage-templates/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/backstage-ux/README.md": {
         "level": "silver"
       },
@@ -5267,6 +5450,9 @@
         "level": "silver"
       },
       "doc:experiments/deploy-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/deployment/README.md": {
         "level": "silver"
       },
       "doc:experiments/derived-state-scale/README.md": {
@@ -5377,6 +5563,9 @@
       "doc:experiments/setup-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/setup-signin-ab/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/skill-routing/README.md": {
         "level": "silver"
       },
@@ -5478,6 +5667,19 @@
       "example:examples/backstage-permissions/README.md": {
         "level": "gold"
       },
+      "example:examples/backstage-templates/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
+      "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
+        "failing": {
+          "cites-the-design": 1,
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
           "cites-the-design": 1
@@ -5555,6 +5757,12 @@
       },
       "example:examples/kubernetes/README.md": {
         "level": "gold"
+      },
+      "example:examples/linux-host/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:examples/mixed-software-inventory/README.md": {
         "level": "gold"
@@ -5711,10 +5919,19 @@
       "example:experiments/backstage-compare/README.md": {
         "level": "gold"
       },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "failing": {
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
+      },
       "example:experiments/backstage-compat/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-migration/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/backstage-templates/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-ux/README.md": {
@@ -5780,6 +5997,12 @@
       },
       "example:experiments/deploy-ab/prompts/README.md": {
         "level": "gold"
+      },
+      "example:experiments/deployment/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/derived-state-scale/README.md": {
         "level": "gold"
@@ -5925,6 +6148,9 @@
       "example:experiments/setup-ab/README.md": {
         "level": "gold"
       },
+      "example:experiments/setup-signin-ab/README.md": {
+        "level": "gold"
+      },
       "example:experiments/skill-routing/README.md": {
         "level": "gold"
       },
@@ -6028,6 +6254,9 @@
       "package-json:examples/cloudflare-containers/package.json": {
         "level": "gold"
       },
+      "package-json:experiments/backstage-templates/engine/package.json": {
+        "level": "gold"
+      },
       "package-json:experiments/browser-sign-in/package.json": {
         "level": "gold"
       },
@@ -6047,6 +6276,9 @@
         "level": "gold"
       },
       "package-json:npm/report-ui/package.json": {
+        "level": "gold"
+      },
+      "package-json:npm/scaffold-engine/package.json": {
         "level": "gold"
       },
       "package-json:npm/site/package.json": {
@@ -6184,9 +6416,6 @@
         "level": "gold"
       },
       "package:packages/tools/sonarqube": {
-        "level": "gold"
-      },
-      "package:packages/tools/tech-insights": {
         "level": "gold"
       },
       "package:packages/tools/tech-radar": {
@@ -6530,7 +6759,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 278
+          "lines-covered": 288
         },
         "level": "bronze"
       },
@@ -6542,7 +6771,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 842
+          "lines-covered": 844
         },
         "level": "bronze"
       },
@@ -6957,6 +7186,9 @@
       "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/backstage-templates.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/branding.mdx": {
         "level": "gold"
       },
@@ -6969,6 +7201,9 @@
       "site-page:npm/site/src/content/docs/operators/ci.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/code-hosts.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
         "level": "gold"
       },
@@ -6976,6 +7211,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/create-service.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/deploy-kubernetes.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
@@ -7030,6 +7268,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/recover.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/restricted-fields.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
@@ -7463,6 +7704,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:backstage-templates": {
+        "level": "gold"
+      },
       "task:mise:acceptance:create-service": {
         "level": "gold"
       },
@@ -7489,6 +7733,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:acceptance:gitlab:templates": {
+        "level": "gold"
       },
       "task:mise:acceptance:kubernetes": {
         "failing": {
@@ -7553,6 +7800,12 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:template-places": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:acceptance:tool-panels": {
         "failing": {
           "portable": 1
@@ -7596,6 +7849,9 @@
         "level": "gold"
       },
       "task:mise:check:alerts": {
+        "level": "gold"
+      },
+      "task:mise:check:all": {
         "level": "gold"
       },
       "task:mise:check:amendments": {
@@ -7728,6 +7984,9 @@
         "level": "gold"
       },
       "task:mise:check:research-log": {
+        "level": "gold"
+      },
+      "task:mise:check:scaffold-engine": {
         "level": "gold"
       },
       "task:mise:check:scale": {
@@ -7959,6 +8218,9 @@
         "level": "gold"
       },
       "task:mise:test:assurance": {
+        "level": "gold"
+      },
+      "task:mise:test:backstage-templates": {
         "level": "gold"
       },
       "task:mise:test:blog": {
@@ -8529,10 +8791,7 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-tokei": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-derive": {
         "level": "gold"
@@ -13848,6 +14107,9 @@
       "command:assess-submit": {
         "level": "silver"
       },
+      "command:catalog-draft": {
+        "level": "silver"
+      },
       "command:connector-drive": {
         "level": "silver"
       },
@@ -13973,6 +14235,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:template-import": {
+        "level": "silver"
       },
       "command:test": {
         "level": "silver"
@@ -14428,12 +14693,6 @@
         ]
       },
       "mcp-tool:refresh_entity": {
-        "level": "silver",
-        "unknown": [
-          "contract-tested"
-        ]
-      },
-      "mcp-tool:result_history": {
         "level": "silver",
         "unknown": [
           "contract-tested"

@@ -96,7 +96,7 @@ async fn readable(
     Ok(p.documents
         .of(entity)
         .iter()
-        .filter(|d| d.readable(caller.admin, vis))
+        .filter(|d| d.readable(&caller.reader, vis))
         .cloned()
         .collect())
 }
@@ -163,7 +163,7 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
             let vis = *visible.get(id.as_str())?;
             let shown: Vec<&Arc<Document>> = documents
                 .iter()
-                .filter(|d| d.format() != Format::Image && d.readable(caller.admin, vis))
+                .filter(|d| d.format() != Format::Image && d.readable(&caller.reader, vis))
                 .collect();
             let first = shown.first()?;
             let title = search::entity_title(&s.manifest, &p, id);
@@ -446,7 +446,7 @@ async fn find(State(s): S, headers: HeaderMap, Query(q): Query<SearchQuery>) -> 
         Ok(visible) => {
             let readable = |m: &search::Match| {
                 let vis = visible[m.entity.as_str()];
-                vis.view && m.document().is_none_or(|d| d.readable(caller.admin, vis))
+                vis.view && m.document().is_none_or(|d| d.readable(&caller.reader, vis))
             };
             found.iter().map(readable).collect()
         }

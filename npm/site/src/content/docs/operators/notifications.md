@@ -95,7 +95,7 @@ notifications:
     password: ${secret:mail-password}
 ```
 
-Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after it has started, so wait a minute before you send a test message.
+Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after the portal has started with it.
 
 For a server that uses STARTTLS, write `smtp://` instead of `smtps://`. For a mail server on the portal's own machine, such as `smtp://127.0.0.1:25`, the portal does not use encryption. If you set `username`, that server must accept a password without it.
 

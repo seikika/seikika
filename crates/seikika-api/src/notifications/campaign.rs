@@ -55,7 +55,7 @@ fn owners_may_know(s: &AppState, c: &Campaign) -> bool {
         view: true,
         details: true,
     };
-    reads_campaign(&s.manifest, c, owner, false)
+    reads_campaign(&s.manifest, c, owner, &crate::access::Reader::default())
 }
 
 /// What the reminder of `c` for `owner` says on its day `day`.
@@ -169,7 +169,7 @@ pub(super) async fn current(
     let theirs: Vec<(&str, bool)> = theirs
         .into_iter()
         .zip(seen)
-        .filter(|(_, v)| reads_campaign(&s.manifest, c, *v, caller.admin))
+        .filter(|(_, v)| reads_campaign(&s.manifest, c, *v, &caller.reader))
         .map(|(entity, _)| entity)
         .collect();
     let short: Vec<&str> = theirs

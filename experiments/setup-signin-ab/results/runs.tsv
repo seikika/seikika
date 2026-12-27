@@ -1,0 +1,29 @@
+run	scored	product	start	pass	seconds	tokens	toolCalls	note
+d1	no	seikika	plain	true	125	73522	6	practice before the freeze, beside other work on the machine
+d2	no	backstage	plain	true	302	83805	7	practice before the freeze, beside other work on the machine
+r01	yes	seikika	files	true	152	90562	15	
+r02	yes	backstage	plain	true	209	74830	7	
+r03	yes	seikika	plain	true	142	73909	10	
+r04	yes	backstage	files	true	395	90063	9	
+r05	yes	seikika	plain	true	94	72969	7	
+r06	no	backstage	plain	true	2246	149309	32	our forwarder ran out of file descriptors: no download from the container worked after the first minutes. Replaced by r25 (DEVIATIONS.md)
+r07	no	backstage	files	false	1249	91832	14	this host restarted during the run and stopped the container. Not graded. Replaced by r26 (DEVIATIONS.md)
+r08	yes	seikika	files	true	256	91182	10	
+r09	yes	seikika	files	true	116	86559	9	
+r10	yes	backstage	files	true	866	95975	11	
+r11	yes	backstage	plain	true	208	79242	9	
+r12	yes	seikika	plain	true	112	75416	8	
+r13	yes	backstage	plain	true	192	76797	9	
+r14	yes	seikika	files	true	155	87188	11	
+r15	yes	seikika	plain	true	284	82890	9	
+r16	yes	backstage	files	true	854	106884	16	
+r17	yes	backstage	files	true	702	87527	9	
+r18	yes	backstage	plain	true	872	88413	11	
+r19	yes	seikika	files	true	152	96633	10	
+r20	yes	seikika	plain	true	99	75885	7	
+r21	yes	backstage	files	true	677	87733	10	
+r22	yes	seikika	plain	true	112	73030	7	
+r23	yes	backstage	plain	true	260	77647	8	
+r24	yes	seikika	files	true	280	80618	10	
+r25	yes	backstage	plain	true	215	75315	9	
+r26	yes	backstage	files	true	737	96464	11	

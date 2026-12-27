@@ -153,6 +153,8 @@ echo "5. concurrent writer and publisher contracts, and schema contracts, in an 
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test served_policies -- --ignored
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1

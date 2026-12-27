@@ -2,7 +2,7 @@
 //! graph neighbourhoods, explanations (field provenance, ownership evidence, rule outcomes),
 //! action input options, and the composite page views.
 
-use crate::access::{Caller, Visibility, score_facet};
+use crate::access::{Caller, Guard, Reader, Visibility, shape_score};
 use crate::routes::{missing_entity, problem, read_entity};
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -141,15 +141,14 @@ fn readable_edge(
     if !vis.get(target).is_some_and(|v| v.view) {
         return false;
     }
-    let facet = p
+    let field = p
         .derived
         .entities
         .get(source)
         .and_then(|e| s.manifest.kinds.iter().find(|k| k.name == e.kind))
-        .and_then(|k| k.fields.get(rel.source_field()))
-        .and_then(|f| f.facet.as_deref());
+        .and_then(|k| k.fields.get(rel.source_field()));
     vis.get(source)
-        .is_some_and(|v| v.allows_facet(caller.admin, facet))
+        .is_some_and(|v| v.allows(&caller.reader, Guard::field(field)))
 }
 
 /// Whether the caller may see who owns `id`, and so find it among what a team owns.
@@ -164,10 +163,9 @@ pub(crate) fn owner_is_visible(
     let Some(kind) = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind) else {
         return false;
     };
-    ["owner", "ownership"].iter().all(|field| {
-        let facet = kind.fields.get(*field).and_then(|f| f.facet.as_deref());
-        vis.allows_facet(caller.admin, facet)
-    })
+    ["owner", "ownership"]
+        .iter()
+        .all(|field| vis.allows(&caller.reader, Guard::field(kind.fields.get(*field))))
 }
 
 /// Catalog reads and portable views show declared inbound relations. The
@@ -286,8 +284,26 @@ fn field_edges(
         {
             out.push((Relation::AppliedOwner, owner.to_owned()));
         }
+        if kind.name == "Group" && relation.is_none_or(|r| r == "members") {
+            let members = members_of(p, e);
+            out.extend(members.map(|user| (Relation::Field("members".into()), user)));
+        }
     }
     out
+}
+
+/// The people in the catalog whom a group lists. `members` holds logins, so it is no `ref` field.
+fn members_of<'a>(
+    p: &'a Published,
+    group: &'a seikika_derive::Entity,
+) -> impl Iterator<Item = String> + 'a {
+    let logins = group.fields.get("members").and_then(Value::as_array);
+    logins
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|login| format!("user:{login}"))
+        .filter(|id| p.derived.entities.contains_key(id))
 }
 
 /// Keep declared sources first for the capped entity view. Only the incoming
@@ -523,7 +539,14 @@ pub async fn explain(
         if let Some(t) = crate::connectors::source_confinement(&s, e.provenance.get(field)) {
             body["sourceConfinement"] = json!(t);
         }
-        if let Some(a) = &spec.authority {
+        // The evidence quotes the field, the claim and the rules, so it is for who may read all three.
+        let quoted = |a: &seikika_model::manifest::Authority| {
+            [field, &a.claim, &a.rules].iter().all(|name| {
+                let guard = Guard::field(kind.fields.get(*name));
+                read.visibility.allows(&read.caller.reader, guard)
+            })
+        };
+        if let Some(a) = spec.authority.as_ref().filter(|a| quoted(a)) {
             // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
             let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
             let status = e
@@ -704,7 +727,14 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
         .records
         .iter()
         .filter(|(c, k, _)| seen.insert((c.clone(), k.clone())))
-        .map(|(c, k, _)| json!({"connector": c, "kind": k, "last_read": s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339)}))
+        .map(|(c, k, _)| {
+            let last = s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339);
+            // Only the outcome: what went wrong can name what the reader may not see.
+            let problem = s
+                .hub
+                .read(|h| h.failed_read(c, k).map(|f| f.status.as_str()));
+            json!({"connector": c, "kind": k, "last_read": last, "problem": problem})
+        })
         .collect()
 }
 
@@ -753,16 +783,26 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
         actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
     }
+    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
+        Ok(allowed) => {
+            allowed && {
+                let e = &p.derived.entities[&id];
+                !crate::connectors::refreshable(&s, p, caller, &id, e, read.visibility()).is_empty()
+            }
+        }
+        Err(r) => return r,
+    };
     Json(
         json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
                 "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
+                "refreshable": refreshable,
                 "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
     )
     .into_response()
 }
 
 fn viewer(c: &Caller) -> Value {
-    json!({"user": c.user, "admin": c.admin, "method": c.method})
+    json!({"user": c.user, "admin": c.reader.admin, "method": c.method})
 }
 
 /// Selects the public catalog projection before loading the signed-in home view.
@@ -930,28 +970,15 @@ pub async fn view_scorecard(State(s): S, headers: HeaderMap, Path(name): Path<St
             format!("no scorecard {name}"),
         );
     };
-    let ids: Vec<&str> = p
-        .derived
-        .scores
-        .get(&name)
-        .map(|m| m.keys().map(String::as_str).collect())
-        .unwrap_or_default();
-    let vis = match s.visibility(&caller, &ids).await {
-        Ok(v) => v,
+    let rows = match visible_rows(&s, &p, &caller, &name).await {
+        Ok(rows) => rows,
         Err(r) => return r,
     };
     let mut by_level: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut fails: BTreeMap<String, usize> = BTreeMap::new();
-    for (id, v) in ids.iter().zip(vis) {
-        if !v.view {
-            continue;
-        }
-        let shaped = s.shape_scores(&p, &caller, id, v);
-        let card = &shaped[&name];
-        by_level
-            .entry(card["level"].as_str().unwrap_or("hidden").to_owned())
-            .or_default()
-            .push(id);
+    for (id, score, v) in rows {
+        let card = shape_score(&p.derived, &caller, id, v, sc, score);
+        by_level.entry(level_name(&card)).or_default().push(id);
         for (r, o) in card["rules"].as_object().into_iter().flatten() {
             if o["outcome"] == "fail" {
                 *fails.entry(r.clone()).or_default() += 1;
@@ -981,9 +1008,12 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
             Ok(r) => r,
             Err(r) => return r,
         };
-        let mut by_level: BTreeMap<String, usize> = BTreeMap::new();
-        for r in &rows {
-            *by_level.entry(level_name(&r.1)).or_default() += 1;
+        let mut by_level: BTreeMap<&str, usize> = BTreeMap::new();
+        for (_, score, vis) in rows {
+            let level = vis
+                .score_level(&caller.reader, sc, score)
+                .unwrap_or("hidden");
+            *by_level.entry(level).or_default() += 1;
         }
         out.push(crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind, "owner": sc.owner, "levels": sc.levels,
                         "rules": sc.rules.iter().map(|r| json!({"name": r.name, "level": r.level})).collect::<Vec<_>>(),
@@ -1056,7 +1086,8 @@ pub async fn scorecard_results(
     let want = q.outcome.as_deref().unwrap_or("fail");
     let mut out = Vec::new();
     let mut by_level: BTreeMap<String, usize> = BTreeMap::new();
-    for (id, card) in rows {
+    for (id, score, vis) in rows {
+        let card = shape_score(&p.derived, &caller, id, vis, sc, score);
         let level = level_name(&card);
         if q.level.as_deref().is_some_and(|l| l != level) {
             continue;
@@ -1158,7 +1189,7 @@ async fn campaign_row(
     let mut in_scope = 0usize;
     let mut entities = Vec::new();
     for (id, v) in ids.iter().zip(vis) {
-        if !reads_campaign(&s.manifest, c, v, caller.admin) {
+        if !reads_campaign(&s.manifest, c, v, &caller.reader) {
             continue;
         }
         in_scope += 1;
@@ -1214,7 +1245,7 @@ pub(crate) fn reads_campaign(
     manifest: &seikika_model::Manifest,
     campaign: &seikika_model::manifest::Campaign,
     visibility: Visibility,
-    admin: bool,
+    reader: &Reader,
 ) -> bool {
     visibility.view
         && campaign.includes.iter().all(|include| {
@@ -1223,36 +1254,26 @@ pub(crate) fn reads_campaign(
                 .iter()
                 .find(|card| card.name == include.scorecard)
                 .is_some_and(|card| {
-                    visibility.allows_facet(admin, Some(score_facet(card, "summary")))
+                    visibility.allows(reader, Guard::score(card, "summary"))
                         && (include.rules.is_empty()
-                            || visibility.allows_facet(admin, Some(score_facet(card, "details"))))
+                            || visibility.allows(reader, Guard::score(card, "details")))
                 })
         })
 }
 
-/// The visible entities scored by `name`, with their shaped (facet-checked) scorecard.
-async fn visible_rows(
+/// Select one scorecard in entity ID order. Each reader shapes only the parts it uses.
+async fn visible_rows<'a>(
     s: &AppState,
-    p: &Published,
+    p: &'a Published,
     caller: &Caller,
     name: &str,
-) -> Result<Vec<(String, Value)>, Response> {
-    let ids: Vec<&str> = p
-        .derived
-        .scores
-        .get(name)
-        .map(|m| m.keys().map(String::as_str).collect())
-        .unwrap_or_default();
+) -> Result<impl Iterator<Item = (&'a str, &'a seikika_derive::Score, Visibility)>, Response> {
+    let rows = p.derived.scores.get(name).into_iter().flatten();
+    let ids: Vec<&str> = rows.clone().map(|(id, _)| id.as_str()).collect();
     let vis = s.visibility(caller, &ids).await?;
-    Ok(ids
-        .iter()
+    Ok(rows
         .zip(vis)
-        .filter(|(_, v)| v.view)
-        .filter_map(|(id, v)| {
-            let card = s.shape_scores(p, caller, id, v).remove(name)?;
-            Some((id.to_string(), card))
-        })
-        .collect())
+        .filter_map(|((id, score), v)| v.view.then_some((id.as_str(), score, v))))
 }
 
 fn level_name(card: &Value) -> String {
@@ -1262,7 +1283,7 @@ fn level_name(card: &Value) -> String {
 /// `GET /v1/views/ops` — operator page: snapshot, connectors, pending commands, diagnostics.
 pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
@@ -1301,6 +1322,8 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
                 c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
                 "failed_reads": crate::connectors::failed_reads(&s, c),
+                "held_removals": crate::resync::held(&s, c),
+                "not_started": s.not_started.lock().unwrap().get(&c.name).map(|(message, at)| json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})),
                 "warnings": s.warnings_of(&c.name)})
         })
         .collect();

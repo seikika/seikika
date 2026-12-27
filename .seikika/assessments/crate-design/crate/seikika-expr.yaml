@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-expr
 rubric: crate-design
-subjectHash: be812c6854e8
+subjectHash: 347196cf08c3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-cloud-agent
   - Codex release crate and stage assessor
@@ -11,14 +14,19 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+at: 2026-12-27T07:36:30Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-expr/src/lib.rs documents CEL validation, evaluation,
-      lazy inputs and expression analysis. All four serve the
-      expression-language role in docs/v1-spec.md §4.
+      The crate docs describe one owner of the expression language and list
+      static checks, evaluation, caller-sent questions, lazy lists and
+      analysis. Questions are new since the last review: they evaluate a
+      filter that a caller sends within limits on time and memory. That is
+      still evaluating expressions, as docs/v1-spec.md §4 assigns. The
+      exported worked clock is a small stretch, because the API also uses it
+      to time its own turns.
     quotes:
     - path: crates/seikika-expr/src/lib.rs
       line: 1
@@ -26,37 +34,34 @@ verdicts:
         //! CEL for Seikika (docs/v1-spec.md §4 "CEL compile and evaluate",
         §6.2): one crate owns the
     - path: crates/seikika-expr/src/lib.rs
-      line: 8
+      line: 10
       text: >-
-        //! - **Compile and evaluate** ([`Expr`], [`eval`]): JSON in and out
-        through [`ExprValue`], variables
-    - path: crates/seikika-expr/src/lib.rs
-      line: 12
-      text: >-
-        //! - **Analysis** ([`analysis`]): node count, depth, loop nesting and
-        the fields an expression
+        //! - **Questions** ([`question`]): expressions that callers send, which
+        may take only so much time and
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-derive/src/lib.rs imports Expr, ExprValue and Scope, and
-      crates/seikika-model/src/validate.rs consumes site checks. Callers use
-      the wrapper's type vocabulary.
+      Its importers use Expr, ExprValue, Scope, Site, Question and the check
+      and analysis functions, all of which the crate docs name. The API
+      answers filters through Question and Unanswered. I found no importer
+      that receives a cel type or reaches an undocumented module.
     quotes:
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 137
-      text: >-
-        .map(|path| ExprValue::list(path.iter().map(|&i| base[i as
-        usize].clone()))),
+    - path: crates/seikika-api/src/routes.rs
+      line: 14
+      text: use seikika_expr::{ExprValue, Question, Unanswered};
     - path: crates/seikika-model/src/validate.rs
       line: 14
       text: use seikika_expr::Site;
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-expr/src/eval.rs keeps the CEL value and evaluation
-      context in crate-private fields. Scope::with_vars accepts ExprValue and
-      supplies a Seikika Scope to its callback, keeping the implementation’s
-      nested CEL context private.
+      Only this crate's Cargo.toml lists cel. The CEL value and context sit in
+      crate-private fields, and Question keeps its parsed expression private,
+      so no public signature names the library. The crate docs promise that
+      swapping cel-rust changes this crate only, and the importers I read bear
+      that out.
     quotes:
     - path: crates/seikika-expr/src/eval.rs
       line: 13
@@ -64,33 +69,48 @@ verdicts:
     - path: crates/seikika-expr/src/eval.rs
       line: 114
       text: pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
-    - path: crates/seikika-expr/src/eval.rs
-      line: 119
+    - path: crates/seikika-expr/src/lib.rs
+      line: 18
       text: >-
-        pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl
-        FnOnce(&Scope<'_>) -> R) -> R {
+        //! The implementation is cel-rust (a default behind this contract,
+        charter goal 3): swapping it
   - criterion: tests-match-risk
-    verdict: pass
+    revision: 1
+    verdict: fail
     reason: >-
-      crates/seikika-expr/src/eval.rs tests JSON conversion, lazy evaluation
-      and bound variables visible to custom functions, and src/known.rs checks
-      that missing inputs do not become exemptions.
-      crates/seikika-model/tests/trait_validation.rs exercises the identifier
-      analysis used to restrict access to private observations in trait
-      scorecards. The traversal test in crates/seikika-expr/src/eval.rs
-      rejects paths at an ordinary computed site. It accepts the same
-      expression at a traversal site and checks the order and repeated ID in
-      the result.
+      Riskiest first: a filter that a caller sends to a shared server. The
+      limits on turns, nesting, growth and patterns are tested. The limit on
+      processor time is not. In a scratch copy I removed the set_interrupt
+      call, and all 28 tests of the crate still passed. A filter of 8,100
+      turns with a slow pattern over a 200,000-character title then ran for 66
+      seconds. With the call restored it stopped after about 100 ms, so the
+      guard works but nothing would catch its loss. The API's
+      filter-too-expensive case is stopped by the turn limit instead. Other
+      risky paths have tests: partial records do not become exemptions, a
+      discreet error quotes no value, and each panel part reads only its own
+      variables.
+    suggestion: >-
+      Add a test in src/question.rs with a filter under the turn limit but
+      over the time limit, such as a slow pattern over a long title in a
+      nested loop, and expect Unanswered::TooMuchWork.
+    since: 2026-12-27
     quotes:
-    - path: crates/seikika-expr/src/eval.rs
-      line: 395
-      text: assert!(crate::check(source, crate::Site::Computed).is_err());
-    - path: crates/seikika-expr/src/eval.rs
-      line: 396
-      text: assert!(crate::check(source, crate::Site::Traversal).is_ok());
-    - path: crates/seikika-expr/src/eval.rs
-      line: 401
-      text: assert_eq!(result.to_json(), Ok(json!(["b", "a", "b"])));
+    - path: crates/seikika-expr/src/question.rs
+      line: 28
+      text: 'const LONGEST_RUN: Duration = Duration::from_millis(100);'
+    - path: crates/seikika-expr/src/question.rs
+      line: 114
+      text: ctx.set_interrupt(&too_long);
+    - path: crates/seikika-expr/src/question.rs
+      line: 345
+      text: fn a_question_that_loops_too_often_ends() {
+    - path: crates/seikika-api/tests/api.rs
+      line: 366
+      text: (nested.as_str(), 422, "filter-too-expensive"),
     - path: crates/seikika-expr/src/known.rs
       line: 77
-      text: fn partial_records_do_not_turn_missing_inputs_into_exemptions() {
+      text: >-
+        fn partial_records_do_not_turn_missing_inputs_into_exemptions() {
+    - path: crates/seikika-expr/src/lib.rs
+      line: 299
+      text: fn a_discreet_error_quotes_no_value() {

@@ -47,7 +47,7 @@ Rehearse this on a copy before you need it, and note how long it takes with your
 
 ## Upgrade and roll back
 
-Start the new version against the same database. It updates the schema and becomes ready without another setting, as long as the manifest and access model have not changed. If they have, [roll out the policy](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.19 or earlier, [stop the old instance first](/operators/instances/#upgrade).
+Start the new version against the same database. It updates the schema and becomes ready without another setting. An earlier manifest or access model, and in 0.20 and earlier any changed one, needs [an approval](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.19 or earlier, [stop the old instance first](/operators/instances/#upgrade).
 
 To go back to 0.19, which records the policy in another way, approve the replacement:
 
@@ -64,7 +64,7 @@ Go back only to a release whose notes do not rule it out, and keep the backup fr
 |---|---|---|
 | Postgres does not answer | HTTP 503 with a `Retry-After` header. `/readyz` returns 503, `/healthz` 200 | The portal continues by itself. Do not restart it |
 | The host of Postgres is lost and its connections stay open without an answer | The same. Work that waits for an answer is given up after a few seconds | The portal connects again to the address in `DATABASE_URL`. Whether a change that was being stored then was kept is not known, so its sender gets an error and sends it again |
-| Postgres accepts no writes, as during a failover or with a full disk | Reads continue. A write gets HTTP 503 `store-unavailable`. Connectors send their records again | The same |
+| Postgres accepts no writes, as during a failover or with a full disk | Reads continue. A write gets HTTP 503. Connectors send their records again | The same |
 | OpenFGA stops | The portal starts it again. Until then, a request that needs it gets HTTP 503 `authz-unavailable` | The same |
 | A synchronous standby is away, so Postgres does not confirm changes | Reads continue. A write gets HTTP 503 within about 30 seconds. Its change may still be stored later. An action refused this way does not start: look for the run named in the answer. It may appear later, as failed or waiting for approval | Start the standby again, or remove it from `synchronous_standby_names`. Connectors send their records again |
 | A client stops in the middle of a request | Its connection is closed after 30 seconds. Other requests are not affected | |

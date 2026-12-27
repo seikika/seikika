@@ -26,6 +26,14 @@ export class ConnectorError extends Error {
   }
 }
 
+class DeadlinePassed extends ConnectorError {
+  constructor() {
+    super('deadline_exceeded', 'command deadline elapsed');
+  }
+}
+
+export const deleted = Symbol('deleted');
+
 function isObject(value) {
   if (value === null || typeof value !== 'object') return false;
   const prototype = Object.getPrototypeOf(value);
@@ -168,14 +176,19 @@ export async function serve({ name, version, kinds }) {
       }
       const deadline = Object.hasOwn(command, 'deadline') ? parseDeadline(command.deadline) : Infinity;
       const checkDeadline = () => {
-        if (Date.now() >= deadline) throw new ConnectorError('deadline', 'command deadline elapsed');
+        if (Date.now() >= deadline) throw new DeadlinePassed();
       };
       checkDeadline();
       const record = async (kind, externalId, data) => {
         checkDeadline();
         if (typeof externalId !== 'string' || !/^[a-z0-9-]+:.+$/.test(externalId)
-            || !externalId.isWellFormed() || !isObject(data)) {
+            || !externalId.isWellFormed() || !(isObject(data) || data === deleted)) {
           throw new ConnectorError('source', 'invalid source record');
+        }
+        if (data === deleted) {
+          await reply({ type: 'delete', kind, externalId });
+          counts.deletes = (counts.deletes ?? 0) + 1;
+          return;
         }
         await reply({ type: 'record', kind, externalId, data: strictJson(data, maxDataDepth) });
         counts.records++;
@@ -222,7 +235,7 @@ export async function serve({ name, version, kinds }) {
         detail.retryable = true;
         detail.retry_after = error.retryAfter;
       }
-      result = { status: 'failed', errors: [detail] };
+      result = { status: cause instanceof DeadlinePassed ? 'cancelled' : 'failed', errors: [detail] };
     }
     try {
       await reply({ type: 'complete', ...result, counts });

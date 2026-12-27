@@ -8,7 +8,7 @@ mod live;
 mod markdown;
 mod selector;
 
-use crate::access::{Caller, Visibility, facet_needs, redacted};
+use crate::access::{Caller, Guard, Reader, Visibility, redacted};
 use crate::routes::{problem, snapshot_for, with_snapshot};
 use crate::state::{AppState, Published};
 use axum::Router;
@@ -196,7 +196,7 @@ impl Selection {
     }
 }
 
-/// The facet that keeps `caller` from what a rule finds: the rule's own, or that of a field its
+/// The guard that keeps `reader` from what a rule finds: the rule's own, or that of a field its
 /// `select` reads, since what it finds would tell them the field's value. A `select` that uses
 /// `entity` as a whole, as `entity['name']` does, may read any field, and one that uses an
 /// extension's namespace may read any field of it.
@@ -204,10 +204,10 @@ pub(crate) fn withheld<'a>(
     kind: &'a Kind,
     select: &str,
     facet: Option<&'a str>,
-    admin: bool,
+    reader: &Reader,
     vis: Visibility,
-) -> Option<&'a str> {
-    let hidden = |facet: Option<&'a str>| facet.filter(|f| !vis.allows_facet(admin, Some(f)));
+) -> Option<Guard<'a>> {
+    let hidden = |guard: Guard<'a>| (!vis.allows(reader, guard)).then_some(guard);
     let named = seikika_expr::analysis::analyse(select)
         .ok()
         .filter(|a| !a.value_identifiers.contains("entity"))
@@ -220,19 +220,23 @@ pub(crate) fn withheld<'a>(
             .as_ref()
             .is_none_or(|fields| fields.iter().any(|f| f == name || f == root))
     };
-    hidden(facet).or_else(|| {
+    hidden(Guard::rule(facet)).or_else(|| {
         kind.fields
             .iter()
             .filter(|(name, _)| reads(name))
-            .find_map(|(_, field)| hidden(field.facet.as_deref()))
+            .find_map(|(_, field)| hidden(Guard::field(Some(field))))
     })
 }
 
 /// Whether the caller, who may see the workloads, may read their logs too: `Ok` if so, and
 /// otherwise the facet that keeps them out, or `None` when the portal shows no logs at all.
-fn may_read_logs(rule: &WorkloadRule, admin: bool, vis: Visibility) -> Result<(), Option<&str>> {
+fn may_read_logs<'a>(
+    rule: &'a WorkloadRule,
+    reader: &Reader,
+    vis: Visibility,
+) -> Result<(), Option<&'a str>> {
     match rule.logs_facet() {
-        Some(facet) if vis.allows_facet(admin, Some(facet)) => Ok(()),
+        Some(facet) if vis.allows(reader, Guard::rule(Some(facet))) => Ok(()),
         facet => Err(facet),
     }
 }
@@ -241,7 +245,7 @@ fn may_read_logs(rule: &WorkloadRule, admin: bool, vis: Visibility) -> Result<()
 enum Found<'a> {
     /// The entity's kind has no rule, or the entity runs nowhere.
     None,
-    Withheld(&'a str),
+    Withheld(Guard<'a>),
     /// The rule or the entity's selector cannot be read.
     Unreadable(String),
     Workloads(&'a WorkloadRule, Selection, Vec<&'a Workload>),
@@ -261,8 +265,14 @@ fn find<'a>(
     let Some((kind, rule)) = kind.and_then(|k| Some((k, k.workloads.as_ref()?))) else {
         return Found::None;
     };
-    if let Some(facet) = withheld(kind, &rule.select, rule.facet.as_deref(), caller.admin, vis) {
-        return Found::Withheld(facet);
+    if let Some(guard) = withheld(
+        kind,
+        &rule.select,
+        rule.facet.as_deref(),
+        &caller.reader,
+        vis,
+    ) {
+        return Found::Withheld(guard);
     }
     let mut fields = entity.fields.clone();
     fields.insert("id".into(), json!(id));
@@ -385,10 +395,7 @@ async fn workloads(
                           "clusters": [], "items": [], "total": 0, "logs": null});
     match find(&s, &p, &caller, &id, vis) {
         Found::None => {}
-        Found::Withheld(facet) => {
-            let needs = facet_needs(Some(facet)).unwrap_or("can_view_details");
-            body["items"] = redacted(&p.derived, &id, needs);
-        }
+        Found::Withheld(guard) => body["items"] = redacted(&p.derived, &id, guard),
         Found::Unreadable(why) => body["problem"] = json!(why),
         Found::Workloads(rule, wanted, found) => {
             body["selection"] = wanted.shown();
@@ -399,13 +406,10 @@ async fn workloads(
                 item
             });
             body["items"] = shown.collect();
-            body["logs"] = match may_read_logs(rule, caller.admin, vis) {
+            body["logs"] = match may_read_logs(rule, &caller.reader, vis) {
                 Ok(()) => json!(true),
                 Err(None) => Value::Null,
-                Err(facet) => {
-                    let needs = facet_needs(facet).unwrap_or("can_view_details");
-                    redacted(&p.derived, &id, needs)
-                }
+                Err(facet) => redacted(&p.derived, &id, Guard::rule(facet)),
             };
             let clusters = clusters(&s, &p, rule, &wanted);
             if let (Some(name), true) = (&wanted.cluster, clusters.is_empty()) {

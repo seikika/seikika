@@ -5,7 +5,7 @@
 //! now, so a count over time shows nobody more than the scorecard itself does. An entity that left
 //! the catalog is in no count.
 
-use crate::access::{Caller, Visibility, score_facet};
+use crate::access::{Caller, Guard, Visibility};
 use crate::connectors::reading;
 use crate::reads::reads_campaign;
 use crate::routes::{problem, synchronizing};
@@ -312,8 +312,8 @@ async fn scorecard(
         "summary"
     };
     let allowed = |v: Visibility| {
-        v.allows_facet(read.caller.admin, Some(score_facet(card, "summary")))
-            && v.allows_facet(read.caller.admin, Some(score_facet(card, part)))
+        v.allows(&read.caller.reader, Guard::score(card, "summary"))
+            && v.allows(&read.caller.reader, Guard::score(card, part))
     };
     let entities = by_entity(&s, &read, rows, allowed).await?;
     let state = |r: &Standing| {
@@ -376,7 +376,7 @@ async fn campaign(
         },
     )
     .await?;
-    let allowed = |v: Visibility| reads_campaign(&s.manifest, c, v, read.caller.admin);
+    let allowed = |v: Visibility| reads_campaign(&s.manifest, c, v, &read.caller.reader);
     let entities = by_entity(&s, &read, rows, allowed).await?;
     let mut count = Count::new(&read);
     for rows in entities.into_values() {
@@ -448,7 +448,7 @@ async fn entity(
     .await?;
     let mut changes: Vec<(u64, Value)> = Vec::new();
     for card in &s.manifest.scorecards {
-        let may = |part| vis.allows_facet(read.caller.admin, Some(score_facet(card, part)));
+        let may = |part| vis.allows(&read.caller.reader, Guard::score(card, part));
         if may("summary") {
             let mine = rows.iter().filter(|r| r.standing.scorecard == card.name);
             changes.extend(changed(card, mine, may("details"), read.from));

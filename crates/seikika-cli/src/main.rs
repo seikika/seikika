@@ -3,6 +3,7 @@
 mod action_tests;
 mod assess;
 mod authoring;
+mod catalog_check;
 mod causes;
 mod client;
 mod connector_snapshot;
@@ -24,9 +25,11 @@ mod portal;
 mod rebellion;
 mod report;
 mod resolve;
+mod resync;
 mod run;
 mod server;
 mod standards_graph;
+mod template;
 mod tools;
 mod voice;
 mod waivers;
@@ -67,6 +70,11 @@ enum Command {
         ratchet_sarif: Option<String>,
         #[command(flatten)]
         catalog: init::catalog_files::Options,
+    },
+    /// Write the Backstage catalog files that repositories lack, or check a change to them.
+    Catalog {
+        #[command(subcommand)]
+        command: CatalogCommand,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
@@ -124,14 +132,16 @@ enum Command {
     ///
     /// State: without a database, action runs are kept in `SEIKIKA_STATE_DIR` (default
     /// `~/.local/state/seikika`) under `served/<portal>/runs` and survive a restart. A portal with
-    /// `federation.children` keeps their clones under `federation/` there, and, unless
-    /// `federation.signingKey` names a variable, its approval signing key in
-    /// `served/<portal>/signing-key`; the key children pin is printed at start and by `seikika run
-    /// --url <server>`.
+    /// `federation.children` keeps their clones under `federation/` there.
+    ///
+    /// Approvals: a portal that approves its children's actions signs them with the key in the
+    /// variable that `federation.signingKey` names. In `dev` mode it can keep a key in
+    /// `served/<portal>/signing-key` instead. The key children pin is printed at start and by
+    /// `seikika run --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
     /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
-    /// pid, log and approval key. `--stop` stops it.
+    /// pid, log and approval key, and starts it again after a crash. `--stop` stops it.
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
@@ -233,7 +243,7 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
-    /// Who owns an entity and why (CODEOWNERS evidence).
+    /// Who owns an entity, and why where CODEOWNERS files are read.
     Owner {
         /// Entity id.
         id: String,
@@ -409,6 +419,11 @@ enum Command {
         #[command(subcommand)]
         command: contract::Command,
     },
+    /// Bring Backstage software templates to a portal.
+    Template {
+        #[command(subcommand)]
+        command: template::Command,
+    },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
         #[command(subcommand)]
@@ -574,6 +589,22 @@ enum ConnectorCommand {
         #[arg(required_unless_present = "all", last = true)]
         program: Vec<String>,
     },
+    /// Read one kind of a portal's connector in full now, as an administrator. The portal keeps the
+    /// records when a read leaves out nearly all of a kind; --accept-removals lets that read
+    /// remove them.
+    Resync {
+        /// The connector's name in the manifest.
+        name: String,
+        /// The record kind to read.
+        #[arg(long)]
+        kind: String,
+        /// Remove the records that the source no longer has, up to this many. Take the number
+        /// from what this command says is kept, after you have checked the source.
+        #[arg(long, value_name = "COUNT")]
+        accept_removals: Option<usize>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// Run one resync of a portal's connector and print its records (NDJSON): what a tool
     /// reported before any rule reads it. Lint records carry `command`, which reproduces their
     /// findings with the tool alone.
@@ -584,6 +615,10 @@ enum ConnectorCommand {
         /// Portal directory or manifest.
         #[arg(long, default_value = ".")]
         portal: PathBuf,
+        /// Exit with 1 after printing the records when the connector logs an error, such as a file
+        /// that it cannot read. For a check in CI.
+        #[arg(long)]
+        strict: bool,
     },
     /// Drive a connector binary over stdio: one `resync` of the named kinds, print each `record`
     /// as NDJSON (`kind`, `externalId`, `data`). No portal required — for local dumps while
@@ -639,6 +674,17 @@ enum ToolsCommand {
         #[arg(long = "for")]
         installer: String,
     },
+}
+
+#[derive(Subcommand)]
+enum CatalogCommand {
+    /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
+    /// groups and users from a list of memberships. A file that exists is never changed.
+    Draft(init::catalog_draft::Options),
+    /// Check a change to a repository's catalog files before it is merged. Exits with 1 when the
+    /// merge would remove or freeze an entity, or give it to somebody by mistake, and says in
+    /// which file. In a pull request on GitHub or a merge request on GitLab it needs no options.
+    Check(catalog_check::Options),
 }
 
 #[derive(Subcommand)]
@@ -837,6 +883,8 @@ fn serve_command(o: ServeArgs) -> ExitCode {
             o.store_command,
             o.fixtures,
         );
+    } else if o.keep {
+        return detach::keep(&o.path, &listen, o.fixtures);
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
@@ -866,15 +914,25 @@ struct ServeArgs {
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
-    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    #[arg(
+        long,
+        env = "SEIKIKA_STORE_COMMAND",
+        hide_env_values = true,
+        conflicts_with = "database_url"
+    )]
     store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
     fixtures: bool,
     /// Start in the background and return once it answers. The pid and log are kept in
     /// `served/<portal>/` under the state directory, so it survives the shell that started it.
+    /// A server that crashes is started again. After a reboot, start it yourself or let the
+    /// system's service manager run `seikika serve` without this option.
     #[arg(long, conflicts_with = "stop")]
     detach: bool,
+    /// What `--detach` runs: keep a server running.
+    #[arg(long, hide = true, conflicts_with_all = ["stop", "detach"])]
+    keep: bool,
     /// Stop the server `--detach` started for this portal, and wait for it to exit.
     #[arg(long)]
     stop: bool,
@@ -930,6 +988,7 @@ fn main() -> ExitCode {
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
+        Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
@@ -937,17 +996,13 @@ fn main() -> ExitCode {
         } => plan(&path, &base, format),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
-        Command::Describe { what: None } => describe(),
-        Command::Describe {
-            what: Some(DescribeWhat::Portal { portals, results }),
-        } => meta::describe(&portals, &results)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Describe { what } => describe_command(what),
         Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
+        Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),
@@ -972,6 +1027,15 @@ fn main() -> ExitCode {
     }
 }
 
+fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
+    match what {
+        None => describe(),
+        Some(DescribeWhat::Portal { portals, results }) => meta::describe(&portals, &results)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+    }
+}
+
 fn connector_command(command: ConnectorCommand) -> ExitCode {
     match command {
         ConnectorCommand::Test {
@@ -989,7 +1053,23 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
             config.as_deref(),
             &program,
         ),
-        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Resync {
+            name,
+            kind,
+            accept_removals,
+            remote,
+        } => resync::run(
+            &remote.target(),
+            &name,
+            &kind,
+            accept_removals,
+            &remote.output,
+        ),
+        ConnectorCommand::Records {
+            name,
+            portal,
+            strict,
+        } => report::connector_records(&portal, &name, strict),
         ConnectorCommand::Drive {
             kinds,
             config,
@@ -1023,6 +1103,15 @@ fn token_command(command: TokenCommand) -> ExitCode {
             user,
             database_url,
         } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
+    }
+}
+
+fn catalog(command: &CatalogCommand) -> ExitCode {
+    match command {
+        CatalogCommand::Draft(options) => init::catalog_draft::run(options)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        CatalogCommand::Check(options) => catalog_check::run(options),
     }
 }
 
@@ -1083,6 +1172,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
             );
         }
         println!("{} passed, {failed} failed", results.len() - failed);
+    }
+    if results.is_empty() && authz_tests.is_empty() {
+        if !local.manifest.tests.is_empty() {
+            eprintln!("the files under `tests` in the manifest hold no test");
+            return ExitCode::from(1);
+        }
+        eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
     }
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
@@ -1645,7 +1741,8 @@ fn help_hides_the_values_of_secret_variables() {
     fn shown(command: &clap::Command, found: &mut Vec<String>) {
         for arg in command.get_arguments() {
             let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
-            let secret = name.ends_with("_TOKEN") || name == "DATABASE_URL";
+            let secret = name.ends_with("_TOKEN")
+                || matches!(name, "DATABASE_URL" | "SEIKIKA_STORE_COMMAND");
             if secret && !arg.is_hide_env_values_set() {
                 found.push(format!("{} {name}", command.get_name()));
             }

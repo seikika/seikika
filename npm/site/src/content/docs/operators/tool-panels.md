@@ -229,6 +229,7 @@ Agents get the same lines from the `panels` tool of the portal’s [MCP server](
 
 - A stored panel reads up to 5,000 records of an entity and says when there are more.
 - A panel is read when someone opens the page, and its answer is repeated for one minute. **Refresh** reads again. The portal stores none of it, so search and scorecards do not include it.
+- Whoever edits a component’s catalog file chooses the key that the panel shows, and the portal reads it with its own account. Give that account access only to what everyone who can open the portal may see.
 - `seikika report` pages have no panels, because they are files without a portal’s permissions.
 - For a tool that is not in the list, [write the settings yourself](/connectors/http/reference/). It needs a JSON API that answers `GET` requests.
 

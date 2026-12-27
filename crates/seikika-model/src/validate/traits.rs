@@ -103,11 +103,11 @@ impl Checker {
             return;
         };
         let card = &manifest.scorecards[index];
-        let mut required = Facet::Public;
+        let mut required = Access::default();
         let mut origin = String::new();
         if analysis.identifiers.contains("cards") || analysis.identifiers.contains("executionGaps")
         {
-            required = Facet::Operator;
+            required = Access::of(Facet::Operator);
             origin = if analysis.identifiers.contains("cards") {
                 "cross-entity score summaries in cards"
             } else {
@@ -120,9 +120,9 @@ impl Checker {
             });
             for field in fields {
                 for kind in manifest.kinds.iter().filter(|k| card.targets_kind(k)) {
-                    let level = field_visibility(kind, field, &mut BTreeSet::new());
-                    if level > required {
-                        required = level;
+                    let access = field_visibility(kind, field, &mut BTreeSet::new());
+                    if !required.covers(&access) {
+                        required = required.and(access);
                         origin = format!("{}.{}", kind.name, field);
                     }
                 }
@@ -134,13 +134,32 @@ impl Checker {
             &["summary", "details"]
         };
         for part in parts {
-            if Facet::read(Some(card.facet(part))) < required {
+            let own = Access {
+                facet: Facet::read(Some(card.facet(part))),
+                readers: card
+                    .readers
+                    .get(*part)
+                    .into_iter()
+                    .flatten()
+                    .cloned()
+                    .collect(),
+            };
+            if own.facet >= required.facet && !own.covers(&required) {
+                self.push(
+                    "trait.facet",
+                    pointer.to_owned(),
+                    format!(
+                        "{} reads {origin}, which a group that authz.readers names for its {part} may not read. Name the group for that field too, or leave it out",
+                        card.name
+                    ),
+                );
+            } else if own.facet < required.facet {
                 self.push(
                     "trait.facet",
                     pointer.to_owned(),
                     format!(
                         "{} reads {origin}, which requires {} access. Set facets.{part} to {} or use a public observation",
-                        card.name, required.name(), required.name()
+                        card.name, required.facet.name(), required.facet.name()
                     ),
                 );
             }
@@ -148,8 +167,9 @@ impl Checker {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 enum Facet {
+    #[default]
     Public,
     Owner,
     Operator,
@@ -173,24 +193,64 @@ impl Facet {
     }
 }
 
-fn field_visibility(kind: &Kind, name: &str, visiting: &mut BTreeSet<String>) -> Facet {
+/// Who may read a value: those its facet admits, and the groups named besides.
+#[derive(Clone, Default)]
+struct Access {
+    facet: Facet,
+    readers: BTreeSet<String>,
+}
+
+impl Access {
+    fn of(facet: Facet) -> Self {
+        Self {
+            facet,
+            readers: BTreeSet::new(),
+        }
+    }
+
+    /// Whether everyone who reads this may also read `source`.
+    fn covers(&self, source: &Self) -> bool {
+        source.facet == Facet::Public
+            || (self.facet >= source.facet && self.readers.is_subset(&source.readers))
+    }
+
+    /// Who may read what comes from both.
+    fn and(self, other: Self) -> Self {
+        if self.covers(&other) {
+            return self;
+        }
+        if other.covers(&self) {
+            return other;
+        }
+        Self {
+            facet: self.facet.max(other.facet),
+            readers: self.readers.intersection(&other.readers).cloned().collect(),
+        }
+    }
+}
+
+fn field_visibility(kind: &Kind, name: &str, visiting: &mut BTreeSet<String>) -> Access {
     let Some(field) = kind.fields.get(name) else {
-        return Facet::Public;
+        return Access::default();
     };
-    let own = Facet::read(field.facet.as_deref());
-    if own == Facet::Operator || !visiting.insert(name.to_owned()) {
+    let own = Access {
+        facet: Facet::read(field.facet.as_deref()),
+        readers: field.readers.iter().cloned().collect(),
+    };
+    if (own.facet == Facet::Operator && own.readers.is_empty()) || !visiting.insert(name.to_owned())
+    {
         return own;
     }
     let from = if let Some(authority) = &field.authority {
         let claim = field_visibility(kind, &authority.claim, visiting);
-        claim.max(field_visibility(kind, &authority.rules, visiting))
+        claim.and(field_visibility(kind, &authority.rules, visiting))
     } else if let Some(analysis) = field
         .computed
         .as_deref()
         .and_then(|source| analyse(source).ok())
     {
         if analysis.identifiers.contains("inbound") || analysis.identifiers.contains("paths") {
-            Facet::Operator
+            Access::of(Facet::Operator)
         } else {
             kind.fields
                 .keys()
@@ -202,14 +262,14 @@ fn field_visibility(kind: &Kind, name: &str, visiting: &mut BTreeSet<String>) ->
                         )
                 })
                 .map(|source| field_visibility(kind, source, visiting))
-                .max()
-                .unwrap_or(Facet::Public)
+                .reduce(Access::and)
+                .unwrap_or_default()
         }
     } else {
-        Facet::Public
+        Access::default()
     };
     visiting.remove(name);
-    own.max(from)
+    own.and(from)
 }
 
 fn compatible(required: &TraitField, actual: &Field) -> bool {

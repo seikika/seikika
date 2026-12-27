@@ -473,9 +473,9 @@ impl Journal {
     fn reserve(&self) -> Result<(), String> {
         let file = OpenOptions::new().write(true).create_new(true).open(&self.marker).map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists {
-                "Port submission already reserved; check the existing run in Port before starting a new run"
+                "Port submission already reserved; check the existing run in Port before starting a new run".to_owned()
             } else {
-                "could not reserve Port submission"
+                format!("could not write to journalDir, so nothing was sent to Port: {e}")
             }
         })?;
         file.sync_all()

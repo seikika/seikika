@@ -1,0 +1,40 @@
+# One portal on a Linux host (README.md). It listens on this machine only; a proxy adds HTTPS.
+[Unit]
+Description=Seikika portal
+Documentation=https://seikika.com/operators/deploy/
+Wants=network-online.target
+After=network-online.target postgresql.service
+# Keep trying while the database is away.
+StartLimitIntervalSec=0
+
+[Service]
+User=seikika
+Group=seikika
+# DATABASE_URL, SEIKIKA_AUTH_MODE and the credentials. Only root can read the file.
+EnvironmentFile=/etc/seikika/portal.env
+# What `seikika install` fetched for this portal.
+Environment=SEIKIKA_CACHE_DIR=/var/lib/seikika/cache
+# A connector looks up a path such as `root: ./catalog` from here.
+WorkingDirectory=/etc/seikika/portal
+ExecStart=/usr/local/bin/seikika serve /etc/seikika/portal --listen 127.0.0.1:8080
+Restart=on-failure
+RestartSec=2
+# Longer than SEIKIKA_SHUTDOWN_GRACE_SECONDS, which is 8 by default. The portal stops its connectors
+# and OpenFGA itself.
+TimeoutStopSec=20
+KillMode=mixed
+
+StateDirectory=seikika
+CapabilityBoundingSet=
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectHome=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectSystem=strict
+RestrictSUIDSGID=yes
+
+[Install]
+WantedBy=multi-user.target

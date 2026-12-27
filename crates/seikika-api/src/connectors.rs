@@ -3,6 +3,7 @@
 //! endpoint for remote connectors, refresh requests, command status, initial and freshness-driven
 //! resyncs, and resync reconciliation with the deletion safety valve.
 
+use crate::confine::files::Files;
 use crate::control::Lead;
 use crate::routes::problem;
 use crate::state::AppState;
@@ -18,7 +19,7 @@ use std::io;
 use std::process::Stdio;
 use std::sync::Arc;
 use std::time::Duration;
-use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::io::{AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 
 /// The portal version a `welcome` names.
@@ -150,8 +151,18 @@ async fn ingest(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
+    let instance = || s.hub.registration(connector).map(|r| r.instance);
+    let before = instance();
     let version = apply_control(s, lead, connector, &messages, version).await;
     if registered {
+        // Another instance does not know what changed at the source before it started.
+        let mut declared = s.manifest.connectors.iter();
+        if before.is_some()
+            && before != instance()
+            && let Some(c) = declared.find(|c| c.name == connector)
+        {
+            s.hub.update(|h| h.read_again(connector, unscheduled(c)));
+        }
         initial_resync(s, connector);
     }
     s.changed.notify_one();
@@ -285,7 +296,8 @@ async fn reconcile(
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
 ) -> Result<Option<u64>, seikika_store::StoreError> {
-    use seikika_connect::core::reconcile::{Plan, plan};
+    use seikika_connect::core::hub::reads::HeldRemoval;
+    use seikika_connect::core::reconcile::{Plan, plan_accepting};
     let snap = s.store.snapshot().await?;
     let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
@@ -294,23 +306,39 @@ async fn reconcile(
         .filter(|r| r.connector == connector && r.kind == kind && !reported_later(&r.external_id))
         .map(|r| &r.external_id)
         .collect();
-    match plan(&existing, &snapshot.seen, snapshot.tainted) {
-        Plan::Nothing => {}
+    let plan = plan_accepting(
+        &existing,
+        &snapshot.seen,
+        snapshot.tainted,
+        snapshot.accept_removals,
+    );
+    let keep = |held| {
+        s.hub
+            .update(|h| h.note_held_removal(connector, snapshot, held))
+    };
+    match plan {
+        Plan::Nothing => keep(None),
         Plan::Hold {
             missing,
             existing,
             reason,
         } => {
             tracing::warn!(connector = %connector, kind = %kind, missing, existing, reason = %reason, "held resync deletes");
+            keep(Some(HeldRemoval {
+                missing,
+                existing,
+                reason,
+                at_ms: seikika_connect::hub::now_ms(),
+            }));
         }
         Plan::Delete { ids } => {
             let deletes: Vec<Value> = ids
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            return crate::control::store_batch(s, lead, connector, &deletes)
-                .await
-                .map(Some);
+            let version = crate::control::store_batch(s, lead, connector, &deletes).await?;
+            keep(None);
+            return Ok(Some(version));
         }
     }
     Ok(None)
@@ -332,6 +360,13 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let Some(c) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return;
     };
+    if let Some(said) = s
+        .hub
+        .registration(connector)
+        .and_then(|r| not_offered(c, &r.capabilities))
+    {
+        tracing::warn!(connector = %connector, "{said}");
+    }
     let kinds: Vec<String> = c
         .records
         .iter()
@@ -370,8 +405,29 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             body: None,
             idempotent: false,
             keep_records: false,
+            accept_removals: None,
         });
     }
+}
+
+/// What to say when `records` lists kinds that a connector which can read others does not offer. A
+/// misspelled kind would otherwise bring nothing, without a word.
+fn not_offered(c: &seikika_model::manifest::Connector, capabilities: &Value) -> Option<String> {
+    let reads: Vec<&str> = capabilities["resync"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let offers = |kind: &str| reads.contains(&kind) || !capabilities["refresh"][kind].is_null();
+    let unknown = c.records.iter().filter(|kind| !offers(kind));
+    let unknown: Vec<&str> = unknown.map(String::as_str).collect();
+    (!unknown.is_empty() && !reads.is_empty()).then(|| {
+        format!(
+            "`records` lists {}, which the connector does not offer to read. It reads {}",
+            unknown.join(", "),
+            reads.join(", ")
+        )
+    })
 }
 
 /// What `kind` is read from together with other kinds of `c`, or `None` when it is read alone: the
@@ -573,26 +629,48 @@ fn brings_documents(s: &AppState, connector: &str, record: &str) -> bool {
     rules.any(|rule| rule.from == label || rule.from == any)
 }
 
-/// How many connectors have record kinds that were never read, because every try failed.
+/// How many connectors did not start, or have record kinds that were never read because every try failed.
 pub(crate) fn unreadable(s: &AppState) -> usize {
     let failed = |c: &&seikika_model::manifest::Connector| {
-        c.records.iter().any(|kind| {
-            s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
-                && s.hub.last_read(&c.name, kind).is_none()
-        })
+        s.not_started.lock().unwrap().contains_key(&c.name)
+            || c.records.iter().any(|kind| {
+                s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
+                    && s.hub.last_read(&c.name, kind).is_none()
+            })
     };
     s.manifest.connectors.iter().filter(failed).count()
 }
 
+/// Whether nothing has come back yet for `kind`, not even a failure, although the portal has it
+/// read. A remote connector without a `freshness` policy may only push, and so may one that does
+/// not offer to read the kind, so nothing is missing then.
+pub(crate) fn never_read(
+    s: &AppState,
+    connector: &seikika_model::manifest::Connector,
+    kind: &str,
+) -> bool {
+    let run_here = connector.runtime == "in-image" && !disabled();
+    let offered =
+        s.hub.registration(&connector.name).is_none() || s.hub.can_resync(&connector.name, kind);
+    (run_here || freshness(connector, kind).is_some())
+        && offered
+        && s.hub.read(|h| {
+            h.last_read(&connector.name, kind).is_none()
+                && h.failed_read(&connector.name, kind).is_none()
+        })
+}
+
 /// How many of the connectors that this portal runs have a first read of entities or documents that is not in
 /// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
-/// down for long. So does a connector that confinement refused, since it never runs.
+/// down for long. So does a connector that ended before it registered, and one that confinement
+/// refused, since it never runs.
 pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
     if disabled() {
         return 0;
     }
     let waiting = |c: &&seikika_model::manifest::Connector| {
         c.runtime == "in-image"
+            && !s.not_started.lock().unwrap().contains_key(&c.name)
             && s.confinement.lock().unwrap().get(&c.name) != Some(&crate::confine::Started::Refused)
             && c.records.iter().any(|kind| {
                 let unread = s.hub.read(|h| {
@@ -651,6 +729,8 @@ pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
         tracing::info!(
             setting = s.config.connector_confinement.as_str(),
             landlock = crate::confine::available(),
+            files_protected = s.config.connector_files.protects(&s.config.auth_mode)
+                && crate::confine::files_available(),
             "connector confinement"
         );
     }
@@ -694,6 +774,22 @@ pub fn connector_env() -> Vec<(String, String)> {
         .collect()
 }
 
+/// The files that the connector or surface `name` may not use.
+pub(crate) fn files_of(s: &AppState, name: &str, config: &Value) -> Option<Files> {
+    let (setting, mode) = (s.config.connector_files, &s.config.auth_mode);
+    let root = s.config.report_root.as_deref();
+    Files::of(setting, mode, root, name, config)
+}
+
+/// Keep the directory of the process that just started, and remove its predecessor's.
+pub(crate) fn keep_files(s: &AppState, name: &str, files: Option<Files>) {
+    let mut kept = s.connector_files.lock().unwrap();
+    match files {
+        Some(files) => kept.insert(name.to_owned(), files),
+        None => kept.remove(name),
+    };
+}
+
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
 pub(crate) fn start(
@@ -701,7 +797,9 @@ pub(crate) fn start(
     name: &str,
     program: &str,
     config: &Value,
+    stderr: Stdio,
 ) -> Option<std::io::Result<tokio::process::Child>> {
+    let files = files_of(s, name, config);
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -710,10 +808,12 @@ pub(crate) fn start(
             .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
+            .stderr(stderr)
             .kill_on_drop(true),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    keep_files(s, name, files);
     let started = match &spawned {
         Ok((_, started)) => *started,
         Err(e) if crate::confine::is_refused(e) => crate::confine::Started::Refused,
@@ -741,16 +841,20 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15)
     };
     loop {
-        let mut child = match start(&s, &name, &program, &config) {
+        let mut child = match start(&s, &name, &program, &config, Stdio::piped()) {
             None => return,
             Some(Ok(c)) => c,
             Some(Err(e)) => {
                 tracing::error!(connector = %name, error = %e, program = %program, "cannot start connector");
+                not_started(&s, &name, &e.to_string());
                 tokio::time::sleep(Duration::from_millis(backoff.next_delay(0, jitter()))).await;
                 continue;
             }
         };
         let started = tokio::time::Instant::now();
+        let said = tokio::spawn(last_words(
+            child.stderr.take().expect("piped connector stderr"),
+        ));
         let session = run_session(&s, &name, &mut child).await;
         s.hub.disconnect(&name);
         // Whatever it watched for changes, the next process starts without knowing what it missed.
@@ -761,6 +865,12 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         // A process can close a pipe while it is still alive. Reap it before restarting.
         let _ = child.start_kill();
         let status = child.wait().await;
+        if let Err(Ended::Unregistered(error)) = &session {
+            // A child of the connector can keep the pipe open, and then the error has to do.
+            let said = tokio::time::timeout(Duration::from_secs(1), said).await;
+            let said = said.ok().and_then(Result::ok).filter(|s| !s.is_empty());
+            not_started(&s, &name, &said.unwrap_or_else(|| error.to_string()));
+        }
         let wait = Duration::from_millis(
             backoff.next_delay(started.elapsed().as_millis() as u64, jitter()),
         );
@@ -769,13 +879,61 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
     }
 }
 
+/// Keep why a connector never registered, for the operator's page. The server's log has it too.
+fn not_started(s: &AppState, name: &str, why: &str) {
+    let why = (why.chars().take(500).collect(), seikika_connect::hub::now());
+    s.not_started.lock().unwrap().insert(name.to_owned(), why);
+}
+
+/// Pass a connector's standard error on to the server's own, and return the last line of it.
+async fn last_words(mut from: tokio::process::ChildStderr) -> String {
+    const KEPT: usize = 4096;
+    let (mut tail, mut chunk) = (Vec::new(), [0; KEPT]);
+    while let Ok(read @ 1..) = from.read(&mut chunk).await {
+        let _ = tokio::io::stderr().write_all(&chunk[..read]).await;
+        tail.extend_from_slice(&chunk[..read]);
+        let extra = tail.len().saturating_sub(KEPT);
+        tail.drain(..extra);
+    }
+    let text = String::from_utf8_lossy(&tail);
+    let last = text.lines().rev().map(str::trim).find(|l| !l.is_empty());
+    last.unwrap_or_default().to_owned()
+}
+
+/// How a session ended: before the connector registered, or after.
+#[derive(Debug)]
+enum Ended {
+    Unregistered(io::Error),
+    #[allow(dead_code)] // Read through `Debug`, in the log.
+    Broken(io::Error),
+}
+
 type ConnectorFrames = FrameReader<BufReader<ChildStdout>>;
 
-async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Result<()> {
+async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> Result<(), Ended> {
     let stdin = child.stdin.take().expect("piped connector stdin");
     let mut frames = FrameReader::new(BufReader::new(
         child.stdout.take().expect("piped connector stdout"),
     ));
+    register(s, name, &mut frames)
+        .await
+        .map_err(Ended::Unregistered)?;
+    s.not_started.lock().unwrap().remove(name);
+    s.hub.begin_session(name);
+    let mut stdin = stdin;
+    let welcome = welcome(s, name);
+    let session = async {
+        stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
+        tokio::select! {
+            result = watch_deadlines(s, name) => result,
+            result = write_commands(s, name, stdin) => result,
+            result = read_messages(s, name, &mut frames) => result,
+        }
+    };
+    session.await.map_err(Ended::Broken)
+}
+
+async fn register(s: &Arc<AppState>, name: &str, frames: &mut ConnectorFrames) -> io::Result<()> {
     use seikika_connect::core::session;
     let first = tokio::time::timeout(
         Duration::from_millis(session::REGISTER_TIMEOUT_MS),
@@ -788,16 +946,7 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     };
     without_nul(name, &mut register);
     session::open(&register).map_err(io::Error::other)?;
-    ingest_batch(s, name, vec![register]).await?;
-    s.hub.begin_session(name);
-    let mut stdin = stdin;
-    let welcome = welcome(s, name);
-    stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
-    tokio::select! {
-        result = watch_deadlines(s, name) => result,
-        result = write_commands(s, name, stdin) => result,
-        result = read_messages(s, name, &mut frames) => result,
-    }
+    ingest_batch(s, name, vec![register]).await
 }
 
 async fn watch_deadlines(s: &AppState, name: &str) -> io::Result<()> {
@@ -890,10 +1039,16 @@ pub(crate) fn told(name: &str, log: &Value) {
 }
 
 async fn ingest_batch(s: &Arc<AppState>, name: &str, messages: Vec<Value>) -> io::Result<()> {
-    if !messages.is_empty() {
-        ingest_messages(s, name, messages)
-            .await
-            .map_err(|r| io::Error::other(format!("connector batch rejected ({})", r.status())))?;
+    if !messages.is_empty()
+        && let Err(refusal) = ingest_messages(s, name, messages).await
+    {
+        let status = refusal.status();
+        let body = axum::body::to_bytes(refusal.into_body(), 16 * 1024).await;
+        let body: Value = serde_json::from_slice(&body.unwrap_or_default()).unwrap_or_default();
+        return Err(io::Error::other(format!(
+            "connector batch rejected ({status}): {}",
+            body["detail"].as_str().unwrap_or("no reason given")
+        )));
     }
     Ok(())
 }
@@ -935,7 +1090,7 @@ pub async fn poll_commands(
 /// `GET /v1/connectors` — registrations and pending commands (operators).
 pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
@@ -955,7 +1110,7 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
-                "failed_reads": failed_reads(&s, c),
+                "failed_reads": failed_reads(&s, c), "held_removals": crate::resync::held(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
@@ -984,6 +1139,48 @@ pub fn confinement_summary(s: &AppState) -> Value {
 pub fn source_confinement(s: &AppState, source: Option<&String>) -> Option<&'static str> {
     let name = source?.strip_prefix("connector:")?;
     s.confinement.lock().unwrap().get(name).map(|t| t.as_str())
+}
+
+/// The external ids to read again for an entity, by connector and record kind.
+pub(crate) type Refreshable = std::collections::BTreeMap<(String, String), Vec<String>>;
+
+/// What the registered connectors can read again for `e`. What the entity runs and its panels show
+/// is re-read with it, for a caller who may see it.
+pub(crate) fn refreshable(
+    s: &Arc<AppState>,
+    p: &Arc<crate::state::Published>,
+    caller: &crate::access::Caller,
+    id: &str,
+    e: &seikika_derive::Entity,
+    vis: crate::access::Visibility,
+) -> Refreshable {
+    let mut beside = crate::workloads::records(s, p, caller, id, vis);
+    beside.extend(crate::panels::records(s, p, caller, id, vis));
+    let mut groups = Refreshable::new();
+    for (connector, kind, ext) in e.records.iter().chain(&beside) {
+        if s.hub.can_refresh(connector, kind, "external_ids") {
+            let key = (connector.clone(), kind.clone());
+            groups.entry(key).or_default().push(ext.clone());
+        }
+    }
+    groups
+}
+
+/// Whether the caller may refresh `id`. For a kind without a `can_refresh` relation, anyone who can
+/// see the entity may.
+pub(crate) async fn may_refresh(
+    s: &AppState,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<bool, Response> {
+    if s.allowed(caller, "can_refresh", id).await? {
+        return Ok(true);
+    }
+    let ty = id.split(':').next().unwrap_or_default();
+    Ok(!s
+        .authz
+        .as_ref()
+        .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh")))
 }
 
 /// `POST /v1/entities/{id}/refresh` — ask the connectors behind an entity to re-read it.
@@ -1023,15 +1220,8 @@ pub async fn refresh_entity(
             format!("no entity {id}"),
         );
     };
-    let allowed = match s.allowed(&caller, "can_refresh", &id).await {
-        Ok(true) => true,
-        // Kinds without a can_refresh relation: anyone who can see the entity may refresh it.
-        Ok(false) => {
-            let ty = id.split(':').next().unwrap_or_default();
-            !s.authz
-                .as_ref()
-                .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh"))
-        }
+    let allowed = match may_refresh(&s, &caller, &id).await {
+        Ok(allowed) => allowed,
         Err(r) => return r,
     };
     if !allowed {
@@ -1041,24 +1231,11 @@ pub async fn refresh_entity(
             format!("{} lacks `can_refresh` on {id}", caller.user),
         );
     }
-    let mut groups: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
-    // What the entity runs and its panels show is re-read with it, for a caller who may see it.
-    let beside = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => {
-            let mut records = crate::workloads::records(&s, &p, &caller, &id, v[0]);
-            records.extend(crate::panels::records(&s, &p, &caller, &id, v[0]));
-            records
-        }
+    let vis = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0],
         Err(r) => return r,
     };
-    for (connector, kind, ext) in e.records.iter().chain(&beside) {
-        if s.hub.can_refresh(connector, kind, "external_ids") {
-            groups
-                .entry((connector.clone(), kind.clone()))
-                .or_default()
-                .push(ext.clone());
-        }
-    }
+    let groups = refreshable(&s, &p, &caller, &id, e, vis);
     if groups.is_empty() {
         return problem(
             StatusCode::CONFLICT,
@@ -1105,12 +1282,18 @@ pub async fn command_status(
     Path(id): Path<String>,
     Query(q): Query<WaitQuery>,
 ) -> Response {
+    if let Err(r) = s.person(&headers).await {
+        return r;
+    }
+    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
+    let found = s.hub.wait(&id, wait).await;
+    // Nothing repeats this read when permissions change while it waits, so ask who may see what
+    // only now.
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
-    let Some(c) = s.hub.wait(&id, wait).await else {
+    let Some(c) = found else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
@@ -1128,7 +1311,7 @@ pub async fn command_status(
         None => None,
     };
     let mut body = serde_json::to_value(&c).unwrap();
-    if !caller.admin
+    if !caller.reader.admin
         && let Some(fields) = body.as_object_mut()
     {
         fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
@@ -1138,13 +1321,30 @@ pub async fn command_status(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use seikika_secrets::backends::EnvBackend;
     use seikika_secrets::{SecretResolver, resolve_config as resolve_with};
     use seikika_store::{MemStore, SharedMem};
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn a_kind_that_the_connector_does_not_offer_is_named() {
+        let files = |records: Value| -> seikika_model::manifest::Connector {
+            serde_json::from_value(json!({"name": "files", "package": "builtin:git-files",
+                "runtime": "in-image", "records": records}))
+            .unwrap()
+        };
+        let offered = json!({"resync": ["repository"], "refresh": {"alert": ["external_ids"]}});
+        let said = |records| not_offered(&files(records), &offered);
+        assert_eq!(said(json!(["repository", "alert"])), None);
+        let said = said(json!(["repository", "repositry"])).unwrap();
+        assert!(said.contains("lists repositry, which"), "{said}");
+        assert!(said.ends_with("It reads repository"), "{said}");
+        // One that only pushes offers nothing, so nothing can be told.
+        assert_eq!(not_offered(&files(json!(["any"])), &json!({})), None);
+    }
 
     /// Only the federation connector's GitHub organization mode is handed a GitHub token
     /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.
@@ -1349,6 +1549,7 @@ mod tests {
                 body: None,
                 idempotent: false,
                 keep_records: false,
+                accept_removals: None,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);
@@ -1418,24 +1619,54 @@ mod tests {
         );
     }
 
+    /// A server of the reference portal that has read nothing yet.
+    pub(crate) fn reference_state(config: crate::Config) -> Arc<AppState> {
+        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples/reference-portal");
+        let src = seikika_model::load::load(&portal).unwrap();
+        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
+        let store = Arc::new(SharedMem(Mutex::new(MemStore::new())));
+        crate::app_state(manifest.unwrap(), &src.document, store, None, config)
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn operations_says_why_a_connector_never_registered() {
+        use std::os::unix::fs::PermissionsExt;
+        let state = reference_state(crate::Config::default());
+        let program = std::env::temp_dir().join(format!("seikika-stops-{}", std::process::id()));
+        let script = "#!/bin/sh\necho first >&2\necho 'auth: is its secret set?' >&2\nexit 1\n";
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+        let at = program.display().to_string();
+        let task = tokio::spawn(supervise(state.clone(), "github".into(), at, json!({})));
+        let mut why = None;
+        for _ in 0..200 {
+            why = state.not_started.lock().unwrap().get("github").cloned();
+            if why.is_some() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        task.abort();
+        std::fs::remove_file(&program).unwrap();
+        assert_eq!(why.unwrap().0, "auth: is its secret set?");
+    }
+
     /// The list above is only a promise: this reads what a started connector really has. Cargo
     /// gives this process its `CARGO_…` variables, which stand for the server's credentials.
     #[cfg(unix)]
     #[tokio::test]
     async fn a_started_connector_has_only_the_listed_variables() {
         assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
-        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../examples/reference-portal");
-        let src = seikika_model::load::load(&portal).unwrap();
-        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
-        let state = crate::app_state(
-            manifest.unwrap(),
-            &src.document,
-            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
-            None,
-            crate::Config::default(),
+        let state = reference_state(crate::Config::default());
+        let started = start(
+            &state,
+            "github",
+            "env",
+            &json!({"own": "value"}),
+            Stdio::inherit(),
         );
-        let started = start(&state, "github", "env", &json!({"own": "value"}));
         let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
         let out = String::from_utf8(out.stdout).unwrap();
         let names: Vec<&str> = out
@@ -1455,6 +1686,78 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// The rules have their own test in `confine::files`. Here a server starts the connector.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_shared_server_starts_a_connector_that_cannot_read_its_files() {
+        use crate::confine::files::tests::Probe;
+        let probe = Probe::new();
+        for (config, allowed) in Probe::servers() {
+            let state = reference_state(config);
+            let program = probe.program.to_str().unwrap();
+            let started = start(&state, "github", program, &json!({}), Stdio::inherit());
+            started.unwrap().unwrap().wait().await.unwrap();
+            assert_eq!(probe.could(), allowed);
+        }
+    }
+
+    /// A remote connector that starts again may have missed a change. One that only registers again,
+    /// as after a lost answer, has not.
+    #[tokio::test]
+    async fn a_remote_connector_that_restarted_reads_again_what_only_it_watched() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "remote", "owner": "group:maintainers", "seikika": "0.1"},
+            "connectors": [{"name": "files", "package": "acme/files", "runtime": "remote",
+                "records": ["watched", "planned"], "freshness": {"planned": "1h"}}],
+            "kinds": [{"name": "Thing", "identityFrom": ["connector:files"], "fields": {},
+                "sources": {"default": ["connector:files"]},
+                "map": [{"from": "files/watched", "id": "'thing:a'", "set": "{}"}]}],
+        });
+        let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        // The kinds that the portal asks for after `instance` registers, all of them answered.
+        let register = async |instance: &str| {
+            let register = json!({"type": "register", "connector": "files", "version": "1",
+                "instance": instance, "capabilities": {"resync": ["watched", "planned"]}});
+            ingest_messages(&state, "files", vec![register])
+                .await
+                .unwrap();
+            let mut kinds = Vec::new();
+            loop {
+                let commands = state.hub.take("files", Duration::ZERO).await;
+                if commands.is_empty() {
+                    break;
+                }
+                for command in commands {
+                    let id = &command["command_id"];
+                    let mut answer = Vec::new();
+                    for kind in command["kinds"].as_array().unwrap() {
+                        kinds.push(kind.as_str().unwrap().to_owned());
+                        answer.push(
+                            json!({"type": "snapshot_complete", "kind": kind, "command_id": id}),
+                        );
+                    }
+                    answer
+                        .push(json!({"type": "complete", "command_id": id, "status": "succeeded"}));
+                    ingest_messages(&state, "files", answer).await.unwrap();
+                }
+            }
+            kinds.sort();
+            kinds
+        };
+        assert_eq!(register("one").await, ["planned", "watched"]);
+        assert!(register("one").await.is_empty());
+        assert_eq!(register("two").await, ["watched"], "its policy says when");
     }
 
     /// A connector that reads once and then ends. A kind without a freshness policy is read again by

@@ -85,6 +85,7 @@ function close(event: KeyboardEvent) {
       :placeholder="guest ? 'Search entities' : 'Search entities, docs and APIs'"
       @input="open = true" @click="open = true" @keydown.down="move($event, 1)" @keydown.up="move($event, -1)" @keydown.esc="close" />
     <button type="submit" class="sk-button" :disabled="!term">Search</button>
+    <p class="sr" role="status">{{ shown ? options.length + (options.length === 1 ? " suggestion" : " suggestions") : "" }}</p>
     <ul v-show="shown" id="portal-suggestions" role="listbox" aria-label="Suggestions">
       <li v-for="(option, at) in options" :id="'portal-suggestion-' + at" :key="option.key" role="option" :aria-selected="at === active"
         @mousedown.prevent @mousemove="active = at" @click="follow(option.href)">

@@ -8,9 +8,17 @@ import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from enum import Enum
 from typing import Any, NoReturn
 
-__all__ = ["ConnectorError", "RecordKind", "read_config", "serve"]
+__all__ = [
+    "DELETED",
+    "ConnectorError",
+    "Deleted",
+    "RecordKind",
+    "read_config",
+    "serve",
+]
 
 MAX_FRAME = 8 * 1024 * 1024
 # The enclosing record uses one of the Rust JSON reader's 127 container levels.
@@ -135,9 +143,16 @@ def _messages() -> Iterable[dict[str, Any]]:
             yield message
 
 
+class _DeadlinePassed(ConnectorError):
+    """The command ran out of time, which ends it as cancelled and not as failed."""
+
+    def __init__(self) -> None:
+        super().__init__("deadline_exceeded", "command deadline elapsed")
+
+
 def _check_deadline(deadline: datetime | None) -> None:
     if deadline is not None and datetime.now(timezone.utc) >= deadline:
-        raise ConnectorError("deadline", "command deadline elapsed")
+        raise _DeadlinePassed()
 
 
 def _deadline(command: dict[str, Any]) -> datetime | None:
@@ -157,14 +172,26 @@ def _deadline(command: dict[str, Any]) -> datetime | None:
         raise ConnectorError("invalid_command", "invalid deadline") from None
 
 
+class Deleted(Enum):
+    """The type of DELETED."""
+
+    DELETED = "deleted"
+
+
+DELETED = Deleted.DELETED
+"""In place of a record's data: the source says that it deleted this item. The portal
+removes the record at once, however many go."""
+
+
 @dataclass(frozen=True)
 class RecordKind:
     """Yield (external ID, data) pairs for a full scan. An optional lookup
-    returns None for a missing ID. Raise an exception for a failed read.
+    returns None for a missing ID. Either gives DELETED instead of data for an item
+    that the source reports as deleted. Raise an exception for a failed read.
     """
 
-    scan: Callable[[], Iterable[tuple[str, dict[str, Any]]]]
-    lookup: Callable[[str], dict[str, Any] | None] | None = None
+    scan: Callable[[], Iterable[tuple[str, dict[str, Any] | Deleted]]]
+    lookup: Callable[[str], dict[str, Any] | Deleted | None] | None = None
 
 
 def _where_it_failed(error: Exception) -> str:
@@ -201,14 +228,25 @@ def _read(
     deadline = _deadline(command)
     _check_deadline(deadline)
 
-    def record(kind: str, external_id: str, data: dict[str, Any]) -> None:
+    def record(kind: str, external_id: str, data: dict[str, Any] | Deleted) -> None:
         _check_deadline(deadline)
         if (
             not isinstance(external_id, str)
             or not ID.fullmatch(external_id)
-            or not isinstance(data, dict)
+            or not isinstance(data, (dict, Deleted))
         ):
             raise ConnectorError("source", "invalid source record")
+        if isinstance(data, Deleted):
+            _write(
+                {
+                    "type": "delete",
+                    "kind": kind,
+                    "externalId": external_id,
+                    **correlation,
+                }
+            )
+            counts["deletes"] = counts.get("deletes", 0) + 1
+            return
         _check_data(data, set())
         _write(
             {
@@ -356,7 +394,10 @@ def serve(
             diagnostic: dict[str, Any] = {"code": detail.code, "message": str(detail)}
             if retry and detail.retry_after is not None:
                 diagnostic.update(retryable=True, retry_after=detail.retry_after)
-            complete.update(status="failed", errors=[diagnostic])
+            late = isinstance(error, _DeadlinePassed)
+            complete.update(
+                status="cancelled" if late else "failed", errors=[diagnostic]
+            )
         try:
             _write(complete)
         except (ConnectorError, UnicodeError):

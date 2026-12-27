@@ -7,7 +7,7 @@ availability:
 
 Your portal can show a component's Markdown pages and an API's operations beside their catalog entries. It reads the files a Backstage catalog already uses, so repositories need no changes and no documentation build runs.
 
-You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`.
+You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`. They can be on [GitLab, Azure DevOps or Bitbucket](https://seikika.com/next/operators/code-hosts/) in the Next edition.
 
 ## Check what a repository provides
 

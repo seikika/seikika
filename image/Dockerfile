@@ -17,11 +17,15 @@ ARG OPENFGA_SHA256_arm64=57678dc8697a224cc867081993d3a3676e005ce19d787463c913c73
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils \
  && rm -rf /var/lib/apt/lists/*
+# The server's user may run OpenFGA and not read it. Linux then lets no other process of that user
+# read its memory or environment, on every host, with or without Landlock.
 RUN set -eu; \
     case "$TARGETARCH" in amd64) sha="$OPENFGA_SHA256_amd64" ;; arm64) sha="$OPENFGA_SHA256_arm64" ;; *) exit 1 ;; esac; \
     curl -fsSL -o /tmp/openfga.tgz "https://github.com/openfga/openfga/releases/download/v${OPENFGA_VERSION}/openfga_${OPENFGA_VERSION}_linux_${TARGETARCH}.tar.gz"; \
     echo "$sha  /tmp/openfga.tgz" | sha256sum -c -; \
     tar -xzf /tmp/openfga.tgz -C /usr/local/bin openfga; \
+    chown root:root /usr/local/bin/openfga; \
+    chmod 0711 /usr/local/bin/openfga; \
     rm /tmp/openfga.tgz
 COPY bin/${TARGETARCH}/ /usr/local/bin/
 ENV SEIKIKA_OPENFGA_BIN=/usr/local/bin/openfga
@@ -36,6 +40,7 @@ ENV SEIKIKA_STATE_DIR=/tmp/seikika
 # A connector's relative path, such as `root: ./catalog`, starts at the portal.
 WORKDIR /portal
 USER 65532:65532
+RUN openfga version && test ! -r /usr/local/bin/openfga
 EXPOSE 8080
 ENTRYPOINT ["seikika"]
 CMD ["serve", "/portal"]

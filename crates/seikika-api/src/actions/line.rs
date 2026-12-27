@@ -90,6 +90,7 @@ impl Line for HubLine {
                 external_ids: strings(&call.body["external_ids"]),
                 selector: call.body.get("selector").cloned(),
                 keep_records: true,
+                accept_removals: None,
                 reason,
                 ..Request::new(connector, "refresh", "verification", ms)
             },

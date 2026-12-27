@@ -153,3 +153,12 @@ async fn every_route_refuses_a_caller_without_credentials() {
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+#[tokio::test]
+async fn a_portal_that_takes_only_tokens_names_no_place_to_sign_in() {
+    let url = start().await;
+    let refused = reqwest::get(format!("{url}/v1/views/home")).await.unwrap();
+    assert_eq!(refused.status().as_u16(), 401);
+    let body: serde_json::Value = refused.json().await.unwrap();
+    assert_eq!(body.get("sign_in"), Some(&serde_json::Value::Null));
+}

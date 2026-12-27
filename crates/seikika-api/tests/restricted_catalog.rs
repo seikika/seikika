@@ -124,6 +124,7 @@ fn refresh_of(id: &str) -> seikika_connect::hub::Request {
         body: None,
         idempotent: false,
         keep_records: false,
+        accept_removals: None,
     }
 }
 
@@ -360,29 +361,36 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
             None => break,
         }
     }
-    // Nor does the time tell: the filter does not run on what Sam may not see. The best of a few
-    // tries, since a busy machine only adds to it.
+    // Nor does the time tell: the filter does not run on what Sam may not see. A busy machine only
+    // adds to a time, so the best of many tries is compared, taken in turn, until it is clear.
     let costly = format!("{} && entity.id == '{RESTRICTED}'", turns(20));
-    let time = async |user: &str, name: &str| {
-        let mut best = Duration::MAX;
-        for _ in 0..10 {
-            let began = std::time::Instant::now();
+    let mut best = [Duration::MAX; 3];
+    let mut clear = false;
+    for round in 0..200 {
+        let asked = [
+            (SAM, "nothing-has-this-name"),
+            (SAM, "fraud"),
+            (ADA, "fraud"),
+        ];
+        for (best, (user, name)) in best.iter_mut().zip(asked) {
             let uri = format!(
                 "/v1/entities?kind=Component&q={name}&filter={}",
                 enc(&costly)
             );
+            let began = std::time::Instant::now();
             let (status, body) = get(&s, user, &uri).await;
-            best = best.min(began.elapsed());
+            *best = began.elapsed().min(*best);
             assert_eq!(status, 200, "{body}");
             let found = user == ADA && name == "fraud";
             assert_eq!(body.contains("fraud"), found, "{body}");
         }
-        best
-    };
-    let absent = time(SAM, "nothing-has-this-name").await;
-    let hidden = time(SAM, "fraud").await.saturating_sub(absent);
-    let visible = time(ADA, "fraud").await.saturating_sub(absent);
-    assert!(hidden * 4 < visible, "{hidden:?} against {visible:?}");
+        let [absent, hidden, visible] = best;
+        clear = hidden.saturating_sub(absent) * 4 < visible.saturating_sub(absent);
+        if clear && round >= 9 {
+            break;
+        }
+    }
+    assert!(clear, "absent, hidden and visible took {best:?}");
     // Every entity takes a while, so there are many pages. Together they are the whole list, and no
     // cursor names what is hidden.
     let slow = turns(20);

@@ -10,7 +10,7 @@
   {"name":"multiple refresh scopes","command":{"command":"refresh","kind":"dashboard","external_ids":[],"since":"a"},"error":"unsupported"},
   {"name":"ill-typed ID fails the whole scope","command":{"command":"refresh","kind":"dashboard","external_ids":["grafana:seikika-runtime",null]},"error":"invalid_command"},
   {"name":"missing external IDs","command":{"command":"refresh","kind":"dashboard"},"error":"invalid_command"},
-  {"name":"deadline elapsed","command":{"command":"resync","kinds":["dashboard"],"deadline":"2000-01-01T00:00:00Z"},"error":"deadline"},
+  {"name":"deadline elapsed","command":{"command":"resync","kinds":["dashboard"],"deadline":"2000-01-01T00:00:00Z"},"error":"deadline_exceeded","status":"cancelled"},
   {"name":"invalid deadline","command":{"command":"resync","kinds":["dashboard"],"deadline":"never"},"error":"invalid_command"},
   {"name":"empty resync","command":{"command":"resync","kinds":[]},"events":[]},
   {"name":"duplicate kind scanned once","command":{"command":"resync","kinds":["dashboard","dashboard"]},"events":["record","snapshot_complete"]},

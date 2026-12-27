@@ -580,6 +580,12 @@ impl Run {
         true
     }
 
+    /// Whether the run counts as failed only because its host seemed to be gone.
+    pub fn was_interrupted(&self) -> bool {
+        let error = self.error.as_deref().unwrap_or_default();
+        self.state == "failed" && error.starts_with(INTERRUPTED)
+    }
+
     /// Resolve an abandoned synchronous dispatch after the host acquires the recovery lease.
     pub fn interrupted(&mut self, at: &str, detached: bool) -> bool {
         if !matches!(
@@ -592,13 +598,16 @@ impl Run {
         self.fail_at(
             at,
             format!(
-                "the server stopped while the run was {} and its effect is unknown. Before requesting a new run, look up run ID {} in the receiver's records. Compare any receipt and the current state of {} with the effects listed on this run. If the evidence is inconclusive, ask the target owner to reconcile it.",
+                "{INTERRUPTED} {} and its effect is unknown. Before requesting a new run, look up run ID {} in the receiver's records. Compare any receipt and the current state of {} with the effects listed on this run. If the evidence is inconclusive, ask the target owner to reconcile it.",
                 self.state, self.id, self.entity
             ),
         );
         true
     }
 }
+
+/// How the error of an abandoned run begins.
+const INTERRUPTED: &str = "the server stopped while the run was";
 
 /// One postcondition result and its independently identified publication.
 pub struct Sample<'a> {

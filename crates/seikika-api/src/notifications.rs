@@ -203,7 +203,7 @@ async fn addressed_to(s: &AppState, caller: &Caller, p: &Published) -> Result<Se
         .map(str::to_owned)
         .collect();
     let groups: Vec<String> = groups.into_iter().collect();
-    let mine = s.member_groups(caller, &groups).await?;
+    let mine = s.member_groups(&caller.user, &groups).await?;
     let owned = owners
         .into_iter()
         .filter(|(_, owner)| {
@@ -415,7 +415,7 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
                 .into_iter()
                 .find(|e| announce::current(e, now));
         }
-        Ok((page, banner, caller.admin))
+        Ok((page, banner, caller.reader.admin))
     };
     match read.await {
         Ok((page, banner, admin)) => {

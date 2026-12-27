@@ -16,7 +16,7 @@ function snapshot(name) {
 
 for (const [name, expected, leader] of [
   ["openfga", [97, 66, 0, 0, 1141], 28],
-  ["s4s", [786, 206, 119, 1, 10293], 231],
+  ["s4s", [714, 206, 191, 1, 10293], 231],
 ]) test(name + " work only, from each cell to every item", () => {
   const data = sideReport(snapshot(name), "standard");
   const { rows, checks } = summarize(data);
@@ -52,6 +52,15 @@ test("unreviewed decisions cannot turn green, skips and comparisons have no weig
   assert.equal(rulePopulation(data, "a", "test").result.waived, 1);
   assert.equal(rulePopulation(data, "a", "skip").result.total, 0);
   assert.equal(briefing(summarize(snapshot("starter-empty")).rows).sum.total, 0);
+});
+
+test("a judged rule without an assessment is not a failure, and a failed assessment is", () => {
+  const card = { levels: ["bronze"], rules: { review: { basis: "judged" }, test: {} } };
+  const fails = line => ({ level: "none", rules: { review: "fail", test: "fail" }, evidence: { review: [line], test: ["not assessed"] } });
+  const data = { scorecards: { a: card }, scores: { a: { x: fails("no current assessment"), y: fails("a doubt is open") } } };
+  const { fail, vacuous } = briefing(summarize(data).rows).sum;
+  assert.deepEqual({ fail, vacuous }, { fail: 3, vacuous: 1 });
+  assert.deepEqual(byRule(data, "a", "vacuous"), [["review", ["x"]]]);
 });
 
 test("pending reviews count eligible items per scorecard, independent of the number of rules", () => {

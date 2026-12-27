@@ -22,9 +22,39 @@ const CHECKING = ["executor_succeeded", "verifying"];
 /** States that move on without the reader. */
 export const activeStates = new Set([...RUNNING, ...CHECKING, "awaiting_approval", "proposed"]);
 
-/** Where the work and its result can be seen outside the portal, nearest first and each address once. */
+const record = (value: unknown) => value && typeof value === "object" ? value as Record<string, unknown> : {};
+const text = (value: unknown) => typeof value === "string" ? value.trim() : "";
+const list = (value: unknown) => Array.isArray(value) ? value.map(record) : [];
+
+/**
+ * What an action says it made: `outputs.links: [{title, url}]` and `outputs.text: [{title, content}]`.
+ * Only a web address becomes a link. Any other address is shown as the text it is.
+ */
+export function runOutputs(run: Execution | null | undefined) {
+  const links = new Map<string, string>();
+  const texts: { title: string; content: string }[] = [];
+  for (let execution = run; execution; execution = execution.child) {
+    for (const { title, url } of list(execution.outputs?.links)) {
+      const href = safeWebHref(url);
+      if (href) { if (!links.has(href)) links.set(href, text(title) || href); }
+      else if (text(url)) texts.push({ title: text(title) || "Link", content: text(url) });
+    }
+    for (const { title, content } of list(execution.outputs?.text)) {
+      if (text(content)) texts.push({ title: text(title) || "Note", content: text(content) });
+    }
+  }
+  return { links: [...links].map(([href, label]) => ({ href, label })), texts };
+}
+
+/** The outputs that `runOutputs` does not show. */
+export function otherOutputs(outputs: Execution["outputs"]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(outputs ?? {}).filter(([name, value]) => !(["links", "text"].includes(name) && Array.isArray(value))));
+}
+
+/** Where the work and its result can be seen outside the portal, nearest first and each address once. An address that the action names itself is left to its own words. */
 export function externalLinks(run: Execution | null | undefined) {
   const links = new Map<string, string>();
+  const named = new Set(runOutputs(run).links.map(link => link.href));
   for (let execution = run; execution; execution = execution.child) {
     const outputs = execution.outputs;
     for (const [label, value] of [
@@ -34,7 +64,7 @@ export function externalLinks(run: Execution | null | undefined) {
       ["Open result in source system", outputs?.external?.url],
     ] as const) {
       const href = safeWebHref(value);
-      if (href && !links.has(href)) links.set(href, label);
+      if (href && !named.has(href) && !links.has(href)) links.set(href, label);
     }
   }
   return [...links].map(([href, label]) => ({ href, label }));

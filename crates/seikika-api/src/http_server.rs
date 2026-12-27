@@ -37,6 +37,8 @@ const READ_ARRIVED: Duration = Duration::from_millis(100);
 
 /// How long a request's body may pause.
 const BODY_PAUSE: Duration = Duration::from_secs(30);
+/// How long a client may take none of an answer that waits for it.
+const UNREAD: Duration = Duration::from_secs(60);
 
 /// Gives up on a body that stops arriving, and tells clients of an instance that is stopping to
 /// send their next request on a new connection, which a load balancer opens elsewhere.
@@ -117,6 +119,8 @@ struct Connection {
     answering: Arc<AtomicBool>,
     /// Runs from the first byte of a request's headers.
     headers: Option<Pin<Box<Sleep>>>,
+    /// Runs while the client takes nothing of what is written to it.
+    unread: Option<Pin<Box<Sleep>>>,
 }
 
 impl Connection {
@@ -125,7 +129,26 @@ impl Connection {
             stream,
             answering,
             headers: None,
+            unread: None,
         }
+    }
+
+    /// `written`, or an error when the client has taken nothing for [`UNREAD`].
+    fn taken(
+        &mut self,
+        cx: &mut Context<'_>,
+        written: Poll<io::Result<usize>>,
+    ) -> Poll<io::Result<usize>> {
+        if written.is_ready() {
+            self.unread = None;
+            return written;
+        }
+        let begin = || Box::pin(tokio::time::sleep(UNREAD));
+        let limit = self.unread.get_or_insert_with(begin);
+        limit
+            .as_mut()
+            .poll(cx)
+            .map(|()| Err(io::ErrorKind::TimedOut.into()))
     }
 }
 
@@ -167,7 +190,8 @@ impl AsyncWrite for Connection {
     ) -> Poll<io::Result<usize>> {
         // An answer ends the wait for its request, however it was made.
         self.headers = None;
-        Pin::new(&mut self.stream).poll_write(cx, buf)
+        let written = Pin::new(&mut self.stream).poll_write(cx, buf);
+        self.taken(cx, written)
     }
 
     fn poll_write_vectored(
@@ -176,7 +200,8 @@ impl AsyncWrite for Connection {
         bufs: &[io::IoSlice<'_>],
     ) -> Poll<io::Result<usize>> {
         self.headers = None;
-        Pin::new(&mut self.stream).poll_write_vectored(cx, bufs)
+        let written = Pin::new(&mut self.stream).poll_write_vectored(cx, bufs);
+        self.taken(cx, written)
     }
 
     fn is_write_vectored(&self) -> bool {
@@ -213,6 +238,7 @@ mod tests {
         let router = Router::new()
             .route("/fast", get(|| async { "fast" }))
             .route("/echo", post(|body: Bytes| async { body }))
+            .route("/long", get(|| async { vec![b' '; 16 << 20] }))
             .route(
                 "/slow",
                 get(move || async move {
@@ -297,6 +323,23 @@ mod tests {
         after(HEADERS * 2).await;
         client.write_all(fast.as_bytes()).await.unwrap();
         assert!(answer(&mut client).await.ends_with("fast"));
+    }
+
+    #[tokio::test]
+    async fn a_client_that_takes_nothing_of_its_answer_is_let_go() {
+        let (address, _go, _stop, _serving) = server().await;
+        let long = "GET /long HTTP/1.1\r\nhost: x\r\n\r\n";
+        for (pause, whole) in [(UNREAD / 2, true), (UNREAD * 2, false)] {
+            let mut client = send(address, long).await;
+            after(pause).await;
+            after(Duration::ZERO).await;
+            let mut taken = Vec::new();
+            let read = client.read_to_end(&mut taken);
+            let ended = tokio::time::timeout(Duration::from_secs(5), read).await;
+            assert_eq!(taken.len() > 16 << 20, whole, "{}", taken.len());
+            // The first connection waits for its next request.
+            assert_eq!(ended.is_err(), whole);
+        }
     }
 
     #[tokio::test]
