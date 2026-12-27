@@ -44,6 +44,8 @@ pub struct Config {
     ui: Option<String>,
     /// The repositories whose groups and users count.
     org_from: BTreeSet<String>,
+    /// An empty list says that no repository may define them.
+    org_nowhere: bool,
 }
 
 impl Config {
@@ -92,6 +94,7 @@ impl Config {
         Ok(Config {
             deployment,
             ui,
+            org_nowhere: given.get("orgFrom").is_some_and(Value::is_array) && org_from.is_empty(),
             org_from,
         })
     }
@@ -194,7 +197,7 @@ pub async fn resync(
     state: &mut State,
     out: &mut Out,
 ) -> Result<(), String> {
-    let kinds = record_kinds
+    let mut kinds = record_kinds
         .iter()
         .map(|k| {
             model::backstage_kind(k)
@@ -203,6 +206,10 @@ pub async fn resync(
                 .ok_or(format!("{k} is not a record kind of `backstage`"))
         })
         .collect::<Result<BTreeSet<_>, _>>()?;
+    if config.org_nowhere {
+        // Not complete either: what an earlier setting read stays.
+        kinds.retain(|k| !is_org(k));
+    }
     if kinds.is_empty() {
         return Ok(());
     }

@@ -34,7 +34,7 @@ seikika init portal --name acme --from-catalog /srv/catalog --org-from org
 | `--name` | A short name for the portal, in lowercase |
 | `--admin` | Optional, an administrator. The email in a person's User file, or a group such as `group:default/platform`, which makes every member an administrator |
 
-Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
+Without `--org-from`, the command writes nothing and lists the repositories that define groups or users. If no repository defines any, it creates the portal without them: programs can read it, and people can sign in once you add them. **Name only repositories whose writers may decide who is in a team.** Membership decides access. Seikika ignores a group or user in any other repository and names the file in its log. Protect the default branch of the repositories you do name. Give groups and users a repository of their own if you can, because one error among them, or in a file that names their files, keeps all of them as they were.
 
 A portal works without an administrator. Then nobody sees the restricted fields, which are people's `email` and the computed `apiSuppliers`.
 
@@ -66,7 +66,7 @@ connectors:
 |---|---|
 | `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` lists the `catalog-info.yaml` files in folders that nothing names, and leaves them out, because many are examples. Add those you want, by path or by a pattern such as `services/**/catalog-info.yaml`. `--also-path` does the same when you run `init`. The log says which repositories have none of these files |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
-| `orgFrom` | The repositories that may define groups and users |
+| `orgFrom` | The repositories that may define groups and users. An empty list says that none may |
 
 A `Location` entity adds more files from its own repository, by path or pattern. Seikika does not follow a URL or a path that leaves the repository. GitHub lists only part of the files of a repository with many thousands of files, and there Seikika follows paths and logs each pattern it skips.
 
@@ -166,7 +166,7 @@ The command prints nothing when all is well. For an alert, use `seikika_connecto
 | What you see | Why, and what to do |
 |---|---|
 | The log says `groups and users in … are not read` | The repository is not in `orgFrom`. Add it if its writers may decide who is in a team |
-| `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but `orgFrom` is empty |
+| `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but the connector has no `orgFrom` |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file. If the portal restarts before that, entities you remove from other files stay too |
 | The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |

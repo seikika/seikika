@@ -364,9 +364,19 @@ async fn transient_write_and_inventory_failures_retry_without_an_input_change() 
 
 #[tokio::test]
 async fn corrected_input_recovers_a_partially_installed_permission_set() {
-    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+    // Where a missing tuple can grant, one that OpenFGA refuses keeps the set from being used.
+    let outsider = |dsl: String| {
+        let member = "    define member: [user, group#member]\n";
+        dsl.replacen(
+            member,
+            &format!("{member}    define outsider: [user] but not member\n"),
+            1,
+        )
+    };
+    let Some(state) = build_state_with_model(None, |_| {}, |_| {}, outsider).await else {
         return;
     };
+    let url = listen(state.clone()).await;
     let record = |members: Vec<String>| {
         json!({
             "type": "record", "kind": "group", "externalId": "idp:group/payments",

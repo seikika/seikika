@@ -780,6 +780,53 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
 }
 
 #[test]
+fn init_from_catalog_files_works_without_groups_and_lists_people_first() {
+    let temp = Scratch::new();
+    let write = |repo: &str, text: &str| {
+        let file = temp.0.join("repos").join(repo).join("catalog-info.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, format!("apiVersion: backstage.io/v1alpha1\n{text}\n")).unwrap();
+    };
+    write(
+        "web",
+        "kind: Component\nmetadata: {name: web}\nspec: {type: website}",
+    );
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    let output = temp.command(&[&args[..], &["--admin", "ada@acme.example"]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("no repository defines a group or user"),
+        "{said}"
+    );
+    let said = temp.ok(&args, "");
+    assert!(
+        said.contains("nobody can sign in to this portal yet"),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["backstage"]["orgFrom"],
+        json!([])
+    );
+
+    // More repositories with a group than the message lists, and one with a person.
+    for n in 0..12 {
+        write(&format!("a{n:02}"), "kind: Group\nmetadata: {name: x}");
+    }
+    write(
+        "people",
+        "kind: User\nmetadata: {name: ada}\nspec: {profile: {email: ada@acme.example}}",
+    );
+    let output = temp.command(&["init", "other", "--from-catalog", "repos"], "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("users: people (0 groups, 1 people), a00"),
+        "{said}"
+    );
+}
+
+#[test]
 fn init_from_catalog_files_tells_which_files_in_folders_are_not_read() {
     let temp = Scratch::new();
     let write = |path: &str, text: &str| {

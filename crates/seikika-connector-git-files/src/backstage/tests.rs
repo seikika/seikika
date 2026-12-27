@@ -201,6 +201,10 @@ async fn groups_and_users_come_only_from_the_repositories_named() {
     let sent = resync(&mut unnamed, ORG).await;
     assert!(sent.failed.unwrap().contains("backstage.orgFrom"));
     assert!(sent.records.is_empty() && sent.closed.is_empty());
+    // An empty list says that no repository may, which is no fault.
+    let mut nowhere = checkouts.source(json!({"deployment": "acme", "orgFrom": []}));
+    let sent = resync(&mut nowhere, ORG).await;
+    assert!(sent.failed.is_none() && sent.records.is_empty() && sent.closed.is_empty());
     let sent = resync(&mut unnamed, COMPONENTS).await;
     assert_eq!(sent.failed, None);
     assert!(sent.logs[0].contains("org/catalog-info.yaml, payments/catalog-info.yaml"));

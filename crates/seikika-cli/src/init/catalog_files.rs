@@ -201,18 +201,23 @@ fn check_org_from(found: &Found, named: &[String]) -> Result<(), String> {
     if !unknown.is_empty() {
         return Err(unknown.join("\n"));
     }
-    if !named.is_empty() {
+    if !named.is_empty() || found.org.is_empty() {
         return Ok(());
     }
-    if found.org.is_empty() {
-        return Err("no repository defines a group or user, so nobody could own anything".into());
-    }
-    let repos = found.org.iter().map(|(repo, members)| {
-        let groups = members.iter().filter(|m| m.id.starts_with("group:"));
-        let groups = groups.count();
-        let people = members.len() - groups;
-        format!("{repo} ({groups} groups, {people} people)")
-    });
+    // Those with most people first: the list ends early, and without people nobody signs in.
+    let mut repos: Vec<_> = found
+        .org
+        .iter()
+        .map(|(repo, members)| {
+            let groups = members.iter().filter(|m| m.id.starts_with("group:"));
+            let groups = groups.count();
+            (members.len() - groups, groups, repo)
+        })
+        .collect();
+    repos.sort_by_key(|&(people, groups, _)| std::cmp::Reverse((people, groups)));
+    let repos = repos
+        .iter()
+        .map(|(people, groups, repo)| format!("{repo} ({groups} groups, {people} people)"));
     Err(format!(
         "--org-from is needed: which repositories may decide who is in a team, and so who has \
          access? These define groups or users: {}",
@@ -231,6 +236,11 @@ fn access(found: &Found, options: &Options) -> Result<Access, String> {
             owner: DEFAULT_OWNER.into(),
         });
     };
+    if trusted.is_empty() {
+        return Err(format!(
+            "--admin {admin}: no repository defines a group or user"
+        ));
+    }
     let text = admin.trim().to_lowercase();
     let id = text.strip_prefix("user:").unwrap_or(&text);
     let Some(member) = trusted.iter().find(|m| m.id == id) else {
@@ -311,7 +321,18 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
 /// Say what was created, who has access and what to run next.
 fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     let arg = shell_path(path);
-    let org = org_from.join(", ");
+    let (org, people) = if org_from.is_empty() {
+        let none = "No repository defines a group or user, so nobody can sign in to this portal yet and only \
+                    programs can read it. Define them in one, and name it under backstage.orgFrom in \
+                    seikika.yaml. Its writers then decide who is in a team";
+        ("the catalog".into(), none.to_owned())
+    } else {
+        let org = org_from.join(", ");
+        let people = format!(
+            "Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom)"
+        );
+        (org, people)
+    };
     let admin = access.admin.as_deref().unwrap_or(
         "none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start",
     );
@@ -329,7 +350,7 @@ fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     println!(
         "Created {} and {}.
 It reads {} in {} repositories, and again when a file changes.
-Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
+{people}.
 Portal owner: {owner}.
 Administrator: {admin}.
 
