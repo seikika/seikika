@@ -5,10 +5,14 @@ decided: 2026-11-24T18:00:00Z
 
 # CI hosts are declared apart from forges
 
+## Decision Outcome
+
 **Revises D01M87AXG095Q0Z0DGGTKYYAM7Y, which made dispatch, track and collect capabilities of a
 forge.** A forge hosts code: read, write, propose, and who people are. A CI host runs it:
 dispatch, track, collect, cancel. A manifest declares them in two lists, `forges:` and `ci:`, and
 a forge's entry says which CI its projects build on.
+
+## Decision Drivers
 
 1. **Why:** an organisation's code and its CI are often on different systems: GitHub repositories
    built on Buildkite, Jenkins or a GitLab that mirrors them, a GitLab project whose pipelines run
@@ -40,6 +44,8 @@ a forge's entry says which CI its projects build on.
 6. **Deferred:** a forge with no CI of its own but a declared host (plain git or Origin with
    Buildkite) needs a forge type without a driver. Today `forges[].ci` applies only to `github`
    and `gitlab` forges.
+
+## More Information
 
 **Status:** ✅
 

@@ -5,6 +5,8 @@ decided: 2026-11-21T21:00:00Z
 
 # Root causes are a core value: every regression says what caused it
 
+## Decision Outcome
+
 **The ratchet doesn't stop at "something got worse". Every regression carries its root cause, as
 a chain that ends at something a person or an agent can act on: a file, a line, a rule's evidence,
 and the command that reproduces it with the tool alone. An aggregate's regression (a repository
@@ -24,6 +26,8 @@ level) names the constituent scorecard that fell and the change below it that ma
    blindly. The first internal use of the box showed it: a new generated doc failed one docs rule,
    and the repository level fell. The ratchet reported the fall, but listed its cause only as a
    change (`seikika-and-tools.md`, `experiments/box-ab` §1).
+
+## More Information
 
 **Status:** ✅
 

@@ -5,12 +5,16 @@ decided: 2026-11-23T19:11:46Z
 
 # A pin hint is written on the unpinned ref's own path, at the version its tag names
 
+## Decision Outcome
+
 **`pinned-everywhere` names, for each ref that isn't a SHA, the pin to write instead: one of the
 action's SHA pins, on that ref's own path, with its version comment. Among the SHA pins it prefers
 one whose comment is within the ref's tag (`v5` → `v5.0.5`), then one on the same path, then one
 with a comment.** It amends point 3 of
 [D01M84EPMMR9740K4N25G7A6FAY](./D01M84EPMMR9740K4N25G7A6FAY.md), which took the first of the
 action's SHA pins as written.
+
+## Decision Drivers
 
 1. **Why.** An action entity covers a whole repository, so `actions/cache`, `actions/cache/restore`
    and `actions/cache/save` share one list of SHA pins. In openfga, the first of them was

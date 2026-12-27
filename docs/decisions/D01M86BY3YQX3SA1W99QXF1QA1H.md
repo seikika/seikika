@@ -5,12 +5,16 @@ decided: 2026-11-24T09:00:00Z
 
 # Self-service actions are federated: defined where the effect is owned, run where the credentials are
 
+## Decision Outcome
+
 **Lifts D64's pause on M5, and the M5 pause that D01M7Y46VDDBK2SW6H96ZSG89MP and
 D01M80Y0XEK069GD08VCCNF0WB8 kept. Revises D68.** An action is declared in the portal of whoever
 owns its effect: a repo portal, or a package that repos include. A parent portal offers its
 children's actions by reading their declarations, and a run goes down to the child, which
 previews, runs and verifies it with its own executor and credentials. A run succeeds only when
 its effect is observed.
+
+## Decision Drivers
 
 1. **Why now:** the owner asked for self-service actions and federation together, from user
    stories grounded in market research. D64's condition is met: an independent adversarial review
@@ -42,6 +46,8 @@ its effect is observed.
    and the DX benchmark [actions-ab](../../experiments/actions-ab/README.md) compares the result
    with GitHub Actions, Backstage's scaffolder and a vanilla app, against a bar set before the
    run.
+
+## More Information
 
 **Status:** ✅
 

@@ -5,6 +5,8 @@ decided: 2026-12-05T17:20:00Z
 
 # Interactive docs pages are tested in a browser, on the built site
 
+## Context and Problem Statement
+
 This is a maintainer SDLC standard for the docs site's interactive pages. It extends
 [correctness testing](../design/correctness-testing.md) and leaves the
 [Storybook review standard](../design/storybook-review.md) and
@@ -32,6 +34,8 @@ The first browser run found five kinds of defect:
 - the CLI reference's labels failed contrast;
 - the workbench's tab panel had no tabpanel role.
 
+## Decision Outcome
+
 **Decision.**
 
 | Question | Answer |
@@ -43,12 +47,16 @@ The first browser run found five kinds of defect:
 | Why not Storybook? | An island depends on the site's generated data and WebAssembly, and a story would need `@seikika/astro-report` to import the site. The built page is what readers get. A component that moves into `@seikika/ui` gets stories and the Storybook probe there |
 | What does it not establish? | Usability with real readers, screen reader output, Firefox or Safari, and visual regressions. Expressive Code's `<pre>` blocks have no `tabindex` site-wide; that is a separate site fix, outside the islands this scan covers |
 
+## Consequences
+
 **Consequences.**
 
 - A new interactive docs page fails CI until it has a contract and a browser test.
 - The docs site's `.vue` files are not type-checked: the site has no `tsconfig.json` or `vue-tsc` step.
   The `.vue` tooling review in `.seikika/coverage.json` records this gap.
 - `npm/site/src/lib/rove.ts` is the one keyboard helper for tab lists and radio groups in these pages.
+
+## Confirmation
 
 **Evidence.**
 

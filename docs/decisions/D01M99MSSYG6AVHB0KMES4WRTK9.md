@@ -5,6 +5,8 @@ decided: 2026-12-08T02:00:00Z
 
 # A kind can declare that it holds records about the standards (`role: meta`)
 
+## Decision Outcome
+
 **A kind may set `role: meta` when its entities are records about the portal's standards rather
 than the work, such as waivers and findings. A scorecard on such a kind is a meta-standard, and
 readers list the kind in the meta-catalog. Every reserved kind is meta whatever it says: the model
@@ -13,6 +15,8 @@ default is `standard`. The kind stays unreserved: the core does not depend on it
 
 This extends [reserved kinds](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md), which keeps `Waiver` and other
 useful defaults out of the core.
+
+## Decision Drivers
 
 1. **Problem.** `meta-scoring` declares `Waiver` and `Finding` and rates them with `meta-waiver`
    and `meta-finding`. Only the ten reserved model kinds made a scorecard a meta-standard, so those
@@ -29,5 +33,7 @@ useful defaults out of the core.
    rollup, `seikika meta` and the UI's `kindRole` all read the same set: every reserved kind plus
    the kinds that declare `role: meta`. An operator lists `Action`, `User` and `Group` beside the
    model in the meta-catalog, even at zero entities, rather than among the work.
+
+## Confirmation
 
 Guarded by `.seikika/guards/reserved-kinds.yaml` (`package-meta-kinds-are-meta`, `meta-scoring-cards-are-meta`).

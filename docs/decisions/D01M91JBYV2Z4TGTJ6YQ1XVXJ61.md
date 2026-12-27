@@ -5,6 +5,8 @@ decided: 2026-12-04T22:01:00Z
 
 # Reserved kinds are open to extension and closed to destructive change
 
+## Context and Problem Statement
+
 This sets the rules for the kinds [the core reserves](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md). It
 builds on [one kind, many owners](./D01M8W1HS7H5R80QYAAWY2MXASE.md), [a standard changes as a
 rollout](./D01M8Y6R88YM6RZX1SENZPMASMH.md) and [a namespace's display belongs to its
@@ -15,6 +17,8 @@ owner](./D01M8Z270N9Z9DDGHZ40NDTXJJ7.md). The design is
 sources, their own standards. If they could also remove a kind, remove or retype its fields, or
 change what a page says about it, every package and every UI written against those kinds would
 break in some portals and not in others.
+
+## Decision Outcome
 
 **Decision.**
 

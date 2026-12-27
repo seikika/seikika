@@ -5,6 +5,8 @@ decided: 2026-12-06T23:00:00Z
 
 # A map rule can name every entry of a connector, and read policy
 
+## Decision Outcome
+
 **A map rule's `from: '*/<record kind>'` is one rule per connector entry whose `records` list
 that kind, and `connector:*` in a kind's `identityFrom` and `sources` is those entries' labels in
 the order the connectors are declared. Map rules may read `policy`.** So a package maps a
@@ -26,9 +28,13 @@ declare them. Design: [backstage-compatibility.md](../design/backstage-compatibi
 4. **`policy` is readable in `id`, `set` and `relations`.** Tables an operator edits, such as
    aliases between deployments, stay out of the package's rules.
 
+## Confirmation
+
 Measured on the three Backstage deployments of experiments/backstage-compat: the portal there
 needed three copies of each of five rules, held together with YAML anchors, and an alias table
 inlined as a CEL literal (friction #431, #432).
+
+## Considered Options
 
 Rejected:
 

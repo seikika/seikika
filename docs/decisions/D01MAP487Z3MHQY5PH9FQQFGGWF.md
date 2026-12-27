@@ -5,6 +5,8 @@ decided: 2026-12-25T08:14:35Z
 
 # An entity a person may not see is answered as one that does not exist
 
+## Context and Problem Statement
+
 This is about the box. It was made in a coding session and awaits the owner's review in the pull
 request.
 
@@ -21,6 +23,8 @@ routes that did not:
 | `PUT /v1/entities/{id}/native/{field}` | 403 or 409 for a hidden entity and 404 for a missing one |
 | `POST /v1/entities/{id}/refresh` | 403 for a hidden entity and 404 for a missing one |
 
+## Decision Outcome
+
 **Decision.** Each of them now answers for a hidden entity exactly as for a missing one, and names
 only entities the caller may see. A preview's `related` holds the visible entities, with hidden
 facets replaced by the usual markers. The executor still gets every match, because the operator
@@ -31,10 +35,14 @@ portal's own lookups are left out of the parent's preview, because the parent ca
 them. An approver whose approval cannot start the run gets the failed run, not the refusal worded for
 the requester.
 
+## Consequences
+
 **Consequences.** An action whose permission reaches a person who lacks `can_view` on the target is
 no longer offered to them. A 403 with the missing relation now means "you can see this, and may not
 do that". `GET /v1/actions?entity=` lists only that entity under `entities`, so opening an entity page
 does not check every entity of its kind.
+
+## Confirmation
 
 **Evidence.** `crates/seikika-api/tests/backstage_permissions.rs` compares the answer for a hidden
 entity with the answer for a missing one on the entity reads and the routes above. A unit test in
