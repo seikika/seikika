@@ -598,6 +598,11 @@
           "a1817f31"
         ]
       },
+      "example:examples/linux-host/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
       "example:examples/reference-portal/actions/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -677,6 +682,11 @@
         ]
       },
       "example:experiments/benchmark-authoring/study/grader-calibration/README.md": {
+        "cites-the-design": [
+          "a1817f31"
+        ]
+      },
+      "example:experiments/deployment/README.md": {
         "cites-the-design": [
           "a1817f31"
         ]
@@ -5146,6 +5156,9 @@
       "doc:examples/kubernetes/README.md": {
         "level": "silver"
       },
+      "doc:examples/linux-host/README.md": {
+        "level": "silver"
+      },
       "doc:examples/mixed-software-inventory/README.md": {
         "level": "silver"
       },
@@ -5249,6 +5262,9 @@
         "level": "silver"
       },
       "doc:experiments/deploy-ab/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/deployment/README.md": {
         "level": "silver"
       },
       "doc:experiments/derived-state-scale/README.md": {
@@ -5538,6 +5554,12 @@
       "example:examples/kubernetes/README.md": {
         "level": "gold"
       },
+      "example:examples/linux-host/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
+      },
       "example:examples/mixed-software-inventory/README.md": {
         "level": "gold"
       },
@@ -5753,6 +5775,12 @@
       },
       "example:experiments/deploy-ab/prompts/README.md": {
         "level": "gold"
+      },
+      "example:experiments/deployment/README.md": {
+        "failing": {
+          "cites-the-design": 1
+        },
+        "level": "silver"
       },
       "example:experiments/derived-state-scale/README.md": {
         "level": "gold"
@@ -6946,6 +6974,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/create-service.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/deploy-kubernetes.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/deploy.md": {
