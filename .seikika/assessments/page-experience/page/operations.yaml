@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: bd50d89bd6ab
+subjectHash: 8622e5c070f1
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: operations-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T07:58:01Z
+at: 2026-12-27T09:13:39Z
 verdicts:
   - criterion: answers-first
     revision: 1
@@ -63,25 +63,30 @@ verdicts:
     since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: |-
-      The headings and problems read well, and the garbled names are gone: the lists under Last full read now say "OpenSSF check", "SDLC layer" and "Application page" as the menu does. But two kinds now have the wrong name. Opening maintainer, the second connector on the first screen, lists "Declared connector" for the records that make what the menu calls "Connector binary" (connector:crates/seikika-connector-argocd and others). Opening seikika lists "Action dependency" for the portal's own self-service actions, which the menu calls "Action". Also "Team" stands where the menu says "Group", and "Js coverage" has odd capitals.
+    reason: >-
+      The connector seikika no longer lists its declared connectors as
+      "Connector binary". But the first screen, at both widths, says "Some
+      items name others that are not in the catalog", while the search box
+      above it says "entities", as do the details of that problem and the
+      section on what was left out. So one thing has two names. With the lists
+      open, maintainer and seikika now both say "Connector", for the 16
+      programs that the menu calls "Connector binary" and for the connectors
+      that portals declare. Two different things so still have one name there,
+      and the first has another in the menu.
     suggestion: >-
-      Two kinds can share the start of their ids: Connector and Declared
-      connector both use connector:, Action and Action dependency both use
-      action:. The last one wins for every connector. Take the kind from the
-      portal's own rule for that connector and record. Where that is not known
-      and several kinds share a start, show the record's name in words.
+      Say "entities" in all the sentences about problems, not only in the one
+      about two kinds with one id. Name a record by the kind its connector
+      makes: "Connector binary" for maintainer, and the title of the declared
+      connectors for seikika.
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
+    - path: npm/ui/src/diagnostics.ts
       text: >-
-        const recordKinds = computed(() => new
-        Map(Object.entries(props.projected?.catalog ?? {}).flatMap(([kind, ids])
-        => ids.length ? [[ids[0].slice(0, ids[0].indexOf(":")),
-        kindTitle(props.projected, kind)]] : [])));
+        Some items name others that are not in the catalog, so those links are
+        not shown.
     - path: npm/ui/src/components/PortalLiveView.vue
-      text: >-
-        return recordKinds.value.get(record) ?? kindTitle(props.projected,
-        kind);
+      text: which entities of a kind exist
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: if (known.has(record) && !known.get(record)) return words(record)
   - criterion: keeps-place
     revision: 1
     verdict: pass
@@ -93,6 +98,6 @@ verdicts:
     - path: npm/ui/src/components/PortalStatus.vue
       text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Problems come first and say what to do, and connectors now link to their
-  pages. Two kinds in the lists of what a connector read have the name of
-  another kind.
+  Problems come first and say what to do, and connectors link to their
+  pages. The page calls the same things items and entities, and one name
+  in the lists of reads stands for two kinds.

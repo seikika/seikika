@@ -812,7 +812,7 @@ const contracts = {
     assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
       link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
       getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
-    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Not in scope · Maintained language checks/);
     for (const [i, passed] of [6, 1].entries()) {
       const chip = body.locator(".lvchip").nth(i);
       assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");

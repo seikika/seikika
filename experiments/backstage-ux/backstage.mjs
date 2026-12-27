@@ -83,7 +83,7 @@ export const tasks = {
     await h.type("Repository", page.getByLabel(/^Repository/).last(), "gift-cards");
     await h.key("Tab");
     await h.click("Review", next("Review"));
-    return page.getByText("Sells and checks gift cards.").isVisible();
+    return page.getByText("Sells and checks gift cards.").isVisible(); // settled: h.click waits until the page is quiet
   },
   L1: async (h) => { await find(h, "payments team", /^Payments$/); await h.page.getByText("Ownership", { exact: true }).scrollIntoViewIfNeeded(); },
   L2: async (h) => { await find(h, "payments team", /^Payments$/); await h.page.getByText(/Payments members/).scrollIntoViewIfNeeded(); return h.page.getByText("Marek Nowak").first().isVisible(); },

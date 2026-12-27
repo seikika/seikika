@@ -212,7 +212,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
     <CollectionView v-model:layout="layout" :query="query" noun="kinds" :shown="view.shown" :total="view.total" :search-label="preview ? 'Search kinds or entities, scorecards and rules' : 'Search kinds or entities'" @update:query="changed">
       <template v-if="preview" #notice>
         <ReportSearch v-if="query.trim()" :data="data" :query="query" />
-        <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
+        <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each entity.</p>
       </template>
       <template #empty><p class="sk-collection-empty">{{ reading() && !query.trim() && !view.total ? "No kind has been read yet. The list fills in by itself." : "No kind or entity matches." }}</p></template>
       <template #cards>

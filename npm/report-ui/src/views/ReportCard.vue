@@ -105,8 +105,8 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
         <div v-for="c in comparisons" :key="c.name" class="rc-row rc-compare"><a :href="hrefTo('compare/' + enc(c.name))">{{ title(data, c.name) }}</a> <StandingChip :standing="c.standing" :text="c.chip" /><span class="sub">{{ c.sub }}</span></div>
       </template>
     </div>
-    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> not assessed</span><span v-if="skipped.length" class="rc-skipped">Outside scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
-    <p v-else-if="skipped.length" class="sub rc-skipped">Outside scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></p>
+    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> not assessed</span><span v-if="skipped.length" class="rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
+    <p v-else-if="skipped.length" class="sub rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></p>
     <details v-if="m.total.all" class="rc-basis"><summary>Tool-checked or agent-judged?</summary><BasisKey :counts="m.bases" noun="check" /></details>
   </template>
   <div v-else class="empty">No scorecard results to display.</div>

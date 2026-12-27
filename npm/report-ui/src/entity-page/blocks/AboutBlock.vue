@@ -45,7 +45,7 @@ const cards = computed(() => {
   <dl class="entity-about-facts">
     <div><dt>Kind</dt><dd><a :href="hrefTo(kindListPath(ctx.kind, role, ctx.data.kinds))">{{ kindTitle(ctx.data, ctx.kind) }}</a><template v-if="members > 1"> · one of {{ kindCount(ctx.data, ctx.kind, members) }}</template></dd></div>
     <div v-if="cards.rating.length"><dt>Rated by</dt><dd><template v-for="(n, i) in cards.rating" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
-    <div v-if="cards.skipped.length"><dt>Outside scope</dt><dd><template v-for="(n, i) in cards.skipped" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
+    <div v-if="cards.skipped.length"><dt>Not in scope</dt><dd><template v-for="(n, i) in cards.skipped" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
     <div v-if="cards.silent.length"><dt>No results yet</dt><dd><template v-for="(n, i) in cards.silent" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
   </dl>
 </template>

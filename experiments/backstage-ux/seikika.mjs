@@ -82,7 +82,7 @@ export const tasks = {
     await h.type("Repository", page.getByLabel(/^Repository/), "gift-cards");
     await page.screenshot({ path: process.argv[3] + "/task-D7-form.jpg", type: "jpeg", quality: 82, fullPage: true });
     await h.click("Preview", page.getByRole("button", { name: /Preview/ }));
-    return main(page).getByText("Create the private repository acme/gift-cards").first().isVisible();
+    return main(page).getByText("Create the private repository acme/gift-cards").first().isVisible(); // settled: h.click waits until the page is quiet
   },
   L1: async (h) => {
     if (after) { await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first()); return true; }

@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: 0223da5fbc8f
+subjectHash: 6bdc87d4135a
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: notifications-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T07:58:01Z
+at: 2026-12-27T08:59:19Z
 verdicts:
   - criterion: answers-first
     revision: 1
@@ -65,34 +65,25 @@ verdicts:
         Nothing yet. You will see approvals that wait on you, how your own runs
         ended, and messages from connected systems.
   - criterion: keeps-place
-    since: 2026-12-27
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Opening a run from the first page of Unread now works: Back shows it as
-      read in its place, with the focus on it, at both widths. After Show
-      older it does not. With 45 invented runs in pages of 20 I pressed Show
-      older, opened the 31st and went Back. It had moved up to the 21st place,
-      above ten runs that are newer than it, and those ten rows had slid down.
-      The focus was on it, but it was 354 pixels above the screen at 1280 and
-      973 on a phone, and a reload kept the wrong order. Mark as read, Show
-      older, Take back, Mute and Retry kept the place, and so did an unsent
-      announcement.
-    suggestion: >-
-      Sort the list again after each older page is added, or hold back an
-      opened run until the page it belongs to has been read. Then return to
-      the reader's height. Test it with an inbox longer than one page (50).
+      With 45 invented runs in pages of 20, I pressed Show older, opened the
+      31st with Enter and went Back, at 1280 and at 390. The run was still
+      31st, shown as read, with the focus on it at the same height, and the
+      list was in order from new to old, also after a reload. Runs opened from
+      the first page, by keyboard and by pointer, kept their place too, and
+      the next Tab went to the link after the run. Show older moved the focus
+      to the first new row. On my earlier looks Take back, Mute, Retry and an
+      unsent announcement kept the place.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
       text: >-
-        items.value = [...fresh, ...kept, ...back].sort((a, b) => b.revision -
-        a.revision);
+        // One that was opened from an older page can stand here already, and
+        keeps its place by age.
     - path: npm/ui/src/components/PortalNotifications.vue
-      text: >-
-        items.value.push(...response.body.notifications.filter((n: Notification)
-        => !held.has(n.id)));
+      text: const opened = keptInPlace<Notification[]>("opened notifications", []);
 summary: >-
   An empty inbox is honest and clear, and a full one, tried with invented
-  messages, puts approvals first. Back from a run on the first page now
-  keeps the place. Back from an older one puts the list out of order and
-  the run off the screen.
+  messages, puts approvals first. Back from an opened run keeps the
+  reader's place, also after Show older.

@@ -156,8 +156,10 @@ const recordKinds = computed(() => {
   return kinds;
 });
 function recordTitle(record: string) {
+  const known = recordKinds.value;
+  if (known.has(record) && !known.get(record)) return words(record).replace(/^./, letter => letter.toUpperCase());
   const kind = record.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join("");
-  return recordKinds.value.get(record) ?? kindTitle(props.projected, kind);
+  return known.get(record) ?? kindTitle(props.projected, kind);
 }
 /** A connector's own page. Its id can name the portal that declares it. */
 const connectorIds = computed(() => new Map(Object.values(props.projected?.catalog ?? {}).flat().filter(id => id.startsWith("connector:")).map(id => [id.slice(id.search(/[:/][^:/]*$/) + 1), id])));

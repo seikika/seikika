@@ -1,48 +1,39 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 26121ae8533f
+subjectHash: 54e2625e9dce
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: overview-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T07:45:05Z
+at: 2026-12-27T09:13:39Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
       Opened Home as maintainer at 1280x800 and 390x844 and waited for it to
-      settle. Before any scrolling both widths say "60 of 107 items your teams
-      own by name fail a rule", what is in order, and how old the reading is.
-      The phone needs no sideways scrolling for it. The result for the whole
-      catalog starts on the second screen, and a link in the first panel jumps
-      to it.
+      settle. Before any scrolling both widths say "60 of 107 entities your
+      teams own by name fail a rule", what is in order, and how old the
+      reading is. The phone needs no sideways scrolling for it. The result for
+      the whole catalog starts on the second screen, and a link in the first
+      panel jumps to it.
     quotes:
     - path: npm/ui/src/attention.ts
       text: >-
         your teams own by name ${failing.length === 1 ? "fails" : "fail"} a
         rule`
   - criterion: honest-gaps
-    since: 2026-12-27
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Home now names the three line coverage scorecards that have no results
-      and are not counted, which explains 52 here and 55 in the menu. But its
-      646 "Failed" include checks that the records call "Not assessed". It
-      gives "Crates, reviewed by agents" 136 failures of 168, and the list
-      behind that says "No doubts" failed for 42 of 42 crates, for seikika-api
-      with the note "no current assessment". The page of seikika-api shows
-      that check as "Not assessed", and seikika-dx shows all four checks of
-      that scorecard so. A review nobody has done therefore reads as a failure
-      here, and the two pages count one thing differently.
-    suggestion: >-
-      Count a judged check without a current review as "Not assessed" in the
-      totals and the check map, by the rule the record page uses.
+      Compared the totals on Home with the check map, the lists behind it and
+      two records, at both widths. Home and the map both say 534 failed, 145
+      not run, 173 not assessed, 2 waived and 12,695 passed of 13,549.
+      "Crates, reviewed by agents" now has 29 failed and 130 not assessed, and
+      "No doubts" on seikika-api is not assessed in the list and on its own
+      page. Home names the three line coverage scorecards that have no results
+      and says they are not counted. The portal had finished its first read,
+      so its wording for that time was not seen.
     quotes:
-    - path: npm/report-ui/src/views/ItemChecks.vue
-      text: >-
-        // The scorecards on this page call a review that nobody has done
-        "awaiting review", not a failure.
     - path: npm/report-ui/src/views/ReportBriefing.vue
       text: no results yet and
   - criterion: leads-somewhere
@@ -60,39 +51,36 @@ verdicts:
     - path: npm/ui/src/components/PortalTeams.vue
       text: A team’s page lists its members and everything it owns.
   - criterion: plain-words
-    since: 2026-12-27
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      One thing still has two names on the first two screens. The search box
-      offers "entities" and the second screen says "One result per rule and
-      entity" and "42 entities", while the panels between them say "60 of 107
-      items", "107 owned items" and "10,058 items". That last link opens a
-      page headed "10,058 entities". The order of the levels is now given
-      beside the first one, and the puzzling "marked skipped" is gone.
-    suggestion: >-
-      Use one of the two words in the panels, the search box, the results and
-      the catalog.
+      Read the first two screens at both widths. The headline, the panel What
+      your teams own, its row count and caption, the results and the search
+      box now all say "entities", as in "60 of 107 entities your teams own by
+      name", "10,063 entities that name no owner" and "107 owned entities",
+      and the word item is nowhere on the page. The order of the levels, what
+      None means and what a meta-standard column scores are each said in a
+      sentence. "Not run", "Not assessed" and "Waived" name different things,
+      and rows carry names, not ids.
     quotes:
-    - path: npm/ui/src/components/PortalSearch.vue
-      text: "'Search entities, docs and APIs'"
-    - {path: npm/ui/src/components/PortalTeams.vue, text: "' owned items'"}
+    - {path: npm/ui/src/components/PortalTeams.vue, text: "' owned entities'"}
+    - path: npm/ui/src/attention.ts
+      text: '"entity" : "entities"} your teams own by name'
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard, opened "10,058 items" twice, the team and ten other
-      links and went Back: once the page had loaded, focus was on the same
-      link in view. A condition typed into the table filter, its one matching
-      row and the focus on it survived opening that row and going Back, at
-      both widths. After "Newer data — update" focus moved to the start of the
-      content, as the button goes away. Once, while the portal was slow, Back
-      from the team ended at the first heading instead.
+      With the keyboard, opened the link to the items without an owner twice,
+      the team and ten other links and went Back: once the page had loaded,
+      focus was on the same link in view. A condition typed into the table
+      filter, its one matching row and the focus on it survived opening that
+      row and going Back, at both widths. After "Newer data — update" focus
+      moved to the start of the content, as the button goes away. Once, while
+      the portal was slow, Back from the team ended at the first heading
+      instead.
     quotes:
     - path: npm/report-ui/src/ReportApp.vue
       text: if (patient && links.length < of) return false;
 summary: >-
-  Home answers at once, now names the scorecards it leaves out, and
-  returns the reader to the right link. It counts reviews that nobody has
-  done as failures, against the records themselves, and calls one thing
-  both item and entity.
+  Home answers at once in one vocabulary, its counts agree with the check
+  map and the records, and it returns the reader to the right link.

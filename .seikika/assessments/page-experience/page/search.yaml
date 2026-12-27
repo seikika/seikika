@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: bd50d89bd6ab
+subjectHash: 0252a01cc842
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: search-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T07:45:05Z
+at: 2026-12-27T08:53:17Z
 verdicts:
   - criterion: answers-first
     revision: 1
@@ -59,24 +59,21 @@ verdicts:
     - path: npm/ui/src/components/PortalLiveView.vue
       text: /** Two rows that read the same are told apart by their id. */
   - criterion: keeps-place
-    since: 2026-12-27
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The filter by kind now survives opening a result and Back, a reload and
-      an update of the data, with focus on the opened result in view. It is
-      still lost on Back between two searches. Searched manifest, chose "Doc
-      14", added the word schema, searched again and went Back: the page
-      showed "All 49" instead of "Doc 14", twice at 1280x800 and twice at
-      390x844. The history entry still held the choice; the page empties it
-      whenever the search words change, also when they change by going Back.
-    suggestion: >-
-      On a change of the search words, take the kind kept with that history
-      entry, and start from All only for a new search.
+      Searched manifest, chose "Doc 14" with the keyboard, added the word
+      schema, searched again and went Back, twice at each width. The page
+      showed "Doc 14" and its rows again, and Forward returned to the kind
+      chosen in the later search. After opening a result, Back kept the
+      filter, with focus on that result in view, and a reload kept the filter
+      too. An update of the data arrived at 1280x800: the filter stayed, and
+      focus moved to the start of the content, as the button goes away. After
+      Back between two searches, focus is on the heading of the results.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      text: watch(() => props.query, () => { onlyKind.value = ""; });
+      text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
 summary: >-
-  Search finds a thing by name at once and says what it leaves out. The
-  filter by kind now survives opening a result, but not going back to an
-  earlier search.
+  Search finds a thing by name at once, says what it leaves out, and keeps
+  the filter by kind through opening a result, an update and going back to
+  an earlier search.

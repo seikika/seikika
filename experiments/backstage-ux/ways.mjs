@@ -128,7 +128,7 @@ async function phone(id, route) {
     async tap(what, target) { await reach(target); await target.tap({ timeout: 8000 }); record.taps++; record.steps.push(`tap ${what}`); await settle(page); await shot(); },
     async type(what, target, text) { await reach(target); await target.tap({ timeout: 8000 }); record.taps++; await target.fill(text); record.typed += text.length; record.steps.push(`type "${text}" in ${what}`); await settle(page); await shot(); },
     async choose(what, target, label) { await reach(target); await target.selectOption({ label }); record.taps += 2; record.steps.push(`choose ${label} in ${what}`); await settle(page); },
-    async read(what, target) { await reach(target); record.steps.push(`read ${what}`); return target.isVisible(); },
+    async read(what, target) { await reach(target); record.steps.push(`read ${what}`); return target.isVisible(); }, // settled: reach waits for the target
   };
   await shot();
   try { record.done = await route(hands) ?? true; } catch (error) { record.done = "stopped: " + String(error.message).split("\n")[0]; await shot(); }

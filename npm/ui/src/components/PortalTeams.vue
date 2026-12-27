@@ -132,7 +132,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset, changed } = useG
 
 <template>
   <SectionCard title="What your teams own" heading="h2" class="portal-teams">
-    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also answers for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "item" : "items" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
+    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also answers for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "entity" : "entities" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
     <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading what your teams own…" @retry="emit('retry')" />
     <p v-else-if="!owned" class="sub" role="status">The catalog changed while this page loaded. Loading the newer one…</p>
     <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
@@ -159,8 +159,8 @@ const { grouping, columnOrder, columnVisibility, pinned, reset, changed } = useG
       <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"
-        :caption="rows.length + (rows.length === 1 ? ' owned item' : ' owned items')"
-        leaf-noun="items" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
+        :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
+        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
     </template>
   </SectionCard>
 </template>

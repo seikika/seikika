@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
+import { waitForCount } from "./browser-wait.mjs";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -113,8 +114,8 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.getByRole("button", { name: "Change answers" }).click();
     assert.equal(await releaseInput.inputValue(), release, "the form kept the answers");
     await releaseInput.selectOption(release === "v41" ? "v40" : "v41");
-    assert.equal(await entered.count(),0);
-    assert.equal(await submit.count(), 0);
+    await waitForCount(entered, 0);
+    await waitForCount(submit, 0);
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
     await submit.press("Enter");
