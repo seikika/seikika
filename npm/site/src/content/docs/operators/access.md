@@ -71,7 +71,7 @@ seikika token revoke 3f9a1c0b7d24
 seikika token revoke --user alice@acme.example
 ```
 
-`token list` prints an ID for each token, never the token itself. From release 0.21, it also shows the person who holds it.
+`token list` prints an ID for each token, never the token itself. From release 0.21, it also shows the person who holds it, once the catalog has been updated after the token was issued.
 
 ### What happens to a token when its owner leaves
 

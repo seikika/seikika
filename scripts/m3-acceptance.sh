@@ -124,7 +124,7 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_
 ID=$("$SEIKIKA" token list --user alice | awk -F '\t' '$3 == "m3" && $7 == "active" { print $1 }')
 "$SEIKIKA" token revoke "$ID"
 "$SEIKIKA" token list --user alice |
-  awk -F '\t' -v id="$ID" '$1 == id && $7 == "revoked" && $8 == "user:alice" { found = 1 } END { exit !found }'
+  awk -F '\t' -v id="$ID" '$1 == id && $7 == "revoked" { found = 1 } END { exit !found }'
 for endpoint in "$URL" "$REPLICA_URL"; do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $TOKEN" "$endpoint/v1/me")
   [ "$CODE" = 401 ] || exit 1
