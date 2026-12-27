@@ -233,6 +233,12 @@ function template(text, doc) {
   if (entity.apiVersion !== "scaffolder.backstage.io/v1beta3") throw new Error(`${entity.apiVersion} templates are not supported, only scaffolder.backstage.io/v1beta3`);
   if (typeof entity.metadata?.name !== "string") throw new Error("the template has no metadata.name");
   if (!Array.isArray(entity.spec?.steps) || !entity.spec.steps.length) throw new Error("the template has no steps");
+  return entity;
+}
+
+/** The template once its includes are in place, which can hold whole steps. */
+function complete(text, doc) {
+  const entity = template(text, doc);
   if (entity.spec.steps.some((step) => typeof step?.action !== "string")) throw new Error("a step names no action");
   return entity;
 }
@@ -365,7 +371,7 @@ const calls = {
     const names = new Set(options.portal?.names);
     for (const { text, path } of templates) {
       try {
-        const entity = template(text);
+        const entity = complete(text);
         const one = { ...importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] }), path };
         for (let suffix = 2, { name } = one; names.has(one.name); suffix++) one.name = one.action.name = `${name}-${suffix}`;
         names.add(one.name);
@@ -377,7 +383,7 @@ const calls = {
     return { manifest: manifest(imported, options), templates: imported.map(({ name, path, notes, status }) => ({ name, path, status, notes })), refused };
   },
   start({ text, doc, parameters, user, secrets, environment, task }) {
-    const entity = template(text, doc);
+    const entity = complete(text, doc);
     run = {
       steps: entity.spec.steps.map((step, index) => ({ ...step, id: step.id ?? `step-${index + 1}`, name: step.name ?? step.action })),
       result: entity.spec.output ?? {},

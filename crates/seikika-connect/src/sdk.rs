@@ -1114,6 +1114,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_secret_is_hidden_before_a_long_text_is_cut() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        for secret in ["abc", "abcdef", "two\nlines"] {
+            out.hide(secret);
+        }
+        out.log("info", &format!("{}abcdef", "x".repeat(MAX_TEXT - 2)));
+        out.log("info", r#"abcdef, "two\nlines""#);
+        let failed = format!("{}abcdef", "x".repeat(MAX_TEXT - 2));
+        let mut lines = std::mem::take(&mut out.lines);
+        lines.push(outcome("cmd_1", &out, Err(failed)));
+        let shown = json!(out.cleared(lines)).to_string();
+        for part in ["ab", "def", "lines"] {
+            assert!(!shown.contains(part), "{part}");
+        }
+        assert!(shown.contains(r#"***, \"***\""#), "{shown}");
+    }
+
+    #[test]
     fn an_observation_time_goes_in_the_envelope_not_the_data() {
         let data = json!({"target": "checkout@production"});
         let mut first = Out::new(Some("cmd_1".into()));
