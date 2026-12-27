@@ -12,7 +12,7 @@
 //!   names, and never with a guess: a problem in one of those files leaves both kinds as they
 //!   were, and Seikika keeps the last good membership.
 //! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
-//!   before, and every other file goes on being read ([`emit`]), after a restart too ([`kept`]).
+//!   before. Without that history, new claims that could conflict wait for repair ([`read`]).
 //! - **An owner can hold access too**, so a second repository that declares an entity never
 //!   changes it: the repository already read keeps the entry, also over a restart, and where none
 //!   was, neither declaration is used ([`settle`]).
@@ -431,18 +431,26 @@ async fn read(
     let mut broken = Broken::default();
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
-        let descriptors = Descriptors::read(source, repo).await?;
+        let mut descriptors = Descriptors::read(source, repo).await?;
+        // With history a missing Location target is a deletion. On first read it
+        // could hide a conflicting declaration just like an unreadable target.
+        if !last.is_some_and(|l| l.whole) {
+            descriptors.unread.append(&mut descriptors.missing);
+        }
         let org_problems =
             found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
     }
     let mut org_problem = org_said.first().cloned();
     let why = broken.why();
+    let whole = why.is_empty() || last.is_some_and(|l| l.whole);
+    let effect = if whole {
+        "what it declared before stays until it is repaired"
+    } else {
+        "repair the catalog before accepting new claims from other repositories"
+    };
     for why in &why {
-        out.log(
-            "warn",
-            &format!("{why}; what it declared before stays until it is repaired"),
-        );
+        out.log("warn", &format!("{why}; {effect}"));
     }
     if found.declared.is_empty() && org_problem.is_none() {
         return Err(format!(
@@ -459,6 +467,18 @@ async fn read(
     let held = broken.held(last, &found.declared);
     let names = broken.unreadable(last, known, &held, &found.declared);
     let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+    // A partial upsert can change access even without snapshot_complete. Decide before
+    // computing relations, learning document holders or saving the cursor for another kind.
+    if out.has("open") && (!why.is_empty() || !broken.missing.is_empty()) {
+        let before = entities.len();
+        entities.retain(|entity| broken.can_confirm(entity, known, whole));
+        if entities.len() < before {
+            out.log(
+                "warn",
+                "new catalog entries are waiting for other repositories to be readable",
+            );
+        }
+    }
     if org_said.is_empty() {
         org_said.extend(org_problem.clone());
     }
@@ -484,7 +504,7 @@ async fn read(
         entities,
         org_known: org_problem.is_none() || last.is_some_and(|l| l.org_known),
         org_problem,
-        whole: why.is_empty() || last.is_some_and(|l| l.whole),
+        whole,
         broken: why,
         broken_repos: broken.why.into_keys().collect(),
         indexes: broken.indexes,
@@ -494,6 +514,11 @@ async fn read(
 /// What could not be read.
 #[derive(Default)]
 struct Broken {
+    /// A missing Location target can confirm a deletion, but cannot resolve a
+    /// previous conflict between repositories with no established holder.
+    missing: BTreeSet<String>,
+    /// Repositories where a traversal limit may hide an entire subtree.
+    incomplete: BTreeSet<String>,
     /// Why, by repository.
     why: BTreeMap<String, Problems>,
     files: BTreeSet<(String, String)>,
@@ -506,6 +531,23 @@ struct Broken {
 }
 
 impl Broken {
+    /// A file we never read might declare any name. Trust an established holder or a
+    /// declaration with no unreadable *other* repository. Membership has its own trust
+    /// boundary and must still reflect removals when unrelated files break.
+    fn can_confirm(&self, entity: &Entity, known: &Known, whole: bool) -> bool {
+        // With complete history, settle already protected previous holders. A
+        // previously unresolved duplicate, however, still has no known holder.
+        is_org(&entity.reference.kind)
+            || known
+                .get(&entity.reference.canonical())
+                .is_some_and(|repo| whole || repo == &entity.repo)
+            || self
+                .missing
+                .iter()
+                .chain(self.why.keys())
+                .all(|repo| repo == &entity.repo)
+    }
+
     fn file(&mut self, repo: &str, path: &str, why: String) {
         self.files.insert((repo.to_owned(), path.to_owned()));
         self.why.entry(repo.to_owned()).or_default().push(why);
@@ -554,7 +596,11 @@ impl Broken {
     fn held(&self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
         let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
         let indexes = self.files.intersection(&self.indexes);
-        let repos: BTreeSet<&str> = indexes.map(|(repo, _)| repo.as_str()).collect();
+        let repos: BTreeSet<&str> = indexes
+            .map(|(repo, _)| repo)
+            .chain(&self.incomplete)
+            .map(String::as_str)
+            .collect();
         let before = last.map(|l| l.entities.as_slice()).unwrap_or_default();
         let held = before.iter().filter(|e| {
             let name = e.reference.canonical();
@@ -597,19 +643,26 @@ impl Found {
         let trusted = org.is_some();
         let org_file = |path: &str| org.is_some_and(|l| l.is_none_or(|l| l.org_file(repo, path)));
         let mut org_problems = Problems::default();
-        let mut others = Problems::default();
-        match trusted {
-            true => org_problems = descriptors.problems,
-            false => others = descriptors.problems,
+        for why in descriptors.problems.said() {
+            if trusted {
+                org_problems.push(why.clone());
+            }
+            // A truncated Location traversal cannot establish the absence of any
+            // declaration we did not reach in this repository.
+            broken
+                .why
+                .entry(repo.to_owned())
+                .or_default()
+                .push(why.clone());
+            broken.incomplete.insert(repo.to_owned());
         }
         for (path, why) in descriptors.missing {
-            match org_file(&path) {
-                true => org_problems.push(why),
-                false => others.push(why),
+            broken.missing.insert(repo.to_owned());
+            if org_file(&path) {
+                org_problems.push(why);
+            } else {
+                out.log("warn", &why);
             }
-        }
-        for problem in others.said() {
-            out.log("warn", problem);
         }
         let named = descriptors.indexes.into_iter();
         broken
