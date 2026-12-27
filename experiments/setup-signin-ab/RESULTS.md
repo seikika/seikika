@@ -18,9 +18,9 @@ Inconclusive does not mean equal. An agent that designed nothing here [applied t
 
 ## What the time result rests on
 
-**Much of the difference came from a warning in the Backstage guide that we wrote.** Its last table row says that one catalog file with an error stops updates from every repository, and its only advice is to
+**Much of the difference went to work on a weakness of Backstage that our guide names without a remedy.** The guide's last table row says that one catalog file with an error stops updates from every repository, and its only advice is to
 fix the file. The task asks for later edits to arrive "without anyone running anything". All six Backstage agents from the `files` start tested this weakness or acted on it, and five wrote a backend
-module to remove it. Our grader does not check it, so no portal needed that work.
+module to remove it. Our grader does not check it, so no portal needed that work to pass.
 
 The weakness is real, and we had measured it in our [pilot](../../docs/research-log/2026-12-26-fresh-agents-set-up-a-portal-with-sign-in.md), which said that a scored comparison must repair the
 guide first. We put in the warning, and not a way around it. "An equally complete guide", as the README says, is therefore too strong for this start.
@@ -72,6 +72,19 @@ From the agents' reports ([notes](results/friction.md)).
 | After a crash the server answers in 2 seconds, but its connectors start about 8 seconds later, and nothing says so | Seikika |
 | The log holds a line for each request, and marks the normal wait at start as an error | Seikika. Backstage prints 13 equal warnings at start |
 
+## What the grader misses
+
+The [claim-fit review](../../.seikika/author-benchmark/assessments/benchmark-claim-fit/proposal/setup-signin-ab.yaml) after the runs marks the grader's validity as failed. A portal with any of these faults
+would have passed. We know of no scored run that had one, but the logs cannot rule it out.
+
+- Groups and users are read once, and later edits to them do not arrive.
+- A stranger's session can read the API behind an error page, or search is open without a credential.
+- The portal trusts an identity header of another proxy than the ones we send.
+- Sign-in works for one person only.
+- The catalog holds an extra component or person, or an owner of the wrong kind.
+
+The review also marks the match of claim and task as failed, because the registered claim speaks of equally complete guides.
+
 ## Limits
 
 [README §5](README.md#5-limits-written-before-the-runs) lists the limits set before the runs. These matter most:
@@ -80,6 +93,6 @@ From the agents' reports ([notes](results/friction.md)).
 - Backstage's app is created and built, and Seikika's programs come finished, as a release supplies them.
 - Seikika's build is not a release, and its connectors came from the same machine.
 - One organization, one model and one machine. The designer copied the time, token and call figures by hand, and nobody else could check the tokens.
-- The command logs hold the organization's files, so they are not published. Commands are logged without their output.
+- The command logs hold the organization's files, so they are not published. Commands are logged without their output. We deleted the portals themselves, with their lock files and logs, after the adjudication to free disk space, so its checks of those cannot be repeated.
 
 We do not repeat this comparison to improve a label. Before anyone reuses the Backstage guide, it needs a way to keep one bad file from stopping the others.

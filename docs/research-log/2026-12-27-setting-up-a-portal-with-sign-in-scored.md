@@ -4,7 +4,7 @@ date: 2026-12-27
 
 # Setting up a portal with sign-in, the scored round
 
-**Setup.** 24 fresh agents set up a portal with browser sign-in, an API token and PostgreSQL, six per product and starting point, with Seikika at `4d1e88aa` and Backstage 1.58.0. All 24 passed. Seikika won on time from existing
+**Setup.** 24 fresh agents set up a portal with browser sign-in, an API token and PostgreSQL, six per product and starting point, with an unreleased Seikika at `4d1e88aa`, whose connectors came from a local stand-in, and Backstage 1.58.0. All 24 passed. In four earlier rounds, on another task, Seikika lost seven of twelve tests, won one, and four were inconclusive. Here it won on time from existing
 catalog files. The other five tests are inconclusive. [Results](../../experiments/setup-signin-ab/RESULTS.md) · [adjudication](../../experiments/setup-signin-ab/ADJUDICATION.md) ·
 [deviations](../../experiments/setup-signin-ab/DEVIATIONS.md)
 

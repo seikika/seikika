@@ -5,7 +5,7 @@ records:
     question: >-
       How long does a fresh agent need to set up a portal with browser
       sign-in, an API token and PostgreSQL, when each product's documentation
-      holds an equally complete guide?
+      holds a guide for the task?
     layers: [operator]
     stages: [operator/deploy, operator/verify]
     hypotheses: [setup-time, setup-tokens, setup-calls]
@@ -17,12 +17,14 @@ records:
     status: complete
     ran: 2026-12-27
     outcome: >-
-      From catalog files Seikika won on time (medians 153.5 and 719.5 seconds,
-      Holm p 0.013) with an unreleased build. Tokens and tool calls from that
-      start, and all three measures without catalog files, are inconclusive.
-      All 24 scored portals passed. Much of the difference in time came from a
-      weakness that our Backstage guide names without a remedy, and that the
-      grader does not check
+      In the four earlier rounds, on another task, Seikika lost seven of
+      twelve tests, won one, and four were inconclusive. Here, from catalog
+      files Seikika won on time (medians 153.5 and 719.5 seconds, Holm p
+      0.013) with an unreleased build and a local stand-in for its connectors.
+      Tokens and tool calls from that start, and all three measures without
+      catalog files, are inconclusive. All 24 scored portals passed. Much of
+      the difference in time came from a weakness that our Backstage guide
+      names without a remedy, and that the grader does not check
     changed:
     - >-
       Before the round, after a pilot: `seikika serve --detach` starts a

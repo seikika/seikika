@@ -84,7 +84,7 @@ One model did every setup in these four rounds, on one catalog in Backstage's ow
 | Tokens | 88,875 | 93,019 | 74,663 | 77,222 |
 | Time | **154 s** | 720 s | 112 s | 212 s |
 
-Seikika was again an unreleased build whose connectors came from a stand-in on the same machine. **Much of the difference in time came from the guide that we wrote for Backstage.** It warns that one catalog file with an error stops updates from every repository, and gives no way around that. Five of the six Backstage agents wrote a module for it, which our checks did not ask for. An independent agent estimates that Backstage would have taken about 362 seconds without that work. Seikika would still win by that estimate, but not by the strictest one. Read the [results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-signin-ab/RESULTS.md).
+Seikika was again an unreleased build whose connectors came from a stand-in on the same machine. **Much of the difference in time went to a weakness of Backstage that our guide names without a remedy.** One catalog file with an error stops updates from every repository. Five of the six Backstage agents wrote a module for it, which our checks did not ask for. An independent agent's rough estimate, which is not part of the registered test, puts the Backstage median at about 362 seconds without that work. Seikika is still faster by that estimate, but not by the strictest one. We replaced two Backstage runs after faults of our test machine, and no result changes with them counted. Read the [results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-signin-ab/RESULTS.md).
 
 ## Read the product benchmarks
 
