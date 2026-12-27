@@ -154,6 +154,8 @@ test('a template publishes to Gitea and deploys it with Argo CD', async () => {
 
   const again = await act('preview', { repoUrl: 'ledger' });
   assert.match(again.blockers.join(), /ledger exists already/);
+  const profile = await act('preview', { repoUrl: '.profile' });
+  assert.match(profile.blockers.join(), /for the profile of all of/);
   const refreshed = await connector({ command: 'refresh', kind: 'generated-repository', external_ids: [run.outputs.generatedId] });
   assert.equal(refreshed.find((m) => m.type === 'record').data.path, slug);
   const all = await connector({ command: 'resync', kinds: ['generated-repository'] });

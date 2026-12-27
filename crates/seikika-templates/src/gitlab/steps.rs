@@ -285,6 +285,31 @@ fn branches(input: &Input<'_>, slug: &str) -> Result<Vec<Act>, Stop> {
     Ok(acts)
 }
 
+/// What GitLab makes of a project's name for its whole group.
+#[derive(Debug, PartialEq)]
+enum Meaning {
+    Certain(&'static str),
+    /// It depends on the domain of GitLab Pages, which only administrators can read.
+    Possible,
+}
+
+/// Whether GitLab on `host` uses the project `slug` for its whole group: the group's profile, or
+/// the website of a top-level group, whose project is called `<group>.<Pages domain>`.
+fn meaning(host: &str, slug: &str) -> Option<Meaning> {
+    let slug = slug.to_ascii_lowercase();
+    let (group, name) = slug.rsplit_once('/')?;
+    if name == "gitlab-profile" {
+        return Some(Meaning::Certain("profile"));
+    }
+    // A subgroup's path has a `/`, which no name starts with.
+    let domain = name.strip_prefix(group)?.strip_prefix('.')?;
+    match (host, domain) {
+        ("gitlab.com", "gitlab.io") => Some(Meaning::Certain("website")),
+        ("gitlab.com", _) => None,
+        _ => domain.contains('.').then_some(Meaning::Possible),
+    }
+}
+
 /// The path of a new project, and what it is created with.
 fn creation(input: &Input<'_>, namespace: &str, name: &str) -> Result<(String, Act), Stop> {
     let mut sent = json!({
@@ -554,6 +579,19 @@ impl GitLab {
             let mut outputs = published(web, branch, there["id"].clone(), None);
             set(&mut outputs, "created", json!(false));
             return Ok((slug, vec![], outputs));
+        }
+        match meaning(&self.web(), &slug) {
+            Some(Meaning::Certain(what)) => {
+                return blocked(format!(
+                    "GitLab uses the project {slug} for the {what} of all of {owner}; create it by hand"
+                ));
+            }
+            Some(Meaning::Possible) => made.warnings.push(format!(
+                "step {}: if this GitLab serves Pages at the domain that {slug} ends with, the \
+                 project becomes the website of all of {owner}",
+                operation.step
+            )),
+            None => {}
         }
         let new_group = made.groups.contains_key(&owner.to_lowercase());
         if !new_group && self.namespace(owner).await?.is_none() {
@@ -1311,6 +1349,32 @@ mod tests {
     #[test]
     fn a_file_has_the_hash_that_git_gives_it() {
         assert_eq!(blob_id(b"hi"), "32f95c0d1244a78b2be1bab8de17906fabb2c4a8");
+    }
+
+    #[test]
+    fn a_name_with_a_meaning_for_the_group_is_known() {
+        let certain = |what| Some(Meaning::Certain(what));
+        for (host, slug, expected) in [
+            (
+                "git.acme.dev",
+                "acme/eng/GitLab-Profile",
+                certain("profile"),
+            ),
+            ("gitlab.com", "Acme/acme.GitLab.io", certain("website")),
+            (
+                "git.acme.dev",
+                "acme/Acme.pages.acme.dev",
+                Some(Meaning::Possible),
+            ),
+            // Only a top-level group has a website, and only at the domain of Pages.
+            ("gitlab.com", "acme/eng/eng.gitlab.io", None),
+            ("gitlab.com", "acme/Acme.Billing.Api", None),
+            ("git.acme.dev", "acme/Acme.Billing", None),
+            ("git.acme.dev", "acme/other.gitlab.io", None),
+            ("git.acme.dev", "acme/gitlab-profiles", None),
+        ] {
+            assert_eq!(meaning(host, slug), expected, "{host} {slug}");
+        }
     }
 
     #[test]
