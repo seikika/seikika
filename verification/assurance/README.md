@@ -62,6 +62,35 @@ bodies and trusts the pinned Lean standard library. Review the definitions
 before updating the pin. A digest change calls for inspection even when the
 new definition has the same meaning.
 
+The portal also pins the operations in [the contract inventory](../contracts.json).
+When a binding changes, review each theorem against the behavior and limits,
+then inspect the named implementation and evidence. Only then copy the
+reported digest to `APPROVED_OPERATIONS`. This detects a change to the review
+decision. It cannot determine whether the reviewer chose a relevant theorem.
+
+## Check the implementation against Lean
+
+Run `python3 -B verification/assurance/score.py proof` from the root to
+compare fresh Lean outputs with four committed tables. Review changes to
+`Correspondence.lean` before using `score.py vectors` to regenerate them.
+Review the table diffs too. Each consumer checks its own examples.
+
+- The offline Rust rollup checks all 85 rosters of length zero through three
+  over exempt, pass, unknown and fail, in that order.
+- The rollback simulator replays 16 histories. Each step checks the WebAssembly
+  host against the JavaScript model. The final phase must match Lean.
+- The peer tests replay nine pairs of relayed heartbeats around a dropped
+  member's last observation. They check the latest heartbeat and membership
+  in a reader's mutual federation. A separate check covers all 64 directed
+  graphs on three peers without self links. After two rounds, the reader
+  must see exactly the peers it can reach along mutual links. Lean checks
+  that the two-hop calculation agrees with `History.Path` for these graphs.
+
+These bounded comparisons leave longer histories, network timing and real
+deployments outside their scope. Run `mise run test:portable`,
+`mise run test:assurance` and `cargo test --locked -p seikika-org --lib`
+to exercise all three.
+
 ## Shadow policy amendments
 
 Python owns the amendment report and prior-policy decision. On pull requests,
@@ -86,3 +115,25 @@ the Rust build and process, checks the original report, and records zero
 matches with a null Rust measurement. Compare the input digest across both
 runs. Removing `--shadow` from the root task leaves the original Python gate
 in place. The standalone amendment command defaults to Python.
+
+## Which checks find which comparison faults?
+
+Run `mise run test:mutation:lean` with the tools for `mise run test:assurance`.
+The mutation workflow runs it weekly and on manual dispatch. Download
+`lean-comparison-results` for the JSON observations. Pull requests keep
+the Lean proofs, the differential comparisons and a quick check that the
+control receipt matches the grader.
+
+Read `first` for the earliest rejection in the registered order. The
+[proposal](../../experiments/lean-assurance/proposals.json) names the two
+Python tests. They use their own inputs. Witness replay, the reference
+conflict check, Rust and Lean then use the same generated pairs. A separate
+scratch copy of the Lean model gives a gap priority over a failure. Its
+precedence proof must reject the change. The original model must compile.
+
+On the initial 393 pairs, removing secondary conflicts from both readers
+changed 60 reports. Only Lean caught that shared error in the original
+experiment. The reference evaluator now checks for overlap independently
+on every common key. It can detect missing conflicts even when both readers
+agree. These public examples measure specific output changes. They cannot
+estimate field defect rates or establish that one engine is generally better.
