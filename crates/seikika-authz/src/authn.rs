@@ -348,6 +348,26 @@ pub struct Identity {
     pub method: &'static str,
     /// What the credential may do and until when (a personal access token's scope and expiry).
     pub limits: Limits,
+    /// The person a stored token belongs to, who decides instead of the subject.
+    pub holder: Option<Holder>,
+}
+
+/// A person as the catalog knew them when a token became theirs. A login or an email can go to
+/// somebody else, and an external id does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holder {
+    /// Their `user:` id.
+    pub user: String,
+    /// Their external ids. Without any, only `user` tells them apart.
+    pub ids: Vec<String>,
+}
+
+/// What a stored token gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Grant {
+    pub subject: String,
+    pub limits: Limits,
+    pub holder: Option<Holder>,
 }
 
 /// An authentication attempt lacked credentials or supplied invalid credentials.
@@ -403,13 +423,19 @@ pub fn cookie(header: &str, name: &str) -> Option<String> {
         .map(|(_, v)| v.to_owned())
 }
 
-/// Looks up a PAT hash; implemented over Postgres by the server.
+/// The stored personal access tokens; implemented over Postgres by the server.
 #[async_trait::async_trait]
 pub trait PatLookup: Send + Sync {
-    /// The subject of an unrevoked token hash and its limits (an expired token included, so it
-    /// can be refused as expired), `None` for an unknown or revoked one, or an error when the
-    /// lookup could not be made (the database is out of reach).
-    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String>;
+    /// What an unrevoked token hash gives (an expired token included, so it can be refused as
+    /// expired), `None` for an unknown or revoked one, or an error when the lookup could not be
+    /// made (the database is out of reach).
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String>;
+
+    /// The hash and subject of each live token whose holder is not known by an external id yet.
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String>;
+
+    /// Records who a token belongs to. Whoever holds it already stays its holder.
+    async fn hold(&self, hash: &str, holder: &Holder) -> Result<(), String>;
 }
 
 /// Authenticates requests using the configured mode, cached signing keys, and optional PAT lookup.
@@ -501,6 +527,7 @@ impl Authenticator {
             subject,
             method: "session",
             limits: Limits::default(),
+            holder: None,
         })
     }
 
@@ -551,6 +578,7 @@ impl Authenticator {
                     scope: Some(Scope::Read),
                     expires_at: Some(until),
                 },
+                holder: None,
             }),
             Some(_) => Err(AuthError::Expired(
                 "the surface credential has expired".into(),
@@ -692,6 +720,7 @@ impl Authenticator {
                 subject,
                 method: "iap",
                 limits: Limits::default(),
+                holder: None,
             });
         }
         if let Some(bearer) =
@@ -708,6 +737,7 @@ impl Authenticator {
                     subject,
                     method: "oidc",
                     limits: Limits::default(),
+                    holder: None,
                 });
             }
             return Err(AuthError::Invalid(
@@ -724,9 +754,28 @@ impl Authenticator {
                 subject: u,
                 method: "dev",
                 limits: Limits::default(),
+                holder: None,
             });
         }
         Err(AuthError::Missing)
+    }
+
+    /// Gives each stored token to the person who has its name now. `person` finds them, and `None`
+    /// is a name that is nobody's, as a program's is.
+    ///
+    /// # Errors
+    ///
+    /// Returns why the tokens could not be read or changed.
+    pub async fn hold_tokens(&self, person: impl Fn(&str) -> Option<Holder>) -> Result<(), String> {
+        let Some(pats) = &self.pats else {
+            return Ok(());
+        };
+        for (hash, subject) in pats.without_holder().await? {
+            if let Some(holder) = person(&subject) {
+                pats.hold(&hash, &holder).await?;
+            }
+        }
+        Ok(())
     }
 
     /// The identity behind a personal access token: a static one from `SEIKIKA_PATS` first, then
@@ -734,20 +783,27 @@ impl Authenticator {
     async fn personal_access_token(&self, token: &str) -> Result<Identity, AuthError> {
         let hash = pat_hash(token);
         let grant = match self.config.static_pats.get(&hash) {
-            Some(s) => Some((
-                s.clone(),
-                self.config
+            Some(s) => Some(Grant {
+                subject: s.clone(),
+                limits: self
+                    .config
                     .pat_limits
                     .get(&hash)
                     .copied()
                     .unwrap_or_default(),
-            )),
+                holder: None,
+            }),
             None => match &self.pats {
                 Some(p) => p.grant_for(&hash).await.map_err(AuthError::Unavailable)?,
                 None => None,
             },
         };
-        let Some((subject, limits)) = grant else {
+        let Some(Grant {
+            subject,
+            limits,
+            holder,
+        }) = grant
+        else {
             return Err(AuthError::Invalid(
                 "unknown or revoked personal access token".into(),
             ));
@@ -763,6 +819,7 @@ impl Authenticator {
             subject,
             method: "pat",
             limits,
+            holder,
         })
     }
 }

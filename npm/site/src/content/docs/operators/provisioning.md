@@ -120,9 +120,9 @@ Do this with a test user whose access comes only from one group.
 | A user is deactivated, unassigned or deleted | Removes the user and takes them out of every group. Their open sessions stop working |
 | A user leaves a group | Removes that membership |
 | A user or group is renamed | Gives it a new ID and keeps its members and memberships |
-| A user is active again | Adds the user, and the memberships that the provider still lists |
+| A user is active again | Adds the user, and the memberships that the provider still lists. Their personal access tokens work again |
 
-A [personal access token](/operators/access/#list-and-revoke-tokens) that was issued under a login can outlive the person. Revoke the tokens of someone who leaves.
+A [personal access token](/operators/access/#what-happens-to-a-token-when-its-owner-leaves) stops when its owner is removed and works again if the same person is reactivated. Somebody new with the same login cannot use it. Revoke the tokens of someone who will not return.
 
 ## When something is wrong
 

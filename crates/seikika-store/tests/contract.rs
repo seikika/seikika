@@ -368,3 +368,49 @@ async fn a_connector_reads_its_own_records_back_and_changes_them_only_as_it_saw_
         remembers(&pg).await;
     }
 }
+
+#[tokio::test]
+async fn a_token_keeps_its_first_holder() {
+    let Ok(url) = std::env::var("SEIKIKA_TEST_DATABASE_URL") else {
+        return;
+    };
+    let pg = PgStore::connect(&url).await.unwrap();
+    for (hash, expires_at) in [("held", None), ("program", None), ("ended", Some(1))] {
+        let made = pg.create_token(hash, "ada", None, None, expires_at).await;
+        made.unwrap();
+    }
+    let open = async || {
+        let all = pg.tokens_without_holder().await.unwrap();
+        let mut all: Vec<String> = all.into_iter().map(|(hash, _)| hash).collect();
+        all.sort();
+        all
+    };
+    let holder = async || {
+        let grant = pg.token_grant("held").await.unwrap().unwrap();
+        (grant.subject, grant.holder_user, grant.holder_ids)
+    };
+    assert_eq!(open().await, ["held", "program"]);
+    assert_eq!(holder().await, ("ada".into(), None, None));
+
+    // Known by login only, a holder gains their ids later. Nobody else takes their place.
+    let id = |id: &str| vec![id.to_owned()];
+    pg.hold_token("held", "user:ada", &[]).await.unwrap();
+    assert_eq!(open().await, ["held", "program"]);
+    pg.hold_token("held", "user:bob", &id("idp:2"))
+        .await
+        .unwrap();
+    assert_eq!(holder().await.1.as_deref(), Some("user:ada"));
+    pg.hold_token("held", "user:ada", &id("idp:1"))
+        .await
+        .unwrap();
+    pg.hold_token("held", "user:ada", &id("idp:2"))
+        .await
+        .unwrap();
+    assert_eq!(holder().await.2, Some(id("idp:1")));
+    assert_eq!(open().await, ["program"]);
+    // An operator finds it under either name.
+    for name in ["ada", "user:ada"] {
+        let all = pg.tokens(Some(name)).await.unwrap();
+        assert!(all.iter().any(|t| t.hash == "held"), "{name}");
+    }
+}

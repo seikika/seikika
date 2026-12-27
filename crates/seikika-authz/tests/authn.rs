@@ -3,8 +3,8 @@
 
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use seikika_authz::authn::{
-    AuthConfig, AuthError, Authenticator, Limits, Mode, PatLookup, Scope, parse_static_pats,
-    pat_hash, unix_seconds,
+    AuthConfig, AuthError, Authenticator, Grant, Holder, Limits, Mode, PatLookup, Scope,
+    parse_static_pats, pat_hash, unix_seconds,
 };
 use serde_json::json;
 use std::collections::HashMap;
@@ -192,11 +192,21 @@ struct Stored {
 
 #[async_trait::async_trait]
 impl PatLookup for Stored {
-    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String> {
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String> {
         if !self.reachable {
             return Err("pool timed out while waiting for an open connection".into());
         }
-        Ok((hash == pat_hash("tbx_stored")).then(|| ("carol".to_owned(), Limits::default())))
+        Ok((hash == pat_hash("tbx_stored")).then(|| Grant {
+            subject: "carol".into(),
+            limits: Limits::default(),
+            holder: None,
+        }))
+    }
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String> {
+        Ok(Vec::new())
+    }
+    async fn hold(&self, _: &str, _: &Holder) -> Result<(), String> {
+        Ok(())
     }
 }
 

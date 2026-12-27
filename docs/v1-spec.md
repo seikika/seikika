@@ -577,6 +577,7 @@ instance leads connector control under a fenced lease, and another takes over wh
 - **Authn:** in order: identity-aware-proxy JWT (`x-goog-iap-jwt-assertion`, `Cf-Access-Jwt-Assertion`,
   audience checked), OIDC session (UI) or bearer token (API/MCP via MCP OAuth 2.1), PAT (CLI, headless
   agents), connector tokens, CI OIDC tokens (plan only). Users map to `user:<login>` through IdP data.
+  A stored PAT belongs to the person who had its name, not to the name (D01MAVBKXR0FX4RNFQEKM00JR34).
 - **Authz:** every read and action goes through one service layer that calls `Authorizer`. Summaries
   need `can_view`; facets per §6.5; actions need their `permission` on the target entity; refresh needs
   `can_refresh`. Denials return the missing relation.

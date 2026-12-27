@@ -45,7 +45,7 @@ beside this.
 
 A restart of the connector or the portal loses nothing, and several connectors can run at once. After an upgrade, the
 operator provisions everyone again and starts the connector once with `--remove-unprovisioned`. A portal whose store
-cannot keep a memory cannot run this connector. A personal access token issued under a login still outlives the person.
+cannot keep a memory cannot run this connector.
 
 ## Confirmation
 

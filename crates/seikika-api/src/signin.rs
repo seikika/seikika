@@ -265,6 +265,7 @@ async fn finish(
         subject: verified.subject.clone(),
         method: "session",
         limits: Limits::default(),
+        holder: None,
     };
     if let Err(refusal) = s.caller_for_identity(id).await {
         if refusal.status() != StatusCode::FORBIDDEN {

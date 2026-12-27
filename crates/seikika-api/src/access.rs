@@ -158,6 +158,9 @@ impl AppState {
                 .starts_with("user:")
                 .then(|| (subject.to_owned(), subject.to_owned()));
         }
+        if let Some(holder) = &id.holder {
+            return self.user_of(holder, subject);
+        }
         let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
         if id.method == "session" && github {
             // The subject is the account's ids, never empty ones.
@@ -188,6 +191,60 @@ impl AppState {
             return None;
         }
         Some((user, subject.to_owned()))
+    }
+
+    /// The person a token belongs to, as long as the catalog has them, and the subject to know
+    /// them by. Whoever has the token's name now does not count.
+    fn user_of(
+        &self,
+        holder: &seikika_authz::authn::Holder,
+        name: &str,
+    ) -> Option<(String, String)> {
+        let user = if holder.ids.is_empty() {
+            holder.user.clone()
+        } else {
+            let (user, _) =
+                self.user_holding(name, |held| holder.ids.iter().any(|id| id == held))?;
+            user
+        };
+        let snapshot = self.snapshot()?;
+        let entity = snapshot.derived.entities.get(&user)?;
+        let email = entity.fields.get("email").and_then(Value::as_str);
+        let subject = match email.filter(|email| !email.is_empty() && name.contains('@')) {
+            Some(email) => email,
+            None if name.starts_with("user:") => &user,
+            None => user.strip_prefix("user:").unwrap_or(&user),
+        };
+        (entity.kind == "User").then(|| (user.clone(), subject.to_owned()))
+    }
+
+    /// Gives the stored tokens to the people who have their names in the snapshot served now. It
+    /// has to happen before a snapshot without one of these people replaces it. Returns whether
+    /// it was done.
+    pub(crate) async fn hold_tokens(&self) -> bool {
+        let Some(snapshot) = self.snapshot() else {
+            return true;
+        };
+        let person = |subject: &str| {
+            let (user, _) = self.user_for(&seikika_authz::authn::Identity {
+                subject: subject.to_owned(),
+                method: "pat",
+                limits: seikika_authz::authn::Limits::default(),
+                holder: None,
+            })?;
+            let entity = snapshot.derived.entities.get(&user)?;
+            let ids = entity.fields.get("externalIds").and_then(Value::as_array);
+            let ids = ids.into_iter().flatten().filter_map(Value::as_str);
+            (entity.kind == "User").then(|| seikika_authz::authn::Holder {
+                ids: ids.map(str::to_owned).collect(),
+                user: user.clone(),
+            })
+        };
+        let held = self.authn.hold_tokens(person).await;
+        if let Err(error) = &held {
+            tracing::error!(%error, "cannot record who the access tokens belong to");
+        }
+        held.is_ok()
     }
 
     /// The one catalog `User` with this email, and the catalog's spelling of it.

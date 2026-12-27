@@ -63,3 +63,8 @@ migrations:
     description: input versions may be trimmed while the records of a version stay
     minWriter: 1
     minReader: 1
+  - id: 12
+    file: migrations/0012_token_holder.sql
+    description: the person each personal access token belongs to
+    minWriter: 1
+    minReader: 1

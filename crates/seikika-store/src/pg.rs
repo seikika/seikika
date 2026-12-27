@@ -77,6 +77,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0011_history",
         include_str!("../migrations/0011_history.sql"),
     ),
+    (
+        "0012_token_holder",
+        include_str!("../migrations/0012_token_holder.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -720,6 +724,21 @@ pub struct StoredToken {
     pub created_at: u64,
     pub expires_at: Option<u64>,
     pub revoked: bool,
+    /// The `user:` id of the person it belongs to, as the catalog first knew them.
+    pub holder: Option<String>,
+}
+
+/// What an unrevoked token gives, and to whom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TokenGrant {
+    pub subject: String,
+    pub scope: Option<String>,
+    /// Unix seconds.
+    pub expires_at: Option<i64>,
+    /// The `user:` id of the person it belongs to. `None` while no catalog user had its name.
+    pub holder_user: Option<String>,
+    /// The external ids that this person had.
+    pub holder_ids: Option<Vec<String>>,
 }
 
 /// Durable identity of one installation of a snapshot's permissions. Reinstalling an
@@ -1033,14 +1052,16 @@ impl PgStore {
         Ok(())
     }
 
-    /// Every stored token, or one subject's, oldest first.
+    /// Every stored token, or those with one subject or holder, oldest first.
     pub async fn tokens(&self, subject: Option<&str>) -> Result<Vec<StoredToken>, StoreError> {
         let rows = sqlx::query(
             "SELECT token_hash, subject, label, scope,
                     EXTRACT(EPOCH FROM created_at)::bigint AS created,
                     EXTRACT(EPOCH FROM expires_at)::bigint AS expires,
-                    revoked_at IS NOT NULL AS revoked
-             FROM seikika.tokens WHERE $1::text IS NULL OR lower(subject) = lower($1)
+                    revoked_at IS NOT NULL AS revoked, holder_user
+             FROM seikika.tokens
+             WHERE $1::text IS NULL OR lower(subject) = lower($1)
+                OR lower(holder_user) IN (lower($1), 'user:' || lower($1))
              ORDER BY created_at, token_hash",
         )
         .bind(subject)
@@ -1058,6 +1079,7 @@ impl PgStore {
                     created_at: seconds(row.try_get("created")?),
                     expires_at: row.try_get::<Option<i64>, _>("expires")?.map(seconds),
                     revoked: row.try_get("revoked")?,
+                    holder: row.try_get("holder_user")?,
                 })
             })
             .collect::<Result<_, sqlx::Error>>()
@@ -1077,27 +1099,65 @@ impl PgStore {
         Ok(done.rows_affected() > 0)
     }
 
-    /// The subject, scope and expiry (Unix seconds) of an unrevoked token hash. An expired
-    /// token is returned too, so it is refused as expired rather than as unknown. An error means
-    /// the database could not say, which is not the same as an unknown token.
-    pub async fn token_grant(
+    /// The unrevoked, unexpired tokens whose holder is not known, or has no external id yet: hash
+    /// and subject.
+    pub async fn tokens_without_holder(&self) -> Result<Vec<(String, String)>, StoreError> {
+        sqlx::query_as(
+            "SELECT token_hash, subject FROM seikika.tokens
+             WHERE coalesce(cardinality(holder_ids), 0) = 0 AND revoked_at IS NULL
+               AND (expires_at IS NULL OR expires_at > now())",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)
+    }
+
+    /// Record who a token belongs to. A holder who is known by an external id stays, and one who
+    /// is not only gains the ids of the same user.
+    pub async fn hold_token(
         &self,
         hash: &str,
-    ) -> Result<Option<(String, Option<String>, Option<u64>)>, StoreError> {
+        user: &str,
+        ids: &[String],
+    ) -> Result<(), StoreError> {
+        sqlx::query(
+            "UPDATE seikika.tokens SET holder_user = $2, holder_ids = $3
+             WHERE token_hash = $1 AND coalesce(cardinality(holder_ids), 0) = 0
+               AND (holder_user IS NULL OR holder_user = $2)",
+        )
+        .bind(hash)
+        .bind(user)
+        .bind(ids)
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    /// What an unrevoked token hash gives. An expired
+    /// token is returned too, so it is refused as expired rather than as unknown. An error means
+    /// the database could not say, which is not the same as an unknown token.
+    pub async fn token_grant(&self, hash: &str) -> Result<Option<TokenGrant>, StoreError> {
         let hash = hash.to_owned();
-        let row: Option<(String, Option<String>, Option<i64>)> = self
-            .ask(|connection| {
-                Box::pin(
-                    sqlx::query_as(
-                        "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint
+        self.ask(|connection| {
+            Box::pin(
+                sqlx::query(
+                    "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at,
+                            holder_user, holder_ids
                      FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL",
-                    )
-                    .bind(hash.clone())
-                    .fetch_optional(connection),
                 )
-            })
-            .await?;
-        Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
+                .bind(hash.clone())
+                .map(|row: sqlx::postgres::PgRow| TokenGrant {
+                    subject: row.get("subject"),
+                    scope: row.get("scope"),
+                    expires_at: row.get("expires_at"),
+                    holder_user: row.get("holder_user"),
+                    holder_ids: row.get("holder_ids"),
+                })
+                .fetch_optional(connection),
+            )
+        })
+        .await
     }
 
     /// Keep a browser session by the hash of its cookie, and drop the ones that have ended.

@@ -62,7 +62,8 @@ def manifest():
         "kinds": [
             {"name": "User", "identityFrom": ["connector:idp"], "sources": {"default": ["connector:idp"]},
              "map": [{"from": "idp/user", "id": "'user:' + record.login",
-                      "set": "{'name': record.name, 'email': record.email}"}]},
+                      "set": "{'name': record.name, 'email': record.email, "
+                             "'externalIds': has(record.externalId) ? ['idp:' + record.externalId] : []}"}]},
             {"name": "Group", "identityFrom": ["connector:idp"], "sources": {"default": ["connector:idp"]},
              "map": [{"from": "idp/group", "id": "'group:' + record.slug",
                       "set": "{'title': record.displayName, 'members': record.members, 'memberGroups': "
@@ -200,6 +201,7 @@ class World:
     """The processes, and one provider's view of its people and groups."""
 
     def __init__(self, stack, binary, database, work):
+        self.binary, self.database, self.hired = binary, database, itertools.count()
         portal = work / "portal"
         portal.mkdir()
         (portal / "seikika.yaml").write_text(json.dumps(manifest()))
@@ -229,7 +231,7 @@ class World:
         assert status < 300, answer
         self.turn = itertools.count()
         # What the provider holds: login and whether they are active, and each group's member ids.
-        self.people, self.groups, self.names = {}, {}, {}
+        self.people, self.objects, self.groups, self.names = {}, {}, {}, {}
         self.tries = 0
 
     # The provider's side.
@@ -267,8 +269,10 @@ class World:
         assert status in (200, 204), (path, operations, status, answer)
 
     def hire(self, login):
-        person = self.create("Users", login, {"active": True, "displayName": login.title()})
-        self.people[person] = [login, True]
+        external = f"object-{next(self.hired)}"
+        person = self.create("Users", login, {
+            "active": True, "displayName": login.title(), "externalId": external})
+        self.people[person], self.objects[person] = [login, True], external
         return person
 
     def activate(self, person, active, rng=random):
@@ -277,7 +281,8 @@ class World:
             lambda: self.patch(f"Users/{person}", {"op": "Replace", "path": "active", "value": str(active)}),
             lambda: self.patch(f"Users/{person}", {"op": "replace", "value": {"active": active}}),
             lambda: self.patch(f"Users/{person}", {"op": "replace", "value": {f"{USER}:active": active}}),
-            lambda: self.ask("PUT", f"Users/{person}", {"id": person, "userName": login, "active": active}),
+            lambda: self.ask("PUT", f"Users/{person}", {
+                "id": person, "userName": login, "active": active, "externalId": self.objects[person]}),
         ]
         rng.choice(ways)()
         self.people[person][1] = active
@@ -344,10 +349,18 @@ class World:
         assert status == 200, (login, status, page)
         return {item["id"].removeprefix("project:") for item in page["items"]}
 
+    def token(self, name):
+        """A personal access token, as an operator issues it."""
+        command = [self.binary, "token", "create", "--user", name]
+        done = subprocess.run(command, env={**os.environ, "DATABASE_URL": self.database}, capture_output=True, text=True)
+        assert done.returncode == 0, done.stderr
+        return done.stdout.strip()
+
     @staticmethod
-    def can(login, team, instance=0):
+    def can(login, team, instance=0, token=None):
         path = f"/v1/entities/project:{team}"
-        status, answer = call(Wire.portals[instance] + path, headers={"x-seikika-user": login})
+        who = {"authorization": f"Bearer {token}"} if token else {"x-seikika-user": login}
+        status, answer = call(Wire.portals[instance] + path, headers=who)
         assert status in (200, 403, 404), answer
         return status == 200
 
@@ -399,6 +412,41 @@ def removals_are_prompt(w):
     w.agrees([lose])
     assert max(took) < 5, took
     return f"{len(took)} removals took {statistics.median(took):.2f} s, at most {max(took):.2f} s"
+
+
+def tokens_end_with_the_person(w):
+    """A token that nobody used yet stops when its owner leaves, serves them again when they come
+    back, and never serves somebody new who got their login."""
+    group = w.found("team-2")
+
+    def everywhere(token, opens, why):
+        for instance in range(2):
+            wait(lambda: w.can(None, "team-2", instance, token) == opens, why, 10)
+
+    took = []
+    for n, leave in enumerate([lambda p: w.activate(p, False), w.fire]):
+        login = f"token-{n}"
+        person = w.hire(login)
+        w.join(group, person)
+        w.agrees([login])
+        token = w.token(login)
+        start = time.monotonic()
+        leave(person)
+        everywhere(token, False, f"the token of {login} still opens the project")
+        took.append(time.monotonic() - start)
+        if person in w.people:
+            w.activate(person, True)
+            everywhere(token, True, f"{login} came back, and their token did not")
+            w.fire(person)
+        # A token belongs to whoever has the name in the catalog that is served when it is issued.
+        everywhere(token, False, f"{login} is gone, and their token still opens the project")
+        w.join(group, w.hire(login))
+        w.agrees([login])
+        everywhere(w.token(login), True, f"the new {login} never got in")
+        for instance in range(2):
+            assert not w.can(None, "team-2", instance, token), f"an old token opens what the new {login} may"
+    w.disband(group)
+    return f"at most {max(took):.2f} s"
 
 
 def random_changes_with_failures(w):
@@ -523,7 +571,7 @@ def everything_survives_a_restart_of_both(w):
             assert {r["id"] for r in page["Resources"]} == set(held)
 
 
-CHECKS = [removals_are_prompt, random_changes_with_failures, a_portal_that_is_down, everything_survives_a_restart_of_both]
+CHECKS = [removals_are_prompt, tokens_end_with_the_person, random_changes_with_failures, a_portal_that_is_down, everything_survives_a_restart_of_both]
 
 
 def main():

@@ -107,7 +107,7 @@ The portal requests no scopes and reads only the account's profile. Register an 
 
 Signing out ends the session on every replica. It does not sign the person out of the identity provider, so the next sign-in may not ask for a password.
 
-Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. A [personal access token](/operators/access/#list-and-revoke-tokens) issued under a name other than their email keeps working, so revoke those tokens too. The provider cannot end a session itself.
+Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. In release 0.20, a [personal access token](/operators/access/#list-and-revoke-tokens) issued under a name other than their email keeps working, so revoke those tokens too. From release 0.21, their [tokens stop with them](/operators/access/#what-happens-to-a-token-when-its-owner-leaves). The provider cannot end a session itself.
 
 To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`.
 

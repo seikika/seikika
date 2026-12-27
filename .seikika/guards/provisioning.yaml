@@ -37,3 +37,13 @@ records:
     basis: measured
     check: crates/seikika-api/tests/signin.rs
     scope: [crates/seikika-api/src/access.rs, crates/seikika-authz/src/authn.rs]
+  - id: a-token-belongs-to-a-person
+    name: a_token_belongs_to_the_person_and_not_to_the_name
+    decision: D01MAVBKXR0FX4RNFQEKM00JR34
+    decisionDoc: docs/decisions/D01MAVBKXR0FX4RNFQEKM00JR34.md
+    statement: >-
+      A stored token stops while its holder is not in the catalog, returns
+      with the same person, and never acts as somebody else with that login.
+    basis: measured
+    check: crates/seikika-api/tests/signin.rs
+    scope: [crates/seikika-api/src/access.rs, crates/seikika-api/src/state.rs]

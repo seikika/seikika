@@ -9,7 +9,9 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use reqwest::Url;
-use seikika_authz::authn::{AuthConfig, Authenticator, Mode, pat_hash};
+use seikika_authz::authn::{
+    AuthConfig, Authenticator, Grant, Holder, Limits, Mode, PatLookup, pat_hash,
+};
 use seikika_authz::signin::{MemorySessions, Protocol, SignIn, SignInConfig};
 use seikika_store::SharedMem;
 use serde_json::{Value, json};
@@ -218,7 +220,7 @@ impl Portal {
             session_ttl: Duration::from_secs(3600),
         };
         let sign_in = SignIn::new(config, Box::<MemorySessions>::default()).unwrap();
-        let state = portal(Some(sign_in), claim, external).await;
+        let state = portal(Some(sign_in), claim, external, None).await;
         Portal { idp, state }
     }
 
@@ -285,10 +287,51 @@ impl Portal {
     }
 }
 
+/// The hash, subject and holder of a stored token.
+type Token = (String, String, Option<Holder>);
+
+#[derive(Clone, Default)]
+struct Tokens(Arc<Mutex<Vec<Token>>>);
+
+impl Tokens {
+    fn issue(&self, token: &str, subject: &str) {
+        let token = (pat_hash(token), subject.to_owned(), None);
+        self.0.lock().unwrap().push(token);
+    }
+}
+
+#[async_trait::async_trait]
+impl PatLookup for Tokens {
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String> {
+        let all = self.0.lock().unwrap();
+        let found = all.iter().find(|(h, ..)| h == hash);
+        Ok(found.map(|(_, subject, holder)| Grant {
+            subject: subject.clone(),
+            limits: Limits::default(),
+            holder: holder.clone(),
+        }))
+    }
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String> {
+        let all = self.0.lock().unwrap();
+        let open = all
+            .iter()
+            .filter(|(_, _, h)| h.as_ref().is_none_or(|h| h.ids.is_empty()));
+        Ok(open.map(|(h, s, _)| (h.clone(), s.clone())).collect())
+    }
+    async fn hold(&self, hash: &str, holder: &Holder) -> Result<(), String> {
+        let mut all = self.0.lock().unwrap();
+        for (_, _, held) in all.iter_mut().filter(|(h, ..)| h == hash) {
+            *held = Some(holder.clone());
+        }
+        Ok(())
+    }
+}
+
 async fn portal(
     sign_in: Option<SignIn>,
     claim: &str,
     external: Option<&str>,
+    tokens: Option<Tokens>,
 ) -> Arc<seikika_api::AppState> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
     let mut src = seikika_model::load::load(&root).unwrap();
@@ -316,7 +359,8 @@ async fn portal(
         Arc::new(SharedMem(Mutex::new(store))),
         None,
         config,
-        Authenticator::new(auth, None).with_sign_in(sign_in),
+        Authenticator::new(auth, tokens.map(|t| Box::new(t) as Box<dyn PatLookup>))
+            .with_sign_in(sign_in),
         None,
     );
     tokio::spawn(state.clone().run_snapshot_loop());
@@ -858,7 +902,7 @@ async fn a_link_from_another_site_opens_the_page_and_shows_nothing_until_it_sign
 
 #[tokio::test]
 async fn a_portal_without_browser_sign_in_has_no_sign_in_routes_and_reads_no_session_cookie() {
-    let state = portal(None, "email", None).await;
+    let state = portal(None, "email", None, None).await;
     for uri in [
         "/auth/login",
         "/auth/callback",
@@ -914,4 +958,69 @@ async fn a_permanent_id_finds_the_provisioned_person_whatever_they_are_called() 
         p.lie(|idp| idp.claims = json!({"oid": id}));
         assert_eq!(p.sign_in().await.status, 403, "{id}");
     }
+}
+
+#[tokio::test]
+async fn a_token_belongs_to_the_person_and_not_to_the_name() {
+    let tokens = Tokens::default();
+    let state = portal(None, "email", None, Some(tokens.clone())).await;
+    // Each step is one snapshot: who leaves and who comes, with their login and external id.
+    let change = async |gone: &[&str], here: &[(&str, &str)]| {
+        let gone = gone.iter().map(
+            |login| json!({"type": "delete", "kind": "user", "externalId": format!("idp:user/{login}")}),
+        );
+        let here = here.iter().map(|(login, id)| {
+            json!({"type": "record", "kind": "user", "externalId": format!("idp:user/{login}"),
+                "data": {"login": login, "name": login, "email": format!("{login}@new.example"),
+                    "externalId": id}})
+        });
+        let batch: Vec<Value> = gone.chain(here).collect();
+        let version = state.store.ingest("idp", &batch).await.unwrap();
+        state.changed.notify_one();
+        let wait = state.wait_for(version, Duration::from_secs(10));
+        wait.await.unwrap();
+    };
+    let who = async |token: &str| {
+        let bearer = format!("Bearer {token}");
+        let headers = [("authorization", bearer.as_str())];
+        let me = send(&state, Method::GET, "/v1/me", &headers, "").await;
+        match me.status {
+            200 => me.json()["user"].as_str().unwrap().to_owned(),
+            status => status.to_string(),
+        }
+    };
+    change(&[], &[("ada", "1"), ("eve", "3")]).await;
+    // Issued while nothing in the catalog changes, and never used before their owner leaves.
+    for (token, name) in [
+        ("tbx_login", "ada"),
+        ("tbx_id", "user:ada"),
+        ("tbx_email", "ada@new.example"),
+        ("tbx_program", "deploy-script"),
+    ] {
+        tokens.issue(token, name);
+    }
+    let hers = ["tbx_login", "tbx_id", "tbx_email"];
+    let all = async |expected: &str| {
+        for token in hers {
+            assert_eq!(who(token).await, expected, "{token}");
+        }
+        assert_eq!(who("tbx_program").await, "user:deploy-script");
+    };
+    all("user:ada").await;
+
+    change(&["ada"], &[]).await;
+    all("403").await;
+    // Somebody new gets the login and the email, and a token of their own.
+    change(&[], &[("ada", "2")]).await;
+    all("403").await;
+    tokens.issue("tbx_second", "ada");
+    assert_eq!(who("tbx_second").await, "user:ada");
+    // The first one comes back under another login.
+    change(&[], &[("ada.l", "1")]).await;
+    all("user:ada.l").await;
+    assert_eq!(who("tbx_second").await, "user:ada");
+    // One snapshot in which the login changes hands.
+    change(&["ada.l"], &[("ada", "1")]).await;
+    all("user:ada").await;
+    assert_eq!(who("tbx_second").await, "403");
 }

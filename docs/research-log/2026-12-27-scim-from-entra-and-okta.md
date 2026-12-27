@@ -50,7 +50,8 @@ With two instances, a batch that reaches the one that does not lead waits about 
 ## Limits
 
 - Someone removed by the provider keeps their access until the provider says so. Entra ID's cycle is about 40 minutes.
-- A personal access token that was issued under a login can outlive the person.
+- A personal access token stops with its owner and returns with them. Without `externalIds`, somebody new with the same
+  login gets it. Tokens in `SEIKIKA_PATS` follow the name.
 - While the portal is down, a change is tried for 20 seconds and then refused with 503. Okta does not repeat it.
 
 ## Sources

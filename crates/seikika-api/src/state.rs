@@ -622,6 +622,17 @@ impl AppState {
         .ok()
     }
 
+    /// Computes the snapshot that replaces the one served now. A token whose owner leaves with it
+    /// must know them first.
+    async fn compute_next(
+        &self,
+        engine: Option<Arc<Incremental>>,
+        inputs: seikika_store::InputSnapshot,
+    ) -> Option<Computed> {
+        let computed = self.compute(engine, inputs).await?;
+        self.hold_tokens().await.then_some(computed)
+    }
+
     async fn recompute_and_publish(
         &self,
         engine: Option<Arc<Incremental>>,
@@ -641,7 +652,7 @@ impl AppState {
             panels,
             mut graph,
             tuples,
-        }) = self.compute(engine, inputs).await
+        }) = self.compute_next(engine, inputs).await
         else {
             return Attempt::Failed;
         };
@@ -756,6 +767,7 @@ impl AppState {
             panels,
         });
         self.current.send_replace(Some(published.clone()));
+        self.hold_tokens().await;
         self.served.store(true, Ordering::Relaxed);
         // While changes keep coming, this instance is never up to date, but it does keep up.
         self.set_behind(false);

@@ -59,7 +59,7 @@ seikika token create --user alice@acme.example --label "Alice's scripts" --expir
 
 The command prints the token once. Postgres stores its hash. Give the token to the named user through your secret distribution process. The [HTTP API reference](/users/api/) shows how to use it.
 
-Use the email of a person's catalog `User` for a personal token. It stops working when that `User` leaves the catalog. A name without an `@`, such as `deploy-script`, suits a program. A token for such a name does not depend on the catalog, so it keeps reading what every signed-in person can read until it expires or you revoke it. A token without `--expires-in` never expires.
+Use the email of a person's catalog `User` for a personal token. It stops working when that `User` leaves the catalog. A name that is no `User`'s login, such as `deploy-script`, suits a program. A token for such a name does not depend on the catalog, so it keeps reading what every signed-in person can read until it expires or you revoke it. A token without `--expires-in` never expires.
 
 ### List and revoke tokens
 
@@ -71,7 +71,30 @@ seikika token revoke 3f9a1c0b7d24
 seikika token revoke --user alice@acme.example
 ```
 
-`token list` prints an ID for each token, never the token itself. In release 0.19 and earlier, change the row in the database instead:
+`token list` prints an ID for each token, never the token itself. From release 0.21, it also shows the person who holds it.
+
+### What happens to a token when its owner leaves
+
+From release 0.21, a token belongs to a person if its name is their email or login. The portal records who that is.
+
+| What happens | What the token does |
+|---|---|
+| The person leaves the catalog | It gets HTTP 403 |
+| The same person returns, also under a new login | It works again |
+| Somebody else gets the same login or email | It stays blocked. The new person needs a token of their own |
+| The name was never a person's | It keeps working. Use such names for programs |
+
+The portal recognizes a person by the `externalIds` of their `User`. Without them it has only the user's ID to go by, so somebody who gets the same login later also gets the old token. In both cases, revoke the tokens of a person who will not return.
+
+Three kinds of tokens need your attention:
+
+- **People who left before the upgrade to release 0.21.** The portal cannot know whose tokens those were. Revoke them before you upgrade.
+- **A change of identity provider.** If it replaces every ID in `externalIds`, issue new tokens.
+- **Tokens in `SEIKIKA_PATS`.** They follow the name and not the person. Give people tokens from `seikika token create`.
+
+### Revoke a token in release 0.19 and earlier
+
+Change the row in the database:
 
 ```sql
 UPDATE seikika.tokens SET revoked_at = now() WHERE subject = 'alice@acme.example' AND revoked_at IS NULL;
