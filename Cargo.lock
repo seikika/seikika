@@ -3404,7 +3404,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-action-playground"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "chrono",
  "seikika-exec",
@@ -3414,7 +3414,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-api"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -3459,7 +3459,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-authz"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "async-trait",
  "jsonwebtoken",
@@ -3479,7 +3479,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-cli"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "async-trait",
  "aws-lc-rs",
@@ -3519,7 +3519,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "jsonschema",
  "jsonwebtoken",
@@ -3539,7 +3539,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect-core"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "jsonschema",
  "libm",
@@ -3550,7 +3550,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connect-wasm"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "getrandom 0.4.4",
  "seikika-connect-core",
@@ -3560,7 +3560,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-argocd"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -3572,7 +3572,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-assessments"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3585,7 +3585,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-backstage"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -3597,7 +3597,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-cloudflare"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3608,7 +3608,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-federation"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "regex",
  "reqwest",
@@ -3623,7 +3623,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-git-files"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "base64 0.23.1",
  "flate2",
@@ -3639,7 +3639,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-github"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "base64 0.23.1",
  "reqwest",
@@ -3650,7 +3650,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-gitlab"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3660,7 +3660,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-grafana"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "reqwest",
  "seikika-connect",
@@ -3671,7 +3671,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-http"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -3686,7 +3686,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-kubernetes"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "aws-lc-rs",
  "axum",
@@ -3700,7 +3700,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-port"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -3714,7 +3714,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-runner"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3728,7 +3728,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-scim"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "seikika-connect",
@@ -3738,7 +3738,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-singer"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "rustix",
  "seikika-connect",
@@ -3751,7 +3751,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-connector-tokei"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "globset",
  "ignore",
@@ -3766,7 +3766,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-derive"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "mimalloc",
  "proptest",
@@ -3781,7 +3781,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-dx"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "clap",
@@ -3800,7 +3800,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-exec"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "aws-lc-rs",
  "reqwest",
@@ -3817,7 +3817,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-expr"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "cel",
  "regex",
@@ -3827,7 +3827,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-facts"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "proc-macro2",
  "regex",
@@ -3843,7 +3843,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-identity"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -3858,7 +3858,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-languages"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3884,7 +3884,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-maintainer-facts"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "pulldown-cmark",
  "regex",
@@ -3901,7 +3901,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-meta-signals"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "regex",
  "seikika-connect",
@@ -3914,7 +3914,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-model"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "base64 0.23.1",
  "jsonschema",
@@ -3929,7 +3929,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-org"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "seikika-derive",
  "seikika-expr",
@@ -3942,7 +3942,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-org-wasm"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "getrandom 0.4.4",
  "seikika-org",
@@ -3951,7 +3951,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-secrets"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "reqwest",
  "serde",
@@ -3966,7 +3966,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-standards-wasm"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "getrandom 0.4.4",
  "seikika-derive",
@@ -3979,7 +3979,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-store"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "async-trait",
  "serde",
@@ -3994,7 +3994,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -4008,7 +4008,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface-backstage"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "axum",
  "reqwest",
@@ -4025,7 +4025,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-surface-port"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "async-trait",
  "axum",
@@ -4044,7 +4044,7 @@ dependencies = [
 
 [[package]]
 name = "seikika-telemetry"
-version = "0.19.0"
+version = "0.20.0"
 dependencies = [
  "opentelemetry",
  "opentelemetry-appender-tracing",
