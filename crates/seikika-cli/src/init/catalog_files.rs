@@ -170,7 +170,7 @@ fn scan(root: &Path) -> Result<Found, String> {
     Ok(found)
 }
 
-fn few(names: impl Iterator<Item = String>) -> String {
+pub(super) fn few(names: impl Iterator<Item = String>) -> String {
     let mut names: Vec<String> = names.collect();
     let more = names.len().saturating_sub(SHOWN);
     names.truncate(SHOWN);

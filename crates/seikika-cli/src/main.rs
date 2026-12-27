@@ -68,6 +68,11 @@ enum Command {
         #[command(flatten)]
         catalog: init::catalog_files::Options,
     },
+    /// Write the Backstage catalog files that repositories lack.
+    Catalog {
+        #[command(subcommand)]
+        command: CatalogCommand,
+    },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
     Validate {
@@ -642,6 +647,13 @@ enum ToolsCommand {
 }
 
 #[derive(Subcommand)]
+enum CatalogCommand {
+    /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
+    /// groups and users from a list of memberships. A file that exists is never changed.
+    Draft(init::catalog_draft::Options),
+}
+
+#[derive(Subcommand)]
 enum TokenCommand {
     /// Create a token for a user (the subject: a login or an email) and print it once.
     Create {
@@ -935,6 +947,11 @@ fn main() -> ExitCode {
             ratchet_sarif,
             catalog,
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        Command::Catalog {
+            command: CatalogCommand::Draft(options),
+        } => init::catalog_draft::run(&options)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),

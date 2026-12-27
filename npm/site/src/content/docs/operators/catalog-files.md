@@ -20,7 +20,22 @@ You need:
 - a PostgreSQL server
 - to let people sign in, an application registered with your OpenID Connect provider
 
-**If your repositories have no such files yet,** write one `catalog-info.yaml` per repository, and one file with your groups and users in a repository of its own:
+**If your repositories have no such files yet,** Seikika can draft them from the `CODEOWNERS` file in each checkout and a list of who is in which team. Write the list as a CSV file, one membership per line, with the email that each person signs in with:
+
+```text
+team,email
+platform,grace@acme.example
+platform,ada@acme.example
+```
+
+```sh
+seikika catalog draft /srv/catalog --members teams.csv --dry-run
+seikika catalog draft /srv/catalog --members teams.csv
+```
+
+The first command only says what the second one writes: a `catalog-info.yaml` in each checkout, and `org/org.yaml` with the groups and users. The owner is the first team on the last `CODEOWNERS` rule for all files (`*`). The command lists every repository where it finds none, and never changes a file that exists. It can't know what a component is, so `type` and `lifecycle` say `unknown`. Review the files, then commit each one to its repository. **Whoever can write `org.yaml` decides who is in a team,** so give `org` a repository of its own. The command drafts once and does not follow later changes to `CODEOWNERS`.
+
+You can also write the files yourself. They look like this:
 
 ```yaml
 # payments/catalog-info.yaml
