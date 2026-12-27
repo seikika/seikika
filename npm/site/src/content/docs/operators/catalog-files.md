@@ -159,7 +159,9 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
   jq -r '.connectors[].failed_reads // {} | .[].error.message' | sort -u
 ```
 
-The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. After a restart, such a read counts in `seikika_connector_failed_reads` instead, so alert on both.
+The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both.
+
+With Postgres, this also holds after a restart. **Repair broken files before you upgrade Seikika or change the connector's settings,** because the portal then reads everything as if for the first time. Until the file is repaired, entities you remove from other files stay, and another repository can declare what the broken file held.
 
 ## When something does not arrive
 
@@ -168,9 +170,9 @@ The command prints nothing when all is well. For an alert, use `seikika_connecto
 | The log says `groups and users in … are not read` | The repository is not in `orgFrom`. Add it if its writers may decide who is in a team |
 | `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but `orgFrom` is empty |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
-| An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file. If the portal restarts before that, entities you remove from other files stay too |
+| An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
 | The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
-| `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |
+| `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. Put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |

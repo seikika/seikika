@@ -12,12 +12,13 @@
 //!   names, and never with a guess: a problem in one of those files leaves both kinds as they
 //!   were, and Seikika keeps the last good membership.
 //! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
-//!   before, and every other file goes on being read ([`emit`]).
+//!   before, and every other file goes on being read ([`emit`]), after a restart too ([`kept`]).
 //! - **An owner can hold access too**, so a second repository that declares an entity never
-//!   changes it: the repository already read keeps the entry, and where none was, neither
-//!   declaration is used ([`settle`]).
+//!   changes it: the repository already read keeps the entry, also over a restart, and where none
+//!   was, neither declaration is used ([`settle`]).
 
 mod files;
+mod kept;
 
 use crate::documents::{Content, Files, ReadError, definition};
 use crate::{GitFiles, repo_name};
@@ -126,6 +127,16 @@ pub struct State {
 }
 
 impl State {
+    /// Start from what the portal kept of an earlier process, as far as it still applies.
+    pub fn restore(source: &GitFiles, config: &Config, kept: &str) -> Self {
+        kept::restore(source, config, kept).unwrap_or_default()
+    }
+
+    /// Whether no files have been read, and nothing was restored.
+    pub fn is_new(&self) -> bool {
+        self.last.is_none() && self.known.is_empty()
+    }
+
     /// Have the next command look at the files again. What they declared until now stays, for the
     /// ones that turn out to be broken.
     pub fn forget(&mut self) {
@@ -145,15 +156,22 @@ struct Catalog {
     /// Why the groups and users of this look cannot be trusted to be all of them.
     org_problem: Option<String>,
     /// Whether everything that broken files declared is known, and among `entities`. It is not when
-    /// they were broken before this process first read them.
+    /// they were broken when a portal first read them.
     whole: bool,
     /// Files and entries that could not be read, and why.
     broken: Vec<String>,
+    /// The repositories with such a file or entry.
+    broken_repos: BTreeSet<String>,
     /// The files that name others, as (repository, path), and the broken ones that did.
     indexes: BTreeSet<(String, String)>,
 }
 
 impl Catalog {
+    fn holders(&self) -> Known {
+        let entities = by_repo(&self.entities);
+        entities.map(|(repo, name)| (name, repo.into())).collect()
+    }
+
     /// Whether a file that cannot be read may have declared a group or user, itself or through
     /// the files it names. One that did not, when everything could be read, holds up nobody's
     /// removal.
@@ -170,6 +188,8 @@ struct Look {
     /// When, unless a file changed since.
     at: Option<Instant>,
     catalog: Catalog,
+    /// The text that lets a later process start from this look.
+    kept: String,
     answered: BTreeSet<String>,
 }
 
@@ -220,6 +240,8 @@ pub async fn resync(
     }
     let last = state.last.as_mut().expect("looked above");
     emit(config, &last.catalog, &kinds, out)?;
+    // With each command, because the portal keeps none from one that fails.
+    out.connector_state(&last.kept);
     last.answered.extend(kinds);
     Ok(())
 }
@@ -372,12 +394,15 @@ async fn look(
 ) -> Result<(), String> {
     let last = state.last.as_ref().map(|l| &l.catalog);
     let catalog = read(source, config, &state.known, last, out).await?;
-    let holders = catalog.entities.iter();
-    state.known = holders
-        .map(|e| (e.reference.canonical(), e.repo.clone()))
-        .collect();
+    let mut known = std::mem::take(&mut state.known);
+    // What a broken file declared may not be among the entities. Its repository holds it until the
+    // file can be read.
+    known.retain(|_, repo| !catalog.whole && catalog.broken_repos.contains(repo));
+    known.extend(catalog.holders());
+    state.known = known;
     state.last = Some(Look {
         at: Some(Instant::now()),
+        kept: kept::keep(source, config, &catalog, &state.known),
         catalog,
         answered: BTreeSet::new(),
     });
@@ -428,11 +453,11 @@ async fn read(
     }
     found.tell(out);
     if let Some(last) = last {
-        let named = last.indexes.intersection(&broken.files).cloned();
-        broken.indexes.extend(named);
+        let named = last.indexes.intersection(&broken.files);
+        broken.indexes.extend(named.cloned());
     }
     let held = broken.held(last, &found.declared);
-    let names = held.iter().map(|e| e.reference.canonical()).collect();
+    let names = broken.unreadable(last, known, &held, &found.declared);
     let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
     if org_said.is_empty() {
         org_said.extend(org_problem.clone());
@@ -447,7 +472,6 @@ async fn read(
     }
     resolve_definitions(source, &mut entities, out).await?;
     entities.extend(held);
-    let org_known = org_problem.is_none() || last.is_some_and(|l| l.org_known);
     if org_problem.is_some()
         && let Some(last) = last.filter(|l| l.org_known)
     {
@@ -458,10 +482,11 @@ async fn read(
     entities.sort_by_cached_key(|e| e.reference.canonical());
     Ok(Catalog {
         entities,
-        org_known,
+        org_known: org_problem.is_none() || last.is_some_and(|l| l.org_known),
         org_problem,
         whole: why.is_empty() || last.is_some_and(|l| l.whole),
         broken: why,
+        broken_repos: broken.why.into_keys().collect(),
         indexes: broken.indexes,
     })
 }
@@ -505,13 +530,29 @@ impl Broken {
         }
     }
 
+    /// The entities that nobody else may declare now: those `held`, or when it is not known what
+    /// the broken files declared, those `known` to be of a repository that has one.
+    fn unreadable(
+        &self,
+        last: Option<&Catalog>,
+        known: &Known,
+        held: &[Entity],
+        declared: &[Entity],
+    ) -> BTreeSet<String> {
+        if last.is_some_and(|l| l.whole) {
+            return by_repo(held).map(|(_, name)| name).collect();
+        }
+        let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
+        let missing = known.iter().filter(|(name, repo)| {
+            self.why.contains_key(*repo) && !declared.contains(&(repo.as_str(), (*name).clone()))
+        });
+        missing.map(|(name, _)| name.clone()).collect()
+    }
+
     /// The entities last read from what is broken now, and not declared by their repository
     /// elsewhere. A broken file can also have named the files that others were in.
     fn held(&self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
-        let declared: BTreeSet<(&str, String)> = declared
-            .iter()
-            .map(|e| (e.repo.as_str(), e.reference.canonical()))
-            .collect();
+        let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
         let indexes = self.files.intersection(&self.indexes);
         let repos: BTreeSet<&str> = indexes.map(|(repo, _)| repo.as_str()).collect();
         let before = last.map(|l| l.entities.as_slice()).unwrap_or_default();
@@ -651,13 +692,19 @@ fn is_org(kind: &str) -> bool {
     ORG_KINDS.iter().any(|k| k.eq_ignore_ascii_case(kind))
 }
 
+/// Which repository declares which entity.
+fn by_repo(entities: &[Entity]) -> impl Iterator<Item = (&str, String)> {
+    let entities = entities.iter();
+    entities.map(|e| (e.repo.as_str(), e.reference.canonical()))
+}
+
 /// One declaration for each entity.
 ///
 /// Whoever writes an entity's file chooses its owner and tags, and a portal may grant access on
 /// both. So when two repositories declare one entity, the one it was last read from keeps it.
-/// When neither was, as after a restart, neither is used: picking one, by name or by order, would
-/// let anybody take an entity over. Groups and users fail the read instead, which keeps the last
-/// good membership.
+/// When neither was, as on a portal's first read, neither is used: picking one, by name or by
+/// order, would let anybody take an entity over. Groups and users fail the read instead, which
+/// keeps the last good membership.
 fn settle(
     declared: Vec<Entity>,
     known: &Known,
