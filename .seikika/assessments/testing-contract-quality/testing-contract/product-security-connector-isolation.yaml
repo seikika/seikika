@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 9449d650c96d
+subjectHash: 72e3fd815902
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -23,29 +23,27 @@ contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
-at: 2026-12-27T15:18:32Z
+at: 2026-12-27T15:40:49Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: fail
     reason: >-
-      The contract's own list still has a direct test for each way to a
-      credential in memory, in variables, in the settings of OpenFGA, in a
-      mounted directory and in the approval key. A shared server now also
-      keeps files from connectors, such as a sibling's temporary directory and
-      the files that give the server access to a secret store. The rules have
-      a test. That a server applies them has none: when I made it start
-      connectors without them, the library tests and three integration suites
-      of seikika-api and security-smoke.py still passed.
-      connector-ha-acceptance.py turns the protection off. The contract does
-      not list files.rs either.
+      A shared server now keeps files from the connectors and surfaces it
+      starts, and two new tests show it for the state directory and for
+      another connector's temporary files. Both failed when I made the server
+      start programs without the rules. The other ways to a credential keep
+      their tests: memory, variables, the settings of OpenFGA, a mounted
+      directory and the approval key. Two promises of the contract have none.
+      When I left out the files that hold the server's own credentials, such
+      as the one in GOOGLE_APPLICATION_CREDENTIALS, every library test of
+      seikika-api passed. So it did when I left out the settings and programs
+      of the server's user, which its own git obeys.
     suggestion: >-
-      Start a connector through connectors::start with a mode other than dev,
-      as a_started_connector_has_only_the_listed_variables does, and require
-      that it cannot read a file in the state directory or in another
-      connector's temporary directory. Do the same for a surface. Then name
-      the files in the contract and list confine/files.rs under implementation
-      and tests.
+      Start the probe with GOOGLE_APPLICATION_CREDENTIALS, or another of the
+      four variables, naming a file outside the state directory, and require
+      that it cannot read the file. Then require that it cannot write to a
+      directory on PATH or to .gitconfig in the server's home.
     since: 2026-12-27
     quotes:
     - path: crates/seikika-api/src/confine.rs
@@ -64,7 +62,7 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1653
+      line: 1654
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: crates/seikika-authz/src/openfga.rs
       line: 1073
@@ -72,29 +70,36 @@ verdicts:
     - path: docs/design/federation-threat-model.md
       line: 156
       text: '| T24 | The approval signing key is read from the state directory |'
-    - path: crates/seikika-api/src/confine/files.rs
-      line: 317
-      text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
     - path: crates/seikika-api/src/connectors.rs
-      line: 802
-      text: let files = files_of(s, name, config);
-    - path: scripts/connector-ha-acceptance.py
-      line: 150
-      text: '"SEIKIKA_CONNECTOR_FILES": "open",'
+      line: 1688
+      text: >-
+        async fn a_shared_server_starts_a_connector_that_cannot_read_its_files()
+        {
+    - path: crates/seikika-api/src/surfaces.rs
+      line: 607
+      text: >-
+        async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 105
+      text: hidden.extend(credentials_of_the_server());
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 106
+      text: let mut fixed = settings_of_programs();
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
       The sibling test first opens the same file without confinement, so a
-      host that blocks every read cannot make it pass. The file test runs the
-      same twelve attempts with and without the rules, and all twelve must
-      work without them. The environment test reads the output of the started
-      program, not the list the server intends to pass. For a mounted secret
-      the server must not start, must leave the port closed and must not print
-      the key. The approval test looks for the public key in what the server
-      prints and for a file on disk. The one for OpenFGA reads the settings as
-      OpenFGA does, and then as another program. When I let connectors signal
-      others, or wrote the settings to a file, a test failed.
+      host that blocks every read cannot make it pass. The tests of file
+      access run the same attempts on a server that protects nothing, and
+      there every one works. The environment test reads the output of the
+      started program, not the list the server intends to pass. For a mounted
+      secret the server must not start, must leave the port closed and must
+      not print the key. The approval test looks for the public key in what
+      the server prints and for a file on disk. The one for OpenFGA reads the
+      settings as OpenFGA does, and then as another program. When I let
+      connectors signal others, or wrote the settings to a file, a test
+      failed.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 289
@@ -107,7 +112,7 @@ verdicts:
       line: 337
       text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
-      line: 1673
+      line: 1664
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 129
@@ -119,8 +124,10 @@ verdicts:
       line: 1085
       text: assert_eq!(other.unwrap().stdout, b"");
     - path: crates/seikika-api/src/confine/files.rs
-      line: 357
-      text: assert_eq!(free.lines().count(), 12, "{free}");
+      line: 324
+      text: >-
+        let mut servers = vec![(server(FileAccess::Open), "run\nsecret of
+        another\nown\n")];
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -128,13 +135,13 @@ verdicts:
       The sibling test needs Landlock and a user other than root, and in CI it
       fails instead of skipping without them. It passed as an unprivileged
       user with that requirement set, as did the server tests and
-      security-smoke.py. It starts a shell through the production function,
-      not a connector through a server. The test for signals needs Linux 6.12
-      and skips on an older kernel, where that protection does not exist. It
-      ran here on 6.18. The file test needs Linux 6.2. On an older kernel it
-      leaves out the confined half and still passes, even where CI requires
-      Landlock. The test of OpenFGA's settings runs on Linux only. Elsewhere
-      they are in a private file, which has its own test.
+      security-smoke.py. It starts a shell through the production function.
+      The file tests start a program the way a server starts a connector or a
+      surface. The test for signals needs Linux 6.12 and skips on an older
+      kernel, where that protection does not exist. It ran here on 6.18. The
+      tests of file access need Linux 6.2 and fail on an older kernel where CI
+      requires Landlock. The test of OpenFGA's settings runs on Linux only.
+      Elsewhere they are in a private file, which has its own test.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258
@@ -155,9 +162,11 @@ verdicts:
       line: 30
       text: 'fn wait_until_ready(server: &mut Child, addr: &str, log: &Path) {'
     - path: crates/seikika-api/src/confine/files.rs
-      line: 351
-      text: if crate::confine::files_available() {
+      line: 270
+      text: >-
+        "SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel cannot keep files from
+        a connector"
 summary: >-
-  Memory, variables, secret mounts, the approval key, the settings of
-  OpenFGA and the file rules have direct tests. No test shows that a
-  shared server applies the file rules to a connector it starts.
+  Every way to a credential that existed before, the state directory and a
+  sibling's temporary files have direct tests. The server's own credential
+  files and the settings of its programs have none.

@@ -283,7 +283,7 @@ impl Descriptors {
                 Ok(true)
             }
             Ok(None) => Ok(false),
-            Err(ReadError::File(e)) => {
+            Err(ReadError::File(e) | ReadError::Unread(e)) => {
                 self.unread.insert(path.to_owned(), format!("{repo}: {e}"));
                 Ok(true)
             }

@@ -592,6 +592,12 @@ async fn a_broken_file_keeps_the_documents_of_its_entities() {
         sent.closed.is_empty() && !sent.reasons.is_empty(),
         "{sent:?}"
     );
+    // Nor when a name or a kind has a slip.
+    for (right, wrong) in [("name: pay", "name: my pay"), ("kind: API\n", "")] {
+        checkouts.write("web/catalog-info.yaml", &api.replace(right, wrong));
+        let sent = resync(&mut source, &["document"]).await;
+        assert!(sent.closed.is_empty(), "{wrong}: {sent:?}");
+    }
     // Nor when the whole checkout is gone.
     checkouts.write("web/catalog-info.yaml", api);
     assert_eq!(resync(&mut source, &["document"]).await.closed.len(), 1);

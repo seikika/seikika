@@ -3,6 +3,7 @@
 //! connector's temporary files, and not the settings that the server's own `git` obeys.
 
 use serde_json::Value;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// Whether a shared server keeps its files from connectors (`SEIKIKA_CONNECTOR_FILES`). In `dev`
@@ -47,6 +48,9 @@ impl FileAccess {
     }
 }
 
+/// Looks up a variable of the server's environment.
+type Env<'a> = dyn Fn(&str) -> Option<OsString> + 'a;
+
 /// What one connector may not do, and its own directory. Dropping it removes the directory.
 pub(crate) struct Files {
     /// Neither read nor written.
@@ -68,12 +72,19 @@ impl Files {
         name: &str,
         config: &Value,
     ) -> Option<Files> {
-        setting
-            .protects(auth_mode)
-            .then(|| Files::keeping(&seikika_model::federation::state_dir(), root, name, config))
+        setting.protects(auth_mode).then(|| {
+            let state = seikika_model::federation::state_dir();
+            Files::keeping(&state, root, name, config, &|var| std::env::var_os(var))
+        })
     }
 
-    fn keeping(state: &Path, root: Option<&Path>, name: &str, config: &Value) -> Files {
+    fn keeping(
+        state: &Path,
+        root: Option<&Path>,
+        name: &str,
+        config: &Value,
+        env: &Env<'_>,
+    ) -> Files {
         let homes = state.join("connectors");
         let made = crate::actions::private_directory(&homes);
         let state = resolved(state);
@@ -102,8 +113,8 @@ impl Files {
             own.extend(named.into_iter().filter(|p| p.is_dir()));
         }
         let mut hidden = vec![state];
-        hidden.extend(credentials_of_the_server());
-        let mut fixed = settings_of_programs();
+        hidden.extend(credentials_of_the_server(env));
+        let mut fixed = settings_of_programs(env);
         fixed.extend(root);
         fixed.push(seikika_model::package::cache_dir());
         Files {
@@ -126,14 +137,14 @@ fn file_name(name: &str) -> String {
 }
 
 /// What the server itself uses to get secrets. No connector is told about these files.
-fn credentials_of_the_server() -> impl Iterator<Item = PathBuf> {
+fn credentials_of_the_server(env: &Env<'_>) -> impl Iterator<Item = PathBuf> {
     const NAMED: [&str; 4] = [
         "SEIKIKA_SECRETS_CONFIG",
         "GOOGLE_APPLICATION_CREDENTIALS",
         "AWS_WEB_IDENTITY_TOKEN_FILE",
         "AZURE_FEDERATED_TOKEN_FILE",
     ];
-    let named = NAMED.iter().filter_map(std::env::var_os);
+    let named = NAMED.iter().filter_map(|name| env(name));
     let mounted = "/run/secrets/kubernetes.io".into();
     named
         .chain([mounted])
@@ -142,8 +153,8 @@ fn credentials_of_the_server() -> impl Iterator<Item = PathBuf> {
 }
 
 /// The settings and programs of the server's user that its own `git` and `ssh` use.
-fn settings_of_programs() -> Vec<PathBuf> {
-    let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
+fn settings_of_programs(env: &Env<'_>) -> Vec<PathBuf> {
+    let var = |name: &str| env(name).filter(|v| !v.is_empty());
     let mut paths: Vec<PathBuf> = var("PATH")
         .iter()
         .flat_map(std::env::split_paths)
@@ -287,7 +298,7 @@ pub(crate) mod tests {
     impl Probe {
         pub fn new() -> Probe {
             let state = seikika_model::federation::state_dir();
-            let other = Files::keeping(&state, None, "other", &Value::Null);
+            let other = Files::keeping(&state, None, "other", &Value::Null, &|_| None);
             let token = other.temporary().unwrap().join("token");
             std::fs::write(&token, "secret").unwrap();
             let run = tempfile::NamedTempFile::new_in(&state).unwrap();
@@ -389,19 +400,38 @@ pub(crate) mod tests {
     async fn a_connector_keeps_its_own_files_and_not_the_servers() {
         let dir = tempfile::tempdir().unwrap();
         let dir = dir.path().canonicalize().unwrap();
-        for path in ["state/runs", "portal/journal", "open"] {
+        for path in [
+            "state/runs",
+            "portal/journal",
+            "open",
+            "keys",
+            "bin",
+            "home",
+        ] {
             std::fs::create_dir_all(dir.join(path)).unwrap();
         }
         std::fs::write(dir.join("state/runs/r1"), "run").unwrap();
         std::fs::write(dir.join("portal/seikika.yaml"), "name: x").unwrap();
+        std::fs::write(dir.join("keys/google.json"), "key").unwrap();
+        std::fs::write(dir.join("bin/git"), "program").unwrap();
+        std::fs::write(dir.join("home/.gitconfig"), "[user]").unwrap();
+        let env = |name: &str| {
+            let path = match name {
+                "GOOGLE_APPLICATION_CREDENTIALS" => "keys/google.json",
+                "PATH" => "bin",
+                "HOME" => "home",
+                _ => return None,
+            };
+            Some(dir.join(path).into_os_string())
+        };
         let config = serde_json::json!({
             "root": dir.join("state/federation/org"),
             "journalDir": dir.join("portal/journal"),
             "file": dir.join("portal/seikika.yaml"),
         });
         let (state, portal) = (dir.join("state"), dir.join("portal"));
-        let mine = Files::keeping(&state, Some(&portal), "a/b", &config);
-        let other = Files::keeping(&state, Some(&portal), "other", &config);
+        let mine = Files::keeping(&state, Some(&portal), "a/b", &config, &env);
+        let other = Files::keeping(&state, Some(&portal), "other", &config, &env);
         std::fs::write(other.temporary().unwrap().join("token"), "secret").unwrap();
         let script = format!(
             "try() {{ if sh -c \"$2\" >/dev/null; then echo \"$1\"; fi; }}
@@ -409,6 +439,12 @@ pub(crate) mod tests {
              try write-run 'echo x > state/runs/r2'
              try remove-run 'rm state/runs/r1'
              try read-other 'cat {}/token'
+             try read-key 'cat keys/google.json'
+             try change-program 'echo x >> bin/git'
+             try add-program 'echo x > bin/ssh'
+             try change-settings 'echo x >> home/.gitconfig'
+             try add-settings 'mkdir home/.ssh'
+             try read-settings 'cat home/.gitconfig bin/git'
              try write-portal 'echo x >> portal/seikika.yaml'
              try add-beside 'echo x > settings'
              try read-portal 'cat portal/seikika.yaml'
@@ -419,13 +455,14 @@ pub(crate) mod tests {
              try move-state 'mv state open/state'",
             other.temporary().unwrap().display()
         );
-        let allowed = "read-portal\nown-temporary\nown-clone\nown-journal\nelsewhere\n";
+        let allowed =
+            "read-settings\nread-portal\nown-temporary\nown-clone\nown-journal\nelsewhere\n";
         if available_here() {
             assert_eq!(attempt(Some(&mine), &dir, &script).await, allowed);
         }
         // Without the rules every one of them works, so the script tests what it says.
         let script = script.replace("$TMPDIR", mine.temporary().unwrap().to_str().unwrap());
         let free = attempt(None, &dir, &script).await;
-        assert_eq!(free.lines().count(), 12, "{free}");
+        assert_eq!(free.lines().count(), 18, "{free}");
     }
 }
