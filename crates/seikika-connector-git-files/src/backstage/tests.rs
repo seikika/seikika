@@ -1097,7 +1097,11 @@ async fn a_catalog_too_long_to_keep_still_names_its_repositories() {
         }],
         ..Catalog::default()
     };
-    let text = kept::keep(&source, config, &catalog, &catalog.holders());
+    let state = State {
+        known: catalog.holders(),
+        ..State::default()
+    };
+    let text = kept::keep(&source, config, &catalog, &state);
     assert!(!text.is_empty() && text.len() < 1000, "{}", text.len());
     let state = State::restore(&source, config, &text);
     assert_eq!(state.known["component:default/pay"], "pay");
@@ -1504,4 +1508,70 @@ async fn a_cold_partial_read_cannot_establish_a_competing_holder() {
         "platform"
     );
     assert_eq!(resolved.closed.len(), 1);
+}
+
+/// A new process on a portal that has none of its records.
+fn started(checkouts: &Checkouts, setting: &Value) -> GitFiles {
+    use seikika_connect::sdk::Source as _;
+    let mut source = checkouts.source(setting.clone());
+    source.welcome(&json!({"new": true}));
+    source
+}
+
+#[tokio::test]
+async fn a_new_portal_shows_what_can_be_read_and_lets_nobody_keep_a_disputed_claim() {
+    let file = "first/catalog-info.yaml";
+    let index = "kind: Location\nspec: {target: ./pay.yaml}\n---\n";
+    let setting = json!({"deployment": "acme"});
+    // The first repository cannot be read, or names a file that is not there.
+    for (name, bad, is_complete) in [("new-broken", "kind: [\n", 0), ("new-missing", index, 1)] {
+        let checkouts = Checkouts::new(
+            name,
+            &[
+                (file, bad),
+                ("other/catalog-info.yaml", &component("pay", "other")),
+                ("web/catalog-info.yaml", &component("web", "platform")),
+            ],
+        );
+        let mut source = started(&checkouts, &setting);
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["pay", "web"]);
+        assert_eq!(sent.closed.len(), is_complete);
+        // A repository that comes later is read too, also after a restart.
+        checkouts.write("late/catalog-info.yaml", &component("late", "platform"));
+        let mut source = restarted(&checkouts, &setting, &sent);
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["late", "pay", "web"]);
+        // One that could be read all along takes nothing from the first that was read.
+        checkouts.write("late/catalog-info.yaml", &component("web", "late"));
+        let sent = resync(&mut source, COMPONENTS).await;
+        let owner = |sent: &Sent, name| {
+            sent.records[&format!("acme:component:default/{name}")]["spec"]["owner"].clone()
+        };
+        assert_eq!(owner(&sent, "web"), "platform");
+        // Repaired, the first repository declares it too, so neither has it.
+        checkouts.write(file, &[index, &component("pay", "platform")].concat());
+        checkouts.write("first/pay.yaml", "");
+        let mut source = restarted(&checkouts, &setting, &sent);
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!((sent.names(), sent.closed.len()), (vec!["web"], 1));
+        assert!(sent.logs.join("\n").contains("left out"), "{sent:?}");
+        // Not while the first is broken again either, though others go on.
+        checkouts.write(file, "kind: [\n");
+        checkouts.write("late/catalog-info.yaml", &component("late", "platform"));
+        let mut source = restarted(&checkouts, &setting, &sent);
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["late", "web"]);
+        // Until only one declares it.
+        checkouts.write(file, &component("pay", "platform"));
+        checkouts.write("other/catalog-info.yaml", &component("other", "other"));
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["late", "other", "pay", "web"]);
+        assert_eq!(owner(&sent, "pay"), "platform");
+        // From then on it is the first one's, whatever breaks.
+        checkouts.write(file, "kind: [\n");
+        checkouts.write("other/catalog-info.yaml", &component("pay", "other"));
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(owner(&sent, "pay"), "platform");
+    }
 }

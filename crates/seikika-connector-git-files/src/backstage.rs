@@ -17,11 +17,13 @@
 //!   changes it: the repository already read keeps the entry, also over a restart, and where none
 //!   was, neither declaration is used ([`settle`]).
 
+mod claims;
 mod files;
 mod kept;
 
 use crate::documents::{Content, Files, ReadError, definition};
 use crate::{GitFiles, repo_name};
+use claims::Claims;
 use files::Problems;
 pub use files::{Descriptors, MAX_DESCRIPTOR, check_paths, first_reads, glob};
 use seikika_connect::sdk::Out;
@@ -138,6 +140,7 @@ type Dead = BTreeSet<(String, String)>;
 pub struct State {
     pub known: Known,
     dead: Dead,
+    claims: Claims,
     last: Option<Look>,
 }
 
@@ -156,6 +159,14 @@ impl State {
         let is_same = source.root.is_some() && self.last.is_some();
         let holders = self.known.values().filter(|_| is_same);
         holders.filter(|r| !repos.contains(r)).cloned().collect()
+    }
+
+    /// Start on a portal that has no records of this connector.
+    pub fn of_a_new_portal() -> Self {
+        State {
+            claims: Claims::of_a_new_portal(),
+            ..State::default()
+        }
     }
 
     /// Whether no files have been read, and nothing was restored.
@@ -192,6 +203,8 @@ struct Catalog {
     dead: Dead,
     /// The repositories with such a file or entry.
     broken_repos: BTreeSet<String>,
+    /// Those, and the ones where a `Location` names a file that is not there.
+    unread: BTreeSet<String>,
     /// The files that name others, as (repository, path), and the broken ones that did.
     indexes: BTreeSet<(String, String)>,
     /// The repositories with none of the files in `paths`.
@@ -468,17 +481,24 @@ async fn look(
     state: &mut State,
     out: &mut Out,
 ) -> Result<(), String> {
-    let catalog = read(source, config, state, out).await?;
+    let mut claims = state.claims.clone();
+    let catalog = read(source, config, state, &mut claims, out).await?;
+    let is_first = state.is_new();
     let mut known = std::mem::take(&mut state.known);
     // What a broken file declared may not be among the entities. Its repository holds it until the
     // file can be read.
-    known.retain(|_, repo| !catalog.whole && catalog.broken_repos.contains(repo));
+    known.retain(|name, repo| {
+        !catalog.whole && catalog.broken_repos.contains(repo) && !claims.is_disputed(name)
+    });
     known.extend(catalog.holders());
+    let unread = catalog.unread.iter().map(String::as_str).collect();
+    claims.looked(&known, &unread, is_first);
     state.known = known;
     state.dead = catalog.dead.clone();
+    state.claims = claims;
     state.last = Some(Look {
         at: Some(Instant::now()),
-        kept: kept::keep(source, config, &catalog, &state.known),
+        kept: kept::keep(source, config, &catalog, state),
         catalog,
         answered: BTreeSet::new(),
     });
@@ -498,6 +518,7 @@ async fn read(
     source: &GitFiles,
     config: &Config,
     state: &State,
+    claims: &mut Claims,
     out: &mut Out,
 ) -> Result<Catalog, String> {
     let State { known, dead, .. } = state;
@@ -527,7 +548,7 @@ async fn read(
     }
     let mut org_problem = org_said.first().cloned();
     let whole = broken.why.is_empty() || last.is_some_and(|l| l.whole);
-    let why = broken.tell(whole, out);
+    let why = broken.tell(whole, claims.is_sure(), out);
     if last.is_none_or(|l| l.without != found.without) {
         tell_without(&found.without, repos.len(), &source.paths, out);
     }
@@ -540,8 +561,9 @@ async fn read(
     }
     found.tell(out);
     let names = broken.unreadable(last, known, &held, &found.declared);
-    let (mut entities, twice) = settle(found.declared, known, &names, &mut org_problem, out);
-    let all_sent = broken.retain_confirmed(&mut entities, known, whole, out);
+    let (mut entities, twice) =
+        settle(found.declared, known, claims, &names, &mut org_problem, out);
+    let all_sent = broken.retain_confirmed(&mut entities, known, claims, whole, out);
     // A portal that has what waits here, from before this connector's memory, must not remove it.
     let whole = whole && (all_sent || last.is_some_and(|l| l.whole));
     broken.missing.extend(found.misspelled);
@@ -566,6 +588,7 @@ async fn read(
         org_problem,
         whole,
         broken: why,
+        unread: broken.unread().into_iter().map(Into::into).collect(),
         missing: broken.missing,
         dead: broken.dead,
         broken_repos: broken.why.into_keys().collect(),
@@ -617,6 +640,7 @@ impl Broken {
         &self,
         entities: &mut Vec<Entity>,
         known: &Known,
+        claims: &Claims,
         whole: bool,
         out: &mut Out,
     ) -> bool {
@@ -624,7 +648,17 @@ impl Broken {
             return true;
         }
         let before = entities.len();
-        entities.retain(|entity| self.can_confirm(entity, known, whole));
+        let unread = self.unread();
+        // Membership has its own trust boundary and must still reflect removals when unrelated
+        // files break. With complete history, settle already protected previous holders.
+        entities.retain(|entity| {
+            let name = entity.reference.canonical();
+            is_org(&entity.reference.kind)
+                || known
+                    .get(&name)
+                    .is_some_and(|repo| whole || repo == &entity.repo)
+                || claims.may_claim(&name, &entity.repo, &unread)
+        });
         let all = entities.len() == before;
         if !all {
             out.log(
@@ -635,21 +669,10 @@ impl Broken {
         all
     }
 
-    /// A file we never read might declare any name. Trust an established holder or a
-    /// declaration with no unreadable *other* repository. Membership has its own trust
-    /// boundary and must still reflect removals when unrelated files break.
-    fn can_confirm(&self, entity: &Entity, known: &Known, whole: bool) -> bool {
-        // With complete history, settle already protected previous holders. A
-        // previously unresolved duplicate, however, still has no known holder.
-        is_org(&entity.reference.kind)
-            || known
-                .get(&entity.reference.canonical())
-                .is_some_and(|repo| whole || repo == &entity.repo)
-            || self
-                .vain
-                .iter()
-                .chain(self.why.keys())
-                .all(|repo| repo == &entity.repo)
+    /// The repositories that may declare more than could be read.
+    fn unread(&self) -> BTreeSet<&str> {
+        let repos = self.vain.iter().chain(self.why.keys());
+        repos.map(String::as_str).collect()
     }
 
     fn file(&mut self, repo: &str, path: &str, why: String) {
@@ -744,9 +767,11 @@ impl Broken {
     }
 
     /// Log what could not be read, and return it.
-    fn tell(&self, whole: bool, out: &mut Out) -> Vec<String> {
+    fn tell(&self, whole: bool, sure: bool, out: &mut Out) -> Vec<String> {
         let effect = if whole {
             "what it declared before stays until it is repaired"
+        } else if sure {
+            "what it declares is not known until it is repaired"
         } else {
             "repair the catalog before accepting new claims from other repositories"
         };
@@ -970,6 +995,7 @@ fn by_repo(entities: &[Entity]) -> impl Iterator<Item = (&str, String)> {
 fn settle(
     declared: Vec<Entity>,
     known: &Known,
+    claims: &mut Claims,
     held: &BTreeSet<String>,
     org_problem: &mut Option<String>,
     out: &mut Out,
@@ -1015,7 +1041,8 @@ fn settle(
         let holder = if one_repo {
             Some(same[0].repo.clone())
         } else {
-            known.get(&key).cloned()
+            let declarers = same.iter().map(|e| e.repo.clone()).collect();
+            claims.holder(&key, declarers, known)
         };
         let (level, what) = match holder.and_then(|repo| pick(same, &repo)) {
             None => (

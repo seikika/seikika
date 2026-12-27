@@ -174,6 +174,13 @@ expose `on_resync(kind)` but no scoped refresh.
   "state": "wal:0/16B3748" }
 ```
 
+`"new": true` says that the portal has never held a record of this connector, as far as it can
+tell. It holds none now, and it keeps its records in Postgres or runs in `dev`. A shared portal
+without Postgres starts empty each time, so it never says so. The git-files connector then uses
+what it can read while a file of another repository is broken. Without `new` and without a kept
+`state`, it cannot know whom an entity belonged to, so a new claim waits until that file is
+repaired.
+
 A connector uses a feature's messages only after `welcome` lists the feature, and ignores message
 types, fields and features it does not know. Until it gets a `welcome`, a connector sends only
 what the v0.5.0 release accepts, which closes every message to unknown keys: no `protocol` in

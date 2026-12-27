@@ -25,15 +25,23 @@ use tokio::process::{Child, ChildStdin, ChildStdout};
 /// The portal version a `welcome` names.
 pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The `welcome` for `connector`: the hub's, and `notifications` when the manifest lets it send
-/// them.
-pub(crate) fn welcome(s: &AppState, connector: &str) -> Value {
+/// The `welcome` for `connector`: the hub's, `notifications` when the manifest lets it send them,
+/// and `new` when the portal holds none of its records.
+pub(crate) async fn welcome(s: &AppState, connector: &str) -> Value {
     let mut welcome = s.hub.welcome(connector, SEIKIKA_VERSION);
     let declared = s.manifest.connectors.iter().find(|c| c.name == connector);
     if declared.is_some_and(|c| c.notify)
         && let Some(features) = welcome["features"].as_array_mut()
     {
         features.push(json!("notifications"));
+    }
+    // A shared portal that forgets its records at each restart looks new and is not. That, or a
+    // store that cannot say, leaves a connector to take the careful way.
+    if (s.store.kind() == "postgres" || s.config.auth_mode == "dev")
+        && let Ok(stored) = s.store.snapshot().await
+        && !stored.records.iter().any(|r| r.connector == connector)
+    {
+        welcome["new"] = json!(true);
     }
     welcome
 }
@@ -921,7 +929,7 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> Result
     s.not_started.lock().unwrap().remove(name);
     s.hub.begin_session(name);
     let mut stdin = stdin;
-    let welcome = welcome(s, name);
+    let welcome = welcome(s, name).await;
     let session = async {
         stdin.write_all(format!("{welcome}\n").as_bytes()).await?;
         tokio::select! {

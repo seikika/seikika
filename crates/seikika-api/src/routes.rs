@@ -1375,8 +1375,11 @@ pub(crate) async fn apply_ingest(
     let n = messages.len();
     let registered = messages.iter().any(|m| m["type"] == "register");
     // A resent registration still gets its `welcome`: the first answer may be the one lost.
-    let welcome = |s: &AppState| registered.then(|| crate::connectors::welcome(s, connector));
-    let mut reserved = match batch_number(s, connector, numbered, welcome(s)) {
+    let welcome = async || match registered {
+        true => Some(crate::connectors::welcome(s, connector).await),
+        false => None,
+    };
+    let mut reserved = match batch_number(s, connector, numbered, welcome().await) {
         Ok(n) => n.map(|(instance, seq)| Reserved {
             s: s.clone(),
             connector: connector.to_owned(),
@@ -1408,7 +1411,7 @@ pub(crate) async fn apply_ingest(
     match result {
         Ok(version) => {
             let mut body = json!({"input_version": version, "accepted": n});
-            if let Some(w) = welcome(s) {
+            if let Some(w) = welcome().await {
                 body["welcome"] = w;
             }
             (StatusCode::ACCEPTED, Json(body)).into_response()
