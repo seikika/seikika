@@ -988,7 +988,7 @@ pub async fn poll_commands(
 /// `GET /v1/connectors` — registrations and pending commands (operators).
 pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
@@ -1181,7 +1181,7 @@ pub async fn command_status(
         None => None,
     };
     let mut body = serde_json::to_value(&c).unwrap();
-    if !caller.admin
+    if !caller.reader.admin
         && let Some(fields) = body.as_object_mut()
     {
         fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));

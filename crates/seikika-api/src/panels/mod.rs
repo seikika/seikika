@@ -9,7 +9,7 @@
 mod answers;
 mod markdown;
 
-use crate::access::{Caller, Visibility, facet_needs, redacted};
+use crate::access::{Caller, Guard, Visibility, redacted};
 use crate::reads::owner_is_visible;
 use crate::routes::{coherent, problem, snapshot_for, with_snapshot};
 use crate::state::{AppState, Published};
@@ -203,10 +203,10 @@ impl Display {
 }
 
 /// What the caller gets of one panel on one entity.
-enum Found {
+enum Found<'a> {
     /// The entity has no key in the tool.
     None,
-    Withheld(String),
+    Withheld(Guard<'a>),
     /// The rule's `select` cannot be read for this entity.
     Unreadable(String),
     /// The entity's keys, or for a `team` those of what it owns.
@@ -241,7 +241,7 @@ impl<'a, 'b> Finder<'a, 'b> {
         rules: impl Iterator<Item = &'a PanelRule>,
         id: &str,
         vis: Visibility,
-    ) -> Vec<(&'a PanelRule, Found)> {
+    ) -> Vec<(&'a PanelRule, Found<'a>)> {
         let Some(entity) = self.p.derived.entities.get(id).filter(|_| vis.view) else {
             return Vec::new();
         };
@@ -261,8 +261,8 @@ impl<'a, 'b> Finder<'a, 'b> {
         rules
             .map(|rule| {
                 let facet = rule.facet.as_deref();
-                let found = match withheld(kind, &rule.select, facet, self.caller.admin, vis) {
-                    Some(facet) => Found::Withheld(facet.to_owned()),
+                let found = match withheld(kind, &rule.select, facet, &self.caller.reader, vis) {
+                    Some(guard) => Found::Withheld(guard),
                     None => match self.select(rule, &entity) {
                         Ok(keys) if keys.is_empty() => Found::None,
                         Ok(keys) => Found::Keys { keys, team: false },
@@ -283,7 +283,7 @@ impl<'a, 'b> Finder<'a, 'b> {
 
     /// The panels of what `owner` owns, with the keys of the entities whose panel the caller may
     /// see. What is withheld is left out without a word: that it exists is not for this reader.
-    async fn of_team(&self, owner: &str) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+    async fn of_team(&self, owner: &str) -> Result<Vec<(&'a PanelRule, Found<'a>)>, Response> {
         let team = || self.s.manifest.panels.iter().filter(|r| r.team);
         let owned = self.p.by_field.owned_by(&self.p.derived, owner);
         let shown = |id: &&str| {
@@ -319,7 +319,7 @@ fn find<'a>(
     caller: &Caller,
     id: &str,
     vis: Visibility,
-) -> Vec<(&'a PanelRule, Found)> {
+) -> Vec<(&'a PanelRule, Found<'a>)> {
     Finder::new(s, p, caller).on(s.manifest.panels.iter(), id, vis)
 }
 
@@ -330,7 +330,7 @@ async fn find_all<'a>(
     caller: &Caller,
     id: &str,
     vis: Visibility,
-) -> Result<Vec<(&'a PanelRule, Found)>, Response> {
+) -> Result<Vec<(&'a PanelRule, Found<'a>)>, Response> {
     let finder = Finder::new(s, p, caller);
     let mut found = finder.on(s.manifest.panels.iter(), id, vis);
     found.retain(|(_, f)| !matches!(f, Found::None));
@@ -458,10 +458,9 @@ async fn allowed<'a>(
     let found = found.into_iter().find(|(rule, _)| rule.name == panel);
     match found {
         None | Some((_, Found::None)) => Err(missing(format!("{id} has no panel {panel}"))),
-        Some((rule, Found::Withheld(facet))) => {
-            let needs = facet_needs(Some(&facet)).unwrap_or("can_view_details");
+        Some((rule, Found::Withheld(guard))) => {
             let mut body = empty(id, rule);
-            body["items"] = redacted(&p.derived, id, needs);
+            body["items"] = redacted(&p.derived, id, guard);
             Err(Json(body).into_response())
         }
         Some((rule, Found::Unreadable(why))) => {

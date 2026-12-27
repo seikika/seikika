@@ -1,6 +1,7 @@
 //! Project named collections from the same reader-visible entities as their detail links.
 
-use super::{Audience, facet_needs, reportable_field};
+use super::{Audience, reportable_field};
+use crate::access::Guard;
 use seikika_derive::Derived;
 use seikika_model::{Manifest, extend, manifest::Kind};
 use serde::Serialize;
@@ -88,8 +89,8 @@ fn visible_field<'a>(
     if !reportable_field(root, children_kind == Some(&kind.name)) {
         return None;
     }
-    let facet = kind.fields.get(name)?.facet.as_deref();
-    if facet_needs(facet).is_some() && !audience.is_some_and(|a| !a.guest && a.facet(id, facet)) {
+    let guard = Guard::field(Some(kind.fields.get(name)?));
+    if guard.restricted() && !audience.is_some_and(|a| !a.guest && a.reads(id, guard)) {
         return None;
     }
     extend::get(fields, name)
@@ -141,7 +142,7 @@ mod tests {
         }
         let mut a = Audience {
             subject: Some("user:ann"),
-            admin: false,
+            reader: Default::default(),
             guest: false,
             groups: BTreeSet::new(),
             entities: ["pkg:alpha", "pkg:beta"]
@@ -187,7 +188,7 @@ mod tests {
         );
         assert_eq!(public["collections"][2]["members"], json!([]));
         a.guest = false;
-        a.admin = true;
+        a.reader.admin = true;
         let admin = result(Some(&a));
         assert_eq!(
             admin["entities"]["pkg:alpha"]["relations"],

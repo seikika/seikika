@@ -113,7 +113,7 @@ async fn visible_views<'a>(
     let access = state.visibility(caller, &ids).await?;
     let audience = Audience {
         subject: Some(&caller.subject),
-        admin: caller.admin,
+        reader: caller.reader.clone(),
         guest: false,
         entities: ids.into_iter().zip(access).collect(),
         groups: BTreeSet::new(),

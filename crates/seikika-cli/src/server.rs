@@ -360,6 +360,13 @@ async fn start_authz(
     let dsl = std::fs::read_to_string(root.join(&authz.model))
         .map_err(|e| format!("{}: {e}", authz.model))?;
     let model = seikika_authz::fga_dsl::to_json(&dsl)?;
+    if !authz.readers.is_empty() && !seikika_authz::fga_dsl::has_relation(&model, "group", "member")
+    {
+        return Err(format!(
+            "authz.readers names groups, but {} has no `member` relation on `group`, so nobody would be in them",
+            authz.model
+        ));
+    }
     let datastore = match database_url {
         Some(url) => {
             let configured = std::env::var("SEIKIKA_OPENFGA_DATASTORE_URI").ok();

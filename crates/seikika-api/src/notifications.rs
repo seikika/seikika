@@ -201,7 +201,7 @@ async fn addressed_to(s: &AppState, caller: &Caller, p: &Published) -> Result<Se
         .map(str::to_owned)
         .collect();
     let groups: Vec<String> = groups.into_iter().collect();
-    let mine = s.member_groups(caller, &groups).await?;
+    let mine = s.member_groups(&caller.user, &groups).await?;
     let owned = owners
         .into_iter()
         .filter(|(_, owner)| {
@@ -387,7 +387,7 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
         };
         Ok((
             page(&s, &caller, &p, select, COUNT_LIMIT).await?,
-            caller.admin,
+            caller.reader.admin,
         ))
     };
     match read.await {

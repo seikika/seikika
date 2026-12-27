@@ -110,6 +110,31 @@ pub struct FieldOrigin {
 }
 
 impl Manifest {
+    /// Note on each field and scorecard the groups that `authz.readers` names for it.
+    fn name_readers(&mut self) {
+        for grant in self.authz.iter().flat_map(|a| &a.readers) {
+            for (kind, names) in &grant.fields {
+                let Some(kind) = self.kinds.iter_mut().find(|k| &k.name == kind) else {
+                    continue;
+                };
+                for name in names {
+                    if let Some(field) = kind.fields.get_mut(name) {
+                        field.readers.extend(grant.groups.iter().cloned());
+                    }
+                }
+            }
+            for (card, parts) in &grant.scorecards {
+                let Some(card) = self.scorecards.iter_mut().find(|c| &c.name == card) else {
+                    continue;
+                };
+                for part in parts {
+                    let readers = card.readers.entry(part.clone()).or_default();
+                    readers.extend(grant.groups.iter().cloned());
+                }
+            }
+        }
+    }
+
     /// A minimum level for new languages requires the reserved connector's inventory.
     pub fn requires_language_inventory(&self) -> bool {
         self.scorecards.iter().any(|card| {
@@ -152,6 +177,7 @@ impl<'de> Deserialize<'de> for Manifest {
         let conflicts = crate::extend::fold(&mut doc);
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
         m.extension_conflicts = conflicts;
+        m.name_readers();
         Ok(m)
     }
 }
@@ -984,6 +1010,9 @@ pub struct Field {
     pub to: Option<String>,
     pub items: Option<String>,
     pub facet: Option<String>,
+    /// Groups that may read it although its facet does not admit them, from `authz.readers`.
+    #[serde(skip)]
+    pub readers: Vec<String>,
     pub computed: Option<String>,
     /// Fixed relation sequence for this computation. Prefix inbound steps with a caret.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1217,6 +1246,10 @@ pub struct Scorecard {
     /// `{newEntitiesAtLeast: <level>}`: ratchet policy for entities new since the baseline.
     pub ratchet: Option<Value>,
     pub facets: Option<Value>,
+    /// Groups that may read the `summary` or the `details` although its facet does not admit
+    /// them, from `authz.readers`.
+    #[serde(skip)]
+    pub readers: BTreeMap<String, Vec<String>>,
 }
 
 impl Scorecard {
@@ -1722,6 +1755,22 @@ pub struct Authz {
     #[serde(default)]
     pub tests: Vec<String>,
     pub tuples: Vec<TupleDerivation>,
+    /// Groups that may read parts of the catalog their facets keep from them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub readers: Vec<ReaderGrant>,
+}
+
+/// Lets the members of some groups read named restricted fields and scorecard parts, of the
+/// entities they may view, and nothing else.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ReaderGrant {
+    pub groups: Vec<String>,
+    /// Field names by kind.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Vec<String>>,
+    /// `summary` or `details`, by scorecard.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub scorecards: BTreeMap<String, Vec<String>>,
 }
 
 /// Static tuples or an expression that emits tuples for each entity of a kind.
