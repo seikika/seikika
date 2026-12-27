@@ -376,7 +376,6 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
-| `POST /v1/connectors/{name}/removals` | A portal administrator accepts a removal that the last full read held: `kind`, and `missing` as shown. Answers 202 with the `command` that reads the kind again (D01MAV6GHZAF839BX8D9PJWN113) |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
 | `POST /v1/plans` | Remote plan (CI OIDC token) |
 | `GET /v1/snapshot` · `/healthz` · `/readyz` · `/metrics` | Snapshot info, health, Prometheus |

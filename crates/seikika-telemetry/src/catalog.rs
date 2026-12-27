@@ -40,8 +40,6 @@ pub mod names {
     pub const CONNECTOR_FAILED_READS: &str = "seikika_connector_failed_reads";
     /// Whether the last read of a kind left something out.
     pub const CONNECTOR_INCOMPLETE_READ: &str = "seikika_connector_incomplete_read";
-    /// Records that a full read did not report and that wait for an administrator.
-    pub const CONNECTOR_HELD_REMOVALS: &str = "seikika_connector_held_removals";
     /// Entities waiting for score recomputation.
     pub const SCORING_BACKLOG: &str = "seikika_scoring_backlog";
     /// Action runs, labelled by action and state.
@@ -71,7 +69,6 @@ pub mod names {
         CONNECTOR_FRESHNESS_SECONDS,
         CONNECTOR_FAILED_READS,
         CONNECTOR_INCOMPLETE_READ,
-        CONNECTOR_HELD_REMOVALS,
         SCORING_BACKLOG,
         ACTION_RUNS_TOTAL,
         INDEX_FRESHNESS_SECONDS,
@@ -260,15 +257,6 @@ pub fn set_connector_incomplete_read(connector: &str, kind: &str, incomplete: bo
         c.connector_incomplete_read
             .with_label_values(&[connector, kind])
             .set(i64::from(incomplete));
-    }
-}
-
-/// Set how many records of a kind are kept although the last full read did not report them.
-pub fn set_connector_held_removals(connector: &str, kind: &str, records: usize) {
-    if let Some(c) = global() {
-        c.connector_held_removals
-            .with_label_values(&[connector, kind])
-            .set(i64::try_from(records).unwrap_or(i64::MAX));
     }
 }
 

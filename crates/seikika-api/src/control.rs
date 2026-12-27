@@ -696,7 +696,7 @@ fn request_document(r: &Request) -> Value {
            "external_ids": r.external_ids, "selector": r.selector, "since": r.since,
            "reason": r.reason, "priority": r.priority, "timeout_ms": r.timeout_ms,
            "requested_by": r.requested_by, "body": r.body, "idempotent": r.idempotent,
-           "keep_records": r.keep_records, "accepted_removals": r.accepted_removals})
+           "keep_records": r.keep_records})
 }
 
 fn request_from(v: &Value) -> Result<Request, String> {
@@ -721,7 +721,6 @@ fn request_from(v: &Value) -> Result<Request, String> {
         body: object("body"),
         idempotent: v["idempotent"] == true,
         keep_records: v["keep_records"] == true,
-        accepted_removals: v["accepted_removals"].as_u64().unwrap_or(0) as usize,
         ..Request::new(
             v["connector"].as_str().ok_or("no connector named")?,
             command,

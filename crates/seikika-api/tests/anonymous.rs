@@ -86,7 +86,6 @@ fn body(route: &str) -> Value {
         }
         "/v1/notifications/read" => json!({"notifications": []}),
         "/v1/notifications/settings" => json!({"mute": []}),
-        "/v1/connectors/{name}/removals" => json!({"kind": "repository", "missing": 1}),
         _ => json!({"value": "test", "entity": "repository:ledger", "inputs": {}}),
     }
 }

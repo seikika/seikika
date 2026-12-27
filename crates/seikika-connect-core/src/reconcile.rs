@@ -49,31 +49,6 @@ pub enum Plan {
 /// assert!(matches!(plan(&stored, &seen, true), Plan::Hold { .. }));
 /// ```
 pub fn plan<S: AsRef<str>>(existing: &[S], seen: &BTreeSet<String>, tainted: bool) -> Plan {
-    plan_accepting(existing, seen, tainted, 0)
-}
-
-/// [`plan`], for a snapshot that may delete up to `accepted` records whatever their share, because
-/// an administrator looked at that many and accepted it. More than that is held again, and so is
-/// every delete of a snapshot with a hidden id.
-///
-/// # Examples
-///
-/// ```
-/// use seikika_connect_core::reconcile::{plan_accepting, Plan};
-/// use std::collections::BTreeSet;
-///
-/// let stored = ["a:1", "a:2", "a:3"];
-/// let none = BTreeSet::new();
-/// assert!(matches!(plan_accepting(&stored, &none, false, 3), Plan::Delete { .. }));
-/// assert!(matches!(plan_accepting(&stored, &none, false, 2), Plan::Hold { .. }));
-/// assert!(matches!(plan_accepting(&stored, &none, true, 3), Plan::Hold { .. }));
-/// ```
-pub fn plan_accepting<S: AsRef<str>>(
-    existing: &[S],
-    seen: &BTreeSet<String>,
-    tainted: bool,
-    accepted: usize,
-) -> Plan {
     let missing: Vec<String> = existing
         .iter()
         .map(AsRef::as_ref)
@@ -90,8 +65,7 @@ pub fn plan_accepting<S: AsRef<str>>(
             reason: "a quarantined message left the snapshot incomplete".into(),
         };
     }
-    let share = missing.len() as f64 / existing.len() as f64;
-    if existing.len() > 1 && share >= DELETION_THRESHOLD && missing.len() > accepted {
+    if existing.len() > 1 && missing.len() as f64 / existing.len() as f64 >= DELETION_THRESHOLD {
         return Plan::Hold {
             missing: missing.len(),
             existing: existing.len(),

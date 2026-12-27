@@ -162,24 +162,6 @@ tests:
       - labels: ALERTS{alertstate="firing",alertname="SeikikaSourceFails",connector="backstage",job="portal",kind="component",severity="warning"}
         value: 1
 
-  - name: >-
-      a source answers without nearly all of its records, until someone
-      accepts it
-    interval: 1m
-    input_series:
-    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
-      values: 0+0x60
-    - series: seikika_connector_held_removals{job="portal",instance="a",connector="hr",kind="team"}
-      values: 0 38+0x20 0+0x20
-    promql_expr_test:
-    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 9m, exp_samples: []}
-    - expr: ALERTS{alertstate="firing"}
-      eval_time: 12m
-      exp_samples:
-      - labels: ALERTS{alertstate="firing",alertname="SeikikaRemovalWaits",connector="hr",job="portal",kind="team",severity="warning"}
-        value: 1
-    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 22m, exp_samples: []}
-
   - name: a file with an error is left out of every read, and no read fails
     interval: 1m
     input_series:

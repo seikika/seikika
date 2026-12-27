@@ -39,10 +39,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/me", get(me))
         .route("/v1/connectors", get(crate::connectors::list_connectors))
         .route(
-            "/v1/connectors/{name}/removals",
-            post(crate::removals::accept),
-        )
-        .route(
             "/v1/connectors/{name}/commands",
             get(crate::connectors::poll_commands),
         )

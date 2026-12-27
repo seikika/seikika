@@ -24,7 +24,6 @@ pub mod panels;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
-pub mod removals;
 pub mod report;
 mod rounds;
 pub mod routes;

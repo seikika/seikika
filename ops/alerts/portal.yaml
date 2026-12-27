@@ -86,18 +86,6 @@ groups:
           error. The catalog keeps what that part declared before. If it
           defines groups, someone removed from one keeps their access. GET
           /v1/connectors shows the error.
-    - alert: SeikikaRemovalWaits
-      expr: max by (job, connector, kind) (seikika_connector_held_removals) > 0
-      for: 10m
-      labels: {severity: warning}
-      annotations:
-        summary: Seikika keeps records that a source no longer has
-        description: >-
-          The last read of {{ $labels.kind }} by the connector
-          {{ $labels.connector }} left out {{ $value }} records, which is nearly
-          all of them. The catalog keeps them. If they define groups, someone
-          removed from one keeps their access. Check the source, then accept the
-          removal in Operations if it is right.
     - alert: SeikikaSourceStale
       expr: >-
         min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max

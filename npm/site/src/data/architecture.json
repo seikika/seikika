@@ -1,7 +1,7 @@
 {
   "parts": [
     { "id": "collect", "label": "Collect", "does": "Starts connectors, asks them for records and accepts what they send.",
-      "crates": ["seikika-connect", "seikika-connect-core", "seikika-secrets"], "api": ["connectors", "removals", "control", "live", "confine"] },
+      "crates": ["seikika-connect", "seikika-connect-core", "seikika-secrets"], "api": ["connectors", "control", "live", "confine"] },
     { "id": "store", "label": "Store", "does": "Keeps records and run history in memory or Postgres.", "crates": ["seikika-store"] },
     { "id": "configure", "label": "Read settings", "does": "Loads the manifest and its packages, and refuses what does not fit the schema.",
       "crates": ["seikika-model", "seikika-expr", "seikika-languages"] },
