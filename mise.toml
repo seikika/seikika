@@ -1095,6 +1095,16 @@ description = "GitLab acceptance: federated actions through merge requests and p
 run = "scripts/gitlab-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:gitlab:templates"]
+description = "Backstage templates that publish to GitLab, against the running GitLab harness"
+run = "node --test scripts/gitlab/templates.test.mjs"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:template-places"]
+description = "Backstage templates that change Gitea, Argo CD and Kubernetes, against real ones in containers (needs Docker)"
+run = "scripts/template-places/harness.sh test"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:gitlab:example"]
 description = "Run one example's GitLab acceptance scenario against the running harness"
 usage = 'arg "<scenario>" help="The scenario, e.g. examples/NAME/acceptance-gitlab.py"'

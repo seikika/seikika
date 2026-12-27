@@ -7,6 +7,7 @@
 #   scripts/template-places/harness.sh up      start them, and write their addresses and tokens
 #   scripts/template-places/harness.sh env     print the path of that file
 #   scripts/template-places/harness.sh down    remove them
+#   scripts/template-places/harness.sh test    start them, run the tests and remove them
 set -euo pipefail
 
 GITEA=gitea/gitea:1.25
@@ -14,9 +15,9 @@ K3S=rancher/k3s:v1.34.1-k3s1
 # The newest release that Docker Hub has. Argo CD publishes later ones to quay.io.
 ARGOCD_VERSION=v2.6.15
 ARGOCD=argoproj/argocd:$ARGOCD_VERSION
-REDIS=redis:7-alpine
+VALKEY=valkey/valkey:8.1-alpine
 state=${XDG_STATE_HOME:-$HOME/.local/state}/seikika/template-places
-names=(seikika-places-gitea seikika-places-k3s seikika-places-redis seikika-places-argocd-repo seikika-places-argocd)
+names=(seikika-places-gitea seikika-places-k3s seikika-places-valkey seikika-places-argocd-repo seikika-places-argocd)
 
 run() {
   local name=$1
@@ -55,7 +56,7 @@ up() {
     -e GITEA__server__ROOT_URL=http://127.0.0.1:3300/ "$GITEA"
   run seikika-places-k3s --privileged "$K3S" server --disable-agent --https-listen-port 6450 \
     --bind-address 127.0.0.1 --disable traefik,servicelb,metrics-server,local-storage,coredns
-  run seikika-places-redis "$REDIS" redis-server --port 6390 --bind 127.0.0.1
+  run seikika-places-valkey "$VALKEY" valkey-server --port 6390 --bind 127.0.0.1
 
   wait_for Gitea curl -sf http://127.0.0.1:3300/api/v1/version
   gitea admin user create --admin --username root --email root@example.com --random-password --must-change-password=false >/dev/null
@@ -152,8 +153,13 @@ case ${1:-} in
 up) up ;;
 env) echo "$state/env" ;;
 down) down ;;
+test)
+  trap down EXIT
+  up >/dev/null
+  node --test "$(dirname "$0")/places.test.mjs"
+  ;;
 *)
-  sed -n '2,10p' "$0" >&2
+  sed -n '2,11p' "$0" >&2
   exit 2
   ;;
 esac

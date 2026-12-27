@@ -1,11 +1,11 @@
 [package]
 name = "seikika-templates"
-description = "Seikika: carries out a Backstage software template on GitHub or GitLab, after a preview."
+description = "Seikika: carries out a Backstage software template on GitHub, GitLab and other services, after a preview."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-homepage = "https://seikika.com/connectors/github/"
+homepage = "https://seikika.com/operators/backstage-templates/"
 documentation = "https://docs.rs/seikika-templates"
 rust-version.workspace = true
 publish.workspace = true

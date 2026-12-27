@@ -154,6 +154,11 @@
     "task": "Check a portal change against its previous state",
     "url": "https://crates.io/crates/seikika-store"
   },
+  "seikika-templates": {
+    "guide": "/operators/backstage-templates/",
+    "task": "Bring your Backstage templates to a portal",
+    "url": "https://crates.io/crates/seikika-templates"
+  },
   "seikika-surface": {
     "guide": "/operators/surfaces/",
     "task": "Declare a surface in a portal",

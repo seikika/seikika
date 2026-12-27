@@ -59,7 +59,7 @@ before(async () => {
   const eng = await api(`/groups/${id(org)}`);
   // Nothing outside the group is within reach of the connector's own token.
   const expires = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
-  ({ token } = await api(`/groups/${eng.id}/access_tokens`, 'POST', { name: 'seikika', scopes: ['api'], access_level: 50, expires_at: expires }));
+  ({ token } = await api(`/groups/${eng.id}/access_tokens`, 'POST', { name: 'seikika', scopes: ['api'], access_level: 40, expires_at: expires }));
   const ann = await api('/users', 'POST', { username: `ann-${top}`, name: 'Ann', email: `ann-${top}@example.com`, force_random_password: true, skip_confirmation: true });
   await api(`/groups/${eng.id}/members`, 'POST', { user_id: ann.id, access_level: 30 });
   await api('/projects', 'POST', { name: 'templates', path: 'templates', namespace_id: eng.id });
