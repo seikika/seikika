@@ -1,7 +1,10 @@
 //! `PgStore`: inputs in Postgres (docs/v1-spec.md §8). Every committed batch gets an input version
 //! from a sequence; snapshots are `REPEATABLE READ` reads of all inputs at one version.
 
-use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
+use crate::{
+    InputSnapshot, MEMORY_KIND, NativeValue, OWN_PAGE, OWN_PAGE_BYTES, OwnRecord, OwnRecords,
+    Record, Store, StoreError,
+};
 use serde_json::Value;
 use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
@@ -83,6 +86,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     (
         "0013_kept_deliveries",
         include_str!("../migrations/0013_kept_deliveries.sql"),
+    ),
+    (
+        "0014_token_holder",
+        include_str!("../migrations/0014_token_holder.sql"),
     ),
 ];
 
@@ -582,6 +589,25 @@ impl PgStore {
         batch: &[Value],
     ) -> Result<u64, StoreError> {
         let version = Self::new_version(&mut tx, Some(connector), "ingest").await?;
+        // `new_version` holds the lock every writer takes, so what this finds stays so.
+        for msg in batch {
+            let field = |k: &str| msg[k].as_str().unwrap_or_default();
+            let Some(expected) = msg["if_version"].as_u64() else {
+                continue;
+            };
+            let found: Option<i64> = sqlx::query_scalar(
+                "SELECT version FROM seikika.raw_records
+                 WHERE connector = $1 AND kind = $2 AND external_id = $3",
+            )
+            .bind(connector)
+            .bind(field("kind"))
+            .bind(field("externalId"))
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(err)?;
+            let found = found.unwrap_or(0).cast_unsigned();
+            crate::unchanged(field("externalId"), expected, found)?;
+        }
         let (mut records, mut deletes) = (0i32, 0i32);
         let mut command: Option<String> = None;
         for msg in batch {
@@ -671,8 +697,9 @@ impl Store for PgStore {
         let rows = sqlx::query(
             "SELECT connector, kind, external_id, data,
                     to_char(observed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
-             FROM seikika.raw_records ORDER BY connector, kind, external_id",
+             FROM seikika.raw_records WHERE kind <> $1 ORDER BY connector, kind, external_id",
         )
+        .bind(MEMORY_KIND)
         .fetch_all(&mut *tx)
         .await
         .map_err(err)?;
@@ -714,6 +741,44 @@ impl Store for PgStore {
         })
     }
 
+    async fn own_records(&self, query: OwnRecords<'_>) -> Result<Vec<OwnRecord>, StoreError> {
+        // The first record of a page is given whatever its size, so each page gets further.
+        let rows = self
+            .ask(|connection| {
+                Box::pin(
+                    sqlx::query(
+                        "SELECT external_id, version, data FROM (
+                             SELECT external_id, version, data,
+                                    sum(octet_length(data::text)) OVER (ORDER BY external_id)
+                                        - octet_length(data::text) AS before
+                             FROM (SELECT external_id, version, data FROM seikika.raw_records
+                                   WHERE connector = $1 AND kind = $2 AND version > $3
+                                     AND external_id > $4
+                                   ORDER BY external_id LIMIT $5) page
+                         ) sized WHERE before < $6 ORDER BY external_id",
+                    )
+                    .bind(query.connector.to_owned())
+                    .bind(query.kind.to_owned())
+                    .bind(i64::try_from(query.since).unwrap_or(i64::MAX))
+                    .bind(query.after.to_owned())
+                    .bind(OWN_PAGE as i64)
+                    .bind(OWN_PAGE_BYTES as i64)
+                    .fetch_all(connection),
+                )
+            })
+            .await?;
+        let record = |r: sqlx::postgres::PgRow| OwnRecord {
+            external_id: r.get(0),
+            version: r.get::<i64, _>(1).cast_unsigned(),
+            data: r.get(2),
+        };
+        Ok(rows.into_iter().map(record).collect())
+    }
+
+    fn keeps_memory(&self) -> bool {
+        true
+    }
+
     /// The schema's identity, drawn at random when it was created (`0005_store_epoch`). A restore
     /// from a backup of the schema keeps it, so a reader sees its lower version as a rollback; a
     /// schema created anew, on this cluster or another, starts a new epoch.
@@ -748,6 +813,21 @@ pub struct StoredToken {
     pub created_at: u64,
     pub expires_at: Option<u64>,
     pub revoked: bool,
+    /// The `user:` id of the person it belongs to, as the catalog first knew them.
+    pub holder: Option<String>,
+}
+
+/// What an unrevoked token gives, and to whom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TokenGrant {
+    pub subject: String,
+    pub scope: Option<String>,
+    /// Unix seconds.
+    pub expires_at: Option<i64>,
+    /// The `user:` id of the person it belongs to. `None` while no catalog user had its name.
+    pub holder_user: Option<String>,
+    /// The external ids that this person had.
+    pub holder_ids: Option<Vec<String>>,
 }
 
 /// Durable identity of one installation of a snapshot's permissions. Reinstalling an
@@ -1147,14 +1227,16 @@ impl PgStore {
         Ok(())
     }
 
-    /// Every stored token, or one subject's, oldest first.
+    /// Every stored token, or those with one subject or holder, oldest first.
     pub async fn tokens(&self, subject: Option<&str>) -> Result<Vec<StoredToken>, StoreError> {
         let rows = sqlx::query(
             "SELECT token_hash, subject, label, scope,
                     EXTRACT(EPOCH FROM created_at)::bigint AS created,
                     EXTRACT(EPOCH FROM expires_at)::bigint AS expires,
-                    revoked_at IS NOT NULL AS revoked
-             FROM seikika.tokens WHERE $1::text IS NULL OR lower(subject) = lower($1)
+                    revoked_at IS NOT NULL AS revoked, holder_user
+             FROM seikika.tokens
+             WHERE $1::text IS NULL OR lower(subject) = lower($1)
+                OR lower(holder_user) IN (lower($1), 'user:' || lower($1))
              ORDER BY created_at, token_hash",
         )
         .bind(subject)
@@ -1172,6 +1254,7 @@ impl PgStore {
                     created_at: seconds(row.try_get("created")?),
                     expires_at: row.try_get::<Option<i64>, _>("expires")?.map(seconds),
                     revoked: row.try_get("revoked")?,
+                    holder: row.try_get("holder_user")?,
                 })
             })
             .collect::<Result<_, sqlx::Error>>()
@@ -1191,27 +1274,65 @@ impl PgStore {
         Ok(done.rows_affected() > 0)
     }
 
-    /// The subject, scope and expiry (Unix seconds) of an unrevoked token hash. An expired
-    /// token is returned too, so it is refused as expired rather than as unknown. An error means
-    /// the database could not say, which is not the same as an unknown token.
-    pub async fn token_grant(
+    /// The unrevoked, unexpired tokens whose holder is not known, or has no external id yet: hash
+    /// and subject.
+    pub async fn tokens_without_holder(&self) -> Result<Vec<(String, String)>, StoreError> {
+        sqlx::query_as(
+            "SELECT token_hash, subject FROM seikika.tokens
+             WHERE coalesce(cardinality(holder_ids), 0) = 0 AND revoked_at IS NULL
+               AND (expires_at IS NULL OR expires_at > now())",
+        )
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)
+    }
+
+    /// Record who a token belongs to. A holder who is known by an external id stays, and one who
+    /// is not only gains the ids of the same user.
+    pub async fn hold_token(
         &self,
         hash: &str,
-    ) -> Result<Option<(String, Option<String>, Option<u64>)>, StoreError> {
+        user: &str,
+        ids: &[String],
+    ) -> Result<(), StoreError> {
+        sqlx::query(
+            "UPDATE seikika.tokens SET holder_user = $2, holder_ids = $3
+             WHERE token_hash = $1 AND coalesce(cardinality(holder_ids), 0) = 0
+               AND (holder_user IS NULL OR holder_user = $2)",
+        )
+        .bind(hash)
+        .bind(user)
+        .bind(ids)
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    /// What an unrevoked token hash gives. An expired
+    /// token is returned too, so it is refused as expired rather than as unknown. An error means
+    /// the database could not say, which is not the same as an unknown token.
+    pub async fn token_grant(&self, hash: &str) -> Result<Option<TokenGrant>, StoreError> {
         let hash = hash.to_owned();
-        let row: Option<(String, Option<String>, Option<i64>)> = self
-            .ask(|connection| {
-                Box::pin(
-                    sqlx::query_as(
-                        "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint
+        self.ask(|connection| {
+            Box::pin(
+                sqlx::query(
+                    "SELECT subject, scope, EXTRACT(EPOCH FROM expires_at)::bigint AS expires_at,
+                            holder_user, holder_ids
                      FROM seikika.tokens WHERE token_hash = $1 AND revoked_at IS NULL",
-                    )
-                    .bind(hash.clone())
-                    .fetch_optional(connection),
                 )
-            })
-            .await?;
-        Ok(row.map(|(subject, scope, at)| (subject, scope, at.map(|s| s.max(0) as u64))))
+                .bind(hash.clone())
+                .map(|row: sqlx::postgres::PgRow| TokenGrant {
+                    subject: row.get("subject"),
+                    scope: row.get("scope"),
+                    expires_at: row.get("expires_at"),
+                    holder_user: row.get("holder_user"),
+                    holder_ids: row.get("holder_ids"),
+                })
+                .fetch_optional(connection),
+            )
+        })
+        .await
     }
 
     /// Keep a browser session by the hash of its cookie, and drop the ones that have ended.

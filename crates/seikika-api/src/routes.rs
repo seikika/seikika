@@ -43,6 +43,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::connectors::poll_commands),
         )
         .route(
+            "/v1/connectors/{name}/records",
+            get(crate::connectors::own_records),
+        )
+        .route(
             "/v1/connectors/{name}/resync",
             post(crate::resync::resync_connector),
         )
@@ -164,6 +168,8 @@ async fn coherent_read(
             path,
             "/v1/connectors/{name}/commands" | "/v1/actions" | "/v1/commands/{id}"
         )
+        // A connector reads its own records, which are not part of a snapshot.
+        || path == "/v1/connectors/{name}/records"
         // These wait on a cluster or another tool, so only their permission check is repeated.
         || crate::workloads::is_live(path)
         || path == crate::panels::PANEL
@@ -1201,6 +1207,7 @@ pub(crate) fn store_problem(error: &seikika_store::StoreError) -> Response {
                 "the portal's database cannot store this now; send it again",
             )
         }
+        StoreError::Changed(what) => problem(StatusCode::CONFLICT, "record-changed", what.clone()),
         // Another instance took over while this one was writing.
         StoreError::Conflict(_) => crate::connectors::not_leading(),
         _ => problem(

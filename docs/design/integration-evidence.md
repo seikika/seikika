@@ -14,6 +14,7 @@ that the table names. Guides and comparisons must claim no more than this table.
 | Backstage templates that publish to GitLab | Projects, files, merge requests, groups, variables, issues and pipelines are made as the preview said, with a group access token | GitLab CE 19.6.1 in [templates.test.mjs](../../scripts/gitlab/templates.test.mjs) | GitLab.com, its rate limits, and features of paid editions |
 | Backstage templates that change Gitea, Argo CD and Kubernetes | Repositories, applications, projects and objects are made as the preview said, and refused ones stop it | Gitea 1.25, Argo CD 2.6 and a Kubernetes 1.34 API server without a node, in [template-places](../../scripts/template-places/harness.sh) | A managed cluster, a synced application, and an Argo CD behind single sign-on |
 | GitHub sign-in | The unchanged portal calls `https://github.com` and `https://api.github.com`, sends PKCE and every documented field, signs in the account with the catalog's id and refuses another | Chromium and Emulate behind a proxy that stands for both names ([github-sign-in](../../experiments/real-integrations/github-sign-in/run.sh)). Emulate has no PKCE, so the proxy checks it | An app registered on GitHub.com, and its consent page |
+| Entra ID and Okta provisioning | Every way that either documents to deactivate, delete, rename, add and remove takes effect, also when processes die and answers get lost. A sign-in finds the person by a permanent ID | Requests written from both vendors' documentation, the independent client `scim2-tester`, and [random changes under failures](../../scripts/scim-acceptance.py) compared with what each person can open. A local OpenID Connect provider for the sign-in | What a tenant sends with its default mappings, its schedule and retries, and the values of `externalId`, `oid` and `sub` |
 | Email | STARTTLS and TLS, login, UTF-8 subjects, delivery, a wrong password, and a sender the account may not use | Postfix and Dovecot in [messages](../../experiments/real-integrations/messages/run.py) | A hosted provider: its limits, spam filtering, and SPF and DKIM for the sender's domain |
 | Slack format | The title cannot mention a channel or disguise a link, and the portal's link works | Mattermost, which reads Slack's format, in the same run. It shows both when they are not escaped. Method, content type, `text`, escapes and error statuses agree with Slack's documentation and `@slack/webhook` | A Slack workspace: how it looks there, and rate limits |
 | EKS sign-in | The cluster accepts the token as the mapped role. A token for another cluster name, and another service account, are refused | A k3s API server that asks AWS's `aws-iam-authenticator`. A local STS checks the pod's token against the cluster's keys, and the signature with botocore ([cloud-clusters](../../experiments/real-integrations/cloud-clusters/run.py)) | IAM trust policies, access entries, and Pod Identity's agent |
@@ -47,6 +48,11 @@ limits in the guide.
 
 Pages were read through a web reader that summarizes. The [research log](../research-log/2026-12-26-prove-integrations-without-real-accounts.md)
 says which.
+
+- Microsoft: [SCIM endpoint](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/use-scim-to-provision-users-and-groups),
+  [compatibility flag](https://learn.microsoft.com/en-us/entra/identity/app-provisioning/application-provisioning-config-problem-scim-compatibility),
+  [claims reference](https://learn.microsoft.com/en-us/entra/identity-platform/optional-claims-reference)
+- Okta: [SCIM 2.0 protocol reference](https://developer.okta.com/docs/api/openapi/okta-scim/guides/scim-20/)
 
 - GitHub: [REST description](https://github.com/github/rest-api-description) through
   [`@octokit/openapi`](https://www.npmjs.com/package/@octokit/openapi),
