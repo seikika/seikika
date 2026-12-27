@@ -296,7 +296,7 @@ const contracts = {
     assert.equal(await where.getByLabel("Region").inputValue(), "europe-west1");
     await where.getByLabel("Cloud (required)").selectOption({ label: "Amazon Web Services" });
     assert.equal(await where.getByLabel("AWS account").inputValue(), "123456789012", "the typed value comes back");
-    assert.equal(await page.getByRole("group", { name: "Resilience" }).count(), 1);
+    await page.getByRole("group", { name: "Resilience" }).waitFor();
   },
   "hosted-portal--create-service-problems": async (page) => {
     const invalid = page.locator('[aria-invalid="true"]');
