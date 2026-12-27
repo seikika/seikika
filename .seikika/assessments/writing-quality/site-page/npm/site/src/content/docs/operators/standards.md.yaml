@@ -1,13 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 6e9e0c05ec7f
+subjectHash: 744813ffcea8
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
   - Codex v0.7.0 release assessor
@@ -16,89 +14,81 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.13.0 writing assessor
   - Codex operator documentation review
-at: 2026-12-27T07:43:45Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: audience-fit
-    revision: 1
     verdict: pass
     reason: >-
-      The opening tells a scorecard, a campaign and a track apart by what the
-      operator wants to do. The hearing steps are divided between the steward
-      and the adopter. The charter section now names the field and the request
-      that give the principal of a person on a served portal.
+      The guide distinguishes the ongoing scorecard from a time-bound goal and
+      assigns correction and verification to different people.
+    revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 8
       text: Keep a **scorecard** for an ongoing standard.
     - path: npm/site/src/content/docs/operators/standards.md
-      line: 57
-      text: >-
-        use the `subject` that `GET /v1/me` returns to each person, spelled the
-        same way.
+      line: 103
+      text: Steward account
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 109
+      text: Adopter account
   - criterion: task-completion
-    revision: 1
     verdict: pass
     reason: >-
-      I followed the campaign, accepted regression, hearing and waiver
-      procedures in a fresh checkout of the repo portal starter, and each
-      reached the end state on the page. The campaign counted 0 of 1
-      repositories. With two Unix accounts, a rejection was acknowledged,
-      corrected and then verified. A waived rule kept its evidence, and failed
-      again after the pinned file changed and after the expiry date. At first
-      validation stopped at the waiver, because the page did not say what the
-      pinned path is relative to. It now does. The served portal, appeals and
-      gate holds were not tried.
+      The example campaign showed zero of one repositories meeting silver
+      after validation and a baseline capture. The guide’s correction and
+      verification commands passed both hearing audits with separate fixture
+      roles. The previous version remained available.
+    revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 36
-      text: seikika campaign repository-basics --portal .seikika
+      text: seikika campaign repository-basics
     - path: npm/site/src/content/docs/operators/standards.md
-      line: 122
-      text: >-
-        `PATH` is also relative to the manifest directory, so a portal in
-        `.seikika` reaches a file at the repository root with `../`.
-    - path: .seikika/writing-evidence/standards.json
-      line: 15
-      text: The review state went from open to acknowledged to corrected
-  - criterion: example-accuracy
-    revision: 1
-    verdict: pass
-    reason: >-
-      The commands ran with a CLI built from cbf8170d, which reports 0.19.0.
-      The correct and verify commands take the case head as the page says, and
-      the warning about a lapsed waiver has the words that the page quotes.
-      The waiver example pinned dist-workspace.toml, a path that fails
-      validation for a portal in .seikika. The example now uses
-      ../dist-workspace.toml, and its digest of zeros is a placeholder. The
-      receipt records the runs and what they leave out.
-    quotes:
-    - path: npm/site/src/content/docs/operators/standards.md
-      line: 132
-      text: 'until: [{file: ../dist-workspace.toml,'
+      line: 105
+      text: seikika rebellion respond CASE correct
     - path: npm/site/src/content/docs/operators/standards.md
       line: 111
       text: seikika rebellion respond CASE verify
-    - path: .seikika/writing-evidence/standards.json
-      line: 20
-      text: >-
-        and again after the expiry date, the rule failed and the report printed
-        the WARN line.
-  - criterion: accessibility
-    revision: 1
+  - criterion: example-accuracy
     verdict: pass
     reason: >-
-      I built the Next edition and opened the page in Chromium at 375 and 1280
-      pixels. The page did not scroll sideways, and long code scrolls inside
-      its own box. The heading levels are in order. With Tab I reached all 22
-      links in the text, each with a visible outline. Enter on each of the 7
-      copy buttons copied its block. The waiver path was corrected after that
-      build, which changes one sentence and one value. I did not use a screen
-      reader.
+      On a starter checkout with a missing license I supplied the decision
+      file, adapted the target and used the real checksum. The report waived
+      the failure until I edited the pinned root file. It then warned and
+      counted the failure again. GET /v1/me returns the subject field in
+      crates/seikika-api/src/routes.rs.
+    revision: 1
     quotes:
-    - path: .seikika/writing-evidence/standards.json
-      line: 24
-      text: Reached all 22 links and copied from all 7 code blocks.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 124
+      text: ../dist-workspace.toml
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 137
+      text: the waiver stops applying
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 57
+      text: GET /v1/me
+  - criterion: accessibility
+    verdict: pass
+    reason: >-
+      The headings separate tracking a campaign from recording an exception.
+      The waiver includes the relative path and a text command to compute its
+      digest. Chromium at 390 and 1280 CSS pixels showed no page overflow. Tab
+      reached the first code copy button and Enter copied the displayed
+      example at both widths. This checks that path only.
+    revision: 1
+    quotes:
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 16
+      text: Track a goal with a campaign
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 120
+      text: Record an exception for one finding
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 124
+      text: sha256sum dist-workspace.toml
 summary: >-
-  The campaign, hearing and waiver procedures work as written after a
-  correction to the waiver path. The served portal, appeals and gate holds
-  remain untried.
+  The starter campaign, separate-role correction cycle and waiver expiry
+  on a changed file worked with the local 0.20 CLI. Served browser sign-in
+  and calendar expiry were outside the exercise.

@@ -3,11 +3,9 @@ entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
 subjectHash: 0f34074066d3
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
@@ -23,60 +21,70 @@ contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
-at: 2026-12-27T09:21:08Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      Each way to a credential that the contract names has a direct test: a
-      sibling's environment and memory, the server's environment, the settings
-      of OpenFGA, a mounted secrets directory, and the variables a connector
-      starts with. Another test covers the approval key: a shared server signs
-      only with the key in the named variable and neither makes nor reads a
-      file. A development server and seikika run in a checkout do keep one.
-      The page federate-actions.md and T24 in the threat model say so. The
-      refusal and the visible fallback without Landlock are tested through the
-      built server. The image also keeps its user from reading the openfga
-      program, and no test here checks that.
+      The sibling probe checks both environment and memory. A started child
+      also exposes its inherited variable set to the test. A populated secrets
+      directory must prevent startup. With Landlock unavailable the smoke test
+      distinguishes required refusal from visible best-effort fallback. The
+      Linux configuration test checks the intended reader and a separate
+      process. When anonymous memory cannot be reopened, even on Linux, the
+      fallback uses a private file with cleanup. The shared approval test
+      checks key selection at startup. It does not cover dispatch or image
+      permissions.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 224
-      text: async fn a_confined_connector_cannot_read_a_sibling() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 73
-      text: fn a_same_user_process_cannot_read_the_server_environment() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 277
-      text: fn a_shared_server_signs_only_with_the_key_it_is_given() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 111
-      text: >-
-        fn
-        a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
-        {
+      line: 262
+      text: '!confined_environ,'
+    - path: crates/seikika-api/src/confine.rs
+      line: 266
+      text: '!confined_mem,'
     - path: crates/seikika-api/src/connectors.rs
       line: 1425
       text: async fn a_started_connector_has_only_the_listed_variables() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 113
+      text: >-
+        std::fs::write(secrets.path().join("github-app-private-key"),
+        "sibling-key").unwrap();
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 126
+      text: stderr.contains("SEIKIKA_SECRETS_DIR is no longer read"),
+    - path: scripts/security-smoke.py
+      line: 86
+      text: >-
+        expected = {"confinement": mode, "refused": connectors * (mode ==
+        "required"),
+    - path: scripts/security-smoke.py
+      line: 87
+      text: '"unconfined": connectors * (mode == "best-effort"),'
     - path: crates/seikika-authz/src/openfga.rs
       line: 988
       text: async fn the_datastore_uri_and_key_are_in_no_file() {
-    - path: docs/design/federation-threat-model.md
-      line: 156
-      text: '| T24 | The approval signing key is read from the state directory |'
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 1009
+      text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 327
+      text: assert!(log.contains("set federation.signingKey"), "{log}");
+
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The sibling test first opens the same file without confinement, so a
-      host that blocks every read cannot make it pass. The environment test
-      reads the output of the started program, not the list the server intends
-      to pass. For a mounted secret the server must not start, must leave the
-      port closed and must not print the key. The approval test looks for the
-      public key in what the server prints and for a file on disk. The one for
-      OpenFGA reads the settings as OpenFGA does, and then as another program.
-      When I let connectors signal others, or wrote the settings to a file, a
-      test failed.
+      The sibling test first opens the sibling environment without
+      confinement, so a host that blocks every read cannot make it pass. The
+      environment test reads the output of the started program, not the list
+      the server intends to pass. For a mounted secret the server must not
+      start, must leave the port closed and must not print the key. The
+      approval test looks for the public key in what the server prints and for
+      a file on disk. The one for OpenFGA reads the settings as OpenFGA does,
+      and then as another program. When the #979 reviewer let connectors
+      signal others, or wrote the settings to a file, a test failed.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 259
@@ -105,13 +113,14 @@ verdicts:
     verdict: pass
     reason: >-
       The sibling test needs Landlock and a user other than root, and in CI it
-      fails instead of skipping without them. It passed as an unprivileged
-      user with that requirement set, as did the server tests and
-      security-smoke.py. It starts a shell through the production function,
-      not a connector through a server. The test for signals needs Linux 6.12
-      and skips on an older kernel, where that protection does not exist. It
-      ran here on 6.18. The test of OpenFGA's settings runs on Linux only.
-      Elsewhere they are in a private file, which has its own test.
+      fails instead of skipping without them. The #979 reviewer reported
+      passing the sibling, server and security-smoke.py tests as an
+      unprivileged user with that requirement set. It starts a shell through
+      the production function, not a connector through a server. The test for
+      signals needs Linux 6.12 and skips on an older kernel, where that
+      protection does not exist. The #979 trial used Linux 6.18. The test of
+      OpenFGA's settings runs on Linux only. Elsewhere they are in a private
+      file, which has its own test.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 228

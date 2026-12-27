@@ -1,8 +1,8 @@
 {
   "page": "npm/site/src/content/docs/operators/standards.md",
-  "reviewedSource": "cbf8170dc610c363406747f7fe9ad20ac11abfbd",
-  "pageGitBlob": "1f6b734e3d8065e1cfee5d06764ec8dc2af72348",
-  "environment": "Linux, Bash, Seikika CLI and connectors built from cbf8170d (reports 0.19.0), repo portal starter in a fresh checkout",
+  "reviewedSource": "35f381a237b8ac08979a0e1bf9710c835289e81f",
+  "pageGitBlob": "b0e0f64138ae6744429353e977d8a318f30e0350",
+  "environment": "Linux. Checks 1 to 4 in #979 used the 0.19.0 CLI at cbf8170d. Check 5 used the 0.20.0 rehearsal and a local starter checkout.",
   "checks": [
     {
       "command": "seikika validate, report --update, campaign repository-basics, report --update --accept repo-hygiene",
@@ -22,9 +22,14 @@
     {
       "command": "Chromium at 375 x 812 and 1280 x 812 on the built Next page, Tab through main content and activate each Copy button with Enter",
       "result": "No sideways page scroll. Reached all 22 links and copied from all 7 code blocks. Built before the waiver path was corrected, which changed one sentence and one value."
+    },
+    {
+      "command": "seikika report on a starter with an adapted license waiver, then again after editing the pinned file",
+      "result": "With a decision record and a real digest, the relative path reached the root file. Changing the file produced a warning and counted the failure again."
     }
   ],
   "limits": [
-    "The served portal and its API, appeals and gate holds were not rehearsed. The --ci rerun was not run. No screen reader was used."
+    "The served portal and its API, appeals and gate holds were not rehearsed. The --ci rerun was not run. No screen reader was used.",
+    "The corrected page had a separate check of its first copy control at 390 and 1280 pixels. That check covers neither every snippet nor screen readers."
   ]
 }

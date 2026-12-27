@@ -1,107 +1,304 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 9ddc6e434c0c
+subjectHash: 68537c2e91d8
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+  name: Codex independent Git Files reviewer, 0.20
+  model: GPT-6
 contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex 0.20 evidence reconciliation
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-27T08:02:15Z
+  - Codex 0.20 connector and telemetry reviewer
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate still turns the catalog files of repositories into records.
-      The crate docs now state the additions: Backstage records, the documents
-      those files point to, and reports of local edits. Each has its own
-      module and starts from the same files. Entity references and record
-      building stay in seikika-connector-backstage. This matches the connector
-      role in docs/v1-spec.md. The limit is size: ownership and restart rules
-      for Backstage are now the largest part.
+      Git Files reads repository descriptors and linked documentation.
+      Selecting the repository that can supply each record belongs in that
+      job. The connector restores earlier file references, resolves competing
+      declarations and filters unconfirmed claims before computing relations
+      or saving holders. The portal decides who may read a field.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
       line: 11
-      text: >-
-        //! `documents: true` also emits the TechDocs pages and API definitions
-        those entities point to,
+      text: |-
+        //! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
+        //! as `document` records ([`documents`]), with their decision records. `readmes: true` adds each
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 19
+      line: 490
+      text: .partition(|k| self.backstage.is_some() && k.starts_with(PREFIX));
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 495
       text: >-
-        //! With `root`, a change to a file it read is reported by itself,
-        without a schedule ([`watch`]).
+        let done = backstage::resync(self, config, &catalog, priority, &mut
+        state, out).await;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 508
+      text: self.resync_split(repo, &kinds, &mut skipped, out).await?;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 651
+      text: |-
+        let kinds = self.watch.changed().await;
+        // The files have changed, so an answer from the last look at them would be old.
+        self.state.forget();
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 15
+      text: |-
+        //! `backstage: {deployment: acme}` instead emits the `backstage-<kind>` records that
+        //! `seikika-connector-backstage` reads from a running Backstage, groups and users included
+        //! ([`backstage`]).
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 455
+      text: |-
+        let held = broken.held(last, &found.declared);
+        let names = broken.unreadable(last, known, &held, &found.declared);
+        let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+        broken.retain_confirmed(&mut entities, known, whole, out);
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 520
+      text: |-
+        if !out.has("open") || (self.why.is_empty() && self.missing.is_empty()) {
+        return;
+        }
+        let before = entities.len();
+        entities.retain(|entity| self.can_confirm(entity, known, whole));
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 606
+      text: |-
+        if let Some(last) = last {
+        let named = last.indexes.intersection(&self.files);
+        self.indexes.extend(named.cloned());
+        }
   - criterion: small-contract
     revision: 1
     verdict: pass
     reason: >-
-      It has only a binary target and no workspace crate depends on it. The
-      host reaches it through Source and run_stdio. The pub items in its three
-      modules are not reachable from outside. The contract is its settings,
-      record kinds, IDs and a cursor the portal stores as opaque text.
+      The executable accepts configuration and exchanges records and an opaque
+      cursor over the connector protocol. Its internal map of repository
+      claims stays private. A caller can supply a saved cursor or omit it
+      without implementing the conflict rules.
     quotes:
+    - path: examples/backstage-docs/seikika.yaml
+      line: 20
+      text: |-
+        splitKinds: true
+        documents: true
+        records: [component, api, system, domain, resource, document]
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 25
-      text: use seikika_connect::sdk::{Out, Source, run_stdio};
+      line: 599
+      text: |-
+        // An entity's relations come from every file, so one cannot be read again alone.
+        if kind.starts_with(PREFIX) {
+        continue;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 603
+      text: refresh.insert(kind.clone(), json!(["external_ids"]));
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 661
+      text: Ok(src) => run_stdio(src).await,
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 244
+      text: out.connector_state(&last.kept);
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 613
+      text: self.state = backstage::State::restore(self, config, kept);
+    - path: crates/seikika-connector-git-files/src/backstage/kept.rs
+      line: 37
+      text: |-
+        let mut kept = json!({"v": 1, "known": known, "settings": settings(source, config),
+        "entities": entities, "orgKnown": catalog.org_known, "whole": catalog.whole,
+        "indexes": catalog.indexes});
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
     reason: >-
-      It wraps no default the charter names. The HTTP, YAML, glob and
-      compression libraries stay inside the binary, and records carry JSON
-      only. Local and GitHub reads share the private Files type. The glob
-      syntax in paths is visible to operators, so another matcher would have
-      to keep it.
+      The connector selects its HTTP client and YAML parser internally.
+      Callers exchange commands, records and saved text. Replacing either
+      library requires preserving those formats, including how duplicate YAML
+      keys are handled, without exposing library types to the portal.
     quotes:
-    - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 74
-      text: pub(crate) struct Files<'a> {
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 48
+      text: "http: reqwest::Client,"
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 255
+      text: |-
+        match serde_norway::from_str::<Value>(&text) {
+        Ok(content) => out.record(
+        "catalog-info",
+        &ext(&self.org, repo, path),
+        json!({"repo": repo, "path": path, "content": content}),
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 25
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 856
+      text: Ok(doc) => found.push(match serde_norway::Value::deserialize(strict) {
   - criterion: tests-match-risk
     revision: 1
     verdict: fail
-    since: 2026-12-27
     reason: >-
-      Backstage mode has strong tests for broken files, restarts, takeover,
-      membership and links, and the watcher and the size limits have their
-      own. All 45 tests passed. They miss partial reads that end as complete,
-      which lets a portal remove entities. I drove the built binary through
-      six such cases. With splitKinds, a YAML error in a file that was good
-      before dropped its entity with no log, and the read succeeded. A file
-      that is not UTF-8 did the same. The default mode logs the error but also
-      reports a complete read. In Backstage mode a broken file kept its entity
-      and lost its document records. A directory that cannot be listed, and a
-      Location pattern that GitHub's partial listing leaves unread, also ended
-      as complete reads.
-    suggestion: >-
-      Add a good read followed by a broken one for splitKinds, the default
-      mode and documents, and require no snapshot_complete for the affected
-      kinds and an error that names the file. Do the same for a directory that
-      cannot be listed and for a Location pattern under a truncated GitHub
-      tree, where the entity must also keep its repository. Then make those
-      paths report the failure.
+      The restart and lost-cursor cases now protect against reassignment. Our
+      paired reader trial kept the saved owner or withheld the contested
+      entity until repair. A different risk remains. The release rehearsal
+      read a valid Component, then replaced its file with malformed YAML. Both
+      splitKinds and default mode emitted snapshot_complete and succeeded with
+      no record. Only default mode logged a warning. A consumer can treat that
+      omission as removal. The ownership cases never exercise this transition.
     quotes:
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 1215
+      text: assert_eq!(records[0]["data"]["content"], "# Web");
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 1217
+      text: |-
+        read(&source(None, github(answers(500))), None)
+        .await
+        .is_err()
+    - path: crates/seikika-api/src/control.rs
+      line: 903
+      text: let version = match c.package.starts_with("builtin:") {
+    - path: crates/seikika-api/src/control.rs
+      line: 907
+      text: >-
+        crate::state::manifest_hash(&json!([c.package, c.runtime, c.config,
+        c.records, version]))
+    - path: crates/seikika-api/src/control.rs
+      line: 921
+      text: hub.define(&c.name, &definition(c), &c.records, &rescan);
+    - path: crates/seikika-connect-core/src/hub/shared.rs
+      line: 346
+      text: self.connector_state.remove(connector);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 51
+      text: |-
+        use seikika_connect::sdk::{Opened, Source as _};
+        let welcome = json!({"features": ["open", "connector_state"]});
+        let mut opened = Opened::resync(&welcome, kinds).unwrap();
+        let command = json!({"command": "resync", "kinds": kinds, "priority": priority});
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 435
+      text: |-
+        let sent = resync(&mut source, ALL).await;
+        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1));
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 566
+      text: |-
+        let sent = resync(&mut restarted(&checkouts, &setting, &first), COMPONENTS).await;
+        assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 584
+      text: |-
+        checkouts.write("pay/catalog-info.yaml", &component("pay", "platform"));
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 591
+      text: |-
+        checkouts.write("pay/catalog-info.yaml", &(ledger + &refused));
+        let sent = resync(&mut restarted(&checkouts, &setting, &sent), COMPONENTS).await;
+        assert_eq!(sent.records[id]["spec"]["owner"], "other");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 692
+      text: |-
+        for kinds in [&["document"][..], COMPONENTS, &["document"]] {
+        let sent = resync(&mut source, kinds).await;
+        assert_eq!(sent.records.len(), 1, "{sent:?}");
+        assert!(!json!(sent.records).to_string().contains("password"));
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 830
+      text: std::os::unix::fs::symlink("../outside.yaml", link).unwrap();
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 834
+      text: assert_eq!(ids, ["acme:component:default/web"]);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 937
+      text: assert_eq!(record["spec"]["lifecycle"], "production");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 941
+      text: |-
+        async fn a_cold_partial_read_cannot_establish_a_competing_holder() {
+        let first = "original/catalog-info.yaml";
+        let other = "other/catalog-info.yaml";
+        let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 949
+      text: |-
+        (first, "kind: [\n"),
+        (other, &component("Pay", "other")),
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 955
+      text: |-
+        let org = resync(&mut source, ORG).await;
+        assert_eq!(org.names(), ["platform"]);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 961
+      text: sent.records.is_empty() && sent.closed.is_empty(),
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 964
+      text: |-
+        assert!(sent.reasons[0].contains(first));
+        assert!(!source.state.known.contains_key(name));
+        source = restarted(&checkouts, &setting, &sent);
+        assert!(!source.state.known.contains_key(name));
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 969
+      text: |-
+        checkouts.write(first, &component("pay", "platform"));
+        let repaired = resync(&mut source, COMPONENTS).await;
+        assert!(repaired.records.is_empty());
+        assert!(repaired.logs.join("\n").contains("left out"));
+        let mut again = restarted(&checkouts, &setting, &repaired);
+        assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 976
+      text: |-
+        checkouts.write(first, "kind: Location\nspec: {target: ./unreadable.yaml}\n");
+        assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+        checkouts.write("original/unreadable.yaml", "kind: [\n");
+        assert!(resync(&mut again, COMPONENTS).await.records.is_empty());
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 980
+      text: |-
+        checkouts.write(first, &component("pay", "platform"));
+        checkouts.write(other, &component("different", "other"));
+        let resolved = resync(&mut again, COMPONENTS).await;
+        assert_eq!(
+        resolved.records["acme:component:default/pay"]["spec"]["owner"],
+        "platform"
+        );
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 987
+      text: assert_eq!(resolved.closed.len(), 1);
     - path: crates/seikika-connector-git-files/src/main.rs
       line: 64
       text: if let Ok(value) = serde_norway::from_str::<Value>(doc)
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 520
-      text: for kind in &kinds { out.snapshot_complete(kind); }
+      line: 521
+      text: out.snapshot_complete(kind);
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 524
+      text: out.snapshot_complete("catalog-info");
     - path: crates/seikika-connector-git-files/src/documents.rs
       line: 257
       text: let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
-    - path: crates/seikika-connector-git-files/src/backstage.rs
-      line: 603
-      text: false => others = descriptors.problems,
-    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 303
-      text: >-
-        async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else()
-        {
+    suggestion: >-
+      Test a valid file followed by malformed YAML, an unreadable file and
+      repair in each mode. Check record retention and which kinds may close
+      their snapshots. Cover unreadable document directories too.
+    since: 2026-12-27
+
 summary: >-
-  The connector keeps one job and a private implementation. Backstage
-  entities survive a broken file, but the other modes, documents and some
-  partial reads do not have that protection or a test for it.
+  The serving connector now has a direct regression test for conflicting
+  claims without a saved cursor. A competing record stays out while the
+  original is unreadable. An unresolved duplicate can leave the entity
+  absent until the conflict is cleared. Malformed files can still close an
+  empty snapshot in the other modes.
