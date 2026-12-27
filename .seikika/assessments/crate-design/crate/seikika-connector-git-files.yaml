@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 7fa4e76a0ae0
+subjectHash: fde0b52079bf
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -11,7 +11,7 @@ contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-27T16:25:48Z
+at: 2026-12-27T16:47:08Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -70,16 +70,16 @@ verdicts:
       cover broken files in each mode, a directory that cannot be listed, a
       pattern that is not followed, and refused or half answers from the other
       hosts. All 76 tests that ran passed, and the built binary kept its
-      records in every case of the earlier reviews. One small case has no
-      test. With splitKinds, a file whose whole content became a single word,
-      such as one cut off after its first key, removes its entity without a
-      message.
+      records in every case of the earlier reviews. That includes a file cut
+      down to a single word with splitKinds, which now has a test. A file of
+      something else beside the descriptors does not stop a deliberate
+      removal.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 1102
+      line: 1096
       text: async fn a_file_that_is_not_yaml_removes_nothing() {
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 1142
+      line: 1136
       text: async fn a_slip_in_a_kind_or_a_name_removes_nothing() {
     - path: crates/seikika-connector-git-files/src/documents.rs
       line: 1409

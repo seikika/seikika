@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-github
 rubric: crate-design
-subjectHash: 443fd04e64d6
+subjectHash: fbe6c4ef96fe
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -13,7 +13,7 @@ contributors:
   - cursor-assessor-19
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-27T16:25:48Z
+at: 2026-12-27T16:47:08Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -24,9 +24,8 @@ verdicts:
       also run a Backstage software template. Reading and running the template
       is the job of seikika-templates and seikika-scaffold, which the GitLab
       connector uses too. This crate adds what its steps mean on GitHub. That
-      uses the same client and credential as the reads. docs/v1-spec.md is
-      behind: §4 lists the crate only as reading a source, and the M5 row says
-      its actions are not built.
+      uses the same client and credential as the reads. docs/v1-spec.md §4
+      describes both parts.
     quotes:
     - path: crates/seikika-connector-github/src/main.rs
       line: 1
@@ -86,39 +85,20 @@ verdicts:
         `@backstage/plugin-scaffolder-backend-module-github` 0.9.
   - criterion: tests-match-risk
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Riskiest first: changing GitHub. The emulator tests run previews and
-      runs, and hold that a run makes only what was confirmed and that a
-      failure names what is already made. All 23 passed here, as did the 14
-      unit tests. I then put ten faults in, one at a time, and six made a test
-      fail. Four did not. The worst takes out the check that keeps
-      github:repo:push away from a repository the template did not create: a
-      run then replaced the files of an existing one. The others drop an
-      unknown reviewer of an environment, accept a template repository that
-      GitHub lists only in part, and leave a secret out of what the log hides.
-      A deletion in a pull request has a fault of its own. When GitHub lists
-      the repository only in part, the file stays, and the run reports the
-      deletion as done.
-    suggestion: >-
-      Add blocked previews for github:repo:push to an existing repository, for
-      an environment with an unknown reviewer, and for a template repository
-      whose tree is truncated. In open, stop when the listing is truncated, or
-      look up each file to delete by its path, and test a deletion with such a
-      listing.
-    since: 2026-12-27
+      Riskiest first: changing GitHub. The emulator tests hold that a run
+      makes only what was confirmed, that a failure names what is already
+      made, and that a requester sees no secret. The last review found four
+      checks without a test and a deletion that a run reported and did not
+      make. The deletion is repaired, and all five have tests now. All 25
+      emulator tests and 14 unit tests passed here. I put eleven faults in,
+      one at a time, and each made a test fail. Among them were writing to a
+      repository the template did not create, replacing a default branch,
+      ignoring the owners an operator allows, and taking a partial read for a
+      complete one. The emulator stands in for GitHub. No test runs against a
+      real organization yet, which docs/v1-spec.md names as open.
     quotes:
-    - path: crates/seikika-connector-github/src/steps.rs
-      line: 752
-      text: '"github:repo:push" if !new => {'
-    - path: crates/seikika-connector-github/src/steps.rs
-      line: 1020
-      text: None => return blocked(format!("GitHub has no reviewer {reference}")),
-    - path: crates/seikika-connector-github/src/steps.rs
-      line: 1226
-      text: >-
-        files.retain(|path, c| *c != Change::Delete ||
-        there.contains(path.as_str()));
     - path: scripts/github-emulate/scaffold.test.mjs
       line: 209
       text: test('a preview says what stops a template', async () => {
@@ -128,15 +108,30 @@ verdicts:
         test('a template opens a pull request with changes and deletions', async
         () => {
     - path: scripts/github-emulate/scaffold.test.mjs
-      line: 332
+      line: 334
+      text: >-
+        test('a list that GitHub cuts short hides neither a file to delete nor
+        one of the template', async () => {
+    - path: scripts/github-emulate/scaffold.test.mjs
+      line: 349
+      text: >-
+        test('a secret that GitHub repeats in an error is not shown', async ()
+        => {
+    - path: scripts/github-emulate/scaffold.test.mjs
+      line: 363
       text: >-
         test('a run changes nothing that the preview did not show', async () =>
         {
+    - path: scripts/github-emulate/connector.test.mjs
+      line: 174
+      text: >-
+        test('a repository that GitHub refuses does not keep the others out',
+        async () => {
     - path: scripts/github-emulate/connector.test.mjs
       line: 300
       text: test('a listing GitHub answers with 404 fails the read', async () => {
 summary: >-
   The connector stays one GitHub connector with a private implementation.
-  Its new template steps are well tested, but not the check that protects
-  an existing repository, and a deletion in a very large repository can be
-  reported and not made.
+  Its new template steps are tested against an emulator, and each of
+  eleven faults put in made a test fail. A test in a real organization is
+  still open.
