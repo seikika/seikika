@@ -5,8 +5,8 @@ records:
     decision: D01MAVCMZV9QFG9XKZ88JNXP4YN
     decisionDoc: docs/decisions/D01MAVCMZV9QFG9XKZ88JNXP4YN.md
     statement: >-
-      Under the file rules a connector cannot read the server's state or another
-      connector's temporary files, or change the portal.
+      Under the file rules a connector cannot read the server's state or
+      another connector's temporary files, or change the portal.
     basis: measured
     check: crates/seikika-api/src/confine/files.rs
     scope: [crates/seikika-api/src/confine.rs]

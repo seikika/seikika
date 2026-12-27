@@ -579,12 +579,17 @@ impl AppState {
                     let seconds = policy.as_secs();
                     catalog::set_connector_freshness(&connector.name, kind, seconds);
                 }
-                let (failed, incomplete) = self.hub.read(|h| {
+                let ((failed, incomplete), held) = self.hub.read(|h| {
                     let failed = h.failed_read(&connector.name, kind);
-                    failed.map_or((0, false), |f| (f.failures, f.incomplete()))
+                    let held = h.held_removal(&connector.name, kind);
+                    (
+                        failed.map_or((0, false), |f| (f.failures, f.incomplete())),
+                        held.map_or(0, |held| held.missing),
+                    )
                 });
                 catalog::set_connector_failed_reads(&connector.name, kind, failed);
                 catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
+                catalog::set_connector_held_removals(&connector.name, kind, held);
                 let never = crate::connectors::never_read(self, connector, kind);
                 catalog::set_connector_never_read(&connector.name, kind, never);
             }

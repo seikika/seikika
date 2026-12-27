@@ -698,6 +698,11 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
 /// A read that leaves out nearly everything removes nothing until an administrator accepts it.
 #[tokio::test]
 async fn an_administrator_accepts_a_large_removal_by_its_size() {
+    let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+        mode: Some(seikika_telemetry::TelemetryMode::Local),
+        ..Default::default()
+    })
+    .unwrap();
     let dir = tempfile::tempdir().unwrap();
     std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
     let url = start_at(dir.path()).await;
@@ -760,6 +765,10 @@ async fn an_administrator_accepts_a_large_removal_by_its_size() {
     assert_eq!(first["status"], "succeeded", "{first}");
     assert_eq!(first["held_removals"]["thing"]["missing"], 20, "{first}");
     assert_eq!(kept().await["thing"]["existing"], 21);
+    let metrics = c.get(format!("{url}/metrics")).send().await.unwrap();
+    let metrics = metrics.text().await.unwrap();
+    let held = "seikika_connector_held_removals{connector=\"things\",kind=\"thing\"} 20";
+    assert!(metrics.contains(held), "{metrics}");
 
     let other = serde_json::json!({"kind": "other"});
     assert_eq!(ask(other).await.0, 409, "it does not read all of this kind");

@@ -567,6 +567,21 @@ async fn a_target_that_is_not_followed_keeps_the_last_membership() {
 }
 
 #[tokio::test]
+async fn a_kind_that_was_never_right_is_said() {
+    let kinds = ["Componet", "component", "Template", "App", "Compass"];
+    let docs = kinds.map(|k| component("a", "web").replace("Component", k));
+    let text = [docs.concat(), component("b", "web")].concat();
+    let checkouts = Checkouts::new("never-right", &[("web/catalog-info.yaml", &text)]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!((sent.names(), sent.closed.len()), (vec!["b"], 1));
+    let said = |kind: &str| {
+        format!("web/catalog-info.yaml: kind \"{kind}\" is not read, but Component is")
+    };
+    assert_eq!(sent.reasons, [said("Componet"), said("component")]);
+}
+
+#[tokio::test]
 async fn only_so_many_names_without_a_file_are_said() {
     let targets: Vec<_> = (0..300).map(|n| format!("gone-{n}.yaml")).collect();
     let index = json!({"kind": "Location", "spec": {"targets": targets}}).to_string();
@@ -684,8 +699,9 @@ async fn a_name_without_a_file_and_a_second_declaration_are_said() {
     let mut source = checkouts.source(json!({"deployment": "acme"}));
     let sent = resync(&mut source, COMPONENTS).await;
     // The read is complete and `partial`, so a portal's alert fires and removals go on.
-    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 1));
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 2));
     assert!(sent.reasons[0].contains("wbe.yaml: no such file"));
+    assert!(sent.reasons[1].contains("the last one is used"));
     let a = &sent.records["acme:component:default/a"];
     assert_eq!(a["spec"]["owner"], "last");
     assert_eq!(
@@ -937,6 +953,9 @@ async fn a_second_repository_cannot_take_an_entity_over() {
     assert_eq!(sent.records[id]["spec"]["owner"], "platform");
     assert!(sent.records.contains_key("acme:component:default/mine"));
     assert!(sent.logs[0].contains("aaa/catalog-info.yaml, payments/catalog-info.yaml"));
+    // A portal's alert fires, and what is removed is still removed.
+    assert!(sent.reasons[0].contains("payments/catalog-info.yaml is used"));
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 1));
 
     // A restart changes nothing.
     let again = resync(&mut restarted(&checkouts, &setting, &sent), COMPONENTS).await;

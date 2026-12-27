@@ -159,7 +159,7 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
   jq -r '.connectors[].failed_reads // {} | .[].error.message' | sort -u
 ```
 
-The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out or a name leads nowhere. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both. Two declarations of one entity show only in the log, as do a misspelled kind and a held removal. Look for `is declared`, `kinds not read` and `held resync deletes` there.
+The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out or a name leads nowhere. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both. In the Next edition, it is also 1 while an entity is declared twice or a `kind` is misspelled, and `seikika_connector_held_removals` counts the removals that the portal holds back. In 0.20 these show only in the log: look for `is declared`, `kinds not read` and `held resync deletes`.
 
 With Postgres, this also holds after a restart. If you upgrade Seikika or change the connector's settings while a file is broken, entities you remove from other files stay until it is repaired.
 
@@ -187,6 +187,7 @@ Without Postgres, every restart reads everything as if for the first time. Anoth
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. An administrator can [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind). In 0.20, put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
+| `kind "Componet" is not read, but Component is` | The kind is misspelled. Correct it |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |

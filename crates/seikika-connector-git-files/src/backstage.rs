@@ -509,7 +509,9 @@ async fn read(
     }
     found.tell(out);
     let names = broken.unreadable(last, known, &held, &found.declared);
-    let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+    let (mut entities, twice) = settle(found.declared, known, &names, &mut org_problem, out);
+    broken.missing.extend(found.misspelled);
+    broken.missing.extend(twice);
     if org_said.is_empty() {
         org_said.extend(org_problem.clone());
     }
@@ -691,6 +693,8 @@ struct Found {
     skipped: BTreeMap<String, usize>,
     /// Files with groups or users in a repository that `orgFrom` does not name.
     org_elsewhere: BTreeSet<String>,
+    /// Documents of a kind that looks like one that is read, and what to say of each.
+    misspelled: BTreeSet<String>,
     /// The repositories with none of the files in `paths`.
     without: BTreeSet<String>,
 }
@@ -786,7 +790,10 @@ impl Found {
     fn sort(&mut self, repo: &str, path: &str, trusted: bool, doc: Value) -> Result<(), String> {
         let kind = doc["kind"].as_str().unwrap_or("no kind");
         if !DEFAULT_KINDS.contains(&kind) {
-            if kind != "Location" {
+            if let Some(read) = meant(kind) {
+                let why = format!("{repo}/{path}: kind {kind:?} is not read, but {read} is");
+                self.misspelled.insert(why);
+            } else if kind != "Location" {
                 *self.skipped.entry(kind.to_owned()).or_default() += 1;
             }
         } else if is_org(kind) && !trusted {
@@ -813,6 +820,9 @@ impl Found {
                 ),
             );
         }
+        for problem in &self.misspelled {
+            out.log("warn", problem);
+        }
         if !self.skipped.is_empty() {
             let kinds = self.skipped.iter().map(|(kind, n)| format!("{kind} ({n})"));
             let kinds = some(&kinds.collect());
@@ -837,75 +847,75 @@ fn by_repo(entities: &[Entity]) -> impl Iterator<Item = (&str, String)> {
 /// both. So when two repositories declare one entity, the one it was last read from keeps it.
 /// When neither was, as on a portal's first read, neither is used: picking one, by name or by
 /// order, would let anybody take an entity over. Groups and users fail the read instead, which
-/// keeps the last good membership.
+/// keeps the last good membership. Also returns what to say of every entity that is declared twice.
 fn settle(
     declared: Vec<Entity>,
     known: &Known,
     held: &BTreeSet<String>,
     org_problem: &mut Option<String>,
     out: &mut Out,
-) -> Vec<Entity> {
+) -> (Vec<Entity>, Vec<String>) {
     let mut by_reference: BTreeMap<String, Vec<Entity>> = BTreeMap::new();
     for entity in declared {
         let same = by_reference.entry(entity.reference.canonical());
         same.or_default().push(entity);
     }
-    let mut settled = Vec::new();
+    let (mut settled, mut twice) = (Vec::new(), Vec::new());
     for (key, same) in by_reference {
         if held.contains(&key) {
             // Its own file is broken, and nobody else may take it over meanwhile.
             let (other, holder) = (&same[0], &known[&key]);
-            out.log(
-                "warn",
-                &format!(
-                    "{key} is declared in {}/{}, and belongs to {holder}, where it cannot be read \
-                     now, so it stays as it was",
-                    other.repo, other.path
-                ),
+            let what = format!(
+                "{key} is declared in {}/{}, and belongs to {holder}, where it cannot be read \
+                 now, so it stays as it was",
+                other.repo, other.path
             );
+            out.log("warn", &what);
+            twice.push(what);
             continue;
         }
-        if same.len() > 1 {
-            let places: BTreeSet<String> = same
-                .iter()
-                .map(|e| format!("{}/{}", e.repo, e.path))
-                .collect();
-            let times = if places.len() == 1 {
-                " more than once"
-            } else {
-                ""
-            };
-            let what = format!("{key} is declared{times} in {}", some(&places));
-            if is_org(&same[0].reference.kind) {
-                org_problem.get_or_insert(what);
-                continue;
-            }
-            let one_repo = same.iter().all(|e| e.repo == same[0].repo);
-            let holder = if one_repo {
-                Some(same[0].repo.clone())
-            } else {
-                known.get(&key).cloned()
-            };
-            let Some(kept) = holder.and_then(|repo| pick(same, &repo)) else {
-                out.log(
-                    "error",
-                    &format!("{what}, so it is left out until only one repository declares it"),
-                );
-                continue;
-            };
-            out.log(
-                "warn",
-                &match times {
+        if same.len() == 1 {
+            settled.extend(same);
+            continue;
+        }
+        let places: BTreeSet<String> = same
+            .iter()
+            .map(|e| format!("{}/{}", e.repo, e.path))
+            .collect();
+        let times = if places.len() == 1 {
+            " more than once"
+        } else {
+            ""
+        };
+        let what = format!("{key} is declared{times} in {}", some(&places));
+        if is_org(&same[0].reference.kind) {
+            org_problem.get_or_insert(what);
+            continue;
+        }
+        let one_repo = same.iter().all(|e| e.repo == same[0].repo);
+        let holder = if one_repo {
+            Some(same[0].repo.clone())
+        } else {
+            known.get(&key).cloned()
+        };
+        let (level, what) = match holder.and_then(|repo| pick(same, &repo)) {
+            None => (
+                "error",
+                format!("{what}, so it is left out until only one repository declares it"),
+            ),
+            Some(kept) => {
+                let used = match times {
                     "" => format!("{what}; {}/{} is used", kept.repo, kept.path),
                     _ => format!("{what}; the last one is used"),
-                },
-            );
-            settled.push(kept);
-        } else {
-            settled.extend(same);
-        }
+                };
+                settled.push(kept);
+                ("warn", used)
+            }
+        };
+        out.log(level, &what);
+        twice.push(what);
     }
-    settled
+    (settled, twice)
 }
 
 /// Say which of `all` repositories have none of the files in `paths`. That is usual for some, so
@@ -1005,6 +1015,17 @@ fn check(doc: &Value) -> Result<EntityRef, String> {
 
 fn has_valid_name(reference: &EntityRef) -> bool {
     is_name(&reference.name) && is_name(&reference.namespace)
+}
+
+/// The kind that is read and that `kind` looks like, though it is not known to have been one. Short
+/// names are alike by chance, so only the case may differ there.
+fn meant(kind: &str) -> Option<&'static str> {
+    let first = |name: &str| name.chars().next().map(|c| c.to_ascii_lowercase());
+    let like = |read: &&&str| {
+        kind.eq_ignore_ascii_case(read)
+            || (read.len() > 4 && first(kind) == first(read) && is_near(kind, read))
+    };
+    DEFAULT_KINDS.iter().find(like).copied()
 }
 
 /// Whether `kind` is `read` with one or two letters wrong, left out, added or swapped.
