@@ -1020,13 +1020,16 @@ impl Run {
                 let host = url::Url::parse(base)
                     .ok()
                     .map(|u| u[url::Position::BeforeHost..url::Position::AfterPort].to_owned());
-                if !host.is_some_and(|h| self.options.hosts.contains_key(&h)) {
-                    return Err(format!("No integration found for host {base}"));
-                }
+                let kind = host.and_then(|h| self.options.hosts.get(&h));
+                let kind = kind.ok_or(format!("No integration found for host {base}"))?;
                 let path = input
                     .text("catalogInfoPath")?
                     .unwrap_or("/catalog-info.yaml");
-                crate::location::resolve(path, base)?
+                let address = crate::location::resolve(path, base)?;
+                match kind.as_str() {
+                    "github" => address.replacen("/blob/", "/tree/", 1),
+                    _ => address,
+                }
             }
         };
         let found = publish::entities(&self.engine, &self.published, &address)?;

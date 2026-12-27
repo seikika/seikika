@@ -374,6 +374,25 @@ test('a warning about YAML that a template reads does not stop it', async () => 
   assert.equal(run.run.outputs.text[0].content, 'ledger');
 });
 
+test('a dot names the whole workspace', async () => {
+  const fetch = (id, more) => ({ id, action: 'fetch:template', input: { url: './skeleton', values: { name: 'x' }, ...more } });
+  await publish({
+    parameters: {},
+    steps: [
+      fetch('old', { targetPath: 'old' }),
+      { id: 'clear', action: 'fs:delete', input: { files: ['.'] } },
+      fetch('raw', { copyWithoutTemplating: ['.'] }),
+      { id: 'publish', action: 'publish:github', input: { repoUrl: `github.com?owner=${org}&repo=dot` } },
+      { id: 'register', action: 'catalog:register', input: { repoContentsUrl: '${{ steps.publish.output.repoContentsUrl }}' } },
+    ],
+    output: { links: [{ title: 'File', url: '${{ steps.register.output.catalogInfoUrl }}' }] },
+  }, { 'skeleton/a.txt': '${{ values.name }}\n' });
+  const { run } = await both({});
+  assert.match(JSON.stringify(run.outputs), /\/dot\/tree\/main\/catalog-info\.yaml/);
+  assert.equal(await read('dot', 'a.txt'), '${{ values.name }}\n');
+  await assert.rejects(read('dot', 'old/a.txt'), /HTTP 404/);
+});
+
 test('a template cannot hold the connector up', async () => {
   const blockers = async (steps, files = skeleton) => {
     await publish({ parameters: {}, steps }, files);

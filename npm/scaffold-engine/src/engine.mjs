@@ -451,7 +451,8 @@ const calls = {
   glob({ patterns, entries, dot }) {
     const directories = new Set(entries.filter((e) => e.endsWith("/")).map((e) => e.slice(0, -1)));
     const clean = (pattern) => {
-      const bare = pattern.replace(/^(?:\.\/)+/, "");
+      const bare = pattern.replace(/^(?:\.\/)+/, "").replace(/^\.$/, "");
+      if (!bare) return "**";
       const directory = bare.replace(/\/+$/, "");
       return directories.has(directory) ? `${directory}/**` : bare;
     };
