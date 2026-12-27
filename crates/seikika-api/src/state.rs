@@ -514,11 +514,12 @@ impl AppState {
                     let seconds = policy.as_secs();
                     catalog::set_connector_freshness(&connector.name, kind, seconds);
                 }
-                let failed = self.hub.read(|h| {
+                let (failed, incomplete) = self.hub.read(|h| {
                     let failed = h.failed_read(&connector.name, kind);
-                    failed.map_or(0, |failed| failed.failures)
+                    failed.map_or((0, false), |f| (f.failures, f.incomplete()))
                 });
                 catalog::set_connector_failed_reads(&connector.name, kind, failed);
+                catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
             }
         }
         if let Some(pg) = &self.pg {
