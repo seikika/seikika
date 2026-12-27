@@ -20,10 +20,13 @@ watch(() => props.result, (result) => { if (result) void giveBack?.(() => again.
 const refused = computed(() => props.result?.status === 403 && props.result.body?.title === "forbidden");
 /** No browser can sign in to this portal, so a link would only lead back here. */
 const tokensOnly = computed(() => props.result?.status === 401 && props.result.body?.sign_in === null);
+/** A portal that has just started has nothing to show yet, which is no failure. Who asks here asks again by itself. */
+const starting = computed(() => props.result?.status === 503 && props.result.body?.title === "starting");
 </script>
 
 <template>
-  <p v-if="!result" class="sub" role="status" aria-busy="true">{{ loading }} <progress :aria-label="loading" /></p>
+  <p v-if="starting" class="sub" role="status" aria-busy="true">The portal is starting. This fills in by itself. <progress aria-label="Starting" /></p>
+  <p v-else-if="!result" class="sub" role="status" aria-busy="true">{{ loading }} <progress :aria-label="loading" /></p>
   <div v-else class="portal-problem" :data-status="result.status" role="alert">
     <strong v-if="result.status === 401">{{ tokensOnly ? "This portal cannot be opened in a browser yet" : "Sign in to continue" }}</strong>
     <strong v-else-if="missing && result.status === 404">{{ missing }}</strong>

@@ -558,26 +558,29 @@ fn brings_documents(s: &AppState, connector: &str, record: &str) -> bool {
     rules.any(|rule| rule.from == label || rule.from == any)
 }
 
-/// How many connectors have record kinds that were never read, because every try failed.
+/// How many connectors did not start, or have record kinds that were never read because every try failed.
 pub(crate) fn unreadable(s: &AppState) -> usize {
     let failed = |c: &&seikika_model::manifest::Connector| {
-        c.records.iter().any(|kind| {
-            s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
-                && s.hub.last_read(&c.name, kind).is_none()
-        })
+        s.not_started.lock().unwrap().contains_key(&c.name)
+            || c.records.iter().any(|kind| {
+                s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
+                    && s.hub.last_read(&c.name, kind).is_none()
+            })
     };
     s.manifest.connectors.iter().filter(failed).count()
 }
 
 /// How many of the connectors that this portal runs have a first read of entities or documents that is not in
 /// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
-/// down for long. So does a connector that confinement refused, since it never runs.
+/// down for long. So does a connector that ended before it registered, and one that confinement
+/// refused, since it never runs.
 pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
     if disabled() {
         return 0;
     }
     let waiting = |c: &&seikika_model::manifest::Connector| {
         c.runtime == "in-image"
+            && !s.not_started.lock().unwrap().contains_key(&c.name)
             && s.confinement.lock().unwrap().get(&c.name) != Some(&crate::confine::Started::Refused)
             && c.records.iter().any(|kind| {
                 let unread = s.hub.read(|h| {

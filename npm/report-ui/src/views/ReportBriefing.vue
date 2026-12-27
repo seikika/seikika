@@ -12,11 +12,12 @@ import OutcomeHighlights from "./OutcomeHighlights.vue";
 import { enc } from "../lib/href";
 import { share, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
-import { useReading } from "../lib/workspace";
+import { useReading, useWorkspace } from "../lib/workspace";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; brief: Brief; meta?: Brief["sum"]; scope?: string; repo: Summary["repo"]; full: boolean }>();
 const reading = useReading();
+const workspace = useWorkspace();
 const category = computed(() => props.brief.rows.every(row => scorecardRole(props.data.scorecards[row.name]) === "meta")
   ? "Meta-standards" : "Work standards");
 const campaignLine = computed(() => {
@@ -55,7 +56,7 @@ function printBrief() { window.print(); }
   <section class="briefing" aria-label="Check outcomes">
     <div class="paper">{{ data.portal }} · Executive brief</div>
     <div class="strip">
-      <h2>{{ category }} <span v-if="data.snapshot != null">· Snapshot #{{ data.snapshot }}</span></h2>
+      <h2>{{ category }} <span v-if="data.snapshot != null && !workspace()">· Snapshot #{{ data.snapshot }}</span></h2>
       <button type="button" class="sk-button" data-size="sm" @click="printBrief">Print brief / PDF</button>
     </div>
     <EditionLabel />
@@ -78,14 +79,14 @@ function printBrief() { window.print(); }
         </template>
         <template v-else-if="repo">
           <h3>Repository · {{ repo.floor }}</h3>
-          <p v-if="repo.next && !full"><a :href="modeLink">{{ nextCount }} of {{ repo.constituents.length }} standards at {{ repo.next }} or above →</a></p>
-          <p>The lowest standard sets the level.
+          <p v-if="repo.next && !full"><a :href="modeLink">{{ nextCount }} of {{ repo.constituents.length }} scorecards of the repository at {{ repo.next }} or above →</a></p>
+          <p>The lowest of them sets the level.
             <template v-if="repo.next && capped.length">
               <a :href="hrefTo('scorecard/' + enc(capped[0].name))">{{ title(data,capped[0].name) }}</a>
               tops out at {{ repo.floor }}. Even a pass on every check here cannot unlock {{ repo.next }}.
             </template>
             <template v-else-if="repo.next">
-              {{ plural(repo.holding.length,"standard") }} below {{ repo.next }}, including
+              {{ plural(repo.holding.length,"scorecard") }} below {{ repo.next }}, including
               <a :href="hrefTo('scorecard/' + enc(repo.holding[0].name))">{{ title(data,repo.holding[0].name) }}</a>.
             </template>
           </p>

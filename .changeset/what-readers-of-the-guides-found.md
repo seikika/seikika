@@ -11,3 +11,4 @@ Portal pages say what went wrong where readers of the guides had to look in the 
 - A finding's page is titled in words and opens with the reviewer's reason and suggestion. The next steps on an entity's page link to its findings.
 - Search says what a kind is, and shows the id, when results share a name. Home shows no repository level while sources are being read.
 - Back in Documentation returns to the link that was followed, also after a link under "On this page".
+- A page opened while the portal starts says so and fills in by itself. Home counts connectors that did not start, and they no longer keep the portal "still reading".

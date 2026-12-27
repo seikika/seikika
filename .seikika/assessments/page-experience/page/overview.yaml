@@ -1,88 +1,132 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 632ad3b31722
+subjectHash: a500861ff80b
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:36:11Z
+at: 2026-12-27T00:16:53Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. At 1280 and at
-      390 pixels the first card still says that 60 of 107 things the reader's
-      teams own by name fail a rule, and when they were last read. Nothing
-      needs sideways scrolling to read it at 390 pixels.
+      I opened the settled portal at 1280 and 390 pixels and stopped before
+      scrolling. At both widths the first card, Needs your attention, said
+      that one source could not be read and that 60 of 107 items the teams own
+      by name fail a rule, with the age of the last read. The phone page was
+      390 pixels wide and needed no sideways scroll. The results for the whole
+      catalog, 637 failed of 13,391 checks, come more than a screen further
+      down, and a button in the first card leads to them.
     quotes:
-    - path: npm/ui/src/components/PortalHome.vue
-      line: 40
-      text: <PortalAttention :data="data" :owned="known"
+    - path: npm/ui/src/components/PortalAttention.vue
+      line: 102
+      text: >-
+        <SectionCard title="Needs your attention" heading="h2"
+        class="portal-attention">
+    - path: npm/ui/src/attention.ts
+      line: 88
+      text: >-
+        label: `${failing.length} of ${owned.length} ${owned.length === 1 ?
+        "item" : "items"} your teams own by name ${failing.length === 1 ?
+        "fails" : "fail"} a rule`,
   - criterion: honest-gaps
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. I started my
-      own portal again and opened Home while 13 sources were unread. The
-      campaign cards now say "waiting for scorecards" or "not scored yet", so
-      that half is mended. The brief still says "Repository none" and "11
-      standards below bronze, including Design and reference docs", although
-      the documents had not been read. The settled page says bronze, with 10
-      of 13 standards at silver or above. The banner says that counts are
-      incomplete, but the brief states a level for what nobody has read. The
-      settled counts agree with the team page: 107 owned and 9,944 without an
-      owner.
-    suggestion: >-
-      In ReportBriefing.vue, use useReading as OverviewHero.vue does. While
-      sources are unread, count the standards without results as not read yet,
-      and do not name one of them as below the level.
+      I started a portal and watched this page for the first 80 seconds. It
+      said how many sources were still being read and that counts were
+      incomplete, and it said Reading the sources of what your teams own
+      instead of Nothing right now. Checks that were not run stay in the
+      percentage as a count of their own. After it settled, Home and the team
+      page both gave 107 owned items, and Home and the check map both gave 637
+      failures when I compared them. While a reload was slow the banner still
+      said 13 sources when the entity page had already counted down to 8; the
+      machine was heavily loaded at the time.
     quotes:
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 231
+        text: "<p v-if=\"reading && !guest\" class=\"portal-reading\" role=\"status\">This portal is still reading {{ reading === 1 ? \"one of its sources\" : reading + \" of its sources\" }}, so lists and counts are incomplete. The page fills in by itsel"
+      - path: npm/ui/src/components/PortalAttention.vue
+        line: 103
+        text: "<p v-if=\"loading && !items.length\" class=\"sub\" role=\"status\">{{ reading ? \"Reading the sources of what your teams own…\" : \"Checking your requests and what your teams own…\" }}</p>"
       - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 82
-        text: "{{ plural(repo.holding.length,\"standard\") }} below {{ repo.next }}, including"
+        line: 104
+        text: >-
+          <p>Largest counts by scorecard. Each fraction uses all its applicable
+          checks. High volume can include low-severity findings.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: |-
-      This is a second look at the same page, in the new build. "Results for the whole catalog" works now: with the keyboard and with the mouse, at 1280 and at 390 pixels, it moved the page and the focus to the brief, and the next Tab reached its print button. The link about the 60 failing things moved to the table, the owner's name opened the team page, a row opened its scorecard, and Investigate opened the 41 failing items.
+    reason: >-
+      With the keyboard I followed the owner to the page of Seikika
+      maintainers, which links to Open an issue. The line about 60 items moved
+      me to the table under it. The first item, Agent instruction files,
+      opened its page, and its Quality tab names the two failed rules and how
+      to improve them. The failed count opened the check map, and Investigate
+      opened the 41 items with their evidence. The rule names in the table are
+      plain text, and the item opens on a Results tab that shows gold, so the
+      reader has to find the Quality tab. The source that could not be read
+      had recovered before I could follow its link.
     quotes:
-    - path: npm/ui/src/components/PortalAttention.vue
-      line: 90
-      text: const results = document.querySelector<HTMLElement>(".hero, .briefing");
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 135
+        text: "<p v-if=\"teams.length\" class=\"sub\">You are in <template v-for=\"(id, i) in teams\" :key=\"id\">{{ i ? \", \" : \"\" }}<a :href=\"'#entity/' + encodeURIComponent(id)\">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members a"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 49
+        text: >-
+          fail: "Investigate", unknown: "Run", vacuous: "Assess", waived: "Review
+          the exception for", pass: "Inspect",
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: |-
-      This is a second look at the same page, in the new build. I read the first two screens again. One thing still has several names there: "60 of 107 things your teams own", "Your teams' entities", "107 owned entities", and then "one result per rule and item". Nothing on those screens says what an entity is. The brief's heading ends in "Snapshot #236.6ed2f7013a4c", an internal code with no date or explanation. The levels and the meta-standard columns are explained in place.
+    reason: >-
+      I read the first two screens aloud. The results card counts 51
+      scorecards and then says 10 of 13 standards at silver or above and The
+      lowest standard sets the level, where a standard is one of those same
+      scorecards, so one thing has two names. The card is headed Work
+      standards, Snapshot #237.16a3b8f876d9, which is an internal id where a
+      time would tell the reader something. The menu calls this page Home
+      while its own tab calls it Overview. Investigate “Assessed”, 41 items
+      does not say what is wrong with the 41 items or which kind they are.
     suggestion: >-
-      Choose one word for a thing in the catalog and use it in
-      PortalAttention.vue, PortalTeams.vue and ReportBriefing.vue. In the
-      heading of ReportBriefing.vue, give the time of the snapshot and keep
-      its id for a tooltip or the print brief.
+      In npm/report-ui/src/views/ReportBriefing.vue use scorecard for the 13
+      that set the repository level, or explain the difference once. Replace
+      the snapshot id in the h2 with the time of the read and keep the id in
+      its title. Name the scorecard in the Investigate link, such as Crates,
+      reviewed by agents: 41 items not assessed. Give the page one name in the
+      menu, the tab and the back links.
     quotes:
-      - path: npm/ui/src/components/PortalTeams.vue
-        line: 134
-        text: >-
-          <SectionCard title="Your teams’ entities" heading="h2"
-          class="portal-teams">
       - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 56
-        text: "· Snapshot #{{ data.snapshot }}</span>"
+        line: 58
+        text: "<h2>{{ category }} <span v-if=\"data.snapshot != null\">· Snapshot #{{ data.snapshot }}</span></h2>"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 81
+        text: "<p v-if=\"repo.next && !full\"><a :href=\"modeLink\">{{ nextCount }} of {{ repo.constituents.length }} standards at {{ repo.next }} or above →</a></p>"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 82
+        text: <p>The lowest standard sets the level.
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. I checked one
-      path again: I filtered the table to 8 of 107 rows, opened CI security
-      with the keyboard and went back. The filter and the focus on that row
-      returned. In the first look the inventory search, the update button and
-      Try again also kept the reader's input and focus. I did not repeat those
-      three.
+      With the keyboard alone I opened the filter, added a condition and typed
+      Repository, which left 4 of 107 rows. Opening a row and going back
+      returned the filter, the scroll position and the focus on that row, and
+      so did leaving for Software guide and coming back. Text typed in the
+      inventory search survived Back. I then pressed Newer data, update, while
+      the catalog had changed: focus stayed on the button until the update
+      ended and moved to the start of the page content, the next Tab reached
+      the first link there, and the typed text was kept.
     quotes:
     - path: npm/ui/src/components/PortalTeams.vue
       line: 24
       text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 121
+      text: >-
+        // The button that was pressed is gone, so the reader goes on in the
+        page.
 summary: >-
-  Second look. The button to the whole catalog's results works now and
-  unread campaigns say so. The brief still puts unread standards below
-  bronze, and one thing still has several names.
+  The first screen says what needs attention and what was not read. The
+  results card uses two names for a scorecard and shows an internal
+  snapshot id.

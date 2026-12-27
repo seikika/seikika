@@ -730,7 +730,7 @@ const contracts = {
   },
   "pages-seikika-for-seikika--overview": async (page) => {
     await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
-    await page.getByText(/10 of 13 standards at silver or above/).waitFor();
+    await page.getByText(/10 of 13 scorecards of the repository at silver or above/).waitFor();
     await page.getByText(/meta-standard checks passed/).waitFor();
     // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
